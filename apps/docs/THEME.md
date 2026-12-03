@@ -18,6 +18,11 @@ framework.
 - Keep Geist typography, the existing wordmark, and real product captures.
 - Use Starlight's native heading sizes, tracking, line heights, and spacing
   rather than compressing the type for Studio-like density.
+- Keep documentation callouts in Starlight's native square-cornered style,
+  including its leading border.
+- News uses the same theme, with a larger headline, centered reading column,
+  plain list dividers, and square-edged artwork. No documentation navigation
+  appears on news pages. Do not add decorative artwork or rounded article cards.
 
 The `--tc-site-*` variables are website-only. Do not modify shared Studio
 tokens to change a public-page color. Keep new custom components compatible

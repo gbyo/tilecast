@@ -20,6 +20,7 @@ for (const theme of ["light", "dark"] as const) {
       "/setup/",
       "/guides/",
       "/news/",
+      "/news/signage-without-strings/",
       "/download/",
     ]) {
       await page.goto(path);
@@ -33,6 +34,69 @@ for (const theme of ["light", "dark"] as const) {
         path,
       ).toBe(true);
     }
+  });
+
+  test(`News uses the website layout and preserves documentation navigation (${theme})`, async ({
+    page,
+  }, info) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto("/news/");
+    await expect(
+      page.getByRole("heading", { name: "News", exact: true }),
+    ).toBeVisible();
+    await expect(page.locator(".news-list > li").first()).toHaveClass(
+      /news-featured/,
+    );
+    await expect(page.locator(".news-list .news-featured")).toHaveCount(1);
+    await expect(page.locator("nav.sidebar")).toHaveCount(0);
+    await expect(page.locator(".product-footer")).toBeVisible();
+    await page
+      .locator('.news-list a[href="/news/signage-without-strings/"]')
+      .click();
+    await expect(
+      page.getByRole("heading", {
+        name: "Signage without strings.",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(page.locator("h1")).toHaveCount(1);
+    await expect(page.locator(".news-article .news-standfirst")).toBeVisible();
+    await expect(page.locator(".news-article time")).toHaveAttribute(
+      "datetime",
+      "2026-11-29T00:00:00.000Z",
+    );
+    await expect(
+      page.locator("nav.sidebar, .right-sidebar-container"),
+    ).toHaveCount(0);
+    await expect(page.locator(".product-footer")).toBeVisible();
+    const text = page.locator(".news-story > p").first();
+    expect((await text.boundingBox())!.width).toBeLessThanOrEqual(43 * 16 + 1);
+    const nav =
+      info.project.name === "mobile"
+        ? page.getByRole("navigation", { name: "Mobile navigation" })
+        : page.getByRole("navigation", {
+            name: "Main navigation",
+            exact: true,
+          });
+    if (info.project.name === "mobile")
+      await page.getByRole("button", { name: "Navigation menu" }).click();
+    await expect(
+      nav.getByRole("link", { name: "News", exact: true }),
+    ).toHaveAttribute("aria-current", "location");
+    await nav.getByRole("link", { name: "Docs", exact: true }).click();
+    await expect(page.locator("nav.sidebar")).toBeAttached();
+    await expect(page.locator("html")).toHaveAttribute("data-has-sidebar", "");
+  });
+
+  test(`documentation callouts retain native Starlight corners (${theme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto("/installation/");
+    const caution = page.locator(".starlight-aside--caution").first();
+    await expect(caution).toBeVisible();
+    await expect(caution).toHaveCSS("border-radius", "0px");
+    await expect(caution).toHaveCSS("border-inline-start-width", "4px");
   });
 }
 
@@ -62,6 +126,26 @@ test("homepage navigation and logo remain aligned", async ({ page }, info) => {
       page.getByRole("navigation", { name: "Mobile navigation" }),
     ).toBeVisible();
   }
+});
+
+test("custom product headings use natural font spacing", async ({ page }) => {
+  await page.goto("/");
+  for (const name of [
+    "How Tilecast works",
+    "Where to start",
+    "Open source. Self-hosted.",
+  ]) {
+    await expect(page.getByRole("heading", { name, exact: true })).toHaveCSS(
+      "letter-spacing",
+      "normal",
+    );
+  }
+
+  await page.goto("/setup/");
+  await expect(page.locator("[data-question]:visible h2")).toHaveCSS(
+    "letter-spacing",
+    "normal",
+  );
 });
 
 test("advisor does not load analytics or send answers in query strings", async ({

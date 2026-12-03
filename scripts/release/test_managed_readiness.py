@@ -18,6 +18,13 @@ def sha(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+def production_roles():
+    roles = {role: {"keyids": [f"{role}{i}" for i in range(keys)], "threshold": threshold}
+             for role, (keys, threshold) in mr.TRUST_TOPOLOGY.items()}
+    roles["timestamp"]["keyids"] = roles["snapshot"]["keyids"]
+    return roles
+
+
 class Model(unittest.TestCase):
     def test_the_committed_model_is_valid(self):
         model = mr.load()
@@ -102,12 +109,27 @@ class Trust(unittest.TestCase):
         if mr.load_tuf_roles()["status"] == "active":
             self.assertEqual(mr.trust_problems(), [])
 
+    def test_the_prepared_policy_rejects_a_cloud_signing_dependency(self):
+        config = mr.load_tuf_roles()
+        config["onlineSigning"]["method"] = "gcpkms"
+        path = os.path.join(self.root, "roles.json")
+        with open(path, "w") as handle:
+            json.dump(config, handle)
+        with self.assertRaisesRegex(mr.ReadinessError, "dedicated CI signing key"):
+            mr.load_tuf_roles(path)
+
     def test_a_production_topology_passes(self):
-        roles = {role: {"keyids": [f"{role}{i}" for i in range(keys)], "threshold": threshold}
-                 for role, (keys, threshold) in mr.TRUST_TOPOLOGY.items()}
+        roles = production_roles()
         self.write({"signed": {"_type": "root", "consistent_snapshot": True, "roles": roles}, "signatures": [{"sig": "x"}]},
                    {"metadataUrl": "https://tuf.tilecast.org/metadata/", "targetsUrl": "https://tuf.tilecast.org/targets/"})
         self.assertEqual(mr.trust_problems(self.root), [])
+
+    def test_an_online_key_cannot_also_be_a_root_key(self):
+        roles = production_roles()
+        roles["root"]["keyids"][0] = roles["snapshot"]["keyids"][0]
+        self.write({"signed": {"_type": "root", "consistent_snapshot": True, "roles": roles}, "signatures": [{"sig": "x"}]},
+                   {"metadataUrl": "https://tuf.tilecast.org/metadata/", "targetsUrl": "https://tuf.tilecast.org/targets/"})
+        self.assertIn("must be separate", " ".join(mr.trust_problems(self.root)))
 
     def test_a_single_key_test_root_is_refused(self):
         roles = {role: {"keyids": ["k"], "threshold": 1} for role in mr.TRUST_TOPOLOGY}
@@ -125,8 +147,7 @@ class Gates(unittest.TestCase):
         self.addCleanup(lambda: shutil.rmtree(self.root, ignore_errors=True))
         self.trust = os.path.join(self.root, "trust")
         os.makedirs(self.trust)
-        roles = {role: {"keyids": [f"{role}{i}" for i in range(keys)], "threshold": threshold}
-                 for role, (keys, threshold) in mr.TRUST_TOPOLOGY.items()}
+        roles = production_roles()
         with open(os.path.join(self.trust, "root.json"), "w") as handle:
             json.dump({"signed": {"_type": "root", "consistent_snapshot": True, "roles": roles}, "signatures": [{}]}, handle)
         with open(os.path.join(self.trust, "repository.json"), "w") as handle:

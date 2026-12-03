@@ -3,7 +3,7 @@ name: Tilecast Managed TUF Monitor
 # Verifies the published Tilecast Managed TUF repository with the
 # Supervisor's own client and the trust anchor compiled into main, which is
 # exactly what an installed Supervisor accepts. A scheduled run fails when
-# the metadata does not verify or a role expires within a day, so a stopped
+# the metadata does not verify or a role expires within three days, so a stopped
 # online-signing workflow is noticed before installations refuse updates.
 # A dispatch with a version is the publication check of a release: its
 # report is the tuf.json evidence of scripts/release/managed_readiness.py.
@@ -55,7 +55,7 @@ jobs:
           CHANNEL: ${{ inputs.channel }}
         run: |
           set -euo pipefail
-          args=(--warn 24h --out "$RUNNER_TEMP/tuf.json")
+          args=(--warn 72h --out "$RUNNER_TEMP/tuf.json")
           if [[ -n $RELEASE_VERSION ]]; then
             python3 ../../scripts/release/release_version.py tag "v$RELEASE_VERSION"
             args+=(--version "$RELEASE_VERSION")

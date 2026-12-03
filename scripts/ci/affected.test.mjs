@@ -153,7 +153,8 @@ test("CLI and MCP select their module without a server image", () => {
     "supervisor",
   ]);
   assert.deepEqual(selected(["deploy/managed/install.sh"]), ["supervisor"]);
-  const inventoryFixture = "scripts/release/testdata/managed/channels/beta.json";
+  const inventoryFixture =
+    "scripts/release/testdata/managed/channels/beta.json";
   assert.ok(selected([inventoryFixture]).includes("supervisor"));
 });
 test("Server image inputs select Supervisor integration", () => {

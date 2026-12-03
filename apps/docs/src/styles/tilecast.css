@@ -383,7 +383,7 @@ header:has(> .home-header) {
 
 .home-header
   :is(.home-nav, .home-menu)
-  a:is([aria-current="page"], :focus-visible, :active) {
+  a:is([aria-current], :focus-visible, :active) {
   color: var(--tc-site-link);
 }
 
@@ -481,11 +481,6 @@ site-search dialog {
 
 .sl-markdown-content th {
   background-color: var(--tc-site-subtle);
-}
-
-.starlight-aside {
-  border-radius: 0.5rem;
-  border-inline-start-width: 3px;
 }
 
 .sl-link-card {

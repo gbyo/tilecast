@@ -99,6 +99,18 @@ func check(version, channel, root, metadataURL, targetsURL string, warn time.Dur
 	switch {
 	case version == "":
 		result.Listed = len(result.Channels) > 0
+		// Channel pointers and release inventories have separate delegations.
+		// Resolve every advertised release so that the monitor verifies both.
+		for _, name := range []string{"stable", "beta"} {
+			if offered, ok := result.Channels[name]; ok {
+				if _, err := session.Resolve(name, offered); err != nil {
+					result.Listed = false
+					result.Error = fmt.Sprintf("the %s channel: %v", name, err)
+					result.Expired = errors.Is(err, release.ErrMetadataExpired)
+					break
+				}
+			}
+		}
 	case channel != "":
 		_, err := session.Resolve(channel, version)
 		result.Listed = err == nil && result.Channels[channel] == version

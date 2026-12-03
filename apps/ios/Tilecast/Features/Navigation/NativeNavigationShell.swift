@@ -207,16 +207,17 @@ struct NativeTabNavigation: View {
     }
 }
 
-/// The transparent-container hit-testing workaround is only needed for
-/// iPhone's floating bottom tab bar. On iPad the WebView sits above the tab
-/// content slot instead, which leaves the system's adaptable sidebar fully
-/// interactive without depending on private sidebar view hierarchy details.
+/// iPhone's floating bottom tab bar needs a transparent container. iPad's
+/// Studio slot instead sits above the shell, so the system must tile its
+/// sidebar next to the selected content, not overlap it.
 private struct StudioTabContainerBackground: View {
     let studioVisible: Bool
 
     var body: some View {
         if UIDevice.current.userInterfaceIdiom == .phone {
             TransparentTabContainer(studioVisible: studioVisible)
+        } else if UIDevice.current.userInterfaceIdiom == .pad {
+            TiledSidebarLayout()
         }
     }
 }

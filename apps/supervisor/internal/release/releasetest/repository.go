@@ -115,9 +115,8 @@ func (r *Repository) Publish() error {
 	return r.publish(r.Keys[metadata.TARGETS], r.Keys[metadata.SNAPSHOT], r.Keys[metadata.TIMESTAMP])
 }
 
-// PublishDelegated publishes the targets under a releases delegation with
-// its own expiry, as in the production repository layout. The top-level
-// metadata keeps the regular expiry.
+// PublishDelegated publishes separate channels and releases delegations, as
+// in the production repository layout. Only releases has a custom expiry.
 func (r *Repository) PublishDelegated(expires time.Time) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -136,21 +135,36 @@ func (r *Repository) PublishDelegated(expires time.Time) error {
 	if err != nil {
 		return err
 	}
-	delegated := metadata.Targets(expires)
-	delegated.Signed.Targets = r.targets.Signed.Targets
-	if err := sign(delegated, private); err != nil {
-		return err
-	}
-	if err := r.writeMetadata("1.releases.json", delegated); err != nil {
-		return err
-	}
 	top := metadata.Targets(r.Expires)
 	top.Signed.Version = r.targets.Signed.Version
 	top.Signed.Delegations = &metadata.Delegations{
 		Keys: map[string]*metadata.Key{id: key},
-		Roles: []metadata.DelegatedRole{
-			{Name: "releases", KeyIDs: []string{id}, Threshold: 1, Paths: []string{"channels/*", "releases/*"}},
-		},
+	}
+	for _, role := range []string{"channels", "releases"} {
+		roleExpiry := r.Expires
+		if role == "releases" {
+			roleExpiry = expires
+		}
+		delegated := metadata.Targets(roleExpiry)
+		for name, target := range r.targets.Signed.Targets {
+			matches, err := path.Match(role+"/*", name)
+			if err != nil {
+				return err
+			}
+			if matches {
+				delegated.Signed.Targets[name] = target
+			}
+		}
+		if err := sign(delegated, private); err != nil {
+			return err
+		}
+		if err := r.writeMetadata("1."+role+".json", delegated); err != nil {
+			return err
+		}
+		top.Signed.Delegations.Roles = append(top.Signed.Delegations.Roles, metadata.DelegatedRole{
+			Name: role, KeyIDs: []string{id}, Threshold: 1, Paths: []string{role + "/*"}, Terminating: true,
+		})
+		r.snapshot.Signed.Meta[role+".json"] = metadata.MetaFile(1)
 	}
 	if err := sign(top, r.Keys[metadata.TARGETS]); err != nil {
 		return err
@@ -158,7 +172,6 @@ func (r *Repository) PublishDelegated(expires time.Time) error {
 	if err := r.writeMetadata(fmt.Sprintf("%d.targets.json", top.Signed.Version), top); err != nil {
 		return err
 	}
-	r.snapshot.Signed.Meta["releases.json"] = metadata.MetaFile(1)
 	if err := sign(r.snapshot, r.Keys[metadata.SNAPSHOT]); err != nil {
 		return err
 	}

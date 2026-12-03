@@ -3,6 +3,7 @@ title: "Introducing Plugin API v2"
 description: "Independent contributions and versioned services for Tilecast plugins."
 publishedAt: 2026-10-15T16:44:26Z
 historical: true
+category: announcement
 ---
 
 _From the project archive. Written retrospectively; the date above is the date of the development milestone (UTC)._
