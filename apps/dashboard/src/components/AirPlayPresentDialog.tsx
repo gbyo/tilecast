@@ -13,13 +13,13 @@ import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Field, FieldDescription, FieldLabel } from "./ui/field";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "./ui/dialog";
+  WorkflowDialog,
+  WorkflowContent,
+  WorkflowDescription,
+  WorkflowFooter,
+  WorkflowHeader,
+  WorkflowTitle,
+} from "@/native-presentation/WorkflowDialog";
 import {
   Select,
   SelectContent,
@@ -109,6 +109,7 @@ function airplayCreateError(error: unknown, t: TFunction<"alerts">): string {
 }
 
 export function AirPlayPresentDialog({
+  embedded = false,
   open,
   targetType,
   targetId,
@@ -122,6 +123,7 @@ export function AirPlayPresentDialog({
   audioDisplayName,
   onClose,
 }: {
+  embedded?: boolean;
   open: boolean;
   targetType: "screen" | "group";
   targetId: string;
@@ -306,20 +308,25 @@ export function AirPlayPresentDialog({
     groupReady,
   );
 
+  const busy = create.isPending || stop.isPending;
+
   return (
-    <Dialog
+    <WorkflowDialog
+      embedded={embedded}
+      title={t("airplay.title", { name: destinationName })}
+      busy={busy}
       open={open}
       onOpenChange={(nextOpen) => {
-        if (!nextOpen) onClose();
+        if (!nextOpen && !busy) onClose();
       }}
     >
-      <DialogContent className="max-h-[min(90dvh,54rem)] max-w-2xl overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>
+      <WorkflowContent className="max-h-[min(90dvh,54rem)] max-w-2xl overflow-y-auto">
+        <WorkflowHeader>
+          <WorkflowTitle>
             {t("airplay.title", { name: destinationName })}
-          </DialogTitle>
-          <DialogDescription>{t("airplay.description")}</DialogDescription>
-        </DialogHeader>
+          </WorkflowTitle>
+          <WorkflowDescription>{t("airplay.description")}</WorkflowDescription>
+        </WorkflowHeader>
         {!live && sessionId ? (
           <>
             <Alert>
@@ -330,11 +337,11 @@ export function AirPlayPresentDialog({
                   : t("airplay.loadingSession")}
               </AlertDescription>
             </Alert>
-            <DialogFooter>
-              <Button variant="outline" onClick={onClose}>
+            <WorkflowFooter>
+              <Button variant="outline" disabled={busy} onClick={onClose}>
                 {t("common:actions.close")}
               </Button>
-            </DialogFooter>
+            </WorkflowFooter>
           </>
         ) : !live ? (
           <AirPlaySetupContent
@@ -351,6 +358,7 @@ export function AirPlayPresentDialog({
             audioDisplayName={audioDisplayName}
             createError={create.error}
             isCreating={create.isPending}
+            busy={busy}
             canEnable={canEnable}
             hasSessionId={Boolean(sessionId)}
             onCreate={() => create.mutate(targetKey)}
@@ -363,12 +371,13 @@ export function AirPlayPresentDialog({
             audioDisplayName={audioDisplayName}
             stopError={stop.error}
             isStopping={stop.isPending}
+            busy={busy}
             onStop={() => stop.mutate(targetKey)}
             onClose={onClose}
           />
         )}
-      </DialogContent>
-    </Dialog>
+      </WorkflowContent>
+    </WorkflowDialog>
   );
 }
 
@@ -413,6 +422,7 @@ function AirPlaySetupContent({
   audioDisplayName,
   createError,
   isCreating,
+  busy,
   canEnable,
   hasSessionId,
   onCreate,
@@ -431,6 +441,7 @@ function AirPlaySetupContent({
   audioDisplayName?: string;
   createError: Error | null;
   isCreating: boolean;
+  busy: boolean;
   canEnable: boolean;
   hasSessionId: boolean;
   onCreate: () => void;
@@ -584,18 +595,18 @@ function AirPlaySetupContent({
           </AlertDescription>
         </Alert>
       )}
-      <DialogFooter className="border-t border-border pt-4">
-        <Button variant="outline" onClick={onClose}>
+      <WorkflowFooter className="border-t border-border pt-4">
+        <Button variant="outline" disabled={busy} onClick={onClose}>
           {t("common:actions.cancel")}
         </Button>
         <Button
           variant="default"
-          disabled={!canEnable || hasSessionId}
+          disabled={!canEnable || hasSessionId || isCreating}
           onClick={onCreate}
         >
           {isCreating ? t("airplay.enabling") : t("airplay.enable")}
         </Button>
-      </DialogFooter>
+      </WorkflowFooter>
     </>
   );
 }
@@ -606,6 +617,7 @@ function AirPlaySessionContent({
   audioDisplayName,
   stopError,
   isStopping,
+  busy,
   onStop,
   onClose,
 }: {
@@ -614,6 +626,7 @@ function AirPlaySessionContent({
   audioDisplayName?: string;
   stopError: Error | null;
   isStopping: boolean;
+  busy: boolean;
   onStop: () => void;
   onClose: () => void;
 }) {
@@ -708,18 +721,20 @@ function AirPlaySessionContent({
           <AlertDescription>{apiErrorMessage(stopError)}</AlertDescription>
         </Alert>
       )}
-      <DialogFooter className="border-t border-border pt-4">
-        <Button variant="outline" onClick={onClose}>
+      <WorkflowFooter className="border-t border-border pt-4">
+        <Button variant="outline" disabled={busy} onClick={onClose}>
           {t("common:actions.close")}
         </Button>
         <Button
           variant="destructive"
-          disabled={["ended", "expired", "failed"].includes(live.status)}
+          disabled={
+            isStopping || ["ended", "expired", "failed"].includes(live.status)
+          }
           onClick={onStop}
         >
           {isStopping ? t("airplay.stopping") : t("airplay.stop")}
         </Button>
-      </DialogFooter>
+      </WorkflowFooter>
     </>
   );
 }

@@ -213,3 +213,11 @@ func TestDEKWrapBindsKEKAndDEKIDs(t *testing.T) {
 		t.Fatal("a wrapped DEK moved to another DEK ID")
 	}
 }
+
+// A key must not wrap a DEK until its file is durable, so a directory flush
+// that cannot run is an error.
+func TestKeyFilePublicationReportsADirectoryThatCannotBeFlushed(t *testing.T) {
+	if err := syncDirectory(filepath.Join(t.TempDir(), "missing")); err == nil {
+		t.Fatal("a directory that cannot be opened was reported as flushed")
+	}
+}

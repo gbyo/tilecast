@@ -325,6 +325,26 @@ mod tests {
         assert_eq!(persisted.server_clock_synchronized_at, Some(relationship.dependencies.clock.now()));
     }
 
+    #[tokio::test]
+    async fn clock_write_threshold_applies_to_adjacent_samples_not_polling_snapshots() {
+        let (_dir, relationship, _, _) = fixture();
+        let read = || relationship.dependencies.state.run(|connection| playback::get(connection));
+        relationship.sample_clock("2026-10-04T12:00:01.470Z").await;
+        let first = read().await.unwrap();
+        assert_eq!(first.server_clock_offset_ms, Some(1_470));
+
+        relationship.sample_clock("2026-10-04T12:00:01.200Z").await;
+        let intermediate = read().await.unwrap();
+        assert_eq!(intermediate.server_clock_offset_ms, Some(1_200));
+
+        relationship.sample_clock("2026-10-04T12:00:01.500Z").await;
+        let last = read().await.unwrap();
+        assert_eq!(last.server_clock_offset_ms, Some(1_500));
+
+        relationship.sample_clock("2026-10-04T12:00:01.600Z").await;
+        assert_eq!(read().await.unwrap(), last, "a nearby adjacent sample is not persisted");
+    }
+
     #[test]
     fn retry_streak_resets_only_after_a_healthy_connection() {
         let start = Instant::now();

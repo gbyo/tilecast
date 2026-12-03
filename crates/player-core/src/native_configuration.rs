@@ -233,7 +233,7 @@ pub fn evaluate_active_hours(hours: Option<&ActiveHours>, now_ms: i64) -> Active
     }
     let Ok(zone) = TimeZone::get(&hours.timezone) else { return always };
     let Ok(instant) = JiffTimestamp::from_millisecond(now_ms) else { return always };
-    let local = instant.to_zoned(zone);
+    let local = instant.to_zoned_datetime(zone);
     let weekday = local.weekday().to_monday_one_offset();
     let minutes = i32::from(local.hour()) * 60 + i32::from(local.minute());
     let previous = if weekday == 1 { 7 } else { weekday - 1 };

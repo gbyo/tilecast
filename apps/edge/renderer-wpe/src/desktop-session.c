@@ -1,5 +1,4 @@
 #include "desktop-session.h"
-#include "wayland-handoff.h"
 
 #include <glib-unix.h>
 #include <poll.h>
@@ -88,9 +87,9 @@ resolve_session (TcDesktopSession *desktop, const char **reason)
 }
 
 int
-tc_desktop_session_open (TcDesktopSession *desktop, const char **reason)
+tc_desktop_session_open (TcDesktopSession *desktop, TcWaylandPurpose purpose, const char **reason)
 {
-  int listener = tc_wayland_systemd_listener ();
+  int listener = tc_wayland_systemd_listener (purpose);
   if (listener < 0) {
     *reason = "desktop_listener_unavailable";
     return -1;

@@ -1,0 +1,59 @@
+services:
+  tilecast:
+    image: ghcr.io/gbyo/tilecast-server:1.5.0@sha256:d25035d557c0d438d4eb42b43aa8cdc83b822211e7dcefe98102580a835314ca
+    restart: unless-stopped
+    environment:
+      - TILECAST_ENV=production
+      - TILECAST_HTTP_ADDR=127.0.0.1:8080
+      - TILECAST_DATABASE_URL=postgres://tilecast:${TILECAST_DB_PASSWORD}@tilecast-db:5432/tilecast?sslmode=disable
+      - TILECAST_PUBLIC_URL=${APP_PROTOCOL}://${APP_DOMAIN}
+      - TILECAST_COOKIE_SECURE=${TILECAST_COOKIE_SECURE}
+      - TILECAST_MDNS_ENABLED=false
+      - TILECAST_MEDIA_ROOT=/data/media
+      - TILECAST_UPDATE_ROOT=/data/updates
+      - TILECAST_FFMPEG_PATH=/usr/bin/ffmpeg
+      - TILECAST_FFPROBE_PATH=/usr/bin/ffprobe
+    volumes:
+      - ${APP_DATA_DIR}/data/tilecast:/data
+    depends_on:
+      tilecast-init:
+        condition: service_completed_successfully
+      tilecast-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/readyz"]
+      interval: 15s
+      timeout: 4s
+      retries: 5
+      start_period: 10s
+    x-runtipi:
+      is_main: true
+      internal_port: 8080
+
+  # Gives the data directory to the Server user, which is not root.
+  tilecast-init:
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    restart: "no"
+    user: "0:0"
+    network_mode: none
+    entrypoint: ["chown", "100:101", "/data"]
+    volumes:
+      - ${APP_DATA_DIR}/data/tilecast:/data
+
+  tilecast-db:
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=tilecast
+      - POSTGRES_USER=tilecast
+      - POSTGRES_PASSWORD=${TILECAST_DB_PASSWORD}
+    volumes:
+      - ${APP_DATA_DIR}/data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tilecast -d tilecast"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+x-runtipi:
+  schema_version: 2

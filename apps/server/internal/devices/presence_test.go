@@ -39,3 +39,21 @@ func TestPresenceCleanupOnlyRemovesItsOwnConnection(t *testing.T) {
 		t.Fatal("active connection remained registered after cleanup")
 	}
 }
+
+func TestConnectedCountTracksCurrentSockets(t *testing.T) {
+	hub := NewPresenceHub()
+	id := uuid.New()
+	closeFirst := hub.Connect(id, func() {})
+	if hub.ConnectedCount() != 1 {
+		t.Fatal("missing connection")
+	}
+	closeSecond := hub.Connect(id, func() {})
+	closeFirst()
+	if hub.ConnectedCount() != 1 {
+		t.Fatal("old socket removed current connection")
+	}
+	closeSecond()
+	if hub.ConnectedCount() != 0 {
+		t.Fatal("closed socket counted")
+	}
+}

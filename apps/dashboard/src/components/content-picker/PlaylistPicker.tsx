@@ -90,11 +90,6 @@ export function PlaylistPicker({
     : canChooseLayouts
       ? t("picker.playlist.loadingLayouts")
       : t("picker.playlist.loadingPlaylists");
-  const loadErrorCopy = mixedKinds
-    ? t("picker.playlist.presentationsLoadError")
-    : canChooseLayouts
-      ? t("picker.playlist.layoutsLoadError")
-      : t("picker.playlist.playlistsLoadError");
   const noMatchCopy = mixedKinds
     ? t("picker.playlist.noPresentationsMatch")
     : canChooseLayouts
@@ -221,36 +216,47 @@ export function PlaylistPicker({
           clearLabel={clearSearchCopy}
         />
         <div className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto">
-          {loading ? (
+          {loading && (
             <div role="status" className="space-y-2" aria-label={loadingCopy}>
               <Skeleton className="h-16 w-full" />
               <Skeleton className="h-16 w-full" />
             </div>
-          ) : failed ? (
-            <Alert variant="destructive">
-              <AlertTitle>{loadErrorCopy}</AlertTitle>
-              <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-                <span>{t("picker.playlist.retryRequest")}</span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    if (canChoosePlaylists) void playlists.refetch();
-                    if (canChooseLayouts) void layouts.refetch();
-                  }}
-                >
-                  {t("picker.errors.tryAgain")}
-                </Button>
-              </AlertDescription>
-            </Alert>
-          ) : !choices.length ? (
-            hasMore ? null : (
-              <p className="py-6 text-center text-sm text-muted-foreground">
-                {search ? noMatchCopy : noneCopy}
-              </p>
-            )
-          ) : (
-            <ItemGroup className="gap-2">
+          )}
+          {[
+            {
+              enabled: canChoosePlaylists,
+              query: playlists,
+              title: t("picker.playlist.playlistsLoadError"),
+            },
+            {
+              enabled: canChooseLayouts,
+              query: layouts,
+              title: t("picker.playlist.layoutsLoadError"),
+            },
+          ]
+            .filter(({ enabled, query }) => enabled && query.isError)
+            .map(({ query, title }) => (
+              <Alert key={title} variant="destructive">
+                <AlertTitle>{title}</AlertTitle>
+                <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                  <span>{t("picker.playlist.retryRequest")}</span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void query.refetch()}
+                  >
+                    {t("picker.errors.tryAgain")}
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            ))}
+          {!loading && !failed && !choices.length && !hasMore && (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              {search ? noMatchCopy : noneCopy}
+            </p>
+          )}
+          {choices.length > 0 && (
+            <ItemGroup role="group" className="gap-2">
               {choices.map((choice) => {
                 const id = idOf(choice);
                 const active = isChosen(choice);

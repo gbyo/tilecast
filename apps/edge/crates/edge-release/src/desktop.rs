@@ -13,7 +13,12 @@ pub const CONFIG_NAME: &str = "desktop-session.conf";
 pub const RENDERER_UNIT: &str = "tilecast-renderer.service";
 pub const SOCKET_UNIT: &str = "tilecast-renderer.socket";
 pub const CONNECTOR_UNIT: &str = "tilecast-wayland-connector.service";
-pub const SOCKET_OWNER_DROP_IN: &str = "tilecast-renderer.socket.d/10-tilecast-desktop-owner.conf";
+pub const PROBE_UNIT: &str = "tilecast-renderer-wayland-probe.service";
+pub const PROBE_SOCKET: &str = "tilecast-renderer-wayland-probe.socket";
+pub const SOCKET_OWNER_DROP_INS: [&str; 2] = [
+    "tilecast-renderer.socket.d/10-tilecast-desktop-owner.conf",
+    "tilecast-renderer-wayland-probe.socket.d/10-tilecast-desktop-owner.conf",
+];
 const CONFIG_MAX_BYTES: u64 = 128;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,8 +40,11 @@ impl DesktopProfile {
         Ok(Self { uid, seat })
     }
 
-    #[cfg(test)]
-    fn config(&self) -> String {
+    pub fn uid(&self) -> u32 {
+        self.uid
+    }
+
+    pub(crate) fn config(&self) -> String {
         format!("TILECAST_DESKTOP_UID={}\nTILECAST_DESKTOP_SEAT={}\n", self.uid, self.seat)
     }
 

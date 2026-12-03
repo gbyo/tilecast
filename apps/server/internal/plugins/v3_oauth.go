@@ -334,7 +334,7 @@ func (s *Service) OAuthCallbackPage(pluginID, connectionID string, query url.Val
 	if ok {
 		route = hosted.manifest.StudioRoute()
 	}
-	if !ok || err != nil || hosted.manifest.APIVersion < 3 || !strings.HasPrefix(route, "/") || strings.HasPrefix(route, "//") {
+	if !ok || err != nil || hosted.manifest.APIVersion < 3 || !localStudioPath(route) {
 		return "/plugins"
 	}
 	fragment := url.Values{}
@@ -351,6 +351,25 @@ func (s *Service) OAuthCallbackPage(pluginID, connectionID string, query url.Val
 		fragment.Set("error", providerError)
 	}
 	return route + "/connections/" + id.String() + "#oauth=" + url.QueryEscape(fragment.Encode())
+}
+
+// localStudioPath reports whether route is a path on this origin. A browser
+// reads "//host" and "/\host" as another origin, so the second character
+// must not be a slash or a backslash, and no backslash or control character
+// may appear anywhere.
+func localStudioPath(route string) bool {
+	if len(route) == 0 || route[0] != '/' {
+		return false
+	}
+	if len(route) > 1 && (route[1] == '/' || route[1] == '\\') {
+		return false
+	}
+	for _, r := range route {
+		if r == '\\' || r < 0x20 || r == 0x7f {
+			return false
+		}
+	}
+	return true
 }
 
 // Reasons a completion fails.
@@ -381,30 +400,11 @@ func (s *Service) CompleteOAuth(ctx context.Context, pluginID string, id, userID
 	if callback.State == "" || len(callback.State) > maxOAuthStateLength {
 		return ConnectionDocument{}, oauthFailed(OAuthFailInvalidState)
 	}
-	// The attempt is consumed before anything else, so a failed callback
-	// can never be replayed, and one DELETE ... RETURNING lets exactly one
-	// Server process consume it.
-	var connectionID, owner uuid.UUID
-	var attemptPlugin string
-	var expires time.Time
-	err := s.db.QueryRow(ctx, `DELETE FROM plugin_oauth_transactions WHERE state_hash=$1 RETURNING connection_id,plugin_id,user_id,expires_at`,
-		hashState(callback.State)).Scan(&connectionID, &attemptPlugin, &owner, &expires)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return ConnectionDocument{}, oauthFailed(OAuthFailInvalidState)
-	}
+	attempt, err := s.consumeOAuthAttempt(ctx, pluginID, id, userID, callback.State)
 	if err != nil {
 		return ConnectionDocument{}, err
 	}
-	if connectionID != id || attemptPlugin != pluginID || owner != userID || !s.clock.Now().Before(expires) {
-		s.dropVerifier(ctx, attemptPlugin, connectionID)
-		return ConnectionDocument{}, oauthFailed(OAuthFailInvalidState)
-	}
-	row, err := scanConnection(s.db.QueryRow(ctx, `SELECT `+connectionColumns+` FROM plugin_connections WHERE id=$1 AND plugin_id=$2`, id, pluginID))
-	if err != nil {
-		return ConnectionDocument{}, oauthFailed(OAuthFailConnectionChanged)
-	}
-	verifier, verifierErr := s.secrets.Read(ctx, s.db, connectionSecret(row, oauthVerifierKey))
-	s.dropVerifier(ctx, pluginID, id)
+	row, verifier, verifierErr := attempt.row, attempt.verifier, attempt.verifierErr
 	if callback.Error != "" {
 		return ConnectionDocument{}, oauthFailed(OAuthFailProviderDenied)
 	}
@@ -432,7 +432,9 @@ func (s *Service) CompleteOAuth(ctx context.Context, pluginID string, id, userID
 		if err != nil {
 			return nil, err
 		}
-		if locked.oauth.clientID == nil || *locked.oauth.clientID != clientID {
+		// A disconnect while the provider answered wins: the older sign-in
+		// must not bring the tokens back.
+		if locked.oauth.clientID == nil || *locked.oauth.clientID != clientID || !sameTime(locked.oauth.disconnectedAt, row.oauth.disconnectedAt) {
 			return nil, errOAuthConnectionChanged
 		}
 		if err := s.secrets.WriteInTx(ctx, tx, connectionSecret(locked, oauthAccessTokenKey), tokens.access, nullableUser(userID)); err != nil {
@@ -469,14 +471,75 @@ func (s *Service) CompleteOAuth(ctx context.Context, pluginID string, id, userID
 
 var errOAuthConnectionChanged = errors.New("the connection changed during authorization")
 
-func (s *Service) dropVerifier(ctx context.Context, pluginID string, id uuid.UUID) {
-	if pluginID == "" || id == uuid.Nil {
-		return
+type consumedAttempt struct {
+	row         connectionRow
+	verifier    string
+	verifierErr error
+}
+
+// consumeOAuthAttempt takes the attempt of a state and its PKCE verifier in
+// one transaction under the connection lock that StartOAuth also holds, so a
+// newer attempt can never lose its verifier to an older completion. The
+// attempt is consumed even when it does not match, so a failed callback can
+// never be replayed.
+func (s *Service) consumeOAuthAttempt(ctx context.Context, pluginID string, id, userID uuid.UUID, state string) (consumedAttempt, error) {
+	stateHash := hashState(state)
+	var connectionID uuid.UUID
+	var attemptPlugin string
+	err := s.db.QueryRow(ctx, `SELECT connection_id,plugin_id FROM plugin_oauth_transactions WHERE state_hash=$1`, stateHash).Scan(&connectionID, &attemptPlugin)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return consumedAttempt{}, oauthFailed(OAuthFailInvalidState)
 	}
-	_ = pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		_, err := s.secrets.DeleteInTx(ctx, tx, pluginsecrets.SecretRef{PluginID: pluginID, OwnerType: pluginsecrets.OwnerConnection, OwnerID: id, Key: oauthVerifierKey})
-		return err
+	if err != nil {
+		return consumedAttempt{}, err
+	}
+	var attempt consumedAttempt
+	failure := ""
+	_, err = s.inTx(ctx, func(tx pgx.Tx) ([]note, error) {
+		row, err := s.lockConnection(ctx, tx, attemptPlugin, connectionID)
+		if errors.Is(err, ErrNotFound) {
+			failure = OAuthFailInvalidState
+			return nil, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		var owner uuid.UUID
+		var expires time.Time
+		err = tx.QueryRow(ctx, `DELETE FROM plugin_oauth_transactions WHERE state_hash=$1 AND connection_id=$2 RETURNING user_id,expires_at`,
+			stateHash, connectionID).Scan(&owner, &expires)
+		if errors.Is(err, pgx.ErrNoRows) {
+			// A newer attempt or a disconnect replaced it.
+			failure = OAuthFailInvalidState
+			return nil, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		attempt.row = row
+		attempt.verifier, attempt.verifierErr = s.secrets.Read(ctx, tx, connectionSecret(row, oauthVerifierKey))
+		if _, err := s.secrets.DeleteInTx(ctx, tx, connectionSecret(row, oauthVerifierKey)); err != nil {
+			return nil, err
+		}
+		if connectionID != id || attemptPlugin != pluginID || owner != userID || !s.clock.Now().Before(expires) {
+			failure = OAuthFailInvalidState
+		}
+		return nil, nil
 	})
+	if err != nil {
+		return consumedAttempt{}, err
+	}
+	if failure != "" {
+		return consumedAttempt{}, oauthFailed(failure)
+	}
+	return attempt, nil
+}
+
+func sameTime(a, b *time.Time) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	return a.Equal(*b)
 }
 
 type tokenSet struct {
@@ -775,18 +838,23 @@ func (s *Service) DisconnectOAuth(ctx context.Context, pluginID string, id, user
 	if err != nil {
 		return ConnectionDocument{}, err
 	}
-	_, declaration, err := s.oauthDeclaration(pluginID, row)
-	if err != nil {
+	if _, _, err := s.oauthDeclaration(pluginID, row); err != nil {
 		return ConnectionDocument{}, err
 	}
-	revocation := "not_declared"
-	if declaration.OAuth.RevocationEndpoint != "" {
-		revocation = s.revoke(ctx, row, declaration)
-	}
 	if _, err := s.inTx(ctx, func(tx pgx.Tx) ([]note, error) {
+		// The lock comes first and stays until the tokens are deleted, so
+		// a refresh cannot replace the token being revoked.
 		locked, err := s.lockConnection(ctx, tx, pluginID, id)
 		if err != nil {
 			return nil, err
+		}
+		_, declaration, err := s.oauthDeclaration(pluginID, locked)
+		if err != nil {
+			return nil, err
+		}
+		revocation := "not_declared"
+		if declaration.OAuth.RevocationEndpoint != "" {
+			revocation = s.revoke(ctx, tx, locked, declaration)
 		}
 		for _, key := range []string{oauthAccessTokenKey, oauthRefreshTokenKey, oauthVerifierKey} {
 			if _, err := s.secrets.DeleteInTx(ctx, tx, connectionSecret(locked, key)); err != nil {
@@ -812,11 +880,11 @@ func (s *Service) DisconnectOAuth(ctx context.Context, pluginID string, id, user
 // revoke asks the provider to revoke the grant (RFC 7009). It revokes the
 // refresh token, which revokes the grant at most providers, or the access
 // token when there is no refresh token.
-func (s *Service) revoke(ctx context.Context, row connectionRow, declaration plugin.Connection) string {
+func (s *Service) revoke(ctx context.Context, q pluginsecrets.Querier, row connectionRow, declaration plugin.Connection) string {
 	token, hint := "", ""
-	if value, err := s.secrets.Read(ctx, s.db, connectionSecret(row, oauthRefreshTokenKey)); err == nil {
+	if value, err := s.secrets.Read(ctx, q, connectionSecret(row, oauthRefreshTokenKey)); err == nil {
 		token, hint = value, "refresh_token"
-	} else if value, err := s.secrets.Read(ctx, s.db, connectionSecret(row, oauthAccessTokenKey)); err == nil {
+	} else if value, err := s.secrets.Read(ctx, q, connectionSecret(row, oauthAccessTokenKey)); err == nil {
 		token, hint = value, "access_token"
 	}
 	if token == "" {
@@ -830,14 +898,14 @@ func (s *Service) revoke(ctx context.Context, row connectionRow, declaration plu
 	}
 	switch declaration.OAuth.TokenEndpointAuthMethod {
 	case plugin.ClientSecretBasic:
-		secret, err := s.secrets.Read(ctx, s.db, connectionSecret(row, oauthClientSecretKey))
+		secret, err := s.secrets.Read(ctx, q, connectionSecret(row, oauthClientSecretKey))
 		if err != nil {
 			return "failed"
 		}
 		credentials := url.QueryEscape(clientID) + ":" + url.QueryEscape(secret)
 		headers = append(headers, outbound.RequestHeader{Name: "Authorization", Value: "Basic " + base64.StdEncoding.EncodeToString([]byte(credentials)), Sensitive: true})
 	case plugin.ClientSecretPost:
-		secret, err := s.secrets.Read(ctx, s.db, connectionSecret(row, oauthClientSecretKey))
+		secret, err := s.secrets.Read(ctx, q, connectionSecret(row, oauthClientSecretKey))
 		if err != nil {
 			return "failed"
 		}

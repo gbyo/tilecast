@@ -23,7 +23,9 @@ describe("schema fixtures", () => {
     fields: unknown[];
   }[]) {
     it(fixture.name, () => {
-      const parsed = configFieldsSchema(fixture.profile).safeParse(fixture.fields);
+      const parsed = configFieldsSchema(fixture.profile).safeParse(
+        fixture.fields,
+      );
       expect(parsed.success).toBe(fixture.valid);
     });
   }
@@ -41,7 +43,8 @@ describe("value fixtures", () => {
       expect(configSchemaProblems(fixture.fields, "plugin")).toEqual([]);
       const result = normalizeConfigValues(fixture.fields, fixture.input);
       expect(result.ok).toBe(fixture.valid);
-      if (result.ok && fixture.output) expect(result.values).toEqual(fixture.output);
+      if (result.ok && fixture.output)
+        expect(result.values).toEqual(fixture.output);
     });
   }
 });
@@ -51,13 +54,20 @@ describe("profiles", () => {
     const problems = configSchemaProblems(
       [
         { key: "token", label: "Token", control: "secret" },
-        { key: "who", label: "Who", control: "text", personal: { retentionDays: 3 } },
+        {
+          key: "who",
+          label: "Who",
+          control: "text",
+          personal: { retentionDays: 3 },
+        },
       ],
       "widget",
     );
     expect(problems).toContain(
       'configuration schema uses the plugin-only control "secret"',
     );
-    expect(problems).toContain('field "who" uses the plugin-only personal marker');
+    expect(problems).toContain(
+      'field "who" uses the plugin-only personal marker',
+    );
   });
 });

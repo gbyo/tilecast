@@ -83,6 +83,7 @@ pub enum Kind {
 #[serde(rename_all = "snake_case")]
 pub enum Backend {
     Drm,
+    Wayland,
     /// Screenless qualification rigs and the systemd integration test only.
     Headless,
 }
@@ -91,6 +92,7 @@ impl Backend {
     pub fn platform(self) -> &'static str {
         match self {
             Self::Drm => "drm",
+            Self::Wayland => "wayland",
             Self::Headless => "headless",
         }
     }
@@ -156,6 +158,8 @@ pub struct Attempt {
     #[serde(default)]
     pub legacy_files: Vec<FileDigest>,
     pub drm_probe: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wayland_probe: Option<Value>,
     pub self_test: Option<Value>,
     pub compat: Option<Value>,
     pub import: Option<Value>,
@@ -305,6 +309,7 @@ mod tests {
             display_units: vec![],
             legacy_files: vec![],
             drm_probe: None,
+            wayland_probe: None,
             self_test: None,
             compat: None,
             import: None,

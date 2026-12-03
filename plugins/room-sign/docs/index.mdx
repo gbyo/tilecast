@@ -53,6 +53,7 @@ Tilecast reads each room about every five minutes. The first read gets the whole
 
 - Tilecast stores the Google tokens encrypted on your server. Plugin code and screens never receive them.
 - Meeting titles are personal data. Tilecast keeps them for 7 days after they last change, and they stay in older backups until those backups expire.
+- To follow changes, Room Sign keeps a short copy of each room's upcoming meetings on your server. A room that hides titles keeps no titles. The copy is deleted when you turn the room off, switch it to sample meetings, or delete it, and 7 days after Google could last be read.
 - Select **Disconnect** on the connection to stop. Tilecast asks Google to revoke its access and deletes its tokens either way.
 
 See [Data that plugins publish](/operations/plugins/#data-that-plugins-publish) for the feed page, and [Plugin feeds](https://github.com/gbyo/tilecast/blob/main/docs/plugin-feeds.md) for the exact rules.

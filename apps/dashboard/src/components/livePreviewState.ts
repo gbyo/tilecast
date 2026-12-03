@@ -9,6 +9,20 @@ export type LivePreviewState =
 
 export type PreviewAgeTone = "fresh" | "aging" | "old";
 
+// Only known, bounded startup codes are rendered as diagnostics. Arbitrary
+// player-supplied failure text is never presented as operator guidance.
+export type RendererStartupFailure =
+  "drm_display_unavailable" | "renderer_startup_failed";
+
+export function rendererStartupFailure(
+  code?: string,
+): RendererStartupFailure | undefined {
+  return code === "drm_display_unavailable" ||
+    code === "renderer_startup_failed"
+    ? code
+    : undefined;
+}
+
 const offlineStatuses = new Set<ScreenStatus>([
   "offline",
   "disabled",

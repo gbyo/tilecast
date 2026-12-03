@@ -139,7 +139,7 @@ class Pipeline(unittest.TestCase):
         reuse = assets.parent / "reuse"
         result = ra.resume(contract, VERSION, "beta", str(assets), readback, str(reuse))
         self.assertEqual(sorted(result["verified"]), ["edge-aarch64", "edge-x86_64", "windows-aarch64", "windows-x86_64"])
-        self.assertEqual(result["pending"], ["android"])
+        self.assertEqual([c for c in result["pending"] if not c.startswith("managed-")], ["android"])
         for name in os.listdir(reuse):
             self.assertEqual((reuse / name).read_bytes(), (assets / name).read_bytes())
 

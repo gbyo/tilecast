@@ -338,18 +338,19 @@ func (s *Service) applyPublication(ctx context.Context, tx pgx.Tx, hosted hosted
 	if err != nil {
 		return nil, err
 	}
+	current := map[string]bool{}
+	for _, record := range records {
+		current[record.ID] = true
+	}
 	if dataset.version != feed.Version {
-		// A new feed version is a new schema: no override carries over.
+		// A new feed version is a new schema: no override carries over. A
+		// record that stays keeps the reason, so Studio can explain it.
 		for _, key := range overrides {
-			if err := s.removeOverride(ctx, tx, pluginID, feed, dataset.id, key.record, key.field, "feed_version_changed", true); err != nil {
+			if err := s.removeOverride(ctx, tx, pluginID, feed, dataset.id, key.record, key.field, "feed_version_changed", !current[key.record]); err != nil {
 				return nil, err
 			}
 		}
 		overrides = nil
-	}
-	current := map[string]bool{}
-	for _, record := range records {
-		current[record.ID] = true
 	}
 	for _, key := range overrides {
 		if !current[key.record] {
@@ -754,6 +755,9 @@ func (p feedProvider) ManagedExternally() bool  { return true }
 func (p feedProvider) HiddenFromGallery() bool  { return true }
 
 func (p feedProvider) ExternalMessage(action string) string {
+	if action == "delete" {
+		return "The " + p.pluginName + " plugin publishes this Data Source. It is deleted with its item, or when the plugin is removed."
+	}
 	return "The " + p.pluginName + " plugin publishes this Data Source. Its records change only through the plugin; edit a field override on the plugin's feed page."
 }
 

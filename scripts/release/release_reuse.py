@@ -139,6 +139,12 @@ def decide(contract, *, channel, current, baseline, newest, pending, unavailable
         if cid not in pending:
             decision["reason"] = "the draft already holds a verified build"
             continue
+        if component["kind"] == "host-package":
+            # The Supervisor binary, the package version and the installer
+            # carry the release version, and the installer names the packages
+            # of its own release. Carrying one forward would relabel it.
+            decision["reason"] = "a Tilecast Managed package carries the release version; every release builds it"
+            continue
         if unavailable:
             decision["reason"] = unavailable
             continue

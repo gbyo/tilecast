@@ -87,7 +87,7 @@ pub async fn handle<H: UpdateHost>(
                 }
             }
         }
-        HelperRequest::Activate { version_name } => match updater.begin_activation(&version_name) {
+        HelperRequest::Activate { version_name } => match updater.begin_activation(&version_name).await {
             Ok(transaction) => {
                 (HelperResponse::ok("activation_started").with_version(&version_name), Some(transaction))
             }

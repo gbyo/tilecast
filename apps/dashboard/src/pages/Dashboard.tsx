@@ -32,6 +32,7 @@ import {
 } from "@/i18n";
 import { OperationsDashboard } from "./OperationsDashboard";
 import { EnrollmentWizard } from "./EnrollmentWizard";
+import { ResumeOnboarding } from "./ResumeOnboarding";
 
 const sidebarOpenKey = "tilecast.sidebar.open";
 const legacySidebarCompactKey = "tilecast.sidebar.compact";
@@ -251,7 +252,12 @@ function StudioChrome({
 }
 
 export function FoundationPage() {
-  return <OperationsDashboard />;
+  return (
+    <>
+      <ResumeOnboarding />
+      <OperationsDashboard />
+    </>
+  );
 }
 
 export function PlannedPage({

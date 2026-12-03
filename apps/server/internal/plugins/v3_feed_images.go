@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/durable"
+	"github.com/tilecast/tilecast/apps/server/internal/extensions/kvstore"
 	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
 	"github.com/tilecast/tilecast/apps/server/internal/media"
 	"github.com/tilecast/tilecast/apps/server/internal/outbound"
@@ -92,30 +93,43 @@ type imageJob struct {
 }
 
 // RunFeedImageImports fetches due image imports and reports how many ran.
+// It claims one import at a time: a batch claimed at once could outlive its
+// lease while earlier fetches run, and another worker would fetch it again.
 func (s *Service) RunFeedImageImports(ctx context.Context) (int, error) {
 	if s.attachments == nil {
 		return 0, nil
 	}
-	claims, err := imageQueue.Claim(ctx, s.db, s.clock.Now(), feedImageLease, feedImageBatch, durable.Filter{})
-	if err != nil {
-		return 0, err
-	}
-	for _, claim := range claims {
+	ran := 0
+	for ran < feedImageBatch {
+		claims, err := imageQueue.Claim(ctx, s.db, s.clock.Now(), feedImageLease, 1, durable.Filter{})
+		if err != nil {
+			return ran, err
+		}
+		if len(claims) == 0 {
+			return ran, nil
+		}
+		ran++
+		claim := claims[0]
 		job := imageJob{claim: claim}
-		err := s.db.QueryRow(ctx, `SELECT i.dataset_id,d.plugin_id,d.feed_id,i.revision,i.record_id,i.field_key,i.url,i.connection_id
+		err = s.db.QueryRow(ctx, `SELECT i.dataset_id,d.plugin_id,d.feed_id,i.revision,i.record_id,i.field_key,i.url,i.connection_id
 			FROM plugin_feed_image_imports i JOIN plugin_feed_datasets d ON d.id=i.dataset_id WHERE i.id=$1 AND i.claim_token=$2`, claim.ID, claim.Token).
 			Scan(&job.datasetID, &job.pluginID, &job.feedID, &job.revision, &job.recordID, &job.field, &job.address, &job.connection)
 		if errors.Is(err, pgx.ErrNoRows) {
 			continue
 		}
 		if err != nil {
-			return 0, err
+			return ran, err
 		}
-		if err := s.importFeedImage(ctx, job); err != nil && ctx.Err() != nil {
-			return 0, err
+		if err := s.importFeedImage(ctx, job); err != nil {
+			if ctx.Err() != nil {
+				return ran, err
+			}
+			// The claim stays leased and the import runs again when the
+			// lease ends; the next import does not wait for it.
+			s.logger.Warn("plugin feed image import failed", "plugin", job.pluginID, "dataset", job.datasetID, "error", err)
 		}
 	}
-	return len(claims), nil
+	return ran, nil
 }
 
 func (s *Service) importFeedImage(ctx context.Context, job imageJob) error {
@@ -274,22 +288,38 @@ func checkFeedImage(data []byte) (string, bool) {
 	return "", false
 }
 
+// feedImageLockName serializes one plugin's image storage and collection,
+// so two imports of the same bytes share one asset and the quota sum sees
+// every stored image.
+func feedImageLockName(pluginID string) string { return "plugin_feed_images:" + pluginID }
+
 // storeFeedImage returns the plugin's asset for these bytes: an existing
 // one with the same SHA-256 of the same plugin, or a new private asset
-// within the plugin's quota.
+// within the plugin's quota. Reuse cancels a pending discard of the asset.
 func (s *Service) storeFeedImage(ctx context.Context, pluginID string, data []byte) (uuid.UUID, string, bool) {
 	sum := sha256.Sum256(data)
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return uuid.Nil, ImageProcessing, true
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	if err := kvstore.Lock(ctx, tx, feedImageLockName(pluginID)); err != nil {
+		return uuid.Nil, ImageProcessing, true
+	}
 	var existing uuid.UUID
-	err := s.db.QueryRow(ctx, `SELECT b.asset_id FROM plugin_feed_blobs b JOIN assets a ON a.id=b.asset_id AND a.deleted_at IS NULL
-		WHERE b.plugin_id=$1 AND b.sha256=$2`, pluginID, sum[:]).Scan(&existing)
+	err = tx.QueryRow(ctx, `UPDATE plugin_feed_blobs b SET orphaned_at=NULL FROM assets a
+		WHERE a.id=b.asset_id AND a.deleted_at IS NULL AND b.plugin_id=$1 AND b.sha256=$2 RETURNING b.asset_id`, pluginID, sum[:]).Scan(&existing)
 	if err == nil {
+		if err := tx.Commit(ctx); err != nil {
+			return uuid.Nil, ImageProcessing, true
+		}
 		return existing, "", false
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return uuid.Nil, ImageProcessing, true
 	}
 	var used int64
-	if err := s.db.QueryRow(ctx, `SELECT COALESCE(SUM(b.byte_size),0) FROM plugin_feed_blobs b JOIN assets a ON a.id=b.asset_id AND a.deleted_at IS NULL
+	if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(b.byte_size),0) FROM plugin_feed_blobs b JOIN assets a ON a.id=b.asset_id AND a.deleted_at IS NULL
 		WHERE b.plugin_id=$1`, pluginID).Scan(&used); err != nil {
 		return uuid.Nil, ImageProcessing, true
 	}
@@ -302,13 +332,33 @@ func (s *Service) storeFeedImage(ctx context.Context, pluginID string, data []by
 		return uuid.Nil, ImageProcessing, false
 	}
 	// A deleted blob row of the same bytes (its asset was discarded) gives
-	// way to the new asset.
-	if _, err := s.db.Exec(ctx, `INSERT INTO plugin_feed_blobs(plugin_id,sha256,asset_id,byte_size) VALUES($1,$2,$3,$4)
+	// way to the new asset. If the row does not commit, the new asset has no
+	// blob row and collection would never find it: discard it now.
+	if _, err := tx.Exec(ctx, `INSERT INTO plugin_feed_blobs(plugin_id,sha256,asset_id,byte_size) VALUES($1,$2,$3,$4)
 		ON CONFLICT (plugin_id,sha256) DO UPDATE SET asset_id=EXCLUDED.asset_id,byte_size=EXCLUDED.byte_size,orphaned_at=NULL,created_at=now()`,
 		pluginID, sum[:], asset.ID, len(data)); err != nil {
+		_ = tx.Rollback(ctx)
+		s.discardUnrecordedFeedImage(ctx, pluginID, asset.ID)
+		return uuid.Nil, ImageProcessing, true
+	}
+	if err := tx.Commit(ctx); err != nil {
+		s.discardUnrecordedFeedImage(ctx, pluginID, asset.ID)
 		return uuid.Nil, ImageProcessing, true
 	}
 	return asset.ID, "", false
+}
+
+// discardUnrecordedFeedImage soft-deletes an ingested image whose blob row
+// did not commit. A commit error is ambiguous, so the asset stays when its
+// blob row exists after all.
+func (s *Service) discardUnrecordedFeedImage(ctx context.Context, pluginID string, asset uuid.UUID) {
+	var recorded bool
+	if err := s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM plugin_feed_blobs WHERE asset_id=$1)`, asset).Scan(&recorded); err != nil || recorded {
+		return
+	}
+	if err := s.attachments.SoftDeletePrivateAsset(ctx, pluginID, asset); err != nil {
+		s.logger.Warn("plugin feed image not discarded", "plugin", pluginID, "asset", asset, "error", err)
+	}
 }
 
 // failFeedImage records a failed import: a retry with backoff when one can
@@ -370,18 +420,43 @@ func (s *Service) CollectFeedAssets(ctx context.Context) (int, error) {
 	}
 	discarded := 0
 	for _, item := range orphans {
-		tag, err := s.db.Exec(ctx, `DELETE FROM plugin_feed_blobs b WHERE asset_id=$1 AND orphaned_at<=$2
-			AND NOT EXISTS (SELECT 1 FROM plugin_feed_assets f WHERE f.asset_id=b.asset_id)`, item.asset, now.Add(-feedAssetGrace))
+		removed, err := s.discardFeedAsset(ctx, item.pluginID, item.asset, now.Add(-feedAssetGrace))
 		if err != nil {
 			return discarded, err
 		}
-		if tag.RowsAffected() == 0 {
-			continue
+		if removed {
+			discarded++
 		}
-		if err := s.attachments.SoftDeletePrivateAsset(ctx, item.pluginID, item.asset); err != nil {
-			return discarded, err
-		}
-		discarded++
 	}
 	return discarded, nil
+}
+
+// discardFeedAsset soft-deletes one orphaned asset, then removes its blob
+// row in the same transaction. The row stays when the soft delete fails or
+// the server stops before the commit, so a later pass retries; the soft
+// delete of an already deleted asset is a no-op.
+func (s *Service) discardFeedAsset(ctx context.Context, pluginID string, asset uuid.UUID, cutoff time.Time) (bool, error) {
+	removed := false
+	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		if err := kvstore.Lock(ctx, tx, feedImageLockName(pluginID)); err != nil {
+			return err
+		}
+		var orphaned bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM plugin_feed_blobs b WHERE asset_id=$1 AND orphaned_at<=$2
+			AND NOT EXISTS (SELECT 1 FROM plugin_feed_assets f WHERE f.asset_id=b.asset_id))`, asset, cutoff).Scan(&orphaned); err != nil {
+			return err
+		}
+		if !orphaned {
+			return nil
+		}
+		if err := s.attachments.SoftDeletePrivateAsset(ctx, pluginID, asset); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM plugin_feed_blobs WHERE asset_id=$1`, asset); err != nil {
+			return err
+		}
+		removed = true
+		return nil
+	})
+	return removed, err
 }

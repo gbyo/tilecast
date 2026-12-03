@@ -344,6 +344,7 @@ def main(edge_only=False):
                    TILECAST_MDNS_ENABLED="false", TILECAST_MEDIA_ROOT=os.path.join(work, "server-media"),
                    TILECAST_UPDATE_ROOT=os.path.join(work, "server-updates"),
                    TILECAST_BACKUP_ROOT=os.path.join(work, "server-backups"),
+                   TILECAST_SECRETS_KEY_FILE=os.path.join(work, "server-secrets", "kek.json"),
                    TILECAST_FFMPEG_PATH=shutil.which("ffmpeg"), TILECAST_FFPROBE_PATH=shutil.which("ffprobe"),
                    # A CI container's disk is small; the media here is a few KiB.
                    TILECAST_MEDIA_RESERVED_FREE_BYTES=str(64 * 1024 * 1024))

@@ -1557,6 +1557,10 @@
     "queued_many": "Commandes {{count}} mises en file d'attente{{failed}}."
   },
   "livePreview": {
+    "startupFailure": {
+      "drm_display_unavailable": "Edge n’a pas pu ouvrir le périphérique graphique. Sur un lecteur dédié, vérifiez si un gestionnaire d’affichage du bureau est en cours d’exécution.",
+      "renderer_startup_failed": "Consultez les journaux du service de rendu sur le lecteur."
+    },
     "title": "Aperçu en direct",
     "onDemand": "Sur demande",
     "watchLive": "Regarder en direct",
@@ -1665,6 +1669,8 @@
       "unknown": "Inconnu"
     },
     "causes": {
+      "drm_display_unavailable": "Affichage DRM indisponible",
+      "renderer_startup_failed": "Le moteur de rendu n’a pas démarré",
       "screen_disabled": "Écran désactivé",
       "credential_revoked": "Identifiant révoqué",
       "awaiting_player": "Joueur en attente",
@@ -1691,5 +1697,80 @@
       "incompatible": "Incompatible",
       "waiting_for_progress": "En attendant des progrès"
     }
+  },
+  "setup": {
+    "title": "Ajouter un écran",
+    "chooseTitle": "Choisissez votre appareil de lecture",
+    "chooseDescription": "Quel appareil sera connecté à votre écran ?",
+    "stage": "Étape {{step}} sur {{total}}",
+    "deviceStep": "Choisir l’appareil",
+    "installStep": "Installer et connecter",
+    "devices": {
+      "edge": {
+        "name": "Tilecast Edge",
+        "description": "Tilecast Edge pour les ordinateurs d’affichage dédiés."
+      },
+      "android": {
+        "name": "Android TV / Fire TV",
+        "description": "Appareils Android TV, Google TV et Fire TV."
+      },
+      "windows": {
+        "name": "Windows",
+        "description": "PC et mini-PC sous Windows 10 ou 11."
+      },
+      "browser": {
+        "name": "Navigateur web",
+        "description": "Créez un lien de lancement privé. Aucune installation du lecteur."
+      }
+    },
+    "experimental": "Expérimental",
+    "install": {
+      "edge": {
+        "title": "Configurer Tilecast Edge",
+        "description": "Utilisez Edge sur un écran Linux dédié compatible.",
+        "instructions": "Sur l’ordinateur Linux, suivez le guide pour vérifier la version signée et exécuter l’installateur avec les droits administrateur. Edge démarre au démarrage."
+      },
+      "android": {
+        "title": "Configurer Android TV ou Fire TV",
+        "description": "Installez l’APK signé Tilecast Player sur votre téléviseur.",
+        "instructions": "Transférez l’APK sur le téléviseur, ouvrez-le avec votre installateur habituel puis lancez Tilecast Player. Consultez le guide si Android demande une autorisation."
+      },
+      "windows": {
+        "title": "Configurer Tilecast Player sous Windows",
+        "description": "Choisissez le package MSIX signé pour votre PC.",
+        "instructions": "Vérifiez que WebView2 est installé et que l’éditeur est approuvé. Ouvrez le MSIX avec le programme d’installation d’application, installez-le puis lancez Tilecast Player depuis Démarrer."
+      }
+    },
+    "edgeNoticeTitle": "Écran dédié uniquement",
+    "edgeNotice": "Utilisez un ordinateur compatible avec Debian 13 et une sortie DRM/KMS. Edge prend le contrôle de l’écran ; consultez le guide de migration pour une installation Legacy existante.",
+    "download": "Télécharger le lecteur",
+    "architecture": "Architecture de l’appareil",
+    "loadingDownloads": "Recherche des téléchargements…",
+    "loadError": "Impossible de charger les téléchargements et l’adresse du serveur.",
+    "stableRelease": "Stable · {{version}}",
+    "verifiedCached": "Vérifié et disponible sur ce serveur",
+    "downloadRelease": "Télécharger",
+    "downloadInBrowser": "Pour télécharger ce package, ouvrez Studio dans un navigateur web et connectez-vous à ce serveur.",
+    "noCachedRelease": "Aucun package stable vérifié n’est en cache pour cet appareil. Le guide explique où en obtenir un.",
+    "installationGuide": "Guide d’installation",
+    "installPlayer": "Installer sur l’appareil",
+    "connect": "Se connecter à ce serveur",
+    "connectDescription": "Ouvrez Tilecast Player. S’il ne découvre pas le serveur, saisissez l’adresse ci-dessous.",
+    "copyServer": "Copier l’adresse du serveur",
+    "codeHint": "Continuez lorsque l’écran affiche un code d’association.",
+    "otherLinux": "Linux de bureau ou Legacy (avancé)",
+    "legacyDescription": "Utilisez Linux Legacy (Electron) uniquement si vous devez conserver une session de bureau ou utiliser AirPlay pour un groupe d’écrans. Le mode bureau d’Edge n’est pas disponible dans cette configuration.",
+    "copyLegacy": "Copier la commande d’installation Legacy",
+    "legacyGuide": "Continuer avec Linux Legacy",
+    "migrateGuide": "Migrer un lecteur existant",
+    "haveCode": "J’ai un code d’association",
+    "continue": "Continuer",
+    "back": "Retour",
+    "copy": "Copier",
+    "copied": "Copié dans le presse-papiers",
+    "copyFailed": "Impossible de copier. Sélectionnez et copiez le texte manuellement.",
+    "manageDownloads": "Gérer les téléchargements",
+    "connectNoAddress": "Ouvrez Tilecast Player et recherchez votre serveur, ou réessayez de charger son adresse.",
+    "recommended": "Recommandé"
   }
 }

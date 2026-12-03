@@ -7,6 +7,7 @@ Tilecast is a self-hosted modular monolith with one organization per installatio
 ```text
 apps/server/                 Go/Chi Server, PostgreSQL, authentication, API, embedded Studio/Browser assets
 apps/cli/                    Go remote-management CLI
+apps/supervisor/             Tilecast Managed host Supervisor and tilecast-admin (Go, Compose SDK, bbolt, systemd)
 apps/dashboard/              React/TypeScript Tilecast Studio and plugin host
 apps/docs/                   public Astro/Starlight documentation site
 apps/ios/                    SwiftUI iOS/iPadOS Studio host and native bridge

@@ -443,3 +443,87 @@ func TestTimerCallbacksUseTheirOwnServices(t *testing.T) {
 		}
 	})
 }
+
+func TestTimersAreClaimedOnlyWhenTheirCallbackStarts(t *testing.T) {
+	withTimers(t, func(e timerEnvironment) {
+		// A claim's lease must cover its callback, so a pass claims one
+		// timer at a time: while a callback runs, only it is claimed.
+		var claimedDuring []int
+		e.sample.Handle = func(ctx context.Context, _ *plugin.Services, _ plugin.Timer) error {
+			var claimed int
+			if err := e.pool.QueryRow(ctx, `SELECT count(*) FROM plugin_timers WHERE plugin_id=$1 AND claim_token IS NOT NULL`, samplestate.ID).Scan(&claimed); err != nil {
+				return err
+			}
+			claimedDuring = append(claimedDuring, claimed)
+			return nil
+		}
+		for i := 0; i < 3; i++ {
+			e.schedule(t, fmt.Sprintf("t%d", i), 0, "")
+		}
+		if ran := e.run(t, e.service); ran != 3 {
+			t.Fatalf("ran %d", ran)
+		}
+		if fmt.Sprint(claimedDuring) != "[1 1 1]" {
+			t.Fatalf("claimed rows during each callback = %v", claimedDuring)
+		}
+	})
+}
+
+func TestRemovalWaitsForARunningTimerAndStopsTheRest(t *testing.T) {
+	withTimers(t, func(e timerEnvironment) {
+		e.schedule(t, "a", 0, "")
+		e.schedule(t, "b", time.Microsecond, "")
+		e.advance(time.Second)
+		removed := make(chan error, 1)
+		removedEarly := false
+		e.sample.Handle = func(context.Context, *plugin.Services, plugin.Timer) error {
+			if len(e.sample.Deliveries()) > 1 {
+				return nil
+			}
+			go func() { removed <- e.restarted().Remove(e.ctx, samplestate.ID, e.userID) }()
+			select {
+			case <-removed:
+				removedEarly = true
+			case <-time.After(200 * time.Millisecond):
+			}
+			return nil
+		}
+		if ran := e.run(t, e.service); ran != 1 {
+			t.Fatalf("callbacks after the removal began: %d", ran)
+		}
+		if removedEarly {
+			t.Fatal("the removal finished while a callback was running")
+		}
+		if err := <-removed; err != nil {
+			t.Fatalf("remove = %v", err)
+		}
+		if got := e.pending(t); len(got) != 1 || got[0] != "b:" {
+			t.Fatalf("pending after removal = %v", got)
+		}
+		// The undelivered timer waits for the reinstall.
+		if _, _, err := e.service.Install(e.ctx, samplestate.ID, e.userID); err != nil {
+			t.Fatal(err)
+		}
+		if ran := e.run(t, e.service); ran != 1 || len(e.pending(t)) != 0 {
+			t.Fatalf("after reinstall ran %d, pending %v", ran, e.pending(t))
+		}
+	})
+}
+
+func TestTimerPassReportsAFailedCompletion(t *testing.T) {
+	withTimers(t, func(e timerEnvironment) {
+		// A completion that fails must not look like success: the callback
+		// would run again after its lease with nothing logged.
+		if _, err := e.pool.Exec(e.ctx, `CREATE FUNCTION refuse_timer_delete() RETURNS trigger LANGUAGE plpgsql AS
+			$$ BEGIN RAISE EXCEPTION 'completion refused'; END $$;
+			CREATE TRIGGER refuse_timer_delete BEFORE DELETE ON plugin_timers FOR EACH ROW EXECUTE FUNCTION refuse_timer_delete()`); err != nil {
+			t.Fatal(err)
+		}
+		defer e.pool.Exec(e.ctx, `DROP TRIGGER refuse_timer_delete ON plugin_timers; DROP FUNCTION refuse_timer_delete()`) //nolint:errcheck
+		e.schedule(t, "k", 0, "")
+		ran, err := e.service.RunDueTimers(e.ctx)
+		if ran != 1 || err == nil || !strings.Contains(err.Error(), "completion refused") || !strings.Contains(err.Error(), samplestate.ID) {
+			t.Fatalf("pass = %d %v", ran, err)
+		}
+	})
+}
