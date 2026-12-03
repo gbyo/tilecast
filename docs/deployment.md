@@ -90,6 +90,49 @@ When Players stay on the local network and staff use the public URL, Players use
 
 This is also what makes passkeys possible. Browsers refuse WebAuthn outside a secure context and reject an IP address as a relying party identifier, so a plain-HTTP LAN installation can offer authenticator apps and recovery codes but not passkeys. `TILECAST_PUBLIC_URL` must be the address browsers actually use. When the proxy's external hostname differs from what the server sees, set `TILECAST_WEBAUTHN_RP_ID` (a bare hostname) and `TILECAST_WEBAUTHN_ORIGINS` (comma-separated, with scheme) together. The server logs the reason at startup whenever passkeys are disabled. See [multi-factor-authentication.md](multi-factor-authentication.md).
 
+### TLS key agreement
+
+Edge, Windows, Android, and macOS use the shared native Player TLS client for
+HTTPS and secure WebSockets. It prefers TLS 1.3 with `X25519MLKEM768` from
+[RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html). The hybrid group
+combines X25519 with ML-KEM-768 to protect recorded traffic against future
+quantum decryption. Certificate signatures can still use classical algorithms.
+The Player accepts classical TLS 1.3 and TLS 1.2 peers and verifies the
+certificate and host name for each TLS connection. A configured HTTPS address
+does not fall back to HTTP. Explicit local HTTP carries traffic in the clear.
+
+TLS protects the connection from the client to the point that terminates it.
+This includes API and authentication traffic, media uploads and downloads,
+commands, previews, Watch Live, and updates that use that connection. Managed
+HTTPS terminates TLS at [Caddy](tilecast-managed.md#managed-https) and uses
+private HTTP from Caddy to the Server. For an external reverse proxy, check the
+proxy version and configuration. Check each TLS connection independently if
+the proxy also uses HTTPS to reach its upstream.
+
+| Connection | Key agreement depends on |
+| --- | --- |
+| Studio and Browser Player | The browser and the endpoint. Tilecast JavaScript uses the browser's TLS implementation. |
+| Legacy Electron Player | Electron's Node.js stack for the Player WebSocket and Electron or Chromium networking for browser and media requests. |
+| iOS and iPadOS Studio | Apple's TLS stack for `URLSession` and the system WebKit for Studio. Apple enables the hybrid group by default for `URLSession` starting in iOS and iPadOS 26. [Apple TLS security](https://support.apple.com/guide/security/tls-security-sec100a75d12/web) |
+| Player Websites and direct third-party media | The renderer or platform media stack and the destination. The shared client covers media delivered by the Tilecast Server. It does not set TLS policy for third-party content. Local presentation protocols such as AirPlay have their own transport. |
+| Server, CLI, and Supervisor outbound TLS | Go defaults for HTTPS and SMTP with TLS. These defaults include `X25519MLKEM768` on the Tilecast Go toolchain. The peer must also support the group. This applies to HTTPS webhooks, remote data sources, package and update downloads, and registry requests. HTTP or SMTP without TLS carries traffic in the clear. [Go TLS defaults](https://go.dev/doc/go1.24#crypto/tls) |
+| Offsite backups | Restic and the S3 endpoint set the HTTPS behavior. For SFTP, OpenSSH and the SSH server select the SSH key exchange. The Supervisor keeps its host key check. |
+| Cloudflare Tunnel | The client to Cloudflare edge and `cloudflared` to Cloudflare are distinct connections. The tunnel supports hybrid key agreement over QUIC. Check the connection mode in use. The documented local route uses HTTP from `cloudflared` to Tilecast. [Cloudflare Tunnel parameters](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/run-parameters/#post-quantum) |
+
+Use OpenSSL 3.5 or later to check the TLS endpoint. Include the public host
+name for certificate verification and SNI. Add `-CAfile path/to/ca.pem` if
+the installation uses a private CA. Check the `Negotiated TLS1.3 group` line
+for `X25519MLKEM768`.
+
+```sh
+openssl s_client -brief -connect signage.example.org:443 -servername signage.example.org \
+  -verify_hostname signage.example.org -verify_return_error -tls1_3 </dev/null
+```
+
+This tests the endpoint with OpenSSL. To verify a specific Player or browser,
+inspect that connection's negotiated group in the TLS endpoint's diagnostics
+or in its TLS 1.3 ServerHello. The expected group code is `4588` (`0x11ec`).
+
 ## Cloudflare Tunnel
 
 Cloudflare is optional. Follow [`deploy/cloudflare/README.md`](../deploy/cloudflare/README.md) to enable the profile. The Tunnel route should target `http://server:8080`. Do not publish PostgreSQL.

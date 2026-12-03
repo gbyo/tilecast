@@ -152,7 +152,7 @@ func TestNetworkingOnDockerHost(t *testing.T) {
 	mixed.Remote = deployment.RemoteAccess{Mode: deployment.RemoteManagedHTTPS, Hostname: hostname, ProxyAddresses: []string{address}}
 	prober.setLookup(hostname, "192.0.2.10")
 	remote := &http.Client{Timeout: 30 * time.Second, Transport: &http.Transport{
-		TLSClientConfig: &tls.Config{RootCAs: nil},
+		TLSClientConfig: &tls.Config{VerifyConnection: requireHybridTLS},
 		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
 			if strings.HasPrefix(addr, hostname+":") {
 				addr = net.JoinHostPort(address, fmt.Sprint(httpsPort))
@@ -693,6 +693,15 @@ func playerGet(t *testing.T, httpClient *http.Client, origin, credential, path s
 	return response.StatusCode
 }
 
+// Both endpoints use their normal group preferences. Check the group the
+// handshake selected, since a successful TLS 1.3 connection can use X25519 alone.
+func requireHybridTLS(state tls.ConnectionState) error {
+	if state.Version != tls.VersionTLS13 || state.CurveID != tls.X25519MLKEM768 {
+		return fmt.Errorf("expected TLS 1.3 with X25519MLKEM768, got %s with %s", tls.VersionName(state.Version), state.CurveID)
+	}
+	return nil
+}
+
 // websocketUpgrade opens the Player socket and expects 101. For the HTTPS
 // origin it connects to the proxy address with the origin's server name.
 func websocketUpgrade(origin, credential, address string, httpsPort int, roots *x509.CertPool) error {
@@ -700,7 +709,9 @@ func websocketUpgrade(origin, credential, address string, httpsPort int, roots *
 	var conn net.Conn
 	var err error
 	if parsed.Scheme == "https" {
-		conn, err = tls.DialWithDialer(&net.Dialer{Timeout: 10 * time.Second}, "tcp", net.JoinHostPort(address, fmt.Sprint(httpsPort)), &tls.Config{ServerName: parsed.Hostname(), RootCAs: roots, NextProtos: []string{"http/1.1"}})
+		conn, err = tls.DialWithDialer(&net.Dialer{Timeout: 10 * time.Second}, "tcp", net.JoinHostPort(address, fmt.Sprint(httpsPort)), &tls.Config{
+			ServerName: parsed.Hostname(), RootCAs: roots, NextProtos: []string{"http/1.1"}, VerifyConnection: requireHybridTLS,
+		})
 	} else {
 		conn, err = net.DialTimeout("tcp", parsed.Host, 10*time.Second)
 	}

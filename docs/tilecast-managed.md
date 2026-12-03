@@ -452,6 +452,11 @@ the running configuration when it refuses one. The configuration:
   issuers, or the given contact email; on-demand TLS is never enabled;
 - redirects HTTP to HTTPS on port 80 and serves HTTP/1.1 and HTTP/2.
 
+Caddy uses its TLS defaults, including TLS 1.3 with `X25519MLKEM768` for
+compatible clients. It continues to accept classical TLS. The private
+connection from Caddy to the Server uses HTTP. See
+[TLS key agreement](deployment.md#tls-key-agreement) for verification.
+
 CertMagic in Caddy obtains and renews the certificate. Issuance needs a DNS
 record that points to the site and ports 80 and 443 forwarded to a proxy
 address. The Supervisor does not change DNS or the router. Status reports
@@ -743,7 +748,8 @@ It moves a real deployment from loopback to a local address with
 discovery, to managed HTTPS with Caddy's local test CA, through a refused
 certificate and a cancelled Cloudflare Tunnel change, and back with
 `network reset`. It pairs one Player through the local address and one
-through HTTPS. It checks manifests, WebSocket upgrades, an 8 MiB upload,
+through HTTPS. It checks TLS 1.3 with `X25519MLKEM768` on the HTTPS and WSS
+connections. It checks manifests, WebSocket upgrades, an 8 MiB upload,
 and downloads on both routes, local Players while the proxy is stopped, the
 Avahi record and its recovery after an Avahi restart, and that the
 connector holds no token outside its secret file. It does not contact a public certificate
