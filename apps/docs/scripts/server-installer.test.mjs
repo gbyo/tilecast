@@ -166,6 +166,29 @@ test("new noninteractive installation is loopback-only with private configuratio
   );
 });
 
+test("a verified image digest pins the selected release and the installer lock", (t) => {
+  const f = fixture(t);
+  const digest = `sha256:${"a".repeat(64)}`;
+  assert.notEqual(
+    f.run("--version", "1.2.3", "--digest", "sha256:123").status,
+    0,
+  );
+  assert.notEqual(
+    f.run("--digest", digest).status,
+    0,
+    "stable is not a verified release",
+  );
+  const result = f.run("--version", "1.2.3", "--digest", digest);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(f.config().TILECAST_VERSION, `1.2.3@${digest}`);
+  assert.equal(f.config().TILECAST_SERVER_IMAGE, undefined);
+  assert.ok(
+    readFileSync(f.log, "utf8").includes(
+      `--entrypoint /bin/true ghcr.io/gbyo/tilecast-server:1.2.3@${digest}\n`,
+    ),
+  );
+});
+
 test("private LAN address binds only that interface, with a pinned version", (t) => {
   const f = fixture(t);
   const result = f.run(
