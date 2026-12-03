@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
+	"github.com/tilecast/tilecast/apps/server/internal/settings"
 	"github.com/tilecast/tilecast/apps/server/internal/takeovers/precedence"
 )
 
@@ -264,6 +265,9 @@ func (s *Service) Revoke(ctx context.Context, id, userID uuid.UUID, reason strin
 		return err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
+	if err := settings.LockPolicyWrites(ctx, tx); err != nil {
+		return err
+	}
 	// Serialize revocation with browser recovery before touching credentials.
 	var lockedID uuid.UUID
 	var archivedLocation *uuid.UUID

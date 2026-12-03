@@ -5948,6 +5948,24 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/system/managed/tuning": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Requires system.manage and a Studio session. Returns the effective Managed tuning settings and their deployment revision. */
+    get: operations["getManagedTuning"];
+    /** @description Owner only, with system.manage, a Studio session, and CSRF. Replaces the tuning settings at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails. */
+    put: operations["updateManagedTuning"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/system/managed/network": {
     parameters: {
       query?: never;
@@ -8577,7 +8595,7 @@ export interface components {
       /** Format: date-time */
       createdAt: string;
     };
-    /** @description Organization document as carried by settings exports. Definitions are stripped on export; the settings read carries them instead. */
+    /** @description Organization document as carried by settings exports. Definitions are stripped on export; the settings read carries them instead. The values contain stored writable overrides and the organization name, not inherited defaults. */
     SettingsExportOrganization: {
       schemaVersion: number;
       /** Format: int64 */
@@ -8609,6 +8627,13 @@ export interface components {
       /** @enum {boolean} */
       valid: true;
       changedKeys: string[];
+      /** @description Current explicit organization overrides absent from the incoming file that will become inherited. */
+      resetKeys: string[];
+      /**
+       * Format: int64
+       * @description Receiver organization revision reviewed by this preview.
+       */
+      organizationRevision: number;
       groupPolicyCount: number;
       screenPolicyCount: number;
       /** @enum {boolean} */
@@ -8943,15 +8968,7 @@ export interface components {
       };
       deployment?: components["schemas"]["ManagedDeployment"];
       /** @description Supervisor operations that the negotiated protocol offers Studio. */
-      operations: (
-        | "diagnostics"
-        | "jobs"
-        | "logs"
-        | "repair"
-        | "restart"
-        | "email-settings"
-        | "resources"
-      )[];
+      operations: string[];
       runningJob?: components["schemas"]["ManagedJob"];
       issues: components["schemas"]["ManagedIssue"][];
       services: components["schemas"]["ManagedService"][];
@@ -9098,6 +9115,36 @@ export interface components {
       passwordAction: "keep" | "replace" | "clear";
       /** @description Accepted only with passwordAction replace. Never returned. */
       password?: string;
+    };
+    /** @description Effective tuning settings. Legacy values in the original carried-setting ranges can be retained unchanged. New edits are subject to the tighter limits described on the affected fields. */
+    ManagedTuningSettings: {
+      /** @description New edits have a maximum of 32. */
+      mediaWorkers: number;
+      /** Format: int64 */
+      maxUploadBytes: number;
+      /**
+       * Format: int64
+       * @description New edits have a minimum of 1.
+       */
+      mediaReservedBytes: number;
+      updateRetentionDays: number;
+      videoMaxWidth: number;
+      videoMaxHeight: number;
+      videoMaxFrameRate: number;
+      /** @enum {string} */
+      logLevel: "debug" | "info" | "warn" | "error";
+      /** @enum {string} */
+      fontCatalog: "enabled" | "disabled";
+      /** @description New edits have a maximum of 10000. */
+      maxSchedules: number;
+      /** @description New edits have a maximum of 1000. */
+      maxScheduleTargets: number;
+      /** @description New edits have a maximum of 365. */
+      prefetchDays: number;
+    };
+    ManagedTuningView: {
+      revision: number;
+      settings: components["schemas"]["ManagedTuningSettings"];
     };
     ManagedNetwork: {
       /** @description Loopback port that is always published for readiness checks and SSH-tunnel recovery. */
@@ -9714,8 +9761,7 @@ export interface components {
         default?: string;
         configured: boolean;
         matchesDefault: boolean;
-        /** @enum {string} */
-        editableThrough?: "email";
+        editableThrough?: string;
         restartRequired: boolean;
       }[];
     };
@@ -32302,6 +32348,133 @@ export interface operations {
       };
     };
   };
+  getManagedTuning: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Server tuning settings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedTuningView"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description system.manage or a Studio session is required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not Managed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  updateManagedTuning: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedTuningView"];
+      };
+    };
+    responses: {
+      /** @description Change job accepted */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedJob"];
+          };
+        };
+      };
+      /** @description Invalid request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Stale revision, maintenance in progress, or not Managed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid settings */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The operation ran recently */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   getManagedNetwork: {
     parameters: {
       query?: never;
@@ -33894,7 +34067,10 @@ export interface operations {
   applySettingsImport: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Quoted receiver organization revision returned by preview. A stale revision is refused. */
+        "If-Match"?: string;
+      };
       path?: never;
       cookie?: never;
     };
