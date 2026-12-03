@@ -227,6 +227,7 @@ describe("OAuth connection rules", () => {
         },
       },
       t,
+      "en",
     );
     expect(lines.security).toEqual([
       "Sends requests to https://www.googleapis.com",
