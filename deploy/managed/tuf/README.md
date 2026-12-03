@@ -87,6 +87,7 @@ upload production keys on an Actions runner, in chat, or in the checkout.**
      If this token expires or is revoked, the next Managed release stays a
      verified draft until you replace it. Existing installations and
      unattended metadata renewal are unaffected. No custom App is needed.
+
    - `github-pages`: retain the existing main-only production
      deployment, no second Pages deployment.
    - [Rulesets](https://github.com/gbyo/tilecast/settings/rules): require
@@ -159,14 +160,14 @@ upload production keys on an Actions runner, in chat, or in the checkout.**
 
 ## Recovery (no automatic trust bypass)
 
-| Problem | Recovery |
-| --- | --- |
-| GitHub/Pages/DNS outage, expired metadata | Existing verified deployments remain running; new updates fail closed. Restore the host or Pages workflow. Renew the signed metadata, preserving root history, inventories and versions. |
-| Missing or compromised CI key | Keep current public metadata. Generate a replacement Ed25519 key outside the checkout. Use two offline root keys to authorize the replacement (below). Replace the relevant environment secret, approve the root/targets signing job, and verify the served result. |
-| One offline root key is lost | The other two authorize a fresh replacement root key. Replace only the lost key and keep separate backups. |
-| Metadata branch accidentally damaged | Recover its last intact state from Git history or an offline Git bundle, as a new fast-forward commit; never restart versions at one. |
-| Fewer than two offline keys remain | Threshold signing is deliberately impossible. Publish a new, independently verified Supervisor package with a new trust epoch and explicitly guide administrators through the recovery below. |
-| GitHub account or CI compromised | Suspend updates, recover the account, audit workflow and release history, revoke exposed credentials, rotate TUF keys offline, and publish a reviewed recovery release. A compromised authorized build can still produce valid attestations; valid provenance does not prove code is safe. |
+| Problem                                   | Recovery                                                                                                                                                                                                                                                                                   |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GitHub/Pages/DNS outage, expired metadata | Existing verified deployments remain running; new updates fail closed. Restore the host or Pages workflow. Renew the signed metadata, preserving root history, inventories and versions.                                                                                                   |
+| Missing or compromised CI key             | Keep current public metadata. Generate a replacement Ed25519 key outside the checkout. Use two offline root keys to authorize the replacement (below). Replace the relevant environment secret, approve the root/targets signing job, and verify the served result.                        |
+| One offline root key is lost              | The other two authorize a fresh replacement root key. Replace only the lost key and keep separate backups.                                                                                                                                                                                 |
+| Metadata branch accidentally damaged      | Recover its last intact state from Git history or an offline Git bundle, as a new fast-forward commit; never restart versions at one.                                                                                                                                                      |
+| Fewer than two offline keys remain        | Threshold signing is deliberately impossible. Publish a new, independently verified Supervisor package with a new trust epoch and explicitly guide administrators through the recovery below.                                                                                              |
+| GitHub account or CI compromised          | Suspend updates, recover the account, audit workflow and release history, revoke exposed credentials, rotate TUF keys offline, and publish a reviewed recovery release. A compromised authorized build can still produce valid attestations; valid provenance does not prove code is safe. |
 
 ### Routine or emergency root rotation
 

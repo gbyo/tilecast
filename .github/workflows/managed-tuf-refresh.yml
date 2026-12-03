@@ -1,9 +1,9 @@
 name: Managed TUF freshness renewal
 on:
   schedule:
-    - cron: '17 1,7,13,19 * * *'
+    - cron: "17 1,7,13,19 * * *"
     # Weekly check requests protected approval only when targets need renewal.
-    - cron: '37 4 * * 1'
+    - cron: "37 4 * * 1"
   workflow_dispatch:
     inputs:
       request_signing:
@@ -13,7 +13,7 @@ on:
       release_version:
         description: Published release to retry (blank renews targets / applies rotation)
         type: string
-        default: ''
+        default: ""
 permissions: {}
 jobs:
   configured:
@@ -59,7 +59,7 @@ jobs:
           path: tuf-state
       - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
         with:
-          python-version: '3.12'
+          python-version: "3.12"
           enable-cache: false
       - name: Install locked dependencies and isolate public state
         run: |

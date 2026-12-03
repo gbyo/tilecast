@@ -11,7 +11,7 @@ on:
         description: Published release version (blank renews targets or applies a signed root rotation)
         type: string
         required: false
-        default: ''
+        default: ""
 permissions: {}
 jobs:
   prepare:
@@ -69,7 +69,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
         with:
-          python-version: '3.12'
+          python-version: "3.12"
           enable-cache: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -116,7 +116,7 @@ jobs:
           path: tuf-state
       - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
         with:
-          python-version: '3.12'
+          python-version: "3.12"
           enable-cache: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:

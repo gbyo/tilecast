@@ -17,7 +17,7 @@ compiles in an empty trust anchor and refuses every verified installation.
 | Mechanism                  | Library                      | Question it answers                                                                                                                          |
 | -------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | The Update Framework (TUF) | go-tuf v2 `metadata/updater` | Which releases exist, which release each channel offers, and which image and package digests belong to a release. Is this information fresh? |
-| Sigstore build provenance  | sigstore-go, ORAS Go         | Did the coordinated Tilecast release workflow on `main` build this exact Server image or Supervisor package digest?                                                                  |
+| Sigstore build provenance  | sigstore-go, ORAS Go         | Did the coordinated Tilecast release workflow on `main` build this exact Server image or Supervisor package digest?                          |
 
 The Supervisor installs a release only when both answers are yes. A
 registry tag, a GitHub release, or a moved `stable` alias never selects a
@@ -39,21 +39,21 @@ deployment.
 
 The release inventory:
 
-| Field                              | Rule                                                                                                             |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `schemaVersion`                    | `1`.                                                                                                             |
-| `version`, `channel`               | The coordinated release. A beta version is never a stable release.                                               |
-| `commit`                           | The full release commit.                                                                                         |
-| `serverCommit`                     | The full originating Server build commit. For an inherited image this is the source release's commit.            |
-| `server.image`                     | `ghcr.io/gbyo/tilecast-server@sha256:...`.                                                                       |
-| `server.platforms`                 | The platforms that the digest provides.                                                                          |
-| `services.postgres`                | The PostgreSQL image digest and its platforms, from `deploy/managed/release.json`.                               |
-| `services.proxy`                   | Optional. The Caddy image digest and its platforms. It must be in `docker.io/library/caddy`.                     |
-| `services.tunnel`                  | Optional. The cloudflared image digest and its platforms. It must be in `docker.io/cloudflare/cloudflared`.      |
+| Field                              | Rule                                                                                                                                              |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schemaVersion`                    | `1`.                                                                                                                                              |
+| `version`, `channel`               | The coordinated release. A beta version is never a stable release.                                                                                |
+| `commit`                           | The full release commit.                                                                                                                          |
+| `serverCommit`                     | The full originating Server build commit. For an inherited image this is the source release's commit.                                             |
+| `server.image`                     | `ghcr.io/gbyo/tilecast-server@sha256:...`.                                                                                                        |
+| `server.platforms`                 | The platforms that the digest provides.                                                                                                           |
+| `services.postgres`                | The PostgreSQL image digest and its platforms, from `deploy/managed/release.json`.                                                                |
+| `services.proxy`                   | Optional. The Caddy image digest and its platforms. It must be in `docker.io/library/caddy`.                                                      |
+| `services.tunnel`                  | Optional. The cloudflared image digest and its platforms. It must be in `docker.io/cloudflare/cloudflared`.                                       |
 | `supervisor.packages[]`            | `platform`, `format` (`deb`), the canonical Tilecast GitHub release asset `url`, `sha256`, and `sizeBytes` of each `tilecast-supervisor` package. |
-| `compatibility.deploymentSchema`   | The `DesiredState` schema. A Supervisor that does not implement it refuses the release.                          |
-| `compatibility.supervisorProtocol` | The management protocol. A Supervisor with an older protocol refuses the release.                                |
-| `compatibility.minimumUpgradeFrom` | Optional. The oldest installed Server version that can update to this release (Phase 5).                         |
+| `compatibility.deploymentSchema`   | The `DesiredState` schema. A Supervisor that does not implement it refuses the release.                                                           |
+| `compatibility.supervisorProtocol` | The management protocol. A Supervisor with an older protocol refuses the release.                                                                 |
+| `compatibility.minimumUpgradeFrom` | Optional. The oldest installed Server version that can update to this release (Phase 5).                                                          |
 
 The Supervisor decodes every document strictly. It refuses unknown fields,
 trailing data, and a document larger than 256 KiB. The package digest is
@@ -67,12 +67,12 @@ test writes and the Supervisor test parses, so both sides stay compatible.
 
 ### Roles and keys
 
-| Role      | Keys and threshold          | Expiry   | Where the keys live                          |
-| --------- | --------------------------- | -------- | -------------------------------------------- |
+| Role      | Keys and threshold          | Expiry   | Where the keys live                             |
+| --------- | --------------------------- | -------- | ----------------------------------------------- |
 | root      | 3 offline keys, threshold 2 | 1 year   | Encrypted offline keys and independent backups. |
-| targets   | 1 protected online key      | 3 months | `tuf-release` environment, required approval. |
-| snapshot  | 1 online key                | 14 days  | `tuf-online` environment. |
-| timestamp | 1 online key                | 7 days   | The same freshness key. |
+| targets   | 1 protected online key      | 3 months | `tuf-release` environment, required approval.   |
+| snapshot  | 1 online key                | 14 days  | `tuf-online` environment.                       |
+| timestamp | 1 online key                | 7 days   | The same freshness key.                         |
 
 All roles use standard Ed25519 and consistent snapshots. The targets role
 directly signs both channel and release inventory documents; a separate
