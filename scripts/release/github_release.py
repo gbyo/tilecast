@@ -17,7 +17,7 @@ Usage:
   github_release.py upload TAG --dir D [--replace]  every file in D; --replace is for drafts
   github_release.py prune TAG --dir D               delete draft assets that are not files of D
   github_release.py notes TAG --notes-file F        replace the notes of a draft
-  github_release.py publish TAG [--latest|--not-latest]
+  github_release.py publish TAG [--latest|--not-latest] [--require-immutable]
 """
 import argparse
 import http.client
@@ -222,9 +222,31 @@ class Client:
         if response.status != 201:
             raise GitHubError(f"uploading {name} returned HTTP {response.status}: {body}")
 
-    def publish(self, release, latest):
+    def require_immutable_releases(self, read_token):
+        """Read the effective setting with a separate, read-only credential.
+
+        GitHub's native contents-write token cannot read repository
+        administration settings. Never use the preflight token to publish.
+        """
+        if not read_token:
+            raise GitHubError("set RELEASE_IMMUTABILITY_READ_TOKEN (repository Administration: read) before publishing Managed releases; draft retained")
+        reader = Client(repository=self.repository, token=read_token, api=self.api, uploads=self.uploads)
+        try:
+            setting = reader._json("GET", f"/repos/{self.repository}/immutable-releases")
+        except (GitHubError, ValueError):
+            raise GitHubError("cannot verify immutable releases; enable them and check the read-only preflight token; draft retained") from None
+        if not isinstance(setting, dict) or setting.get("enabled") is not True:
+            raise GitHubError("immutable releases are not enabled; draft retained")
+
+    def publish(self, release, latest, require_immutable=False, read_token=None):
         if not release["draft"]:
+            if require_immutable and release.get("immutable") is not True:
+                raise GitHubError("the already-published release is not immutable")
             return release
+        if require_immutable:
+            # Check immediately before the publication commit point. Keep
+            # the workflow's per-release postcondition as well.
+            self.require_immutable_releases(read_token)
         return self.update(release["id"], release["tag_name"], {"draft": False, "make_latest": "true" if latest else "false"})
 
 
@@ -240,6 +262,7 @@ def main(argv=None):
     parser.add_argument("--replace", action="store_true")
     parser.add_argument("--latest", action="store_true")
     parser.add_argument("--not-latest", action="store_true")
+    parser.add_argument("--require-immutable", action="store_true")
     args = parser.parse_args(argv)
     client = Client()
     try:
@@ -276,7 +299,9 @@ def main(argv=None):
             print(f"updated the notes of draft {args.tag}")
         elif args.command == "publish":
             release = client.require(args.tag)
-            client.publish(release, latest=args.latest and not args.not_latest)
+            client.publish(release, latest=args.latest and not args.not_latest,
+                           require_immutable=args.require_immutable,
+                           read_token=os.environ.get("RELEASE_IMMUTABILITY_READ_TOKEN"))
             print(f"published {args.tag}")
     except GitHubError as error:
         print(f"github_release: {error}", file=sys.stderr)

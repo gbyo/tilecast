@@ -379,3 +379,40 @@ func TestStartupRetriesAnInterruptedRestoreWithBusyDatabase(t *testing.T) {
 		t.Fatalf("completed recovery left its record: %v", err)
 	}
 }
+
+// Neither a candidate nor the rollback package may cross the executor
+// boundary without the independent provenance check.
+func TestSupervisorUpdateRejectsUnattestedPackage(t *testing.T) {
+	previousVersion := supervisor.Version
+	supervisor.Version = "0.27.0"
+	t.Cleanup(func() { supervisor.Version = previousVersion })
+	for _, tc := range []struct{ version, code string }{
+		{"0.28.0", "provenance_failed"}, {"0.27.0", "previous_package_unavailable"},
+	} {
+		t.Run(tc.version, func(t *testing.T) {
+			h := newUpdateHarness(t)
+			candidate := supervisortest.CandidateInventory()
+			previous := supervisortest.CandidateInventory()
+			previous.Version = "0.27.0"
+			h.releases.Offered = candidate
+			h.releases.Listed = map[string]release.Inventory{"0.27.0": previous}
+			h.releases.PackageVerifyErrors = map[string]error{tc.version: errors.New("invalid attestation")}
+			h.Supervisor.SetExecutorStarter(func(context.Context) error {
+				t.Error("unattested package reached the executor")
+				return errors.New("unexpected handoff")
+			})
+			h.Supervisor.SetPackageClient(&http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				t.Error("unattested package reached the downloader")
+				return nil, errors.New("unexpected download")
+			})})
+			job, err := h.Supervisor.StartSupervisorUpdate(supervisor.Local("test"), "0.28.0")
+			if err != nil {
+				t.Fatal(err)
+			}
+			finished := h.WaitJob(t, job.ID)
+			if finished.Status != state.JobFailed || finished.Error == nil || finished.Error.Code != tc.code {
+				t.Fatalf("job = %+v, error = %+v", finished, finished.Error)
+			}
+		})
+	}
+}

@@ -331,12 +331,13 @@ func (m *Maintenance) CopyArchiveTo(_ context.Context, _, archive string, size i
 
 // Releases is a scripted release source.
 type Releases struct {
-	mu        sync.Mutex
-	Offered   release.Inventory
-	Listed    map[string]release.Inventory
-	Err       error
-	VerifyErr error
-	Resolves  int
+	mu                  sync.Mutex
+	Offered             release.Inventory
+	Listed              map[string]release.Inventory
+	Err                 error
+	VerifyErr           error
+	PackageVerifyErrors map[string]error
+	Resolves            int
 }
 
 // CandidateInventory is a signed release 0.28.0 for linux/amd64 that keeps
@@ -353,7 +354,7 @@ func CandidateInventory() release.Inventory {
 			Tunnel:   &release.Image{Image: TunnelImage, Platforms: []string{"linux/amd64"}},
 		},
 		Supervisor: release.Supervisor{Packages: []release.Package{{
-			Platform: "linux/amd64", Format: "deb", URL: "https://example.invalid/tilecast-supervisor_0.28.0_amd64.deb",
+			Platform: "linux/amd64", Format: "deb", URL: release.SupervisorPackageURL("0.28.0", "linux/amd64"),
 			SHA256: strings.Repeat("d", 64), SizeBytes: 1024,
 		}}},
 		Compatibility: release.Compatibility{DeploymentSchema: 2, SupervisorProtocol: 1, MinimumUpgradeFrom: "0.26.0"},
@@ -426,4 +427,11 @@ func (m *Maintenance) RestoreCount() int {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.Restores
+}
+
+// VerifyPackage implements supervisor.ReleaseSource.
+func (r *Releases) VerifyPackage(_ context.Context, inventory release.Inventory, _ string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.PackageVerifyErrors[inventory.Version]
 }
