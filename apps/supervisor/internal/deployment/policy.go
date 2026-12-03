@@ -161,13 +161,23 @@ var serverEnvironment = []string{
 // installation, so Studio never offers to change them elsewhere.
 func ServerManagedVariables() []string { return slices.Clone(serverEnvironment) }
 
+// ServerOwnedVariables also includes values carried from an earlier
+// Container installation. They are controlled by the desired generation.
+func ServerOwnedVariables() []string {
+	names := ServerManagedVariables()
+	for _, setting := range ServerSettings() {
+		names = append(names, setting.Name)
+	}
+	return names
+}
+
 // ServerEditableVariables are the managed Server settings that an Owner
-// may change in Studio, through the email settings operation.
+// may change in Studio, through the email and tuning operations.
 func ServerEditableVariables() []string {
-	return []string{
+	return append([]string{
 		"TILECAST_SMTP_HOST", "TILECAST_SMTP_PORT", "TILECAST_SMTP_USERNAME", "TILECAST_SMTP_TLS",
 		"TILECAST_SMTP_ALLOW_INSECURE", "TILECAST_SMTP_ALLOW_PLAINTEXT_AUTH", "TILECAST_SMTP_PASSWORD",
-	}
+	}, TuningVariables()...)
 }
 
 var serviceEnvironment = map[string][]string{

@@ -10009,6 +10009,60 @@ paths:
         "429":
           { description: The operation ran recently (maintenance_rate_limited) }
         "503": { description: Supervisor unreachable or incompatible }
+  /api/v1/system/managed/tuning:
+    get:
+      operationId: getManagedTuning
+      security: [{ sessionCookie: [] }]
+      description: Requires system.manage and a Studio session. Returns the effective Managed tuning settings and their deployment revision.
+      responses:
+        "200":
+          description: Server tuning settings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/ManagedTuningView" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: system.manage or a Studio session is required }
+        "409": { description: Not Managed }
+        "503": { description: Supervisor unreachable or incompatible }
+    put:
+      operationId: updateManagedTuning
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: { type: string }
+      description: >-
+        Owner only, with system.manage, a Studio session, and CSRF. Replaces the tuning settings at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ManagedTuningView" }
+      responses:
+        "202":
+          description: Change job accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/ManagedJob" }
+        "400": { description: Invalid request }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Owner and CSRF are required }
+        "409":
+          {
+            description: "Stale revision, maintenance in progress, or not Managed",
+          }
+        "422": { description: Invalid settings }
+        "429": { description: The operation ran recently }
+        "503": { description: Supervisor unreachable or incompatible }
   /api/v1/system/managed/network:
     get:
       operationId: getManagedNetwork
@@ -11009,6 +11063,12 @@ paths:
       description: Requires an authenticated dashboard user.
       operationId: applySettingsImport
       summary: Apply confirmed settings import
+      parameters:
+        - in: header
+          name: If-Match
+          required: false
+          description: Quoted receiver organization revision returned by preview. A stale revision is refused.
+          schema: { type: string }
       requestBody:
         required: true
         content:
@@ -13971,7 +14031,7 @@ components:
       type: object
       additionalProperties: false
       description: >-
-        Organization document as carried by settings exports. Definitions are stripped on export; the settings read carries them instead.
+        Organization document as carried by settings exports. Definitions are stripped on export; the settings read carries them instead. The values contain stored writable overrides and the organization name, not inherited defaults.
       required: [schemaVersion, revision, values, updatedAt]
       properties:
         schemaVersion: { type: integer, minimum: 1 }
@@ -14009,6 +14069,8 @@ components:
         [
           valid,
           changedKeys,
+          resetKeys,
+          organizationRevision,
           groupPolicyCount,
           screenPolicyCount,
           requiresConfirmation,
@@ -14018,6 +14080,15 @@ components:
         changedKeys:
           type: array
           items: { type: string }
+        resetKeys:
+          description: Current explicit organization overrides absent from the incoming file that will become inherited.
+          type: array
+          items: { type: string }
+        organizationRevision:
+          description: Receiver organization revision reviewed by this preview.
+          type: integer
+          format: int64
+          minimum: 0
         groupPolicyCount: { type: integer, minimum: 0 }
         screenPolicyCount: { type: integer, minimum: 0 }
         requiresConfirmation: { type: boolean, enum: [true] }
@@ -14540,7 +14611,7 @@ components:
           items:
             {
               type: string,
-              enum:
+              x-extensible-enum:
                 [
                   diagnostics,
                   jobs,
@@ -14548,6 +14619,7 @@ components:
                   repair,
                   restart,
                   email-settings,
+                  tuning-settings,
                   resources,
                 ],
             }
@@ -14784,6 +14856,83 @@ components:
           maxLength: 1024
           writeOnly: true
           description: Accepted only with passwordAction replace. Never returned.
+    ManagedTuningSettings:
+      type: object
+      description: >-
+        Effective tuning settings. Legacy values in the original carried-setting ranges can be retained unchanged. New edits are subject to the tighter limits described on the affected fields.
+      additionalProperties: false
+      required:
+        [
+          mediaWorkers,
+          maxUploadBytes,
+          mediaReservedBytes,
+          updateRetentionDays,
+          videoMaxWidth,
+          videoMaxHeight,
+          videoMaxFrameRate,
+          logLevel,
+          fontCatalog,
+          maxSchedules,
+          maxScheduleTargets,
+          prefetchDays,
+        ]
+      properties:
+        mediaWorkers:
+          {
+            type: integer,
+            minimum: 1,
+            maximum: 64,
+            description: New edits have a maximum of 32.,
+          }
+        maxUploadBytes:
+          {
+            type: integer,
+            format: int64,
+            minimum: 1048576,
+            maximum: 1099511627776,
+          }
+        mediaReservedBytes:
+          {
+            type: integer,
+            format: int64,
+            minimum: 0,
+            maximum: 1099511627776,
+            description: New edits have a minimum of 1.,
+          }
+        updateRetentionDays: { type: integer, minimum: 1, maximum: 3650 }
+        videoMaxWidth: { type: integer, minimum: 16, maximum: 16384 }
+        videoMaxHeight: { type: integer, minimum: 16, maximum: 16384 }
+        videoMaxFrameRate: { type: integer, minimum: 1, maximum: 240 }
+        logLevel: { type: string, enum: [debug, info, warn, error] }
+        fontCatalog: { type: string, enum: [enabled, disabled] }
+        maxSchedules:
+          {
+            type: integer,
+            minimum: 1,
+            maximum: 1000000,
+            description: New edits have a maximum of 10000.,
+          }
+        maxScheduleTargets:
+          {
+            type: integer,
+            minimum: 1,
+            maximum: 1000000,
+            description: New edits have a maximum of 1000.,
+          }
+        prefetchDays:
+          {
+            type: integer,
+            minimum: 1,
+            maximum: 366,
+            description: New edits have a maximum of 365.,
+          }
+    ManagedTuningView:
+      type: object
+      additionalProperties: false
+      required: [revision, settings]
+      properties:
+        revision: { type: integer, minimum: 0 }
+        settings: { $ref: "#/components/schemas/ManagedTuningSettings" }
     ManagedNetwork:
       type: object
       additionalProperties: false
@@ -15788,7 +15937,8 @@ components:
               default: { type: string }
               configured: { type: boolean }
               matchesDefault: { type: boolean }
-              editableThrough: { type: string, enum: [email] }
+              editableThrough:
+                { type: string, x-extensible-enum: [email, tuning] }
               restartRequired: { type: boolean }
     SystemStatus:
       type: object

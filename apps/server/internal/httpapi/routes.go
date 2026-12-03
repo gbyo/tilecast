@@ -290,10 +290,12 @@ func (s *server) routes() chi.Router {
 			studioSystem.Get("/system/managed/jobs", s.managedJobs)
 			studioSystem.Get("/system/managed/jobs/{id}", s.managedJob)
 			studioSystem.Get("/system/managed/email", s.managedEmail)
+			studioSystem.Get("/system/managed/tuning", s.managedTuning)
 			studioSystem.With(s.requireOwner).Get("/system/managed/logs", s.managedLogs)
 			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/repair", s.managedRepair)
 			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/restart", s.managedRestart)
 			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Put("/system/managed/email", s.updateManagedEmail)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Put("/system/managed/tuning", s.updateManagedTuning)
 			// Network: reads need system.manage; host interfaces, checks,
 			// changes, confirmation, and cancellation are Owner operations.
 			studioSystem.Get("/system/managed/network", s.managedNetwork)

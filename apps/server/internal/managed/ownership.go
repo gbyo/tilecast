@@ -80,7 +80,11 @@ func Describe(variables []config.Variable, managed bool, managedNames, editable 
 		}
 		if managed && slices.Contains(editable, variable.Name) {
 			setting.Owner = OwnerInstallation
-			setting.EditableThrough = "email"
+			if strings.HasPrefix(variable.Name, "TILECAST_SMTP_") {
+				setting.EditableThrough = "email"
+			} else {
+				setting.EditableThrough = "tuning"
+			}
 		}
 		settings = append(settings, setting)
 	}
