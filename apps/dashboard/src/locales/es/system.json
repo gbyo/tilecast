@@ -1286,6 +1286,8 @@
     "recoveryPointsEmpty": "Ninguna actualización ha creado todavía un punto de recuperación."
   },
   "tuning": {
+    "conflict": "La configuración de la instalación cambió mientras editabas. Conserva los valores editados y usa la configuración más reciente para los demás ajustes, o descarta el borrador.",
+    "keepDraft": "Conservar mis cambios",
     "generalTitle": "Ajustes del servidor",
     "generalHint": "Gestiona el comportamiento de toda la instalación. Los cambios reinician el servidor.",
     "schedulingTitle": "Capacidad de programación",

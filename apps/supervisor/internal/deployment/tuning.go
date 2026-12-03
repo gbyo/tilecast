@@ -83,10 +83,22 @@ func (d DesiredState) Tuning() (TuningSettings, error) {
 		MaxScheduleTargets:  read("TILECAST_MAX_SCHEDULE_TARGETS"),
 		PrefetchDays:        read("TILECAST_SCHEDULE_PREFETCH_DAYS"),
 	}
-	return values, values.Validate()
+	// A generation adopted under the original carried-setting ranges must
+	// remain readable. Studio's tighter bounds only apply to new edits.
+	for name, value := range values.fields() {
+		setting, _ := LookupServerSetting(name)
+		if err := setting.Validate(value); err != nil {
+			return TuningSettings{}, fmt.Errorf("%w: %v", ErrInvalid, err)
+		}
+	}
+	return values, nil
 }
 
 func (s TuningSettings) Validate() error {
+	return s.validateChange(nil)
+}
+
+func (s TuningSettings) validateChange(previous map[string]string) error {
 	if s.FontCatalog != "enabled" && s.FontCatalog != "disabled" {
 		return fmt.Errorf("%w: fontCatalog must be enabled or disabled", ErrInvalid)
 	}
@@ -96,6 +108,27 @@ func (s TuningSettings) Validate() error {
 		if err := setting.Validate(fields[name]); err != nil {
 			return fmt.Errorf("%w: %v", ErrInvalid, err)
 		}
+		if fields[name] == previous[name] {
+			continue
+		}
+		var check func(string) error
+		switch name {
+		case "TILECAST_MEDIA_WORKERS":
+			check = integer(1, 32)
+		case "TILECAST_MEDIA_RESERVED_FREE_BYTES":
+			check = integer(1, 1<<40)
+		case "TILECAST_MAX_SCHEDULES":
+			check = integer(1, 10000)
+		case "TILECAST_MAX_SCHEDULE_TARGETS":
+			check = integer(1, 1000)
+		case "TILECAST_SCHEDULE_PREFETCH_DAYS":
+			check = integer(1, 365)
+		}
+		if check != nil {
+			if err := check(fields[name]); err != nil {
+				return fmt.Errorf("%w: %s: %v", ErrInvalid, name, err)
+			}
+		}
 	}
 	return nil
 }
@@ -103,7 +136,12 @@ func (s TuningSettings) Validate() error {
 // WithTuning preserves all other carried settings and removes overrides
 // that equal the default. The previous desired state is never mutated.
 func (d DesiredState) WithTuning(values TuningSettings) (DesiredState, error) {
-	if err := values.Validate(); err != nil {
+	previous, err := d.Tuning()
+	if err != nil {
+		return d, err
+	}
+	old := previous.fields()
+	if err := values.validateChange(old); err != nil {
 		return d, err
 	}
 	d.Settings = maps.Clone(d.Settings)
@@ -111,6 +149,9 @@ func (d DesiredState) WithTuning(values TuningSettings) (DesiredState, error) {
 		d.Settings = make(map[string]string)
 	}
 	for name, raw := range values.fields() {
+		if raw == old[name] {
+			continue
+		}
 		setting, _ := LookupServerSetting(name)
 		if raw == setting.Default {
 			delete(d.Settings, name)

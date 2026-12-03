@@ -1282,6 +1282,8 @@
     "recoveryPointsEmpty": "No update has created a recovery point yet."
   },
   "tuning": {
+    "conflict": "The installation configuration changed while you were editing. Keep your edited values and use the latest configuration for the other settings, or discard your draft.",
+    "keepDraft": "Keep my edits",
     "generalTitle": "Server settings",
     "generalHint": "Manage installation-wide behavior. Changes restart the Server.",
     "schedulingTitle": "Scheduling capacity",

@@ -1286,6 +1286,8 @@
     "recoveryPointsEmpty": "Nenhuma atualização criou um ponto de recuperação ainda."
   },
   "tuning": {
+    "conflict": "A configuração da instalação mudou enquanto editava. Mantenha os valores editados e use a configuração mais recente para os outros ajustes, ou descarte o rascunho.",
+    "keepDraft": "Manter minhas alterações",
     "generalTitle": "Configurações do servidor",
     "generalHint": "Gerencie o comportamento de toda a instalação. As alterações reiniciam o servidor.",
     "schedulingTitle": "Capacidade de agendamento",

@@ -1286,6 +1286,8 @@
     "recoveryPointsEmpty": "Aucune mise à jour n'a encore créé de point de restauration."
   },
   "tuning": {
+    "conflict": "La configuration de l’installation a changé pendant vos modifications. Conservez les valeurs modifiées et utilisez la configuration récente pour les autres paramètres, ou abandonnez le brouillon.",
+    "keepDraft": "Conserver mes modifications",
     "generalTitle": "Réglages du serveur",
     "generalHint": "Gérez le comportement de toute l’installation. Les modifications redémarrent le serveur.",
     "schedulingTitle": "Capacité de planification",

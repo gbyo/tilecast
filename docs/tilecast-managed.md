@@ -256,6 +256,10 @@ current configuration generation as a revision. A change with a stale
 revision is refused; the Supervisor also checks the revision after the
 maintenance slot is acquired.
 
+The carried-setting registry retains the original accepted ranges for stored
+generations. The tighter Studio tuning limits apply only to changed values.
+An unchanged legacy value does not prevent a different tuning change.
+
 The mail relay accepts a host, port, connection security, optional
 username, and a password action: keep, replace, or clear. Disabling email
 removes the password. The host secret file `smtp_password` is not in the

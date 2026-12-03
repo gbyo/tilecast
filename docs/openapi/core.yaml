@@ -10531,7 +10531,7 @@ paths:
           schema: { type: string }
       description: >-
         Owner only, with system.manage, a Studio session, and CSRF.
-        Replaces the four bounded tuning values at the given revision.
+        Replaces the tuning settings at the given revision.
         The Supervisor restarts the Server and restores the previous
         generation if activation fails.
       requestBody:
@@ -14639,6 +14639,10 @@ components:
           description: Accepted only with passwordAction replace. Never returned.
     ManagedTuningSettings:
       type: object
+      description: >-
+        Effective tuning settings. Legacy values in the original carried-setting
+        ranges can be retained unchanged. New edits are subject to the tighter
+        limits described on the affected fields.
       additionalProperties: false
       required:
         [
@@ -14656,7 +14660,13 @@ components:
           prefetchDays,
         ]
       properties:
-        mediaWorkers: { type: integer, minimum: 1, maximum: 32 }
+        mediaWorkers:
+          {
+            type: integer,
+            minimum: 1,
+            maximum: 64,
+            description: New edits have a maximum of 32.,
+          }
         maxUploadBytes:
           {
             type: integer,
@@ -14665,16 +14675,40 @@ components:
             maximum: 1099511627776,
           }
         mediaReservedBytes:
-          { type: integer, format: int64, minimum: 1, maximum: 1099511627776 }
+          {
+            type: integer,
+            format: int64,
+            minimum: 0,
+            maximum: 1099511627776,
+            description: New edits have a minimum of 1.,
+          }
         updateRetentionDays: { type: integer, minimum: 1, maximum: 3650 }
         videoMaxWidth: { type: integer, minimum: 16, maximum: 16384 }
         videoMaxHeight: { type: integer, minimum: 16, maximum: 16384 }
         videoMaxFrameRate: { type: integer, minimum: 1, maximum: 240 }
         logLevel: { type: string, enum: [debug, info, warn, error] }
         fontCatalog: { type: string, enum: [enabled, disabled] }
-        maxSchedules: { type: integer, minimum: 1, maximum: 10000 }
-        maxScheduleTargets: { type: integer, minimum: 1, maximum: 1000 }
-        prefetchDays: { type: integer, minimum: 1, maximum: 365 }
+        maxSchedules:
+          {
+            type: integer,
+            minimum: 1,
+            maximum: 1000000,
+            description: New edits have a maximum of 10000.,
+          }
+        maxScheduleTargets:
+          {
+            type: integer,
+            minimum: 1,
+            maximum: 1000000,
+            description: New edits have a maximum of 1000.,
+          }
+        prefetchDays:
+          {
+            type: integer,
+            minimum: 1,
+            maximum: 366,
+            description: New edits have a maximum of 365.,
+          }
     ManagedTuningView:
       type: object
       additionalProperties: false

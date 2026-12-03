@@ -1278,6 +1278,8 @@
     "recoveryPointsEmpty": "尚无更新创建过恢复点。"
   },
   "tuning": {
+    "conflict": "编辑期间安装配置发生了变化。保留已编辑的值并对其余设置使用最新配置，或放弃草稿。",
+    "keepDraft": "保留我的修改",
     "generalTitle": "服务器设置",
     "generalHint": "管理整个安装实例的行为。更改后服务器会重启。",
     "schedulingTitle": "排程容量",

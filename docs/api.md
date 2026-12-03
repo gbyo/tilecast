@@ -477,6 +477,8 @@ Ticker mode answers instead with a bar along the bottom of the targeted screens,
 
 Organization settings use `GET/PATCH /settings` with optimistic revision checking. Preferences use `GET/PATCH /me/preferences`. Group and screen policies have typed GET/PUT/DELETE routes; `/screens/{id}/effective-policy` returns values and administrative sources. Players receive source-free effective values from `/player/config` with ETag support. System status and fixed maintenance actions expose health without secrets. Owner import/export requires preview before apply. Preview includes the receiver organization revision and a sorted list of existing overrides that will reset because they are absent from the file. Studio sends the quoted revision in the apply request’s `If-Match` header; a stale revision is rejected with 409.
 
+Preview and apply validate the policy targets on the receiving installation. Apply writes the organization settings, scheduling timezone, and policies in one transaction. A failed import does not change these settings or their revisions.
+
 Stable settings errors include `unknown_setting`, `invalid_setting_value`, `setting_not_allowed_at_scope`, `setting_exceeds_hard_limit`, `settings_revision_conflict`, `settings_import_invalid`, `settings_import_version_unsupported`, and `branding_asset_invalid`.
 
 ## Snapshot history

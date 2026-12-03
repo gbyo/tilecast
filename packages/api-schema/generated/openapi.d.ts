@@ -5801,7 +5801,7 @@ export interface paths {
     };
     /** @description Requires system.manage and a Studio session. Returns the effective Managed tuning settings and their deployment revision. */
     get: operations["getManagedTuning"];
-    /** @description Owner only, with system.manage, a Studio session, and CSRF. Replaces the four bounded tuning values at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails. */
+    /** @description Owner only, with system.manage, a Studio session, and CSRF. Replaces the tuning settings at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails. */
     put: operations["updateManagedTuning"];
     post?: never;
     delete?: never;
@@ -8917,11 +8917,16 @@ export interface components {
       /** @description Accepted only with passwordAction replace. Never returned. */
       password?: string;
     };
+    /** @description Effective tuning settings. Legacy values in the original carried-setting ranges can be retained unchanged. New edits are subject to the tighter limits described on the affected fields. */
     ManagedTuningSettings: {
+      /** @description New edits have a maximum of 32. */
       mediaWorkers: number;
       /** Format: int64 */
       maxUploadBytes: number;
-      /** Format: int64 */
+      /**
+       * Format: int64
+       * @description New edits have a minimum of 1.
+       */
       mediaReservedBytes: number;
       updateRetentionDays: number;
       videoMaxWidth: number;
@@ -8931,8 +8936,11 @@ export interface components {
       logLevel: "debug" | "info" | "warn" | "error";
       /** @enum {string} */
       fontCatalog: "enabled" | "disabled";
+      /** @description New edits have a maximum of 10000. */
       maxSchedules: number;
+      /** @description New edits have a maximum of 1000. */
       maxScheduleTargets: number;
+      /** @description New edits have a maximum of 365. */
       prefetchDays: number;
     };
     ManagedTuningView: {

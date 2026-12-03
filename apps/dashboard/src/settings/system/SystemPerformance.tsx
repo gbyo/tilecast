@@ -134,12 +134,6 @@ export function SystemPerformance() {
       >
         <TuningControls section="performance" />
       </SystemSection>
-      <SystemSection
-        title={t("tuning.schedulingTitle")}
-        description={t("tuning.schedulingHint")}
-      >
-        <TuningControls section="scheduling" />
-      </SystemSection>
     </div>
   );
 }

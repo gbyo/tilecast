@@ -142,6 +142,36 @@ func TestRenderCarriesSettings(t *testing.T) {
 	}
 }
 
+func TestLegacyTuningGenerationRemainsUsable(t *testing.T) {
+	desired := testDesired()
+	desired.Settings = map[string]string{
+		"TILECAST_MEDIA_WORKERS": "64", "TILECAST_MEDIA_RESERVED_FREE_BYTES": "0",
+		"TILECAST_MAX_SCHEDULES": "1000000", "TILECAST_MAX_SCHEDULE_TARGETS": "1000000",
+		"TILECAST_SCHEDULE_PREFETCH_DAYS": "366",
+	}
+	if _, err := Render(context.Background(), desired, testSecrets(), DefaultPolicy(), t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	values, err := desired.Tuning()
+	if err != nil || values.MediaWorkers != 64 || values.MediaReservedBytes != 0 || values.MaxSchedules != 1000000 || values.MaxScheduleTargets != 1000000 || values.PrefetchDays != 366 {
+		t.Fatalf("legacy tuning = %+v, error = %v", values, err)
+	}
+	values.LogLevel = "debug"
+	next, err := desired.WithTuning(values)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for key, value := range desired.Settings {
+		if next.Settings[key] != value {
+			t.Errorf("%s changed to %q", key, next.Settings[key])
+		}
+	}
+	values.MediaWorkers = 63
+	if _, err := desired.WithTuning(values); err == nil {
+		t.Fatal("accepted a new out-of-range edit")
+	}
+}
+
 func TestDesiredStateRefusesUnknownOrInvalidSettings(t *testing.T) {
 	for name, settings := range map[string]map[string]string{
 		"unknown":  {"TILECAST_DATABASE_URL": "postgres://x"},

@@ -1282,6 +1282,8 @@
     "recoveryPointsEmpty": "Nog geen enkele update heeft een herstelpunt gemaakt."
   },
   "tuning": {
+    "conflict": "De installatieconfiguratie is gewijzigd tijdens het bewerken. Behoud je gewijzigde waarden en gebruik de nieuwste configuratie voor de overige instellingen, of verwijder je concept.",
+    "keepDraft": "Mijn wijzigingen behouden",
     "generalTitle": "Serverinstellingen",
     "generalHint": "Beheer het gedrag van de hele installatie. Wijzigingen starten de server opnieuw op.",
     "schedulingTitle": "Planningscapaciteit",

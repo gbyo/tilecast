@@ -34,6 +34,17 @@ type TuningChange struct {
 }
 
 func (s TuningSettings) Validate() error {
+	return s.validateChange(nil)
+}
+
+// ValidateChange permits an unchanged legacy value, but never a new value
+// outside the Studio edit bounds. The Supervisor independently checks the
+// same precondition against the authoritative generation.
+func (s TuningSettings) ValidateChange(current TuningSettings) error {
+	return s.validateChange(&current)
+}
+
+func (s TuningSettings) validateChange(current *TuningSettings) error {
 	switch s.LogLevel {
 	case "debug", "info", "warn", "error":
 	default:
@@ -42,22 +53,47 @@ func (s TuningSettings) Validate() error {
 	if s.FontCatalog != "enabled" && s.FontCatalog != "disabled" {
 		return fmt.Errorf("fontCatalog must be enabled or disabled")
 	}
+	var previous TuningSettings
+	if current != nil {
+		previous = *current
+	}
 	for _, field := range []struct {
-		name            string
-		value, min, max int64
+		name                      string
+		value, min, max, previous int64
 	}{
-		{"mediaWorkers", s.MediaWorkers, 1, 32},
-		{"maxUploadBytes", s.MaxUploadBytes, 1 << 20, 1 << 40},
-		{"mediaReservedBytes", s.MediaReservedBytes, 1, 1 << 40},
-		{"updateRetentionDays", s.UpdateRetentionDays, 1, 3650},
-		{"videoMaxWidth", s.VideoMaxWidth, 16, 16384},
-		{"videoMaxHeight", s.VideoMaxHeight, 16, 16384},
-		{"videoMaxFrameRate", s.VideoMaxFrameRate, 1, 240},
-		{"maxSchedules", s.MaxSchedules, 1, 10000},
-		{"maxScheduleTargets", s.MaxScheduleTargets, 1, 1000},
-		{"prefetchDays", s.PrefetchDays, 1, 365},
+		{"mediaWorkers", s.MediaWorkers, 1, 32, previous.MediaWorkers},
+		{"maxUploadBytes", s.MaxUploadBytes, 1 << 20, 1 << 40, previous.MaxUploadBytes},
+		{"mediaReservedBytes", s.MediaReservedBytes, 1, 1 << 40, previous.MediaReservedBytes},
+		{"updateRetentionDays", s.UpdateRetentionDays, 1, 3650, previous.UpdateRetentionDays},
+		{"videoMaxWidth", s.VideoMaxWidth, 16, 16384, previous.VideoMaxWidth},
+		{"videoMaxHeight", s.VideoMaxHeight, 16, 16384, previous.VideoMaxHeight},
+		{"videoMaxFrameRate", s.VideoMaxFrameRate, 1, 240, previous.VideoMaxFrameRate},
+		{"maxSchedules", s.MaxSchedules, 1, 10000, previous.MaxSchedules},
+		{"maxScheduleTargets", s.MaxScheduleTargets, 1, 1000, previous.MaxScheduleTargets},
+		{"prefetchDays", s.PrefetchDays, 1, 365, previous.PrefetchDays},
 	} {
 		if field.value < field.min || field.value > field.max {
+			if current != nil && field.value == field.previous {
+				// Only the five ranges accepted by older releases are exempt.
+				switch field.name {
+				case "mediaWorkers":
+					if field.value >= 1 && field.value <= 64 {
+						continue
+					}
+				case "mediaReservedBytes":
+					if field.value == 0 {
+						continue
+					}
+				case "maxSchedules", "maxScheduleTargets":
+					if field.value >= 1 && field.value <= 1000000 {
+						continue
+					}
+				case "prefetchDays":
+					if field.value == 366 {
+						continue
+					}
+				}
+			}
 			return fmt.Errorf("%s must be between %d and %d", field.name, field.min, field.max)
 		}
 	}

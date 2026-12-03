@@ -15,6 +15,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tilecast/tilecast/apps/server/internal/regional"
 )
@@ -28,8 +29,19 @@ type HardLimits struct {
 	MaxTakeoverMinutes, MaxWebsiteTimeout, MaxPrefetchDays int
 	PrivateHTTPAllowed                                     bool
 }
+
+// Both a pool and a transaction implement this interface. An import binds the
+// existing settings writers to one transaction; their nested Begin calls
+// create savepoints rather than independently committing changes.
+type settingsDB interface {
+	Begin(context.Context) (pgx.Tx, error)
+	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
+	Query(context.Context, string, ...any) (pgx.Rows, error)
+	QueryRow(context.Context, string, ...any) pgx.Row
+}
+
 type Service struct {
-	db       *pgxpool.Pool
+	db       settingsDB
 	notifier Notifier
 	limits   HardLimits
 }

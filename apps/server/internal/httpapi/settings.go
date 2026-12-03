@@ -462,20 +462,14 @@ func (s *server) previewSettingsImport(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 422, "settings_import_version_unsupported", "Settings export version is not supported.")
 		return
 	}
-	if err := s.settings.ValidateOrganizationReplacement(r.Context(), body.Organization.Values); err != nil {
-		s.writeSettingsError(w, r, err)
+	groups, screens, err := body.policies()
+	if err != nil {
+		writeError(w, 422, "settings_import_invalid", err.Error())
 		return
 	}
-	for _, entry := range append(append([]map[string]any{}, body.GroupPolicies...), body.ScreenPolicies...) {
-		values, err := importValues(entry)
-		if err != nil {
-			writeError(w, 422, "settings_import_invalid", err.Error())
-			return
-		}
-		if _, err = settings.Validate(values, settings.ScopePolicy); err != nil {
-			writeError(w, 422, "settings_import_invalid", err.Error())
-			return
-		}
+	if err := s.settings.ValidateImport(r.Context(), body.Organization.Values, groups, screens); err != nil {
+		s.writeSettingsError(w, r, err)
+		return
 	}
 	current, err := s.settings.OrganizationOverrides(r.Context())
 	if err != nil {
@@ -525,42 +519,16 @@ func (s *server) applySettingsImport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user := principal.User
-	updated, err := s.settings.UpdateOrganization(r.Context(), user.ID, revision, body.Organization.Values)
+	groups, screens, err := body.policies()
+	if err != nil {
+		writeError(w, 422, "settings_import_invalid", err.Error())
+		return
+	}
+	updated, err := s.settings.Import(r.Context(), user.ID, revision, body.Organization.Values, groups, screens)
 	if err != nil {
 		s.writeSettingsError(w, r, err)
 		return
 	}
-	for _, entry := range body.GroupPolicies {
-		id, err := uuid.Parse(fmt.Sprint(entry["screenGroupId"]))
-		if err != nil {
-			writeError(w, 422, "settings_import_invalid", "Group policy target is invalid.")
-			return
-		}
-		values, _ := importValues(entry)
-		currentPolicy, _ := s.settings.GroupPolicy(r.Context(), id)
-		priority := 0
-		if value, ok := entry["priority"].(float64); ok {
-			priority = int(value)
-		}
-		if _, err = s.settings.PutGroupPolicy(r.Context(), user.ID, id, currentPolicy.Revision, priority, values); err != nil {
-			s.writeSettingsError(w, r, err)
-			return
-		}
-	}
-	for _, entry := range body.ScreenPolicies {
-		id, err := uuid.Parse(fmt.Sprint(entry["screenId"]))
-		if err != nil {
-			writeError(w, 422, "settings_import_invalid", "Screen policy target is invalid.")
-			return
-		}
-		values, _ := importValues(entry)
-		currentPolicy, _ := s.settings.ScreenPolicy(r.Context(), id)
-		if _, err = s.settings.PutScreenPolicy(r.Context(), user.ID, id, currentPolicy.Revision, values); err != nil {
-			s.writeSettingsError(w, r, err)
-			return
-		}
-	}
-	_, _ = s.db.Exec(r.Context(), `INSERT INTO audit_logs(id,user_id,action,resource_type,resource_id)VALUES($1,$2,'settings.imported','organization','singleton')`, uuid.New(), user.ID)
 	writeJSON(w, 200, map[string]any{"data": updated})
 }
 func (s *server) writeSettingsError(w http.ResponseWriter, r *http.Request, err error) {
@@ -609,4 +577,36 @@ func importValues(entry map[string]any) (map[string]any, error) {
 	values := map[string]any{}
 	err = json.Unmarshal(raw, &values)
 	return values, err
+}
+
+func (body settingsExport) policies() (groups, screens []settings.ImportPolicy, err error) {
+	decode := func(entries []map[string]any, key string) ([]settings.ImportPolicy, error) {
+		policies := make([]settings.ImportPolicy, 0, len(entries))
+		for _, entry := range entries {
+			id, err := uuid.Parse(fmt.Sprint(entry[key]))
+			if err != nil {
+				return nil, fmt.Errorf("%s policy target is invalid", key)
+			}
+			values, err := importValues(entry)
+			if err != nil || values == nil {
+				return nil, errors.New("policy values must be an object")
+			}
+			policy := settings.ImportPolicy{ID: id, Values: values}
+			if raw, exists := entry["priority"]; key == "screenGroupId" && exists {
+				value, ok := raw.(float64)
+				if !ok || value < -1000 || value > 1000 || value != float64(int(value)) {
+					return nil, errors.New("invalid policy priority")
+				}
+				policy.Priority = int(value)
+			}
+			policies = append(policies, policy)
+		}
+		return policies, nil
+	}
+	groups, err = decode(body.GroupPolicies, "screenGroupId")
+	if err != nil {
+		return nil, nil, err
+	}
+	screens, err = decode(body.ScreenPolicies, "screenId")
+	return
 }

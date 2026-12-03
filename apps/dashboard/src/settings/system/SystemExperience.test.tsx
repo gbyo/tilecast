@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
@@ -10,7 +10,7 @@ import type {
   InstallationStatus,
   ManagedJob,
 } from "../../api/domains/installation";
-import { rememberWatchedJob } from "../../data/installation";
+import { installationKeys, rememberWatchedJob } from "../../data/installation";
 import { SystemOverview } from "./SystemOverview";
 import { SystemEmail } from "./SystemEmail";
 import { WatchedJob } from "./MaintenanceJob";
@@ -119,6 +119,8 @@ let emailError: boolean;
 let testError: boolean;
 let jobError: number | undefined;
 let installationError: boolean;
+let tuningView: typeof tuning;
+let tuningError: boolean;
 let requests: {
   path: string;
   method: string;
@@ -139,6 +141,8 @@ function setup(node: ReactNode) {
 beforeEach(() => {
   auth.role = "owner";
   installation = connected;
+  tuningView = tuning;
+  tuningError = false;
   emailView = email;
   notifications = { emailConfigured: true };
   job = running;
@@ -216,7 +220,12 @@ beforeEach(() => {
           ? response({ error: { code: "forbidden", message: "Denied" } }, 403)
           : response(method === "PUT" ? job : emailView);
       if (path.endsWith("/managed/tuning"))
-        return response(method === "PUT" ? job : tuning);
+        return tuningError
+          ? response(
+              { error: { code: "unavailable", message: "Unavailable" } },
+              503,
+            )
+          : response(method === "PUT" ? job : tuningView);
       if (path.endsWith("/managed/jobs")) return response({ items: [] });
       if (path.includes("/managed/jobs/"))
         return jobError
@@ -283,6 +292,118 @@ describe("System installation", () => {
 });
 
 describe("System tuning", () => {
+  it("applies media and scheduling edits together", async () => {
+    job = { ...running, kind: "tuning-settings" };
+    setup(<TuningControls section="performance" />);
+    const workers = await screen.findByLabelText("Media workers");
+    const schedules = screen.getByLabelText("Maximum schedules");
+    await userEvent.clear(workers);
+    await userEvent.type(workers, "4");
+    await userEvent.clear(schedules);
+    await userEvent.type(schedules, "1500");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Apply and restart" }),
+    );
+    await waitFor(() =>
+      expect(requests.find((r) => r.method === "PUT")?.body).toEqual({
+        revision: 7,
+        settings: { ...tuning.settings, mediaWorkers: 4, maxSchedules: 1500 },
+      }),
+    );
+  });
+
+  it("keeps drafts during a disconnect and a failed refresh", async () => {
+    const { client } = setup(<TuningControls section="performance" />);
+    const workers = await screen.findByLabelText("Media workers");
+    await userEvent.clear(workers);
+    await userEvent.type(workers, "4");
+    installation = {
+      ...connected,
+      connection: { ...connected.connection!, state: "unavailable" },
+      operations: [],
+    };
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: installationKeys.status });
+    });
+    await waitFor(() => expect(workers).toBeDisabled());
+    expect(workers).toHaveValue(4);
+    installation = connected;
+    tuningError = true;
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: installationKeys.status });
+    });
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: installationKeys.tuning });
+    });
+    await waitFor(() => expect(workers).toBeDisabled());
+    expect(workers).toHaveValue(4);
+    tuningError = false;
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: installationKeys.tuning });
+    });
+    await waitFor(() => expect(workers).toBeEnabled());
+    expect(workers).toHaveValue(4);
+  });
+
+  it("requires explicit conflict resolution and rebases only edited fields", async () => {
+    job = { ...running, kind: "tuning-settings" };
+    const { client } = setup(<TuningControls section="performance" />);
+    const workers = await screen.findByLabelText("Media workers");
+    await userEvent.clear(workers);
+    await userEvent.type(workers, "4");
+    tuningView = {
+      revision: 8,
+      settings: {
+        ...tuning.settings,
+        maxSchedules: 2000,
+        maxUploadBytes: 5 * 1024 ** 3,
+      },
+    };
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: installationKeys.tuning });
+    });
+    expect(workers).toHaveValue(4);
+    await screen.findByRole("button", { name: "Keep my edits" });
+    expect(
+      screen.getByRole("button", { name: "Apply and restart" }),
+    ).toBeDisabled();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Keep my edits" }),
+    );
+    expect(workers).toHaveValue(4);
+    expect(screen.getByLabelText("Maximum schedules")).toHaveValue(2000);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Apply and restart" }),
+    );
+    await waitFor(() =>
+      expect(requests.find((r) => r.method === "PUT")?.body).toEqual({
+        revision: 8,
+        settings: { ...tuningView.settings, mediaWorkers: 4 },
+      }),
+    );
+  });
+
+  it("retains an unchanged legacy worker count when editing scheduling", async () => {
+    tuningView = {
+      ...tuning,
+      settings: { ...tuning.settings, mediaWorkers: 64 },
+    };
+    job = { ...running, kind: "tuning-settings" };
+    setup(<TuningControls section="performance" />);
+    const schedules = await screen.findByLabelText("Maximum schedules");
+    expect(screen.getByLabelText("Media workers")).toHaveValue(64);
+    await userEvent.clear(schedules);
+    await userEvent.type(schedules, "1500");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Apply and restart" }),
+    );
+    await waitFor(() =>
+      expect(requests.find((r) => r.method === "PUT")?.body).toEqual({
+        revision: 7,
+        settings: { ...tuningView.settings, maxSchedules: 1500 },
+      }),
+    );
+  });
   it("validates limits and submits only the new worker count alongside the revisioned settings", async () => {
     job = { ...running, kind: "tuning-settings" };
     setup(<TuningControls section="performance" />);

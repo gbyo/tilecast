@@ -11244,20 +11244,30 @@ type ManagedSupervisorUpdate struct {
 // ManagedSupervisorUpdateLastResult defines model for ManagedSupervisorUpdate.Last.Result.
 type ManagedSupervisorUpdateLastResult string
 
-// ManagedTuningSettings defines model for ManagedTuningSettings.
+// ManagedTuningSettings Effective tuning settings. Legacy values in the original carried-setting ranges can be retained unchanged. New edits are subject to the tighter limits described on the affected fields.
 type ManagedTuningSettings struct {
-	FontCatalog         ManagedTuningSettingsFontCatalog `json:"fontCatalog"`
-	LogLevel            ManagedTuningSettingsLogLevel    `json:"logLevel"`
-	MaxScheduleTargets  int                              `json:"maxScheduleTargets"`
-	MaxSchedules        int                              `json:"maxSchedules"`
-	MaxUploadBytes      int64                            `json:"maxUploadBytes"`
-	MediaReservedBytes  int64                            `json:"mediaReservedBytes"`
-	MediaWorkers        int                              `json:"mediaWorkers"`
-	PrefetchDays        int                              `json:"prefetchDays"`
-	UpdateRetentionDays int                              `json:"updateRetentionDays"`
-	VideoMaxFrameRate   int                              `json:"videoMaxFrameRate"`
-	VideoMaxHeight      int                              `json:"videoMaxHeight"`
-	VideoMaxWidth       int                              `json:"videoMaxWidth"`
+	FontCatalog ManagedTuningSettingsFontCatalog `json:"fontCatalog"`
+	LogLevel    ManagedTuningSettingsLogLevel    `json:"logLevel"`
+
+	// MaxScheduleTargets New edits have a maximum of 1000.
+	MaxScheduleTargets int `json:"maxScheduleTargets"`
+
+	// MaxSchedules New edits have a maximum of 10000.
+	MaxSchedules   int   `json:"maxSchedules"`
+	MaxUploadBytes int64 `json:"maxUploadBytes"`
+
+	// MediaReservedBytes New edits have a minimum of 1.
+	MediaReservedBytes int64 `json:"mediaReservedBytes"`
+
+	// MediaWorkers New edits have a maximum of 32.
+	MediaWorkers int `json:"mediaWorkers"`
+
+	// PrefetchDays New edits have a maximum of 365.
+	PrefetchDays        int `json:"prefetchDays"`
+	UpdateRetentionDays int `json:"updateRetentionDays"`
+	VideoMaxFrameRate   int `json:"videoMaxFrameRate"`
+	VideoMaxHeight      int `json:"videoMaxHeight"`
+	VideoMaxWidth       int `json:"videoMaxWidth"`
 }
 
 // ManagedTuningSettingsFontCatalog defines model for ManagedTuningSettings.FontCatalog.
@@ -11268,7 +11278,9 @@ type ManagedTuningSettingsLogLevel string
 
 // ManagedTuningView defines model for ManagedTuningView.
 type ManagedTuningView struct {
-	Revision int                   `json:"revision"`
+	Revision int `json:"revision"`
+
+	// Settings Effective tuning settings. Legacy values in the original carried-setting ranges can be retained unchanged. New edits are subject to the tighter limits described on the affected fields.
 	Settings ManagedTuningSettings `json:"settings"`
 }
 
@@ -22396,13 +22408,13 @@ type ClientInterface interface {
 	// UpdateManagedTuningWithBody performs a PUT /api/v1/system/managed/tuning (the `UpdateManagedTuning` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Owner only, with system.manage, a Studio session, and CSRF. Replaces the four bounded tuning values at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails.
+	// Owner only, with system.manage, a Studio session, and CSRF. Replaces the tuning settings at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails.
 	UpdateManagedTuningWithBody(ctx context.Context, params *UpdateManagedTuningParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateManagedTuning performs a PUT /api/v1/system/managed/tuning (the `UpdateManagedTuning` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Owner only, with system.manage, a Studio session, and CSRF. Replaces the four bounded tuning values at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails.
+	// Owner only, with system.manage, a Studio session, and CSRF. Replaces the tuning settings at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails.
 	UpdateManagedTuning(ctx context.Context, params *UpdateManagedTuningParams, body UpdateManagedTuningJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetManagedUpdates performs a GET /api/v1/system/managed/updates (the `GetManagedUpdates` operationId) request.
@@ -32254,7 +32266,7 @@ func (c *Client) GetManagedTuning(ctx context.Context, reqEditors ...RequestEdit
 // UpdateManagedTuningWithBody performs a PUT /api/v1/system/managed/tuning (the `UpdateManagedTuning` operationId) request,
 // with any type of body and a specified content type.
 //
-// Owner only, with system.manage, a Studio session, and CSRF. Replaces the four bounded tuning values at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails.
+// Owner only, with system.manage, a Studio session, and CSRF. Replaces the tuning settings at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails.
 func (c *Client) UpdateManagedTuningWithBody(ctx context.Context, params *UpdateManagedTuningParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateManagedTuningRequestWithBody(c.Server, params, contentType, body)
 	if err != nil {
@@ -32270,7 +32282,7 @@ func (c *Client) UpdateManagedTuningWithBody(ctx context.Context, params *Update
 // UpdateManagedTuning performs a PUT /api/v1/system/managed/tuning (the `UpdateManagedTuning` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Owner only, with system.manage, a Studio session, and CSRF. Replaces the four bounded tuning values at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails.
+// Owner only, with system.manage, a Studio session, and CSRF. Replaces the tuning settings at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails.
 func (c *Client) UpdateManagedTuning(ctx context.Context, params *UpdateManagedTuningParams, body UpdateManagedTuningJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateManagedTuningRequest(c.Server, params, body)
 	if err != nil {
@@ -61070,7 +61082,7 @@ type ClientWithResponsesInterface interface {
 	// UpdateManagedTuningWithBodyWithResponse performs a PUT /api/v1/system/managed/tuning (the `UpdateManagedTuning` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Owner only, with system.manage, a Studio session, and CSRF. Replaces the four bounded tuning values at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails.
+	// Owner only, with system.manage, a Studio session, and CSRF. Replaces the tuning settings at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	UpdateManagedTuningWithBodyWithResponse(ctx context.Context, params *UpdateManagedTuningParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateManagedTuningResponse, error)
@@ -61078,7 +61090,7 @@ type ClientWithResponsesInterface interface {
 	// UpdateManagedTuningWithResponse performs a PUT /api/v1/system/managed/tuning (the `UpdateManagedTuning` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Owner only, with system.manage, a Studio session, and CSRF. Replaces the four bounded tuning values at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails.
+	// Owner only, with system.manage, a Studio session, and CSRF. Replaces the tuning settings at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails.
 	UpdateManagedTuningWithResponse(ctx context.Context, params *UpdateManagedTuningParams, body UpdateManagedTuningJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateManagedTuningResponse, error)
 
 	// GetManagedUpdatesWithResponse performs a GET /api/v1/system/managed/updates (the `GetManagedUpdates` operationId) request.
@@ -90772,7 +90784,7 @@ func (c *ClientWithResponses) GetManagedTuningWithResponse(ctx context.Context, 
 // UpdateManagedTuningWithBodyWithResponse performs a PUT /api/v1/system/managed/tuning (the `UpdateManagedTuning` operationId) request,
 // with any type of body and a specified content type.
 //
-// Owner only, with system.manage, a Studio session, and CSRF. Replaces the four bounded tuning values at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails.
+// Owner only, with system.manage, a Studio session, and CSRF. Replaces the tuning settings at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) UpdateManagedTuningWithBodyWithResponse(ctx context.Context, params *UpdateManagedTuningParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateManagedTuningResponse, error) {
@@ -90786,7 +90798,7 @@ func (c *ClientWithResponses) UpdateManagedTuningWithBodyWithResponse(ctx contex
 // UpdateManagedTuningWithResponse performs a PUT /api/v1/system/managed/tuning (the `UpdateManagedTuning` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Owner only, with system.manage, a Studio session, and CSRF. Replaces the four bounded tuning values at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails.
+// Owner only, with system.manage, a Studio session, and CSRF. Replaces the tuning settings at the given revision. The Supervisor restarts the Server and restores the previous generation if activation fails.
 func (c *ClientWithResponses) UpdateManagedTuningWithResponse(ctx context.Context, params *UpdateManagedTuningParams, body UpdateManagedTuningJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateManagedTuningResponse, error) {
 	rsp, err := c.UpdateManagedTuning(ctx, params, body, reqEditors...)
 	if err != nil {

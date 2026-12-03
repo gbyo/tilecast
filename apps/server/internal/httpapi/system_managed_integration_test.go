@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/tilecast/tilecast/apps/server/internal/managed"
 	"github.com/tilecast/tilecast/apps/server/internal/managed/managedtest"
 	"github.com/tilecast/tilecast/apps/server/internal/oauth"
@@ -246,6 +247,66 @@ func TestImportResetKeys(t *testing.T) {
 	if empty := importResetKeys(nil, nil); empty == nil || len(empty) != 0 {
 		t.Fatalf("empty reset keys = %v", empty)
 	}
+}
+
+func TestSettingsImportAtomicPolicyFailure(t *testing.T) {
+	withRBACEnvironment(t, func(env *rbacEnvironment) {
+		ctx := context.Background()
+		const path = "/api/v1/settings"
+		const previewPath = "/api/v1/system/settings/import/preview"
+		const applyPath = "/api/v1/system/settings/import/apply"
+		export := env.must("export inherited timezone", env.owner.get("/api/v1/system/settings/export"), http.StatusOK).data()
+		current := env.must("settings", env.owner.get(path), http.StatusOK).data()
+		current = env.must("set timezone", env.owner.patch(path, map[string]any{"revision": current["revision"], "values": map[string]any{"organization.timezone": "America/New_York"}}), http.StatusOK).data()
+		assertUnchanged := func() {
+			t.Helper()
+			after := env.must("settings after rejected import", env.owner.get(path), http.StatusOK).data()
+			if after["revision"] != current["revision"] || after["values"].(map[string]any)["organization.timezone"] != "America/New_York" {
+				t.Fatalf("organization was changed: %v", after)
+			}
+			var timezone string
+			if err := env.pool.QueryRow(ctx, `SELECT default_timezone FROM organization_settings`).Scan(&timezone); err != nil || timezone != "America/New_York" {
+				t.Fatalf("scheduling timezone = %q, error = %v", timezone, err)
+			}
+			var count int
+			if err := env.pool.QueryRow(ctx, `SELECT count(*) FROM screen_group_player_policies`).Scan(&count); err != nil || count != 0 {
+				t.Fatalf("partial policies = %d, error = %v", count, err)
+			}
+		}
+		policy := func(id uuid.UUID, priority int) map[string]any {
+			return map[string]any{"screenGroupId": id.String(), "priority": priority, "values": map[string]any{}}
+		}
+		export["groupPolicies"] = []map[string]any{policy(uuid.New(), 1)}
+		env.must("missing target preview", env.owner.post(previewPath, export), http.StatusUnprocessableEntity)
+		env.must("missing target apply", env.owner.post(applyPath, export), http.StatusUnprocessableEntity)
+		assertUnchanged()
+		first, second := uuid.New(), uuid.New()
+		for _, id := range []uuid.UUID{first, second} {
+			if _, err := env.pool.Exec(ctx, `INSERT INTO screen_groups(id,organization_id,name) SELECT $1,id,$2 FROM organization_settings`, id, id.String()); err != nil {
+				t.Fatal(err)
+			}
+		}
+		// Simulate a storage failure on the second policy, after the first
+		// write and the organization replacement would otherwise commit.
+		if _, err := env.pool.Exec(ctx, `ALTER TABLE screen_group_player_policies ADD CONSTRAINT test_import_failure CHECK (priority <> 999)`); err != nil {
+			t.Fatal(err)
+		}
+		defer func() {
+			if _, err := env.pool.Exec(ctx, `ALTER TABLE screen_group_player_policies DROP CONSTRAINT test_import_failure`); err != nil {
+				t.Error(err)
+			}
+		}()
+		export["groupPolicies"] = []map[string]any{policy(first, 1), policy(second, 999)}
+		env.must("valid preview", env.owner.post(previewPath, export), http.StatusOK)
+		env.must("second policy write fails", env.owner.post(applyPath, export), http.StatusUnprocessableEntity)
+		assertUnchanged()
+		export["groupPolicies"] = []map[string]any{policy(first, 1), policy(second, 2)}
+		env.must("successful import", env.owner.post(applyPath, export), http.StatusOK)
+		var count int
+		if err := env.pool.QueryRow(ctx, `SELECT count(*) FROM screen_group_player_policies`).Scan(&count); err != nil || count != 2 {
+			t.Fatalf("imported policies = %d, error = %v", count, err)
+		}
+	})
 }
 
 func TestManagedInstallationStatus(t *testing.T) {

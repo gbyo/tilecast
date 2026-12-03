@@ -59,3 +59,16 @@ func TestTuningOwnership(t *testing.T) {
 		}
 	}
 }
+
+func TestTuningLegacyValuesOnlyAllowedUnchanged(t *testing.T) {
+	old := TuningSettings{MediaWorkers: 64, MaxUploadBytes: 1 << 20, MediaReservedBytes: 0, UpdateRetentionDays: 1, VideoMaxWidth: 16, VideoMaxHeight: 16, VideoMaxFrameRate: 1, LogLevel: "debug", FontCatalog: "disabled", MaxSchedules: 1000000, MaxScheduleTargets: 1000000, PrefetchDays: 366}
+	next := old
+	next.LogLevel = "info"
+	if err := next.ValidateChange(old); err != nil {
+		t.Fatal(err)
+	}
+	next.MediaWorkers = 63
+	if err := next.ValidateChange(old); err == nil {
+		t.Fatal("accepted new out-of-range worker count")
+	}
+}
