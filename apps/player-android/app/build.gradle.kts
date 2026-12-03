@@ -80,7 +80,7 @@ kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 dependencies {
-    val composeBom = platform("androidx.compose:compose-bom:2026.11.01")
+    val composeBom = platform("androidx.compose:compose-bom:2026.09.00")
     val coroutinesVersion = "1.11.0"
     implementation(composeBom)
     androidTestImplementation(composeBom)
@@ -95,9 +95,9 @@ dependencies {
     // device test seeds a pre-migration database for the native importer.
     // 2.7.0 matches the Room WorkManager already ships; consistent resolution
     // pins androidTest to the app's resolved version.
-    androidTestImplementation("androidx.room:room-runtime:2.8.5")
-    androidTestImplementation("androidx.room:room-ktx:2.8.5")
-    kspAndroidTest("androidx.room:room-compiler:2.8.5")
+    androidTestImplementation("androidx.room:room-runtime:2.7.0")
+    androidTestImplementation("androidx.room:room-ktx:2.7.0")
+    kspAndroidTest("androidx.room:room-compiler:2.7.0")
     // WorkManager 2.12 raises minSdk to 24; Tilecast still supports API 23.
     implementation("androidx.work:work-runtime-ktx:2.11.2")
     // Trusted Player Runtime host (WebViewAssetLoader, WebMessageListener).
