@@ -309,15 +309,39 @@ func (s *Service) purgeFeedPersonalData(ctx context.Context, now time.Time) (int
 				var touched []uuid.UUID
 				var pending []manifestchanges.Change
 				err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-					rows, err := tx.Query(ctx, `UPDATE plugin_feed_records r SET upstream=r.upstream-$3::text
-						FROM plugin_feed_datasets d WHERE d.id=r.dataset_id AND d.plugin_id=$1 AND d.feed_id=$2
-						AND r.updated_at<$4 AND r.upstream ? $3::text RETURNING r.dataset_id`, hosted.manifest.ID, feed.ID, field.Key, cutoff)
+					rows, err := tx.Query(ctx, `SELECT r.dataset_id,r.record_id,r.upstream->$3::text FROM plugin_feed_records r
+						JOIN plugin_feed_datasets d ON d.id=r.dataset_id WHERE d.plugin_id=$1 AND d.feed_id=$2
+						AND r.updated_at<$4 AND r.upstream ? $3::text ORDER BY r.dataset_id,r.record_id FOR UPDATE OF r`,
+						hosted.manifest.ID, feed.ID, field.Key, cutoff)
 					if err != nil {
 						return err
 					}
-					ids, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+					type held struct {
+						dataset uuid.UUID
+						record  string
+						value   any
+					}
+					due, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (held, error) {
+						var item held
+						var raw []byte
+						if err := row.Scan(&item.dataset, &item.record, &raw); err != nil {
+							return item, err
+						}
+						return item, json.Unmarshal(raw, &item.value)
+					})
 					if err != nil {
 						return err
+					}
+					var ids []uuid.UUID
+					for _, item := range due {
+						// The fingerprint keeps an identical republication
+						// from restoring the value.
+						if _, err := tx.Exec(ctx, `UPDATE plugin_feed_records SET upstream=upstream-$3::text,
+							purged=purged||jsonb_build_object($3::text,$4::text) WHERE dataset_id=$1 AND record_id=$2`,
+							item.dataset, item.record, field.Key, purgedEntry(item.value)); err != nil {
+							return err
+						}
+						ids = append(ids, item.dataset)
 					}
 					// Expired overrides go through the shared removal path, so
 					// each records the retention reason and an audit event

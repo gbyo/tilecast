@@ -36,7 +36,7 @@ event subject with the same text never share an order.
 | Lease             | 2 minutes                                                          |
 | Retry             | 5 seconds after the first failure, then double, at most 15 minutes |
 | Parking           | After 8 failed attempts                                            |
-| Pending retention | 7 days after the item became due                                   |
+| Pending retention | 7 days after an event or webhook item became due; none for a timer |
 | Parked retention  | 14 days after the item was parked                                  |
 | Success           | The host deletes the item.                                         |
 
@@ -65,7 +65,8 @@ callback.
 3. It deletes the items that never run: items of an earlier installation,
    cancelled items whose claim ended, and items of another
    `definitionVersion`.
-4. It parks an item whose eighth claim ended without a result, with the code
+4. It parks an item whose eighth claim ended without a result, or that a
+   migration moved with eight attempts and no claim, with the code
    `lease_expired`.
 5. It counts the live claims of the plugin. Live claims of other processes
    count.
@@ -133,8 +134,11 @@ A hook must give the same result for the same delivery ID. Examples:
 
 The engine runs a sweep at startup and every minute:
 
-- It expires pending items 7 days after they became due, and parked items 14
-  days after they were parked. The status of the plugin adds the count and
+- It expires pending event and webhook items 7 days after they became due,
+  and parked items 14 days after they were parked. A pending timer never
+  expires: a recurring timer schedules its next run only when it runs, so the
+  host runs an overdue timer when the Server is back, with its original due
+  time in the delivery. The status of the plugin adds the count and
   the time.
 - It deletes the items of a plugin that is not installed.
 - It deletes the items that the plugin no longer accepts: a plugin that stops

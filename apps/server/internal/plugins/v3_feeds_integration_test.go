@@ -1013,3 +1013,109 @@ func TestFailedFeedImageDiscardIsRetried(t *testing.T) {
 		}
 	})
 }
+
+func TestUnchangedPublicationDoesNotRestoreARetainedValue(t *testing.T) {
+	withFeeds(t, func(e feedEnvironment) {
+		records := func(contact string) []FeedRecordInput {
+			return []FeedRecordInput{item("a", "Tea", map[string]any{"contact": contact}), item("b", "Coffee", nil)}
+		}
+		first := e.publish(t, 0, records("ann@example.org")...)
+		e.clock.Set(e.clock.Now().Add(25 * time.Hour))
+		old := e.clock.Now().Add(-25 * time.Hour)
+		if _, err := e.pool.Exec(e.ctx, `UPDATE plugin_feed_records SET updated_at=$1`, old); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := e.service.purgeFeedPersonalData(e.ctx, e.clock.Now()); err != nil {
+			t.Fatal(err)
+		}
+		var stored string
+		if err := e.pool.QueryRow(e.ctx, `SELECT purged::text FROM plugin_feed_records WHERE record_id='a'`).Scan(&stored); err != nil || strings.Contains(stored, "ann@example.org") {
+			t.Fatalf("purged marker = %q %v", stored, err)
+		}
+		// The provider publishes the same record again.
+		second := e.publish(t, first.Revision, records("ann@example.org")...)
+		a := e.records(t, first.Dataset)["a"]
+		if _, restored := a.Upstream["contact"]; restored || a.Effective["contact"] != "" {
+			t.Fatalf("an unchanged publication restored the retained value: %+v", a)
+		}
+		var updated time.Time
+		if err := e.pool.QueryRow(e.ctx, `SELECT updated_at FROM plugin_feed_records WHERE record_id='a'`).Scan(&updated); err != nil {
+			t.Fatal(err)
+		}
+		if !updated.Before(e.clock.Now().Add(-time.Hour)) {
+			t.Fatalf("an unchanged publication restarted the retention period: %v", updated)
+		}
+		for _, record := range e.payload(t, first.Dataset).Datasets[0].Records {
+			if record.Values["contact"] != "" {
+				t.Fatalf("the cached payload restored the value: %+v", record)
+			}
+		}
+		// A changed value is new data: it shows, and its period starts now.
+		third := e.publish(t, second.Revision, records("bob@example.org")...)
+		a = e.records(t, first.Dataset)["a"]
+		if a.Upstream["contact"] != "bob@example.org" || a.Effective["contact"] != "bob@example.org" {
+			t.Fatalf("a changed value did not show: %+v", a)
+		}
+		if err := e.pool.QueryRow(e.ctx, `SELECT purged::text FROM plugin_feed_records WHERE record_id='a'`).Scan(&stored); err != nil || stored != "{}" {
+			t.Fatalf("the marker survived a changed value: %q %v", stored, err)
+		}
+		_ = third
+	})
+}
+
+func TestExpiredFeedIsUnavailableToPlayers(t *testing.T) {
+	withFeeds(t, func(e feedEnvironment) {
+		first := e.publish(t, 0, item("a", "Tea", nil))
+		var provider string
+		var configuration json.RawMessage
+		if err := e.pool.QueryRow(e.ctx, `SELECT provider,configuration FROM data_sources WHERE id=$1`, first.Dataset).Scan(&provider, &configuration); err != nil {
+			t.Fatal(err)
+		}
+		project := func() plugin.TypedDatasetPayload {
+			raw, err := e.media.PlayerTypedDataSourceConfiguration(e.ctx, first.Dataset, provider, configuration)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var payload plugin.TypedDatasetPayload
+			if err := json.Unmarshal(raw, &payload); err != nil {
+				t.Fatal(err)
+			}
+			return payload
+		}
+		if payload := project(); len(payload.Datasets) != 1 || len(payload.Datasets[0].Records) != 1 || payload.Datasets[0].Unavailable {
+			t.Fatalf("a valid feed = %+v", payload)
+		}
+		// The publication's validUntil passes.
+		if _, err := e.pool.Exec(e.ctx, `UPDATE data_source_refresh_states SET cache_expires_at=now()-interval '1 minute' WHERE data_source_id=$1`, first.Dataset); err != nil {
+			t.Fatal(err)
+		}
+		payload := project()
+		if len(payload.Datasets) != 1 || !payload.Datasets[0].Unavailable || len(payload.Datasets[0].Records) != 0 || len(payload.Datasets[0].Fields) == 0 {
+			t.Fatalf("an expired feed = %+v", payload)
+		}
+	})
+}
+
+func TestOverlongImageURLDoesNotBlockThePublication(t *testing.T) {
+	withFeeds(t, func(e feedEnvironment) {
+		e.images.set("/fine.png", pngBytes(t, 50), "image/png")
+		long := "https://images.example.com/" + strings.Repeat("a", 3000) + ".png"
+		published, err := e.service.PublishFeed(e.ctx, samplefeeds.ID, FeedPublication{Feed: "items", Instance: e.board,
+			Connections: map[string]uuid.UUID{"images": e.conn},
+			Records: []FeedRecordInput{
+				item("long", "Long", map[string]any{"photo": long}),
+				item("fine", "Fine", map[string]any{"photo": "https://images.example.com/fine.png"}),
+			}})
+		if err != nil {
+			t.Fatalf("an over-long image URL blocked the publication: %v", err)
+		}
+		e.runImports(t)
+		records := e.records(t, published.Dataset)
+		if records["long"].ImageFailures["photo"] != ImageInvalid {
+			t.Fatalf("long record failures = %v", records["long"].ImageFailures)
+		}
+		if len(records) != 2 || records["fine"].Effective["photo"] == "" {
+			t.Fatalf("the other records did not import: %+v", records)
+		}
+	})
+}

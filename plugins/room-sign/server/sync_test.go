@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
@@ -134,18 +135,21 @@ func TestProviderErrorsAndBounds(t *testing.T) {
 	if err := syncGoogle(context.Background(), google, config(), &state, now); !errors.As(err, &failure) || failure.Status != http.StatusForbidden {
 		t.Fatalf("403 = %v", err)
 	}
-	// A page bound without a sync token keeps the events and no token.
+	// A read that the page bound stops is not a calendar: the state stays as
+	// it was, and the room reports the failure.
 	pages := map[string]googlePage{}
 	for page := 0; page < maxPages; page++ {
 		key := "|"
 		if page > 0 {
-			key = "|p" + string(rune('0'+page))
+			key = "|p" + fmt.Sprint(page)
 		}
-		pages[key] = googlePage{Items: []googleEvent{timed("e"+string(rune('0'+page)), "x", "2026-11-23T10:00:00Z", "2026-11-23T11:00:00Z")},
-			NextPageToken: "p" + string(rune('1'+page))}
+		pages[key] = googlePage{Items: []googleEvent{timed("e"+fmt.Sprint(page), "x", "2026-11-23T10:00:00Z", "2026-11-23T11:00:00Z")},
+			NextPageToken: "p" + fmt.Sprint(page+1)}
 	}
 	google = &fakeGoogle{pages: pages}
-	if err := syncGoogle(context.Background(), google, config(), &state, now); err != nil || state.SyncToken != "" || len(state.Events) != maxPages {
+	before := roomState{Events: map[string]storedEvent{"kept": {Title: "Kept", Start: now.UnixMilli(), End: now.Add(time.Hour).UnixMilli()}}}
+	state = before
+	if err := syncGoogle(context.Background(), google, config(), &state, now); !errors.Is(err, errIncompleteRead) || len(state.Events) != 1 || state.SyncToken != "" {
 		t.Fatalf("bounded read = %+v %v", state, err)
 	}
 	// Long recurring-instance IDs become stable 80-character record IDs.
@@ -176,5 +180,71 @@ func TestSampleMeetingsAndManifest(t *testing.T) {
 	records := sampleRecords(now)
 	if len(records) != 4 || records[0].Values["start"] != "2026-11-23T08:30:00Z" {
 		t.Fatalf("sample = %v", records)
+	}
+}
+
+func TestFreeEventsDoNotMakeTheRoomBusy(t *testing.T) {
+	free := timed("free", "Lunch reminder", "2026-11-23T10:00:00Z", "2026-11-23T11:00:00Z")
+	free.Transparency = "transparent"
+	busy := timed("busy", "Planning", "2026-11-23T10:00:00Z", "2026-11-23T11:00:00Z")
+	busy.Transparency = "opaque"
+	google := &fakeGoogle{pages: map[string]googlePage{"|": {Items: []googleEvent{free, busy}, NextSyncToken: "s1"}}}
+	state := roomState{Events: map[string]storedEvent{}}
+	if err := syncGoogle(context.Background(), google, config(), &state, now); err != nil {
+		t.Fatal(err)
+	}
+	if _, stored := state.Events["free"]; stored || len(state.Events) != 1 {
+		t.Fatalf("a Free event was stored: %+v", state.Events)
+	}
+	// An event that changes to Free leaves the state at the next change.
+	google.pages["s1|"] = googlePage{Items: []googleEvent{func() googleEvent { e := busy; e.Transparency = "transparent"; return e }()}, NextSyncToken: "s2"}
+	if err := syncGoogle(context.Background(), google, config(), &state, now.Add(time.Minute)); err != nil || len(state.Events) != 0 {
+		t.Fatalf("an event that became Free stayed: %+v %v", state.Events, err)
+	}
+}
+
+func TestReadsAskForSmallPagesAndOnlyTheFieldsTheSignUses(t *testing.T) {
+	google := &fakeGoogle{pages: map[string]googlePage{"|": {NextSyncToken: "s1"}}}
+	state := roomState{Events: map[string]storedEvent{}}
+	if err := syncGoogle(context.Background(), google, config(), &state, now); err != nil {
+		t.Fatal(err)
+	}
+	query := google.requests[0]
+	if query.Get("maxResults") != "250" || !strings.Contains(query.Get("fields"), "summary") || !strings.Contains(query.Get("fields"), "transparency") ||
+		!strings.Contains(query.Get("fields"), "nextSyncToken") {
+		t.Fatalf("query = %v", query)
+	}
+	private := config()
+	private.ShowTitles = false
+	state = roomState{Events: map[string]storedEvent{}}
+	if err := syncGoogle(context.Background(), google, private, &state, now); err != nil {
+		t.Fatal(err)
+	}
+	if fields := google.requests[1].Get("fields"); strings.Contains(fields, "summary") {
+		t.Fatalf("a room that hides titles asked for them: %s", fields)
+	}
+}
+
+func TestAnIncompleteIncrementalReadFallsBackToAFullRead(t *testing.T) {
+	pages := map[string]googlePage{"|": {Items: []googleEvent{timed("a", "Planning", "2026-11-23T10:00:00Z", "2026-11-23T11:00:00Z")}, NextSyncToken: "s1"}}
+	// The incremental read never ends: its pages chain past the bound.
+	for page := 0; page < maxPages; page++ {
+		key := "s1|"
+		if page > 0 {
+			key = "s1|p" + fmt.Sprint(page)
+		}
+		pages[key] = googlePage{NextPageToken: "p" + fmt.Sprint(page+1)}
+	}
+	google := &fakeGoogle{pages: pages}
+	state := roomState{Events: map[string]storedEvent{}}
+	if err := syncGoogle(context.Background(), google, config(), &state, now); err != nil {
+		t.Fatal(err)
+	}
+	pages["|"] = googlePage{Items: []googleEvent{timed("b", "Replaced", "2026-11-23T12:00:00Z", "2026-11-23T13:00:00Z")}, NextSyncToken: "s9"}
+	if err := syncGoogle(context.Background(), google, config(), &state, now.Add(5*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if state.SyncToken != "s9" || len(state.Events) != 1 || state.Events["b"].Title != "Replaced" {
+		t.Fatalf("after the fallback = %+v", state)
 	}
 }

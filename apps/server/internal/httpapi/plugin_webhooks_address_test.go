@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/config"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 	"github.com/tilecast/tilecast/apps/server/pluginharness/webhookplugins"
 )
@@ -56,6 +57,22 @@ func TestWebhookClientAddress(t *testing.T) {
 				t.Fatalf("address %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+// A proxy written as an IPv4-mapped IPv6 address is the same proxy as its IPv4
+// form, so a plain IPv4 peer still matches it.
+func TestWebhookClientAddressHonoursAMappedProxyEntry(t *testing.T) {
+	trusted, err := config.ParseTrustedProxies("::ffff:10.0.0.2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &server{trustedProxies: trusted}
+	request := httptest.NewRequest(http.MethodPost, "/api/v1/hooks/x/y", nil)
+	request.RemoteAddr = "10.0.0.2:5000"
+	request.Header.Set("X-Forwarded-For", "203.0.113.9")
+	if got := s.webhookClientAddress(request); got != "203.0.113.9" {
+		t.Fatalf("address %q, want the forwarded client", got)
 	}
 }
 
