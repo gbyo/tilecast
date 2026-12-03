@@ -36,7 +36,7 @@ const (
 
 // studioManagedOperations are the Supervisor operations Studio uses. The
 // installation offers the ones the negotiated protocol includes.
-var studioManagedOperations = []string{"diagnostics", "jobs", "logs", "repair", "restart", "email-settings", "resources", "network", "network-change"}
+var studioManagedOperations = []string{"diagnostics", "jobs", "logs", "repair", "restart", "email-settings", "tuning-settings", "resources", "network", "network-change"}
 
 // requireStudioSession admits only a Tilecast Studio browser session. Host
 // management is not available to integration tokens, OAuth grants, the
@@ -537,8 +537,16 @@ func (s *server) systemConfiguration(w http.ResponseWriter, r *http.Request) {
 	}
 	if snapshot := s.managedLink.Snapshot(); s.managedLink.Managed() && snapshot.Handshake != nil {
 		managedNames = snapshot.Handshake.ManagedSettings
-		if snapshot.State == managed.LinkConnected && slices.Contains(snapshot.Handshake.Operations, "email-settings") {
-			editable = snapshot.Handshake.EditableSettings
+		if snapshot.State == managed.LinkConnected {
+			for _, name := range snapshot.Handshake.EditableSettings {
+				operation := "tuning-settings"
+				if strings.HasPrefix(name, "TILECAST_SMTP_") {
+					operation = "email-settings"
+				}
+				if slices.Contains(snapshot.Handshake.Operations, operation) {
+					editable = append(editable, name)
+				}
+			}
 		}
 	}
 	method := installationContainer

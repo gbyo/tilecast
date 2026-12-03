@@ -12,6 +12,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, isSettingsExportDocument } from "../api/client";
 import { apiErrorMessage } from "../i18n";
 import type { MaintenanceAction, SettingsExportDocument } from "../api/types";
+import { settingsKeys } from "../data/settings";
 import { useAuth } from "../auth/AuthProvider";
 import { useNativeHost } from "../native-host/NativeHostProvider";
 import { exportNativeFile } from "../native-host/fileExport";
@@ -248,6 +249,7 @@ export function ImportExportPanel({ owner }: { owner: boolean }) {
   const { t } = useTranslation(["settings", "common", "errors"]);
   const auth = useAuth();
   const host = useNativeHost();
+  const client = useQueryClient();
   const exportController = useRef<AbortController | null>(null);
   useEffect(() => () => exportController.current?.abort(), []);
   const exportMutation = useMutation({
@@ -288,6 +290,8 @@ export function ImportExportPanel({ owner }: { owner: boolean }) {
   const [preview, setPreview] = useState<{
     document: SettingsExportDocument;
     changedKeys: string[];
+    resetKeys: string[];
+    organizationRevision: number;
     groupPolicyCount: number;
     screenPolicyCount: number;
   } | null>(null);
@@ -302,13 +306,22 @@ export function ImportExportPanel({ owner }: { owner: boolean }) {
     },
   });
   const apply = useMutation({
-    mutationFn: (candidate: SettingsExportDocument) =>
-      api.applySettingsImport(candidate, auth.status?.csrfToken ?? ""),
+    mutationFn: (candidate: NonNullable<typeof preview>) =>
+      api.applySettingsImport(
+        candidate.document,
+        auth.status?.csrfToken ?? "",
+        candidate.organizationRevision,
+      ),
     onSuccess: () => {
+      setPreview(null);
+      void client.invalidateQueries({ queryKey: settingsKeys.organization });
       toast.add({
         title: t("operations.importExport.imported"),
         type: "success",
       });
+    },
+    onError: () => {
+      setPreview(null);
     },
   });
   const selectFile = async (input: HTMLInputElement) => {
@@ -316,6 +329,7 @@ export function ImportExportPanel({ owner }: { owner: boolean }) {
     setDocument(undefined);
     setPreview(null);
     previewMutation.reset();
+    apply.reset();
     const file = input.files?.[0];
     if (!file) return;
     let parsed: unknown;
@@ -386,6 +400,7 @@ export function ImportExportPanel({ owner }: { owner: boolean }) {
               id="settings-import-file"
               type="file"
               accept="application/json"
+              disabled={apply.isPending}
               onChange={(event) => void selectFile(event.currentTarget)}
             />
           </Field>
@@ -393,14 +408,28 @@ export function ImportExportPanel({ owner }: { owner: boolean }) {
             <Button
               variant="ghost"
 
-              disabled={!document || previewMutation.isPending}
-              onClick={() => document && previewMutation.mutate(document)}
+              disabled={
+                !document || previewMutation.isPending || apply.isPending
+              }
+              onClick={() => {
+                if (!document) return;
+                setPreview(null);
+                apply.reset();
+                previewMutation.mutate(document);
+              }}
             >
               {previewMutation.isPending
                 ? t("operations.importExport.validating")
                 : t("operations.importExport.validatePreview")}
             </Button>
           </div>
+          {previewMutation.error || apply.error ? (
+            <Alert variant="destructive">
+              <AlertDescription>
+                {apiErrorMessage(previewMutation.error ?? apply.error)}
+              </AlertDescription>
+            </Alert>
+          ) : null}
           {preview && (
             <Alert role="status">
               <AlertDescription className="grid gap-2">
@@ -409,6 +438,19 @@ export function ImportExportPanel({ owner }: { owner: boolean }) {
                     count: preview.changedKeys.length,
                   })}
                 </strong>
+                {preview.resetKeys?.length ? (
+                  <div className="grid gap-1 rounded-lg border border-border p-3">
+                    <strong>{t("operations.importExport.resetTitle")}</strong>
+                    <p>{t("operations.importExport.resetHint")}</p>
+                    <ul className="list-disc space-y-1 ps-5">
+                      {preview.resetKeys.map((key) => (
+                        <li key={key} className="break-words">
+                          {t(`definitions.${key}.title`, { defaultValue: key })}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
                 <p>
                   {t("operations.importExport.policiesPresent", {
                     group: preview.groupPolicyCount,
@@ -421,11 +463,16 @@ export function ImportExportPanel({ owner }: { owner: boolean }) {
 
                     disabled={apply.isPending}
                     onClick={() => {
+                      const selected = selection.current;
                       void confirm({
                         title: t("operations.importExport.applyTitle"),
+                        body: preview.resetKeys?.length
+                          ? t("operations.importExport.resetHint")
+                          : undefined,
                         action: t("operations.importExport.apply"),
                       }).then((ok) => {
-                        if (ok) apply.mutate(preview.document);
+                        if (ok && selected === selection.current)
+                          apply.mutate(preview);
                       });
                     }}
                   >

@@ -18,6 +18,8 @@ export type ManagedLogs = Schemas["ManagedLogs"];
 export type ManagedEmailView = Schemas["ManagedEmailView"];
 export type ManagedEmailSettings = Schemas["ManagedEmailSettings"];
 export type ManagedEmailUpdate = Schemas["ManagedEmailUpdate"];
+export type ManagedTuningView = Schemas["ManagedTuningView"];
+export type ManagedTuningSettings = Schemas["ManagedTuningSettings"];
 export type StorageReport = Schemas["StorageReport"];
 export type ResourceReport = Schemas["ResourceReport"];
 export type ConfigurationReport = Schemas["ConfigurationReport"];
@@ -134,6 +136,19 @@ export function updateManagedEmail(
   csrfToken: string,
 ): Promise<ManagedJob> {
   return apiPut("/api/v1/system/managed/email", { body: input, csrfToken });
+}
+
+export function getManagedTuning(options?: {
+  signal?: AbortSignal;
+}): Promise<ManagedTuningView> {
+  return apiGet("/api/v1/system/managed/tuning", options);
+}
+
+export function updateManagedTuning(
+  input: ManagedTuningView,
+  csrfToken: string,
+): Promise<ManagedJob> {
+  return apiPut("/api/v1/system/managed/tuning", { body: input, csrfToken });
 }
 
 export function getManagedNetwork(options?: {
