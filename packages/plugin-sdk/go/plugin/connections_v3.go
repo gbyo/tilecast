@@ -437,6 +437,11 @@ func (m Manifest) validateConnections() error {
 		if err := connection.validate(); err != nil {
 			return err
 		}
+		// The provider returns the operator to a Studio page, which finishes
+		// the sign-in. Without a Studio route, nothing would complete it.
+		if connection.Type == ConnectionOAuth2 && (m.Studio == nil || m.Studio.Route == "") {
+			return fmt.Errorf("connection %q is an OAuth connection; the plugin needs a studio route so the operator can finish the sign-in", connection.ID)
+		}
 		if declared[connection.ID] {
 			return fmt.Errorf("connection %q is declared twice", connection.ID)
 		}

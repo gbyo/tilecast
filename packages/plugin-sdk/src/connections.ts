@@ -237,10 +237,13 @@ export interface ConnectionDeclarationInput {
 /** An OAuth endpoint: an https URL without a query, fragment, or user. */
 export function oauthEndpointProblem(raw: string): string | null {
   if (raw.length > MAX_OAUTH_ENDPOINT_LENGTH) return "is too long";
-  if (raw.includes("#") || raw.includes("?") || raw.includes("@"))
+  if (raw.includes("#") || raw.includes("?"))
     return "must be an https URL without a query, a fragment, or a user name";
   const match = /^https:\/\/([^/]*)(\/.*)?$/.exec(raw);
   if (!match) return "must be an https URL";
+  // An at sign names a user only before the path; a path may contain one.
+  if ((match[1] ?? "").includes("@"))
+    return "must be an https URL without a query, a fragment, or a user name";
   const origin = parseOrigin(`https://${match[1] ?? ""}`);
   if (!origin) return "must be an https URL";
   // The Go SDK parses the whole URL: a control character or a percent
