@@ -3,6 +3,8 @@ title: "Tilecast 1.4.0"
 description: "Playlist transitions on Edge and work on a native macOS Player."
 publishedAt: 2026-11-18T20:23:46Z
 historical: true
+category: release
+version: "1.4.0"
 ---
 
 _From the release archive. Written retrospectively; the date above is the original GitHub release date (UTC)._

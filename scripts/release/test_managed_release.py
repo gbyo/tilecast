@@ -195,6 +195,17 @@ class Verify(ManagedFixture):
         self.assertIn("not a CycloneDX SBOM", json.dumps(report["problems"]))
 
 
+def verified_attestation():
+    return json.dumps([{"verificationResult": {"signature": {"certificate": {
+        "buildConfigURI": "https://github.com/gbyo/tilecast/.github/workflows/release.yml@refs/heads/main",
+        "sourceRepositoryIdentifier": "1298598207",
+        "sourceRepositoryRef": "refs/heads/main",
+        "sourceRepositoryDigest": COMMIT,
+        "runnerEnvironment": "github-hosted",
+        "subjectAlternativeName": "https://github.com/gbyo/tilecast/.github/workflows/supervisor-release.yml@refs/heads/main",
+    }}}}])
+
+
 class Attest(ManagedFixture):
     def test_runs_the_github_verifier_with_the_signer_workflow(self):
         self.release()
@@ -203,7 +214,7 @@ class Attest(ManagedFixture):
         def run(command, **_):
             calls.append(command)
             failed = command[3].endswith(mrel.INSTALLER)
-            return subprocess.CompletedProcess(command, 1 if failed else 0, "", "certificate identity mismatch" if failed else "")
+            return subprocess.CompletedProcess(command, 1 if failed else 0, verified_attestation(), "certificate identity mismatch" if failed else "")
 
         report = mrel.attest(VERSION, self.assets, "gbyo/tilecast", COMMIT, run=run)
         self.assertEqual(len(calls), 5)
@@ -217,7 +228,7 @@ class Attest(ManagedFixture):
     def test_a_missing_bundle_is_not_verified(self):
         self.release()
         os.remove(os.path.join(self.assets, mrel.bundle_name(mrel.package_name(VERSION, "arm64"))))
-        report = mrel.attest(VERSION, self.assets, "gbyo/tilecast", COMMIT, run=lambda c, **_: subprocess.CompletedProcess(c, 0, "", ""))
+        report = mrel.attest(VERSION, self.assets, "gbyo/tilecast", COMMIT, run=lambda c, **_: subprocess.CompletedProcess(c, 0, verified_attestation(), ""))
         missing = [s for s in report["subjects"] if not s["verified"]]
         self.assertEqual(missing[0]["message"], "no provenance bundle")
 

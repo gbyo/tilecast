@@ -26,13 +26,11 @@ def production_roles():
 
 
 class Model(unittest.TestCase):
-    def test_the_committed_model_is_valid_and_not_enabled(self):
+    def test_the_committed_model_is_valid(self):
         model = mr.load()
-        self.assertIn(model["stage"], mr.STAGES)
-        # Launching Managed is a maintainer decision with a gate report. The
-        # repository must not enable it by accident.
-        self.assertNotEqual(model["stage"], "enabled")
-        self.assertIsNone(model["launch"])
+        self.assertEqual(mr.validate_model(model), [])
+        if mr.required(model):
+            self.assertEqual(mr.trust_problems(), [])
 
     def test_stages_are_ordered(self):
         model = mr.load()
@@ -42,11 +40,11 @@ class Model(unittest.TestCase):
             self.assertEqual((mr.builds(staged), mr.required(staged)), (builds, required), stage)
 
     def test_an_enabled_model_needs_a_launch_record(self):
-        model = {**mr.load(), "stage": "enabled"}
+        model = {**mr.load(), "stage": "enabled", "launch": None}
         self.assertIn("the enabled stage needs a launch record", mr.validate_model(model))
 
     def test_a_launch_record_outside_the_enabled_stage_is_refused(self):
-        model = {**mr.load(), "launch": {"version": VERSION}}
+        model = {**mr.load(), "stage": "qualification", "launch": {"version": VERSION}}
         self.assertIn("only the enabled stage has a launch record", mr.validate_model(model))
 
     def test_unknown_stage_and_missing_gate(self):
@@ -103,8 +101,13 @@ class Trust(unittest.TestCase):
             with open(os.path.join(self.root, name), "w") as handle:
                 handle.write(value if isinstance(value, str) else json.dumps(value))
 
-    def test_the_committed_anchor_is_empty(self):
-        self.assertIn("root key ceremony", " ".join(mr.trust_problems()))
+    def test_an_empty_anchor_is_refused(self):
+        self.write("", {"metadataUrl": "", "targetsUrl": ""})
+        self.assertIn("root key ceremony", " ".join(mr.trust_problems(self.root)))
+
+    def test_the_committed_active_anchor_is_valid(self):
+        if mr.load_tuf_roles()["status"] == "active":
+            self.assertEqual(mr.trust_problems(), [])
 
     def test_the_prepared_policy_rejects_a_cloud_signing_dependency(self):
         config = mr.load_tuf_roles()
@@ -118,14 +121,14 @@ class Trust(unittest.TestCase):
     def test_a_production_topology_passes(self):
         roles = production_roles()
         self.write({"signed": {"_type": "root", "consistent_snapshot": True, "roles": roles}, "signatures": [{"sig": "x"}]},
-                   {"metadataUrl": "https://tuf.tilecast.org/metadata/", "targetsUrl": "https://tuf.tilecast.org/targets/"})
+                   {"metadataUrl": "https://tilecast.org/managed-tuf/metadata/", "targetsUrl": "https://tilecast.org/managed-tuf/targets/"})
         self.assertEqual(mr.trust_problems(self.root), [])
 
     def test_an_online_key_cannot_also_be_a_root_key(self):
         roles = production_roles()
         roles["root"]["keyids"][0] = roles["snapshot"]["keyids"][0]
         self.write({"signed": {"_type": "root", "consistent_snapshot": True, "roles": roles}, "signatures": [{"sig": "x"}]},
-                   {"metadataUrl": "https://tuf.tilecast.org/metadata/", "targetsUrl": "https://tuf.tilecast.org/targets/"})
+                   {"metadataUrl": "https://tilecast.org/managed-tuf/metadata/", "targetsUrl": "https://tilecast.org/managed-tuf/targets/"})
         self.assertIn("must be separate", " ".join(mr.trust_problems(self.root)))
 
     def test_a_single_key_test_root_is_refused(self):
@@ -148,7 +151,7 @@ class Gates(unittest.TestCase):
         with open(os.path.join(self.trust, "root.json"), "w") as handle:
             json.dump({"signed": {"_type": "root", "consistent_snapshot": True, "roles": roles}, "signatures": [{}]}, handle)
         with open(os.path.join(self.trust, "repository.json"), "w") as handle:
-            json.dump({"metadataUrl": "https://tuf.tilecast.org/metadata/", "targetsUrl": "https://tuf.tilecast.org/targets/"}, handle)
+            json.dump({"metadataUrl": "https://tilecast.org/managed-tuf/metadata/", "targetsUrl": "https://tilecast.org/managed-tuf/targets/"}, handle)
         self.model = mr.load()
         self.model["platforms"] = [p for p in self.model["platforms"] if p["id"] == "debian-12-arm64"]
         managed = []

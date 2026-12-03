@@ -184,6 +184,7 @@ var objectRules = map[string]objectRule{
 	"POST /api/v1/takeovers":                                        handlerObject(auth.CapScreenAssign, "authorizes the targets as a selection"),
 	"POST /api/v1/takeovers/{id}/cancel":                            {kind: objectTakeover, capability: auth.CapScreenAssign},
 	"GET /api/v1/update-deployments":                                handlerObject(auth.CapScreenRead, "lists deployments reaching a reachable screen and counts only those screens"),
+	"GET /api/v1/update-deployments/recommendations":                handlerObject(auth.CapScreenRead, "recommends updates only for screens within the caller's access"),
 	"GET /api/v1/update-deployments/{id}":                           {kind: objectDeploymentRead, capability: auth.CapScreenRead, note: "the handler narrows the rows"},
 	"POST /api/v1/update-deployments":                               handlerObject(auth.CapScreenManage, "authorizes the targets as a selection"),
 	"POST /api/v1/update-deployments/preview":                       handlerObject(auth.CapScreenManage, "authorizes the targets as a selection"),

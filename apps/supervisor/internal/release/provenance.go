@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -78,6 +79,80 @@ func ServerImagePolicy() ImagePolicy {
 		},
 		PredicateType: slsaProvenanceV1,
 	}
+}
+
+// SupervisorPackagePolicy authenticates only packages from the coordinated
+// release workflow. A manual package build is not a coordinated release.
+func SupervisorPackagePolicy() ImagePolicy {
+	return ImagePolicy{
+		Issuer:                 githubActionsIssuer,
+		SubjectAlternativeName: "https://github.com/gbyo/tilecast/.github/workflows/supervisor-release.yml@refs/heads/main",
+		Extensions: certificate.Extensions{
+			SourceRepositoryURI:        "https://github.com/gbyo/tilecast",
+			SourceRepositoryIdentifier: "1298598207",
+			SourceRepositoryRef:        "refs/heads/main",
+			BuildConfigURI:             "https://github.com/gbyo/tilecast/.github/workflows/release.yml@refs/heads/main",
+			RunnerEnvironment:          "github-hosted",
+		},
+		PredicateType: slsaProvenanceV1,
+	}
+}
+
+// VerifySupervisorPackage checks the bundle of the exact TUF-authenticated
+// package digest and release commit. The source cannot choose a bundle host.
+// The package bytes are separately checked against this same digest by the
+// downloader and again by the executor.
+func VerifySupervisorPackage(ctx context.Context, client *http.Client, trusted TrustedMaterialSource, inventory Inventory, platform string) error {
+	pkg := inventory.Package(platform)
+	if pkg == nil || !commitPattern.MatchString(inventory.Commit) ||
+		pkg.URL != SupervisorPackageURL(inventory.Version, platform) || !sha256Pattern.MatchString(pkg.SHA256) {
+		return fmt.Errorf("%w: invalid Supervisor package identity", ErrProvenanceInvalid)
+	}
+	if client == nil {
+		client = &http.Client{Timeout: 60 * time.Second}
+	}
+	checked := *client
+	checked.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if len(via) >= 5 || req.URL.Scheme != "https" || req.URL.User != nil ||
+			(req.URL.Host != "github.com" && req.URL.Host != "release-assets.githubusercontent.com" && req.URL.Host != "objects.githubusercontent.com") {
+			return fmt.Errorf("%w: unexpected package bundle redirect", ErrProvenanceInvalid)
+		}
+		return nil
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, pkg.URL+".sigstore.json", nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("User-Agent", "tilecast-supervisor")
+	response, err := checked.Do(req)
+	if err != nil {
+		return err
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return fmt.Errorf("%w: Supervisor package bundle HTTP %d", ErrProvenanceMissing, response.StatusCode)
+	}
+	data, err := io.ReadAll(io.LimitReader(response.Body, maxBundleBytes+1))
+	if err != nil {
+		return err
+	}
+	if len(data) > maxBundleBytes {
+		return fmt.Errorf("%w: Supervisor package bundle too large", ErrProvenanceInvalid)
+	}
+	var entity bundle.Bundle
+	if err := entity.UnmarshalJSON(data); err != nil {
+		return fmt.Errorf("%w: %v", ErrProvenanceInvalid, err)
+	}
+	material, err := trusted(ctx)
+	if err != nil || material == nil {
+		return fmt.Errorf("%w: %v", ErrSigstoreUnavailable, err)
+	}
+	verifier := NewImageVerifier(SupervisorPackagePolicy(), nil, nil)
+	provenance, err := verifier.VerifyEntity(material, &entity, "sha256:"+pkg.SHA256)
+	if err != nil {
+		return err
+	}
+	return provenance.verifySourceCommit(inventory.Commit)
 }
 
 // Provenance is the verified origin of an image.
@@ -183,7 +258,7 @@ func (v *ImageVerifier) verify(ctx context.Context, image, commit string) (Prove
 
 func (p Provenance) verifySourceCommit(commit string) error {
 	if p.SourceCommit != commit {
-		return fmt.Errorf("%w: the Server image attestation names source commit %q, but the signed inventory names %s", ErrProvenanceInvalid, p.SourceCommit, commit)
+		return fmt.Errorf("%w: the artifact attestation names source commit %q, but the signed inventory names %s", ErrProvenanceInvalid, p.SourceCommit, commit)
 	}
 	return nil
 }

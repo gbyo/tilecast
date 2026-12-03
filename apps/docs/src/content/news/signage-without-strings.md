@@ -2,6 +2,7 @@
 title: Signage without strings.
 description: Tilecast's new tagline, news section, and RSS feed.
 publishedAt: 2026-11-29
+category: project-update
 ---
 
 We've updated the tagline on the Tilecast website and in the project README.

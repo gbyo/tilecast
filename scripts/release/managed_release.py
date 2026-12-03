@@ -321,11 +321,28 @@ def attest(version, assets_dir, repo, source_digest, run=subprocess.run):
                 ["gh", "attestation", "verify", path, "--bundle", bundle, "--repo", repo,
                  "--signer-workflow", f"{repo}/{SIGNER_WORKFLOW}", "--source-ref", "refs/heads/main",
                  "--source-digest", source_digest,
-                 "--predicate-type", "https://slsa.dev/provenance/v1", "--format", "json"],
+                 "--predicate-type", "https://slsa.dev/provenance/v1", "--deny-self-hosted-runners", "--format", "json"],
                 capture_output=True, text=True,
             )
             if result.returncode == 0:
-                item["verified"] = True
+                # The reusable workflow alone is insufficient: a manual
+                # dispatch of supervisor-release.yml is not a release.
+                try:
+                    verified = json.loads(result.stdout)
+                    item["verified"] = any(
+                        cert.get("buildConfigURI") == f"https://github.com/{repo}/.github/workflows/release.yml@refs/heads/main"
+                        and cert.get("sourceRepositoryIdentifier") == "1298598207"
+                        and cert.get("sourceRepositoryRef") == "refs/heads/main"
+                        and cert.get("sourceRepositoryDigest") == source_digest
+                        and cert.get("runnerEnvironment") == "github-hosted"
+                        and cert.get("subjectAlternativeName") == f"https://github.com/{repo}/{SIGNER_WORKFLOW}@refs/heads/main"
+                        for entry in verified
+                        for cert in [entry["verificationResult"]["signature"]["certificate"]]
+                    )
+                except (ValueError, TypeError, KeyError):
+                    item["verified"] = False
+                if not item["verified"]:
+                    item["message"] = "no provenance from the coordinated main release workflow"
             else:
                 item["message"] = (result.stderr or result.stdout).strip()[-500:] or "verification failed"
         subjects.append(item)

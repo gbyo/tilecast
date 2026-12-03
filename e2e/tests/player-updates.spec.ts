@@ -10,7 +10,7 @@ test("Player Updates preserves its family and view through browser navigation", 
 }) => {
   await page.goto("/settings/player/updates?platform=edge&keep=bookmark");
   await expect(
-    page.getByRole("tab", { name: "Deployments", exact: true }),
+    page.getByRole("tab", { name: "Overview", exact: true }),
   ).toHaveAttribute("aria-selected", "true");
   const family = page.getByRole("combobox", {
     name: "Player family",
@@ -33,7 +33,7 @@ test("Player Updates preserves its family and view through browser navigation", 
   ).toHaveAttribute("aria-selected", "true");
   await page.goBack();
   await expect(
-    page.getByRole("tab", { name: "Deployments", exact: true }),
+    page.getByRole("tab", { name: "Overview", exact: true }),
   ).toHaveAttribute("aria-selected", "true");
 });
 
