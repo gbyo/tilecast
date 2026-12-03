@@ -45,6 +45,8 @@ import (
 	tcexec "github.com/testcontainers/testcontainers-go/exec"
 	"github.com/testcontainers/testcontainers-go/network"
 	"github.com/testcontainers/testcontainers-go/wait"
+
+	"github.com/tilecast/tilecast/apps/supervisor/internal/admincli"
 )
 
 const systemdHostDockerfile = `FROM debian:trixie
@@ -96,6 +98,24 @@ func (h *systemdHost) waitFor(what, command string, timeout time.Duration) strin
 		}
 		if time.Now().After(deadline) {
 			h.t.Fatalf("%s: %s did not succeed in %v\n%s", what, command, timeout, output)
+		}
+		time.Sleep(3 * time.Second)
+	}
+}
+
+// waitForMaintenance retries only requests that the Supervisor rejected
+// before starting an operation. A failed or disconnected accepted request
+// must not be submitted again (in particular, setup-code is not idempotent).
+func (h *systemdHost) waitForMaintenance(command string, timeout time.Duration) string {
+	h.t.Helper()
+	deadline := time.Now().Add(timeout)
+	for {
+		code, output := h.exec(command)
+		if code == 0 {
+			return output
+		}
+		if code != admincli.ExitBusy || time.Now().After(deadline) {
+			h.t.Fatalf("%s: exit %d\n%s", command, code, output)
 		}
 		time.Sleep(3 * time.Second)
 	}
@@ -306,7 +326,7 @@ func TestPackageInstallOnSystemdHost(t *testing.T) {
 		host.must("systemctl start tilecast-supervisor.socket")
 		host.must("tilecast-admin status --json | jq -e '.deployment != null'")
 		// Startup reconciliation can already own the maintenance slot.
-		host.waitFor("local repair", "tilecast-admin repair --yes", 2*time.Minute)
+		host.waitForMaintenance("tilecast-admin repair --yes", 2*time.Minute)
 		host.must("systemctl is-active tilecast-supervisor.service")
 	})
 
@@ -332,7 +352,9 @@ func TestPackageInstallOnSystemdHost(t *testing.T) {
 			return strings.TrimSpace(host.must("docker ps -q --filter label=com.docker.compose.project=tilecast --filter label=com.docker.compose.service=server"))
 		}
 		before := serverID()
-		rotated := host.must("tilecast-admin setup-code --yes")
+		// Restoring the sockets restarts the Supervisor, which can start
+		// another reconciliation before the setup-code request arrives.
+		rotated := host.waitForMaintenance("tilecast-admin setup-code --yes", 2*time.Minute)
 		match := regexp.MustCompile(`Setup code: ([0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4})`).FindStringSubmatch(rotated)
 		if match == nil || match[1] == setupCode {
 			t.Fatal("rotation did not issue a new setup code")
