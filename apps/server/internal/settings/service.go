@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"sort"
 	"strconv"
@@ -151,6 +152,16 @@ func (s *Service) OrganizationValues(ctx context.Context) (map[string]any, error
 	return document.Values, nil
 }
 func (s *Service) UpdateOrganization(ctx context.Context, user uuid.UUID, revision int64, values map[string]any) (Document, error) {
+	return s.updateOrganization(ctx, user, revision, values, false)
+}
+
+// PatchOrganization preserves stored overrides for keys not present in the
+// patch. Reset and import continue to use UpdateOrganization to replace them.
+func (s *Service) PatchOrganization(ctx context.Context, user uuid.UUID, revision int64, values map[string]any) (Document, error) {
+	return s.updateOrganization(ctx, user, revision, values, true)
+}
+
+func (s *Service) updateOrganization(ctx context.Context, user uuid.UUID, revision int64, values map[string]any, patch bool) (Document, error) {
 	if _, ok := values["edge.airplay.beta_enabled"]; ok {
 		return Document{}, errors.New("setting_not_allowed_at_scope: edge.airplay.beta_enabled")
 	}
@@ -158,13 +169,57 @@ func (s *Service) UpdateOrganization(ctx context.Context, user uuid.UUID, revisi
 	if err != nil {
 		return Document{}, err
 	}
+	stored := validated
+	constraints := validated
+	if patch {
+		// Read the actual overrides, not the default-merged public document.
+		// The UPDATE below checks the same revision before writing.
+		var raw []byte
+		err = s.db.QueryRow(ctx, `SELECT settings FROM organization_runtime_settings WHERE revision=$1`, revision).Scan(&raw)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Document{}, ErrRevisionConflict
+		}
+		if err != nil {
+			return Document{}, err
+		}
+		stored = map[string]any{}
+		if err = json.Unmarshal(raw, &stored); err != nil {
+			return Document{}, err
+		}
+		for key, value := range validated {
+			stored[key] = value
+		}
+		// Validate changed settings and the other half of any affected
+		// cross-field constraint. Unrelated overrides may predate a new
+		// deployment limit or refer to an asset that has since been deleted.
+		constraints = maps.Clone(validated)
+		for _, pair := range [][2]string{
+			{"takeover.default_duration_minutes", "takeover.maximum_duration_minutes"},
+			{"branding.player_background_color", "branding.player_text_color"},
+		} {
+			_, first := validated[pair[0]]
+			_, second := validated[pair[1]]
+			if first || second {
+				for _, key := range pair {
+					if value, ok := stored[key]; ok {
+						constraints[key] = value
+					} else {
+						constraints[key] = byKey[key].Default
+					}
+				}
+			}
+		}
+	}
 	if err = s.hardLimits(validated); err != nil {
 		return Document{}, err
 	}
-	if err = s.validateBranding(ctx, validated); err != nil {
+	if err = s.validateTakeoverDurations(constraints); err != nil {
 		return Document{}, err
 	}
-	encoded, err := json.Marshal(validated)
+	if err = s.validateBranding(ctx, constraints); err != nil {
+		return Document{}, err
+	}
+	encoded, err := json.Marshal(stored)
 	if err != nil {
 		return Document{}, err
 	}
@@ -712,10 +767,23 @@ func (s *Service) hardLimits(v map[string]any) error {
 	if enabled, _ := v["website.private_http_enabled"].(bool); enabled && !s.limits.PrivateHTTPAllowed {
 		return errors.New("setting_exceeds_hard_limit: private HTTP is disabled at deployment")
 	}
-	if defaultDuration, ok := v["takeover.default_duration_minutes"].(float64); ok {
-		if maximum, ok := v["takeover.maximum_duration_minutes"].(float64); ok && defaultDuration > maximum {
-			return errors.New("invalid_setting_value: default takeover duration exceeds maximum")
-		}
+	return nil
+}
+
+// Only explicit overrides are checked by hardLimits. When comparing the two
+// Takeover durations, an inherited (or previously stored) maximum is bounded
+// by the deployment cap without writing that computed value to the document.
+func (s *Service) validateTakeoverDurations(v map[string]any) error {
+	defaultDuration, ok := v["takeover.default_duration_minutes"].(float64)
+	if !ok {
+		return nil
+	}
+	maximum, hasMaximum := v["takeover.maximum_duration_minutes"].(float64)
+	if cap := float64(s.limits.MaxTakeoverMinutes); cap > 0 && (!hasMaximum || cap < maximum) {
+		maximum, hasMaximum = cap, true
+	}
+	if hasMaximum && defaultDuration > maximum {
+		return errors.New("invalid_setting_value: default takeover duration exceeds maximum")
 	}
 	return nil
 }

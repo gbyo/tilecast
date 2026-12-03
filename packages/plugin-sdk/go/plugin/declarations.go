@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -287,6 +288,8 @@ func checkV3Declarations(p Plugin, m Manifest) error {
 	_, projectsInstances := p.(InstanceProjector)
 	_, validates := p.(InstanceValidator)
 	_, consumes := p.(ServiceConsumer)
+	_, handlesTimers := p.(TimerHandler)
+	schedulesTimers := slices.Contains(m.Services, "timers.schedule@1")
 	screens := false
 	for _, kind := range m.Instances {
 		screens = screens || kind.Targeting == TargetingScreens
@@ -310,6 +313,10 @@ func checkV3Declarations(p Plugin, m Manifest) error {
 		return fmt.Errorf("implements ServiceConsumer without declaring services")
 	case !consumes && len(m.Services) > 0:
 		return fmt.Errorf("declares services but does not implement ServiceConsumer to receive its client")
+	case schedulesTimers && !handlesTimers:
+		return fmt.Errorf("declares timers.schedule@1 but does not implement TimerHandler, so no timer would ever run")
+	case handlesTimers && !schedulesTimers:
+		return fmt.Errorf("implements TimerHandler without declaring timers.schedule@1")
 	}
 	return nil
 }

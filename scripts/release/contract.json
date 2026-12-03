@@ -9,7 +9,8 @@
     "windows": "Windows",
     "android": "Android and Fire TV",
     "ios": "iOS and iPadOS",
-    "browser": "Browser"
+    "browser": "Browser",
+    "managed": "Tilecast Managed (Linux host)"
   },
   "components": [
     {
@@ -163,6 +164,85 @@
         }
       ],
       "inputs": "android"
+    },
+    {
+      "id": "managed-amd64",
+      "group": "managed",
+      "label": "Tilecast Supervisor package (amd64)",
+      "kind": "host-package",
+      "family": "managed",
+      "architecture": "amd64",
+      "readiness": "managed",
+      "required": ["stable", "beta"],
+      "assets": [
+        {
+          "name": "tilecast-supervisor_{version}_amd64.deb",
+          "role": "package"
+        },
+        {
+          "name": "tilecast-supervisor_{version}_amd64.deb.sigstore.json",
+          "role": "provenance"
+        },
+        {
+          "name": "tilecast-supervisor_{version}_amd64.sbom.cdx.json",
+          "role": "sbom"
+        },
+        {
+          "name": "tilecast-supervisor_{version}_amd64.sbom.cdx.json.sigstore.json",
+          "role": "provenance"
+        }
+      ],
+      "inputs": "managed"
+    },
+    {
+      "id": "managed-arm64",
+      "group": "managed",
+      "label": "Tilecast Supervisor package (arm64)",
+      "kind": "host-package",
+      "family": "managed",
+      "architecture": "arm64",
+      "readiness": "managed",
+      "required": ["stable", "beta"],
+      "assets": [
+        {
+          "name": "tilecast-supervisor_{version}_arm64.deb",
+          "role": "package"
+        },
+        {
+          "name": "tilecast-supervisor_{version}_arm64.deb.sigstore.json",
+          "role": "provenance"
+        },
+        {
+          "name": "tilecast-supervisor_{version}_arm64.sbom.cdx.json",
+          "role": "sbom"
+        },
+        {
+          "name": "tilecast-supervisor_{version}_arm64.sbom.cdx.json.sigstore.json",
+          "role": "provenance"
+        }
+      ],
+      "inputs": "managed"
+    },
+    {
+      "id": "managed-installer",
+      "group": "managed",
+      "label": "Tilecast Managed installer",
+      "kind": "host-package",
+      "family": "managed",
+      "architecture": "",
+      "readiness": "managed",
+      "required": ["stable", "beta"],
+      "assets": [
+        {
+          "name": "tilecast-managed-install.sh",
+          "role": "installer"
+        },
+        {
+          "name": "tilecast-managed-install.sh.sigstore.json",
+          "role": "provenance"
+        }
+      ],
+      "inputs": "managed"
     }
   ],
   "external": [
@@ -227,7 +307,10 @@
           "rustfmt.toml",
           ".cargo/**"
         ],
-        "keep": [".github/workflows/server-release.yml"]
+        "keep": [
+          ".github/workflows/server-release.yml",
+          "scripts/release/server-attestation.sh"
+        ]
       },
       "edge": {
         "exclude": [
@@ -280,6 +363,17 @@
         "keep": [
           ".github/workflows/player-release.yml",
           "apps/edge/release/tilecast-update-key.pem"
+        ]
+      },
+      "managed": {
+        "exclude": ["**"],
+        "keep": [
+          "apps/supervisor/**",
+          "deploy/managed/**",
+          "LICENSE",
+          ".github/workflows/supervisor-release.yml",
+          "scripts/release/managed_release.py",
+          "scripts/release/managed_readiness.py"
         ]
       }
     }

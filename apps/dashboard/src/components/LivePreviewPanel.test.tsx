@@ -11,6 +11,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LivePreviewPanel } from "./LivePreviewPanel";
+import type { PlayerHealth } from "../api/types";
 
 const { screenMock, metadataMock, renewMock } = vi.hoisted(() => ({
   screenMock: vi.fn(),
@@ -33,7 +34,9 @@ vi.mock("../auth/AuthProvider", () => ({
 }));
 
 vi.mock("./LiveStreamDialog", () => ({
-  LiveStreamDialog: () => null,
+  LiveStreamDialog: ({ posterUrl }: { posterUrl: string | null }) => (
+    <div data-testid="watch-live-poster" data-poster-url={posterUrl ?? ""} />
+  ),
 }));
 
 const preview = {
@@ -48,13 +51,17 @@ const preview = {
   fileSize: 1024,
 };
 
-function renderPanel(onOpenHistory?: () => void) {
+function renderPanel(onOpenHistory?: () => void, health?: PlayerHealth) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   const view = render(
     <QueryClientProvider client={client}>
-      <LivePreviewPanel screenId="screen-1" onOpenHistory={onOpenHistory} />
+      <LivePreviewPanel
+        screenId="screen-1"
+        onOpenHistory={onOpenHistory}
+        health={health}
+      />
     </QueryClientProvider>,
   );
   return { client, ...view };
@@ -98,6 +105,142 @@ describe("LivePreviewPanel", () => {
       await screen.findByRole("button", { name: "Snapshot history" }),
     );
     expect(onOpenHistory).toHaveBeenCalledTimes(1);
+  });
+
+  it("explains why an online player cannot capture a DRM display", async () => {
+    metadataMock.mockResolvedValue({
+      ...preview,
+      status: "capture_error",
+      imageAvailable: false,
+      captureFailureStatus: "drm_display_unavailable",
+    });
+    renderPanel();
+    expect(
+      await screen.findByText(
+        /check whether a desktop display manager is running/i,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("DRM display unavailable")).toHaveLength(2);
+    expect(
+      screen.queryByAltText("Current Tilecast output for Lobby"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows current player health before a diagnostic preview capture arrives", async () => {
+    metadataMock.mockResolvedValue({
+      ...preview,
+      status: "unavailable",
+      imageAvailable: false,
+    });
+    renderPanel(undefined, {
+      state: "renderer_unavailable",
+      cause: "renderer_startup_failed",
+    });
+    expect(
+      await screen.findByText("Check the renderer service logs on the player."),
+    ).toBeInTheDocument();
+  });
+
+  it("shows manual refresh errors during a renderer startup failure", async () => {
+    metadataMock.mockResolvedValue({
+      ...preview,
+      status: "capture_error",
+      imageAvailable: false,
+      captureFailureStatus: "renderer_startup_failed",
+    });
+    renderPanel();
+    expect(
+      await screen.findByText("Check the renderer service logs on the player."),
+    ).toBeInTheDocument();
+    renewMock.mockRejectedValueOnce(new Error("Could not refresh preview"));
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(
+      await screen.findByText("Could not refresh preview"),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("Renderer failed to start")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(
+      await screen.findByText("Check the renderer service logs on the player."),
+    ).toBeInTheDocument();
+  });
+
+  it.each([10_000, 60_000])(
+    "hides a %d ms old capture and Watch Live poster until a newer capture arrives",
+    async (age) => {
+      const now = Date.now();
+      metadataMock.mockResolvedValue({
+        ...preview,
+        capturedAt: new Date(now - age).toISOString(),
+      });
+      const { client } = renderPanel(undefined, {
+        state: "renderer_unavailable",
+        cause: "renderer_startup_failed",
+        observedAt: new Date(now - 5_000).toISOString(),
+      });
+      expect(
+        await screen.findByText(
+          "Check the renderer service logs on the player.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getAllByText("Renderer failed to start")).toHaveLength(2);
+      expect(
+        screen.queryByAltText("Current Tilecast output for Lobby"),
+      ).not.toBeInTheDocument();
+      expect(screen.getByTestId("watch-live-poster")).toHaveAttribute(
+        "data-poster-url",
+        "",
+      );
+
+      client.setQueryData(["screen-preview", "screen-1"], {
+        ...preview,
+        capturedAt: new Date(now).toISOString(),
+      });
+      const image = await screen.findByAltText(
+        "Current Tilecast output for Lobby",
+      );
+      expect(screen.getByTestId("watch-live-poster")).toHaveAttribute(
+        "data-poster-url",
+        image.getAttribute("src"),
+      );
+      expect(
+        screen.queryByText("Renderer failed to start"),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it("does not infer capture ordering without a health observation timestamp", async () => {
+    renderPanel(undefined, {
+      state: "renderer_unavailable",
+      cause: "renderer_startup_failed",
+    });
+    const image = await screen.findByAltText(
+      "Current Tilecast output for Lobby",
+    );
+    expect(screen.getByTestId("watch-live-poster")).toHaveAttribute(
+      "data-poster-url",
+      image.getAttribute("src"),
+    );
+  });
+
+  it("keeps protected previews protected even if a renderer failure was reported", async () => {
+    metadataMock.mockResolvedValue({
+      ...preview,
+      status: "unavailable",
+      imageAvailable: false,
+      captureFailureStatus: "sensitive_admin",
+    });
+    renderPanel(undefined, {
+      state: "renderer_unavailable",
+      cause: "renderer_startup_failed",
+    });
+    expect(
+      await screen.findByText(
+        "Preview is paused while a protected player screen is open.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Renderer failed to start"),
+    ).not.toBeInTheDocument();
   });
 
   it("shows an image error and recovers only for a newer capture", async () => {

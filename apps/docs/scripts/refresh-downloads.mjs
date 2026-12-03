@@ -1,5 +1,6 @@
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { selectDownloads } from "./download-releases.mjs";
+import { managedStatus } from "../src/managed/status.mjs";
 
 const headers = {
   Accept: "application/vnd.github+json",
@@ -26,11 +27,18 @@ for (let page = 1; page <= 10; page++) {
   if (batch.length < 100) break;
   if (page === 10) throw new Error("Release listing exceeded pagination limit");
 }
-const catalog = selectDownloads(releases);
+const readiness = JSON.parse(
+  await readFile(
+    new URL("../../../deploy/managed/readiness.json", import.meta.url),
+    "utf8",
+  ),
+);
+const status = managedStatus(readiness);
+const catalog = selectDownloads(releases, status.launch?.version);
 await writeFile(
   new URL("../src/downloads.json", import.meta.url),
   JSON.stringify(catalog, null, 2) + "\n",
 );
 console.log(
-  `Download catalog: ${catalog.stable.tag}, beta: ${catalog.beta?.tag ?? "none"}`,
+  `Download catalog: ${catalog.stable.tag}, beta: ${catalog.beta?.tag ?? "none"}, managed: ${catalog.managed?.tag ?? "none"}`,
 );

@@ -792,6 +792,16 @@
         "images": "Downloads pictures from the provider and keeps them privately for this plugin.",
         "personal_one": "{{field}} is personal data, deleted {{count}} days after it last changes",
         "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes"
+      },
+      "pagination": "Pagina’s met feedrecords",
+      "pageStatus": "{{from}}–{{to}} van {{total}}",
+      "booleanUnset": "Niet ingesteld",
+      "booleanTrue": "Ja",
+      "booleanFalse": "Nee",
+      "invalid": {
+        "integer": "Voer een geheel getal in.",
+        "number": "Voer een getal in.",
+        "boolean": "Kies ja of nee."
       }
     }
   },

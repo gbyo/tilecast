@@ -1,6 +1,11 @@
 package config
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
 
 func TestLoadRequiresDatabaseURL(t *testing.T) {
 	t.Setenv("TILECAST_DATABASE_URL", "")
@@ -246,4 +251,54 @@ func TestMarketplaceNeedsNoConfiguration(t *testing.T) {
 			t.Fatalf("load config: %v", err)
 		}
 	})
+}
+
+func TestSecretsLoadFromFiles(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, content string) string {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	t.Setenv("TILECAST_ENV", "production")
+	t.Setenv("TILECAST_DATABASE_URL", "")
+	t.Setenv("TILECAST_DATABASE_URL_FILE", write("database_url", "postgres://tilecast:secret@postgres:5432/tilecast\n"))
+	t.Setenv("TILECAST_PRESENTATION_NETWORK_KEY_FILE", write("key", strings.Repeat("ab", 32)+"\r\n"))
+	t.Setenv("TILECAST_SMTP_PASSWORD_FILE", write("smtp", " spaced password \n"))
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("load config: %v", err)
+	}
+	if cfg.DatabaseURL != "postgres://tilecast:secret@postgres:5432/tilecast" {
+		t.Fatalf("database URL = %q", cfg.DatabaseURL)
+	}
+	if cfg.PresentationNetworkKey != strings.Repeat("ab", 32) {
+		t.Fatalf("presentation network key = %q", cfg.PresentationNetworkKey)
+	}
+	// Only line breaks are trimmed; a password may start or end with spaces.
+	if cfg.Notifications.SMTPPassword != " spaced password " {
+		t.Fatalf("SMTP password = %q", cfg.Notifications.SMTPPassword)
+	}
+}
+
+func TestSecretFileAndValueAreExclusive(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "database_url")
+	if err := os.WriteFile(path, []byte("postgres://file"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TILECAST_DATABASE_URL", "postgres://environment")
+	t.Setenv("TILECAST_DATABASE_URL_FILE", path)
+	if _, err := Load(); err == nil || !strings.Contains(err.Error(), "not both") {
+		t.Fatalf("Load = %v, want an ambiguity error", err)
+	}
+}
+
+func TestSecretFileMustBeReadable(t *testing.T) {
+	t.Setenv("TILECAST_DATABASE_URL", "")
+	t.Setenv("TILECAST_DATABASE_URL_FILE", filepath.Join(t.TempDir(), "missing"))
+	if _, err := Load(); err == nil {
+		t.Fatal("expected a missing secret file to fail")
+	}
 }

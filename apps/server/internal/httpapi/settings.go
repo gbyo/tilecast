@@ -84,7 +84,7 @@ func (s *server) updateSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user := principal.User
-	document, err := s.settings.UpdateOrganization(r.Context(), user.ID, body.Revision, body.Values)
+	document, err := s.settings.PatchOrganization(r.Context(), user.ID, body.Revision, body.Values)
 	if err != nil {
 		s.writeSettingsError(w, r, err)
 		return

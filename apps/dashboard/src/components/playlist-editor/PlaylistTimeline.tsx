@@ -139,6 +139,7 @@ export function PlaylistTimeline({
         </Empty>
       ) : (
         <ItemGroup
+          role="list"
           aria-label={t("timeline.listLabel")}
           className="gap-1"
           data-density-surface="collection"

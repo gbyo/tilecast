@@ -56,6 +56,23 @@ func TestEdgeInstallScriptUsesCanonicalURLKeyAndDependencies(t *testing.T) {
 	if output, err := parser.CombinedOutput(); err != nil {
 		t.Fatalf("served script has invalid Bash syntax: %v\n%s", err, output)
 	}
+	for _, tc := range []struct {
+		args []string
+		want string
+		ok   bool
+	}{
+		{[]string{"--help"}, "--desktop NAME", true},
+		{[]string{"--seat", "seat1"}, "--seat requires --desktop", false},
+		{[]string{"--desktop", "signage", "--take-display"}, "mutually exclusive", false},
+		{[]string{"--desktop", "../root"}, "--desktop needs a local account name", false},
+	} {
+		cmd := exec.Command("bash", append([]string{"-s", "--"}, tc.args...)...)
+		cmd.Stdin = strings.NewReader(raw)
+		output, err := cmd.CombinedOutput()
+		if (err == nil) != tc.ok || !strings.Contains(string(output), tc.want) {
+			t.Errorf("script args %v: %v: %s", tc.args, err, output)
+		}
+	}
 }
 
 func TestEdgeInstallReleasePinsVerifiedStableAssets(t *testing.T) {
@@ -155,6 +172,18 @@ func TestEdgeInstallReleasePinsVerifiedStableAssets(t *testing.T) {
 		arm, _, _ := cache("aarch64", "0.27.0", "stable", "arm release")
 		latest("x86_64", id)
 		latest("aarch64", arm)
+
+		// Native setup must never expose unsigned direct Edge archive downloads.
+		native, err := env.server.updates.SetupReleases(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(native) != 0 {
+			t.Fatalf("Edge releases leaked into native setup: %+v", native)
+		}
+		if _, err := env.server.updates.SetupRelease(ctx, id); err == nil {
+			t.Fatal("Edge archive accessible through native setup")
+		}
 
 		newer, _, _ := cache("x86_64", "0.27.0", "stable", "new x86 release")
 		beta, _, _ := cache("x86_64", "0.28.0-beta.1", "beta", "beta x86 release")

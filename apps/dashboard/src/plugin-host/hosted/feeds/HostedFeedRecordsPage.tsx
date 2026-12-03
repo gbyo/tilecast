@@ -1,7 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
+import { Pagination } from "@/components/Pagination";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,7 @@ import { PluginPage } from "../../PluginPage";
 import { feedRecordsKey, feedsClient, type PluginFeedRecord } from "./api";
 import { FeedRecordDialog } from "./FeedRecordDialog";
 import type { HostedFeedsProps } from "./HostedFeedsPage";
-import { cellText, hasOverride } from "./model";
+import { cellText, feedRecordsPageSize, hasOverride } from "./model";
 
 /**
  * The records of one dataset as Players show them, with the overrides an
@@ -30,9 +31,12 @@ export function HostedFeedRecordsPage({ pluginId }: HostedFeedsProps) {
   const { t } = useTranslation("plugins");
   const locale = useFormatLocale();
   const [open, setOpen] = useState<PluginFeedRecord | null>(null);
+  const [offset, setOffset] = useState(0);
   const records = useQuery({
-    queryKey: feedRecordsKey(pluginId, datasetId),
-    queryFn: () => feedsClient(pluginId).records(datasetId, 0, 200),
+    queryKey: [...feedRecordsKey(pluginId, datasetId), offset],
+    queryFn: () =>
+      feedsClient(pluginId).records(datasetId, offset, feedRecordsPageSize),
+    placeholderData: keepPreviousData,
   });
   const data = records.data;
   const fields = data?.fields ?? [];
@@ -120,6 +124,24 @@ export function HostedFeedRecordsPage({ pluginId }: HostedFeedsProps) {
             </TableBody>
           </Table>
         </div>
+      )}
+      {data && data.total > feedRecordsPageSize && (
+        <Pagination
+          label={t("hosted.feeds.pagination")}
+          previous={() => setOffset(Math.max(0, offset - feedRecordsPageSize))}
+          previousDisabled={offset === 0 || records.isFetching}
+          next={() => setOffset(offset + feedRecordsPageSize)}
+          nextDisabled={
+            offset + feedRecordsPageSize >= data.total || records.isFetching
+          }
+          status={t("hosted.feeds.pageStatus", {
+            from: (offset + 1).toLocaleString(locale),
+            to: Math.min(offset + data.items.length, data.total).toLocaleString(
+              locale,
+            ),
+            total: data.total.toLocaleString(locale),
+          })}
+        />
       )}
       {current && (
         <FeedRecordDialog

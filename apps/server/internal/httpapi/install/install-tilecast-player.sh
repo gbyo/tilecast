@@ -14,6 +14,7 @@ set -eu
 # the service, and re-checks AirPlay support.
 
 readonly SERVER_URL="__TILECAST_SERVER_URL__"
+readonly INSTALL_NETWORK="__TILECAST_INSTALL_NETWORK__"
 
 WITH_AIRPLAY=1
 WITH_PRESENTATION_NETWORK=1
@@ -202,7 +203,7 @@ AIRPLAY_RESULT="skipped"
 if [ "${WITH_AIRPLAY}" -eq 1 ]; then
   echo "Provisioning AirPlay support (use --without-airplay to skip)..."
   airplay_script="$(mktemp /tmp/tilecast-airplay.XXXXXX.sh)"
-  if curl -fsS -o "${airplay_script}" "${SERVER_URL}/install-airplay.sh" && bash "${airplay_script}"; then
+  if curl -fsS -o "${airplay_script}" "${SERVER_URL}/install-airplay.sh${INSTALL_NETWORK}" && bash "${airplay_script}"; then
     AIRPLAY_RESULT="installed"
   else
     # An optional capability must never fail the install. The player runs and
@@ -224,7 +225,7 @@ PRESENTATION_NETWORK_RESULT="skipped"
 if [ "${WITH_PRESENTATION_NETWORK}" -eq 1 ]; then
   echo "Provisioning Presentation Network support (use --without-presentation-network to skip)..."
   network_script="$(mktemp /tmp/tilecast-presentation-network.XXXXXX.sh)"
-  if curl -fsS -o "${network_script}" "${SERVER_URL}/install-presentation-network.sh" \
+  if curl -fsS -o "${network_script}" "${SERVER_URL}/install-presentation-network.sh${INSTALL_NETWORK}" \
     && bash "${network_script}" --user "${KIOSK_USER}"; then
     PRESENTATION_NETWORK_RESULT="checked"
   else
@@ -244,12 +245,12 @@ echo "  Server:   ${SERVER_URL}"
 case "${AIRPLAY_RESULT}" in
   installed) echo "  AirPlay:  provisioned" ;;
   skipped) echo "  AirPlay:  skipped (--without-airplay)" ;;
-  failed) echo "  AirPlay:  not provisioned; the player still runs. Re-run: curl -fsSL ${SERVER_URL}/install-airplay.sh | sudo bash" ;;
+  failed) echo "  AirPlay:  not provisioned; the player still runs. Re-run: curl -fsSL ${SERVER_URL}/install-airplay.sh${INSTALL_NETWORK} | sudo bash" ;;
 esac
 case "${PRESENTATION_NETWORK_RESULT}" in
   checked) echo "  Networks: Presentation Network support checked (see the detail above)" ;;
   skipped) echo "  Networks: Presentation Network support skipped (--without-presentation-network)" ;;
-  failed) echo "  Networks: Presentation Network helper not installed; the player still runs. Re-run: curl -fsSL ${SERVER_URL}/install-presentation-network.sh | sudo bash -s -- --user ${KIOSK_USER}" ;;
+  failed) echo "  Networks: Presentation Network helper not installed; the player still runs. Re-run: curl -fsSL ${SERVER_URL}/install-presentation-network.sh${INSTALL_NETWORK} | sudo bash -s -- --user ${KIOSK_USER}" ;;
 esac
 if [ "${SERVICE_READY}" -eq 1 ]; then
   echo

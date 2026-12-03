@@ -319,11 +319,35 @@ func (s *Service) purgeFeedPersonalData(ctx context.Context, now time.Time) (int
 					if err != nil {
 						return err
 					}
-					if _, err := tx.Exec(ctx, `DELETE FROM plugin_feed_overrides o USING plugin_feed_datasets d
-						WHERE d.id=o.dataset_id AND d.plugin_id=$1 AND d.feed_id=$2 AND o.field_key=$3 AND o.updated_at<$4`,
-						hosted.manifest.ID, feed.ID, field.Key, cutoff); err != nil {
+					// Expired overrides go through the shared removal path, so
+					// each records the retention reason and an audit event
+					// without its value, and its dataset is projected again
+					// even when the upstream never held the field.
+					rows, err = tx.Query(ctx, `SELECT o.dataset_id,o.record_id FROM plugin_feed_overrides o
+						JOIN plugin_feed_datasets d ON d.id=o.dataset_id WHERE d.plugin_id=$1 AND d.feed_id=$2
+						AND o.field_key=$3 AND o.updated_at<$4 ORDER BY o.dataset_id,o.record_id FOR UPDATE OF o`,
+						hosted.manifest.ID, feed.ID, field.Key, cutoff)
+					if err != nil {
 						return err
 					}
+					type expired struct {
+						dataset uuid.UUID
+						record  string
+					}
+					overrides, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (expired, error) {
+						var item expired
+						return item, row.Scan(&item.dataset, &item.record)
+					})
+					if err != nil {
+						return err
+					}
+					for _, override := range overrides {
+						if err := s.removeOverride(ctx, tx, hosted.manifest.ID, feed, override.dataset, override.record, field.Key, "retention", false); err != nil {
+							return err
+						}
+						ids = append(ids, override.dataset)
+					}
+					purged += len(overrides)
 					seen := map[uuid.UUID]bool{}
 					for _, id := range ids {
 						if !seen[id] {
@@ -331,7 +355,7 @@ func (s *Service) purgeFeedPersonalData(ctx context.Context, now time.Time) (int
 							touched = append(touched, id)
 						}
 					}
-					purged += len(ids)
+					purged += len(ids) - len(overrides)
 					for _, id := range touched {
 						changes, err := s.projectFeedDataset(ctx, tx, id, "plugin.feed.retention")
 						if err != nil {

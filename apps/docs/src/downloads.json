@@ -42,5 +42,6 @@
       }
     }
   },
-  "beta": null
+  "beta": null,
+  "managed": null
 }
