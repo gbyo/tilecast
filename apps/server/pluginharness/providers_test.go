@@ -4,10 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/contentmodel"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/services"
 	"github.com/tilecast/tilecast/apps/server/pluginharness"
 	"github.com/tilecast/tilecast/apps/server/pluginharness/eventplugins"
@@ -277,7 +279,7 @@ func TestPluginsCannotSendNotifications(t *testing.T) {
 func (e providerEnv) sweep(t *testing.T) {
 	t.Helper()
 	e.clock.advance(time.Minute)
-	if err := e.h.ContentHealth().Sweep(e.h.Ctx); err != nil {
+	if err := e.h.ContentHealth().SweepPluginChecks(e.h.Ctx); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -523,5 +525,203 @@ func TestOfflineScreenReachesPluginChannel(t *testing.T) {
 	}
 	if rows := e.rows(t, "plugin"); len(rows) != 2 {
 		t.Fatalf("one delivery for each transition, got %v", rows)
+	}
+}
+
+// A plugin check can run for as long as its timeouts allow. The notification
+// worker waits for the sweeps it owns before it sends what is queued, so the
+// built-in Content Health sweep must not run plugin checks, and a check that
+// is still running must not hold up a notification.
+func TestSlowContentCheckDoesNotDelayNotifications(t *testing.T) {
+	e := newProviderEnv(t)
+	e.installChecker(t)
+	e.h.ReadyPlaylist("Lunch menu")
+	started, release := make(chan struct{}), make(chan struct{})
+	var once sync.Once
+	e.checker.SetRespond(func(plugin.ContentItem) ([]plugin.Condition, error) {
+		once.Do(func() { close(started) })
+		<-release
+		return nil, nil
+	})
+	defer func() {
+		select {
+		case <-release:
+		default:
+			close(release)
+		}
+	}()
+
+	// The built-in sweep, which the notification worker runs, never calls a
+	// plugin.
+	done := make(chan error, 1)
+	go func() { done <- e.h.ContentHealth().Sweep(e.h.Ctx) }()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the built-in sweep waited for a plugin check")
+	}
+	if len(e.checker.Items()) != 0 {
+		t.Fatal("the built-in sweep ran a plugin check")
+	}
+
+	// A plugin sweep that is stuck in a check leaves the outbox free.
+	swept := make(chan error, 1)
+	go func() { swept <- e.h.ContentHealth().SweepPluginChecks(e.h.Ctx) }()
+	select {
+	case <-started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the plugin sweep never reached the check")
+	}
+	e.incident(t, "error")
+	e.scan(t)
+	if e.deliver(t) != 1 || len(e.channel.Received()) != 1 {
+		t.Fatalf("a queued alert waited for a running check: %+v", e.channel.Received())
+	}
+	close(release)
+	select {
+	case err := <-swept:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the plugin sweep did not finish")
+	}
+}
+
+// An expired asset is archived content: Media answers it as missing. If the
+// list kept it, each sweep would forget it, find it never checked, and put it
+// ahead of the live assets again.
+func TestExpiredAssetsDoNotCrowdOutLiveChecks(t *testing.T) {
+	e := newProviderEnv(t)
+	e.installChecker(t)
+	playlist := e.h.ReadyPlaylist("Lunch menu")
+	for i := 0; i < 205; i++ {
+		if _, err := e.h.Pool.Exec(e.h.Ctx, `INSERT INTO assets(id,organization_id,name,type,original_filename,detected_mime_type,sha256,original_size,width,height,processing_status,created_by,expires_at)
+			VALUES($1,$2,$3,'image','old.png','image/png',$4,100,1920,1080,'ready',$5,now()-interval '1 day')`,
+			uuid.New(), e.h.OrgID, "Expired "+uuid.NewString(), make([]byte, 32), e.h.OwnerID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ids, err := contentmodel.NewBuilder(e.h.Pool, nil, nil, nil).IDs(e.h.Ctx, plugin.ContentKindMediaItem)
+	if err != nil || len(ids) != 1 {
+		t.Fatalf("only the live asset is listed, got %d (%v)", len(ids), err)
+	}
+	e.sweep(t)
+	if len(media(e.checker.Items())) != 1 {
+		t.Fatalf("only the live asset is checked, got %d", len(media(e.checker.Items())))
+	}
+	// The live asset changes; the next sweep must reach it.
+	if _, err := e.h.Pool.Exec(e.h.Ctx, `UPDATE assets SET name='Image (new)' WHERE name='Image'`); err != nil {
+		t.Fatal(err)
+	}
+	e.checker.Reset()
+	e.sweep(t)
+	items := media(e.checker.Items())
+	if len(items) != 1 || items[0].Name != "Image (new)" {
+		t.Fatalf("the changed live asset was not checked again: %+v", items)
+	}
+	_ = playlist
+}
+
+func media(items []plugin.ContentItem) []plugin.ContentItem {
+	var out []plugin.ContentItem
+	for _, item := range items {
+		if item.Kind == plugin.ContentKindMediaItem {
+			out = append(out, item)
+		}
+	}
+	return out
+}
+
+// A check that reports the same condition at a lower severity does not lower
+// the open incident. The recovery goes to the recipients whose floor reaches
+// the incident's severity, and those received the opening.
+func TestDowngradedConditionStillNotifiesItsRecovery(t *testing.T) {
+	e := newProviderEnv(t)
+	e.installChecker(t)
+	playlist := e.h.ReadyPlaylist("Lunch menu")
+	e.notify.SetPolicy(pluginharness.NotificationPolicy{"notifications.enabled": true, "notifications.minimum_severity": "error"})
+	respond := func(conditions ...plugin.Condition) {
+		e.checker.SetRespond(func(item plugin.ContentItem) ([]plugin.Condition, error) {
+			if item.Kind != plugin.ContentKindPlaylist {
+				return nil, nil
+			}
+			return conditions, nil
+		})
+	}
+	severe := plugin.Condition{Name: "too_short", Severity: "critical", Reason: "The playlist plays for less than a minute."}
+	respond(severe)
+	e.sweep(t)
+	e.scan(t)
+	e.deliver(t)
+	if got := e.channel.Received(); len(got) != 1 || got[0].Severity != "critical" {
+		t.Fatalf("opening %+v", got)
+	}
+
+	rename(t, e, playlist, "Lunch menu (week 2)")
+	mild := severe
+	mild.Severity, mild.Reason = "warning", "The playlist is a little short."
+	respond(mild)
+	e.sweep(t)
+	var severity, reason string
+	if err := e.h.Pool.QueryRow(e.h.Ctx, `SELECT severity,description FROM incidents WHERE failure_code='plugin_check' AND status='open'`).Scan(&severity, &reason); err != nil {
+		t.Fatal(err)
+	}
+	if severity != "critical" || reason != mild.Reason {
+		t.Fatalf("open incident is %s %q: severity may rise but never falls while it is open", severity, reason)
+	}
+
+	// A higher severity is applied.
+	rename(t, e, playlist, "Lunch menu (week 3)")
+	respond(plugin.Condition{Name: "too_short", Severity: "error", Reason: "Still short."})
+	e.sweep(t)
+	_ = e.h.Pool.QueryRow(e.h.Ctx, `SELECT severity FROM incidents WHERE failure_code='plugin_check' AND status='open'`).Scan(&severity)
+	if severity != "critical" {
+		t.Fatalf("a lower report changed the severity to %s", severity)
+	}
+
+	rename(t, e, playlist, "Lunch menu (week 4)")
+	respond()
+	e.sweep(t)
+	e.scan(t)
+	e.deliver(t)
+	got := e.channel.Received()
+	if len(got) != 2 || !strings.HasSuffix(got[1].EventKey, ":recovered") {
+		t.Fatalf("the recovery did not reach the recipient of the opening: %+v", got)
+	}
+}
+
+// The occurrence time a plugin receives is the time of the event, not the
+// time the delivery was queued.
+func TestPluginChannelReceivesTheTimeOfTheEvent(t *testing.T) {
+	e := newProviderEnv(t)
+	id := uuid.New()
+	opened := time.Now().UTC().Add(-3 * time.Hour).Truncate(time.Second)
+	if _, err := e.h.Pool.Exec(e.h.Ctx, `INSERT INTO incidents(id,incident_type,severity,status,title,description,opened_at,last_seen_at,dedupe_key)
+		VALUES($1,'connectivity','error','open','Feed stale','Stale since the morning.',$2,$2,$3)`, id, opened, "test:"+id.String()); err != nil {
+		t.Fatal(err)
+	}
+	e.scan(t)
+	// A delivery that waited before it went out keeps the event time.
+	time.Sleep(1100 * time.Millisecond)
+	e.deliver(t)
+	got := e.channel.Received()
+	if len(got) != 1 {
+		t.Fatalf("notifications %+v", got)
+	}
+	if !got[0].OccurredAt.Equal(opened) {
+		t.Fatalf("occurred at %s, want the incident time %s", got[0].OccurredAt, opened)
+	}
+	// A row queued before the column existed falls back to its queue time.
+	if _, err := e.h.Pool.Exec(e.h.Ctx, `UPDATE notification_deliveries SET occurred_at=NULL, status='pending', next_attempt_at=now()-interval '1 second'`); err != nil {
+		t.Fatal(err)
+	}
+	e.deliver(t)
+	got = e.channel.Received()
+	if len(got) != 2 || got[1].OccurredAt.IsZero() || got[1].OccurredAt.Before(opened.Add(time.Hour)) {
+		t.Fatalf("legacy row %+v", got)
 	}
 }

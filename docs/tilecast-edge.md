@@ -341,9 +341,9 @@ Stream-backed video has reduced offline guarantees: offline, its reads fail type
 
 ### 10.1 Baseline
 
-- WPE WebKit 2.54 or later, through WPEPlatform only. No Cog, libwpe or WPEBackend-fdo in Tilecast code. The private WPE WebKit build links `libwpe-1.0.so.1` itself, so the release carries that library ([`tilecast-edge-sandbox-review.md`](tilecast-edge-sandbox-review.md) §2).
-- Platforms: `drm` on dedicated signage (no compositor), `wayland` on development machines and existing kiosk compositors, `headless` in CI.
-- The [desktop-session design](tilecast-edge-desktop.md) specifies the proposed packaged Wayland profile and its qualification gates.
+- WPE WebKit 2.54 or later, through WPEPlatform only. No Cog, libwpe or WPEBackend-fdo in Tilecast code. The private WPE WebKit build links `libwpe-1.0.so.1` itself, so the release carries that library ([`records/edge/0.2.1-sandbox-review.md`](records/edge/0.2.1-sandbox-review.md) §2).
+- Platforms: `drm` on dedicated signage (no compositor), `wayland` in an explicitly selected desktop session, and `headless` in CI.
+- The [desktop-session profile](tilecast-edge-desktop.md) is implemented but experimental. Its [release gates](tilecast-edge-desktop-release-checklist.md) require stock signed release and physical compositor qualification. Direct display remains the recommended profile.
 - A small C11/GLib host. Native coordination stays in Player Core. Presentation execution stays in Player Runtime.
 
 ### 10.2 Trusted runtime
@@ -400,6 +400,18 @@ Website and YouTube playback need an isolation design (network policy, permissio
 ### 11.2 Recovery ladder
 
 The ladder is the Electron player's, adapted to a separate renderer process: re-activate the prepared presentation, reload the renderer's trusted runtime, ask the renderer to exit so systemd restarts it, then safe mode after repeated exhaustion inside a window. Each rung is spaced; sustained healthy evidence clears the ladder. The daemon never restarts itself for a renderer fault.
+
+A renderer can fail before it connects to the daemon. The DRM renderer
+writes its startup error to the system journal and exits with status 20
+when it cannot open the DRM display (status 4 for other startup failures).
+The daemon reads only the fixed renderer unit's exit properties from systemd,
+with a 500 ms timeout. Reporting is best-effort. While the unit is failed
+or in automatic restart and the renderer has no IPC connection, the daemon
+sends a bounded failure code only when `ExecMainCode` is 1 and
+`ExecMainStatus` is 20 or 4. Signal deaths, other exit statuses, and timed-out
+systemd reads produce no code, even if the unit is failed or restarting. It does not
+read or transmit journal text. A connected renderer clears this current
+observation; playback health still requires meaningful evidence.
 
 ### 11.3 Safe mode
 
@@ -458,7 +470,7 @@ The installer:
 
 1. installs the Edge release and units without enabling them;
 2. runs the local WPE self-test on the actual display backend, and checks the cached legacy manifest for presentations that the installed renderer reports as incompatible;
-3. stops and disables the legacy unit; the legacy AppImage and data stay in place;
+3. stops and disables the legacy unit; the legacy AppImage and data stay in place. On DRM, also stop and disable the display manager and tty1 console, and mask the recorded display manager's canonical service;
 4. runs `tilecastd import-legacy`;
 5. enables `tilecast-edge.service`, `tilecast-web-renderer.service` and `tilecast-renderer.service`;
 6. waits for a connected server link and meaningful playback evidence of the current presentation for a bounded settlement window.
@@ -467,7 +479,18 @@ Only one stack is enabled at a time. The legacy player is a systemd user unit, s
 
 ### 14.4 Rollback and acceptance
 
-Until the migration is accepted, rollback is: stop and disable the Edge units, then re-enable the preserved legacy unit. The legacy files were never changed, and the credential is the same, so the legacy player resumes where it stopped. The installer rolls back automatically when step 2 or step 6 of §14.3 fails.
+Until the migration is accepted, rollback is: stop and disable the Edge units,
+remove the migration's display-manager mask, restore the recorded display
+session, then re-enable the preserved legacy unit. The legacy files were never changed, and the credential is the same, so the legacy player resumes where it stopped. The installer rolls back automatically when step 2 or step 6 of §14.3 fails.
+
+The DRM cutover checks the recorded units after stopping them and throughout
+settlement. A display manager that is still running, enabled, or not
+persistently masked causes rollback. The mask prevents a display manager from starting and taking DRM master
+at a later boot, even if a package recreates the display-manager alias.
+The DRM cutover does not change a pre-existing administrator mask, nor does
+it mask an unrelated unit. Preflight refuses a runtime-only mask on a display
+unit with `display_unit_runtime_masked`. The mask expires at boot and can hide
+persistent boot enablement. Headless installations do not change display units.
 
 Acceptance is a local decision that ends the rollback window. After acceptance a later maintenance release may remove the legacy AppImage and data. A revoked credential is revoked for both stacks; re-pair the screen in Studio in that case.
 
@@ -475,7 +498,7 @@ A server-side migration session with a separate candidate credential is not part
 
 ## 15. Updates
 
-Tilecast Edge updates are Player updates. The Tilecast Server authorizes every deployment with the existing Player Updates model (releases, deployments, canary, maintenance windows, cancel and retry), and a screen installs only what a deployment names. `systemd-sysupdate` was prototyped and is not used ([`tilecast-edge-m10-sysupdate-evaluation.md`](tilecast-edge-m10-sysupdate-evaluation.md)): on the tested systemd versions it did not unpack the Tilecast `.tar.zst` archive, it verifies no local source, it cannot send the device credential, and it has no install-without-activation or rollback step. Debian 12 does not ship it. Mender is not a candidate.
+Tilecast Edge updates are Player updates. The Tilecast Server authorizes every deployment with the existing Player Updates model (releases, deployments, canary, maintenance windows, cancel and retry), and a screen installs only what a deployment names. `systemd-sysupdate` was prototyped and is not used ([`records/edge/m10-sysupdate-evaluation.md`](records/edge/m10-sysupdate-evaluation.md)): on the tested systemd versions it did not unpack the Tilecast `.tar.zst` archive, it verifies no local source, it cannot send the device credential, and it has no install-without-activation or rollback step. Debian 12 does not ship it. Mender is not a candidate.
 
 The M10 implementation reuses existing parts and adds only the missing ones:
 
@@ -547,32 +570,47 @@ Telemetry and Activity events use a bounded outbox in SQLite (at most 500 rows, 
 9. Public server hosts need HTTPS; HTTPS is never downgraded.
 10. Nothing in Edge 1 accepts server state from any source except the authenticated server.
 
-## 18. Roadmap
+## 18. Release and qualification
 
-### 18.1 Edge 1
+This architecture defines Edge ownership, trust boundaries, persistence,
+playback, migration, and update guarantees. It does not by itself qualify a
+release or hardware class.
 
-Edge 1 ships as a sequence of reviewable milestones. Each one keeps the tree releasable.
+### 18.1 Current readiness evidence
 
-M1 to M10 are software-complete and merged into `main` (2026-09-26). The M11 remote-web implementation merged in gbyo/tilecast#699 on 2026-09-27; M11 includes ongoing physical qualification of additional hardware and features. On 2026-11-30 the maintainer approved the field-proven direct-display reference profile for production, and M12 rollout is underway. The [qualification ledger](tilecast-edge-qualification.md) defines the current support scope; [`tilecast-edge-next.md`](tilecast-edge-next.md) §3 preserves the historical milestone checkpoint.
+Edge is production-qualified for the reference direct-display profile;
+see the [qualification ledger](tilecast-edge-qualification.md) for the
+current support scope and remaining hardware and feature work.
 
-| Milestone                      | Scope                                                                                                                                                                                                                                                                                                                                           | Exit criteria                                                                                                                                                  |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| M1 Foundation                  | Rust workspace, `tilecastd` lifecycle under systemd, SQLite state and recovery mode, local IPC, `tilecastctl`, WPE renderer on drm, wayland and headless, renderer supervision, CAS with origin downloads, identity gate, device credential, minimal heartbeat, legacy import, capability registry, Linux CI and WPE headless end-to-end tests. | Workspace checks and Linux image checks pass; the headless scenarios pass; the real-server script passes import, identity gate, heartbeat and revocation.      |
-| M2 Server presence             | Player WebSocket with fallback heartbeat, server clock sampling, full heartbeat fields.                                                                                                                                                                                                                                                         | Studio shows a migrated screen as online; socket loss falls back to heartbeat; reconnect after server restart.                                                 |
-| M3 Manifests and content       | Manifest fetch and validation, CAS preparation from the origin, atomic activation, pinning, daemon-owned media capability channel, local schedule selection.                                                                                                                                                                                    | Downloaded image and video playback; restart offline from cached state; a failed preparation keeps the previous manifest.                                      |
-| M4 Configuration and commands  | Player configuration synchronization; durable commands with idempotency; restart, reload and display commands.                                                                                                                                                                                                                                  | A command runs at most once across daemon restarts and redelivery.                                                                                             |
-| M5 Pairing                     | Pairing sessions and setup surface for a new installation; manual URL entry; LAN discovery through Avahi.                                                                                                                                                                                                                                       | A clean machine pairs, is approved and plays without legacy state.                                                                                             |
-| M6 Offline resilience          | Server outage, WAN outage, power-loss and clock-change qualification.                                                                                                                                                                                                                                                                           | Documented crash-point and outage tests pass.                                                                                                                  |
-| M7 Migration installer         | Preflight, cutover, settlement window, automatic rollback, acceptance.                                                                                                                                                                                                                                                                          | Migration and rollback tested on each supported host type.                                                                                                     |
-| M8 Proof of play and telemetry | Activity events through the outbox, bounded player telemetry.                                                                                                                                                                                                                                                                                   | Activity compliance matches an Electron player on the same schedule.                                                                                           |
-| M9 Hardware parity             | CEC and DDC display control, Presentation Network helper client, audio output; the retired Noise Meter capture path is removed.                                                                                                                                                                                                                 | Capability matrix on reference hardware.                                                                                                                       |
-| M10 Updates                    | Signed Edge releases in the Player Updates model, resumable verified download, the root update helper, atomic switch, provisional confirmation and automatic rollback.                                                                                                                                                                          | Software: an update, a power loss while provisional and a broken candidate under real systemd. Hardware: an update and a rollback on reference hardware (M11). |
-| M11 WPE qualification          | DRM/KMS on reference hardware, Wayland kiosks, website isolation.                                                                                                                                                                                                                                                                               | Physical-device validation recorded in the ledger.                                                                                                             |
-| M12 Production rollout         | Pilot, staged migration, Electron retirement plan.                                                                                                                                                                                                                                                                                              | Pilot fleet stable for an agreed period.                                                                                                                       |
+Use the dedicated current documents instead of the original implementation
+milestones:
 
-### 18.2 Edge 1.5 and Edge 2
+- [Production readiness record](tilecast-edge-readiness.md) for subsystem
+  readiness and remaining implementation actions.
+- [Hardware qualification procedure](tilecast-edge-qualification.md) for the
+  physical test procedure.
+- [Production-readiness decision checklist](tilecast-edge-readiness-checklist.md)
+  for the go/no-go criteria used before Edge becomes the default Linux target.
+- [State and next work](tilecast-edge-next.md) for the concise current status
+  and pointers to the evidence above.
 
-Edge 1.5 may add optional peer content delivery, only if measurements from production Edge 1 fleets show that origin bandwidth or time to prepared playback is a real problem. Edge 2 may add an optional local coordinator or server-on-player mode, and selected concepts from the experimental Fabric work where they demonstrably help. Both are described, with their entry conditions, in [`tilecast-edge-future.md`](tilecast-edge-future.md).
+Preview releases, headless WPE tests, and a passing result on another hardware
+class are not substitutes for signed-release evidence on the target class.
+
+### 18.2 Historical development record
+
+The M1–M12 sequence used to build Edge 1 is preserved in
+[`records/edge/edge-1-milestones.md`](records/edge/edge-1-milestones.md).
+Dated implementation and field evidence lives under
+[`records/edge/`](records/edge/). Milestone completion is historical context,
+not a current release gate.
+
+### 18.3 Future work
+
+Optional later work is recorded in
+[`tilecast-edge-future.md`](tilecast-edge-future.md). Future work does not
+change the Edge trust, update, offline, renderer-isolation, or migration
+guarantees until this architecture is deliberately updated.
 
 ## 19. Review rules
 

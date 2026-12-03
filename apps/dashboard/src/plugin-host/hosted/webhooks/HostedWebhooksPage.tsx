@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PluginPage } from "../../PluginPage";
 import { webhooksClient, webhooksKey } from "./api";
 import { WebhookCard } from "./WebhookCard";
+import { HostedPluginLinks } from "../HostedPluginLinks";
 
 /**
  * The generated Webhooks page: one card for each inbound endpoint the
@@ -29,6 +30,7 @@ export function HostedWebhooksPage({
       pluginId={pluginId}
       title={t("hosted.webhooks.title")}
       description={t("hosted.webhooks.description")}
+      actions={<HostedPluginLinks manifest={manifest} current="webhooks" />}
     >
       {webhooks.isPending && <Skeleton className="h-40 w-full" />}
       {webhooks.isError && (

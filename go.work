@@ -2,12 +2,13 @@ go 1.27.0
 
 use (
 	./apps/cli
-	./packages/api-client
 	./apps/server
+	./apps/supervisor
+	./data-sources
+	./packages/api-client
 	./packages/config-schema/go
-	./packages/plugin-sdk/go
 	./packages/package-sdk/go
+	./packages/plugin-sdk/go
 	./plugins
 	./widgets
-	./data-sources
 )

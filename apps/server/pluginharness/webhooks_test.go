@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -72,8 +73,13 @@ func newHookEnv(t *testing.T) hookEnv {
 		t.Fatal(err)
 	}
 	h.Install()
-	h.SetOrganizationSecret(webhookplugins.SigningSecret, pcoSecret)
-	h.SetOrganizationSecret(webhookplugins.StandardSecret, standardSecret)
+	// Use the generated settings API, exactly as Studio does, rather than
+	// writing secrets directly to the vault.
+	body := fmt.Sprintf(`{"values":{},"secrets":{"signingSecret":%q,"standardSecret":%q},"expectedRevision":0}`, pcoSecret, standardSecret)
+	updated := h.Serve("owner", http.MethodPut, "/plugins/harness-hooks/settings/organization", body)
+	if updated.Status != http.StatusOK {
+		t.Fatalf("settings write = %d (%s)", updated.Status, updated.ErrorCode())
+	}
 	return hookEnv{h: h, clock: c, hooks: hooks, logs: logs}
 }
 
@@ -516,7 +522,7 @@ func TestCustomVerifier(t *testing.T) {
 		return nil
 	})
 	status(t, call("valid", "d1"), 202)
-	if string(seen.Body) != `{"k":1}` || seen.Headers.Get("X-Other") != "" || len(seen.Headers) != 1 ||
+	if string(seen.Body) != `{"k":1}` || seen.Headers.Get("X-Other") != "" || len(seen.Headers) != 2 || seen.Headers.Get("X-Custom-Delivery") != "d1" ||
 		seen.EndpointURL != e.h.WebhookEndpoint(webhookplugins.Custom) || seen.WebhookID != webhookplugins.Custom {
 		t.Fatalf("verify input %+v", seen)
 	}
@@ -749,6 +755,123 @@ func TestPluginRemovalCleansWebhookState(t *testing.T) {
 	status(t, e.h.Webhook(webhookplugins.Changes, pcoCall("before-removal")), 200)
 	if e.queued(t, webhookplugins.Changes) != 1 {
 		t.Fatal("the reinstallation inherited a receipt")
+	}
+}
+
+// pauseBody stops receipt processing after the host captures the
+// installation but before authentication and acceptance.
+type pauseBody struct {
+	io.Reader
+	started chan struct{}
+	resume  chan struct{}
+	once    sync.Once
+}
+
+func (b *pauseBody) Read(p []byte) (int, error) {
+	b.once.Do(func() {
+		close(b.started)
+		<-b.resume
+	})
+	return b.Reader.Read(p)
+}
+
+func TestWebhookInFlightAcrossReinstall(t *testing.T) {
+	for _, duplicate := range []bool{false, true} {
+		t.Run(fmt.Sprintf("duplicate=%t", duplicate), func(t *testing.T) {
+			e := newHookEnv(t)
+			call := pcoCall("in-flight")
+			body := &pauseBody{Reader: bytes.NewReader(call.Body), started: make(chan struct{}), resume: make(chan struct{})}
+			defer func() {
+				select {
+				case <-body.resume:
+				default:
+					close(body.resume)
+				}
+			}()
+			call.Reader = body
+			result := make(chan plugins.WebhookResponse, 1)
+			go func() { result <- e.h.Webhook(webhookplugins.Changes, call) }()
+			select {
+			case <-body.started:
+			case <-time.After(5 * time.Second):
+				t.Fatal("webhook did not reach the body")
+			}
+			if err := e.h.Remove(); err != nil {
+				t.Fatal(err)
+			}
+			e.h.Install()
+			if duplicate {
+				status(t, e.h.Webhook(webhookplugins.Changes, pcoCall("in-flight")), 200)
+			}
+			close(body.resume)
+			select {
+			case response := <-result:
+				status(t, response, 404)
+			case <-time.After(5 * time.Second):
+				t.Fatal("webhook did not finish")
+			}
+			status(t, e.h.Webhook(webhookplugins.Changes, pcoCall("in-flight")), 200)
+			if got := e.queued(t, webhookplugins.Changes); got != 1 {
+				t.Fatalf("new installation queued %d deliveries, want 1", got)
+			}
+			e.h.Deliver()
+			if got := len(e.hooks.Received(webhookplugins.Changes)); got != 1 {
+				t.Fatalf("new installation processed %d deliveries, want 1", got)
+			}
+		})
+	}
+}
+
+// A request that arrives while the plugin is being removed must not leave a
+// receipt behind. Removal holds the installation row, so the request waits for
+// it, finds no installation, and commits nothing; the reinstallation then
+// takes the same delivery ID as new.
+func TestWebhookArrivingDuringRemovalLeavesNoReceipt(t *testing.T) {
+	e := newHookEnv(t)
+	ctx := e.h.Ctx
+	removal, err := e.h.Pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer removal.Rollback(ctx) //nolint:errcheck
+	// What Remove does before it commits: lock the installation, delete it,
+	// and delete the plugin's webhook state.
+	for _, statement := range []string{
+		`SELECT plugin_id FROM plugin_installations WHERE plugin_id=$1 FOR UPDATE`,
+		`DELETE FROM plugin_installations WHERE plugin_id=$1`,
+		`DELETE FROM plugin_deliveries WHERE plugin_id=$1`,
+		`DELETE FROM plugin_webhook_receipts WHERE plugin_id=$1`,
+	} {
+		if _, err := removal.Exec(ctx, statement, webhookplugins.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	answer := make(chan plugins.WebhookResponse, 1)
+	go func() { answer <- e.h.Webhook(webhookplugins.Changes, pcoCall("during-removal")) }()
+	select {
+	case got := <-answer:
+		t.Fatalf("the request was answered (%d) while removal held the installation", got.Status)
+	case <-time.After(300 * time.Millisecond):
+	}
+	if err := removal.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case got := <-answer:
+		status(t, got, 404)
+	case <-time.After(5 * time.Second):
+		t.Fatal("the request never finished")
+	}
+	for _, table := range []string{"plugin_webhook_receipts", "plugin_deliveries"} {
+		var count int
+		if err := e.h.Pool.QueryRow(ctx, `SELECT count(*) FROM `+table+` WHERE plugin_id=$1`, webhookplugins.ID).Scan(&count); err != nil || count != 0 {
+			t.Fatalf("%s keeps %d rows of the removed installation", table, count)
+		}
+	}
+	e.h.Install()
+	status(t, e.h.Webhook(webhookplugins.Changes, pcoCall("during-removal")), 200)
+	if e.queued(t, webhookplugins.Changes) != 1 {
+		t.Fatal("the reinstallation did not queue the delivery")
 	}
 }
 

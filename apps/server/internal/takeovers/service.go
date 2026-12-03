@@ -140,9 +140,15 @@ func (s *Service) ActivateInTx(ctx context.Context, tx pgx.Tx, request plugin.Ta
 		return plugin.TakeoverResult{}, nil, err
 	}
 	// The active Takeovers on these screens, and where each one shows now,
-	// so the activation can report the ones it suspends.
-	rows, err = tx.Query(ctx, `SELECT DISTINCT st.takeover_id FROM takeover_screen_states st JOIN takeovers t ON t.id=st.takeover_id
-		WHERE st.screen_id=ANY($1) AND t.status='active' AND st.state NOT IN ('restored','cancelled','expired')`, screens)
+	// so the activation can report the ones it suspends. FOR SHARE holds
+	// them active to commit: cancellation and expiry update the row first,
+	// so neither can end one between the counts before and after, and an
+	// ended Takeover is never reported as suspended. One that ended while
+	// this waited fails the status check and is left out.
+	rows, err = tx.Query(ctx, `SELECT t.id FROM takeovers t
+		WHERE t.status='active' AND EXISTS(SELECT 1 FROM takeover_screen_states st
+			WHERE st.takeover_id=t.id AND st.screen_id=ANY($1) AND st.state NOT IN ('restored','cancelled','expired'))
+		ORDER BY t.id FOR SHARE OF t`, screens)
 	if err != nil {
 		return plugin.TakeoverResult{}, nil, err
 	}

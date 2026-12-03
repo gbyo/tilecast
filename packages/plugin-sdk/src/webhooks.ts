@@ -123,7 +123,154 @@ function signatureHeaderName(webhook: WebhookDeclaration): string {
   return "";
 }
 
-function fetchBackPatternProblem(pattern: string): string | undefined {
+// A fetch-back pattern runs in RE2 on the host and is checked here with
+// JavaScript, and the two engines read lookaround, backreferences, inline
+// flags, Unicode classes, `.`, and `\\s` differently. A pattern may use only
+// the subset both read the same way, which the Go SDK checks identically
+// (go/plugin/webhook_pattern.go). testdata/fetch-back-patterns.json runs in
+// both.
+const FETCH_BACK_REPEAT_LIMIT = 200;
+const PATTERN_LITERAL = "-_:@=/~%";
+const PATTERN_ESCAPABLE = ".+*?()[]{}|^$\\/";
+
+function patternLiteral(c: string): boolean {
+  return /^[A-Za-z0-9]$/.test(c) || PATTERN_LITERAL.includes(c);
+}
+
+function patternEscape(c: string | undefined, inClass: boolean): boolean {
+  return (
+    c !== undefined &&
+    (c === "d" ||
+      c === "w" ||
+      PATTERN_ESCAPABLE.includes(c) ||
+      (inClass && c === "-"))
+  );
+}
+
+/** Returns the index of the class's closing bracket, or a problem. */
+function scanPatternClass(
+  body: string,
+  open: number,
+): { end: number } | { problem: string } {
+  let i = open + 1;
+  if (body[i] === "^") i++;
+  let members = 0;
+  let prevLiteral = false;
+  for (; i < body.length; i++) {
+    const c = body[i];
+    if (c === "]") {
+      return members === 0
+        ? { problem: "has an empty bracket class" }
+        : { end: i };
+    }
+    if (c === "\\") {
+      i++;
+      if (!patternEscape(body[i], true))
+        return { problem: "uses an escape outside the shared subset" };
+      members++;
+      prevLiteral = false;
+    } else if (c === "-" && (members === 0 || body[i + 1] === "]")) {
+      members++;
+      prevLiteral = false;
+    } else if (c === "-") {
+      const next = body[i + 1];
+      if (
+        !prevLiteral ||
+        next === undefined ||
+        !patternLiteral(next) ||
+        next === "-"
+      )
+        return {
+          problem:
+            "uses an unescaped - in a bracket class; write \\- for a hyphen",
+        };
+      if (body[i - 1] > next)
+        return { problem: "has a reversed range in a bracket class" };
+      i++;
+      prevLiteral = false;
+    } else if (patternLiteral(c)) {
+      members++;
+      prevLiteral = true;
+    } else {
+      return {
+        problem: `uses "${c}" in a bracket class outside the shared subset`,
+      };
+    }
+  }
+  return { problem: "has an unclosed bracket class" };
+}
+
+/** Returns the index of the closing brace of {n}, {n,}, or {n,m}, or a problem. */
+function scanPatternRepeat(
+  body: string,
+  open: number,
+): { end: number } | { problem: string } {
+  const match = /^\{(0|[1-9]\d{0,2})(?:(,)(0|[1-9]\d{0,2})?)?\}/.exec(
+    body.slice(open),
+  );
+  if (!match) return { problem: "has a malformed {n,m} quantifier" };
+  const low = Number(match[1]);
+  const high = match[2] && match[3] ? Number(match[3]) : low;
+  if (
+    low > FETCH_BACK_REPEAT_LIMIT ||
+    high > FETCH_BACK_REPEAT_LIMIT ||
+    low > high
+  )
+    return {
+      problem: `has a repeat count above ${FETCH_BACK_REPEAT_LIMIT} or a reversed {n,m}`,
+    };
+  return { end: open + match[0].length - 1 };
+}
+
+function patternSubsetProblem(pattern: string): string | undefined {
+  const body = pattern.slice(1, -1);
+  let depth = 0;
+  let atom = false;
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i];
+    if (c === "\\") {
+      i++;
+      if (!patternEscape(body[i], false))
+        return "uses an escape outside the shared subset";
+      atom = true;
+    } else if (c === "[") {
+      const scanned = scanPatternClass(body, i);
+      if ("problem" in scanned) return scanned.problem;
+      i = scanned.end;
+      atom = true;
+    } else if (c === "(") {
+      if (body[i + 1] === "?") {
+        if (body[i + 2] !== ":")
+          return "uses a group form outside the shared subset; only (?:...) is allowed";
+        i += 2;
+      }
+      depth++;
+      atom = false;
+    } else if (c === ")") {
+      if (depth === 0) return "has an unmatched )";
+      depth--;
+      atom = true;
+    } else if (c === "|") {
+      atom = false;
+    } else if (c === "*" || c === "+" || c === "?") {
+      if (!atom) return "has a quantifier with nothing to repeat";
+      atom = false;
+    } else if (c === "{") {
+      if (!atom) return "has a quantifier with nothing to repeat";
+      const scanned = scanPatternRepeat(body, i);
+      if ("problem" in scanned) return scanned.problem;
+      i = scanned.end;
+      atom = false;
+    } else if (patternLiteral(c)) {
+      atom = true;
+    } else {
+      return `uses "${c}" outside the shared subset; escape punctuation with a backslash`;
+    }
+  }
+  return depth === 0 ? undefined : "has an unmatched (";
+}
+
+export function fetchBackPatternProblem(pattern: string): string | undefined {
   if (
     pattern.length < 2 ||
     pattern.length > MAX_FETCH_BACK_PATTERN_LENGTH ||
@@ -131,8 +278,10 @@ function fetchBackPatternProblem(pattern: string): string | undefined {
     !pattern.endsWith("$")
   )
     return `use an anchored pattern of at most ${MAX_FETCH_BACK_PATTERN_LENGTH} bytes`;
+  const subset = patternSubsetProblem(pattern);
+  if (subset) return subset;
   try {
-    new RegExp(pattern);
+    new RegExp(pattern, "u");
   } catch {
     return "does not compile";
   }
@@ -258,9 +407,36 @@ function signatureProblems(
 }
 
 /** Problems of the webhooks of one manifest, beyond the JSON shape. */
+// An HMAC signs the body, never a header, so a header delivery ID lets a
+// sender replay one captured request under new IDs. A verify hook may use a
+// header only when signature.headers lists it. Mirrors the Go SDK.
+function signedDeliveryIdProblems(
+  where: string,
+  webhook: WebhookDeclaration,
+): string[] {
+  const header = webhook.deliveryId?.header;
+  const signature = webhook.signature;
+  if (!header || !signature) return [];
+  if (signature.scheme === "verify") {
+    const listed = (signature.headers ?? []).some(
+      (name) => name.toLowerCase() === header.toLowerCase(),
+    );
+    return listed
+      ? []
+      : [
+          `${where} deliveryId.header "${header}" is not in signature.headers, so the verify hook cannot check it; list it there or use a body pointer`,
+        ];
+  }
+  return [
+    `${where} deliveryId.header "${header}" is not signed: ${signature.scheme} signs the body, so a repeated delivery could be sent under a new ID; use deliveryId.pointer`,
+  ];
+}
+
 export function webhookProblems(manifest: {
   webhooks?: WebhookDeclaration[];
   settings?: { organization?: { key: string; control: string }[] };
+  studio?: { route: string };
+  api?: { basePaths: string[] };
 }): string[] {
   const problems: string[] = [];
   const secrets = new Set(
@@ -289,6 +465,20 @@ export function webhookProblems(manifest: {
         }
         problems.push(...signatureProblems(where, webhook.signature, secrets));
         if (
+          webhook.signature.scheme !== "verify" &&
+          (!manifest.studio?.route || !manifest.api?.basePaths.length)
+        )
+          problems.push(
+            `${where} needs a studio route and api.basePaths to set its signing secret`,
+          );
+        if (
+          webhook.signature.scheme === "hmac-sha256" &&
+          webhook.deliveryId?.header
+        )
+          problems.push(
+            `${where} HMAC deliveryId must be a pointer into the signed body`,
+          );
+        if (
           webhook.signature.scheme === "standard-webhooks" &&
           webhook.deliveryId
         )
@@ -302,6 +492,7 @@ export function webhookProblems(manifest: {
           problems.push(
             `${where} needs a deliveryId: the host drops a repeated delivery by it`,
           );
+        problems.push(...signedDeliveryIdProblems(where, webhook));
         break;
       case "fetch-back": {
         if (!webhook.fetchBack || webhook.signature || webhook.deliveryId) {

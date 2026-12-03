@@ -101,7 +101,7 @@ A Unix-socket transport would remove the risk, but it needs a custom GStreamer s
 
 ## 8. The renderer
 
-The renderer gets one new URI scheme, `tcpresent`. The page supplies only an opaque present capability (`tcpresent://cap/<token>`, 32 random bytes minted per grant and bound to the current renderer instance; it is not an AirPlay session ID). The renderer never takes an address, a port, or a path from the page or from the presentation document. The renderer unit does not change. WebKit's bubblewrap sandbox stays on, and no forbidden directive is added ([`tilecast-edge-sandbox-review.md`](tilecast-edge-sandbox-review.md) §4).
+The renderer gets one new URI scheme, `tcpresent`. The page supplies only an opaque present capability (`tcpresent://cap/<token>`, 32 random bytes minted per grant and bound to the current renderer instance; it is not an AirPlay session ID). The renderer never takes an address, a port, or a path from the page or from the presentation document. The renderer unit does not change. WebKit's bubblewrap sandbox stays on, and no forbidden directive is added ([`records/edge/0.2.1-sandbox-review.md`](records/edge/0.2.1-sandbox-review.md) §4).
 
 WebKit starts the web process with `--unshare-net`, so the web process cannot receive UDP from the host loopback (amendment §5.1). The relay keeps that boundary:
 

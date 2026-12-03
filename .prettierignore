@@ -26,6 +26,8 @@ apps/setup-relay/dist/
 apps/setup-relay/build/
 # Wrangler writes this file; CI regenerates it and compares the bytes.
 apps/setup-relay/worker-configuration.d.ts
+# The Server's service registry writes this file; a Go test compares the bytes.
+packages/plugin-sdk/server-services.json
 apps/mosaic/.wrangler/
 apps/mosaic/dist/
 apps/mosaic/dist-staging/

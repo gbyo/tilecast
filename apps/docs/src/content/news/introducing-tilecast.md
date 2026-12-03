@@ -3,6 +3,7 @@ title: Introducing Tilecast
 description: Why we started building a self-hosted digital signage platform.
 publishedAt: 2026-07-11
 historical: true
+category: announcement
 ---
 
 _From the project archive. Written retrospectively; July 11, 2026 is the date of the first recorded development milestones, not the date this article was written._

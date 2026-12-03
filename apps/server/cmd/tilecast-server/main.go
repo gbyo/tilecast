@@ -43,6 +43,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/httpapi"
 	"github.com/tilecast/tilecast/apps/server/internal/integrations"
 	"github.com/tilecast/tilecast/apps/server/internal/layouts"
+	"github.com/tilecast/tilecast/apps/server/internal/managed"
 	"github.com/tilecast/tilecast/apps/server/internal/managedpresentations"
 	"github.com/tilecast/tilecast/apps/server/internal/media"
 	"github.com/tilecast/tilecast/apps/server/internal/mosaic"
@@ -67,7 +68,7 @@ import (
 func main() {
 	if len(os.Args) > 1 {
 		switch os.Args[1] {
-		case "backup", "restore", "mfa":
+		case "backup", "restore", "mfa", "maintenance":
 			runCLI(os.Args[1], os.Args[2:])
 			return
 		case "serve":
@@ -115,6 +116,13 @@ func serve() {
 	}
 
 	authService := auth.NewService(db, cfg.SessionTTL)
+	if cfg.SetupCodeFile != "" {
+		setupCode, err := auth.LoadSetupCode(cfg.SetupCodeFile)
+		if err != nil {
+			fail("setup code configuration failed", err)
+		}
+		authService.RequireSetupCode(setupCode)
+	}
 	webAuthnConfig, passkeyUnavailable := auth.ResolveWebAuthnConfig("Tilecast", cfg.PublicURL, cfg.WebAuthn.RPID, cfg.WebAuthn.Origins)
 	if err = authService.ConfigurePasskeys(webAuthnConfig, passkeyUnavailable); err != nil {
 		fail("passkey configuration failed", err)
@@ -151,6 +159,10 @@ func serve() {
 	presentationService.SetPresentationReadiness(playlistService)
 	playlistService.SetPresentationOverrides(presentationService)
 	backupGuard := backup.NewGuard()
+	if cfg.MaintenanceMode != "" {
+		backupGuard.SetMaintenance(cfg.MaintenanceMode)
+		logger.Warn("maintenance fence is active; administrator changes, pairing, and background work are paused until the host operation commits", "mode", cfg.MaintenanceMode)
+	}
 	takeoverService := takeovers.NewService(db, playlistService, deviceService, time.Duration(cfg.Operations.MaxTakeoverDurationHours)*time.Hour)
 	managedPresentationService := managedpresentations.NewService(db)
 	// Plugin secrets use envelope encryption under the KEKs in
@@ -339,6 +351,7 @@ func serve() {
 		Limits:            backup.Limits{MaxFiles: cfg.Backup.MaxArchiveFiles, MaxExpandedBytes: cfg.Backup.MaxArchiveBytes},
 		Build:             version.CurrentBuild(),
 		SecretKEKIDs:      pluginSecrets.AvailableKEKIDs,
+		AfterRestore:      pluginSecrets.ResetCache,
 	}, logger)
 	backupWorker.Start(ctx)
 	defer backupWorker.Stop()
@@ -435,6 +448,12 @@ func serve() {
 	notifyWorker.AddSweeper(takeoverService)
 	notifyWorker.AddSweeper(contentHealthService)
 	notifyWorker.SetGate(backupGuard.BackgroundJobsAllowed)
+	// Plugin checks run on their own schedule: the notification worker waits
+	// for its sweepers, and a check must never delay an alert.
+	pluginCheckWorker := contenthealth.NewPluginCheckWorker(contentHealthService, logger)
+	pluginCheckWorker.SetGate(backupGuard.BackgroundJobsAllowed)
+	pluginCheckWorker.Start(ctx)
+	defer pluginCheckWorker.Stop()
 	notifyWorker.Start(ctx)
 	defer notifyWorker.Stop()
 	// Mosaic is the opt-in project usage and reliability reporting. It sends
@@ -496,9 +515,27 @@ func serve() {
 		})
 		defer demoRuntime.Stop()
 	}
+	// A Managed deployment names the Supervisor socket. The link never
+	// decides whether the installation is Managed; the configuration does.
+	var managedLink *managed.Link
+	if cfg.Supervisor.Managed() {
+		managedLink = managed.NewLink(cfg.Supervisor.Socket, cfg.Supervisor.Token, version.Display(), logger)
+		go managedLink.Run(ctx)
+		link := managedLink
+		backupWorker.SetAfterScheduled(func(fileName string) {
+			copyCtx, cancel := context.WithTimeout(ctx, time.Minute)
+			defer cancel()
+			if err := link.ReplicateScheduled(copyCtx, fileName); err != nil {
+				logger.Warn("copy the scheduled backup off-site", "error", err)
+			}
+		})
+	}
 	handler := httpapi.New(httpapi.Dependencies{
 		Auth:                 authService,
 		PublicURL:            cfg.PublicURL,
+		TrustedProxies:       cfg.TrustedProxies,
+		LocalPlayerURL:       cfg.LocalPlayerURL,
+		WebAuthn:             cfg.WebAuthn,
 		Devices:              deviceService,
 		Media:                mediaService,
 		Fonts:                fontService,
@@ -541,7 +578,13 @@ func serve() {
 			MaxIdentifySeconds:          cfg.Operations.MaxIdentifySeconds,
 			CommandRetentionDays:        cfg.Operations.CommandRetentionDays,
 		},
-		Demo: demoRuntime,
+		Demo:       demoRuntime,
+		Managed:    managedLink,
+		Deployment: cfg.Inventory,
+		StorageRoots: httpapi.StorageRoots{
+			Media: cfg.Media.Root, Backups: cfg.Backup.Root, Updates: cfg.Updates.Root, Packages: cfg.Packages.Root,
+			MediaReservedBytes: int64(cfg.Media.ReservedFreeBytes), BackupReservedBytes: cfg.Backup.ReservedFreeBytes,
+		},
 	})
 
 	server := &http.Server{
@@ -557,12 +600,19 @@ func serve() {
 	defer stop()
 	// External package background jobs run on their declared intervals;
 	// the first overdue pass runs at startup so a restart loses no jobs.
-	go wasm.NewScheduler(db, wasmService.InvokeJob, time.Minute, logger).Run(shutdownCtx)
-	go wasm.NewRealtimeScheduler(db, wasmService.InvokeJob, logger).Run(shutdownCtx)
+	// The candidate is restarted without the fence after committing. Until
+	// then, do not claim or run external package jobs.
+	if cfg.MaintenanceMode == "" {
+		go wasm.NewScheduler(db, wasmService.InvokeJob, time.Minute, logger).Run(shutdownCtx)
+		go wasm.NewRealtimeScheduler(db, wasmService.InvokeJob, logger).Run(shutdownCtx)
+	}
 	// Refresh the marketplace in the background at startup so a fresh
 	// boot picks up the current catalog without delaying traffic. The
 	// bundled snapshot serves until the refresh lands.
 	go func() {
+		if !backupGuard.BackgroundJobsAllowed() {
+			return
+		}
 		if err := marketplaceCatalog.RefreshIfStale(shutdownCtx); err != nil {
 			logger.Error("marketplace catalog refresh failed", "error", err)
 		}
@@ -573,16 +623,23 @@ func serve() {
 		// AirPlay has a player-local deadline as a second line of defense, but
 		// the server also expires sessions when a player is offline so the
 		// transient identity and commands do not remain active in Studio/DB.
-		deviceService.ExpireAirplaySessions(shutdownCtx)
+		if backupGuard.BackgroundJobsAllowed() {
+			deviceService.ExpireAirplaySessions(shutdownCtx)
+		}
 		// A group interrupted mid-preparation by a restart is resolved from
 		// durable state, not from a goroutine that no longer exists. Expiry runs
 		// first so an already-expired session is never resumed.
-		handler.ReconcileAirplaySessions(shutdownCtx)
+		if backupGuard.BackgroundJobsAllowed() {
+			handler.ReconcileAirplaySessions(shutdownCtx)
+		}
 		for {
 			select {
 			case <-shutdownCtx.Done():
 				return
 			case <-ticker.C:
+				if !backupGuard.BackgroundJobsAllowed() {
+					continue
+				}
 				if err := approvalService.ReconcileScheduled(shutdownCtx); err != nil {
 					logger.Error("scheduled publication reconciliation failed", "error", err)
 				}

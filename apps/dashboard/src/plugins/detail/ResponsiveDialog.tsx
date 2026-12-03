@@ -15,6 +15,12 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "../../components/ui/drawer";
+import {
+  WorkflowDialog,
+  WorkflowContent,
+  WorkflowDescription,
+  WorkflowFooter,
+} from "@/native-presentation/WorkflowDialog";
 import { usePhoneLayout } from "../../hooks/use-phone-layout";
 
 /**
@@ -24,6 +30,8 @@ import { usePhoneLayout } from "../../hooks/use-phone-layout";
  * two ever mounts, so the body's controls exist once.
  */
 export function ResponsiveDialog({
+  embedded = false,
+  busy = false,
   open,
   onOpenChange,
   title,
@@ -31,6 +39,8 @@ export function ResponsiveDialog({
   footer,
   children,
 }: {
+  embedded?: boolean;
+  busy?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
@@ -43,6 +53,24 @@ export function ResponsiveDialog({
   // control inside it would scroll the body past the top of the review. It is
   // focusable so a keyboard can scroll it.
   const bodyRef = useRef<HTMLDivElement>(null);
+
+  if (embedded) {
+    return (
+      <WorkflowDialog
+        embedded
+        open={open}
+        title={title}
+        busy={busy}
+        onOpenChange={onOpenChange}
+      >
+        <WorkflowContent>
+          <WorkflowDescription>{description}</WorkflowDescription>
+          <div className="flex-1">{children}</div>
+          <WorkflowFooter>{footer}</WorkflowFooter>
+        </WorkflowContent>
+      </WorkflowDialog>
+    );
+  }
 
   if (phone) {
     return (

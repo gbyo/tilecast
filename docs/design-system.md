@@ -44,10 +44,11 @@ Use these labels when discussing the design system:
 | **Implemented**   | Available from shared tokens, React primitives, or the Player theme and safe to use now.                                      |
 | **Normative**     | Required behavior for new or changed UI, even if enforcement is partly manual.                                                |
 | **Page-specific** | Present in the product but not yet a shared pattern. Reuse its behavior cautiously. do not describe it as a system primitive. |
-| **Planned**       | Proposed in the [Signal pattern roadmap](design-system-roadmap.md). It is not available until its status becomes Implemented. |
+| **Proposed**      | Discussed in an issue or PR but not yet available as a shared pattern.                                                        |
 
-The roadmap is planning material. This document remains authoritative for
-implemented and normative behavior. See the [Nova migration audit](studio-nova-migration.md)
+This document and the current shared components are authoritative for
+implemented and normative behavior. A proposal becomes a shared pattern only
+after its implementation and tests land here. See the [Nova migration audit](studio-nova-migration.md)
 for registry provenance, local integrations, and the validation inventory.
 
 ## Principles
@@ -849,6 +850,15 @@ addition:
 - avoid organization colors where they could weaken Studio or emergency
   readability, and
 - verify zoom, narrow screens, text expansion, and contained overflow.
+- move focus to the new content when a control opens content that replaces
+  it, and return focus to the control when that content closes.
+- use one `main` landmark on a page. The Studio shell supplies it.
+
+The light `muted-foreground` and `destructive` tokens keep 4.5:1 for small
+text on the muted, sidebar, and selected surfaces and on the 10% and 15%
+destructive tints. Do not put muted text on a darker surface without a new
+contrast check. The accessibility tests in [Testing](testing.md#accessibility-tests)
+find these failures.
 
 Accessibility behavior is part of a component's contract, not a final review
 step.
@@ -859,7 +869,7 @@ step.
 
 - [ ] Uses semantic or component tokens instead of raw values.
 - [ ] Uses shared React primitives where an implemented primitive exists.
-- [ ] Does not describe a Planned or Page-specific pattern as shared.
+- [ ] Does not describe a Proposed or Page-specific pattern as shared.
 - [ ] Shows loading, empty, error, disabled, and success states that can actually
       occur.
 - [ ] Keeps the primary action clear and destructive consequences explicit.

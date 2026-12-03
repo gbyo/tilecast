@@ -478,8 +478,12 @@ func TestFeedOverridePolicies(t *testing.T) {
 
 func TestFeedPersonalDataRetention(t *testing.T) {
 	withFeeds(t, func(e feedEnvironment) {
-		first := e.publish(t, 0, item("a", "Tea", map[string]any{"contact": "ann@example.org"}))
+		first := e.publish(t, 0, item("a", "Tea", map[string]any{"contact": "ann@example.org"}), item("b", "Coffee", nil))
 		if err := e.override(t, first.Dataset, "a", "contact", "desk"); err != nil {
+			t.Fatal(err)
+		}
+		// The upstream never sent b's contact: only the override holds it.
+		if err := e.override(t, first.Dataset, "b", "contact", "front desk"); err != nil {
 			t.Fatal(err)
 		}
 		e.clock.Set(e.clock.Now().Add(25 * time.Hour))
@@ -497,6 +501,24 @@ func TestFeedPersonalDataRetention(t *testing.T) {
 		}
 		if _, kept := a.Overrides["contact"]; kept {
 			t.Fatal("retention kept a personal override")
+		}
+		b := e.records(t, first.Dataset)["b"]
+		if _, kept := b.Overrides["contact"]; kept || b.Effective["contact"] != "" || b.Removed["contact"].Reason != "retention" {
+			t.Fatalf("b after retention = %+v", b)
+		}
+		for _, record := range e.payload(t, first.Dataset).Datasets[0].Records {
+			if record.Values["contact"] != "" {
+				t.Fatalf("the cached payload kept an expired personal value: %+v", record)
+			}
+		}
+		var removals int
+		var metadata string
+		if err := e.pool.QueryRow(e.ctx, `SELECT count(*),string_agg(metadata::text,'') FROM audit_logs WHERE action='plugin.feed.override_removed'
+			AND metadata->>'reason'='retention'`).Scan(&removals, &metadata); err != nil || removals != 2 {
+			t.Fatalf("retention audit events = %d %v", removals, err)
+		}
+		if strings.Contains(metadata, "desk") {
+			t.Fatal("an audit event holds the removed value")
 		}
 	})
 }
@@ -537,9 +559,41 @@ func TestFeedIsAnOrdinaryDataSourceWithContentHealth(t *testing.T) {
 			dataset.Records[0].Values["available"] != "true" || dataset.Records[0].Values["photo"] != "" {
 			t.Fatalf("payload = %+v", dataset)
 		}
+		// The Player and preview paths of the media service read the typed
+		// payload the host wrote; they must not fall back to the structured
+		// record shape, which would answer an empty dataset.
+		var configuration json.RawMessage
+		if err := e.pool.QueryRow(e.ctx, `SELECT configuration FROM data_sources WHERE id=$1`, first.Dataset).Scan(&configuration); err != nil {
+			t.Fatal(err)
+		}
+		projected, err := e.media.PlayerTypedDataSourceConfiguration(e.ctx, first.Dataset, "sample_feeds.items", configuration)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var played media.TypedDatasetPayload
+		if err := json.Unmarshal(projected, &played); err != nil || len(played.Datasets) != 1 || played.Datasets[0].ID != "items" ||
+			len(played.Datasets[0].Records) != 1 || played.Datasets[0].Records[0].Values["name"] != "Tea" {
+			t.Fatalf("Player payload = %s %v", projected, err)
+		}
+		preview, err := e.media.PreviewDataSourceByID(e.ctx, first.Dataset, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if encoded, _ := json.Marshal(preview); !strings.Contains(string(encoded), `"name":"Tea"`) {
+			t.Fatalf("preview = %s", encoded)
+		}
 		// Generic paths refuse to edit a feed Data Source.
 		if _, err := e.media.UpdateDataSource(e.ctx, first.Dataset, e.userID, media.DataSourceInput{Name: "x", Provider: "sample_feeds.items", Configuration: json.RawMessage(`{}`)}); err == nil {
 			t.Fatal("the generic editor changed a feed Data Source")
+		}
+		// A generic delete would leave a dataset that no later publication
+		// could bring back, so it is refused.
+		var refused *media.ConfigurationError
+		if err := e.media.DeleteDataSource(e.ctx, first.Dataset, e.userID); !errors.As(err, &refused) {
+			t.Fatalf("generic delete of a feed Data Source = %v", err)
+		}
+		if _, err := e.media.GetDataSourceDetail(e.ctx, first.Dataset); err != nil {
+			t.Fatalf("the refused delete removed the source: %v", err)
 		}
 		// Stale after twice the expected interval while a Widget uses it.
 		widget := uuid.New()
@@ -555,7 +609,7 @@ func TestFeedIsAnOrdinaryDataSourceWithContentHealth(t *testing.T) {
 		health.SetEvents(recorded)
 		status := func() string {
 			var state string
-			err := e.pool.QueryRow(e.ctx, `SELECT status FROM incidents WHERE dedupe_key='data_source:source:'||$1::text ORDER BY opened_at DESC LIMIT 1`, first.Dataset).Scan(&state)
+			err := e.pool.QueryRow(e.ctx, `SELECT status FROM incidents WHERE dedupe_key='data_source:source:'||$1::text ORDER BY opened_at DESC, updated_at DESC LIMIT 1`, first.Dataset).Scan(&state)
 			if err != nil {
 				return "none"
 			}
@@ -580,6 +634,17 @@ func TestFeedIsAnOrdinaryDataSourceWithContentHealth(t *testing.T) {
 			len(recorded.named(plugin.CoreIncidentOpened)) != 1 {
 			t.Fatalf("stale events = %+v", recorded.events)
 		}
+		// An operator who closes the incident while the feed stays stale
+		// gets a new incident, but the outage is the same one.
+		if _, err := e.pool.Exec(e.ctx, `UPDATE incidents SET status='resolved' WHERE dedupe_key='data_source:source:'||$1::text`, first.Dataset); err != nil {
+			t.Fatal(err)
+		}
+		if err := health.Sweep(e.ctx); err != nil || status() != "open" {
+			t.Fatalf("reopened = %s %v", status(), err)
+		}
+		if opened, stale := len(recorded.named(plugin.CoreIncidentOpened)), len(recorded.named(plugin.CoreFeedStale)); opened != 2 || stale != 1 {
+			t.Fatalf("after closing the incident: opened %d, stale %d", opened, stale)
+		}
 		var code string
 		_ = e.pool.QueryRow(e.ctx, `SELECT failure_code FROM incidents WHERE dedupe_key='data_source:source:'||$1::text`, first.Dataset).Scan(&code)
 		e.clock.Set(time.Now().UTC())
@@ -593,6 +658,13 @@ func TestFeedIsAnOrdinaryDataSourceWithContentHealth(t *testing.T) {
 		listed, err := e.service.ListFeedDatasets(e.ctx, samplefeeds.ID)
 		if err != nil || len(listed) != 1 || listed[0].WidgetsUsing != 1 || listed[0].Stale {
 			t.Fatalf("list = %+v %v", listed, err)
+		}
+		// A publication ended that outage, so the next one is reported.
+		if _, err := e.pool.Exec(e.ctx, `UPDATE plugin_feed_datasets SET published_at=now()-interval '11 minutes' WHERE id=$1`, first.Dataset); err != nil {
+			t.Fatal(err)
+		}
+		if err := health.Sweep(e.ctx); err != nil || len(recorded.named(plugin.CoreFeedStale)) != 2 {
+			t.Fatalf("second outage: stale %d %v", len(recorded.named(plugin.CoreFeedStale)), err)
 		}
 	})
 }
@@ -808,4 +880,136 @@ func (r *recordedSink) named(name string) []coreevents.Event {
 		}
 	}
 	return out
+}
+
+func TestFeedVersionChangeExplainsRemovedOverrides(t *testing.T) {
+	withFeeds(t, func(e feedEnvironment) {
+		first := e.publish(t, 0, item("a", "Tea", nil), item("b", "Coffee", nil))
+		for _, record := range []string{"a", "b"} {
+			if err := e.override(t, first.Dataset, record, "contact", "desk"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		// The dataset was published under another feed version.
+		if _, err := e.pool.Exec(e.ctx, `UPDATE plugin_feed_datasets SET feed_version=feed_version+1 WHERE id=$1`, first.Dataset); err != nil {
+			t.Fatal(err)
+		}
+		e.publish(t, first.Revision, item("a", "Tea", nil))
+		a := e.records(t, first.Dataset)["a"]
+		if _, kept := a.Overrides["contact"]; kept || a.Removed["contact"].Reason != "feed_version_changed" {
+			t.Fatalf("a record that stays must say why its override went: %+v", a)
+		}
+		var reasons int
+		if err := e.pool.QueryRow(e.ctx, `SELECT count(*) FROM plugin_feed_override_removals WHERE dataset_id=$1 AND record_id='b'`, first.Dataset).Scan(&reasons); err != nil || reasons != 0 {
+			t.Fatalf("a removed record kept a reason: %d %v", reasons, err)
+		}
+	})
+}
+
+func TestAWidgetOnAFeedBlocksPluginRemoval(t *testing.T) {
+	withFeeds(t, func(e feedEnvironment) {
+		notices, err := e.service.PublishFeed(e.ctx, samplefeeds.ID, FeedPublication{Feed: "notices", Records: []FeedRecordInput{}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		blockers := func() []InUseResource {
+			tx, err := e.pool.Begin(e.ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer tx.Rollback(e.ctx) //nolint:errcheck
+			resources, err := e.service.removalBlockers(e.ctx, tx, samplefeeds.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return resources
+		}
+		for _, resource := range blockers() {
+			if resource.Kind == "feed_widget" {
+				t.Fatalf("an unused feed blocked removal: %+v", resource)
+			}
+		}
+		widget := uuid.New()
+		if _, err := e.pool.Exec(e.ctx, `INSERT INTO assets(id,organization_id,name,type,original_filename,detected_mime_type,sha256,original_size,processing_status,created_by)
+			SELECT $1,id,'Notices widget','widget','','application/vnd.tilecast.widget+json',''::bytea,0,'ready',$2 FROM organization_settings WHERE singleton`, widget, e.userID); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := e.pool.Exec(e.ctx, `INSERT INTO widgets(asset_id,provider,configuration) VALUES($1,'list',jsonb_build_object('dataSourceId',$2::text))`, widget, notices.Dataset); err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for _, resource := range blockers() {
+			found = found || resource.Kind == "feed_widget" && resource.Count == 1 && resource.Resolution == "delete"
+		}
+		if !found {
+			t.Fatalf("a Widget on an organization feed did not block removal: %+v", blockers())
+		}
+	})
+}
+
+func TestConcurrentFeedImageImportsShareOneAsset(t *testing.T) {
+	withFeeds(t, func(e feedEnvironment) {
+		data := pngBytes(t, 21)
+		const workers = 6
+		ids := make([]uuid.UUID, workers)
+		codes := make([]string, workers)
+		var wg sync.WaitGroup
+		for i := range workers {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				ids[i], codes[i], _ = e.service.storeFeedImage(e.ctx, samplefeeds.ID, data)
+			}()
+		}
+		wg.Wait()
+		for i := range workers {
+			if codes[i] != "" || ids[i] != ids[0] {
+				t.Fatalf("worker %d stored %s %q, want %s", i, ids[i], codes[i], ids[0])
+			}
+		}
+		var assets, blobs int
+		_ = e.pool.QueryRow(e.ctx, `SELECT count(*) FROM assets WHERE owning_plugin=$1 AND deleted_at IS NULL`, samplefeeds.ID).Scan(&assets)
+		_ = e.pool.QueryRow(e.ctx, `SELECT count(*) FROM plugin_feed_blobs WHERE plugin_id=$1`, samplefeeds.ID).Scan(&blobs)
+		if assets != 1 || blobs != 1 {
+			t.Fatalf("concurrent imports stored %d assets and %d blob rows", assets, blobs)
+		}
+	})
+}
+
+type failingSoftDelete struct{ AttachmentBackend }
+
+func (failingSoftDelete) SoftDeletePrivateAsset(context.Context, string, uuid.UUID) error {
+	return errors.New("storage unavailable")
+}
+
+func TestFailedFeedImageDiscardIsRetried(t *testing.T) {
+	withFeeds(t, func(e feedEnvironment) {
+		asset, code, _ := e.service.storeFeedImage(e.ctx, samplefeeds.ID, pngBytes(t, 22))
+		if code != "" {
+			t.Fatal(code)
+		}
+		if _, err := e.service.CollectFeedAssets(e.ctx); err != nil {
+			t.Fatal(err)
+		}
+		e.clock.Set(e.clock.Now().Add(25 * time.Hour))
+		working := e.service.attachments
+		e.service.attachments = failingSoftDelete{working}
+		if discarded, err := e.service.CollectFeedAssets(e.ctx); err == nil || discarded != 0 {
+			t.Fatalf("failed discard = %d %v", discarded, err)
+		}
+		var kept bool
+		_ = e.pool.QueryRow(e.ctx, `SELECT EXISTS (SELECT 1 FROM plugin_feed_blobs WHERE asset_id=$1)`, asset).Scan(&kept)
+		if !kept {
+			t.Fatal("a failed discard dropped the blob row, so no later pass can retry it")
+		}
+		e.service.attachments = working
+		if discarded, err := e.service.CollectFeedAssets(e.ctx); err != nil || discarded != 1 {
+			t.Fatalf("retried discard = %d %v", discarded, err)
+		}
+		var gone bool
+		_ = e.pool.QueryRow(e.ctx, `SELECT deleted_at IS NOT NULL FROM assets WHERE id=$1`, asset).Scan(&gone)
+		if !gone {
+			t.Fatal("the retried discard did not delete the asset")
+		}
+	})
 }

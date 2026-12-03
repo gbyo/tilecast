@@ -229,3 +229,78 @@ func TestMenuBoardEndToEnd(t *testing.T) {
 		}
 	}
 }
+
+// A catalog past the feed's size bound still publishes, and a read that
+// stops at the page bound keeps the last complete menu.
+func TestMenuBoardLargeAndUnfinishedReads(t *testing.T) {
+	square := &mockSquare{challenges: map[string]string{}}
+	description := strings.Repeat("Steamed milk over a double shot. ", 16)[:500]
+	items := make([]string, 0, 900)
+	for i := range 900 {
+		items = append(items, fmt.Sprintf(`{"type":"ITEM","id":"item-%d","item_data":{"name":"%s %d","description_plaintext":%q,
+		 "variations":[{"type":"ITEM_VARIATION","id":"var-%d","item_variation_data":{"name":"Regular","ordinal":0,"price_money":{"amount":450,"currency":"USD"}}}]}}`,
+			i, strings.Repeat("N", 150), i, description, i))
+	}
+	square.pages = map[string]string{"": `{"objects":[` + strings.Join(items, ",") + `]}`}
+	network := pluginharness.NewFakeNetwork(t, "connect.squareup.com")
+	network.Serve("connect.squareup.com", square)
+	clock := pluginharness.NewClock(time.Date(2026, 11, 23, 12, 0, 0, 0, time.UTC))
+	plugin := menuboard.New().(*server.Plugin)
+	plugin.Now = clock.Now
+	h := pluginharness.New(t, plugin, pluginharness.Network(network), pluginharness.Clock(clock))
+	h.Install()
+	connection := h.CreateConnection("square", "Cafe Square", "sq0idp-mock", "sq0csp-mock")
+	if err := h.ConnectOAuth(connection, func(authorization *url.URL) string {
+		square.mu.Lock()
+		defer square.mu.Unlock()
+		square.challenges["sq-code"] = authorization.Query().Get("code_challenge")
+		return "sq-code"
+	}); err != nil {
+		t.Fatal(err)
+	}
+	created := h.Serve("owner", http.MethodPost, "/plugins/menu-board/menus", fmt.Sprintf(`{"name":"Cafe","enabled":true,"connection":%q,"locationId":"","sample":false}`, connection))
+	if created.Status != http.StatusCreated {
+		t.Fatalf("create menu = %d %v", created.Status, created.Body)
+	}
+	menu := created.Data()["id"].(string)
+	clock.Advance(3 * time.Second)
+	h.RunTimers()
+	h.RunTimers()
+	datasets := h.FeedDatasets()
+	if len(datasets) != 1 || datasets[0].Records == 0 || datasets[0].Records >= 900 {
+		t.Fatalf("a menu past the size bound = %+v", datasets)
+	}
+	published := datasets[0].Records
+	var state struct {
+		Complete bool `json:"complete"`
+		Records  int  `json:"records"`
+		Omitted  int  `json:"omitted"`
+	}
+	if err := json.Unmarshal(h.KV("menu:"+menu), &state); err != nil || !state.Complete || state.Records != published || state.Omitted != 900-published {
+		t.Fatalf("state = %+v %v", state, err)
+	}
+	// The catalog now needs more pages than one read takes.
+	square.mu.Lock()
+	square.pages = map[string]string{}
+	for page := range 40 {
+		cursor := ""
+		if page > 0 {
+			cursor = fmt.Sprintf("c%d", page)
+		}
+		square.pages[cursor] = fmt.Sprintf(`{"cursor":"c%d","objects":[{"type":"ITEM","id":"other-%d","item_data":{"name":"Other %d",
+		 "variations":[{"type":"ITEM_VARIATION","id":"other-var-%d","item_variation_data":{"name":"Regular","price_money":{"amount":100,"currency":"USD"}}}]}}]}`,
+			page+1, page, page, page)
+	}
+	square.mu.Unlock()
+	revision := h.FeedDatasets()[0].Revision
+	clock.Advance(11 * time.Minute)
+	h.RunTimers()
+	h.RunTimers()
+	after := h.FeedDatasets()[0]
+	if after.Revision != revision || after.Records != published {
+		t.Fatalf("an unfinished read replaced the menu: %+v", after)
+	}
+	if err := json.Unmarshal(h.KV("menu:"+menu), &state); err != nil || state.Complete {
+		t.Fatalf("state after an unfinished read = %+v %v", state, err)
+	}
+}

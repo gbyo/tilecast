@@ -67,7 +67,7 @@
     },
     "actions": {
       "pairScreen": {
-        "label": "Associer un écran",
+        "label": "Ajouter un écran",
         "description": "Connecter un nouveau lecteur d’affichage"
       },
       "uploadMedia": {

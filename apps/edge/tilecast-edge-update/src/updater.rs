@@ -26,6 +26,7 @@ use std::os::unix::fs::{DirBuilderExt as _, OpenOptionsExt as _};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use edge_release::desktop::SOCKET_UNIT as DESKTOP_SOCKET;
 use edge_release::envelope::verify_envelope;
 use edge_release::install::{
     Layout, StageOutcome, check_new_unit_destinations, current_version, free_bytes, install_system_files,
@@ -381,7 +382,7 @@ impl<'a, H: UpdateHost> Updater<'a, H> {
 
     /// Checks that `version` can be activated and writes `ActivateIntent`.
     /// Nothing that runs has changed when this returns.
-    pub fn begin_activation(&self, version: &str) -> Result<Transaction, UpdateError> {
+    pub async fn begin_activation(&self, version: &str) -> Result<Transaction, UpdateError> {
         if !is_version_name(version) {
             return Err(UpdateError::Refused("invalid_version"));
         }
@@ -410,6 +411,13 @@ impl<'a, H: UpdateHost> Updater<'a, H> {
             Some(previous.manifest.version_code),
         )?;
         check_new_unit_destinations(&self.layout, &candidate, &previous)?;
+        if self.renderer_entry_unit()? == DESKTOP_SOCKET
+            && !self.host.daemon_status().await.is_some_and(|status| {
+                status.renderer.connected && status.renderer.platform.as_ref().is_some_and(|p| p.as_str() == "wayland")
+            })
+        {
+            return Err(UpdateError::Refused("desktop_session_unavailable"));
+        }
         // Persist the verified inventory before the intent. The guard can
         // remove candidate-only units even if that release's tree is lost.
         self.store.ensure()?;
@@ -456,19 +464,27 @@ impl<'a, H: UpdateHost> Updater<'a, H> {
     }
 
     pub async fn activate(&self, version: &str) -> Result<Transaction, UpdateError> {
-        let transaction = self.begin_activation(version)?;
+        let transaction = self.begin_activation(version).await?;
         self.run_activation(transaction).await
     }
 
+    fn renderer_entry_unit(&self) -> Result<&'static str, UpdateError> {
+        Ok(if self.layout.desktop_profile()?.is_some() { DESKTOP_SOCKET } else { EDGE_RENDERER })
+    }
+
     async fn activation_steps(&self, transaction: &mut Transaction) -> Result<(), UpdateError> {
+        let renderer_entry = self.renderer_entry_unit()?;
         self.host.arm_guard(&transaction.previous.version_name).await?;
         self.crash(CrashPoint::AfterGuardArmed)?;
         // WPE WebKit finds its helper processes under `current`: the web helper
         // and the renderer stop before `current` moves, web first so no new
         // frame socket can appear while the renderer drains
-        // (docs/tilecast-edge-next.md §4,
+        // (docs/tilecast-edge.md §15,
         // docs/tilecast-edge-remote-web-threat-review.md §17).
         self.host.stop(EDGE_WEB).await?;
+        if renderer_entry == DESKTOP_SOCKET {
+            self.host.stop(DESKTOP_SOCKET).await?;
+        }
         self.host.stop(EDGE_RENDERER).await?;
         self.host.stop(EDGE_DAEMON).await?;
         self.crash(CrashPoint::AfterServicesStopped)?;
@@ -510,7 +526,7 @@ impl<'a, H: UpdateHost> Updater<'a, H> {
         self.crash(CrashPoint::AfterDaemonStarted)?;
         self.host.start(EDGE_WEB).await?;
         self.crash(CrashPoint::AfterWebStarted)?;
-        self.host.start(EDGE_RENDERER).await?;
+        self.host.start(renderer_entry).await?;
         self.crash(CrashPoint::AfterRendererStarted)?;
         Ok(())
     }
@@ -641,7 +657,23 @@ impl<'a, H: UpdateHost> Updater<'a, H> {
     }
 
     async fn restore_previous(&self, transaction: &mut Transaction) -> Result<(), UpdateError> {
+        let renderer_entry = match self.renderer_entry_unit() {
+            Ok(unit) => unit,
+            Err(error) => {
+                // Do not accept new compositor handoffs without a validated
+                // profile. Preserve the other services while the guard waits.
+                let _ = self.host.stop(DESKTOP_SOCKET).await;
+                let _ = self.host.stop(EDGE_RENDERER).await;
+                self.keep_daemon_available().await;
+                return Err(error);
+            }
+        };
         let _ = self.host.stop(EDGE_WEB).await;
+        if renderer_entry == DESKTOP_SOCKET {
+            // The user connector retries while the renderer is stopped. A
+            // live listener could start a process before `current` changes.
+            self.host.stop(DESKTOP_SOCKET).await?;
+        }
         let _ = self.host.stop(EDGE_RENDERER).await;
         let _ = self.host.stop(EDGE_DAEMON).await;
         self.crash(CrashPoint::AfterRollbackStopped)?;
@@ -656,11 +688,14 @@ impl<'a, H: UpdateHost> Updater<'a, H> {
             self.store.save(transaction)?;
             let _ = self.host.start(EDGE_DAEMON).await;
             let _ = self.host.start(EDGE_WEB).await;
-            let _ = self.host.start(EDGE_RENDERER).await;
+            let _ = self.host.start(renderer_entry).await;
             return Err(UpdateError::RollbackIncomplete("previous_release_corrupt"));
         };
         let cleanup = self.remove_candidate_units(transaction, &verified).await;
-        install_system_files(&self.layout, &verified)?;
+        if let Err(error) = install_system_files(&self.layout, &verified) {
+            self.keep_daemon_available().await;
+            return Err(error.into());
+        }
         self.crash(CrashPoint::AfterRollbackSystemFiles)?;
         switch_current(&self.layout, &transaction.previous.version_name)?;
         tracing::info!(component = "update", event = "current_switched", version = %transaction.previous.version_name);
@@ -670,7 +705,7 @@ impl<'a, H: UpdateHost> Updater<'a, H> {
         tracing::info!(component = "update", event = "rollback_reloading");
         self.host.reload().await?;
         self.crash(CrashPoint::AfterRollbackReload)?;
-        for unit in [EDGE_DAEMON, EDGE_WEB, EDGE_RENDERER] {
+        for unit in [EDGE_DAEMON, EDGE_WEB, renderer_entry] {
             tracing::info!(component = "update", event = "rollback_starting", unit);
             self.host.start(unit).await?;
         }
@@ -687,6 +722,13 @@ impl<'a, H: UpdateHost> Updater<'a, H> {
             return Err(UpdateError::RollbackIncomplete("rollback_cleanup_pending"));
         }
         Ok(())
+    }
+
+    // An invalid profile must not authorize either renderer profile. Keep
+    // the current daemon and isolated website helper available for recovery.
+    async fn keep_daemon_available(&self) {
+        let _ = self.host.start(EDGE_DAEMON).await;
+        let _ = self.host.start(EDGE_WEB).await;
     }
 
     async fn remove_candidate_units(
@@ -787,8 +829,30 @@ impl<'a, H: UpdateHost> Updater<'a, H> {
                 let daemon = self.host.activity(EDGE_DAEMON).await.ok();
                 let web = self.host.activity(EDGE_WEB).await.ok();
                 let renderer = self.host.activity(EDGE_RENDERER).await.ok();
+                let renderer_entry = match self.renderer_entry_unit() {
+                    Ok(unit) => unit,
+                    Err(_) => {
+                        // Preserve the mandatory reboot or deadline reason even
+                        // when the installed profile cannot be read.
+                        let reason = self.expired(&transaction).unwrap_or("desktop_profile_invalid");
+                        self.rollback_transaction(&mut transaction, reason, Watch::No).await?;
+                        return Ok(Some(transaction));
+                    }
+                };
+                let renderer_entry_activity = if renderer_entry == DESKTOP_SOCKET {
+                    self.host.activity(DESKTOP_SOCKET).await.ok()
+                } else {
+                    renderer
+                };
                 let reason = if let Some(reason) = self.expired(&transaction) {
-                    Some(reason)
+                    if reason == "confirmation_timeout"
+                        && renderer_entry == DESKTOP_SOCKET
+                        && renderer == Some(UnitActivity::Inactive)
+                    {
+                        Some("desktop_session_unavailable")
+                    } else {
+                        Some(reason)
+                    }
                 } else if restarted(
                     self.host.restarts(EDGE_DAEMON).await,
                     transaction.daemon_restarts_base,
@@ -806,6 +870,8 @@ impl<'a, H: UpdateHost> Updater<'a, H> {
                     Some("candidate_daemon_failed")
                 } else if renderer == Some(UnitActivity::Failed) {
                     Some("candidate_renderer_failed")
+                } else if renderer_entry_activity == Some(UnitActivity::Failed) {
+                    Some("candidate_desktop_listener_failed")
                 } else {
                     None
                 };
@@ -818,7 +884,9 @@ impl<'a, H: UpdateHost> Updater<'a, H> {
                     // the helper's control socket. `start` resets the
                     // restart counter, and a crashing candidate's restarts
                     // are the evidence above.
-                    for (unit, activity) in [(EDGE_DAEMON, daemon), (EDGE_WEB, web), (EDGE_RENDERER, renderer)] {
+                    for (unit, activity) in
+                        [(EDGE_DAEMON, daemon), (EDGE_WEB, web), (renderer_entry, renderer_entry_activity)]
+                    {
                         if activity == Some(UnitActivity::Inactive) {
                             let _ = self.host.start(unit).await;
                         }

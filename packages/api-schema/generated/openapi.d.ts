@@ -103,6 +103,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/install/options": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Read the canonical Server URL and stable, verified cached Android and Windows Player releases. Requires screen.pair. Edge uses its signed provisioning endpoints. */
+    get: operations["playerSetupOptions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/install/native/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Download the selected stable, verified cached Android APK or Windows MSIX. Requires screen.pair. */
+    get: operations["playerSetupArtifact"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/install/linux": {
     parameters: {
       query?: never;
@@ -292,6 +326,144 @@ export interface paths {
     put?: never;
     /** @description Public. Create the organization and initial Owner account during first-run setup. */
     post: operations["initialSetup"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/setup/code": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Public and rate-limited. Checks the one-time setup code of a Tilecast Managed installation before Studio asks for the Owner account. The check counts toward the same lockout as setup and does not consume the code. */
+    post: operations["verifySetupCode"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/setup/recovery/session": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Public and rate-limited. On a fresh Tilecast Managed installation, checks the one-time setup code without consuming it and opens a first-run recovery session, which lets Studio restore an existing installation instead of creating the first Owner. The Supervisor issues the session token and stores only its hash; it expires after two hours, ends when the restore commits, and works only while the installation is fresh. Send it in the X-Tilecast-Recovery header of the other recovery requests and keep it in memory only. */
+    post: operations["openRecoverySession"];
+    /** @description Ends the recovery session, for example when the administrator chooses normal setup instead. */
+    delete: operations["endRecoverySession"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/setup/recovery/archives": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description The archives in the Server backup root of this host, for example one that tilecast-admin recovery import placed there. Studio never uploads an archive. */
+    get: operations["listRecoveryArchives"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/setup/recovery/offsite": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description The connected off-site repository, if any. Never returns a credential. */
+    get: operations["getRecoveryOffsite"];
+    /** @description Rate-limited. Connects an existing Restic repository with its password. A recovery never creates or prunes a repository. A local destination must use a directory that a local administrator approved with tilecast-admin; an SFTP destination must carry the host key that the administrator confirmed. */
+    put: operations["connectRecoveryRepository"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/setup/recovery/offsite/host-key": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Rate-limited. Reads the host key that an SFTP server presents, for the administrator to compare. */
+    post: operations["scanRecoveryHostKey"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/setup/recovery/installations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description The installations that the connected repository can restore, from their recovery documents. Never returns a key or credential. */
+    get: operations["listRecoverableInstallations"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/setup/recovery/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Rate-limited. Replaces this fresh installation with a restored one: its identity, accounts, Players, content, and history. Name a local archive by its catalog ID, or an installation of the connected repository. The Server restarts during the restore. When the restore commits, the recovery session ends and Studio signs in with a restored account. Until then, a failure leaves the fresh installation as it was. */
+    post: operations["restoreInstallation"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/setup/recovery/jobs/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description A restore or repository connection job of this recovery. */
+    get: operations["getRecoveryJob"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -5758,6 +5930,552 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/system/installation": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Requires system.manage and a Tilecast Studio browser session; API grants are refused. Reports the installation method (Tilecast Managed or Tilecast Container), the Supervisor connection, release verification, overall health, issues, managed services, and the running maintenance job. A Managed installation whose Supervisor is unreachable stays method managed with connection state unavailable. */
+    get: operations["systemInstallation"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/storage": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Requires system.manage and a Studio session. Free and total space of the file systems that hold Tilecast data, the host container storage on Tilecast Managed, and measured use of the media, backup, update, and package directories and the database. Directory totals are measured by walking each directory at most once every five minutes; a walk that reaches its time or file limit reports incomplete. */
+    get: operations["systemStorage"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/resources": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Requires system.manage and a Studio session. Resource use measured by the Server process itself, the database pool, queued work, and, on Tilecast Managed, the container runtime's measurement of each Tilecast container and the host capacity. */
+    get: operations["systemResources"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/configuration": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Requires system.manage and a Studio session. The deployment settings that System settings explains, each with its owner: the Managed installation, the host administrator's configuration (Tilecast Container), or the built-in default. Secret values are never returned. */
+    get: operations["systemConfiguration"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/diagnostics": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Requires system.manage and a Studio session on Tilecast Managed. Runs every Supervisor diagnostic check. */
+    get: operations["managedDiagnostics"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/jobs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Requires system.manage and a Studio session on Tilecast Managed. Recent Supervisor maintenance jobs, newest first. */
+    get: operations["listManagedJobs"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/jobs/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Requires system.manage and a Studio session on Tilecast Managed. One maintenance job with its phase, checkpoints, and progress events. */
+    get: operations["getManagedJob"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/logs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Owner only, with system.manage and a Studio session. The most recent output of one Tilecast service. The Supervisor bounds the output to 1,000 lines and 512 KiB and removes credentials it recognizes. */
+    get: operations["managedLogs"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/repair": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.manage, a Studio session, and CSRF. Starts a Supervisor reconcile that brings the installation back to its desired configuration. The Supervisor runs one maintenance job at a time and applies its own cooldown. */
+    post: operations["repairManagedInstallation"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/restart": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.manage, a Studio session, and CSRF. Restarts the Tilecast Server, its database, or both. Stopping Tilecast is not available in Studio; use tilecast-admin on the host. */
+    post: operations["restartManagedServices"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/email": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Requires system.manage and a Studio session on Tilecast Managed. The mail relay that the Supervisor provides to the Server. The password is never returned; passwordSet reports whether one is stored. */
+    get: operations["getManagedEmail"];
+    /** @description Owner only, with system.manage, a Studio session, and CSRF. Changes the mail relay in a Supervisor job that stores the password as a host secret file, writes a new deployment generation, restarts the Server, and waits for readiness. A change after which the Server does not become ready is rolled back. The revision must be the one that was read. */
+    put: operations["updateManagedEmail"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/network": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Requires system.manage and a Studio session on Tilecast Managed. How staff and Players reach the installation: the Studio origin, the Player origins, remote access, discovery, the certificate measured at the Studio origin, and a network change that waits for confirmation. Never returns a tunnel token. */
+    get: operations["getManagedNetwork"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/network/interfaces": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Owner only, with system.manage and a Studio session. The host interfaces and addresses, which of them can serve plain HTTP on the local network, and the recommended local address. Container bridges, loopback, and other internal interfaces are marked excluded; VPN interfaces need an explicit choice. */
+    get: operations["getManagedNetworkInterfaces"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/network/plan": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.manage, a Studio session, and CSRF. Validates proposed network settings and runs the host checks (addresses, interfaces, free ports, DNS) without changing anything. Also reports what the new Studio origin does to passkeys. */
+    post: operations["planManagedNetwork"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/network/changes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts a network change in a Supervisor job. The job keeps a recovery record, applies the new configuration, verifies the real routes and the installation identity, and waits for confirmation from the new Studio origin when the address moves. It restores the previous configuration on any failure or when confirmation does not arrive in time. A change that disables the passkeys of the acting Owner without another second factor is refused (owner_recovery_required). */
+    post: operations["changeManagedNetwork"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/network/transaction/confirm": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.manage, a Studio session, and CSRF. Commits a network change that waits for confirmation. The browser Origin of the request must be the new Studio origin; Host and forwarded headers are not used. */
+    post: operations["confirmManagedNetwork"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/network/transaction/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.manage, a Studio session, and CSRF. Restores the previous network configuration of a change that waits for confirmation. */
+    post: operations["cancelManagedNetwork"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/updates": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Requires system.manage and a Studio session on Tilecast Managed. The installed release, the release policy, the last release check, an update that has not finished, recent update results, and the Supervisor package state. Player updates are a different feature. */
+    get: operations["getManagedUpdates"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/updates/check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with CSRF. Refreshes the signed release metadata (The Update Framework) and assesses the release the policy selects. It installs nothing. A failed check is a 200 response whose error names a stable code, for example metadata_expired. */
+    post: operations["checkManagedUpdates"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/updates/plan": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with CSRF. Verifies the selected release, its Server image attestation, and the host, and says what an update would do. Changes nothing. version, when present, must be the release the policy selects now (update_changed otherwise). */
+    post: operations["planManagedUpdate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/updates/install": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with CSRF and the current password. Starts a Server update to the release the policy selects. The Supervisor resolves every image from the signed metadata again, stops the Server, creates and verifies a recovery point, installs the release with a maintenance fence, checks it, and commits; on failure it restores the recovery point and the previous version. Follow the job by its ID. */
+    post: operations["installManagedUpdate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/updates/policy": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** @description Owner only, with CSRF. Chooses the release channel, an optional pin, and automatic checks. Installs nothing. A pin older than the installed release is refused. */
+    put: operations["setManagedUpdatePolicy"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/updates/recover": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with CSRF and the current password. Resumes the recorded update transaction from the phase it reached. It takes no target and can only return to the deployment recorded before the update. */
+    post: operations["recoverManagedUpdate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/supervisor-update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with CSRF and the current password. Installs the Supervisor package of a listed release with dpkg through the update executor unit. The Server and Players keep running. */
+    post: operations["updateManagedSupervisor"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/backups/recovery-points": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Owner only, with system.backups. The update recovery points the Supervisor keeps outside the Server volume. */
+    get: operations["listManagedRecoveryPoints"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/backups/offsite": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Owner only, with system.backups. The off-site Restic destination, its retention, and the last operations. Never returns a credential: only whether the repository password and the access credentials are set. */
+    get: operations["getManagedOffsite"];
+    /** @description Owner only, with system.backups, CSRF, and the current password. Validates the destination, stores the write-only credentials, opens or creates the repository, and stores the configuration. A local destination must use a directory that a local administrator approved with tilecast-admin. An SFTP destination must carry the host key the Owner confirmed. */
+    put: operations["configureManagedOffsite"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/backups/offsite/host-key": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.backups and CSRF. Reads the host key an SFTP server presents, for the Owner to compare with the server. Loopback, link-local, and multicast addresses are refused. */
+    post: operations["scanManagedOffsiteHostKey"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/backups/offsite/copy": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.backups and CSRF. Copies a complete archive of the backup catalog and the recovery material to the off-site repository, then applies retention. Names the archive by its catalog ID. */
+    post: operations["copyManagedBackupOffsite"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/backups/offsite/check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.backups and CSRF. Checks the repository structure, or with full also reads and verifies every data blob. */
+    post: operations["checkManagedOffsite"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/backups/offsite/snapshots": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Owner only, with system.backups. The archive snapshots of this installation, newest first. */
+    get: operations["listManagedOffsiteSnapshots"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/backups/offsite/snapshots/{id}/stage": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.backups and CSRF. Downloads an archive snapshot of this installation into the backup root and verifies it. It appears in the backup list, where the existing restore controls apply it. Nothing is restored by this operation. */
+    post: operations["stageManagedOffsiteSnapshot"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/backups/offsite/prune": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.backups and CSRF. Applies retention to the snapshots of this installation only and removes unreferenced data. */
+    post: operations["pruneManagedOffsite"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/system/mosaic": {
     parameters: {
       query?: never;
@@ -6098,6 +6816,26 @@ export interface paths {
      * @description Requires an authenticated dashboard user.
      */
     post: operations["createUpdateDeployment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/update-deployments/recommendations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Recommend Stable Player updates for screens in scope
+     * @description Read-only advisory recommendations from the signed local release catalog. Requires an authenticated dashboard user with screen.read and read scope. Creation still checks scope and a fully verified artifact.
+     */
+    get: operations["listUpdateRecommendations"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -8407,6 +9145,823 @@ export interface components {
       lastFrameAt?: string;
       /** @description In-memory count of accepted frames. */
       frameSequence: number;
+    };
+    InstallationStatus: {
+      /** @enum {string} */
+      method: "managed" | "container";
+      /**
+       * @description Unknown when the Supervisor of a Managed installation is unreachable.
+       * @enum {string}
+       */
+      health: "healthy" | "attention" | "critical" | "unknown";
+      server: {
+        version: string;
+        channel: string;
+        commit: string;
+        buildDate: string;
+        uptimeSeconds: number;
+      };
+      connection?: {
+        /** @enum {string} */
+        state: "connected" | "unavailable" | "incompatible";
+        /** @enum {string} */
+        reason?:
+          "unreachable" | "credential_rejected" | "protocol" | "not_checked";
+        /** Format: date-time */
+        checkedAt: string;
+        /** Format: date-time */
+        lastContactAt?: string;
+      };
+      supervisor?: {
+        version?: string;
+        protocol?: number;
+      };
+      release: {
+        /** @enum {string} */
+        verification: "verified" | "unverified" | "not_applicable" | "unknown";
+        channel: string;
+        version: string;
+        commit?: string;
+        /** Format: date-time */
+        verifiedAt?: string;
+      };
+      deployment?: components["schemas"]["ManagedDeployment"];
+      /** @description Supervisor operations that the negotiated protocol offers Studio. */
+      operations: (
+        | "diagnostics"
+        | "jobs"
+        | "logs"
+        | "repair"
+        | "restart"
+        | "email-settings"
+        | "resources"
+      )[];
+      runningJob?: components["schemas"]["ManagedJob"];
+      issues: components["schemas"]["ManagedIssue"][];
+      services: components["schemas"]["ManagedService"][];
+      checks: {
+        /** @enum {string} */
+        id: "server" | "database" | "media";
+        /** @enum {string} */
+        status: "pass" | "fail" | "skip";
+      }[];
+      /** Format: date-time */
+      checkedAt: string;
+      maintenance: boolean;
+    };
+    ManagedDeployment: {
+      generations: {
+        desired: number;
+        applied: number;
+        knownGood: number;
+      };
+      channel: string;
+      serverVersion: string;
+      publicUrl: string;
+      bindings: {
+        address: string;
+        port: number;
+      }[];
+    };
+    ManagedIssue: {
+      /** @description Stable issue key, for example server-not-ready or low-disk-disk-docker. */
+      key: string;
+      /** @enum {string} */
+      severity: "critical" | "warning" | "info";
+      /** @description English title; Studio explains known keys in the reader's language. */
+      title: string;
+      /** Format: date-time */
+      since: string;
+      repairs?: ("restart" | "repair")[];
+      service?: string;
+      freeBytes?: number;
+    };
+    ManagedService: {
+      service: string;
+      state: string;
+      health?: string;
+      /** Format: date-time */
+      startedAt?: string;
+      restarts: number;
+    };
+    ManagedJob: {
+      /** Format: uuid */
+      id: string;
+      /** @description reconcile, start, stop, restart, setup-code, email-settings, or server-credential */
+      kind: string;
+      /** @enum {string} */
+      status: "queued" | "running" | "succeeded" | "failed" | "interrupted";
+      /**
+       * @description Who the Supervisor authenticated. A local account is never identified further.
+       * @enum {string}
+       */
+      requester: "studio" | "local-administrator" | "supervisor";
+      /** @description The Studio user the Server requested the job for. The Server asserts it; the Supervisor did not authenticate it. */
+      actor?: {
+        kind: string;
+        id: string;
+        name?: string;
+        assertedBy: string;
+      };
+      phase?: string;
+      /** @description Coarse step progress set by the job phases, not a measured percentage. */
+      progress: number;
+      resources?: {
+        id: string;
+        parent?: string;
+        text: string;
+        details?: string;
+        state: string;
+        percent: number;
+      }[];
+      checkpoints?: {
+        name: string;
+        /** Format: date-time */
+        at: string;
+      }[];
+      error?: {
+        code: string;
+        message: string;
+      };
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      startedAt?: string;
+      /** Format: date-time */
+      finishedAt?: string;
+    };
+    ManagedDiagnostics: {
+      checks: {
+        id: string;
+        /** @enum {string} */
+        status: "pass" | "warn" | "fail" | "skip";
+      }[];
+      issues: components["schemas"]["ManagedIssue"][];
+    };
+    ManagedLogs: {
+      /** @enum {string} */
+      service: "server" | "postgres";
+      lines: string[];
+      truncated: boolean;
+    };
+    ManagedConfirmRequest: {
+      confirm: boolean;
+    };
+    ManagedRestartRequest: {
+      /** @enum {string} */
+      service: "server" | "postgres" | "all";
+      confirm: boolean;
+    };
+    ManagedEmailSettings: {
+      host: string;
+      port: number;
+      username?: string;
+      /** @enum {string} */
+      tls: "starttls" | "implicit" | "none";
+      allowInsecure?: boolean;
+      allowPlaintextAuth?: boolean;
+      passwordSet?: boolean;
+    };
+    ManagedEmailView: {
+      /** @description The deployment generation the settings were read from. */
+      revision: number;
+      email: components["schemas"]["ManagedEmailSettings"] | null;
+    };
+    ManagedEmailUpdate: {
+      revision: number;
+      /** @description False turns email off and removes the stored password. */
+      enabled: boolean;
+      host?: string;
+      port?: number;
+      username?: string;
+      /** @enum {string} */
+      tls?: "starttls" | "implicit" | "none";
+      allowInsecure?: boolean;
+      allowPlaintextAuth?: boolean;
+      /** @enum {string} */
+      passwordAction: "keep" | "replace" | "clear";
+      /** @description Accepted only with passwordAction replace. Never returned. */
+      password?: string;
+    };
+    ManagedNetwork: {
+      /** @description Loopback port that is always published for readiness checks and SSH-tunnel recovery. */
+      recoveryPort: number;
+      local: {
+        enabled: boolean;
+        /** @description A private, unique local, or shared host address. Plain HTTP is never published on a public address. */
+        address?: string;
+        port?: number;
+        hostname?: string;
+      };
+      remote: {
+        /** @enum {string} */
+        mode: "none" | "managed-https" | "cloudflare-tunnel" | "external-proxy";
+        hostname?: string;
+        port?: number;
+        proxyAddresses?: string[];
+        acmeEmail?: string;
+        upstreamAddress?: string;
+        readonly tunnelId?: string;
+        readonly tokenSet?: boolean;
+      };
+      discovery: {
+        enabled: boolean;
+        interface?: string;
+      };
+    };
+    ManagedPlayerOrigin: {
+      /** @enum {string} */
+      kind: "local" | "remote";
+      url: string;
+    };
+    ManagedNetworkCheck: {
+      id: string;
+      /** @enum {string} */
+      status: "pass" | "warn" | "fail";
+      /** @description Stable code for Studio messages. */
+      code: string;
+      detail?: string;
+      value?: string;
+    };
+    ManagedNetworkTransaction: {
+      id: string;
+      jobId: string;
+      /** @enum {string} */
+      phase:
+        | "applying"
+        | "verifying"
+        | "awaiting-confirmation"
+        | "committed"
+        | "rolled-back"
+        | "rollback-failed"
+        | "rejected";
+      previousGeneration: number;
+      candidateGeneration?: number;
+      previousOrigin: string;
+      candidateOrigin: string;
+      requiresConfirmation: boolean;
+      /** Format: date-time */
+      deadline?: string;
+      checks: components["schemas"]["ManagedNetworkCheck"][];
+      code?: string;
+      message?: string;
+      actor?: {
+        kind?: string;
+        id?: string;
+        name?: string;
+        assertedBy?: string;
+      };
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    ManagedInstalledRelease: {
+      version: string;
+      /** @enum {string} */
+      channel: "stable" | "beta";
+      releaseCommit?: string;
+      /** @description The originating build commit of the Server image. It differs from releaseCommit when the release inherits the image. */
+      serverCommit?: string;
+      verified: boolean;
+      /** Format: int64 */
+      generation: number;
+    };
+    ManagedUpdatePolicy: {
+      /** @enum {string} */
+      channel: "stable" | "beta";
+      pinnedVersion?: string;
+      automaticChecks: boolean;
+      /** Format: date-time */
+      updatedAt?: string;
+    };
+    ManagedRequirement: {
+      /** @description For example downgrade, minimum_upgrade, deployment_schema, supervisor_protocol, architecture, proxy_image_missing, tunnel_image_missing, postgres_major, beta */
+      code: string;
+      detail: string;
+    };
+    ManagedReleaseAssessment: {
+      version: string;
+      channel: string;
+      newer: boolean;
+      /** @description True only when the release is newer and nothing blocks it. */
+      installable: boolean;
+      requiresSupervisor: boolean;
+      blockers: components["schemas"]["ManagedRequirement"][];
+      warnings: components["schemas"]["ManagedRequirement"][];
+      changes: ("server" | "postgres" | "proxy" | "tunnel")[];
+    };
+    ManagedAvailableRelease: {
+      version: string;
+      channel: string;
+      releaseCommit: string;
+      serverCommit: string;
+      inheritedServer: boolean;
+      notes?: {
+        /** @description Plain text from the signed inventory. Never render it as HTML. */
+        summary: string;
+        /** Format: uri */
+        url: string;
+      };
+      assessment: components["schemas"]["ManagedReleaseAssessment"];
+      supervisor?: components["schemas"]["ManagedSupervisorPackage"];
+    };
+    ManagedSupervisorPackage: {
+      version: string;
+      platform: string;
+      /** Format: int64 */
+      sizeBytes: number;
+      newer: boolean;
+    };
+    ManagedReleaseError: {
+      /** @description release_not_configured, metadata_expired, metadata_unavailable, unknown_release, verification_failed, or provenance_failed */
+      code: string;
+      message: string;
+    };
+    ManagedUpdateCheck: {
+      /** Format: date-time */
+      checkedAt: string;
+      succeeded: boolean;
+      error?: components["schemas"]["ManagedReleaseError"];
+      /** Format: date-time */
+      lastSuccessAt?: string;
+      channel: string;
+      pinnedVersion?: string;
+      available?: components["schemas"]["ManagedAvailableRelease"];
+    };
+    ManagedRecoveryPoint: {
+      archive: string;
+      /** Format: int64 */
+      sizeBytes: number;
+      /** Format: int64 */
+      schemaVersion: number;
+      serverVersion: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      verifiedAt?: string;
+      /** @description The Supervisor keeps a verified copy outside the Server volume. */
+      protected: boolean;
+    };
+    ManagedUpdateTransaction: {
+      id: string;
+      jobId: string;
+      /** @description prepared, stopping-server, backup-running, backup-created, backup-protected, candidate-applying, candidate-verified, committing, rolling-back, restoring, restored, reapplying-previous, or rollback-failed */
+      phase: string;
+      from: string;
+      to: string;
+      recoveryPoint?: components["schemas"]["ManagedRecoveryPoint"];
+      changes: string[];
+      failure?: components["schemas"]["ManagedReleaseError"];
+      actor?: {
+        [key: string]: unknown;
+      };
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    ManagedUpdateResult: {
+      id: string;
+      jobId: string;
+      from: string;
+      to: string;
+      /** @enum {string} */
+      result:
+        | "committed"
+        | "rolled-back"
+        | "failed"
+        | "interrupted"
+        | "rollback-failed"
+        | "in-progress";
+      code?: string;
+      message?: string;
+      recoveryPoint?: components["schemas"]["ManagedRecoveryPoint"];
+      actor?: {
+        [key: string]: unknown;
+      };
+      /** Format: date-time */
+      startedAt: string;
+      /** Format: date-time */
+      finishedAt: string;
+    };
+    ManagedSupervisorUpdate: {
+      version: string;
+      protocol: number;
+      available?: components["schemas"]["ManagedSupervisorPackage"];
+      pending: boolean;
+      development: boolean;
+      last?: {
+        from: string;
+        to: string;
+        /** @enum {string} */
+        result: "succeeded" | "rolled-back" | "rollback-failed";
+        code?: string;
+        message?: string;
+        /** Format: date-time */
+        finishedAt: string;
+      };
+    };
+    ManagedUpdates: {
+      installed?: components["schemas"]["ManagedInstalledRelease"];
+      policy: components["schemas"]["ManagedUpdatePolicy"];
+      check?: components["schemas"]["ManagedUpdateCheck"];
+      pending?: components["schemas"]["ManagedUpdateTransaction"];
+      history: components["schemas"]["ManagedUpdateResult"][];
+      supervisor: components["schemas"]["ManagedSupervisorUpdate"];
+      /** @description False for a build without a release trust anchor. */
+      configured: boolean;
+    };
+    ManagedUpdatePlan: {
+      installed: components["schemas"]["ManagedInstalledRelease"];
+      target?: components["schemas"]["ManagedAvailableRelease"];
+      installable: boolean;
+      checks: {
+        id: string;
+        /** @enum {string} */
+        status: "pass" | "warn" | "fail";
+        code?: string;
+        detail?: string;
+      }[];
+      /** Format: int64 */
+      recoveryEstimateBytes: number;
+      restarts: string[];
+    };
+    ManagedBackupDestination: {
+      /** @enum {string} */
+      type: "local" | "sftp" | "s3";
+      local?: {
+        /** @description A directory a local administrator approved */
+        root: string;
+        directory: string;
+      };
+      sftp?: {
+        host: string;
+        port: number;
+        user: string;
+        path: string;
+        /** @description The confirmed public host key in authorized_keys format */
+        hostKey: string;
+      };
+      s3?: {
+        /**
+         * Format: uri
+         * @description An https origin
+         */
+        endpoint: string;
+        bucket: string;
+        prefix?: string;
+        region?: string;
+      };
+    };
+    ManagedRetention: {
+      keepDaily: number;
+      keepWeekly: number;
+      keepMonthly: number;
+    };
+    ManagedOffsite: {
+      configured: boolean;
+      destination?: components["schemas"]["ManagedBackupDestination"];
+      description?: string;
+      repositoryId?: string;
+      retention: components["schemas"]["ManagedRetention"];
+      automaticCopies: boolean;
+      passwordSet: boolean;
+      credentialsSet: boolean;
+      /** @description The SSH public key to authorize on an SFTP server */
+      publicKey?: string;
+      hostKeyFingerprint?: string;
+      approvedRoots: string[];
+      resticVersion?: string;
+      resticAvailable: boolean;
+      /** @description The local repository shares the disk of the Docker data and does not survive a disk failure. */
+      sameDisk: boolean;
+      /** @description The last copy, check, recovery material, failure, and retention. */
+      status: {
+        [key: string]: unknown;
+      };
+    };
+    ManagedOffsiteChangeRequest: {
+      destination: components["schemas"]["ManagedBackupDestination"];
+      retention: components["schemas"]["ManagedRetention"];
+      automaticCopies: boolean;
+      /** @description Create a repository when the location has none. */
+      create: boolean;
+      password: {
+        /** @enum {string} */
+        action: "keep" | "replace";
+        /** Format: password */
+        value?: string;
+      };
+      s3Key: {
+        /** @enum {string} */
+        action: "keep" | "replace";
+        accessKeyId?: string;
+        /** Format: password */
+        secretAccessKey?: string;
+      };
+      /** Format: password */
+      currentPassword: string;
+    };
+    RecoverySession: {
+      /** @description Keep in memory only. */
+      token: string;
+      /** Format: date-time */
+      expiresAt: string;
+    };
+    RecoveryArchive: {
+      /** Format: uuid */
+      id: string;
+      fileName: string;
+      kind: string;
+      status: string;
+      /** Format: int64 */
+      sizeBytes: number;
+      archiveSha256: string;
+      tilecastVersion: string;
+      /** Format: int64 */
+      schemaVersion: number;
+      installationId: string;
+      verification: string;
+      /** Format: date-time */
+      verifiedAt?: string;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    RecoverableInstallation: {
+      /**
+       * Format: uuid
+       * @description The Supervisor identity of the installation.
+       */
+      installationId: string;
+      /**
+       * Format: uuid
+       * @description The identity that Players and Studio see.
+       */
+      serverInstallationId: string;
+      host: string;
+      /** Format: date-time */
+      recordedAt: string;
+      serverVersion: string;
+      publicUrl: string;
+      archive: string;
+      archiveSnapshot: string;
+      /** Format: date-time */
+      archiveTime: string;
+      /** Format: int64 */
+      sizeBytes?: number;
+      /** @description Credentials that the restore cannot carry, which an Owner enters again afterwards. */
+      reenterCredentials: string[];
+    };
+    RecoveryRepositoryRequest: {
+      destination: components["schemas"]["ManagedBackupDestination"];
+      /** Format: password */
+      password: string;
+      s3Key?: {
+        accessKeyId?: string;
+        /** Format: password */
+        secretAccessKey?: string;
+      };
+    };
+    RecoveryRestoreRequest: {
+      /** @enum {string} */
+      source: "local" | "offsite";
+      /**
+       * Format: uuid
+       * @description The local archive, for source local.
+       */
+      archiveId?: string;
+      /**
+       * Format: uuid
+       * @description The installation of the repository, for source offsite.
+       */
+      installationId?: string;
+      /**
+       * Format: password
+       * @description For source local only: the TILECAST_PRESENTATION_NETWORK_KEY of the archived installation. Without it, stored Wi-Fi credentials must be entered again.
+       */
+      presentationNetworkKey?: string;
+      /** @enum {string} */
+      confirm: "RESTORE";
+    };
+    ManagedHostKey: {
+      authorizedKey: string;
+      fingerprint: string;
+      type: string;
+    };
+    ManagedOffsiteSnapshot: {
+      id: string;
+      shortId: string;
+      /** Format: date-time */
+      time: string;
+      archive: string;
+      /** Format: int64 */
+      sizeBytes?: number;
+      protected: boolean;
+    };
+    ManagedNetworkView: {
+      revision: number;
+      schemaVersion: number;
+      /** @description The settings were derived from a generation written before typed network settings. */
+      legacy: boolean;
+      network: components["schemas"]["ManagedNetwork"];
+      /** @enum {string} */
+      tlsMode: "none" | "managed" | "cloudflare" | "external";
+      studioOrigin: string;
+      playerOrigins: components["schemas"]["ManagedPlayerOrigin"][];
+      recoveryUrl: string;
+      upstream?: string;
+      available: {
+        managedHttps: boolean;
+        cloudflareTunnel: boolean;
+      };
+      discovery: {
+        /** @enum {string} */
+        state:
+          | "disabled"
+          | "starting"
+          | "advertising"
+          | "unavailable"
+          | "failed"
+          | "not-advertised";
+        name?: string;
+        interface?: string;
+        baseUrl?: string;
+        detail?: string;
+        renamed?: boolean;
+        /** Format: date-time */
+        since: string;
+      };
+      certificate?: {
+        hostname: string;
+        /** @enum {string} */
+        state: "valid" | "expiring" | "invalid" | "unreachable";
+        /** Format: date-time */
+        notAfter?: string;
+        issuer?: string;
+        detail?: string;
+        /** Format: date-time */
+        checkedAt: string;
+      };
+      transaction?: components["schemas"]["ManagedNetworkTransaction"];
+      lastResult?: components["schemas"]["ManagedNetworkTransaction"];
+    };
+    ManagedNetworkPlan: {
+      revision: number;
+      network: components["schemas"]["ManagedNetwork"];
+      studioOrigin: string;
+      previousOrigin: string;
+      playerOrigins: components["schemas"]["ManagedPlayerOrigin"][];
+      requiresConfirmation: boolean;
+      checks: components["schemas"]["ManagedNetworkCheck"][];
+      ready: boolean;
+    };
+    ManagedPasskeyImpact: {
+      changes: boolean;
+      currentRpId?: string;
+      nextRpId?: string;
+      affectedUsers: number;
+      ownerHasFallback: boolean;
+      blocked: boolean;
+    };
+    ManagedNetworkRequest: {
+      revision: number;
+      network: components["schemas"]["ManagedNetwork"];
+      /** @enum {string} */
+      tokenAction: "keep" | "replace" | "remove";
+      /** @description Cloudflare Tunnel connector token, accepted only with tokenAction replace. Never returned. */
+      token?: string;
+      acknowledgePasskeys?: boolean;
+      confirm?: boolean;
+    };
+    ManagedNetworkTransactionRequest: {
+      id: string;
+    };
+    ManagedInterfaceReport: {
+      interfaces: {
+        name: string;
+        /** @enum {string} */
+        kind:
+          | "loopback"
+          | "ethernet"
+          | "wireless"
+          | "container"
+          | "vpn"
+          | "virtual";
+        up: boolean;
+        defaultRoute: boolean;
+        excluded: boolean;
+        requiresExplicit: boolean;
+        addresses: {
+          address: string;
+          prefix: number;
+          /** @enum {string} */
+          family: "ipv4" | "ipv6";
+          /** @enum {string} */
+          scope:
+            | "loopback"
+            | "private"
+            | "shared"
+            | "unique-local"
+            | "link-local"
+            | "public";
+          dynamic: boolean;
+          dynamicKnown: boolean;
+          usable: boolean;
+          /** @enum {string} */
+          reason?: "internal" | "disconnected" | "link-local" | "public";
+        }[];
+      }[];
+      recommendation?: {
+        interface: string;
+        address: string;
+        dynamic: boolean;
+      };
+    };
+    StorageReport: {
+      filesystems: {
+        /**
+         * @description data is the file system of Tilecast data as the Server sees it; host is the container storage of the host, measured by the Supervisor.
+         * @enum {string}
+         */
+        id: "data" | "host";
+        freeBytes: number;
+        totalBytes: number;
+        holds?: string[];
+      }[];
+      categories: {
+        /** @enum {string} */
+        id: "media" | "backups" | "updates" | "packages" | "database";
+        /** @enum {string} */
+        status: "measured" | "incomplete" | "unavailable";
+        bytes: number;
+        files: number;
+      }[];
+      /** Format: date-time */
+      measuredAt: string;
+      reservedBytes: {
+        [key: string]: number;
+      };
+      low: boolean;
+    };
+    ResourceReport: {
+      /** @enum {string} */
+      method: "managed" | "container";
+      process: {
+        cpus: number;
+        goroutines: number;
+        heapBytes: number;
+        reservedBytes: number;
+        uptimeSeconds: number;
+      };
+      database: {
+        connections: number;
+        inUse: number;
+        idle: number;
+        maximum: number;
+      };
+      work: {
+        mediaWorkers: number;
+        mediaJobsQueued: number;
+        mediaJobsRunning: number;
+        connectedScreens: number;
+        pendingCommands: number;
+      };
+      containers?: {
+        service: string;
+        cpuPercent?: number;
+        memoryBytes: number;
+        memoryLimitBytes?: number;
+      }[];
+      host?: {
+        cpus?: number;
+        memoryBytes?: number;
+      };
+    };
+    ConfigurationReport: {
+      /** @enum {string} */
+      method: "managed" | "container";
+      settings: {
+        key: string;
+        /** @enum {string} */
+        section:
+          | "network"
+          | "email"
+          | "storage"
+          | "performance"
+          | "general"
+          | "security";
+        /** @enum {string} */
+        owner: "installation" | "external" | "default";
+        secret: boolean;
+        value?: string;
+        default?: string;
+        configured: boolean;
+        matchesDefault: boolean;
+        /** @enum {string} */
+        editableThrough?: "email";
+        restartRequired: boolean;
+      }[];
     };
     SystemStatus: {
       tilecastVersion: string;
@@ -11538,8 +13093,21 @@ export interface components {
     UpdateDeploymentSelection: {
       /** Format: uuid */
       releaseId: string;
+      /** @description Allow advisory planning with a verified GitHub manifest before artifact verification. Does not permit deployment. */
+      allowUncached?: boolean;
       screenIds: string[];
       groupIds: string[];
+    };
+    UpdateRecommendation: {
+      /** Format: uuid */
+      screenId: string;
+      /** Format: uuid */
+      releaseId?: string;
+      /** Format: uuid */
+      deploymentId?: string;
+      /** @enum {string} */
+      status: "available" | "current" | "unavailable" | "unknown" | "updating";
+      reason?: string;
     };
     UpdateDeploymentPreview: {
       targetCount: number;
@@ -12903,6 +14471,8 @@ export interface components {
       ownerName: string;
       username: string;
       password: string;
+      /** @description The one-time setup code that the Tilecast Managed installer printed. Required when AuthStatus.setupCodeRequired is true. */
+      setupCode?: string;
     };
     OAuthDecision: {
       client: string;
@@ -13489,6 +15059,10 @@ export interface components {
     };
     AuthStatus: {
       setupRequired: boolean;
+      /** @description Present and true while setup is required on an installation that gates first-run setup with a one-time setup code. */
+      setupCodeRequired?: boolean;
+      /** @description Present and true while a fresh Tilecast Managed installation can restore an existing installation instead of first-run setup. */
+      restoreAvailable?: boolean;
       authenticated: boolean;
       passkeysAvailable: boolean;
       passkeysUnavailableReason?: string;
@@ -13918,6 +15492,16 @@ export interface components {
       name: string;
       /** @description Defaults to true on create and keeps its value on update. */
       enabled?: boolean;
+      /**
+       * Format: uuid
+       * @description Square connection. The ID of a connection of this plugin (square).
+       */
+      connection?: string;
+      /**
+       * Format: uuid
+       * @description Optional. Without it the menu shows no pictures. The ID of a connection of this plugin (square_images).
+       */
+      imagesConnection?: string;
       /** @description Optional. With a location, items that location does not sell are left out and sold-out items show as unavailable. */
       locationId?: string;
       /**
@@ -13930,6 +15514,16 @@ export interface components {
       name: string;
       /** @description Defaults to true on create and keeps its value on update. */
       enabled?: boolean;
+      /**
+       * Format: uuid
+       * @description Square connection. The ID of a connection of this plugin (square).
+       */
+      connection?: string;
+      /**
+       * Format: uuid
+       * @description Optional. Without it the menu shows no pictures. The ID of a connection of this plugin (square_images).
+       */
+      imagesConnection?: string;
       /** @description Optional. With a location, items that location does not sell are left out and sold-out items show as unavailable. */
       locationId?: string;
       /**
@@ -13943,6 +15537,16 @@ export interface components {
     MenuBoard: {
       name: string;
       enabled: boolean;
+      /**
+       * Format: uuid
+       * @description Square connection. The ID of a connection of this plugin (square).
+       */
+      connection?: string;
+      /**
+       * Format: uuid
+       * @description Optional. Without it the menu shows no pictures. The ID of a connection of this plugin (square_images).
+       */
+      imagesConnection?: string;
       /** @description Optional. With a location, items that location does not sell are left out and sold-out items show as unavailable. */
       locationId?: string;
       /**
@@ -13964,6 +15568,11 @@ export interface components {
       name: string;
       /** @description Defaults to true on create and keeps its value on update. */
       enabled?: boolean;
+      /**
+       * Format: uuid
+       * @description The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
+       */
+      connection?: string;
       /** @description The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar. */
       calendarId?: string;
       /**
@@ -13986,6 +15595,11 @@ export interface components {
       name: string;
       /** @description Defaults to true on create and keeps its value on update. */
       enabled?: boolean;
+      /**
+       * Format: uuid
+       * @description The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
+       */
+      connection?: string;
       /** @description The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar. */
       calendarId?: string;
       /**
@@ -14009,6 +15623,11 @@ export interface components {
     RoomSign: {
       name: string;
       enabled: boolean;
+      /**
+       * Format: uuid
+       * @description The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
+       */
+      connection?: string;
       /** @description The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar. */
       calendarId?: string;
       /**
@@ -14094,7 +15713,10 @@ export interface operations {
   };
   installLinuxPlayerScript: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Select the configured local Player origin or the public origin. */
+        network?: "local" | "public";
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -14109,12 +15731,29 @@ export interface operations {
         content: {
           "text/x-shellscript": string;
         };
+      };
+      /** @description Invalid network selection */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No local Player origin is configured */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
   installAirPlayScript: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Select the configured local Player origin or the public origin. */
+        network?: "local" | "public";
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -14130,11 +15769,28 @@ export interface operations {
           "text/x-shellscript": string;
         };
       };
+      /** @description Invalid network selection */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No local Player origin is configured */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   installEdgeScript: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Select the configured local Player origin or the public origin. */
+        network?: "local" | "public";
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -14149,6 +15805,20 @@ export interface operations {
         content: {
           "text/x-shellscript": string;
         };
+      };
+      /** @description Invalid network selection */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No local Player origin is configured */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Installation rate limit exceeded */
       429: {
@@ -14204,6 +15874,98 @@ export interface operations {
       };
       /** @description Database is unavailable */
       503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  playerSetupOptions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Player setup options */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              /** Format: uri */
+              serverUrl: string;
+              releases: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                playerFamily: "android" | "windows";
+                architecture: string;
+                versionName: string;
+                sizeBytes: number;
+                sha256: string;
+              }[];
+            };
+          };
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  playerSetupArtifact: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Verified Player release artifact */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/octet-stream": string;
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No installable artifact is cached for this ID */
+      404: {
         headers: {
           [name: string]: unknown;
         };
@@ -14643,6 +16405,13 @@ export interface operations {
           };
         };
       };
+      /** @description A Tilecast Managed installation requires the one-time setup code and the code is missing (setup_code_required), incorrect (setup_code_invalid), or expired (setup_code_expired). */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Setup was already completed */
       409: {
         headers: {
@@ -14652,6 +16421,459 @@ export interface operations {
       };
       /** @description Validation failed */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Too many incorrect setup codes (setup_code_locked) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  verifySetupCode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          setupCode: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The code is correct and not expired */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Code missing (setup_code_required), incorrect (setup_code_invalid), or expired (setup_code_expired) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description This installation does not use a setup code (setup_code_not_used) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Setup was already completed (setup_complete) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Too many incorrect setup codes (setup_code_locked) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  openRecoverySession: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          setupCode: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Recovery session opened */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["RecoverySession"];
+          };
+        };
+      };
+      /** @description Code missing, incorrect, or expired (setup_code_required, setup_code_invalid, setup_code_expired) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description This installation cannot restore another installation (restore_unavailable) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Setup was already completed (setup_complete), or the installation is not fresh (restore_unavailable) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Too many incorrect setup codes (setup_code_locked) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  endRecoverySession: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tilecast-Recovery": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Session ended */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The recovery session is missing, expired, or not valid (recovery_unauthorized) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listRecoveryArchives: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tilecast-Recovery": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Local archives */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["RecoveryArchive"][];
+          };
+        };
+      };
+      /** @description The recovery session is missing, expired, or not valid (recovery_unauthorized) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getRecoveryOffsite: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tilecast-Recovery": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Off-site destination */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedOffsite"];
+          };
+        };
+      };
+      /** @description The recovery session is missing, expired, or not valid (recovery_unauthorized) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  connectRecoveryRepository: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tilecast-Recovery": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RecoveryRepositoryRequest"];
+      };
+    };
+    responses: {
+      /** @description Connection job accepted */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedJob"];
+          };
+        };
+      };
+      /** @description The recovery session is missing, expired, or not valid (recovery_unauthorized) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The destination is not valid (invalid_destination, invalid_setting) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or Restic unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  scanRecoveryHostKey: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tilecast-Recovery": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          host: string;
+          port: number;
+        };
+      };
+    };
+    responses: {
+      /** @description Host key */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedHostKey"];
+          };
+        };
+      };
+      /** @description The recovery session is missing, expired, or not valid (recovery_unauthorized) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Host or port not valid (invalid_setting) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listRecoverableInstallations: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tilecast-Recovery": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Recoverable installations */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["RecoverableInstallation"][];
+          };
+        };
+      };
+      /** @description The recovery session is missing, expired, or not valid (recovery_unauthorized) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No repository is connected (no_destination) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The repository could not be read (wrong_password, repository_unreachable, host_key_mismatch) */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  restoreInstallation: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tilecast-Recovery": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RecoveryRestoreRequest"];
+      };
+    };
+    responses: {
+      /** @description Restore job accepted */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedJob"];
+          };
+        };
+      };
+      /** @description The recovery session is missing, expired, or not valid (recovery_unauthorized) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The archive does not exist (archive_not_found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The installation is no longer fresh (restore_unavailable), or another host operation is unfinished (transaction_pending) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Confirmation missing (confirmation_required) or request not valid (invalid_setting) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getRecoveryJob: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tilecast-Recovery": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Job */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedJob"];
+          };
+        };
+      };
+      /** @description The recovery session is missing, expired, or not valid (recovery_unauthorized) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The job does not exist (job_not_found) */
+      404: {
         headers: {
           [name: string]: unknown;
         };
@@ -23060,6 +25282,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description expected_revision_required */
+      428: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   startPluginConnectionOAuth: {
@@ -23755,13 +25984,6 @@ export interface operations {
       };
       /** @description plugin_not_found or plugin_connection_not_found */
       404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description expected_revision_required */
-      428: {
         headers: {
           [name: string]: unknown;
         };
@@ -30608,6 +32830,1907 @@ export interface operations {
       };
     };
   };
+  systemInstallation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Installation status */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["InstallationStatus"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description system.manage or a Studio session is required (studio_session_required) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  systemStorage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Storage report */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["StorageReport"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description system.manage or a Studio session is required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  systemResources: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Resource report */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ResourceReport"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description system.manage or a Studio session is required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Resource measurements are unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  systemConfiguration: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Configuration ownership */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ConfigurationReport"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description system.manage or a Studio session is required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  managedDiagnostics: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Diagnostic checks and issues */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedDiagnostics"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description system.manage or a Studio session is required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not a Tilecast Managed installation (not_managed) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable (supervisor_unavailable) or incompatible (supervisor_incompatible) */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listManagedJobs: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Maintenance jobs */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              items: components["schemas"]["ManagedJob"][];
+            };
+          };
+        };
+      };
+      /** @description Invalid limit */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description system.manage or a Studio session is required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not a Tilecast Managed installation (not_managed) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getManagedJob: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Maintenance job */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedJob"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description system.manage or a Studio session is required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Job not found (job_not_found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not a Tilecast Managed installation (not_managed) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  managedLogs: {
+    parameters: {
+      query: {
+        service: "server" | "postgres";
+        tail?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Service output */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedLogs"];
+          };
+        };
+      };
+      /** @description Invalid service or tail */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, and a Studio session are required (owner_required) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not a Tilecast Managed installation (not_managed) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  repairManagedInstallation: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedConfirmRequest"];
+      };
+    };
+    responses: {
+      /** @description Repair job accepted */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedJob"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Another maintenance job is running (maintenance_in_progress) or not Managed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Confirmation missing (confirmation_required) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The operation ran recently (maintenance_rate_limited) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  restartManagedServices: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedRestartRequest"];
+      };
+    };
+    responses: {
+      /** @description Restart job accepted */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedJob"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Another maintenance job is running (maintenance_in_progress) or not Managed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid service or confirmation missing */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The operation ran recently (maintenance_rate_limited) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getManagedEmail: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Mail relay settings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedEmailView"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description system.manage or a Studio session is required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not a Tilecast Managed installation (not_managed) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  updateManagedEmail: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedEmailUpdate"];
+      };
+    };
+    responses: {
+      /** @description Change job accepted */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedJob"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The configuration changed (configuration_changed), maintenance is running, or not Managed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid settings (invalid_setting) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The operation ran recently (maintenance_rate_limited) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getManagedNetwork: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Network configuration and health */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedNetworkView"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description system.manage or a Studio session is required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not a Tilecast Managed installation (not_managed) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getManagedNetworkInterfaces: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Host interfaces */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedInterfaceReport"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, or a Studio session is required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not a Tilecast Managed installation (not_managed) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or the interfaces could not be read */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  planManagedNetwork: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedNetworkRequest"];
+      };
+    };
+    responses: {
+      /** @description Validated proposal */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              plan: components["schemas"]["ManagedNetworkPlan"];
+              passkeys: components["schemas"]["ManagedPasskeyImpact"];
+            };
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The configuration changed (configuration_changed), a change is pending (network_change_pending), or not Managed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid settings (invalid_setting) or the mode is not in this release (mode_unavailable) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The operation ran recently (maintenance_rate_limited) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  changeManagedNetwork: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedNetworkRequest"];
+      };
+    };
+    responses: {
+      /** @description Change job accepted */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedJob"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The configuration changed, maintenance is running, a change is pending, the Owner has no fallback second factor (owner_recovery_required), or not Managed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid settings, confirmation_required, or passkeys_acknowledgement_required */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The operation ran recently (maintenance_rate_limited) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  confirmManagedNetwork: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedNetworkTransactionRequest"];
+      };
+    };
+    responses: {
+      /** @description The change is confirmed and commits */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              id: string;
+            };
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, CSRF, or the new Studio origin is required (confirmation_origin) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No change waits (network_change_not_found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The change is still being applied (network_change_not_ready) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  cancelManagedNetwork: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedNetworkTransactionRequest"];
+      };
+    };
+    responses: {
+      /** @description The change is being undone */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              id: string;
+            };
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No change waits (network_change_not_found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The change is still being applied (network_change_not_ready) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getManagedUpdates: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Update overview */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedUpdates"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description system.manage or a Studio session is required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not a Tilecast Managed installation (not_managed) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  checkManagedUpdates: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": Record<string, never>;
+      };
+    };
+    responses: {
+      /** @description Release check result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedUpdateCheck"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The check ran recently (maintenance_rate_limited) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  planManagedUpdate: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description A release version such as 0.29.0 or 0.29.0-beta.1 */
+          version?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Update plan */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedUpdatePlan"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The available update changed (update_changed) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The version is not a release version (invalid_setting) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  installManagedUpdate: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          version: string;
+          /** Format: password */
+          password: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Update job accepted */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedJob"];
+          };
+        };
+      };
+      /** @description Dashboard authentication or the current password is required (reauthentication_required) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Another operation runs, or an update needs recovery (update_pending), or the update changed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The version is not a release version (invalid_setting) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The operation ran recently (maintenance_rate_limited) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  setManagedUpdatePolicy: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @enum {string} */
+          channel: "stable" | "beta";
+          pinnedVersion?: string;
+          automaticChecks: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description Policy stored */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedUpdatePolicy"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid channel or pin (invalid_setting) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  recoverManagedUpdate: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** Format: password */
+          password: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Recovery job accepted */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedJob"];
+          };
+        };
+      };
+      /** @description Dashboard authentication or the current password is required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No update needs recovery (no_update_recovery) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  updateManagedSupervisor: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          version: string;
+          /** Format: password */
+          password: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Supervisor update job accepted */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedJob"];
+          };
+        };
+      };
+      /** @description Dashboard authentication or the current password is required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description An update is in progress (update_pending) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listManagedRecoveryPoints: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Protected recovery points */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedUpdateResult"][];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description system.backups, the Owner role, and a Studio session are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getManagedOffsite: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Off-site destination */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedOffsite"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description system.backups, the Owner role, and a Studio session are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  configureManagedOffsite: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedOffsiteChangeRequest"];
+      };
+    };
+    responses: {
+      /** @description Configuration job accepted */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedJob"];
+          };
+        };
+      };
+      /** @description Dashboard authentication or the current password is required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description system.backups, the Owner role, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The destination is not valid (invalid_destination) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or Restic unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  scanManagedOffsiteHostKey: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          host: string;
+          port: number;
+        };
+      };
+    };
+    responses: {
+      /** @description Presented host key */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedHostKey"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description system.backups, the Owner role, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The address is not allowed (invalid_destination) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The server could not be reached (destination_unreachable) */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  copyManagedBackupOffsite: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** Format: uuid */
+          archiveId: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Copy job accepted */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedJob"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description system.backups, the Owner role, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The backup does not exist (backup_not_found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No destination, or the backup is not complete */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  checkManagedOffsite: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          full?: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description Check job accepted */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedJob"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description system.backups, the Owner role, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No destination is configured (no_destination) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listManagedOffsiteSnapshots: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Snapshots */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedOffsiteSnapshot"][];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description system.backups, the Owner role, and a Studio session are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No destination is configured (no_destination) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The repository could not be read */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  stageManagedOffsiteSnapshot: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": Record<string, never>;
+      };
+    };
+    responses: {
+      /** @description Stage job accepted */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedJob"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description system.backups, the Owner role, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The snapshot does not exist (snapshot_not_found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  pruneManagedOffsite: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": Record<string, never>;
+      };
+    };
+    responses: {
+      /** @description Retention job accepted */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedJob"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description system.backups, the Owner role, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No destination is configured (no_destination) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   getMosaic: {
     parameters: {
       query?: never;
@@ -31270,6 +35393,30 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  listUpdateRecommendations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Screen update recommendations */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              items: components["schemas"]["UpdateRecommendation"][];
+            };
+          };
+        };
       };
     };
   };

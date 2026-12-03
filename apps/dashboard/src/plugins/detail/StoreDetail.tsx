@@ -3,6 +3,10 @@ import { EventReviewSection } from "./EventReviewSection";
 import { WebhookReviewSection } from "./WebhookReviewSection";
 import { ProviderReviewSection } from "./ProviderReviewSection";
 import { FeedReviewSection } from "./FeedReviewSection";
+import {
+  presentationPath,
+  useOpenNativeWorkflow,
+} from "@/native-presentation/openNativePresentation";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft } from "lucide-react";
@@ -211,6 +215,7 @@ export function StoreDetail({
   const managed = Boolean(view?.external && view.installed);
   const installedQuery = usePackage(entry.packageId, managed);
   const [updateOpen, setUpdateOpen] = useState(false);
+  const openNative = useOpenNativeWorkflow();
   if (!view) return null;
 
   const installedPackage = managed ? installedQuery.data : undefined;
@@ -227,8 +232,16 @@ export function StoreDetail({
 
   const runPrimary = () => {
     if (view.plugin) onInstallPlugin(view.plugin);
-    else if (view.sourceKind === "marketplace") onReviewMarketplace();
-    else onInstallExternal();
+    else if (view.sourceKind === "marketplace") {
+      openNative(
+        {
+          path: presentationPath("package-review", "install", view.packageId),
+          title: t("storeDetail.review.installTitle", { name: view.name }),
+          size: "full",
+        },
+        onReviewMarketplace,
+      );
+    } else onInstallExternal();
   };
   const pending = view.plugin
     ? installingPlugin
@@ -363,16 +376,31 @@ export function StoreDetail({
                       // then resolves it first and opens the surface as soon
                       // as the resolved review is in hand.
                       onReview: () => {
-                        if (latest && installedPackage) {
-                          setUpdateOpen(true);
-                          return;
-                        }
-                        applyUpdate.reset();
-                        checkUpdate.mutate(view.packageId, {
-                          onSuccess: (result) => {
-                            if (result.available) setUpdateOpen(true);
+                        openNative(
+                          {
+                            path: presentationPath(
+                              "package-review",
+                              "update",
+                              view.packageId,
+                            ),
+                            title: t("storeDetail.review.updateTitle", {
+                              name: view.name,
+                            }),
+                            size: "full",
                           },
-                        });
+                          () => {
+                            if (latest && installedPackage) {
+                              setUpdateOpen(true);
+                              return;
+                            }
+                            applyUpdate.reset();
+                            checkUpdate.mutate(view.packageId, {
+                              onSuccess: (result) => {
+                                if (result.available) setUpdateOpen(true);
+                              },
+                            });
+                          },
+                        );
                       },
                     }
                   : undefined

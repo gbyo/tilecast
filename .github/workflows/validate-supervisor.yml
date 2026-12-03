@@ -1,0 +1,60 @@
+name: Supervisor validation
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  validate:
+    name: Tilecast Supervisor
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/supervisor
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/supervisor/go.mod
+          cache-dependency-path: apps/supervisor/go.sum
+      - name: Check formatting
+        run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - name: Unit tests
+        run: go test -race -coverprofile=coverage.out ./...
+      - name: Build for amd64 and arm64
+        run: |
+          for arch in amd64 arm64; do
+            GOOS=linux GOARCH="$arch" CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/$arch/" ./cmd/...
+          done
+      - name: Verify systemd units
+        run: |
+          sudo install -m 0755 "$RUNNER_TEMP/amd64/tilecast-supervisor" /usr/bin/tilecast-supervisor
+          systemd-analyze verify packaging/systemd/tilecast-supervisor.socket packaging/systemd/tilecast-supervisor-server.socket packaging/systemd/tilecast-supervisor.service
+      - name: Build the Server image from this commit
+        working-directory: .
+        run: docker build -f deploy/docker/Dockerfile -t tilecast/server:managed-it .
+      - name: Managed lifecycle on Docker
+        env:
+          TILECAST_SUPERVISOR_DOCKER: "1"
+          TILECAST_IT_SERVER_IMAGE: tilecast/server:managed-it
+        run: go test -count=1 -timeout 25m -run TestManaged -v ./internal/integration/
+      - name: Lint the installer and package scripts
+        working-directory: .
+        run: shellcheck deploy/managed/install.sh apps/supervisor/packaging/build-deb.sh apps/supervisor/packaging/debian/*
+      - name: Build the Debian packages
+        run: |
+          for arch in amd64 arm64; do
+            packaging/build-deb.sh 0.0.0 "$arch" "$RUNNER_TEMP/deb"
+          done
+          dpkg-deb --info "$RUNNER_TEMP/deb/tilecast-supervisor_0.0.0_amd64.deb"
+      # The real package and installer on a Debian 13 host that boots systemd
+      # in a privileged container. It installs Docker CE inside that host.
+      - name: Package and installer on a systemd host
+        env:
+          TILECAST_SUPERVISOR_PACKAGE: "1"
+          TILECAST_IT_DEB: ${{ runner.temp }}/deb/tilecast-supervisor_0.0.0_amd64.deb
+          TILECAST_IT_SERVER_IMAGE: tilecast/server:managed-it
+        run: go test -count=1 -timeout 45m -run TestPackage -v ./internal/integration/
+      - name: Coverage summary
+        if: ${{ !cancelled() }}
+        run: go tool cover -func=coverage.out | tail -1 >> "$GITHUB_STEP_SUMMARY"

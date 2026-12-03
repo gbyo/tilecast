@@ -3,6 +3,8 @@ title: "Tilecast 1.3.1"
 description: "AirPlay testing on Edge and higher-resolution live previews."
 publishedAt: 2026-11-16T14:36:51Z
 historical: true
+category: release
+version: "1.3.1"
 ---
 
 _From the release archive. Written retrospectively; the date above is the original GitHub release date (UTC)._

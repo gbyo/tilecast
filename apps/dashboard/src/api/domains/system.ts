@@ -54,6 +54,10 @@ import type {
   User,
 } from "../types";
 
+export function getPlayerSetupOptions() {
+  return apiGet("/api/v1/install/options");
+}
+
 export function getSystemIdentity(): Promise<SystemIdentity> {
   return apiGet("/api/v1/system/identity");
 }
@@ -96,6 +100,10 @@ export async function listPlayerReleases(): Promise<PlayerReleaseList> {
 
 export function checkPlayerReleases(csrfToken: string) {
   return apiPost("/api/v1/player-releases/check", { csrfToken });
+}
+
+export function listUpdateRecommendations() {
+  return apiGet("/api/v1/update-deployments/recommendations");
 }
 
 export function configureGitHubReleases(clientId: string, csrfToken: string) {

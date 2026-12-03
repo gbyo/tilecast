@@ -312,3 +312,43 @@ func TestConcurrentKeyCommandsRefreshTheRunningStore(t *testing.T) {
 		t.Fatalf("running store status: %+v %v", after, err)
 	}
 }
+
+// A restore can bring back DEKs wrapped with a KEK that was pruned from the
+// file. A key or DEK cached before the restore must not make those secrets
+// readable until the next restart.
+func TestResetCacheForgetsPrunedKeys(t *testing.T) {
+	env := withStore(t)
+	env.write(t, orgRef("token"), "wrapped with the first KEK")
+	if got, err := env.store.Read(env.ctx, env.pool, orgRef("token")); err != nil || got != "wrapped with the first KEK" {
+		t.Fatalf("read before rotation: %q %v", got, err)
+	}
+	first := env.ring.CurrentID()
+	// What the backup holds: the DEK wrapped with the first KEK.
+	var dekID uuid.UUID
+	var wrapped []byte
+	if err := env.pool.QueryRow(env.ctx, `SELECT id, wrapped_key FROM plugin_secret_deks WHERE kek_id=$1`, first).Scan(&dekID, &wrapped); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, _, err := env.store.RotateKEK(env.ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := env.store.PruneKEKs(env.ctx); err != nil {
+		t.Fatal(err)
+	}
+	ring, err := Load(env.ring.Path())
+	if err != nil || slices.Contains(ring.IDs(), first) {
+		t.Fatalf("the first KEK is still on disk: %v %v", ring.IDs(), err)
+	}
+	// The restore puts the old wrapping back.
+	if _, err := env.pool.Exec(env.ctx, `UPDATE plugin_secret_deks SET kek_id=$1, wrapped_key=$2 WHERE id=$3`, first, wrapped, dekID); err != nil {
+		t.Fatal(err)
+	}
+	env.store.ResetCache()
+	if _, err := env.store.Read(env.ctx, env.pool, orgRef("token")); !errors.Is(err, ErrUnavailable) {
+		t.Fatalf("a secret that needs a pruned KEK is readable after the reset: %v", err)
+	}
+	states, err := env.store.States(env.ctx, env.pool, "room_sign", OwnerOrganization, orgRef("token").OwnerID, []string{"token"})
+	if err != nil || states["token"] != StateNeedsValue {
+		t.Fatalf("state: %v %v", states, err)
+	}
+}

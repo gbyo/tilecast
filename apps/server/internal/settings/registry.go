@@ -183,6 +183,7 @@ var definitions = []Definition{
 	{Key: "retention.deleted_media_metadata_days", Category: "retention", Type: "int", Default: 90.0, Min: number(1), Max: number(3650), Scope: ScopeOrganization, Title: "Deleted media metadata retention"},
 	{Key: "retention.takeover_history_days", Category: "retention", Type: "int", Default: 365.0, Min: number(1), Max: number(3650), Scope: ScopeOrganization, Title: "Takeover history retention"},
 	{Key: "retention.max_diagnostic_events_per_screen", Category: "retention", Type: "int", Default: 1000.0, Min: number(10), Max: number(100000), Scope: ScopeOrganization, Title: "Diagnostic event limit"},
+	{Key: "onboarding.state", Category: "onboarding", Type: "enum", Default: "pending", Allowed: []string{"pending", "completed", "dismissed"}, Scope: ScopeOrganization, Title: "Guided setup", Description: "Whether the guided setup of a Tilecast Managed installation is finished. Studio shows it only on Managed installations.", Documentation: "docs/tilecast-managed.md", Immediate: true},
 	{Key: "preference.appearance", Category: "interface", Type: "enum", Default: "system", Allowed: []string{"system", "light", "dark"}, Scope: ScopePreference, Title: "Appearance", Immediate: true},
 	// "system" follows the browser. Studio falls back to English for any
 	// language it does not ship, so this list grows only with a locale.

@@ -1,0 +1,40 @@
+#!/bin/sh
+# Tilecast Supervisor package: pre-removal.
+#
+# Removing the package stops Tilecast, because nothing would manage it
+# afterwards, and then stops the Supervisor. It deletes nothing: the
+# database, media, secrets, and deployment state stay on the host, and
+# reinstalling the package resumes the same installation. An upgrade
+# leaves everything running; the new package restarts the Supervisor.
+set -e
+
+case "$1" in
+remove)
+	if [ -d /run/systemd/system ]; then
+		if [ -f /var/lib/tilecast/supervisor.db ]; then
+			# A running job (for example the reconcile after a boot) answers
+			# busy (exit 4). Wait for it for up to three minutes.
+			attempt=0
+			while :; do
+				status=0
+				tilecast-admin --timeout 3m --quiet stop --yes || status=$?
+				if [ "$status" -eq 4 ] && [ "$attempt" -lt 36 ]; then
+					attempt=$((attempt + 1))
+					sleep 5
+					continue
+				fi
+				break
+			done
+			if [ "$status" -ne 0 ]; then
+				echo "tilecast-supervisor: could not stop the Tilecast services (tilecast-admin exit $status); they keep running unmanaged." >&2
+			fi
+		fi
+		# The socket first, so that nothing activates the service again.
+		systemctl stop tilecast-supervisor.socket tilecast-supervisor-server.socket >/dev/null 2>&1 || true
+		systemctl stop tilecast-supervisor.service >/dev/null 2>&1 || true
+		systemctl disable tilecast-supervisor.socket tilecast-supervisor-server.socket tilecast-supervisor.service >/dev/null 2>&1 || true
+	fi
+	;;
+upgrade | deconfigure | failed-upgrade) ;;
+esac
+exit 0

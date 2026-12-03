@@ -9,6 +9,7 @@
 #   npm run build --workspace @tilecast/player-runtime
 #   apps/edge/ci/run-migrate-e2e.sh [target-dir-or-volume]
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/require-webkit-userns.sh"
 target=${1:-tilecast-edge-target}
 name=tilecast-migrate-e2e
 docker rm -f "$name" >/dev/null 2>&1 || true
@@ -35,13 +36,10 @@ docker create --name "$name" --privileged --tmpfs /run --tmpfs /run/lock \
 # KEEP=1 leaves the container for debugging.
 trap '[ "${KEEP:-0}" = 1 ] || docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
 start
-# WebKit's bubblewrap sandbox mounts /proc in a user namespace. Ubuntu 24.04
-# hosts (GitHub runners, Colima) restrict that for unconfined programs, which
-# the privileged container shares with its host. A kernel without the
-# setting needs nothing.
-docker exec "$name" sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 >/dev/null 2>&1 || true
+require_webkit_userns "$name"
 inside preflight
 inside setup
+inside runtime-display-mask
 inside import-failure
 inside crash
 inside start-settling

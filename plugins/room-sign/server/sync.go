@@ -29,6 +29,10 @@ const (
 	// sync extends it; a sign whose syncs stop shows that its schedule may
 	// be out of date.
 	validFor = 30 * time.Minute
+	// stateRetention matches the feed's seven-day personal retention: a
+	// room whose Google reads keep failing deletes its stored meetings, and
+	// their titles, this long after the last successful read.
+	stateRetention = 7 * 24 * time.Hour
 )
 
 type storedEvent struct {
@@ -40,12 +44,17 @@ type storedEvent struct {
 }
 
 type roomState struct {
-	CalendarID string                 `json:"calendarId"`
-	Connection uuid.UUID              `json:"connection"`
-	SyncToken  string                 `json:"syncToken,omitempty"`
-	TimeZone   string                 `json:"timeZone,omitempty"`
-	Coverage   int64                  `json:"coverage"`
-	Events     map[string]storedEvent `json:"events"`
+	CalendarID string    `json:"calendarId"`
+	Connection uuid.UUID `json:"connection"`
+	// Titles records whether the events keep their titles. A room that
+	// hides titles stores none; turning them on reads in full again.
+	Titles bool `json:"titles,omitempty"`
+	// ReadAt is the last successful Google read, Unix milliseconds.
+	ReadAt    int64                  `json:"readAt,omitempty"`
+	SyncToken string                 `json:"syncToken,omitempty"`
+	TimeZone  string                 `json:"timeZone,omitempty"`
+	Coverage  int64                  `json:"coverage"`
+	Events    map[string]storedEvent `json:"events"`
 }
 
 func stateKey(room uuid.UUID) string { return "room:" + room.String() }
@@ -63,6 +72,9 @@ func recordID(eventID string) string {
 // apply records one Google event in the state, or removes it.
 func (state *roomState) apply(event googleEvent, zone *time.Location, until time.Time) {
 	id := recordID(event.ID)
+	if !state.Titles {
+		event.Summary = ""
+	}
 	start, end, allDay, ok := eventTimes(event, zone)
 	if event.Status == "cancelled" || !ok || !start.Before(until) {
 		delete(state.Events, id)
@@ -114,7 +126,7 @@ func sortedIDs(events map[string]storedEvent) []string {
 func syncGoogle(ctx context.Context, client fetcher, config Config, state *roomState, now time.Time) error {
 	horizon := now.Add(time.Duration(config.LookAheadDays) * 24 * time.Hour)
 	full := state.SyncToken == "" || state.CalendarID != config.CalendarID || state.Connection != config.Connection ||
-		time.UnixMilli(state.Coverage).Before(horizon)
+		state.Titles != config.ShowTitles || time.UnixMilli(state.Coverage).Before(horizon)
 	if !full {
 		result, err := listEvents(ctx, client, config.Connection, config.CalendarID, state.SyncToken)
 		switch {
@@ -141,7 +153,7 @@ func syncGoogle(ctx context.Context, client fetcher, config Config, state *roomS
 			return err
 		}
 		coverage := horizon.Add(coverageMargin)
-		*state = roomState{CalendarID: config.CalendarID, Connection: config.Connection, TimeZone: result.TimeZone,
+		*state = roomState{CalendarID: config.CalendarID, Connection: config.Connection, Titles: config.ShowTitles, TimeZone: result.TimeZone,
 			Coverage: coverage.UnixMilli(), Events: map[string]storedEvent{}}
 		zone := location(result.TimeZone)
 		for _, event := range result.Events {
@@ -152,6 +164,7 @@ func syncGoogle(ctx context.Context, client fetcher, config Config, state *roomS
 		}
 	}
 	state.prune(now)
+	state.ReadAt = now.UnixMilli()
 	return nil
 }
 

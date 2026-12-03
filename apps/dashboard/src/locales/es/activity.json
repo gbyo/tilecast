@@ -224,7 +224,7 @@
     "windowLabel": "Ventana de medición",
     "loading": "Cargando la salud de la flota",
     "loadFailed": "No se pudo cargar el tiempo de actividad",
-    "emptyState": "Sin pantallas para medir. <pairLink>Vincula una pantalla</pairLink> para empezar a registrar el estado.",
+    "emptyState": "Sin pantallas para medir. <pairLink>Añade una pantalla</pairLink> para empezar a registrar el estado.",
     "noStateTitle": "Aún no hay estado del reproductor registrado",
     "noStateHint": "La actividad aparece cuando los reproductores vinculados informan su conexión y reproducción en esta ventana.",
     "upNow": "Activos · {{window}}",
@@ -862,5 +862,35 @@
     "pairDetail_one": "{{count}} solicitud de vinculación pendiente",
     "pairDetail_many": "{{count}} de solicitudes de vinculación pendientes",
     "pairDetail_other": "{{count}} solicitudes de vinculación pendientes"
+  },
+  "firstRun": {
+    "title": "Empieza con Tilecast",
+    "description": "Conecta tu primera pantalla y reproduce contenido.",
+    "dismiss": "Ocultar guía de configuración",
+    "progress": "{{count}} de {{total}} pasos completados",
+    "steps": {
+      "organization": {
+        "title": "Crea tu organización",
+        "description": "Tu servidor Tilecast está configurado."
+      },
+      "screen": {
+        "title": "Añade tu primera pantalla",
+        "description": "Elige un dispositivo, instala el reproductor y vincúlalo."
+      },
+      "content": {
+        "title": "Prepara contenido",
+        "description": "Añade una imagen o un vídeo a tu biblioteca."
+      },
+      "playback": {
+        "title": "Reproduce contenido",
+        "description": "Asigna contenido a tu pantalla y espera a que se confirme la reproducción."
+      }
+    },
+    "complete": "Completado",
+    "upload": "Abrir biblioteca",
+    "assign": "Abrir pantalla",
+    "contentUnavailable": "No se pudo comprobar el progreso del contenido.",
+    "retry": "Reintentar",
+    "done": "Listo"
   }
 }

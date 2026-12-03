@@ -193,12 +193,31 @@ type InstanceSummary struct {
 	Revision int64     `json:"revision"`
 }
 
-// ListInstances lists the plugin's own instances of one kind through
-// instances.read@1, at most 500.
+// ListInstances lists all of the plugin's own instances of one kind
+// through instances.read@1, in ID order. It reads every page, so a long list
+// is never silently cut.
 func (s *Services) ListInstances(ctx context.Context, kind string) ([]InstanceSummary, error) {
-	var out struct {
-		Items []InstanceSummary `json:"items"`
+	var all []InstanceSummary
+	var after *uuid.UUID
+	for {
+		input := map[string]any{"kind": kind}
+		if after != nil {
+			input["after"] = *after
+		}
+		var out struct {
+			Items []InstanceSummary `json:"items"`
+			Next  *uuid.UUID        `json:"next"`
+		}
+		if err := s.Call(ctx, "instances.read@1/list", input, &out); err != nil {
+			return nil, err
+		}
+		all = append(all, out.Items...)
+		if out.Next == nil {
+			return all, nil
+		}
+		if after != nil && *out.Next == *after || len(out.Items) == 0 {
+			return nil, errors.New("plugin: instances.read@1/list did not advance")
+		}
+		after = out.Next
 	}
-	err := s.Call(ctx, "instances.read@1/list", map[string]any{"kind": kind}, &out)
-	return out.Items, err
 }

@@ -75,7 +75,7 @@ for (const file of walk(dist).filter(
       warnings.push(`${route}: title also used by ${titles.get(title)}`);
     else titles.set(title, route);
   }
-  if (issues.length && required.has(route))
+  if (issues.length && (required.has(route) || route.startsWith("/news/")))
     assert.fail(`${route}: ${issues.join(", ")}`);
   if (issues.length) warnings.push(`${route}: ${issues.join(", ")}`);
   const data = jsonLd(html).flatMap((entry) => entry["@graph"] ?? [entry]);
@@ -89,6 +89,21 @@ for (const file of walk(dist).filter(
     assert.ok(
       data.some((entry) => entry["@type"] === "BlogPosting"),
       `${route}: missing article metadata`,
+    );
+    assert.equal(
+      meta(html, "og:type"),
+      "article",
+      `${route}: incorrect Open Graph type`,
+    );
+    assert.equal(meta(html, "og:site_name"), "Tilecast");
+    const image = meta(html, "og:image");
+    assert.ok(
+      image?.startsWith(site + "/"),
+      `${route}: missing local social image`,
+    );
+    assert.ok(
+      existsSync(join(dist, new URL(image).pathname.slice(1))),
+      `${route}: missing social image file`,
     );
   }
 }
@@ -109,6 +124,9 @@ const indexed = new Set(
 );
 for (const route of required)
   assert.ok(indexed.has(route), `${route}: absent from sitemap`);
+for (const route of routes)
+  if (route.startsWith("/news/"))
+    assert.ok(indexed.has(route), `${route}: absent from sitemap`);
 for (const route of indexed) {
   if (redirectRoutes.has(route) || !routes.has(route))
     warnings.push(`${route}: sitemap contains a redirect or non-page URL`);

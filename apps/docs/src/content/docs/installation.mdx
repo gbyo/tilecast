@@ -9,6 +9,7 @@ import { FileTree, Steps } from "@astrojs/starlight/components";
 
 ## Before you start
 
+- This page installs Tilecast Container, the Docker Compose installation method. [Choose an installation method](../setup/installation-methods/) compares it with Tilecast Managed and shows current availability.
 - Not sure which setup fits? The [Setup Advisor](../setup/) recommends one and links the guides in order.
 - Choose a host that can stay on while displays need Tilecast. See [Choose where to run Tilecast Server](../setup/choose-a-server/).
 - Choose the address that browsers and Players will use. Set this as `TILECAST_PUBLIC_URL`.
@@ -19,12 +20,12 @@ import { FileTree, Steps } from "@astrojs/starlight/components";
 For a new installation, run the following on the server with Docker Engine, Docker Compose v2 (with `up --wait` and `--wait-timeout` support), Bash, curl, and OpenSSL installed. Use a local Docker socket, not a remote Docker context or daemon. For the default local-only setup or an HTTPS proxy, use Docker Engine 28.0.0 or later.
 
 ```sh
-curl -fsSL https://tilecast.org/install.sh -o tilecast-install.sh && bash tilecast-install.sh
+curl -fsSL https://tilecast.org/install-container.sh -o tilecast-install.sh && bash tilecast-install.sh
 ```
 
 On an interactive terminal, the installer asks for the address Studio and Players will use, generates a random database password, saves the Compose configuration in `~/tilecast`, pulls the published Stable image, and starts Tilecast Server with PostgreSQL. It waits for the services to become healthy and prints the address to open in your browser.
 
-You can [read or download the installer](/install.sh) before running it. The installer doesn't need a Git checkout, install Docker, change firewall rules, or overwrite existing Tilecast configuration or data.
+You can [read or download the Container installer](/install-container.sh) before running it. This address stays the Container installer if the default installation method changes. The installer doesn't need a Git checkout, install Docker, change firewall rules, or overwrite existing Tilecast configuration or data.
 
 ### Choose a server address
 
