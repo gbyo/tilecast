@@ -1,6 +1,22 @@
 # Settings and player policies
 
-Tilecast separates deployment configuration, organization settings, group policies, screen overrides, and user preferences. Deployment values remain environment-controlled and secret values or sensitive paths are never returned by the API.
+Tilecast separates deployment configuration, organization settings, group policies, screen overrides, and user preferences. Deployment settings are separate from organization settings. The System
+configuration endpoint lists a closed set of deployment settings and their
+sources. It never returns secret values or secret file paths.
+
+The Container installation reads external environment values or built-in
+defaults. Studio does not write these settings. For Managed installations,
+the Supervisor handshake identifies settings that it owns and those that
+it permits Studio to change. A configured value outside that list is
+external. If the Supervisor is unreachable, Studio offers no host changes.
+Only SMTP settings are editable in Phase 3, by an Owner through the
+restricted Supervisor protocol. See [Tilecast Managed](tilecast-managed.md).
+
+The organization setting `onboarding.state` stores the state of Managed
+guided setup: `pending`, `completed`, or `dismissed`. It does not change
+Container setup or installation detection.
+Organization settings PATCH requests change only the specified keys at the
+requested revision. Reset and import can replace the stored settings.
 
 The typed registry in `apps/server/internal/settings/registry.go` is closed: every key has a stable name, scope, type, default, validation, application timing, and documentation metadata. Unknown keys and keys used at the wrong scope are rejected. Runtime values remain bounded by deployment hard limits.
 

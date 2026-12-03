@@ -1,0 +1,13 @@
+# A disposable Tilecast Managed qualification host: debian-12, as Lima
+# ships it, in plain mode. Plain mode starts no guest agent, mounts no
+# host directory, forwards no port and installs no container engine, so
+# the guest is a clean distribution host. The harness copies files in with
+# limactl copy and runs everything through limactl shell.
+# scripts/qualification/managed/qualify.py creates and deletes it.
+minimumLimaVersion: 2.0.0
+base:
+  - template:_images/debian-12
+plain: true
+cpus: 2
+memory: 4GiB
+disk: 24GiB

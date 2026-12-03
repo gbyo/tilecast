@@ -42,6 +42,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from "../components/ui/item";
+import { ManagedBackups } from "./system/ManagedBackups";
 
 export function BackupPanel({ owner }: { owner: boolean }) {
   const { t } = useTranslation(["settings", "common"]);
@@ -60,6 +61,8 @@ export function BackupPanel({ owner }: { owner: boolean }) {
         return t("backups.kinds.preRestore");
       case "imported":
         return t("backups.kinds.imported");
+      case "pre_update":
+        return t("backups.kinds.preUpdate");
       default:
         return kind;
     }
@@ -434,6 +437,7 @@ export function BackupPanel({ owner }: { owner: boolean }) {
             </div>
           </section>
         )}
+        <ManagedBackups latestArchiveId={data?.lastSuccessful?.id} />
       </div>
     </>
   );

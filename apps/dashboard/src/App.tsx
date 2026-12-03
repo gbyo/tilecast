@@ -15,6 +15,7 @@ import {
   settingsItems,
 } from "./settings/settingsNavigation";
 import { AuthPage } from "./pages/AuthPage";
+import { OnboardingPage } from "./pages/OnboardingPage";
 import { DashboardShell, FoundationPage } from "./pages/Dashboard";
 import {
   ScreensPairRoute,
@@ -125,6 +126,7 @@ const settingsSearch: Partial<
  * native presentation page the root redirects to the start page.
  */
 const presentationRoutes: RouteObject[] = [
+  { path: "add-screen", element: <PairScreenPresentation guided /> },
   { path: "pair-screen", element: <PairScreenPresentation /> },
   { path: "pair-screen/:requestId", element: <PairScreenPresentation /> },
   { path: "live-stream/:screenId", element: <LiveStreamPresentation /> },
@@ -192,6 +194,7 @@ export const studioRoutes: RouteObject[] = [
   },
   { path: "/setup", element: <AuthPage mode="setup" /> },
   { path: "/login", element: <AuthPage mode="login" /> },
+  { path: "/welcome", element: <OnboardingPage /> },
   { path: "/playlists/:id/preview", element: <PlaylistPreviewPage /> },
   { path: "/layouts/:id/preview", element: <LayoutPreviewPage /> },
   {
@@ -259,6 +262,14 @@ export const studioRoutes: RouteObject[] = [
                     "/screens/archive",
                     ["revoked", "archived", "players", "devices"],
                   ),
+                },
+              },
+              {
+                path: "add",
+                element: <ScreensPairRoute guided />,
+                handle: {
+                  breadcrumb: "Add screen",
+                  capabilities: ["screen.pair"],
                 },
               },
               {

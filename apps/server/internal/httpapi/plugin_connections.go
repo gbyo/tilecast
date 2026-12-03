@@ -105,11 +105,24 @@ func (s *server) setPluginConnectionConsents(w http.ResponseWriter, r *http.Requ
 	if !ok {
 		return
 	}
-	var write plugins.ConsentWrite
-	if err := decodeJSONLimit(w, r, &write, maxConnectionBodyBytes); err != nil {
+	// Each consent is required: a missing or null member must not revoke a
+	// saved consent.
+	var body struct {
+		PrivateNetwork   *bool  `json:"privateNetwork"`
+		PlainHTTP        *bool  `json:"plainHttp"`
+		PlaintextSecret  *bool  `json:"plaintextSecret"`
+		ExpectedRevision *int64 `json:"expectedRevision"`
+	}
+	if err := decodeJSONLimit(w, r, &body, maxConnectionBodyBytes); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid_json", "The request body is not valid JSON for this operation.")
 		return
 	}
+	if body.PrivateNetwork == nil || body.PlainHTTP == nil || body.PlaintextSecret == nil {
+		writeError(w, http.StatusBadRequest, "invalid_json", "Send privateNetwork, plainHttp, and plaintextSecret, each true or false.")
+		return
+	}
+	write := plugins.ConsentWrite{PrivateNetwork: *body.PrivateNetwork, PlainHTTP: *body.PlainHTTP,
+		PlaintextSecret: *body.PlaintextSecret, ExpectedRevision: body.ExpectedRevision}
 	item, err := s.plugins.SetConsents(r.Context(), pluginID, id, userID, write)
 	if err != nil {
 		s.writePluginError(w, r, err)

@@ -7,8 +7,10 @@ import type { PluginManifestV3 } from "@tilecast/plugin-sdk/manifest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { i18n, renderPluginRoute } from "../../testing";
 import type { PluginConnection } from "./api";
-import { connectionReviewLines } from "../../../plugins/detail/ConnectionReviewSection";
+import { connectionReviewLines } from "../../../plugins/detail/connectionReview";
 import { HostedConnectionEditor } from "./HostedConnectionEditor";
+import { ConnectionConsents } from "./ConnectionConsents";
+import { useState } from "react";
 import {
   acceptedConnections,
   consentEnabled,
@@ -290,6 +292,38 @@ describe("connection page", () => {
       plaintextSecret: false,
       expectedRevision: 4,
     });
+  });
+
+  it("does not carry a permission draft to another connection", async () => {
+    stubConnectionApi(connection());
+    const first = connection();
+    const second = connection({ id: "c2", name: "Second gateway" });
+    function Switcher() {
+      const [current, setCurrent] = useState(first);
+      return (
+        <>
+          <button type="button" onClick={() => setCurrent(second)}>
+            Open the second connection
+          </button>
+          <ConnectionConsents pluginId="local_gateway" connection={current} />
+        </>
+      );
+    }
+    renderPluginRoute(<Switcher />, {
+      path: "/plugins/local-gateway/connections/c1",
+    });
+    const user = userEvent.setup();
+    const privateNetwork = await screen.findByRole("checkbox", {
+      name: "Allow private network addresses",
+    });
+    await user.click(privateNetwork);
+    expect(privateNetwork).toBeChecked();
+    await user.click(
+      screen.getByRole("button", { name: "Open the second connection" }),
+    );
+    expect(
+      screen.getByRole("checkbox", { name: "Allow private network addresses" }),
+    ).not.toBeChecked();
   });
 
   it("shows no plaintext secret control when the declaration does not allow it", async () => {

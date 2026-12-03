@@ -20,7 +20,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { api } from "../api/client";
 import type { WireScreenPreview } from "../api/domains/screens";
-import type { Screen } from "../api/types";
+import type { PlayerHealth, Screen } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { apiErrorMessage, useFormatLocale } from "../i18n";
 import {
@@ -42,6 +42,7 @@ import {
   livePreviewState,
   previewAge,
   previewUnavailableMessage,
+  rendererStartupFailure,
 } from "./livePreviewState";
 
 const METADATA_REFRESH_MILLIS = 5_000;
@@ -56,9 +57,11 @@ const captureAgeToneClasses = {
 
 export function LivePreviewPanel({
   screenId,
+  health,
   onOpenHistory,
 }: {
   screenId: string;
+  health?: PlayerHealth;
   onOpenHistory?: () => void;
 }) {
   const auth = useAuth();
@@ -127,8 +130,23 @@ export function LivePreviewPanel({
     },
   });
 
-  const { displayState, posterUrl, capturedAt, captureAge, onImageError } =
-    usePreviewCapture(screenId, screen.data, preview.data);
+  const {
+    displayState,
+    posterUrl,
+    capturedAt,
+    captureAge,
+    startupFailure,
+    onImageError,
+  } = usePreviewCapture(
+    screenId,
+    screen.data,
+    preview.data,
+    health,
+    protectedPreview,
+  );
+  const failureLabel = startupFailure
+    ? t(`playerHealth.causes.${startupFailure}`)
+    : undefined;
 
   return (
     <Card
@@ -174,6 +192,7 @@ export function LivePreviewPanel({
           screenName={screen.data?.name}
           imageUrl={posterUrl}
           displayState={displayState}
+          failureLabel={failureLabel}
           captureAge={captureAge}
           capturedAt={capturedAt}
           formatLocale={formatLocale}
@@ -182,17 +201,18 @@ export function LivePreviewPanel({
 
         <div className="grid gap-1" aria-live="polite">
           <strong className="text-sm font-medium">
-            {t(stateLabelKeys[displayState])}
+            {failureLabel ?? t(stateLabelKeys[displayState])}
           </strong>
           <span className="text-sm text-muted-foreground">
-            {stateDescription(displayState, previewError, t)}
+            {startupFailure && !previewError
+              ? t(`livePreview.startupFailure.${startupFailure}`)
+              : stateDescription(displayState, previewError, t)}
           </span>
-          {preview.data?.status === "capture_error" &&
-            preview.data.imageAvailable && (
-              <span className="text-xs text-destructive">
-                {t("livePreview.states.captureError.label")}
-              </span>
-            )}
+          {preview.data?.status === "capture_error" && posterUrl && (
+            <span className="text-xs text-destructive">
+              {t("livePreview.states.captureError.label")}
+            </span>
+          )}
         </div>
 
         <PreviewCaptureDetails
@@ -231,6 +251,8 @@ function usePreviewCapture(
   screenId: string,
   screen: Screen | undefined,
   preview: WireScreenPreview | undefined,
+  health: PlayerHealth | undefined,
+  protectedPreview: boolean,
 ) {
   const { t } = useTranslation("screens");
   const [now, setNow] = useState(Date.now);
@@ -255,21 +277,47 @@ function usePreviewCapture(
     return () => window.clearInterval(interval);
   }, [timestamp]);
 
-  const canShowImage = state === "live" || state === "stale";
-  const displayState: LivePreviewDisplayState =
-    imageLoadFailed && imageUrl && canShowImage ? "image-error" : state;
+  const healthStartupFailure =
+    health?.state === "renderer_unavailable"
+      ? rendererStartupFailure(health.cause)
+      : undefined;
+  // Health and preview arrive independently. Use the observation timestamp
+  // to compare the capture with the failure, not the query arrival time.
+  const capturePredatesFailure =
+    healthStartupFailure &&
+    health?.observedAt &&
+    timestamp &&
+    Date.parse(timestamp) < Date.parse(health.observedAt);
+  const startupFailure =
+    !protectedPreview &&
+    (screen?.status === "online" || screen?.status === "recent") &&
+    (capturePredatesFailure ||
+      state === "capture-error" ||
+      state === "unavailable" ||
+      state === "loading")
+      ? capturePredatesFailure
+        ? healthStartupFailure
+        : (rendererStartupFailure(preview?.captureFailureStatus) ??
+          healthStartupFailure)
+      : undefined;
+  const canShowImage =
+    !startupFailure && (state === "live" || state === "stale");
+  const displayState: LivePreviewDisplayState = startupFailure
+    ? "capture-error"
+    : imageLoadFailed && imageUrl && canShowImage
+      ? "image-error"
+      : state;
   const posterUrl = !imageLoadFailed && canShowImage ? imageUrl : null;
   const capturedAt = timestamp ? new Date(timestamp) : null;
   const captureAge =
-    imageUrl && !imageLoadFailed && timestamp
-      ? previewAge(timestamp, now, t)
-      : null;
+    posterUrl && timestamp ? previewAge(timestamp, now, t) : null;
 
   return {
     displayState,
     posterUrl,
     capturedAt,
     captureAge,
+    startupFailure,
     onImageError: () => setImageLoadFailed(true),
   };
 }
@@ -279,6 +327,7 @@ function PreviewCaptureFrame({
   screenName,
   imageUrl,
   displayState,
+  failureLabel,
   captureAge,
   capturedAt,
   formatLocale,
@@ -288,6 +337,7 @@ function PreviewCaptureFrame({
   screenName?: string;
   imageUrl: string | null;
   displayState: LivePreviewDisplayState;
+  failureLabel?: string;
   captureAge: ReturnType<typeof previewAge> | null;
   capturedAt: Date | null;
   formatLocale: string;
@@ -312,6 +362,7 @@ function PreviewCaptureFrame({
         <PreviewState
           state={displayState}
           failureStatus={preview?.captureFailureStatus}
+          failureLabel={failureLabel}
         />
       )}
       {captureAge && (
@@ -398,9 +449,11 @@ const stateDescriptionKeys = {
 function PreviewState({
   state,
   failureStatus,
+  failureLabel,
 }: {
   state: LivePreviewDisplayState;
   failureStatus?: string;
+  failureLabel?: string;
 }) {
   const { t } = useTranslation("screens");
   const content = {
@@ -428,9 +481,10 @@ function PreviewState({
     >
       <Icon className="size-7" aria-hidden="true" />
       <span>
-        {messageKey
-          ? t(messageKey)
-          : previewUnavailableMessage(failureStatus, t)}
+        {failureLabel ??
+          (messageKey
+            ? t(messageKey)
+            : previewUnavailableMessage(failureStatus, t))}
       </span>
     </div>
   );

@@ -71,10 +71,7 @@ import {
   makeApprovalSchema,
 } from "../pairing/PairingDetailsForm";
 import { PairScreenDialog } from "../pairing/PairScreenDialog";
-import {
-  AddBrowserPlayer,
-  BrowserRecoveryPanel,
-} from "../screens/browser/BrowserPlayerControls";
+import { BrowserRecoveryPanel } from "../screens/browser/BrowserPlayerControls";
 import { BrowserCommandPanel } from "../screens/browser/BrowserCommandPanel";
 import { BrowserPlayerDiagnostics } from "../screens/browser/BrowserPlayerDiagnostics";
 import { screenRunsBrowserPlayer } from "../screens/commandApplicability";
@@ -135,6 +132,7 @@ import {
   livePreviewState,
   previewAge,
   previewRailState,
+  rendererStartupFailure,
 } from "../components/livePreviewState";
 import { PreviewFreshnessRail } from "../components/PreviewFreshnessRail";
 import { useScreenPreviewSession } from "../components/useScreenPreviewSession";
@@ -582,15 +580,14 @@ export function ScreensWorkspacePage() {
             {pairable && (
               <Link
                 className={buttonVariants({ variant: "default", size: "sm" })}
-                to="/screens/pair"
+                to="/screens/add"
                 onClick={(event) =>
-                  void openPairScreen(event, ["pair-screen"], "/screens/pair")
+                  void openPairScreen(event, ["add-screen"], "/screens/add")
                 }
               >
-                <Plus aria-hidden="true" /> {t("page.pairScreen")}
+                <Plus aria-hidden="true" /> {t("setup.title")}
               </Link>
             )}
-            {pairable && !archive && <AddBrowserPlayer />}
             <ActionMenuButton
               label={t("page.moreActions")}
               actions={takeoverActions}
@@ -1934,12 +1931,12 @@ export function ScreenListContent({
           {canManage ? (
             <Link
               className={buttonVariants({ variant: "default", size: "sm" })}
-              to="/screens/pair"
+              to="/screens/add"
               onClick={(event) =>
-                void openPairScreen(event, ["pair-screen"], "/screens/pair")
+                void openPairScreen(event, ["add-screen"], "/screens/add")
               }
             >
-              {t("page.pairScreen")}
+              {t("setup.title")}
             </Link>
           ) : (
             <p className="text-sm text-muted-foreground">
@@ -2602,6 +2599,10 @@ export function ScreenGridCard({
       ? "error"
       : previewRailState(previewState, preview.data?.capturedAt, now);
   const captureFailed = preview.data?.status === "capture_error";
+  const startupFailure =
+    previewState === "capture-error"
+      ? rendererStartupFailure(preview.data?.captureFailureStatus)
+      : undefined;
   const portrait = screen.screenHeight > screen.screenWidth;
   const actions = selectionActive
     ? []
@@ -2673,11 +2674,13 @@ export function ScreenGridCard({
             ) : (
               <span className="grid min-h-32 place-items-center gap-1 text-center text-xs text-slate-300">
                 <Monitor className="size-6" aria-hidden="true" />
-                {captureFailed
-                  ? t("livePreview.states.captureError.label")
-                  : screen.status === "offline"
-                    ? t("grid.offline")
-                    : t("grid.unavailable")}
+                {startupFailure
+                  ? t(`playerHealth.causes.${startupFailure}`)
+                  : captureFailed
+                    ? t("livePreview.states.captureError.label")
+                    : screen.status === "offline"
+                      ? t("grid.offline")
+                      : t("grid.unavailable")}
               </span>
             )}
           </AspectRatio>
@@ -2739,11 +2742,11 @@ export function ScreenGridCard({
   );
 }
 
-export function ScreensPairRoute() {
+export function ScreensPairRoute({ guided = false }: { guided?: boolean }) {
   return (
     <>
       <ScreensPage />
-      <PairScreenDialog />
+      <PairScreenDialog guided={guided} />
     </>
   );
 }
@@ -3494,6 +3497,7 @@ export function ScreenDetailPage() {
                 ) : (
                   <LivePreviewPanel
                     screenId={id}
+                    health={reliability.data?.playerHealth}
                     onOpenHistory={() => setDetailPanel("snapshots", true)}
                   />
                 )}

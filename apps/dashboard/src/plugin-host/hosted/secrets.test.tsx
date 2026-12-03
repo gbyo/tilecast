@@ -8,7 +8,9 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { PluginManifestV3 } from "@tilecast/plugin-sdk/manifest";
+import { Link } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderPluginRoute } from "../testing";
 import { HostedInstanceEditor } from "./HostedInstanceEditor";
@@ -280,6 +282,31 @@ describe("secret fields", () => {
       expectedRevision: 2,
     });
     expect(recorded[0]?.body).not.toHaveProperty("clearSecrets");
+  });
+
+  it("asks before leaving a settings draft, for example to set up a connection", async () => {
+    stub({
+      "/plugins/room-sign/settings/organization": {
+        scope: "organization",
+        values: { refreshMinutes: 5 },
+        secrets: { apiToken: "set" },
+        revision: 2,
+      },
+    });
+    renderPluginRoute(
+      <>
+        <Link to="/elsewhere">Leave the page</Link>
+        <HostedSettingsPage pluginId="room_sign" manifest={manifest} />
+      </>,
+      { path: "/plugins/room-sign/settings", role: "owner" },
+    );
+    expect(await screen.findByText("Set")).toBeVisible();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("API token"), "draft-secret");
+    await user.click(screen.getByRole("link", { name: "Leave the page" }));
+    expect(
+      await screen.findByText("Leave without saving?"),
+    ).toBeInTheDocument();
   });
 
   it("marks a secret the server cannot decrypt and refuses a save that leaves a required one empty", async () => {

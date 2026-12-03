@@ -162,7 +162,7 @@ func validateOAuthEndpoint(where, name, raw string, required bool) error {
 		return fmt.Errorf("%s oauth %s is too long", where, name)
 	}
 	parsed, err := url.Parse(raw)
-	if err != nil || parsed.Scheme != SchemeHTTPS || parsed.User != nil || parsed.RawQuery != "" || parsed.ForceQuery ||
+	if err != nil || !strings.HasPrefix(raw, SchemeHTTPS+"://") || parsed.Scheme != SchemeHTTPS || parsed.User != nil || parsed.RawQuery != "" || parsed.ForceQuery ||
 		parsed.Fragment != "" || strings.Contains(raw, "#") || parsed.Opaque != "" {
 		return fmt.Errorf("%s oauth %s must be an https URL without a query, a fragment, or a user name", where, name)
 	}

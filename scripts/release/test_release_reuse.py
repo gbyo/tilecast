@@ -155,7 +155,10 @@ class World(unittest.TestCase):
         return rr.build_plan(args, self.contract, self.fetch, rr.git_tag_commit(self.repo), self.inspect)
 
     def decisions(self, plan):
-        return {c["id"]: c["action"] for c in plan["components"]}
+        """The decisions about components that can be carried forward. A
+        Tilecast Managed component is built by every release (asserted in
+        test_managed_components_are_built_by_every_release)."""
+        return {c["id"]: c["action"] for c in plan["components"] if not c["id"].startswith("managed-")}
 
     def release(self, version, commit=None, baseline="", newest="", **kwargs):
         """Plans, builds what the plan builds, assembles, and 'publishes':
@@ -202,7 +205,7 @@ class HotfixTests(World):
     def test_the_first_release_builds_everything(self):
         plan, inventory, _ = self.release("0.26.0")
         self.assertEqual(self.decisions(plan), {c: "build" for c in ALL})
-        self.assertEqual({e["origin"] for e in inventory["components"]}, {"built"})
+        self.assertEqual({e["origin"] for e in inventory["components"] if e["group"] != "managed"}, {"built"})
         self.assertEqual(plan["baseline"], None)
 
     def test_a_windows_only_hotfix_builds_windows_and_carries_the_rest(self):
@@ -269,7 +272,7 @@ class HotfixTests(World):
         self.first()
         plan = self.plan("0.26.1", baseline="v0.26.0", newest="v0.26.0", reuse="off")
         self.assertEqual(set(self.decisions(plan).values()), {"build"})
-        self.assertEqual({c["reason"] for c in plan["components"]}, {"reuse is turned off for this run"})
+        self.assertEqual({c["reason"] for c in plan["components"] if not c["id"].startswith("managed-")}, {"reuse is turned off for this run"})
 
 
 class RebuildTests(World):
@@ -487,6 +490,13 @@ class ChainTests(World):
         windows = self.entry(inventory, "windows-x86_64")
         self.assertEqual((windows["versionName"], windows["source"]["tag"]), ("0.26.1", "v0.26.1"))
 
+    def test_managed_components_are_built_by_every_release(self):
+        plan = self.plan("0.26.1", baseline="v0.26.0", newest="v0.26.0",
+                         pending=ALL + ["managed-amd64", "managed-arm64", "managed-installer"])
+        managed = [c for c in plan["components"] if c["id"].startswith("managed-")]
+        self.assertEqual({c["action"] for c in managed}, {"build"})
+        self.assertIn("carries the release version", managed[0]["reason"])
+
     def test_the_plan_is_deterministic(self):
         self.release("0.26.0")
         fix = self.edit("windows", "apps/player-windows/src/main.rs")
@@ -548,7 +558,7 @@ class AssemblyTests(World):
 
     def test_a_stable_inventory_that_holds_a_beta_build_is_not_publishable(self):
         _, inventory, assets = self.release("0.26.1", self.fix, baseline="v0.26.0", newest="v0.26.0")
-        inventory["components"][-1]["channel"] = "beta"
+        next(c for c in inventory["components"] if c["id"] == "android")["channel"] = "beta"
         with open(os.path.join(assets, ra.INVENTORY), "w") as handle:
             json.dump(inventory, handle)
         report = {"version": "0.26.1", "channel": "stable", "problems": [], "components": [

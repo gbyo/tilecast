@@ -54,6 +54,10 @@ import type {
   User,
 } from "../types";
 
+export function getPlayerSetupOptions() {
+  return apiGet("/api/v1/install/options");
+}
+
 export function getSystemIdentity(): Promise<SystemIdentity> {
   return apiGet("/api/v1/system/identity");
 }

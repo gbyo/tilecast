@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { PluginManifestV3 } from "@tilecast/plugin-sdk/manifest";
-import { originText, parseOrigin } from "@tilecast/plugin-sdk/connections";
+import { parseOrigin } from "@tilecast/plugin-sdk/connections";
 import { useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -20,15 +20,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { ConnectionWrite, PluginConnection } from "./api";
+import type { PluginConnection } from "./api";
+import type { GeneralValues } from "./model";
 
 type Declaration = PluginManifestV3["connections"][number];
-
-export interface GeneralValues {
-  definition: string;
-  name: string;
-  origin: string;
-}
 
 interface Messages {
   nameRequired: string;
@@ -75,24 +70,6 @@ function schemaFor(declarations: readonly Declaration[], messages: Messages) {
         });
       }
     });
-}
-
-/** The request body for a save, with the origin written canonically. */
-export function generalWrite(
-  values: GeneralValues,
-  declaration: Declaration | undefined,
-  revision?: number,
-): ConnectionWrite {
-  const body: ConnectionWrite = {
-    definition: values.definition,
-    name: values.name.trim(),
-  };
-  if (declaration?.origins === "operator") {
-    const origin = parseOrigin(values.origin);
-    body.origin = origin ? originText(origin) : values.origin.trim();
-  }
-  if (revision !== undefined) body.expectedRevision = revision;
-  return body;
 }
 
 /**

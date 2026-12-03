@@ -196,7 +196,13 @@ function EdgeInstallCommand({
   );
 }
 
-function EdgeInstallInstructions({ screen }: { screen?: ReportedPlayer }) {
+export function EdgeInstallInstructions({
+  screen,
+  standalone = false,
+}: {
+  screen?: ReportedPlayer;
+  standalone?: boolean;
+}) {
   const { t } = useTranslation(["screens", "common"]);
   const availability = useQuery({
     queryKey: ["edge-install-availability"],
@@ -215,8 +221,12 @@ function EdgeInstallInstructions({ screen }: { screen?: ReportedPlayer }) {
   );
 
   return (
-    <div className="min-w-0 space-y-3 px-3 pb-3 text-sm">
-      <p className="text-muted-foreground">{t("edgeInstall.requirements")}</p>
+    <div
+      className={`min-w-0 space-y-3 text-sm ${standalone ? "" : "px-3 pb-3"}`}
+    >
+      {!standalone && (
+        <p className="text-muted-foreground">{t("edgeInstall.requirements")}</p>
+      )}
       {screen && (
         <div className="space-y-1">
           <p>

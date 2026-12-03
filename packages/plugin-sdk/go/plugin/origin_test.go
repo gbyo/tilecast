@@ -43,3 +43,25 @@ func TestOriginFixtures(t *testing.T) {
 		}
 	}
 }
+
+// The same cases run through the TypeScript SDK (test/connections.test.ts).
+func TestOAuthEndpointFixtures(t *testing.T) {
+	data, err := os.ReadFile("../../testdata/oauth-endpoints.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fixtures struct {
+		Cases []struct {
+			Input string `json:"input"`
+			Valid bool   `json:"valid"`
+		} `json:"cases"`
+	}
+	if err := json.Unmarshal(data, &fixtures); err != nil {
+		t.Fatal(err)
+	}
+	for _, fixture := range fixtures.Cases {
+		if err := validateOAuthEndpoint("connection", "tokenEndpoint", fixture.Input, true); (err == nil) != fixture.Valid {
+			t.Errorf("%q: valid = %v, want %v (%v)", fixture.Input, err == nil, fixture.Valid, err)
+		}
+	}
+}

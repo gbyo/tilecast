@@ -411,12 +411,17 @@ const (
 )
 
 // http.fetch@1 transport bounds. The input holds a body of at most 1 MiB in
-// base64, the URL, and at most 16 KiB of headers. The answer holds a body of
-// at most 16 MiB in base64 and bounded response headers.
+// base64, a URL of at most 8 KiB, and at most 16 KiB of headers. The answer
+// holds a body of at most 16 MiB in base64 and at most 64 KiB of response
+// headers. JSON can escape one header or URL byte as six (\u003c), so the
+// room for that text is six times its byte limit.
 const (
-	httpFetchEnvelopeRoom   = 64 << 10
-	HTTPFetchMaxInputBytes  = (1<<20+2)/3*4 + httpFetchEnvelopeRoom
-	HTTPFetchMaxOutputBytes = (16<<20+2)/3*4 + httpFetchEnvelopeRoom
+	httpFetchJSONEscape     = 6
+	httpFetchStructureRoom  = 8 << 10
+	httpFetchInputRoom      = httpFetchJSONEscape*(16<<10+8<<10) + httpFetchStructureRoom
+	httpFetchOutputRoom     = httpFetchJSONEscape*(64<<10) + httpFetchStructureRoom
+	HTTPFetchMaxInputBytes  = (1<<20+2)/3*4 + httpFetchInputRoom
+	HTTPFetchMaxOutputBytes = (16<<20+2)/3*4 + httpFetchOutputRoom
 )
 
 // All returns the registry in stable ID order.
