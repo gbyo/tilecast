@@ -74,7 +74,12 @@ test writes and the Supervisor test parses, so both sides stay compatible.
 | snapshot  | 1 online key                | 14 days  | `tuf-online` environment.                       |
 | timestamp | 1 online key                | 7 days   | The same freshness key.                         |
 
-All roles use standard Ed25519 and consistent snapshots. The targets role
+All roles use ML-DSA-65 (FIPS 204) and consistent snapshots. The signing
+scheme is `ml-dsa-65/1`, as specified in
+[TUF TAP 21](https://github.com/theupdateframework/taps/blob/master/tap21.md).
+The policy requires five distinct keys of this scheme. The reference Python
+publisher and go-tuf v2.6.0 implement the scheme. The publisher does not
+implement signature cryptography. The targets role
 directly signs both channel and release inventory documents; a separate
 delegation adds no custody boundary when both use the same key.
 Root and both CI keys must be distinct. No root private key enters CI.
@@ -83,6 +88,17 @@ follow consecutive versions. Timestamp expiry limits a freeze to seven
 days. The scheduled freshness job renews with five days remaining.
 Targets renewal requires approval with 30 days remaining; root renewal
 requires two offline signatures.
+
+The first production anchor uses ML-DSA-65, not the earlier experimental
+Ed25519 scheme. This adds post-quantum metadata authentication without
+additional keys, services, or release approvals. Key rotation retains both
+threshold checks. A future change of signing scheme needs a reviewed policy
+and compatible verifiers before a rotation; it must retain and authenticate
+the historical root chain. Do not reset a repository or accept an unsigned
+root to change algorithms. The current policy does not allow an algorithm
+downgrade. ML-DSA makes TUF signatures quantum-resistant; it does not make
+the installer bootstrap, Sigstore trust chain, TLS, or the rest of Tilecast
+post-quantum secure.
 
 This changes the earlier offline release-signing design before any
 production root is shipped. The release key is accessible to an approved
@@ -121,7 +137,7 @@ Both are empty now. A build with an empty anchor reports
 nothing. From the `release` readiness stage, `supervisor-release.yml` sets
 `TILECAST_REQUIRE_TRUST_ANCHOR`, and the package build stops when the anchor
 is empty. The `trust` launch gate also refuses an anchor that does not have
-the topology in `deploy/managed/tuf/roles.json`.
+the topology and signing scheme in `deploy/managed/tuf/roles.json`.
 
 ### Release procedure
 

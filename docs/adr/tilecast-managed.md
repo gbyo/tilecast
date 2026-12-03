@@ -201,7 +201,9 @@ is the contract.
   approval; snapshot and timestamp share a separate automatic key. The
   static metadata branch lives in the main repository and is published
   alongside docs by the existing Pages workflow. Reference python-tuf and
-  securesystemslib sign the metadata. No paid service or GitHub App is
+  securesystemslib sign the metadata with ML-DSA-65 (TUF TAP 21). The first
+  production anchor uses five keys of this scheme. This preserves custody
+  and recovery without additional keys or services. No paid service or GitHub App is
   required. This consciously trades offline release authorization for
   simpler operations before the first production root; compromise of
   an approved signing workflow can authorize metadata, and the root
