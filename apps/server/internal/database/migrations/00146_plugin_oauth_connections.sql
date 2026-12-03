@@ -22,7 +22,11 @@ ALTER TABLE plugin_connections
     ADD COLUMN oauth_last_error_at TIMESTAMPTZ,
     -- What the last disconnect learned from the provider.
     ADD COLUMN oauth_revocation TEXT CHECK (oauth_revocation IS NULL OR oauth_revocation IN ('confirmed', 'failed', 'not_declared')),
-    ADD COLUMN oauth_disconnected_at TIMESTAMPTZ;
+    ADD COLUMN oauth_disconnected_at TIMESTAMPTZ,
+    -- Counts the sign-ins that took an attempt. A sign-in commits only while
+    -- the count is the one it took, so an older sign-in that finishes after a
+    -- newer one cannot replace the newer account.
+    ADD COLUMN oauth_signin_epoch BIGINT NOT NULL DEFAULT 0;
 
 -- A connection can own plugin secrets: the OAuth client secret, the tokens,
 -- and the PKCE verifier of an attempt in progress. Deleting the connection
@@ -71,6 +75,7 @@ ALTER TABLE plugin_secrets ADD CONSTRAINT plugin_secrets_owner_type_check
     CHECK (owner_type IN ('organization', 'instance', 'screen'));
 ALTER TABLE plugin_secrets DROP COLUMN connection_id;
 ALTER TABLE plugin_connections
+    DROP COLUMN oauth_signin_epoch,
     DROP COLUMN oauth_disconnected_at,
     DROP COLUMN oauth_revocation,
     DROP COLUMN oauth_last_error_at,

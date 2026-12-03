@@ -148,12 +148,13 @@ type oauthColumns struct {
 	lastErrorAt     *time.Time
 	revocation      *string
 	disconnectedAt  *time.Time
+	signinEpoch     int64
 }
 
 const connectionColumns = `id,plugin_id,definition_id,name,origin,consent_fingerprint,private_network_consent_at,private_network_consent_by,
 	plain_http_consent_at,plain_http_consent_by,plaintext_secret_consent_at,plaintext_secret_consent_by,revision,created_at,updated_at,
 	oauth_client_id,oauth_status,oauth_fingerprint,oauth_access_expires_at,oauth_connected_at,oauth_connected_by,oauth_refreshed_at,
-	oauth_last_error,oauth_last_error_at,oauth_revocation,oauth_disconnected_at`
+	oauth_last_error,oauth_last_error_at,oauth_revocation,oauth_disconnected_at,oauth_signin_epoch`
 
 func scanConnection(row pgx.Row) (connectionRow, error) {
 	var out connectionRow
@@ -161,7 +162,7 @@ func scanConnection(row pgx.Row) (connectionRow, error) {
 	err := row.Scan(&out.id, &out.pluginID, &out.definition, &out.name, &out.origin, &out.fingerprint, &out.privateAt, &out.privateBy,
 		&out.plainAt, &out.plainBy, &out.plaintextAt, &out.plaintextBy, &out.revision, &out.createdAt, &out.updatedAt,
 		&o.clientID, &o.status, &o.fingerprint, &o.accessExpiresAt, &o.connectedAt, &o.connectedBy, &o.refreshedAt,
-		&o.lastError, &o.lastErrorAt, &o.revocation, &o.disconnectedAt)
+		&o.lastError, &o.lastErrorAt, &o.revocation, &o.disconnectedAt, &o.signinEpoch)
 	return out, err
 }
 
@@ -667,14 +668,23 @@ func (s *Service) DeleteConnection(ctx context.Context, pluginID string, id, use
 				Message: "Settings or instances use this connection. Choose another connection there first.",
 				Details: map[string]any{"references": document.References}}
 		}
+		metadata := map[string]any{"definition": row.definition}
 		if row.oauth.status != nil && *row.oauth.status == OAuthConnected {
-			return nil, &plugin.APIError{Status: http.StatusConflict, Code: "plugin_connection_connected",
-				Message: "Disconnect this connection first, so the provider can revoke Tilecast's access."}
+			// A disconnect needs the declaration, which tells it where to
+			// revoke the grant. When an upgrade removed the declaration, no
+			// disconnect can run and the operator would have no way to remove
+			// the record. The tokens are deleted with it; the provider is not
+			// told, and the audit record says so.
+			if _, _, declared := s.oauthDeclaration(pluginID, row); declared == nil {
+				return nil, &plugin.APIError{Status: http.StatusConflict, Code: "plugin_connection_connected",
+					Message: "Disconnect this connection first, so the provider can revoke Tilecast's access."}
+			}
+			metadata["providerNotRevoked"] = true
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM plugin_connections WHERE id=$1`, id); err != nil {
 			return nil, err
 		}
-		return nil, s.auditConnection(ctx, tx, "plugin.connection.deleted", pluginID, id, row.name, userID, map[string]any{"definition": row.definition})
+		return nil, s.auditConnection(ctx, tx, "plugin.connection.deleted", pluginID, id, row.name, userID, metadata)
 	})
 	return err
 }
