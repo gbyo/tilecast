@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -12,6 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import {
+  managedPlatformEvidence,
   managedStatus,
   renderManagedBootstrap,
 } from "../src/managed/status.mjs";
@@ -28,16 +30,94 @@ const launch = {
   approvedBy: "maintainer",
   approvedAt: "2027-01-01T00:00:00Z",
 };
+const vmDirectory = new URL(
+  "../../../docs/qualification/managed-phase7/vm/",
+  import.meta.url,
+);
+const vmReports = readdirSync(vmDirectory)
+  .filter((name) => name.endsWith(".json"))
+  .map((name) => JSON.parse(readFileSync(new URL(name, vmDirectory), "utf8")));
 
-test("the committed model keeps Managed unreleased", () => {
+test("the committed model matches its launch state", () => {
   const status = managedStatus(model);
+  assert.equal(status.enabled, model.stage === "enabled");
+  assert.deepEqual(
+    status.platforms
+      .filter((platform) => platform.qualified)
+      .map((platform) => platform.id)
+      .sort(),
+    [...(model.launch?.platforms ?? [])].sort(),
+  );
+});
+
+test("VM results show historical testing, not release qualification", () => {
+  const status = managedStatus({
+    ...model,
+    stage: "qualification",
+    launch: null,
+  });
   assert.equal(status.enabled, false);
-  assert.equal(status.launch, null);
-  assert.ok(status.platforms.every((platform) => !platform.qualified));
+  assert.equal(status.platforms.length, 8);
+  for (const platform of status.platforms) {
+    assert.equal(platform.qualified, false);
+    const evidence = managedPlatformEvidence(platform, vmReports);
+    assert.deepEqual(
+      evidence,
+      platform.architecture === "arm64"
+        ? {
+            label: "VM tested",
+            variant: "note",
+            detail: "25 passed, 0 failed, 10 blocked, 5 not run",
+          }
+        : {
+            label: "Pending",
+            variant: "caution",
+            detail: "No scenarios ran",
+          },
+    );
+  }
+});
+
+test("only the launch record grants the Qualified label", () => {
+  const status = managedStatus({ ...model, stage: "enabled", launch });
+  const qualified = status.platforms.find((p) => p.id === "debian-12-amd64");
+  const vmTested = status.platforms.find((p) => p.id === "debian-12-arm64");
+  assert.deepEqual(managedPlatformEvidence(qualified, vmReports), {
+    label: "Qualified",
+    variant: "success",
+    detail: null,
+  });
+  assert.equal(managedPlatformEvidence(vmTested, vmReports).label, "VM tested");
+  assert.equal(managedPlatformEvidence(vmTested, []).label, "Pending");
+  const script = renderManagedBootstrap({ ...model, stage: "enabled", launch });
+  assert.match(script, /qualified='debian-12-amd64'/);
+  assert.doesNotMatch(script, /debian-12-arm64/);
+});
+
+test("failed scenarios are disclosed and dirty records are not used", () => {
+  const platform = model.platforms.find((p) => p.id === "debian-12-arm64");
+  const report = vmReports.find((r) => r.platform.id === platform.id);
+  const failing = {
+    ...report,
+    scenarios: [{ id: "install.guest-reboot-recovers", status: "failed" }],
+  };
+  assert.deepEqual(managedPlatformEvidence(platform, [failing]), {
+    label: "VM tested",
+    variant: "note",
+    detail: "0 passed, 1 failed, 0 blocked, 0 not run",
+  });
+  assert.equal(
+    managedPlatformEvidence(platform, [{ ...report, dirty: true }]).label,
+    "Pending",
+  );
 });
 
 test("the bootstrap installs nothing before launch", () => {
-  const script = renderManagedBootstrap(model);
+  const script = renderManagedBootstrap({
+    ...model,
+    stage: "qualification",
+    launch: null,
+  });
   assert.match(script, /not released yet/);
   assert.match(script, /install-container\.sh/);
   assert.doesNotMatch(script, /releases\/download/);
