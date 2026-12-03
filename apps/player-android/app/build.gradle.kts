@@ -105,13 +105,13 @@ dependencies {
     // 23 (1.16.x requires API 24). Required APIs are feature-detected at
     // runtime; an unsupported WebView fails closed, never silently downgrades.
     implementation("androidx.webkit:webkit:1.15.0")
-    implementation("com.squareup.okhttp3:okhttp:5.5.0")
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
     // Kotlin component of rustls-platform-verifier. The version stays
     // unpinned here: the resolution strategy below pins it to the
     // rustls-platform-verifier-android version in the root Cargo.lock, which
     // is the exact native component it must match.
     implementation("org.rustls:rustls-platform-verifier")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     // The test APK runs against the app's coroutine classes on device. Match
     // the runtime and test libraries to avoid a runBlocking ABI mismatch.
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:$coroutinesVersion")
@@ -125,7 +125,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:$coroutinesVersion")
     androidTestImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:$coroutinesVersion")
-    testImplementation("com.squareup.okhttp3:mockwebserver:5.5.0")
+    testImplementation("com.squareup.okhttp3:mockwebserver:5.5.1")
     testImplementation("androidx.room:room-testing:2.8.5")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")

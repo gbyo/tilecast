@@ -43,10 +43,11 @@ jobs:
       matrix:
         arch: [amd64, arm64]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-go@v7
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: apps/supervisor/go.mod
           cache-dependency-path: apps/supervisor/go.sum
@@ -81,12 +82,12 @@ jobs:
           test "$(dpkg-deb --field "$deb" Version)" = "${RELEASE_VERSION/-/\~}"
       - name: Attest the package
         id: attest_package
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
           subject-path: ${{ runner.temp }}/out/tilecast-supervisor_${{ inputs.release_version }}_${{ matrix.arch }}.deb
       - name: Attest the SBOM
         id: attest_sbom
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
           subject-path: ${{ runner.temp }}/out/tilecast-supervisor_${{ inputs.release_version }}_${{ matrix.arch }}.sbom.cdx.json
       - name: Keep the provenance bundles next to their files
@@ -100,7 +101,7 @@ jobs:
           base="$RUNNER_TEMP/out/tilecast-supervisor_${RELEASE_VERSION}_${ARCH}"
           cp "$PACKAGE_BUNDLE" "$base.deb.sigstore.json"
           cp "$SBOM_BUNDLE" "$base.sbom.cdx.json.sigstore.json"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: tilecast-managed-${{ matrix.arch }}
           path: ${{ runner.temp }}/out/tilecast-supervisor_*
@@ -114,8 +115,10 @@ jobs:
       id-token: write
       attestations: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: tilecast-managed-*
           merge-multiple: true
@@ -135,14 +138,14 @@ jobs:
           shellcheck "$RUNNER_TEMP/installer/tilecast-managed-install.sh"
       - name: Attest the installer
         id: attest
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
           subject-path: ${{ runner.temp }}/installer/tilecast-managed-install.sh
       - name: Keep the provenance bundle next to the installer
         env:
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         run: cp "$BUNDLE" "$RUNNER_TEMP/installer/tilecast-managed-install.sh.sigstore.json"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: tilecast-managed-installer
           path: ${{ runner.temp }}/installer/tilecast-managed-install.sh*

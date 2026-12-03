@@ -17,7 +17,7 @@ compiles in an empty trust anchor and refuses every verified installation.
 | Mechanism                  | Library                      | Question it answers                                                                                                                          |
 | -------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | The Update Framework (TUF) | go-tuf v2 `metadata/updater` | Which releases exist, which release each channel offers, and which image and package digests belong to a release. Is this information fresh? |
-| Sigstore build provenance  | sigstore-go, ORAS Go         | Did the Tilecast release workflow on `main` build this Server image digest?                                                                  |
+| Sigstore build provenance  | sigstore-go, ORAS Go         | Did the coordinated Tilecast release workflow on `main` build this exact Server image or Supervisor package digest?                          |
 
 The Supervisor installs a release only when both answers are yes. A
 registry tag, a GitHub release, or a moved `stable` alias never selects a
@@ -39,21 +39,21 @@ deployment.
 
 The release inventory:
 
-| Field                              | Rule                                                                                                             |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `schemaVersion`                    | `1`.                                                                                                             |
-| `version`, `channel`               | The coordinated release. A beta version is never a stable release.                                               |
-| `commit`                           | The full release commit.                                                                                         |
-| `serverCommit`                     | The full originating Server build commit. For an inherited image this is the source release's commit.            |
-| `server.image`                     | `ghcr.io/gbyo/tilecast-server@sha256:...`.                                                                       |
-| `server.platforms`                 | The platforms that the digest provides.                                                                          |
-| `services.postgres`                | The PostgreSQL image digest and its platforms, from `deploy/managed/release.json`.                               |
-| `services.proxy`                   | Optional. The Caddy image digest and its platforms. It must be in `docker.io/library/caddy`.                     |
-| `services.tunnel`                  | Optional. The cloudflared image digest and its platforms. It must be in `docker.io/cloudflare/cloudflared`.      |
-| `supervisor.packages[]`            | `platform`, `format` (`deb`), an `https` `url`, `sha256`, and `sizeBytes` of each `tilecast-supervisor` package. |
-| `compatibility.deploymentSchema`   | The `DesiredState` schema. A Supervisor that does not implement it refuses the release.                          |
-| `compatibility.supervisorProtocol` | The management protocol. A Supervisor with an older protocol refuses the release.                                |
-| `compatibility.minimumUpgradeFrom` | Optional. The oldest installed Server version that can update to this release (Phase 5).                         |
+| Field                              | Rule                                                                                                                                              |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schemaVersion`                    | `1`.                                                                                                                                              |
+| `version`, `channel`               | The coordinated release. A beta version is never a stable release.                                                                                |
+| `commit`                           | The full release commit.                                                                                                                          |
+| `serverCommit`                     | The full originating Server build commit. For an inherited image this is the source release's commit.                                             |
+| `server.image`                     | `ghcr.io/gbyo/tilecast-server@sha256:...`.                                                                                                        |
+| `server.platforms`                 | The platforms that the digest provides.                                                                                                           |
+| `services.postgres`                | The PostgreSQL image digest and its platforms, from `deploy/managed/release.json`.                                                                |
+| `services.proxy`                   | Optional. The Caddy image digest and its platforms. It must be in `docker.io/library/caddy`.                                                      |
+| `services.tunnel`                  | Optional. The cloudflared image digest and its platforms. It must be in `docker.io/cloudflare/cloudflared`.                                       |
+| `supervisor.packages[]`            | `platform`, `format` (`deb`), the canonical Tilecast GitHub release asset `url`, `sha256`, and `sizeBytes` of each `tilecast-supervisor` package. |
+| `compatibility.deploymentSchema`   | The `DesiredState` schema. A Supervisor that does not implement it refuses the release.                                                           |
+| `compatibility.supervisorProtocol` | The management protocol. A Supervisor with an older protocol refuses the release.                                                                 |
+| `compatibility.minimumUpgradeFrom` | Optional. The oldest installed Server version that can update to this release (Phase 5).                                                          |
 
 The Supervisor decodes every document strictly. It refuses unknown fields,
 trailing data, and a document larger than 256 KiB. The package digest is
@@ -67,46 +67,46 @@ test writes and the Supervisor test parses, so both sides stay compatible.
 
 ### Roles and keys
 
-| Role      | Keys and threshold          | Expiry   | Where the keys live                          |
-| --------- | --------------------------- | -------- | -------------------------------------------- |
-| root      | 3 offline keys, threshold 2 | 1 year   | Separate encrypted keys and backups.         |
-| targets   | 2 offline keys, threshold 1 | 3 months | Encrypted keys of release maintainers.       |
-| channels  | 2 offline keys, threshold 1 | 3 months | Same keys as the delegated releases role.    |
-| releases  | 2 offline keys, threshold 1 | 3 months | Separate from root and top-level targets.    |
-| snapshot  | 1 online key                | 14 days  | Dedicated GitHub Actions environment secret. |
-| timestamp | 1 online key                | 7 days   | The same online key.                         |
+| Role      | Keys and threshold          | Expiry   | Where the keys live                             |
+| --------- | --------------------------- | -------- | ----------------------------------------------- |
+| root      | 3 offline keys, threshold 2 | 1 year   | Encrypted offline keys and independent backups. |
+| targets   | 1 protected online key      | 3 months | `tuf-release` environment, required approval.   |
+| snapshot  | 1 online key                | 14 days  | `tuf-online` environment.                       |
+| timestamp | 1 online key                | 7 days   | The same freshness key.                         |
 
-Rules:
+All roles use standard Ed25519 and consistent snapshots. The targets role
+directly signs both channel and release inventory documents; a separate
+delegation adds no custody boundary when both use the same key.
+Root and both CI keys must be distinct. No root private key enters CI.
+A root change needs the threshold of the old and new root; clients
+follow consecutive versions. Timestamp expiry limits a freeze to seven
+days. The scheduled freshness job renews with five days remaining.
+Targets renewal requires approval with 30 days remaining; root renewal
+requires two offline signatures.
 
-- Use Ed25519, a key type that go-tuf v2 verifies. Before the ceremony,
-  sign a test repository with the chosen tooling and run the Supervisor
-  client against it.
-- Never put a root, targets, or release private key in CI or a Git
-  repository. Use encrypted offline keys and separate recoverable backups.
-  A single maintainer with three keys has key redundancy, not three
-  independent maintainers. Software keys have less protection from
-  extraction than hardware security keys.
-- Only the snapshot and timestamp key is available to CI, through a
-  main-only GitHub Actions environment. A compromised CI key cannot sign
-  a new release inventory.
-- The timestamp expires in seven days and is renewed with five days
-  remaining. This tolerates longer outages but increases the possible
-  freeze-attack window from two days to seven days.
-- A root change needs the threshold of the old root and of the new root.
-  Clients follow the chain (`MaxRootRotations` 256).
-- Consistent snapshots are on. Metadata and targets are served with hash
-  prefixes, so a mirror cannot mix files from two versions.
+This changes the earlier offline release-signing design before any
+production root is shipped. The release key is accessible to an approved
+GitHub-hosted main workflow, not to normal build jobs. Both CI keys are
+held in main-only environment secrets; the release environment requires
+review, prevents self-review and disallows admin bypass. A compromised
+release-signing job could authorize different release metadata; a
+compromised freshness key alone cannot. GitHub administrator and workflow
+compromise remains a shared trust boundary. Independent Sigstore checks
+for both root-running packages and first-party images reduce the damage
+of a stolen targets key, but do not protect against an attacker who also
+controls the authorized build workflow. An offline threshold remains the
+recovery authority.
 
 ### Tooling and publication
 
-Use [tuf-on-ci](https://github.com/theupdateframework/tuf-on-ci) in a
-separate repository, `gbyo/tilecast-tuf`. Use its signing events and
-scheduled online signing with the standard file-backed signer in
-securesystemslib. The repository has a local signing tool that uses
-the Python TUF metadata API for encrypted offline keys. It needs no paid
-KMS, signing server, or hardware purchase. Publish its output as static files, for
-example with GitHub Pages behind a Tilecast host name. Tilecast does not
-run a release control plane.
+The main repository `gbyo/tilecast` contains policy, signing tools, and
+workflows. The `managed-tuf` branch stores signed metadata and hashed
+targets. The existing GitHub Pages docs deployment publishes them at
+`https://tilecast.org/managed-tuf/` without replacing the docs site.
+Use the pinned reference Python TUF and securesystemslib APIs, not custom
+cryptography. No separate repository, custom GitHub App, paid KMS,
+release service or additional DNS record is required.
+See [setup, rotation and recovery](../deploy/managed/tuf/README.md).
 
 The Supervisor compiles in two files:
 
@@ -131,15 +131,17 @@ the topology in `deploy/managed/tuf/roles.json`.
    their SBOMs, and the stamped installer, and attests each file. The
    readiness stage decides whether the files are optional or required. See
    [Tilecast Managed packages](release-process.md#tilecast-managed-packages).
-3. After publication, a maintainer runs `managed_inventory.py` with the
-   published `tilecast-release.json`, the packages, the Server image
-   platforms, and the channels that `release_plan.py` moves.
-4. The output goes into a signing event in the TUF repository. The
-   `channels` and `releases` delegations share release keys. A release
-   signer checks the inventory against the published release and signs
-   each changed role.
-5. The online roles publish new snapshot and timestamp metadata. Only now
-   can a Supervisor see the release.
+3. The coordinated workflow dispatches the Managed target-signing workflow.
+   The read-only preparation job checks immutable GitHub release assets,
+   exact package provenance, the originating Server attestation, and the
+   actual OCI platforms; it uses `managed_inventory.py` and
+   `release_plan.py` to generate the proposed targets.
+4. After protected approval the targets job signs the reviewed proposal,
+   retaining all earlier inventories and never rolling back a channel.
+5. The separate freshness job creates snapshot and timestamp; the
+   Supervisor client verifies the static candidate before a fast-forward
+   metadata branch commit. The existing Pages workflow deploys it;
+   the scheduled monitor checks the served site with the embedded anchor.
 
 A release that is not in the signed targets is not installable, even when
 it is published on GitHub. A partial release therefore never becomes
@@ -195,6 +197,25 @@ The PostgreSQL image is a Docker Official Image. It carries no Tilecast
 attestation. The signed inventory pins its digest, and the Docker Engine
 verifies the content against that digest.
 
+## Supervisor package provenance
+
+Before a self-update or rollback package is handed to the privileged
+executor, the Supervisor verifies its exact inventory digest against the
+published `PACKAGE.deb.sigstore.json` bundle. The policy requires
+`supervisor-release.yml@refs/heads/main`, called by
+`release.yml@refs/heads/main`, repository ID 1298598207, a GitHub-hosted
+runner, the inventory's full coordinated commit, the GitHub Actions
+issuer, SLSA provenance v1, a trusted Fulcio chain, transparency log and
+observer timestamp. The bundle must come from the canonical GitHub release
+asset URL (limited HTTPS GitHub asset redirects, max 1 MiB). The package
+downloader and executor separately check the signed digest and size.
+Missing or wrong provenance fails closed before download or execution;
+the rollback package must pass the same check.
+
+The administrator-driven recovery procedure in the signing runbook is
+independent of TUF. It never silently clears the rollback cache or
+installs an unattested package, and preserves deployment data.
+
 ## Approved third-party images
 
 Tilecast builds and attests the Server image and the Supervisor package.
@@ -239,9 +260,7 @@ method.
 
 ## Open items
 
-- The root key ceremony, the TUF repository, and its host name. The
-  configuration is prepared in `deploy/managed/tuf`. Nothing there is
-  applied; the maintainers do these steps.
+- The offline root ceremony, protected environment configuration and first public metadata branch. The configuration is prepared in `deploy/managed/tuf`; the maintainers activate it separately.
 - The first coordinated release that carries the image attestation. Until
   then no published Server image verifies.
-- Supervisor self-update through a TUF-listed package (Phase 5).
+- Live qualification of the protected publication and administrator recovery path.

@@ -3,6 +3,7 @@ title: "Display Groups, presentations, and Campaigns"
 description: "The August changes for coordinating displays and reviewing content."
 publishedAt: 2026-08-10T19:11:16Z
 historical: true
+category: project-update
 ---
 
 _From the project archive. Written retrospectively; the date above marks the original release or development milestone (UTC)._

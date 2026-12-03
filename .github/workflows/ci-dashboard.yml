@@ -235,10 +235,9 @@ jobs:
           cache: npm
       - run: npm ci --workspace @tilecast/dashboard --include-workspace-root
       - run: npm run build --workspace @tilecast/dashboard
-      # The Server checks for FFmpeg when it starts, although the suite
-      # uploads no media.
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: npx playwright install --with-deps chromium
+      # The Server checks for FFmpeg and FFprobe when it starts, although
+      # the suite uploads no media.
       - name: Install FFmpeg for the real Server
         run: |
           sudo apt-get update

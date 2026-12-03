@@ -12,21 +12,58 @@ import { FileTree } from "@astrojs/starlight/components";
 - tilecast/
   - apps/ Product applications.
     - server/ Go server, HTTP API, and database migrations.
+    - supervisor/ Tilecast Managed host service and local administration CLI (in development).
     - cli/ Remote tilecast CLI and its MCP server.
     - dashboard/ React and TypeScript management app, Tilecast Studio.
-    - player-android/ Kotlin and Jetpack Compose Player for Android TV devices.
-    - player-linux/ Electron Player for Linux kiosk devices.
-    - edge/ Tilecast Edge, the new Linux player: a Rust daemon, a WPE WebKit renderer, update and migration helpers, and a small user-session bridge.
+    - ios/ Native SwiftUI Studio host for iOS and iPadOS.
+    - edge/ Tilecast Edge, the Linux Player built on Rust, WPE WebKit, and systemd.
+    - player-linux/ Legacy Electron Linux Player for compatibility and migration.
+    - player-android/ Kotlin and Jetpack Compose host with native Rust Player Core.
+    - player-windows/ Native Windows Player host (Rust and WebView2).
+    - player-macos/ Native macOS Player host (Rust and WKWebView, in development).
+    - player-web/ Experimental Browser Player.
+    - browser-companion/ Optional Chromium extension for Browser Player.
+    - mosaic/ Optional usage and reliability reporting collector.
+    - setup-relay/ Encrypted phone setup relay.
     - docs/ Astro and Starlight public documentation site.
+  - crates/ Shared native Player libraries and the Windows/macOS WebView host.
+    - player-core/ Native playback orchestration, offline activation, and recovery.
+    - player-types/ Portable native values and contracts.
+    - player-state/ Persistent native metadata.
+    - player-cas/ Verified content storage.
+    - player-client/ Server transport and identity verification.
+    - webview-host/ Shared native WebView host composition.
+  - packages/ Shared TypeScript packages, SDKs, schemas, and design system.
+    - presentation-model/ Pure shared presentation decisions.
+    - player-runtime/ Shared presentation rendering and execution.
+    - player-contracts/ Cross-host contracts and conformance fixtures.
   - plugins/ Bundled plugins, one directory each.
-  - widgets/ Core Widgets, one directory each.
-  - packages/ Shared design tokens, the API client, application contracts, and the plugin and Widget SDKs.
-  - deploy/ Docker deployment and optional network integrations.
+  - widgets/ Widget modules and fixtures.
+  - data-sources/ Data Source modules.
+  - marketplace/ Curated external extension package catalog.
+  - deploy/ Container and Managed deployment tools and optional integrations.
   - docs/ Engineering references, API descriptions, and implementation contracts.
+  - scripts/ Development tools, generators, and checks.
 
 </FileTree>
 
-The Server is a modular monolith backed by one PostgreSQL database and one organization per installation. Studio consumes the generated OpenAPI contract through typed transport and API domain modules. Android uses a native Player; Electron and WPE hosts share the Player Runtime renderer. Read the living [architecture reference](https://github.com/gbyo/tilecast/blob/main/docs/architecture.md) for ownership boundaries and links to the exact domain contracts.
+## Server and management
+
+Tilecast Server is a modular Go application backed by one PostgreSQL database and one organization per installation. Studio, the CLI, and MCP use the Server's API. The iOS and iPadOS app hosts Studio and adds native platform integration.
+
+Tilecast Container runs the Server on operator-managed infrastructure. The Tilecast Managed Supervisor manages the deployment on a Linux host; it is still in development and must meet its release requirements before public installation.
+
+## Player architecture
+
+Presentation Model owns pure presentation decisions, Player Runtime renders and executes presentations, and Rust Player Core owns shared native orchestration, including pairing, local content activation, offline scheduling, and recovery. Native hosts provide operating-system integration and renderer adapters.
+
+Tilecast Edge is the recommended Player for compatible dedicated Linux screens. Its Wayland desktop profile is experimental. The Legacy Electron Player remains supported for compatibility while migration and retirement requirements are met. Android and Windows use shared Player Core and Runtime; macOS is in development. Browser Player uses the shared presentation packages with its own browser session and offline model. Its optional Companion extension adds capabilities without becoming a general extension package host.
+
+Platform implementation does not establish release or hardware support. See the [engineering architecture reference](https://github.com/gbyo/tilecast/blob/main/docs/architecture.md) and each platform's qualification record.
+
+## Extensions
+
+Widgets render content, Data Sources supply structured data, and plugins extend Tilecast through versioned SDK contributions. Bundled extensions and separately installed Marketplace packages have different trust and execution boundaries.
 
 ## Where to read next
 
@@ -34,7 +71,9 @@ These engineering documents live with the code and are the contracts for each ar
 
 - [Architecture reference](https://github.com/gbyo/tilecast/blob/main/docs/architecture.md) describes the server and application boundaries.
 - [Choose where Player code belongs](../player-ownership/) explains which part of a Player owns a change.
-- [Tilecast Edge architecture](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-edge.md) and its [implementation ledger](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-edge-next.md) describe the new Linux Player and the state of each milestone.
+- [Tilecast Edge architecture](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-edge.md) and its [current implementation record](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-edge-next.md) describe the Linux Player and link to current qualification evidence.
+- [Tilecast Managed](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-managed.md) describes the Supervisor and host lifecycle.
 - [Programmable control plane](https://github.com/gbyo/tilecast/blob/main/docs/programmable-control-plane.md) is the contract for the CLI, MCP, and plugin automation.
-- [Widgets V2](https://github.com/gbyo/tilecast/blob/main/docs/widgets-v2.md) and its [authoring plan](https://github.com/gbyo/tilecast/blob/main/docs/widgets-v2-authoring-and-first-wave.md) describe how core Widgets are built in `widgets/`.
+- [Content extension model](https://github.com/gbyo/tilecast/blob/main/docs/content-extension-model.md) describes extension ownership and package boundaries.
+- [Widgets V2](https://github.com/gbyo/tilecast/blob/main/docs/widgets-v2.md) and [Widget authoring](https://github.com/gbyo/tilecast/blob/main/docs/widget-authoring.md) describe how core Widgets are rendered and edited.
 - [HTTP API overview](../../reference/api/) explains the shared API contract and links to the OpenAPI description.
