@@ -45,8 +45,16 @@ class Pipeline(unittest.TestCase):
     def setUpClass(cls):
         cls.work = Path(tempfile.mkdtemp())
         cls.verifier = cls.work / "tilecast-release-verify"
+        # Synthetic releases use disposable keys, even after the production
+        # trust anchor is committed. Overlay only the embedded policy in this
+        # test binary; the actual repository and release build are untouched.
+        policy_file = ROOT / "apps/server/internal/releasesignature/player-release-policy.txt"
+        empty_policy = cls.work / "empty-policy.txt"
+        empty_policy.write_text("\n")
+        overlay = cls.work / "overlay.json"
+        overlay.write_text(json.dumps({"Replace": {str(policy_file): str(empty_policy)}}))
         built = subprocess.run(
-            ["go", "build", "-o", str(cls.verifier), "./cmd/tilecast-release-verify"],
+            ["go", "build", "-overlay", str(overlay), "-o", str(cls.verifier), "./cmd/tilecast-release-verify"],
             cwd=ROOT / "apps/server", capture_output=True, text=True,
         )
         if built.returncode != 0:

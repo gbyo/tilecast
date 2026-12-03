@@ -17,6 +17,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tilecast/tilecast/apps/server/internal/releasesignature"
 	"github.com/tilecast/tilecast/apps/server/internal/updates"
 )
 
@@ -303,23 +304,26 @@ func TestDetachedSigningSelectsRequiredAlgorithm(t *testing.T) {
 		t.Fatal(err)
 	}
 	pqPath := writePrivate("pq.pem", pq)
-	policy := "ML-DSA-65:2600:" + base64.StdEncoding.EncodeToString(pq.PublicKey().Bytes())
+	policy, err := releasesignature.ParsePolicy("ML-DSA-65:2600:" + base64.StdEncoding.EncodeToString(pq.PublicKey().Bytes()))
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, tc := range []struct {
-		code   int
-		prefix string
-		keys   []string
-		ok     bool
+		code       int
+		prefix     string
+		legacy, pq string
+		ok         bool
 	}{
-		{2600, "", []string{"--legacy-sign-key", legacy, "--sign-key", pqPath}, true},
-		{2601, "ML-DSA-65:", []string{"--legacy-sign-key", legacy, "--sign-key", pqPath}, true},
-		{2601, "", []string{"--legacy-sign-key", legacy}, false},
-		{2600, "", []string{"--sign-key", pqPath}, false},
+		{2600, "", legacy, pqPath, true},
+		{2601, "ML-DSA-65:", legacy, pqPath, true},
+		{2601, "", legacy, "", false},
+		{2600, "", "", pqPath, false},
 	} {
 		r.write("manifest.json", []byte(fmt.Sprintf(`{"versionCode":%d}`, tc.code)))
-		args := []string{"--manifest", filepath.Join(r.dir, "manifest.json"), "--public-key", r.keyPath, "--ml-dsa-policy", policy}
-		var out, stderr bytes.Buffer
-		if status := run(append(append([]string{}, args...), tc.keys...), &out, &stderr); (status == 0) != tc.ok {
-			t.Fatalf("code %d: %s", tc.code, stderr.String())
+		path := filepath.Join(r.dir, "manifest.json")
+		var out bytes.Buffer
+		if err := detached(path, "", tc.pq, tc.legacy, r.keyPath, policy, &out); (err == nil) != tc.ok {
+			t.Fatalf("code %d: %v", tc.code, err)
 		}
 		if !tc.ok {
 			if out.Len() != 0 {
@@ -331,8 +335,8 @@ func TestDetachedSigningSelectsRequiredAlgorithm(t *testing.T) {
 			t.Fatal("wrong signature algorithm")
 		}
 		r.write("manifest.sig", out.Bytes())
-		if run(append(args, "--signature", filepath.Join(r.dir, "manifest.sig")), &out, &stderr) != 0 {
-			t.Fatal(stderr.String())
+		if err := detached(path, filepath.Join(r.dir, "manifest.sig"), "", "", r.keyPath, policy, &out); err != nil {
+			t.Fatal(err)
 		}
 	}
 }
