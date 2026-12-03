@@ -294,5 +294,5 @@ self-hosted platforms in their public documentation.
 - Studio cannot upload an archive. Use `tilecast-admin recovery import`.
 - A restore cannot roll back after its commit decision.
 - Adoption needs a Server of version 0.28.0 or later with a digest that a
-  signed release names. No TUF repository exists yet, so a verified
-  adoption is not possible until the release trust blocker is resolved.
+  signed release names. Verified adoption needs the first signed release
+  inventory.

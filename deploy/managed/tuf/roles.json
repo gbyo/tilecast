@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "status": "prepared",
+  "status": "active",
   "repository": {
     "name": "gbyo/tilecast",
     "branch": "managed-tuf",

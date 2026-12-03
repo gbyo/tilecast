@@ -6,11 +6,10 @@ The decision record is [`adr/tilecast-managed.md`](adr/tilecast-managed.md).
 The threat model is
 [`tilecast-managed-threat-model.md`](tilecast-managed-threat-model.md).
 
-Status: Phase 4. The client, the inventory format with the optional Caddy and
-cloudflared images, the Server image attestation, and the inventory tooling
-exist. The TUF repository is prepared but has no production root.
-Until the maintainers hold the root key ceremony, the Supervisor
-compiles in an empty trust anchor and refuses every verified installation.
+Status: Release readiness. The production TUF root is in the Supervisor
+and the `managed-tuf` branch. The first signed release inventory and
+release qualification are still pending. Managed is not yet a public
+installation method.
 
 ## Two mechanisms, two questions
 
@@ -276,7 +275,6 @@ method.
 
 ## Open items
 
-- The offline root ceremony, protected environment configuration and first public metadata branch. The configuration is prepared in `deploy/managed/tuf`; the maintainers activate it separately.
 - The first coordinated release that carries the image attestation. Until
   then no published Server image verifies.
 - Live qualification of the protected publication and administrator recovery path.
