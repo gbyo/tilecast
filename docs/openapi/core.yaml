@@ -14373,7 +14373,7 @@ components:
           items:
             {
               type: string,
-              enum:
+              x-extensible-enum:
                 [
                   diagnostics,
                   jobs,
@@ -15648,7 +15648,7 @@ components:
               default: { type: string }
               configured: { type: boolean }
               matchesDefault: { type: boolean }
-              editableThrough: { type: string, enum: [email, tuning] }
+              editableThrough: { type: string, x-extensible-enum: [email, tuning] }
               restartRequired: { type: boolean }
     SystemStatus:
       type: object

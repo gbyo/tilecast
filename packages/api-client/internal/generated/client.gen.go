@@ -855,24 +855,6 @@ func (e ConfigurationReportMethod) Valid() bool {
 	}
 }
 
-// Defines values for ConfigurationReportSettingsEditableThrough.
-const (
-	ConfigurationReportSettingsEditableThroughEmail  ConfigurationReportSettingsEditableThrough = "email"
-	ConfigurationReportSettingsEditableThroughTuning ConfigurationReportSettingsEditableThrough = "tuning"
-)
-
-// Valid indicates whether the value is a known member of the ConfigurationReportSettingsEditableThrough enum.
-func (e ConfigurationReportSettingsEditableThrough) Valid() bool {
-	switch e {
-	case ConfigurationReportSettingsEditableThroughEmail:
-		return true
-	case ConfigurationReportSettingsEditableThroughTuning:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for ConfigurationReportSettingsOwner.
 const (
 	ConfigurationReportSettingsOwnerDefault      ConfigurationReportSettingsOwner = "default"
@@ -2004,42 +1986,6 @@ func (e InstallationStatusMethod) Valid() bool {
 	}
 }
 
-// Defines values for InstallationStatusOperations.
-const (
-	InstallationStatusOperationsDiagnostics    InstallationStatusOperations = "diagnostics"
-	InstallationStatusOperationsEmailSettings  InstallationStatusOperations = "email-settings"
-	InstallationStatusOperationsJobs           InstallationStatusOperations = "jobs"
-	InstallationStatusOperationsLogs           InstallationStatusOperations = "logs"
-	InstallationStatusOperationsRepair         InstallationStatusOperations = "repair"
-	InstallationStatusOperationsResources      InstallationStatusOperations = "resources"
-	InstallationStatusOperationsRestart        InstallationStatusOperations = "restart"
-	InstallationStatusOperationsTuningSettings InstallationStatusOperations = "tuning-settings"
-)
-
-// Valid indicates whether the value is a known member of the InstallationStatusOperations enum.
-func (e InstallationStatusOperations) Valid() bool {
-	switch e {
-	case InstallationStatusOperationsDiagnostics:
-		return true
-	case InstallationStatusOperationsEmailSettings:
-		return true
-	case InstallationStatusOperationsJobs:
-		return true
-	case InstallationStatusOperationsLogs:
-		return true
-	case InstallationStatusOperationsRepair:
-		return true
-	case InstallationStatusOperationsResources:
-		return true
-	case InstallationStatusOperationsRestart:
-		return true
-	case InstallationStatusOperationsTuningSettings:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for InstallationStatusReleaseVerification.
 const (
 	InstallationStatusReleaseVerificationNotApplicable InstallationStatusReleaseVerification = "not_applicable"
@@ -2777,16 +2723,16 @@ func (e ManagedInterfaceReportInterfacesKind) Valid() bool {
 
 // Defines values for ManagedIssueRepairs.
 const (
-	ManagedIssueRepairsRepair  ManagedIssueRepairs = "repair"
-	ManagedIssueRepairsRestart ManagedIssueRepairs = "restart"
+	Repair  ManagedIssueRepairs = "repair"
+	Restart ManagedIssueRepairs = "restart"
 )
 
 // Valid indicates whether the value is a known member of the ManagedIssueRepairs enum.
 func (e ManagedIssueRepairs) Valid() bool {
 	switch e {
-	case ManagedIssueRepairsRepair:
+	case Repair:
 		return true
-	case ManagedIssueRepairsRestart:
+	case Restart:
 		return true
 	default:
 		return false
@@ -8826,24 +8772,21 @@ type ComplianceReportDimension string
 type ConfigurationReport struct {
 	Method   ConfigurationReportMethod `json:"method"`
 	Settings []struct {
-		Configured      bool                                        `json:"configured"`
-		Default         *string                                     `json:"default,omitempty"`
-		EditableThrough *ConfigurationReportSettingsEditableThrough `json:"editableThrough,omitempty"`
-		Key             string                                      `json:"key"`
-		MatchesDefault  bool                                        `json:"matchesDefault"`
-		Owner           ConfigurationReportSettingsOwner            `json:"owner"`
-		RestartRequired bool                                        `json:"restartRequired"`
-		Secret          bool                                        `json:"secret"`
-		Section         ConfigurationReportSettingsSection          `json:"section"`
-		Value           *string                                     `json:"value,omitempty"`
+		Configured      bool                               `json:"configured"`
+		Default         *string                            `json:"default,omitempty"`
+		EditableThrough *string                            `json:"editableThrough,omitempty"`
+		Key             string                             `json:"key"`
+		MatchesDefault  bool                               `json:"matchesDefault"`
+		Owner           ConfigurationReportSettingsOwner   `json:"owner"`
+		RestartRequired bool                               `json:"restartRequired"`
+		Secret          bool                               `json:"secret"`
+		Section         ConfigurationReportSettingsSection `json:"section"`
+		Value           *string                            `json:"value,omitempty"`
 	} `json:"settings"`
 }
 
 // ConfigurationReportMethod defines model for ConfigurationReport.Method.
 type ConfigurationReportMethod string
-
-// ConfigurationReportSettingsEditableThrough defines model for ConfigurationReport.Settings.EditableThrough.
-type ConfigurationReportSettingsEditableThrough string
 
 // ConfigurationReportSettingsOwner defines model for ConfigurationReport.Settings.Owner.
 type ConfigurationReportSettingsOwner string
@@ -10190,7 +10133,7 @@ type InstallationStatus struct {
 	Method      InstallationStatusMethod `json:"method"`
 
 	// Operations Supervisor operations that the negotiated protocol offers Studio.
-	Operations []InstallationStatusOperations `json:"operations"`
+	Operations []string `json:"operations"`
 	Release    struct {
 		Channel      string                                `json:"channel"`
 		Commit       *string                               `json:"commit,omitempty"`
@@ -10230,9 +10173,6 @@ type InstallationStatusHealth string
 
 // InstallationStatusMethod defines model for InstallationStatus.Method.
 type InstallationStatusMethod string
-
-// InstallationStatusOperations defines model for InstallationStatus.Operations.
-type InstallationStatusOperations string
 
 // InstallationStatusReleaseVerification defines model for InstallationStatus.Release.Verification.
 type InstallationStatusReleaseVerification string

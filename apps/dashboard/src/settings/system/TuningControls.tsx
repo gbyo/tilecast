@@ -125,10 +125,10 @@ function TuningForm({
       <FieldGroup>
         {sectionFields[section].map((key) => {
           const { min, max, unit } = fields[key];
-          const error = form.formState.errors[key];
+          const fieldError = form.formState.errors[key];
           const inputId = `${id}-${key}`;
           return (
-            <Field key={key} data-invalid={Boolean(error)}>
+            <Field key={key} data-invalid={Boolean(fieldError)}>
               <FieldLabel htmlFor={inputId}>
                 {t(`tuning.fields.${key}.label`)}
               </FieldLabel>
@@ -140,7 +140,7 @@ function TuningForm({
                 max={max / unit}
                 step={unit === 1 ? 1 : "any"}
                 disabled={!editable || busy}
-                aria-invalid={Boolean(error)}
+                aria-invalid={Boolean(fieldError)}
                 {...form.register(key, {
                   valueAsNumber: true,
                   validate: (value) => {
@@ -157,7 +157,7 @@ function TuningForm({
               <FieldDescription>
                 {t(`tuning.fields.${key}.hint`)}
               </FieldDescription>
-              <FieldError>{error?.message}</FieldError>
+              <FieldError>{fieldError?.message}</FieldError>
             </Field>
           );
         })}
