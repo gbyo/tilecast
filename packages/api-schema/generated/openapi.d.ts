@@ -10237,6 +10237,23 @@ export interface components {
       providers?: components["schemas"]["PluginProviderReview"];
       /** @description Server services a Plugin Manifest API 3 plugin declares, with registry-resolved display metadata. Empty for other plugins. */
       services?: components["schemas"]["ServiceGrantReview"][];
+      /** @description Plugin capabilities a Plugin Manifest API 3 plugin declares. Owner and Administrator hold each one while the plugin is installed; custom roles hold those an operator grants. Empty for other plugins. */
+      accessCapabilities?: components["schemas"]["PluginCapabilityReview"][];
+      /** @description Custom roles that still hold a capability of a plugin that is not installed. Installing the plugin again returns their grants. Empty for an installed plugin. */
+      capabilityHolders?: components["schemas"]["PluginCapabilityHolder"][];
+    };
+    PluginCapabilityReview: {
+      key: components["schemas"]["Capability"];
+      name: string;
+      title: string;
+      description: string;
+      /** @description Capabilities that must accompany this one. plugins.use is always required as well. */
+      requires: components["schemas"]["Capability"][];
+    };
+    PluginCapabilityHolder: {
+      roleKey: string;
+      roleName: string;
+      capabilities: components["schemas"]["Capability"][];
     };
     /** @description The core provider slots a Plugin Manifest API 3 plugin fills. Empty lists for other plugins. A notification channel delivers notifications Tilecast already decided to send; a Content Health check reads one item of the listed kinds at a time. */
     PluginProviderReview: {
@@ -14956,7 +14973,7 @@ export interface components {
      * @example custom.classroom-media
      */
     UserRole: string;
-    /** @description One capability from the server's closed vocabulary, such as media.upload or playlist.publish. GET /api/v1/roles/capabilities lists them. */
+    /** @description One capability from the server's closed vocabulary, such as media.upload or playlist.publish, or a plugin capability, plugin.<plugin id>.<name>, that an installed plugin declares. GET /api/v1/roles/capabilities lists them. */
     Capability: string;
     CapabilityDefinition: {
       key: components["schemas"]["Capability"];
@@ -14973,7 +14990,8 @@ export interface components {
         | "schedules"
         | "activity"
         | "plugins"
-        | "administration";
+        | "administration"
+        | "plugin";
       requires: components["schemas"]["Capability"][];
       /** @description Held only by the built-in Owner role. */
       ownerReserved: boolean;
@@ -14981,6 +14999,16 @@ export interface components {
       delegable: boolean;
       /** @description Whether the caller may include it in a custom role. */
       grantable: boolean;
+      /** @description The plugin that declares a plugin capability. */
+      plugin?: string;
+      /** @description The display name of that plugin. */
+      pluginName?: string;
+      /** @description The plugin's title for a plugin capability. */
+      title?: string;
+      /** @description The plugin's description for a plugin capability. */
+      description?: string;
+      /** @description For a plugin capability: false while its plugin is not installed. An inactive capability grants nothing and is never grantable. */
+      active?: boolean;
     };
     Role: {
       key: components["schemas"]["UserRole"];
@@ -14988,6 +15016,8 @@ export interface components {
       description: string;
       builtin: boolean;
       capabilities: components["schemas"]["Capability"][];
+      /** @description Plugin capabilities the role holds whose plugin is not installed. They grant nothing. Saving the role keeps them, so they return to effect when the plugin is installed again. */
+      inactiveCapabilities: components["schemas"]["Capability"][];
       /** @description Active accounts on the role. */
       userCount: number;
       /** Format: date-time */

@@ -68,6 +68,8 @@ type Definition struct {
 	// Services are the Server services a Plugin Manifest API 3 plugin
 	// declares.
 	Services []ServiceReview
+	// AccessCapabilities are the plugin capabilities the plugin declares.
+	AccessCapabilities []CapabilityReview
 }
 
 // Requirement is declarative context shown before installation. It is never
@@ -134,6 +136,7 @@ func definitionFromManifest(m plugin.Manifest) Definition {
 		PlayerFacing: m.PlayerFacing(), Connections: connectionReviews(m), Feeds: feedReviews(m),
 		Events: eventReview(m), Webhooks: webhookReviews(m),
 		Providers: providerReview(m), Services: serviceReviews(m),
+		AccessCapabilities: capabilityReviews(m),
 	}
 }
 

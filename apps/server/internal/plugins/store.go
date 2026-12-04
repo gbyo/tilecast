@@ -208,6 +208,9 @@ func (s *Service) Store(ctx context.Context) (Store, error) {
 			status = pluginStatus{}
 		}
 		entry := catalogEntry(hosted.definition, installed[hosted.manifest.ID], status)
+		if err = s.fillCapabilityHolders(ctx, &entry); err != nil {
+			return Store{}, err
+		}
 		listing := hosted.presentation.listing
 		items = append(items, StoreEntry{
 			PackageID: hosted.manifest.ID,
@@ -344,6 +347,9 @@ func (s *Service) StoreEntry(ctx context.Context, id string) (StoreEntry, error)
 			status = pluginStatus{}
 		}
 		entry := catalogEntry(hosted.definition, installed[hosted.manifest.ID], status)
+		if err = s.fillCapabilityHolders(ctx, &entry); err != nil {
+			return StoreEntry{}, err
+		}
 		listing := hosted.presentation.listing
 		return StoreEntry{
 			PackageID: hosted.manifest.ID,

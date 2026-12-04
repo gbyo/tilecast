@@ -922,5 +922,11 @@
     "file": "00155_emergency_alerts_api3.sql",
     "owner": "emergency_alerts",
     "sha256": "751b92093299aed639f3ae8d8fd68528873ba1010030b23494dd690b715f6677"
+  },
+  {
+    "version": 158,
+    "file": "00158_plugin_capabilities.sql",
+    "owner": "core",
+    "sha256": "9f2f44ea9c7abc8c4b8cd9d82e38ba417ef342c6b8cf8fb09d295ac90ae6aa3a"
   }
 ]

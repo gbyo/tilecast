@@ -21,9 +21,13 @@ type Role struct {
 	Description  string       `json:"description"`
 	Builtin      bool         `json:"builtin"`
 	Capabilities []Capability `json:"capabilities"`
-	UserCount    int          `json:"userCount"`
-	CreatedAt    time.Time    `json:"createdAt"`
-	UpdatedAt    time.Time    `json:"updatedAt"`
+	// InactiveCapabilities are plugin capabilities the role holds whose
+	// plugin is not installed. They grant nothing, and saving the role keeps
+	// them, so they return to effect when the plugin is installed again.
+	InactiveCapabilities []string  `json:"inactiveCapabilities"`
+	UserCount            int       `json:"userCount"`
+	CreatedAt            time.Time `json:"createdAt"`
+	UpdatedAt            time.Time `json:"updatedAt"`
 }
 
 // RoleInput is the editable part of a custom role.
@@ -64,6 +68,19 @@ func (e *RoleValidationError) Error() string { return e.Reason }
 // whatever a default might have allowed.
 func (s *Service) ResolveCapabilities(ctx context.Context, role string) (CapabilitySet, error) {
 	if set, ok := BuiltinCapabilities(role); ok {
+		// Owner and Administrator hold every active plugin capability.
+		// Administrator already holds plugins.manage. No manifest can give a
+		// plugin capability to another built-in role.
+		if role == RoleOwner || role == RoleAdministrator {
+			out := make(CapabilitySet, len(set))
+			for capability := range set {
+				out[capability] = struct{}{}
+			}
+			for _, capability := range activePluginCapabilityKeys() {
+				out[capability] = struct{}{}
+			}
+			return out, nil
+		}
 		return set, nil
 	}
 	if !IsCustomRoleKey(role) {
@@ -89,7 +106,7 @@ func (s *Service) ResolveCapabilities(ctx context.Context, role string) (Capabil
 	// Reserved capabilities are never honored on a custom role, even if a
 	// row somehow says otherwise.
 	for capability := range set {
-		if capabilityIndex[capability].OwnerReserved {
+		if definition, _ := definitionOf(capability); definition.OwnerReserved {
 			delete(set, capability)
 		}
 	}
@@ -125,6 +142,9 @@ func (s *Service) ListRoles(ctx context.Context) ([]Role, error) {
 			return nil, err
 		}
 		roles[i].Capabilities = set.Sorted()
+		if roles[i].InactiveCapabilities, err = s.inactiveRoleCapabilities(ctx, roles[i].Key); err != nil {
+			return nil, err
+		}
 	}
 	return roles, nil
 }
@@ -147,7 +167,37 @@ func (s *Service) GetRole(ctx context.Context, key string) (Role, error) {
 		return Role{}, err
 	}
 	role.Capabilities = set.Sorted()
+	if role.InactiveCapabilities, err = s.inactiveRoleCapabilities(ctx, key); err != nil {
+		return Role{}, err
+	}
 	return role, nil
+}
+
+// inactiveRoleCapabilities lists the plugin capabilities a custom role holds
+// whose plugin is not installed.
+func (s *Service) inactiveRoleCapabilities(ctx context.Context, role string) ([]string, error) {
+	out := []string{}
+	if !IsCustomRoleKey(role) {
+		return out, nil
+	}
+	inactive := inactivePluginCapabilityKeys()
+	if len(inactive) == 0 {
+		return out, nil
+	}
+	rows, err := s.db.Query(ctx, `SELECT capability FROM role_capabilities
+		WHERE role_key=$1 AND capability = ANY($2) ORDER BY capability`, role, inactive)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var value string
+		if err := rows.Scan(&value); err != nil {
+			return nil, err
+		}
+		out = append(out, value)
+	}
+	return out, rows.Err()
 }
 
 // Delegator is the authority creating or assigning a role: the actor's own
@@ -169,7 +219,7 @@ func (d Delegator) CanDelegate(set CapabilitySet) bool {
 		return true
 	}
 	for capability := range set {
-		definition := capabilityIndex[capability]
+		definition, _ := definitionOf(capability)
 		if !definition.Delegable || !d.Capabilities.Has(capability) {
 			return false
 		}
@@ -211,6 +261,11 @@ func normalizeRoleInput(input RoleInput) (RoleInput, CapabilitySet, error) {
 	set := CapabilitySet{}
 	for _, raw := range input.Capabilities {
 		definition, ok := LookupCapability(raw)
+		if !ok && IsPluginCapabilityKey(raw) {
+			if _, known := LookupPluginCapability(raw); known {
+				return input, nil, &RoleValidationError{Reason: fmt.Sprintf("%s is inactive: its plugin is not installed", raw)}
+			}
+		}
 		if !ok {
 			return input, nil, &RoleValidationError{Reason: fmt.Sprintf("%q is not a Tilecast capability", raw)}
 		}
@@ -316,7 +371,9 @@ func (s *Service) UpdateRole(ctx context.Context, delegator Delegator, key strin
 	if _, err := tx.Exec(ctx, `UPDATE roles SET name=$2,description=$3,updated_at=now() WHERE key=$1`, key, input.Name, input.Description); err != nil {
 		return Role{}, err
 	}
-	if _, err := tx.Exec(ctx, `DELETE FROM role_capabilities WHERE role_key=$1`, key); err != nil {
+	// Rows of inactive plugin capabilities stay: the editor cannot show
+	// them as grantable, and deleting them would lose the grant for good.
+	if _, err := tx.Exec(ctx, `DELETE FROM role_capabilities WHERE role_key=$1 AND NOT (capability = ANY($2))`, key, inactivePluginCapabilityKeys()); err != nil {
 		return Role{}, err
 	}
 	if err := writeRoleCapabilities(ctx, tx, key, set); err != nil {
@@ -387,7 +444,7 @@ func ensureRoleNameFree(ctx context.Context, tx pgx.Tx, name, except string) err
 
 func writeRoleCapabilities(ctx context.Context, tx pgx.Tx, key string, set CapabilitySet) error {
 	for _, capability := range set.Sorted() {
-		if _, err := tx.Exec(ctx, `INSERT INTO role_capabilities(role_key,capability) VALUES($1,$2)`, key, string(capability)); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO role_capabilities(role_key,capability) VALUES($1,$2) ON CONFLICT DO NOTHING`, key, string(capability)); err != nil {
 			return err
 		}
 	}
