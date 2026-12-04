@@ -2,6 +2,10 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { Check, LayoutTemplate, ListVideo, Tags } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import {
+  PlayerCompatibilityHelp,
+  type CompatibilityProfile,
+} from "../../guidance/PlayerCompatibilityHelp";
 import { api } from "../../api/client";
 import { hasNextPage } from "../../api/pagination";
 import type { LayoutSummary, Playlist } from "../../api/types";
@@ -38,6 +42,7 @@ export type PlaylistPickerProps = {
   open: boolean;
   title?: string;
   description?: string;
+  compatibilityProfile?: CompatibilityProfile;
   confirmLabel?: string;
   confirming?: boolean;
   confirmError?: string;
@@ -63,6 +68,7 @@ export function PlaylistPicker({
   open,
   title,
   description,
+  compatibilityProfile,
   confirmLabel,
   confirming = false,
   confirmError,
@@ -207,6 +213,19 @@ export function PlaylistPicker({
           <DialogTitle>{title ?? defaultTitle}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
+        {compatibilityProfile && (
+          <PlayerCompatibilityHelp
+            profile={compatibilityProfile}
+            hasUnsupportedWeb={
+              selected?.kind === "playlist" &&
+              (selected.playlist.items ?? []).some(
+                (item) =>
+                  item.widgetProvider === "website" ||
+                  item.widgetProvider === "youtube",
+              )
+            }
+          />
+        )}
         <DashboardSearch
           inputRef={searchRef}
           value={search}

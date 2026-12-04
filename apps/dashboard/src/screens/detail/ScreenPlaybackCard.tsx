@@ -1,3 +1,5 @@
+import type { CompatibilityProfile } from "../../guidance/PlayerCompatibilityHelp";
+import { GuidanceNotice } from "../../guidance/GuidanceNotice";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -216,6 +218,7 @@ type PendingChange =
 function DefaultContentSection({
   screenId,
   screenName,
+  compatibilityProfile,
   assignment,
   assignmentLoading,
   canManage,
@@ -223,6 +226,7 @@ function DefaultContentSection({
 }: {
   screenId: string;
   screenName: string;
+  compatibilityProfile?: CompatibilityProfile;
   assignment?: PlaylistAssignment;
   assignmentLoading: boolean;
   canManage: boolean;
@@ -316,6 +320,16 @@ function DefaultContentSection({
         {t("playback.defaultBody")}
       </p>
 
+      {assignment &&
+        canManage &&
+        content.state === "none" &&
+        assignment.relevantSchedules?.some(
+          (schedule) => schedule.presentationType !== "display_control",
+        ) && (
+          <div className="mt-3">
+            <GuidanceNotice id="fallback" warning />
+          </div>
+        )}
       {content.state === "none" ? (
         <Empty className="mt-3 gap-2 border border-dashed py-6">
           <EmptyHeader>
@@ -392,6 +406,7 @@ function DefaultContentSection({
         open={pickerOpen}
         title={t("playback.pickerTitle")}
         description={t("playback.pickerDescription")}
+        compatibilityProfile={compatibilityProfile}
         confirmLabel={
           commit.isPending
             ? t("common:status.loading")
@@ -538,6 +553,7 @@ function PlaybackFaults({
 export function ScreenPlaybackCard({
   screenId,
   screenName,
+  compatibilityProfile,
   screenStatus,
   lastContactAt,
   assignment,
@@ -553,6 +569,7 @@ export function ScreenPlaybackCard({
 }: {
   screenId: string;
   screenName: string;
+  compatibilityProfile?: CompatibilityProfile;
   screenStatus: string;
   lastContactAt?: string;
   assignment?: PlaylistAssignment;
@@ -593,6 +610,7 @@ export function ScreenPlaybackCard({
         <DefaultContentSection
           screenId={screenId}
           screenName={screenName}
+          compatibilityProfile={compatibilityProfile}
           assignment={assignment}
           assignmentLoading={assignmentLoading}
           canManage={canManage}

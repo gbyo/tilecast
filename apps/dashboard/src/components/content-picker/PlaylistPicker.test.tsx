@@ -5,6 +5,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { api } from "../../api/client";
+import type { CompatibilityProfile } from "../../guidance/PlayerCompatibilityHelp";
 import type { LayoutSummary, Playlist } from "../../api/types";
 import { i18n } from "../../i18n";
 import { PlaylistPicker } from "./PlaylistPicker";
@@ -59,7 +60,11 @@ function listLayouts(found: LayoutSummary[]) {
   });
 }
 
-function picker(onConfirm = vi.fn(), includeLayouts = false) {
+function picker(
+  onConfirm = vi.fn(),
+  includeLayouts = false,
+  compatibilityProfile?: CompatibilityProfile,
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -68,6 +73,7 @@ function picker(onConfirm = vi.fn(), includeLayouts = false) {
       <PlaylistPicker
         open
         includeLayouts={includeLayouts}
+        compatibilityProfile={compatibilityProfile}
         onConfirm={onConfirm}
         onClose={vi.fn()}
       />
@@ -92,6 +98,28 @@ afterEach(async () => {
 });
 
 describe("PlaylistPicker", () => {
+  it("warns about unsupported web content before assigning to Browser Player", async () => {
+    list([
+      playlist("web", "Web content", {
+        items: [{ widgetProvider: "website" } as Playlist["items"][number]],
+      }),
+    ]);
+    const confirm = vi.fn();
+    picker(confirm, false, "browser");
+    expect(
+      screen.getByRole("button", { name: "Check Player compatibility" }),
+    ).toBeVisible();
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Web content/ }),
+    );
+    expect(
+      screen.getByText("Browser Player content limitations"),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/does not support Websites or YouTube/),
+    ).toBeVisible();
+    expect(confirm).not.toHaveBeenCalled();
+  });
   it("keeps playlists selectable when layouts fail to load", async () => {
     list();
     vi.spyOn(api, "layoutPage").mockRejectedValue(new Error("offline"));

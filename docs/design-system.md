@@ -911,3 +911,15 @@ layout.
 **Incorrect:** one rounded card per field, a gradient header, amber warnings,
 organization-colored focus rings, unlabeled icon actions, fabricated metrics,
 or a subtle TV focus state that disappears at viewing distance.
+
+
+## Contextual Studio guidance
+
+Use a shared Alert for a pairing advisory or a contextual tip. Do not put a
+second dialog over a pairing review. Use a Card with Item rows for recommendations
+on Overview. Use the existing empty states and confirmation dialogs for the
+actions themselves. Recommendations must use a successful domain query and
+the account's capabilities. A hint cannot establish a Player's compatibility.
+Dismissals are account-scoped local preferences. A changed affected set or
+release can show the recommendation again. A dismissal never changes Server
+policy or the underlying operational state.
