@@ -38,3 +38,5 @@ apps/mosaic/worker-configuration.d.ts
 # rrweb recordings are generated, compact JSON; keep the shipped replay small.
 apps/docs/public/product-tour/*.light.json
 apps/docs/public/product-tour/*.dark.json
+# Generated from the Server service registry; a Go test compares the bytes.
+packages/plugin-sdk/server-services.json
