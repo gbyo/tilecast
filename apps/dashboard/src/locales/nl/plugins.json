@@ -51,7 +51,8 @@
   "tabs": {
     "installed": "Geïnstalleerd",
     "explore": "Ontdek",
-    "viewsLabel": "Plugin-weergaven"
+    "viewsLabel": "Plugin-weergaven",
+    "kiosks": "Kiosken"
   },
   "store": {
     "title": "Ontdek plug-ins",
@@ -1130,6 +1131,69 @@
       "description": "Eigenaar en Beheerder hebben elk van deze zolang de plug-in is geïnstalleerd. Je kunt ze op de pagina Rollen aan aangepaste rollen toekennen.",
       "holders": "Als je deze plug-in opnieuw installeert, krijgen deze rollen hun bevoegdheden terug:",
       "holder": "{{role}}: {{capabilities}}"
+    }
+  },
+  "kiosks": {
+    "title": "Kiosken",
+    "description": "Gedeelde apparaten, zoals een balietablet, die één kioskpagina van een plug-in tonen zonder dat iemand is aangemeld. Een kiosk heeft alleen de bevoegdheden die u geeft.",
+    "add": "Kiosk toevoegen",
+    "loadFailed": "De kiosken konden niet worden geladen.",
+    "emptyTitle": "Geen kiosken",
+    "emptyDescription": "Voeg een kiosk toe en typ de code op het apparaat.",
+    "noPages": "Geen geïnstalleerde plug-in biedt een kioskpagina.",
+    "status": {
+      "enrollment_pending": "Wacht op code",
+      "enrollment_expired": "Code verlopen",
+      "active": "Actief",
+      "expired": "Verlopen",
+      "revoked": "Ingetrokken",
+      "plugin_unavailable": "Plug-in niet beschikbaar"
+    },
+    "lastUsed": "Laatst gebruikt {{when}}",
+    "neverUsed": "Nog niet gebruikt",
+    "expires": "Verloopt {{when}}",
+    "revokedAt": "Ingetrokken {{when}}",
+    "renew": "Nieuwe code",
+    "renewTitle": "Nieuwe code maken voor {{name}}?",
+    "renewBody": "Het apparaat dat deze kiosk nu gebruikt, wordt afgemeld. Typ de nieuwe code op het apparaat dat de pagina moet tonen.",
+    "revoke": "Intrekken",
+    "revokeTitle": "{{name}} intrekken?",
+    "revokeBody": "Het apparaat toont de pagina niet meer bij het volgende verzoek. Dit kan niet ongedaan worden gemaakt; voeg een nieuwe kiosk toe.",
+    "revoked": "Kiosk ingetrokken.",
+    "codeTitle": "Inschrijfcode voor {{name}}",
+    "codeLabel": "Inschrijfcode",
+    "codeHint": "Open het adres hieronder op het apparaat en typ de code vóór {{when}}. De code werkt één keer en wordt niet opnieuw getoond.",
+    "enrollAddress": "Inschrijfadres",
+    "codeDone": "Klaar",
+    "form": {
+      "title": "Kiosk toevoegen",
+      "description": "Kies de pagina en wat het apparaat mag doen. Iedereen bij het apparaat kan deze bevoegdheden gebruiken.",
+      "name": "Naam",
+      "nameHint": "Bijvoorbeeld Tablet bij de balie.",
+      "page": "Kioskpagina",
+      "instance": "Item",
+      "chooseInstance": "Kies er één",
+      "instanceHint": "De kiosk toont dit item.",
+      "instancesUnavailable": "Studio kan deze hier niet tonen. Vraag het aan de beheerder van de plug-in.",
+      "capabilities": "Bevoegdheden",
+      "capabilitiesHint": "Geef alleen wat het apparaat nodig heeft. Een bevoegdheid voegt de bevoegdheden toe die ze nodig heeft.",
+      "lifetime": "Looptijd",
+      "lifetimeHint": "Daarna werkt de kiosk niet meer en voegt u een nieuwe toe.",
+      "days_one": "{{count}} dag",
+      "days_other": "{{count}} dagen",
+      "create": "Maken en code tonen",
+      "cancel": "Annuleren"
+    },
+    "enroll": {
+      "title": "Deze kiosk instellen",
+      "description": "Typ de code uit Tilecast Studio. Dit apparaat toont daarna één pagina en verder niets.",
+      "code": "Inschrijfcode",
+      "hint": "Vraag een Tilecast-beheerder om een code. Die werkt één keer, tien minuten lang.",
+      "submit": "Kiosk instellen"
+    },
+    "shell": {
+      "unavailableTitle": "Deze kioskpagina is niet beschikbaar",
+      "unavailableDescription": "De plug-in is niet geïnstalleerd of deze versie van Tilecast heeft de pagina niet. Vraag het aan een Tilecast-beheerder."
     }
   }
 }

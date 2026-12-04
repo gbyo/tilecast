@@ -603,6 +603,85 @@ A plugin declares plugin capabilities in `access.capabilities`. Each one has a
   every plugin capability, and `ServeWithCapabilities` serves it as a custom
   role.
 
+## Kiosks
+
+A kiosk is a shared device, such as a counter tablet, that shows one plugin
+page and no other part of Studio. No person signs in on a kiosk. The plugin
+declares kiosk pages in `access.kiosks`. See
+[ADR: Plugin capabilities and plugin sessions](adr/plugin-access-and-sessions.md#kiosk).
+
+```json
+{
+  "studio": {
+    "route": "/plugins/sample-counter",
+    "entrypoint": "./studio/index.tsx",
+    "additionalRoutes": ["/sample-counter/keypad"]
+  },
+  "access": {
+    "capabilities": [
+      { "name": "advance", "title": "Advance", "description": "Call the next number." },
+      { "name": "reset", "title": "Reset", "description": "Start again.", "requires": ["advance"] }
+    ],
+    "kiosks": [
+      {
+        "id": "keypad",
+        "title": "Counter keypad",
+        "route": "/sample-counter/keypad",
+        "capabilities": ["advance", "reset"]
+      }
+    ]
+  }
+}
+```
+
+- A plugin declares at most 8 kiosk pages. An `id` matches
+  `^[a-z][a-z0-9_]{0,31}$`.
+- `route` is a Studio path in `studio.additionalRoutes`, outside `/kiosk`. The
+  plugin needs a Studio entrypoint. Its Studio module declares the route as a
+  standalone route with `topLevel: true` and `kiosk: true`.
+- `capabilities` holds plugin capabilities that the plugin declares. A kiosk
+  page cannot offer a capability that requires a core capability.
+- `instanceKind`, when present, names an instance kind of the plugin. The
+  operator then chooses one instance for each kiosk, and the route handler
+  reads it from `Principal.Kiosk.InstanceID`.
+- A route that a kiosk can use declares `plugin.AccessKiosk("advance")`.
+  `CheckDeclarations` refuses the route when no kiosk page offers that
+  capability. A person with the capability uses the route at its usual
+  path. A kiosk uses it at `/api/v1/kiosk` followed by the usual path.
+- For a kiosk request, `Principal.Kiosk` holds the kiosk ID, name, page, and
+  instance. `Principal.UserID` is the account that created the kiosk, and
+  `Principal.Role` is empty.
+
+An Owner, or a role with `plugins.manage`, creates a kiosk in Studio at
+**Plugins > Kiosks**. The operator chooses the page, the capabilities, and a
+lifetime of at most 365 days. The Server returns an enrollment code once:
+
+- The code has 8 characters from `23456789ABCDEFGHJKLMNPQRSTUVWXYZ`. Studio
+  shows it as `ABCD-EFGH`. It is single use and expires after 10 minutes.
+- The device opens `/kiosk/enroll` and sends the code to
+  `POST /api/v1/kiosk/enroll`. That route has the rate limit of pairing code
+  resolution.
+- The Server stores the SHA-256 hash of the code and of the kiosk
+  credential, never the values. It compares hashes in constant time.
+- The credential is in the `tilecast_kiosk` cookie: `HttpOnly`,
+  `SameSite=Strict`, and `Secure` when cookies are secure. The kiosk has its
+  own CSRF token for unsafe requests.
+- The kiosk cookie reaches only `GET /api/v1/kiosk/session`,
+  `POST /api/v1/kiosk/sign-out`, and the `AccessKiosk` routes of its plugin
+  with its capabilities. The Server never accepts a dashboard session there,
+  and never reads the kiosk cookie on another route.
+- A new code signs out the device that has the current credential.
+  Revocation and expiry take effect on the next request. When the plugin is
+  removed, its kiosks stop working.
+- Audit events of a kiosk have the calling surface `kiosk`, the client ID
+  `kiosk:<id>`, the kiosk name, and the account that created the kiosk.
+
+The kiosk shell in Studio shows the page at `/kiosk`. It gives the page a
+session with `kiosk` set and the kiosk's capabilities, and it sends the
+page's requests below `/plugins/` to the kiosk routes. It asks for the kiosk
+session each minute, and goes back to enrollment when the kiosk is no longer
+enrolled.
+
 ## Public links
 
 A plugin declares public link kinds in `links`, and declares the
@@ -679,4 +758,4 @@ durable timers, feeds, and `instances.read@1`. Phase 2 does not add webhooks,
 events, the delivery queue, `blob.fetch@1`, `storage.blob@1`, stream or socket
 connections, the Player purge list, moderation, or installed-plugin parity
 for these services; later phases add them. Phase 4 adds plugin capabilities,
-staff pages, and public links.
+staff pages, kiosks, and public links.

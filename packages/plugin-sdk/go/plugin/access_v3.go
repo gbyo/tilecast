@@ -3,6 +3,7 @@ package plugin
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -11,6 +12,59 @@ import (
 // docs/adr/plugin-access-and-sessions.md.
 type AccessDeclaration struct {
 	Capabilities []CapabilityDeclaration `json:"capabilities,omitempty"`
+	// Kiosks are the pages a shared device can show without a personal
+	// account. An Owner or Administrator enrolls a kiosk for one of them.
+	Kiosks []KioskPageDeclaration `json:"kiosks,omitempty"`
+}
+
+// KioskPageDeclaration is one page a kiosk can show.
+type KioskPageDeclaration struct {
+	ID          string `json:"id"`
+	Title       string `json:"title"`
+	Description string `json:"description,omitempty"`
+	// Route is the Studio standalone route (topLevel, with kiosk: true in
+	// the plugin's Studio definition) that the kiosk shell renders.
+	Route string `json:"route"`
+	// Capabilities are the short names of this plugin's capabilities that a
+	// kiosk of this page may hold. An operator picks a subset. A kiosk never
+	// holds a core capability.
+	Capabilities []string `json:"capabilities"`
+	// InstanceKind, when set, makes the operator pick one instance of this
+	// kind for the kiosk.
+	InstanceKind string `json:"instanceKind,omitempty"`
+}
+
+// MaxKioskPages bounds the kiosk pages of one plugin.
+const MaxKioskPages = 8
+
+var kioskRoutePattern = regexp.MustCompile(`^/[a-z0-9][a-z0-9/-]{0,119}$`)
+
+// KioskPage returns a declared kiosk page.
+func (m Manifest) KioskPage(id string) (KioskPageDeclaration, bool) {
+	if m.Access == nil {
+		return KioskPageDeclaration{}, false
+	}
+	for _, page := range m.Access.Kiosks {
+		if page.ID == id {
+			return page, true
+		}
+	}
+	return KioskPageDeclaration{}, false
+}
+
+// KioskCapability reports whether some kiosk page offers the capability.
+func (m Manifest) KioskCapability(name string) bool {
+	if m.Access == nil {
+		return false
+	}
+	for _, page := range m.Access.Kiosks {
+		for _, offered := range page.Capabilities {
+			if offered == name {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // CapabilityDeclaration is one plugin capability. Its key is
@@ -120,6 +174,9 @@ func (m Manifest) validateAccess() error {
 			}
 		}
 	}
+	if err := m.validateKiosks(); err != nil {
+		return err
+	}
 	// A cycle of requirements could never be granted one step at a time.
 	state := map[string]int{}
 	var visit func(name string) error
@@ -145,6 +202,63 @@ func (m Manifest) validateAccess() error {
 	for _, declared := range m.Access.Capabilities {
 		if err := visit(declared.Name); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+func (m Manifest) validateKiosks() error {
+	if len(m.Access.Kiosks) > MaxKioskPages {
+		return fmt.Errorf("access.kiosks declares %d pages; the limit is %d", len(m.Access.Kiosks), MaxKioskPages)
+	}
+	if len(m.Access.Kiosks) > 0 && (m.Studio == nil || m.Studio.Entrypoint == "") {
+		return fmt.Errorf("access.kiosks needs a studio entrypoint that renders the pages")
+	}
+	seen := map[string]bool{}
+	for _, page := range m.Access.Kiosks {
+		where := "access.kiosks." + page.ID
+		if !capabilityNamePattern.MatchString(page.ID) {
+			return fmt.Errorf("access.kiosks: invalid id %q", page.ID)
+		}
+		if seen[page.ID] {
+			return fmt.Errorf("access.kiosks: %q is declared twice", page.ID)
+		}
+		seen[page.ID] = true
+		if err := bounded(where+".title", page.Title, 80); err != nil {
+			return err
+		}
+		if len(page.Description) > 280 {
+			return fmt.Errorf("%s.description is longer than 280 characters", where)
+		}
+		if !kioskRoutePattern.MatchString(page.Route) || page.Route == "/kiosk" || strings.HasPrefix(page.Route, "/kiosk/") {
+			return fmt.Errorf("%s.route must be an absolute Studio path such as /now-serving/keypad, outside /kiosk", where)
+		}
+		if !slices.Contains(m.Studio.AdditionalRoutes, page.Route) {
+			return fmt.Errorf("%s.route must be one of studio.additionalRoutes", where)
+		}
+		if len(page.Capabilities) == 0 {
+			return fmt.Errorf("%s offers no capability", where)
+		}
+		offered := map[string]bool{}
+		for _, name := range page.Capabilities {
+			declared, ok := m.CapabilityByName(name)
+			if !ok {
+				return fmt.Errorf("%s offers %q, which is not a capability of this plugin", where, name)
+			}
+			if offered[name] {
+				return fmt.Errorf("%s offers %q twice", where, name)
+			}
+			offered[name] = true
+			for _, required := range declared.Requires {
+				if strings.Contains(required, ".") {
+					return fmt.Errorf("%s offers %q, which requires the core capability %q; a kiosk holds no core capability", where, name, required)
+				}
+			}
+		}
+		if page.InstanceKind != "" {
+			if _, ok := m.InstanceKindByName(page.InstanceKind); !ok {
+				return fmt.Errorf("%s names instance kind %q, which the manifest does not declare", where, page.InstanceKind)
+			}
 		}
 	}
 	return nil

@@ -382,8 +382,25 @@ export { ApiError };
  * envelope and raising ApiError for the error envelope. Plugins reach it as
  * `studioRequest` from `@tilecast/studio`.
  */
+let rewritePath: ((path: string) => string) | null = null;
+
+/**
+ * Sends plugin requests of a kiosk page to the kiosk routes. Only the kiosk
+ * shell sets it, while it shows a plugin page; it returns a function that
+ * removes the rewrite.
+ */
+export function setKioskRequestRewrite(
+  rewrite: (path: string) => string,
+): () => void {
+  rewritePath = rewrite;
+  return () => {
+    if (rewritePath === rewrite) rewritePath = null;
+  };
+}
+
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`/api/v1${path}`, {
+  const target = rewritePath ? rewritePath(path) : path;
+  const response = await fetch(`/api/v1${target}`, {
     ...init,
     credentials: "same-origin",
     headers: { "Content-Type": "application/json", ...init?.headers },

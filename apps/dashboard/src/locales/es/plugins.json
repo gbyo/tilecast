@@ -53,7 +53,8 @@
   "tabs": {
     "installed": "Instalados",
     "explore": "Explorar",
-    "viewsLabel": "Vistas de complementos"
+    "viewsLabel": "Vistas de complementos",
+    "kiosks": "Quioscos"
   },
   "store": {
     "title": "Explorar complementos",
@@ -1150,6 +1151,69 @@
       "description": "El Propietario y el Administrador tienen cada una mientras el complemento está instalado. Puedes otorgarlas a roles personalizados en la página Roles.",
       "holders": "Instalar de nuevo este complemento devuelve estos permisos:",
       "holder": "{{role}}: {{capabilities}}"
+    }
+  },
+  "kiosks": {
+    "title": "Quioscos",
+    "description": "Dispositivos compartidos, como una tableta de mostrador, que muestran una página de quiosco de un complemento sin una persona con sesión iniciada. Un quiosco solo tiene las capacidades que usted le da.",
+    "add": "Agregar quiosco",
+    "loadFailed": "No se pudieron cargar los quioscos.",
+    "emptyTitle": "No hay quioscos",
+    "emptyDescription": "Agregue un quiosco y escriba su código en el dispositivo.",
+    "noPages": "Ningún complemento instalado ofrece una página de quiosco.",
+    "status": {
+      "enrollment_pending": "Esperando el código",
+      "enrollment_expired": "Código vencido",
+      "active": "Activo",
+      "expired": "Vencido",
+      "revoked": "Revocado",
+      "plugin_unavailable": "Complemento no disponible"
+    },
+    "lastUsed": "Último uso: {{when}}",
+    "neverUsed": "Aún sin usar",
+    "expires": "Vence: {{when}}",
+    "revokedAt": "Revocado: {{when}}",
+    "renew": "Nuevo código",
+    "renewTitle": "¿Crear un nuevo código para {{name}}?",
+    "renewBody": "Se cerrará la sesión del dispositivo que usa este quiosco ahora. Escriba el nuevo código en el dispositivo que debe mostrar la página.",
+    "revoke": "Revocar",
+    "revokeTitle": "¿Revocar {{name}}?",
+    "revokeBody": "El dispositivo deja de mostrar la página en su próxima solicitud. No se puede deshacer; agregue un nuevo quiosco.",
+    "revoked": "Quiosco revocado.",
+    "codeTitle": "Código de inscripción de {{name}}",
+    "codeLabel": "Código de inscripción",
+    "codeHint": "Abra la dirección de abajo en el dispositivo y escriba el código antes de las {{when}}. El código funciona una vez y no se vuelve a mostrar.",
+    "enrollAddress": "Dirección de inscripción",
+    "codeDone": "Listo",
+    "form": {
+      "title": "Agregar quiosco",
+      "description": "Elija la página y lo que puede hacer el dispositivo. Cualquier persona frente al dispositivo puede usar estas capacidades.",
+      "name": "Nombre",
+      "nameHint": "Por ejemplo, Tableta de recepción.",
+      "page": "Página de quiosco",
+      "instance": "Elemento",
+      "chooseInstance": "Elija uno",
+      "instanceHint": "El quiosco muestra este.",
+      "instancesUnavailable": "Studio no puede listarlos aquí. Consulte a quien mantiene el complemento.",
+      "capabilities": "Capacidades",
+      "capabilitiesHint": "Dé solo lo que el dispositivo necesita. Una capacidad agrega las capacidades que necesita.",
+      "lifetime": "Duración",
+      "lifetimeHint": "Después, el quiosco deja de funcionar y usted agrega uno nuevo.",
+      "days_one": "{{count}} día",
+      "days_other": "{{count}} días",
+      "create": "Crear y mostrar el código",
+      "cancel": "Cancelar"
+    },
+    "enroll": {
+      "title": "Configurar este quiosco",
+      "description": "Escriba el código de Tilecast Studio. Luego, este dispositivo muestra una sola página.",
+      "code": "Código de inscripción",
+      "hint": "Pida un código a un administrador de Tilecast. Funciona una vez, durante diez minutos.",
+      "submit": "Configurar quiosco"
+    },
+    "shell": {
+      "unavailableTitle": "Esta página de quiosco no está disponible",
+      "unavailableDescription": "El complemento no está instalado o esta versión de Tilecast no tiene la página. Consulte a un administrador de Tilecast."
     }
   }
 }

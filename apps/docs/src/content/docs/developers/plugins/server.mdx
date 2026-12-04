@@ -188,6 +188,27 @@ link, err := p.services.CreateLink(ctx, plugin.LinkCreate{
 
 Asking again with the same kind, target, instance, and screen returns the same code, so you can call `CreateLink` each time you project a screen. Tilecast answers the address itself with a redirect to the stored target: no plugin code runs, no cookie is set, and the target can't be changed by the request. `LinkStats` (`links.stats@1`) returns hourly scans. A scan is one request from one device in 10 minutes, not a viewer. See [Public links](https://github.com/gbyo/tilecast/blob/main/docs/plugin-api-v3.md#public-links).
 
+## Offer a kiosk page (Plugin Manifest API 3)
+
+A kiosk page is a Studio page that a shared device, such as a counter tablet, shows without a signed-in person. Declare it in `access.kiosks` with an `id`, a `title`, a `route` from `studio.additionalRoutes`, and the plugin `capabilities` an operator may give the kiosk. Add `instanceKind` when each kiosk shows one instance.
+
+```go
+plugin.Route{
+    Method:  http.MethodPost,
+    Pattern: "/plugins/sample-counter/advance",
+    Access:  plugin.AccessKiosk("advance"),
+    Handler: func(w http.ResponseWriter, r *http.Request) error {
+        principal, _ := plugin.PrincipalFrom(r.Context())
+        if principal.Kiosk != nil {
+            // A kiosk called: principal.Kiosk.Name, principal.Kiosk.InstanceID.
+        }
+        return advance(w, r)
+    },
+}
+```
+
+A person whose role has the capability uses the route at its usual path. An enrolled kiosk reaches it below `/api/v1/kiosk`, with only the capabilities its operator chose. In the Studio module, declare the route as a standalone route with `topLevel: true` and `kiosk: true`. The kiosk shell renders its children, sends the page's plugin requests to the kiosk routes, and sets `useStudioSession().kiosk`. See [Kiosks](https://github.com/gbyo/tilecast/blob/main/docs/plugin-api-v3.md#kiosks).
+
 ## Provide a notification channel or a Content Health check (Plugin Manifest API 3)
 
 Fill a core provider slot in the manifest's `providers` member. A **notification channel** (`providers.notifications.channels`) implements:

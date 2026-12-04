@@ -1,17 +1,21 @@
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, useLocation } from "react-router";
+import { useCapabilities } from "../auth/capabilities";
 
 /**
  * The Plugins workspace. Installed and Explore are routes, like the Screens
  * fleet and archive views, so refresh, browser navigation, and ordinary link
- * behavior all keep working. The detail page belongs to Explore.
+ * behavior all keep working. The detail page belongs to Explore. Kiosks, the
+ * devices that show plugin kiosk pages, are a view for plugin managers.
  */
 export function PluginsLayout() {
   const { t } = useTranslation("plugins");
   const location = useLocation();
+  const { can } = useCapabilities();
   const explore =
     location.pathname === "/plugins/store" ||
     location.pathname.startsWith("/plugins/store/");
+  const kiosks = location.pathname === "/plugins/kiosks";
 
   const linkClass = (active: boolean) =>
     [
@@ -32,8 +36,8 @@ export function PluginsLayout() {
       >
         <Link
           to="/plugins"
-          aria-current={!explore ? "page" : undefined}
-          className={linkClass(!explore)}
+          aria-current={!explore && !kiosks ? "page" : undefined}
+          className={linkClass(!explore && !kiosks)}
         >
           {t("tabs.installed")}
         </Link>
@@ -44,6 +48,15 @@ export function PluginsLayout() {
         >
           {t("tabs.explore")}
         </Link>
+        {can("plugins.manage") && (
+          <Link
+            to="/plugins/kiosks"
+            aria-current={kiosks ? "page" : undefined}
+            className={linkClass(kiosks)}
+          >
+            {t("tabs.kiosks")}
+          </Link>
+        )}
       </nav>
       <Outlet />
     </div>

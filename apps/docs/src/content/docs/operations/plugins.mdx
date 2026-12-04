@@ -243,6 +243,28 @@ a short "no longer available" page with your organization's name.
 Phones off your network can open a link only when `TILECAST_PUBLIC_URL` is an
 address they can reach. The page warns you when it is not set.
 
+### Kiosks
+
+A kiosk is a shared device, such as a tablet at a front desk, that shows one
+plugin page and nothing else. Nobody signs in on it. Kiosks are available
+only when an installed plugin offers a kiosk page.
+
+To set one up, open **Plugins** and select **Kiosks**, then **Add kiosk**.
+Name the device, choose the page, and choose what the device may do. Anyone
+who stands at the device can use those capabilities, so give only what it
+needs. A kiosk works for at most 365 days.
+
+Tilecast then shows an enrollment code such as `ABCD-EFGH`, once. On the
+device, open `/kiosk/enroll` on your Tilecast address and type the code
+within 10 minutes. The device then shows the page.
+
+- **New code** moves the kiosk to another device. The device that uses it now
+  stops working.
+- **Revoke** stops the kiosk on its next request. You can't undo it.
+
+The list shows when each kiosk was last used. Kiosk actions appear in the
+audit log with the kiosk's name and the person who created it.
+
 ### Notification channels and content checks
 
 A plugin can provide a **notification channel** that delivers Tilecast's

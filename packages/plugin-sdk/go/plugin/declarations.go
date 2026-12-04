@@ -128,6 +128,10 @@ func (c *routeRecorder) HandleWithRateLimit(method, pattern string, access Acces
 			return
 		}
 	}
+	if access.IsKiosk() && !c.manifest.KioskCapability(access.Capability()) {
+		fail("AccessKiosk(%q) names no capability that a kiosk page of the manifest offers", access.Capability())
+		return
+	}
 	if access == AccessViewer && method != http.MethodGet && method != http.MethodHead {
 		fail("changes state with viewer access")
 		return

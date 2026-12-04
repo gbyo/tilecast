@@ -53,7 +53,8 @@
   "tabs": {
     "installed": "Installé",
     "explore": "Explorer",
-    "viewsLabel": "Vues des plugins"
+    "viewsLabel": "Vues des plugins",
+    "kiosks": "Bornes"
   },
   "store": {
     "title": "Explorer les plugins",
@@ -1150,6 +1151,69 @@
       "description": "Le Propriétaire et l’Administrateur détiennent chacune d’elles tant que le plugin est installé. Vous pouvez les accorder à des rôles personnalisés sur la page Rôles.",
       "holders": "Réinstaller ce plugin rétablit ces autorisations :",
       "holder": "{{role}} : {{capabilities}}"
+    }
+  },
+  "kiosks": {
+    "title": "Bornes",
+    "description": "Appareils partagés, comme une tablette d'accueil, qui affichent une page borne d'un plugin sans personne connectée. Une borne n'a que les capacités que vous lui donnez.",
+    "add": "Ajouter une borne",
+    "loadFailed": "Impossible de charger les bornes.",
+    "emptyTitle": "Aucune borne",
+    "emptyDescription": "Ajoutez une borne, puis saisissez son code sur l'appareil.",
+    "noPages": "Aucun plugin installé ne propose de page borne.",
+    "status": {
+      "enrollment_pending": "En attente du code",
+      "enrollment_expired": "Code expiré",
+      "active": "Active",
+      "expired": "Expirée",
+      "revoked": "Révoquée",
+      "plugin_unavailable": "Plugin indisponible"
+    },
+    "lastUsed": "Dernière utilisation : {{when}}",
+    "neverUsed": "Pas encore utilisée",
+    "expires": "Expire : {{when}}",
+    "revokedAt": "Révoquée : {{when}}",
+    "renew": "Nouveau code",
+    "renewTitle": "Créer un nouveau code pour {{name}} ?",
+    "renewBody": "L'appareil qui utilise cette borne est déconnecté. Saisissez le nouveau code sur l'appareil qui doit afficher la page.",
+    "revoke": "Révoquer",
+    "revokeTitle": "Révoquer {{name}} ?",
+    "revokeBody": "L'appareil cesse d'afficher la page à sa prochaine requête. Action irréversible ; ajoutez plutôt une nouvelle borne.",
+    "revoked": "Borne révoquée.",
+    "codeTitle": "Code d'inscription de {{name}}",
+    "codeLabel": "Code d'inscription",
+    "codeHint": "Ouvrez l'adresse ci-dessous sur l'appareil et saisissez le code avant {{when}}. Le code ne sert qu'une fois et ne sera plus affiché.",
+    "enrollAddress": "Adresse d'inscription",
+    "codeDone": "Terminé",
+    "form": {
+      "title": "Ajouter une borne",
+      "description": "Choisissez la page et ce que l'appareil peut faire. Toute personne devant l'appareil peut utiliser ces capacités.",
+      "name": "Nom",
+      "nameHint": "Par exemple, Tablette de l'accueil.",
+      "page": "Page borne",
+      "instance": "Élément",
+      "chooseInstance": "Choisissez-en un",
+      "instanceHint": "La borne affiche celui-ci.",
+      "instancesUnavailable": "Studio ne peut pas les lister ici. Contactez le mainteneur du plugin.",
+      "capabilities": "Capacités",
+      "capabilitiesHint": "Ne donnez que ce dont l'appareil a besoin. Une capacité ajoute celles dont elle dépend.",
+      "lifetime": "Durée de vie",
+      "lifetimeHint": "Ensuite, la borne cesse de fonctionner et vous en ajoutez une nouvelle.",
+      "days_one": "{{count}} jour",
+      "days_other": "{{count}} jours",
+      "create": "Créer et afficher le code",
+      "cancel": "Annuler"
+    },
+    "enroll": {
+      "title": "Configurer cette borne",
+      "description": "Saisissez le code de Tilecast Studio. Cet appareil n'affichera ensuite qu'une seule page.",
+      "code": "Code d'inscription",
+      "hint": "Demandez un code à un gestionnaire Tilecast. Il sert une fois, pendant dix minutes.",
+      "submit": "Configurer la borne"
+    },
+    "shell": {
+      "unavailableTitle": "Cette page borne n'est pas disponible",
+      "unavailableDescription": "Le plugin n'est pas installé ou cette version de Tilecast n'a pas la page. Contactez un gestionnaire Tilecast."
     }
   }
 }

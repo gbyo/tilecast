@@ -866,6 +866,7 @@ const providersDeclaration = z.strictObject({
 });
 
 export const MAX_PLUGIN_CAPABILITIES = 32;
+export const MAX_KIOSK_PAGES = 8;
 
 const accessDeclaration = z
   .strictObject({
@@ -891,6 +892,38 @@ const accessDeclaration = z
       )
       .max(MAX_PLUGIN_CAPABILITIES)
       .optional(),
+    kiosks: z
+      .array(
+        z.strictObject({
+          id: z.string().regex(/^[a-z][a-z0-9_]{0,31}$/),
+          title: z.string().min(1).max(80),
+          description: z.string().max(280).optional(),
+          route: z
+            .string()
+            .regex(/^\/[a-z0-9][a-z0-9/-]{0,119}$/)
+            .describe(
+              "A Studio standalone route of the plugin, listed in studio.additionalRoutes, that the kiosk shell renders.",
+            ),
+          capabilities: z
+            .array(z.string().regex(/^[a-z][a-z0-9_]{0,31}$/))
+            .min(1)
+            .max(MAX_PLUGIN_CAPABILITIES)
+            .describe(
+              "Short names of this plugin's capabilities that a kiosk of this page may hold. A kiosk never holds a core capability.",
+            ),
+          instanceKind: z
+            .string()
+            .optional()
+            .describe(
+              "When set, an operator picks one instance of this kind for the kiosk.",
+            ),
+        }),
+      )
+      .max(MAX_KIOSK_PAGES)
+      .optional()
+      .describe(
+        "Pages that a shared device can show without a personal account. An Owner or Administrator enrolls each kiosk.",
+      ),
   })
   .superRefine((access, context) => {
     const names = new Set<string>();
@@ -921,6 +954,37 @@ const accessDeclaration = z
           });
       }
     }
+    const pages = new Set<string>();
+    for (const page of access.kiosks ?? []) {
+      if (pages.has(page.id))
+        context.addIssue({
+          code: "custom",
+          message: `kiosk page ${page.id} is declared twice`,
+        });
+      pages.add(page.id);
+      if (page.route === "/kiosk" || page.route.startsWith("/kiosk/"))
+        context.addIssue({
+          code: "custom",
+          message: `kiosk page ${page.id} must live outside /kiosk`,
+        });
+      for (const name of page.capabilities) {
+        const declared = (access.capabilities ?? []).find(
+          (capability) => capability.name === name,
+        );
+        if (!declared)
+          context.addIssue({
+            code: "custom",
+            message: `kiosk page ${page.id} offers ${name}, which is not declared`,
+          });
+        else if (
+          (declared.requires ?? []).some((required) => required.includes("."))
+        )
+          context.addIssue({
+            code: "custom",
+            message: `kiosk page ${page.id} offers ${name}, which requires a core capability; a kiosk holds none`,
+          });
+      }
+    }
   });
 
 export const MAX_LINK_KINDS = 8;
@@ -939,7 +1003,10 @@ const linkDeclaration = z
         z
           .string()
           .max(MAX_ORIGIN_LENGTH)
-          .regex(/^https:\/\/[a-z0-9.-]+(:[0-9]{1,5})?$/, "must be a canonical https origin"),
+          .regex(
+            /^https:\/\/[a-z0-9.-]+(:[0-9]{1,5})?$/,
+            "must be a canonical https origin",
+          ),
       )
       .min(1)
       .max(MAX_LINK_ORIGINS)
@@ -953,7 +1020,9 @@ const linkDeclaration = z
       ),
     counting: z
       .enum(["total", "screen"])
-      .describe("total: one counter for each link. screen: a link names a screen, and each screen has its own link."),
+      .describe(
+        "total: one counter for each link. screen: a link names a screen, and each screen has its own link.",
+      ),
     maxLifetimeDays: z
       .number()
       .int()
@@ -1206,6 +1275,25 @@ export function manifestV3Problems(
     );
   if (declared.has("links.stats") && (manifest.links ?? []).length === 0)
     problems.push("links.stats@1 needs a declared link kind");
+  for (const page of manifest.access?.kiosks ?? []) {
+    if (!manifest.studio?.entrypoint)
+      problems.push(
+        "access.kiosks needs a studio entrypoint that renders the pages",
+      );
+    if (!(manifest.studio?.additionalRoutes ?? []).includes(page.route))
+      problems.push(
+        `access.kiosks.${page.id}.route must be one of studio.additionalRoutes`,
+      );
+    if (
+      page.instanceKind !== undefined &&
+      !(manifest.instances ?? []).some(
+        (kind) => kind.kind === page.instanceKind,
+      )
+    )
+      problems.push(
+        `access.kiosks.${page.id} names instance kind ${page.instanceKind}, which the manifest does not declare`,
+      );
+  }
   problems.push(
     ...pluginFieldProblems(
       "settings.organization",

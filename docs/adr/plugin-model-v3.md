@@ -1,8 +1,8 @@
 # ADR: Plugin Model V3
 
 Status: accepted. Phases 0 through 3V and the legacy migration are
-implemented. Phase 4 is in progress: plugin capabilities, staff pages, and
-public links are implemented. Phases 5 through 7 are not.
+implemented. Phase 4 is in progress: plugin capabilities, staff pages, kiosks,
+and public links are implemented. Phases 5 through 7 are not.
 Each phase below changes the related contracts in the same
 change as its implementation.
 

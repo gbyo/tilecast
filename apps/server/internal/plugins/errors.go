@@ -52,6 +52,10 @@ func WriteError(w http.ResponseWriter, r *http.Request, err error, logger *slog.
 		writeErrorCode(w, http.StatusConflict, "plugin_webhook_token_limit", fmt.Sprintf("A webhook has at most %d active tokens. Revoke one first.", MaxActiveWebhookTokens))
 	case errors.Is(err, ErrWebhookTokenInvalid):
 		writeErrorCode(w, http.StatusBadRequest, "invalid_plugin_webhook_token", err.Error())
+	case errors.Is(err, ErrKioskNotFound):
+		writeErrorCode(w, http.StatusNotFound, "kiosk_not_found", "The kiosk was not found or is already revoked.")
+	case errors.Is(err, ErrKioskInvalid):
+		writeErrorCode(w, http.StatusBadRequest, "invalid_kiosk", err.Error())
 	case errors.Is(err, ErrLinkNotFound):
 		writeErrorCode(w, http.StatusNotFound, "plugin_link_not_found", "The link was not found.")
 	case errors.Is(err, ErrLinkUnapproved):

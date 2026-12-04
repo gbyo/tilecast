@@ -1633,6 +1633,47 @@
                 "required": ["name", "title", "description"],
                 "additionalProperties": false
               }
+            },
+            "kiosks": {
+              "description": "Pages that a shared device can show without a personal account. An Owner or Administrator enrolls each kiosk.",
+              "maxItems": 8,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,31}$"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "description": { "type": "string", "maxLength": 280 },
+                  "route": {
+                    "type": "string",
+                    "pattern": "^\\/[a-z0-9][a-z0-9/-]{0,119}$",
+                    "description": "A Studio standalone route of the plugin, listed in studio.additionalRoutes, that the kiosk shell renders."
+                  },
+                  "capabilities": {
+                    "minItems": 1,
+                    "maxItems": 32,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,31}$"
+                    },
+                    "description": "Short names of this plugin's capabilities that a kiosk of this page may hold. A kiosk never holds a core capability."
+                  },
+                  "instanceKind": {
+                    "description": "When set, an operator picks one instance of this kind for the kiosk.",
+                    "type": "string"
+                  }
+                },
+                "required": ["id", "title", "route", "capabilities"],
+                "additionalProperties": false
+              }
             }
           },
           "additionalProperties": false

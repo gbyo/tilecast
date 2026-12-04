@@ -934,5 +934,11 @@
     "file": "00159_plugin_links.sql",
     "owner": "core",
     "sha256": "803f92c6138cd072ca8cebb162cffa68a12a15399e9983540c5cfbc8868747be"
+  },
+  {
+    "version": 160,
+    "file": "00160_plugin_kiosks.sql",
+    "owner": "core",
+    "sha256": "a81880fa9c941061922e4a428d24800f19a8d7739bb2920f9f3eaf61b2f746be"
   }
 ]

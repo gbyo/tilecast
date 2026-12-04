@@ -43,10 +43,20 @@ function qualifyBreadcrumbs(
  */
 function checkStandaloneRoute(
   plugin: { id: string; route: string; additionalRoutes: string[] },
-  standalone: { path: string; capability?: string },
+  standalone: {
+    path: string;
+    capability?: string;
+    kiosk?: boolean;
+    topLevel: boolean;
+  },
   owners: Map<string, string>,
 ): void {
   const { path, capability } = standalone;
+  if (standalone.kiosk && !standalone.topLevel) {
+    throw new Error(
+      `plugins/${plugin.id} kiosk route ${JSON.stringify(path)} needs topLevel: true`,
+    );
+  }
   if (
     capability !== undefined &&
     (capability.startsWith("plugin.")

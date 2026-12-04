@@ -3328,6 +3328,109 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/kiosks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Requires plugins.manage and the admin scope. Every plugin kiosk with its computed status and last use, the kiosk pages of installed plugins, and the enrollment address. No response holds a credential. */
+    get: operations["listKiosks"];
+    put?: never;
+    /** @description Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a kiosk for one kiosk page of an installed plugin, with a subset of the capabilities the page offers and, when the page names an instance kind, one instance. The answer holds a single-use enrollment code once. It expires after ten minutes. */
+    post: operations["createKiosk"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/kiosks/{kioskId}/enrollment": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Issues a new single-use enrollment code and signs out the device that holds the current credential. */
+    post: operations["renewKioskEnrollment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/kiosks/{kioskId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** @description Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Revokes a kiosk for good. The device's next request fails. */
+    delete: operations["revokeKiosk"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/kiosk/enroll": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Public. Consumes a single-use kiosk enrollment code under the pairing code rate limit and sets the kiosk cookie. Letter case, spaces, and dashes in the code do not matter. A wrong, used, or expired code gets the same answer. */
+    post: operations["enrollKiosk"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/kiosk/session": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description The kiosk behind the kiosk cookie, with its CSRF token. */
+    get: operations["getKioskSession"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/kiosk/sign-out": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Public. Clears the kiosk cookie on this device. The kiosk stays enrolled until an operator renews its code or revokes it. */
+    post: operations["kioskSignOut"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/links/{code}": {
     parameters: {
       query?: never;
@@ -3335,7 +3438,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description The public address of a plugin link (Plugin Manifest API 3). It takes no credential, sets no cookie, and runs no plugin code. A current code answers 303 to the https target the host stored with it, with Referrer-Policy no-referrer and Cache-Control no-store. The host counts one scan for each client address, code, and 10 minutes, and keeps the address in memory only. An unknown, expired, or deleted code, or a code of a removed plugin, answers an HTML page that names only the installation. */
+    /** @description Public. The public address of a plugin link (Plugin Manifest API 3). It takes no credential, sets no cookie, and runs no plugin code. A current code answers 303 to the https target the host stored with it, with Referrer-Policy no-referrer and Cache-Control no-store. The host counts one scan for each client address, code, and 10 minutes, and keeps the address in memory only. An unknown, expired, or deleted code, or a code of a removed plugin, answers an HTML page that names only the installation. */
     get: operations["openPluginLink"];
     put?: never;
     post?: never;
@@ -10394,6 +10497,94 @@ export interface components {
       lastUsedAt?: string;
       /** Format: date-time */
       revokedAt?: string;
+    };
+    KioskOverview: {
+      kiosks: components["schemas"]["Kiosk"][];
+      pages: components["schemas"]["KioskPageOption"][];
+      /** @description <public URL>/kiosk/enroll, or empty when the installation has no public URL. */
+      enrollUrl: string;
+    };
+    Kiosk: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      pluginId: string;
+      pluginName: string;
+      pageId: string;
+      pageTitle: string;
+      /** Format: uuid */
+      instanceId?: string;
+      /** @description Short names of the plugin capabilities the kiosk holds. */
+      capabilities: string[];
+      /** Format: uuid */
+      createdBy?: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      expiresAt: string;
+      /** Format: date-time */
+      revokedAt?: string;
+      /** Format: date-time */
+      enrollmentExpiresAt?: string;
+      /** Format: date-time */
+      enrolledAt?: string;
+      /** Format: date-time */
+      lastUsedAt?: string;
+      /** @enum {string} */
+      status:
+        | "enrollment_pending"
+        | "enrollment_expired"
+        | "active"
+        | "expired"
+        | "revoked"
+        | "plugin_unavailable";
+    };
+    KioskEnrollment: {
+      kiosk: components["schemas"]["Kiosk"];
+      /** @description The single-use enrollment code, as ABCD-EFGH. Shown once. */
+      code: string;
+      /** Format: date-time */
+      expiresAt: string;
+    };
+    KioskInput: {
+      name: string;
+      pluginId: string;
+      pageId: string;
+      /** Format: uuid */
+      instanceId?: string;
+      capabilities: string[];
+      expiresInDays?: number;
+    };
+    KioskPageOption: {
+      pluginId: string;
+      pluginName: string;
+      id: string;
+      title: string;
+      description?: string;
+      route: string;
+      instanceKind?: string;
+      capabilities: {
+        name: string;
+        key: string;
+        title: string;
+        description: string;
+        requires?: string[];
+      }[];
+    };
+    KioskView: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      pluginId: string;
+      pageId: string;
+      route: string;
+      /** Format: uuid */
+      instanceId?: string;
+      /** @description Full plugin capability keys the kiosk holds now. */
+      capabilities: string[];
+      csrfToken: string;
+      /** Format: date-time */
+      expiresAt: string;
     };
     PluginLinks: {
       /** @description False when the installation has no public URL; link addresses are then empty. */
@@ -26086,6 +26277,229 @@ export interface operations {
       };
       /** @description webhook_unavailable — the signing secret is not set or cannot be used, the webhook has 500 undelivered requests, or the Server cannot queue now; see Retry-After */
       503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listKiosks: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Kiosks */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["KioskOverview"];
+          };
+        };
+      };
+    };
+  };
+  createKiosk: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["KioskInput"];
+      };
+    };
+    responses: {
+      /** @description The kiosk and its enrollment code */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["KioskEnrollment"];
+          };
+        };
+      };
+      /** @description invalid_kiosk — the page, capabilities, instance, name, or lifetime is not valid */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_installed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  renewKioskEnrollment: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        kioskId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The new enrollment code */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["KioskEnrollment"];
+          };
+        };
+      };
+      /** @description kiosk_not_found — unknown, revoked, or expired */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  revokeKiosk: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        kioskId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The revoked kiosk */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Kiosk"];
+          };
+        };
+      };
+      /** @description kiosk_not_found — unknown or already revoked */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  enrollKiosk: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          code: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The kiosk, with its CSRF token */
+      200: {
+        headers: {
+          "Set-Cookie"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["KioskView"];
+          };
+        };
+      };
+      /** @description invalid_kiosk_code */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description rate_limited */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getKioskSession: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The kiosk */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["KioskView"];
+          };
+        };
+      };
+      /** @description kiosk_not_enrolled — no cookie, or the kiosk is revoked, expired, renewed, or its plugin is gone */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  kioskSignOut: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Cleared */
+      204: {
         headers: {
           [name: string]: unknown;
         };

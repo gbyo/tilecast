@@ -25,11 +25,15 @@ const manifest = `{
   "instanceNoun": { "singular": "counter", "plural": "counters" },
   "server": { "entrypoint": "./plugin.go" },
   "api": { "basePaths": ["/plugins/sample-counter"] },
+  "studio": { "route": "/plugins/sample-counter", "entrypoint": "./studio/index.tsx", "additionalRoutes": ["/sample-counter/keypad"] },
   "access": {
     "capabilities": [
       { "name": "advance", "title": "Advance the counter", "description": "Call the next number." },
       { "name": "reset", "title": "Reset the counter", "description": "Start again from zero.", "requires": ["advance"] },
       { "name": "screens", "title": "See counter screens", "description": "List the screens that show the counter.", "requires": ["screen.read"] }
+    ],
+    "kiosks": [
+      { "id": "keypad", "title": "Counter keypad", "route": "/sample-counter/keypad", "capabilities": ["advance", "reset"] }
     ]
   }
 }`
@@ -46,9 +50,9 @@ func New() *Plugin { return &Plugin{Bundle: plugin.NewBundle([]byte(manifest), n
 
 // Routes registers the counter routes.
 func (p *Plugin) Routes(r plugin.Router) {
-	r.Handle(http.MethodGet, "/plugins/sample-counter/value", plugin.AccessCapability("advance"), p.read)
-	r.Handle(http.MethodPost, "/plugins/sample-counter/advance", plugin.AccessCapability("advance"), p.advance)
-	r.Handle(http.MethodPost, "/plugins/sample-counter/reset", plugin.AccessCapability("reset"), p.reset)
+	r.Handle(http.MethodGet, "/plugins/sample-counter/value", plugin.AccessKiosk("advance"), p.read)
+	r.Handle(http.MethodPost, "/plugins/sample-counter/advance", plugin.AccessKiosk("advance"), p.advance)
+	r.Handle(http.MethodPost, "/plugins/sample-counter/reset", plugin.AccessKiosk("reset"), p.reset)
 	r.Handle(http.MethodGet, "/plugins/sample-counter/screens", plugin.AccessCapability("screen.read"), p.read)
 }
 
@@ -60,6 +64,9 @@ func (p *Plugin) read(w http.ResponseWriter, _ *http.Request) error {
 }
 
 func (p *Plugin) advance(w http.ResponseWriter, r *http.Request) error {
+	if principal, ok := plugin.PrincipalFrom(r.Context()); ok && principal.Kiosk != nil {
+		w.Header().Set("X-Sample-Kiosk", principal.Kiosk.Name)
+	}
 	p.mu.Lock()
 	p.value++
 	p.mu.Unlock()

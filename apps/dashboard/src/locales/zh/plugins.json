@@ -49,7 +49,8 @@
   "tabs": {
     "installed": "已安装",
     "explore": "探索",
-    "viewsLabel": "插件视图"
+    "viewsLabel": "插件视图",
+    "kiosks": "自助终端"
   },
   "store": {
     "title": "探索插件",
@@ -1107,6 +1108,68 @@
       "description": "插件安装期间，所有者和管理员拥有其中每一项。您可以在“角色”页面将它们授予自定义角色。",
       "holders": "再次安装此插件会恢复以下授权：",
       "holder": "{{role}}：{{capabilities}}"
+    }
+  },
+  "kiosks": {
+    "title": "自助终端",
+    "description": "共享设备（例如柜台平板）无需任何人登录即可显示某个插件的一个自助终端页面。自助终端只拥有您授予的权限。",
+    "add": "添加自助终端",
+    "loadFailed": "无法加载自助终端。",
+    "emptyTitle": "没有自助终端",
+    "emptyDescription": "添加自助终端，然后在设备上输入其代码。",
+    "noPages": "没有已安装的插件提供自助终端页面。",
+    "status": {
+      "enrollment_pending": "等待代码",
+      "enrollment_expired": "代码已过期",
+      "active": "活动",
+      "expired": "已过期",
+      "revoked": "已撤销",
+      "plugin_unavailable": "插件不可用"
+    },
+    "lastUsed": "上次使用：{{when}}",
+    "neverUsed": "尚未使用",
+    "expires": "到期：{{when}}",
+    "revokedAt": "撤销于：{{when}}",
+    "renew": "新代码",
+    "renewTitle": "为“{{name}}”生成新代码？",
+    "renewBody": "当前使用此自助终端的设备将被注销。请在应显示该页面的设备上输入新代码。",
+    "revoke": "撤销",
+    "revokeTitle": "撤销“{{name}}”？",
+    "revokeBody": "设备在下一次请求时停止显示该页面。此操作无法撤消；请改为添加新的自助终端。",
+    "revoked": "已撤销自助终端。",
+    "codeTitle": "“{{name}}”的注册代码",
+    "codeLabel": "注册代码",
+    "codeHint": "在设备上打开下面的地址，并在 {{when}} 之前输入代码。代码只能使用一次，且不会再次显示。",
+    "enrollAddress": "注册地址",
+    "codeDone": "完成",
+    "form": {
+      "title": "添加自助终端",
+      "description": "选择页面以及设备可以执行的操作。任何站在设备前的人都可以使用这些权限。",
+      "name": "名称",
+      "nameHint": "例如：前台平板。",
+      "page": "自助终端页面",
+      "instance": "项目",
+      "chooseInstance": "请选择",
+      "instanceHint": "自助终端显示此项目。",
+      "instancesUnavailable": "Studio 无法在此列出它们。请联系插件维护者。",
+      "capabilities": "权限",
+      "capabilitiesHint": "只授予设备需要的权限。一个权限会同时添加它所需的权限。",
+      "lifetime": "有效期",
+      "lifetimeHint": "到期后自助终端停止工作，您需要添加新的自助终端。",
+      "days_other": "{{count}} 天",
+      "create": "创建并显示代码",
+      "cancel": "取消"
+    },
+    "enroll": {
+      "title": "设置此自助终端",
+      "description": "输入来自 Tilecast Studio 的代码。之后此设备只显示一个页面。",
+      "code": "注册代码",
+      "hint": "请向 Tilecast 管理员索取代码。代码只能使用一次，有效期十分钟。",
+      "submit": "设置自助终端"
+    },
+    "shell": {
+      "unavailableTitle": "此自助终端页面不可用",
+      "unavailableDescription": "插件未安装，或此版本的 Tilecast 没有该页面。请联系 Tilecast 管理员。"
     }
   }
 }
