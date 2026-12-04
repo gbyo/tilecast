@@ -72,6 +72,7 @@ concurrency:
 
 jobs:
   release:
+    environment: player-release-signing
     strategy:
       fail-fast: true
       matrix:
