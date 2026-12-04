@@ -1,5 +1,7 @@
 # Player Updates
 
+Historical Android and Legacy AppImage update reference. Legacy Linux is retired starting with Tilecast 1.6; AppImage releases below apply only to historical recovery. For current signing, release channels, Edge and Windows updates, use the [current Player Updates guide](https://tilecast.org/administration/player-updates/).
+
 Tilecast can verify, cache, and deploy signed Tilecast Player releases for both platforms: Android APK releases and Linux AppImage releases. Players download from their paired Tilecast server, not from GitHub.
 
 Tilecast matches releases to screens by platform. An Android deployment targets only Android screens.

@@ -43,6 +43,27 @@ bash tilecast-install.sh --url https://signage.example.org
 
 Run `bash tilecast-install.sh --help` for options such as `--directory`, `--port`, and `--version` to pin a published Stable release. Without a terminal or an explicit URL, the installer uses the local-only default.
 
+### Pin a verified Server image
+
+For a digest-pinned installation, get the Server digest and source commit for the intended version from the `components` entry with `id` `server` and the `commit` field in the release's `tilecast-release.json`. Releases published before the coordinated workflow attested the Server image have no attestation, and the check below fails for them. On a trusted computer, use an independently installed GitHub CLI and `jq` to check the attestation for that digest. Set `DIGEST` and `COMMIT` to those values before running this command.
+
+```sh
+attestation=$(gh attestation verify "oci://ghcr.io/gbyo/tilecast-server@$DIGEST" --bundle-from-oci \
+  --repo gbyo/tilecast \
+  --cert-identity https://github.com/gbyo/tilecast/.github/workflows/server-release.yml@refs/heads/main \
+  --source-ref refs/heads/main --source-digest "$COMMIT" \
+  --predicate-type https://slsa.dev/provenance/v1 --format json) && \
+  jq -e 'any(.[]; .verificationResult.signature.certificate.buildConfigURI == "https://github.com/gbyo/tilecast/.github/workflows/release.yml@refs/heads/main")' <<<"$attestation"
+```
+
+Run the installer only after verification succeeds. Set `VERSION` to the same release, for example `1.6.0`. The pin persists in `.env` as `TILECAST_VERSION=VERSION@DIGEST`, the same form that Tilecast Managed uses when it exports a Container installation. Docker pulls a reference with a digest by its digest.
+
+```sh
+bash tilecast-install.sh --version "$VERSION" --digest "$DIGEST"
+```
+
+The digest authenticates the image bytes against the verified attestation. The site download still uses HTTPS to deliver the installer itself. To use Compose from an independently trusted source, use the repository checkout procedure below and set `TILECAST_VERSION` to `$VERSION@$DIGEST` yourself. Verify each replacement digest before changing the pin during an upgrade, and replace the whole value.
+
 Open the reported address and create your first Owner account. Keep access restricted until you have created that account. Save the private `.env` file with your deployment secrets.
 
 If the installer reports that it cannot acquire the installer lock, check whether an installation is already running. Wait for it to finish. If an interrupted install left a lock, confirm no installer or Compose startup is still running, and inspect `docker inspect tilecast-install-lock`. Only if it is the stopped installer lock (label `org.tilecast.installer-lock=true`), remove it with `docker rm -v tilecast-install-lock`. If a deployment or data volumes already exist, use the [update instructions](../administration/server-updates/) instead of rerunning the installer.

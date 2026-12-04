@@ -119,32 +119,24 @@ struct ErrorBody {
     message: String,
 }
 
-/// Android platform trust: validates with Android's TrustManager/system trust
-/// decisions, the same trust ordinary Android networking uses. The Android
-/// host initializes the verifier from the application bootstrap before any
-/// Core networking can occur; without that init the first handshake fails
-/// instead of silently trusting nothing or everything.
-#[cfg(target_os = "android")]
-fn android_tls_config() -> Result<rustls::ClientConfig, ServerError> {
-    use rustls_platform_verifier::BuilderVerifierExt as _;
-    let config = rustls::ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
-        .with_safe_default_protocol_versions()
-        .map_err(|e| ServerError::Url(e.to_string()))?
-        .with_platform_verifier()
-        .map_err(|e| ServerError::Url(e.to_string()))?
-        .with_no_client_auth();
-    Ok(config)
-}
-
 pub(crate) fn tls_config(
     additional_roots: &[rustls::pki_types::CertificateDer<'static>],
 ) -> Result<rustls::ClientConfig, ServerError> {
+    let builder = rustls::ClientConfig::builder_with_provider(Arc::new(rustls::crypto::aws_lc_rs::default_provider()))
+        .with_safe_default_protocol_versions()
+        .map_err(|e| ServerError::Url(e.to_string()))?;
+
     // Operator-supplied CAs keep the static configuration on every platform:
     // the platform verifier cannot take extra roots, and an operator CA must
     // keep working (still hostname-checked) rather than being dropped.
     #[cfg(target_os = "android")]
     if additional_roots.is_empty() {
-        return android_tls_config();
+        // The Android host initializes TrustManager during application bootstrap.
+        use rustls_platform_verifier::BuilderVerifierExt as _;
+        return Ok(builder
+            .with_platform_verifier()
+            .map_err(|e| ServerError::Url(e.to_string()))?
+            .with_no_client_auth());
     }
     let mut roots = rustls::RootCertStore::empty();
     let loaded = rustls_native_certs::load_native_certs();
@@ -154,12 +146,7 @@ pub(crate) fn tls_config(
     for certificate in additional_roots {
         roots.add(certificate.clone()).map_err(|_| ServerError::Url("invalid trusted CA certificate".to_owned()))?;
     }
-    let config = rustls::ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
-        .with_safe_default_protocol_versions()
-        .map_err(|e| ServerError::Url(e.to_string()))?
-        .with_root_certificates(roots)
-        .with_no_client_auth();
-    Ok(config)
+    Ok(builder.with_root_certificates(roots).with_no_client_auth())
 }
 
 #[derive(Debug, Clone)]

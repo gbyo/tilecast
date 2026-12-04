@@ -62,6 +62,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "../components/ui/empty";
+import { Recommendations } from "../guidance/Recommendations";
+import { WhatsNew } from "../guidance/WhatsNew";
 import { hasCapability } from "../auth/capabilities";
 
 function status(query: { isLoading: boolean; isError: boolean }): QueryStatus {
@@ -312,6 +314,10 @@ export function OperationsDashboard() {
         </div>
       </LoadReveal>
 
+      {!firstRun.visible && <WhatsNew />}
+      {emptyInstallation && !firstRun.visible && (
+        <Recommendations screens={allScreens} attention={[]} />
+      )}
       {!emptyInstallation && (
         <>
           {/* One DOM order at every width. Once the content area (not the
@@ -322,7 +328,7 @@ export function OperationsDashboard() {
               nothing to attend to the uptime row moves up to the top. */}
           <div className="@container/overview">
             <div className="grid items-start gap-4 @min-[40rem]/overview:grid-cols-[minmax(0,1.55fr)_minmax(19rem,0.75fr)] @min-[40rem]/overview:grid-rows-[auto_1fr]">
-              <div className="min-w-0 empty:hidden @min-[40rem]/overview:col-start-1">
+              <div className="min-w-0 space-y-4 empty:hidden @min-[40rem]/overview:col-start-1">
                 {/* Held as a placeholder while it loads so what is below does
                     not drop when the list arrives, then gone if there is
                     nothing to report. */}
@@ -338,6 +344,15 @@ export function OperationsDashboard() {
                       />
                     )}
                 </LoadReveal>
+                {screens.isSuccess && (
+                  <Recommendations
+                    screens={allScreens}
+                    contentHealth={
+                      contentHealth.isSuccess ? contentHealth.data : undefined
+                    }
+                    attention={incidents.isSuccess ? attention : []}
+                  />
+                )}
               </div>
               <Card
                 size="sm"

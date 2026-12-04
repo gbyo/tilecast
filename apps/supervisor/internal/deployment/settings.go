@@ -1,6 +1,8 @@
 package deployment
 
 import (
+	"crypto/mldsa"
+	"encoding/base64"
 	"fmt"
 	"maps"
 	"net/url"
@@ -22,9 +24,15 @@ type ServerSetting struct {
 	check   func(string) error
 }
 
+const playerReleasePolicySetting = "TILECAST_PLAYER_RELEASE_ML_DSA_POLICY"
+
 // Validate reports why value is not acceptable for the setting.
 func (s ServerSetting) Validate(value string) error {
-	if len(value) > 2048 || strings.ContainsAny(value, "\x00\r\n") {
+	maximum := 2048
+	if s.Name == playerReleasePolicySetting {
+		maximum = len("ML-DSA-65:2099999999:") + base64.StdEncoding.EncodedLen(mldsa.MLDSA65PublicKeySize)
+	}
+	if len(value) > maximum || strings.ContainsAny(value, "\x00\r\n") {
 		return fmt.Errorf("%s is too long or contains a line break", s.Name)
 	}
 	if err := s.check(value); err != nil {
@@ -106,6 +114,28 @@ func opaque(value string) error {
 	return nil
 }
 
+// playerReleasePolicy validates the same public policy format as the Server's
+// releasesignature.ParsePolicy. The Server remains responsible for enforcing
+// its embedded trust policy and verifying signatures.
+func playerReleasePolicy(value string) error {
+	fields := strings.Split(value, ":")
+	if len(fields) != 3 || fields[0] != "ML-DSA-65" {
+		return fmt.Errorf("must be ML-DSA-65:<last legacy version code>:<base64 public key>")
+	}
+	cutoff, err := strconv.ParseInt(fields[1], 10, 64)
+	if err != nil || cutoff <= 0 || cutoff >= 2100000000 || strconv.FormatInt(cutoff, 10) != fields[1] {
+		return fmt.Errorf("invalid last legacy Player version code")
+	}
+	key, err := base64.StdEncoding.Strict().DecodeString(fields[2])
+	if err != nil || base64.StdEncoding.EncodeToString(key) != fields[2] {
+		return fmt.Errorf("invalid ML-DSA-65 public key encoding")
+	}
+	if _, err := mldsa.NewPublicKey(mldsa.MLDSA65(), key); err != nil {
+		return fmt.Errorf("invalid ML-DSA-65 public key")
+	}
+	return nil
+}
+
 // serverSettings is the closed list. The defaults are those of
 // deploy/docker/compose.yml; a test keeps them equal.
 var serverSettings = []ServerSetting{
@@ -148,6 +178,7 @@ var serverSettings = []ServerSetting{
 	{"TILECAST_IDENTIFY_SCREEN_MAX_SECONDS", "120", integer(1, 3_600)},
 	{"TILECAST_COMMAND_RETENTION_DAYS", "30", integer(1, 3_650)},
 	{"TILECAST_UPDATE_MANIFEST_PUBLIC_KEY", "", opaque},
+	{playerReleasePolicySetting, "", playerReleasePolicy},
 	{"TILECAST_UPDATE_MAX_APK_BYTES", "536870912", integer(1<<20, 1<<34)},
 	{"TILECAST_UPDATE_RETENTION_DAYS", "90", integer(1, 3_650)},
 	{"TILECAST_GITHUB_CLIENT_ID", "", opaque},

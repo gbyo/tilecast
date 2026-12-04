@@ -5,8 +5,7 @@ package releasetest
 
 import (
 	"crypto"
-	"crypto/ed25519"
-	"crypto/rand"
+	"crypto/mldsa"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -28,7 +27,7 @@ var Roles = []string{metadata.ROOT, metadata.TIMESTAMP, metadata.SNAPSHOT, metad
 type Repository struct {
 	mu        sync.Mutex
 	Dir       string
-	Keys      map[string]ed25519.PrivateKey
+	Keys      map[string]*mldsa.PrivateKey
 	root      *metadata.Metadata[metadata.RootType]
 	timestamp *metadata.Metadata[metadata.TimestampType]
 	snapshot  *metadata.Metadata[metadata.SnapshotType]
@@ -38,13 +37,13 @@ type Repository struct {
 	Expires time.Time
 }
 
-// New creates a repository in dir with one fresh ed25519 key for each role
+// New creates a repository in dir with one fresh ML-DSA-65 key for each role
 // and publishes version 1 of every role.
 func New(dir string) (*Repository, error) {
 	expires := time.Now().UTC().Add(24 * time.Hour).Truncate(time.Second)
 	r := &Repository{
 		Dir:       dir,
-		Keys:      map[string]ed25519.PrivateKey{},
+		Keys:      map[string]*mldsa.PrivateKey{},
 		root:      metadata.Root(expires.Add(365 * 24 * time.Hour)),
 		timestamp: metadata.Timestamp(expires),
 		snapshot:  metadata.Snapshot(expires),
@@ -54,7 +53,7 @@ func New(dir string) (*Repository, error) {
 	}
 	r.root.Signed.ConsistentSnapshot = true
 	for _, role := range Roles {
-		_, private, err := ed25519.GenerateKey(rand.Reader)
+		private, err := mldsa.GenerateKey(mldsa.MLDSA65())
 		if err != nil {
 			return nil, err
 		}
@@ -123,7 +122,7 @@ func (r *Repository) PublishDelegated(expires time.Time) error {
 	if err := r.publish(r.Keys[metadata.TARGETS], r.Keys[metadata.SNAPSHOT], r.Keys[metadata.TIMESTAMP]); err != nil {
 		return err
 	}
-	_, private, err := ed25519.GenerateKey(rand.Reader)
+	private, err := mldsa.GenerateKey(mldsa.MLDSA65())
 	if err != nil {
 		return err
 	}
@@ -180,13 +179,13 @@ func (r *Repository) PublishDelegated(expires time.Time) error {
 
 // PublishSignedBy publishes like Publish, but signs targets with key. It
 // simulates a compromised or wrong targets key.
-func (r *Repository) PublishSignedBy(targetsKey ed25519.PrivateKey) error {
+func (r *Repository) PublishSignedBy(targetsKey crypto.Signer) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return r.publish(targetsKey, r.Keys[metadata.SNAPSHOT], r.Keys[metadata.TIMESTAMP])
 }
 
-func (r *Repository) publish(targetsKey, snapshotKey, timestampKey ed25519.PrivateKey) error {
+func (r *Repository) publish(targetsKey, snapshotKey, timestampKey crypto.Signer) error {
 	r.targets.Signed.Version++
 	r.targets.Signed.Expires = r.Expires
 	if err := sign(r.targets, targetsKey); err != nil {
@@ -234,7 +233,7 @@ func (r *Repository) publish(targetsKey, snapshotKey, timestampKey ed25519.Priva
 func (r *Repository) RotateKey(role string) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	_, private, err := ed25519.GenerateKey(rand.Reader)
+	private, err := mldsa.GenerateKey(mldsa.MLDSA65())
 	if err != nil {
 		return err
 	}
@@ -268,7 +267,7 @@ func (r *Repository) RotateKey(role string) error {
 	return r.signRoot(r.Keys[metadata.ROOT])
 }
 
-func (r *Repository) signRoot(key ed25519.PrivateKey) error {
+func (r *Repository) signRoot(key *mldsa.PrivateKey) error {
 	if err := sign(r.root, key); err != nil {
 		return err
 	}
@@ -280,7 +279,7 @@ type signable interface {
 	ToFile(string, bool) error
 }
 
-func sign(document signable, key ed25519.PrivateKey) error {
+func sign(document signable, key crypto.Signer) error {
 	signer, err := signature.LoadSigner(key, crypto.Hash(0))
 	if err != nil {
 		return err

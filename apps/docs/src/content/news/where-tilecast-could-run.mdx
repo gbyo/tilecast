@@ -102,7 +102,7 @@ An iPad mounted on a wall or used as a kiosk could run a native Player. Unlike A
 
 Android tablets and interactive displays are also candidates for testing with the Android Player. The current app has a minimum API level of 23, but its WebView, touch controls and kiosk behavior matter as much as the OS version.
 
-Some of the work isn't about adding another operating system at all. Edge already builds for x86_64 and ARM64 Linux, so Raspberry Pi boards, small PCs and thin clients on those architectures are candidates for hardware qualification. The [initial production qualification](../edge-for-dedicated-linux-signage/) covers Debian 13 with Intel graphics and HDMI output. Other graphics drivers, media decoders and display connections need testing. The legacy Electron-based Player is in maintenance mode. Supporting 32-bit ARM or x86, or another desktop system such as FreeBSD, would be a separate port.
+Some of the work isn't about adding another operating system at all. Edge already builds for x86_64 and ARM64 Linux, so Raspberry Pi boards, small PCs and thin clients on those architectures are candidates for hardware qualification. The [initial production qualification](../edge-for-dedicated-linux-signage/) covers Debian 13 with Intel graphics and HDMI output. Other graphics drivers, media decoders and display connections need testing. At publication, the legacy Electron-based Player was in maintenance mode. Supporting 32-bit ARM or x86, or another desktop system such as FreeBSD, would be a separate port.
 
 ## Apple TV and Roku
 
@@ -134,3 +134,5 @@ We're interested in hearing from people who have access to these devices. If you
     href="https://github.com/gbyo/tilecast/blob/main/docs/browser-player.md"
   />
 </CardGrid>
+
+_Update: Starting with Tilecast 1.6, the Legacy Linux Player is retired. See [the retirement notice](../retiring-legacy-linux/)._

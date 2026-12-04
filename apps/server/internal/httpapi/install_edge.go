@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -94,9 +95,21 @@ func (s *server) installEdgeScript(w http.ResponseWriter, r *http.Request) {
 		}
 		packages = append(packages, name)
 	}
+	var cutoff int64
+	var pqKey string
+	if s.updates != nil {
+		var err error
+		cutoff, pqKey, err = s.updates.BootstrapReleaseKey()
+		if err != nil {
+			s.internalError(w, r, err)
+			return
+		}
+	}
 	raw := strings.NewReplacer(
 		installServerURLToken, base,
 		"__TILECAST_EDGE_PUBLIC_KEY__", config.DefaultUpdateManifestPublicKey,
+		"__TILECAST_EDGE_PQ_CUTOFF__", strconv.FormatInt(cutoff, 10),
+		"__TILECAST_EDGE_PQ_KEY_DER__", pqKey,
 		"__TILECAST_EDGE_SYSTEM_BASELINE__", strings.Join(packages, " "),
 	).Replace(edgeInstallScript)
 	w.Header().Set("Content-Type", "text/x-shellscript; charset=utf-8")

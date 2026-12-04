@@ -629,7 +629,7 @@
       "remote": "अन्य स्थानों की स्क्रीन के लिए। वे सार्वजनिक HTTPS पते के ज़रिए जुड़ती हैं।"
     },
     "connectAddress": "सर्वर का पता",
-    "connectLinux": "Linux प्लेयर",
+    "connectLinux": "Tilecast Edge",
     "copy": "{{label}} कॉपी करें",
     "copied": "कॉपी हो गया",
     "copyFailed": "कॉपी नहीं हो सका। टेक्स्ट चुनकर कॉपी करें।",

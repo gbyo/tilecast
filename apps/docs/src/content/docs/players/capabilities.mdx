@@ -1,29 +1,29 @@
 ---
 title: Player capability matrix
-description: Compare Android, the Linux AppImage Player, Tilecast Edge, and Windows before choosing hardware or depending on a platform-specific feature.
+description: Compare Android, Tilecast Edge, and Windows before choosing hardware or depending on a platform-specific feature.
 ---
 
 Available features can depend on the Player platform, operating-system version, firmware, adapters, and display hardware.
 
 Use this table as a starting point, then check the actual screen in Studio before relying on a hardware-specific feature.
 
-| Capability                                 | Android TV / Google TV / Fire TV                      | AppImage Player                         | Tilecast Edge                             | Windows Player                            |
-| ------------------------------------------ | ----------------------------------------------------- | --------------------------------------- | ----------------------------------------- | ----------------------------------------- |
-| Images, video, Widgets, Layouts, Schedules | Supported                                             | Supported                               | Implemented; codecs depend on hardware    | Implemented                               |
-| Prepared offline playback                  | Supported                                             | Supported                               | Implemented                               | Implemented                               |
-| Website and YouTube content                | Supported where the Android web runtime can load it   | Supported by Electron webviews          | Implemented; depends on hardware          | Implemented                               |
-| Quick Present and Takeover                 | Supported                                             | Supported                               | Implemented                               | Implemented                               |
-| Synchronized Display Groups                | Supported                                             | Supported                               | Implemented                               | Implemented                               |
-| Span walls                                 | Supported with current platform limits                | Supported with current platform limits  | Implemented; rotation depends on hardware | Implemented                               |
-| Live preview                               | Supported                                             | Supported                               | Implemented                               | Implemented                               |
-| Watch live                                 | Supported on capture-capable states                   | Supported on capture-capable states     | Implemented                               | Implemented                               |
-| Player updates                             | Supported; Android/Fire OS can require local approval | Supported for the managed AppImage path | Implemented, with automatic rollback      | Implemented; signed MSIX per architecture |
-| Managed Kiosk                              | Device-owner capable Android only                     | Not applicable                          | Not applicable                            | Not applicable                            |
-| Android Power Assist                       | Device/firmware dependent                             | Not applicable                          | Not applicable                            | Not applicable                            |
-| Accessibility Control Assist               | Android platform feature; Fire OS support differs     | Not applicable                          | Not applicable                            | Not applicable                            |
-| Display Control                            | Not provided by Tilecast Player                       | HDMI-CEC and DDC/CI where reported      | Implemented; hardware dependent           | Not provided by the Windows Player        |
-| AirPlay receiver                           | Not supported                                         | Supported when provisioned              | Single-screen opt-in Beta                 | Not supported                             |
-| Presentation Network                       | Not supported                                         | Supported when provisioned              | Implemented; hardware dependent           | Not supported                             |
+| Capability                                 | Android TV / Google TV / Fire TV                      | Tilecast Edge                             | Windows Player                            |
+| ------------------------------------------ | ----------------------------------------------------- | ----------------------------------------- | ----------------------------------------- |
+| Images, video, Widgets, Layouts, Schedules | Supported                                             | Implemented; codecs depend on hardware    | Implemented                               |
+| Prepared offline playback                  | Supported                                             | Implemented                               | Implemented                               |
+| Website and YouTube content                | Supported where the Android web runtime can load it   | Implemented; depends on hardware          | Implemented                               |
+| Quick Present and Takeover                 | Supported                                             | Implemented                               | Implemented                               |
+| Synchronized Display Groups                | Supported                                             | Implemented                               | Implemented                               |
+| Span walls                                 | Supported with current platform limits                | Implemented; rotation depends on hardware | Implemented                               |
+| Live preview                               | Supported                                             | Implemented                               | Implemented                               |
+| Watch live                                 | Supported on capture-capable states                   | Implemented                               | Implemented                               |
+| Player updates                             | Supported; Android/Fire OS can require local approval | Implemented, with automatic rollback      | Implemented; signed MSIX per architecture |
+| Managed Kiosk                              | Device-owner capable Android only                     | Not applicable                            | Not applicable                            |
+| Android Power Assist                       | Device/firmware dependent                             | Not applicable                            | Not applicable                            |
+| Accessibility Control Assist               | Android platform feature; Fire OS support differs     | Not applicable                            | Not applicable                            |
+| Display Control                            | Not provided by Tilecast Player                       | Implemented; hardware dependent           | Not provided by the Windows Player        |
+| AirPlay receiver                           | Not supported                                         | Single-screen opt-in Beta                 | Not supported                             |
+| Presentation Network                       | Not supported                                         | Implemented; hardware dependent           | Not supported                             |
 
 ## Fire TV uses the Android Player
 

@@ -2,6 +2,8 @@
 
 Tilecast is a self-hosted modular monolith with one organization per installation. The Server compiles into one Go binary. It serves the versioned REST API, applies embedded SQL migrations at startup, and serves the compiled Studio application. PostgreSQL is the source of truth. This document describes the current architecture. The linked domain documents define the exact contracts.
 
+The [cryptographic inventory](cryptographic-inventory.md) records trust anchors, compatibility paths, and migration gates.
+
 ## Repository layout
 
 ```text
@@ -19,7 +21,7 @@ apps/player-macos/           macOS native Player host in development (Rust + obj
 apps/setup-relay/            phone setup relay (Cloudflare Worker, own lockfile)
 apps/mosaic/                 optional usage and reliability reporting collector (Cloudflare Worker)
 apps/edge/                   Linux Edge host (Rust, WPE, systemd, hardware integration)
-apps/player-linux/           legacy Linux Electron Player and helper; maintain compatibility/migration
+apps/player-linux/           retired Linux Electron Player and helper; compatibility/migration
 crates/player-{types,state,cas,client,core}/  shared native Player crates
 crates/webview-host/         Core composition shared by the Windows and macOS hosts
 packages/presentation-model/ shared pure presentation decisions

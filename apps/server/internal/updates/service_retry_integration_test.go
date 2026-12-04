@@ -101,19 +101,43 @@ func TestGitHubReleaseCheckRetriesFailedImportWithoutETag(t *testing.T) {
 		t.Fatal("first release check unexpectedly succeeded")
 	}
 	var storedETag string
-	var hasSafeError bool
-	if err = pool.QueryRow(ctx, `SELECT COALESCE(etag,''),safe_error IS NOT NULL FROM update_provider_state WHERE provider='github'`).Scan(&storedETag, &hasSafeError); err != nil {
+	var hasSafeError, hasTrustPolicy bool
+	if err = pool.QueryRow(ctx, `SELECT COALESCE(etag,''),safe_error IS NOT NULL,trust_policy IS NOT NULL FROM update_provider_state WHERE provider='github'`).Scan(&storedETag, &hasSafeError, &hasTrustPolicy); err != nil {
 		t.Fatal(err)
 	}
-	if storedETag != `"retry-etag"` || !hasSafeError {
-		t.Fatalf("failed check stored etag=%q safe_error=%t", storedETag, hasSafeError)
+	if storedETag != `"retry-etag"` || !hasSafeError || hasTrustPolicy {
+		t.Fatalf("failed check stored etag=%q safe_error=%t trust_policy=%t", storedETag, hasSafeError, hasTrustPolicy)
+	}
+
+	// A successful download followed by a transient database write failure
+	// must also leave the listing eligible for another unconditional check.
+	if _, err = pool.Exec(ctx, `
+		CREATE FUNCTION test_fail_release_import() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN RAISE EXCEPTION 'temporary import failure' USING ERRCODE = '40001'; END; $$;
+		CREATE TRIGGER test_fail_release_import BEFORE INSERT ON player_releases
+			FOR EACH ROW EXECUTE FUNCTION test_fail_release_import();
+	`); err != nil {
+		t.Fatal(err)
+	}
+	importErr := service.Check(ctx)
+	if _, err = pool.Exec(ctx, `DROP TRIGGER test_fail_release_import ON player_releases; DROP FUNCTION test_fail_release_import();`); err != nil {
+		t.Fatal(err)
+	}
+	if importErr == nil {
+		t.Fatal("check succeeded despite failed database import")
+	}
+	if err = pool.QueryRow(ctx, `SELECT safe_error IS NOT NULL,trust_policy IS NOT NULL FROM update_provider_state WHERE provider='github'`).Scan(&hasSafeError, &hasTrustPolicy); err != nil {
+		t.Fatal(err)
+	}
+	if !hasSafeError || hasTrustPolicy {
+		t.Fatal("failed database import cached a verified listing")
 	}
 
 	if err = service.Check(ctx); err != nil {
 		t.Fatalf("retry release check: %v", err)
 	}
-	if len(provider.etags) != 2 || provider.etags[0] != "" || provider.etags[1] != "" {
-		t.Fatalf("release request etags = %#v, want two unconditional requests", provider.etags)
+	if len(provider.etags) != 3 || provider.etags[0] != "" || provider.etags[1] != "" || provider.etags[2] != "" {
+		t.Fatalf("release request etags = %#v, want three unconditional requests", provider.etags)
 	}
 	var storedVersion string
 	if err = pool.QueryRow(ctx, `SELECT version_name FROM player_releases WHERE github_release_id=111`).Scan(&storedVersion); err != nil {

@@ -98,7 +98,9 @@ data volumes that no container mounts. It never adopts them.
   refused; update the Container installation first.
 - the source identity, read from the running Server;
 - the translation from container settings to `DesiredState`, with the
-  names of dropped variables;
+  names of dropped variables. The plan keeps a valid custom Player release
+  public signing policy (`TILECAST_PLAYER_RELEASE_ML_DSA_POLICY`). The Server
+  still enforces its embedded trust policy;
 - the acknowledgements that the plan needs;
 - a fingerprint of the facts the plan depends on. Verification times and
   live volume usage are not part of the fingerprint. Apply still checks
@@ -300,5 +302,5 @@ self-hosted platforms in their public documentation.
 - Studio cannot upload an archive. Use `tilecast-admin recovery import`.
 - A restore cannot roll back after its commit decision.
 - Adoption needs a Server of version 0.28.0 or later with a digest that a
-  signed release names. No TUF repository exists yet, so a verified
-  adoption is not possible until the release trust blocker is resolved.
+  signed release names. Verified adoption needs the first signed release
+  inventory.

@@ -5,7 +5,6 @@ set -euo pipefail
 : "${TILECAST_ANDROID_KEYSTORE_PASSWORD:?Set TILECAST_ANDROID_KEYSTORE_PASSWORD}"
 : "${TILECAST_ANDROID_KEY_ALIAS:?Set TILECAST_ANDROID_KEY_ALIAS}"
 : "${TILECAST_ANDROID_KEY_PASSWORD:?Set TILECAST_ANDROID_KEY_PASSWORD}"
-: "${TILECAST_UPDATE_MANIFEST_PRIVATE_KEY:?Set TILECAST_UPDATE_MANIFEST_PRIVATE_KEY}"
 
 CHANNEL="${TILECAST_RELEASE_CHANNEL:-stable}"
 NOTES="${TILECAST_RELEASE_NOTES:-Tilecast Player release}"
@@ -71,6 +70,5 @@ fi
 
 cp "$APK" "$OUTPUT/tilecast-player.apk"
 jq -n --argjson versionCode "$VERSION_CODE" --arg versionName "$VERSION_NAME" --arg channel "$CHANNEL" --argjson minimumSdk "$MINIMUM_SDK" --argjson size "$APK_SIZE" --arg sha "$APK_SHA" --arg cert "$CERT_SHA" --arg notes "$NOTES" '{schemaVersion:1,product:"tilecast-player",applicationId:"org.tilecast.player",versionCode:$versionCode,versionName:$versionName,channel:$channel,minimumSdk:$minimumSdk,apkAssetName:"tilecast-player.apk",apkSizeBytes:$size,apkSha256:$sha,signingCertificateSha256:$cert,releaseNotes:$notes}' > "$OUTPUT/tilecast-player-update.json"
-openssl pkeyutl -sign -rawin -inkey "$TILECAST_UPDATE_MANIFEST_PRIVATE_KEY" -in "$OUTPUT/tilecast-player-update.json" | openssl base64 -A > "$OUTPUT/tilecast-player-update.json.sig"
-openssl pkeyutl -verify -rawin -pubin -inkey "${TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_FILE:?Set TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_FILE}" -in "$OUTPUT/tilecast-player-update.json" -sigfile <(openssl base64 -d -A -in "$OUTPUT/tilecast-player-update.json.sig")
+bash "$ROOT/scripts/release/sign-player-release.sh" "$OUTPUT/tilecast-player-update.json"
 echo "Created signed Tilecast Player $VERSION_NAME ($VERSION_CODE) release assets in $OUTPUT"

@@ -1,6 +1,8 @@
 package adoption
 
 import (
+	"crypto/mldsa"
+	"encoding/base64"
 	"encoding/json"
 	"net/netip"
 	"slices"
@@ -436,6 +438,30 @@ func TestSettingsAndCredentialsAreAccountedFor(t *testing.T) {
 	encoded, _ := json.Marshal(result)
 	if strings.Contains(string(encoded), "mail-secret-value") || strings.Contains(string(encoded), "ghp_secretvalue") {
 		t.Fatal("the plan contains a credential")
+	}
+}
+
+func TestAdoptCustomPlayerReleasePolicy(t *testing.T) {
+	const name = "TILECAST_PLAYER_RELEASE_ML_DSA_POLICY"
+	key, err := mldsa.GenerateKey(mldsa.MLDSA65())
+	if err != nil {
+		t.Fatal(err)
+	}
+	policy := "ML-DSA-65:2800099:" + base64.StdEncoding.EncodeToString(key.PublicKey().Bytes())
+	snapshot := containerFixture()
+	server := &snapshot.Containers[0]
+	server.Env = append(server.Env, name+"="+policy)
+	result := plan(t, snapshot, testInputs())
+	if !result.Ready || result.Desired == nil {
+		t.Fatalf("adoption blocked: %+v", result.Blockers)
+	}
+	if result.Desired.Settings[name] != policy || result.Translation.Settings[name] != policy {
+		t.Fatal("adoption did not preserve the policy")
+	}
+	server.Env = replaceEnv(server.Env, name, "ML-DSA-65:2800099:invalid")
+	result = plan(t, snapshot, testInputs())
+	if result.Ready || result.Desired != nil || !slices.Contains(codes(result.Blockers), "invalid_setting") {
+		t.Fatalf("invalid signing policy was not blocked: %+v", result.Blockers)
 	}
 }
 

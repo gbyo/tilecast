@@ -11,7 +11,8 @@ SHARED = {
     "player-types": set(),
     "player-state": {"player-types"},
     "player-cas": {"player-types", "player-state"},
-    "player-client": {"player-types"},
+    "player-release": set(),
+    "player-client": {"player-types", "player-release"},
     "player-core": {"player-types", "player-state", "player-cas", "player-client"},
 }
 # Android platform host: depends downward on the shared crates only. It is

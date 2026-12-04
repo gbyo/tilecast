@@ -8,6 +8,9 @@ import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA44PrivateKey
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from tuf.api.metadata import Metadata
 from tuf.api.exceptions import UnsignedMetadataError, LengthOrHashMismatchError
 
@@ -66,6 +69,107 @@ class RepositoryTest(unittest.TestCase):
         self.assertEqual(stamp, (self.state / "metadata/timestamp.json").read_bytes())
         _, targets, snapshot, timestamp = repo.read_state(self.state, self.anchor, fresh=True)
         self.assertEqual((targets.signed.version, snapshot.signed.version, timestamp.signed.version), (1, 1, 1))
+
+    @unittest.skipUnless(shutil.which("git"), "git required for publication test")
+    def test_publication_and_renewal_push_without_rewriting_history(self):
+        remote = self.dir / "remote.git"
+        writer = self.dir / "writer"
+        stale = self.dir / "stale"
+        dispatch = self.dir / "dispatch.log"
+
+        def git(*args, cwd=None):
+            return subprocess.check_output(["git", *map(str, args)], cwd=cwd, text=True).strip()
+
+        git("init", "--bare", "--initial-branch=managed-tuf", remote)
+        git("config", "receive.denyNonFastForwards", "true", cwd=remote)
+        git("config", "receive.denyDeletes", "true", cwd=remote)
+        git("clone", remote, writer)
+        shutil.copytree(self.state / "metadata", writer / "metadata")
+        git("add", "metadata", cwd=writer)
+        git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-m", "Root", cwd=writer)
+        git("push", "origin", "HEAD:refs/heads/managed-tuf", cwd=writer)
+        initial = git("rev-parse", "HEAD", cwd=writer)
+        git("clone", remote, stale)
+
+        bin_dir = self.dir / "bin"
+        bin_dir.mkdir()
+        gh = bin_dir / "gh"
+        gh.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$TUF_TEST_DISPATCH_LOG"\n')
+        gh.chmod(0o700)
+        env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
+               "TUF_TEST_DISPATCH_LOG": str(dispatch)}
+
+        def push(checkout, success=True):
+            result = subprocess.run(["bash", str(repo.ROOT_DIR / "deploy/managed/tuf/push.sh"),
+                                     str(self.state), str(checkout)], env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
+
+        self.initial()
+        push(writer)
+        first = git("rev-parse", "managed-tuf", cwd=remote)
+        self.assertEqual(git("rev-parse", f"{first}^", cwd=remote), initial)
+        self.assertEqual(dispatch.read_text().splitlines(), ["workflow run docs-pages.yml --ref main"])
+
+        stamp_path = self.state / "metadata/timestamp.json"
+        stamp = Metadata.from_file(str(stamp_path))
+        stamp.signed.expires = datetime.now(UTC) + timedelta(days=1)
+        stamp.sign(repo.signer(repo.root_chain(self.state, self.anchor), "timestamp", self.online))
+        stamp.to_file(str(stamp_path))
+        self.publish(candidate=False)
+        push(writer)
+        renewed = git("rev-parse", "managed-tuf", cwd=remote)
+        self.assertEqual(git("rev-parse", f"{renewed}^", cwd=remote), first)
+        self.assertEqual(git("show", "managed-tuf:metadata/1.root.json", cwd=remote), self.anchor.read_text().strip())
+        # The stale root-only checkout has a different parent even when it
+        # attempts to push the same renewed metadata.
+        push(stale, success=False)
+        self.assertEqual(git("rev-parse", "managed-tuf", cwd=remote), renewed)
+        self.assertEqual(len(dispatch.read_text().splitlines()), 2)
+        push(writer)
+        self.assertEqual(len(dispatch.read_text().splitlines()), 2)
+
+    def test_post_quantum_metadata_and_client_limits(self):
+        self.initial()
+        root, targets, snapshot, stamp = repo.read_state(self.state, self.anchor, fresh=True)
+        self.assertEqual(len(root.signed.keys), 5)
+        for key in root.signed.keys.values():
+            self.assertEqual((key.keytype, key.scheme), ("ml-dsa", "ml-dsa-65/1"))
+            self.assertTrue(key.keyval["public"].startswith("-----BEGIN PUBLIC KEY-----"))
+        for metadata, count in ((root, 2), (targets, 1), (snapshot, 1), (stamp, 1)):
+            self.assertEqual(len(metadata.signatures), count)
+            for signature in metadata.signatures.values():
+                self.assertEqual(len(bytes.fromhex(signature.signature)), 3309)
+        # Retain go-tuf's existing bounded downloads, including timestamp.
+        for name, limit in (("1.root.json", 512000), ("1.targets.json", 5000000),
+                            ("1.snapshot.json", 2000000), ("timestamp.json", 16384)):
+            self.assertLess((self.state / "metadata" / name).stat().st_size, limit)
+        self.checker()
+
+    def test_non_policy_keys_are_refused(self):
+        path = self.keys / "release.pub.pem"
+        original = path.read_bytes()
+        for private in (Ed25519PrivateKey.generate(), MLDSA44PrivateKey.generate()):
+            with self.subTest(key=type(private).__name__):
+                path.write_bytes(private.public_key().public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo))
+                with self.assertRaisesRegex(ValueError, "ML-DSA-65 TAP 21"):
+                    repo.root_metadata(self.keys)
+        path.write_bytes(original)
+        root = Metadata.from_file(str(self.anchor))
+        key = root.signed.keys[root.signed.roles["targets"].keyids[0]]
+        key.scheme = "ml-dsa-44/1"
+        with self.assertRaisesRegex(ValueError, "ML-DSA-65 TAP 21"):
+            repo.validate_root(root)
+
+    def test_tampered_post_quantum_signature_fails_in_both_clients(self):
+        self.initial()
+        path = self.state / "metadata/timestamp.json"
+        doc = json.loads(path.read_bytes())
+        signature = doc["signatures"][0]
+        signature["sig"] = ("0" if signature["sig"][0] != "0" else "1") + signature["sig"][1:]
+        path.write_text(json.dumps(doc))
+        with self.assertRaises(UnsignedMetadataError):
+            repo.verify_tree(self.state, self.anchor)
+        self.checker(success=False)
 
     def test_root_threshold_and_separation(self):
         root = repo.root_metadata(self.keys)
