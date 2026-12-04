@@ -23,7 +23,7 @@ export function HostedLinksPage({
   const { t } = useTranslation("plugins");
   const links = useQuery({
     queryKey: linksKey(pluginId),
-    queryFn: linksClient(pluginId).list,
+    queryFn: () => linksClient(pluginId).list(),
   });
   return (
     <PluginPage

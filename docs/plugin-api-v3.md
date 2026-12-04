@@ -727,7 +727,10 @@ address `<TILECAST_PUBLIC_URL>/api/v1/links/{code}`. The address is empty
 when the installation has no public URL. The same kind, target, instance,
 and screen return the same code while the link is current.
 `links.create@1/delete` deletes a code. `links.stats@1/get` returns the
-hourly scans of the plugin's links in a period of at most 400 days.
+hourly scans of the plugin's links in a period of at most 400 days, as a bounded page.
+Pass `nextCursor` back as `cursor` with the same filters until it is absent.
+A link can span pages: its `total` is the sum of that page’s hours, not the
+entire period. Studio also pages the links of each kind.
 
 `GET /api/v1/links/{code}` takes no credential and runs no plugin code. The
 host answers `303` to the stored target, with `Referrer-Policy: no-referrer`

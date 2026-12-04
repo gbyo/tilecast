@@ -76,7 +76,7 @@ func (s *server) linkNotFound(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) listPluginLinks(w http.ResponseWriter, r *http.Request) {
-	links, err := s.plugins.ListLinks(r.Context(), chi.URLParam(r, "pluginId"))
+	links, err := s.plugins.ListLinksPage(r.Context(), chi.URLParam(r, "pluginId"), r.URL.Query().Get("kind"), r.URL.Query().Get("cursor"))
 	if err != nil {
 		s.writePluginError(w, r, err)
 		return

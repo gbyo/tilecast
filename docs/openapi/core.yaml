@@ -6476,11 +6476,17 @@ paths:
       security: [{ sessionCookie: [] }, { userBearer: [] }]
       description: >-
         Requires plugins.use. The public link kinds a Plugin Manifest API 3 plugin declares, the origins an
-        operator approved, and each kind's links, current first, with their retained scan totals. A scan
+        operator approved, and each kind's links, newest first, with their retained scan totals. A scan
         is a counted request, not a viewer. publicAddress is false when the installation has no public
         URL, so phones off the local network cannot open a link.
       parameters:
         - { $ref: "#/components/parameters/PluginID" }
+        - name: kind
+          in: query
+          schema: { type: string }
+        - name: cursor
+          in: query
+          schema: { type: string }
       responses:
         "200":
           description: Links
@@ -17601,6 +17607,7 @@ components:
         links:
           type: array
           items: { $ref: "#/components/schemas/PluginLink" }
+        nextCursor: { type: string }
     PluginApprovedLinkOrigin:
       type: object
       additionalProperties: false

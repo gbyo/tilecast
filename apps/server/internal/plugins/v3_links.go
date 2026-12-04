@@ -34,8 +34,10 @@ const (
 	// LinkRetention is how long the host keeps hourly counters, and links
 	// that expired or were deleted.
 	LinkRetention = plugin.MaxLinkLifetimeDays * 24 * time.Hour
-	// maxLinkStatsLinks bounds one stats answer.
-	maxLinkStatsLinks = 500
+	// Bound service responses below 64 KiB even with maximum-length targets.
+	maxLinkStatsLinks = 3
+	maxLinkStatsRows  = 100
+	maxStudioLinks    = 100
 )
 
 func linkInvalid(format string, args ...any) error {
@@ -282,67 +284,97 @@ func (s *Service) DeleteLink(ctx context.Context, pluginID, code string, userID 
 	return err
 }
 
-// LinkStats returns the hourly scans of a plugin's links in a period of
-// at most the retention.
-func (s *Service) LinkStats(ctx context.Context, pluginID string, query plugin.LinkStatsQuery) ([]plugin.LinkStats, error) {
+// linkCursor identifies a stable position in an ordered link result.
+func linkCursor(code string, at *time.Time) string {
+	if at == nil {
+		return code
+	}
+	return code + "~" + at.UTC().Format(time.RFC3339Nano)
+}
+
+func parseLinkCursor(raw string) (string, *time.Time, error) {
+	if raw == "" {
+		return "", nil, nil
+	}
+	code, timestamp, hasTime := strings.Cut(raw, "~")
+	if !IsLinkCode(code) {
+		return "", nil, linkInvalid("invalid cursor")
+	}
+	if !hasTime {
+		return code, nil, nil
+	}
+	at, err := time.Parse(time.RFC3339Nano, timestamp)
+	if err != nil {
+		return "", nil, linkInvalid("invalid cursor")
+	}
+	return code, &at, nil
+}
+
+// LinkStats returns a bounded page of hourly scans in a period of at most
+// the retention. A busy link can span pages; each total covers that page.
+func (s *Service) LinkStats(ctx context.Context, pluginID string, query plugin.LinkStatsQuery) (plugin.LinkStatsPage, error) {
 	hosted, ok := s.hostedPlugin(pluginID)
 	if !ok || hosted.manifest.APIVersion < 3 || len(hosted.manifest.Links) == 0 {
-		return nil, ErrPluginNotFound
+		return plugin.LinkStatsPage{}, ErrPluginNotFound
 	}
 	if query.Kind != "" {
 		if _, ok := hosted.manifest.LinkByID(query.Kind); !ok {
-			return nil, linkInvalid("the plugin declares no link kind %q", query.Kind)
+			return plugin.LinkStatsPage{}, linkInvalid("the plugin declares no link kind %q", query.Kind)
 		}
 	}
 	if query.Code != "" && !IsLinkCode(query.Code) {
-		return nil, linkInvalid("the code is not a link code")
+		return plugin.LinkStatsPage{}, linkInvalid("the code is not a link code")
 	}
 	from, to := query.From.UTC().Truncate(time.Hour), query.To.UTC()
 	if query.From.IsZero() || query.To.IsZero() || !to.After(from) {
-		return nil, linkInvalid("a period needs from before to")
+		return plugin.LinkStatsPage{}, linkInvalid("a period needs from before to")
 	}
 	if to.Sub(from) > LinkRetention {
-		return nil, linkInvalid("a period is at most %d days", plugin.MaxLinkLifetimeDays)
+		return plugin.LinkStatsPage{}, linkInvalid("a period is at most %d days", plugin.MaxLinkLifetimeDays)
 	}
-	rows, err := s.db.Query(ctx, `SELECT `+linkColumns+` FROM plugin_links
-		WHERE plugin_id=$1 AND ($2='' OR link_kind=$2) AND ($3='' OR code=$3)
-		  AND created_at < $5 AND COALESCE(deleted_at, expires_at) >= $4
-		ORDER BY created_at DESC, code LIMIT $6`, pluginID, query.Kind, query.Code, from, to, maxLinkStatsLinks)
+	afterCode, afterHour, err := parseLinkCursor(query.Cursor)
 	if err != nil {
-		return nil, err
+		return plugin.LinkStatsPage{}, err
 	}
-	links, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (linkRow, error) { return scanLink(row) })
+	rows, err := s.db.Query(ctx, `SELECT l.code,l.plugin_id,l.link_kind,l.target,l.instance_id,l.screen_id,l.expires_at,l.created_at,l.deleted_at,c.hour,c.scans
+		FROM plugin_links l LEFT JOIN plugin_link_scans c ON c.code=l.code AND c.hour >= $4 AND c.hour < $5
+		WHERE l.plugin_id=$1 AND ($2='' OR l.link_kind=$2) AND ($3='' OR l.code=$3)
+		  AND l.created_at < $5 AND COALESCE(l.deleted_at,l.expires_at) >= $4
+		  AND (l.code COLLATE "C" > $6 OR (l.code=$6 AND c.hour > $7::timestamptz))
+		ORDER BY l.code COLLATE "C",c.hour LIMIT $8`, pluginID, query.Kind, query.Code, from, to, afterCode, afterHour, maxLinkStatsRows+1)
 	if err != nil {
-		return nil, err
+		return plugin.LinkStatsPage{}, err
 	}
-	out := make([]plugin.LinkStats, 0, len(links))
-	index := map[string]int{}
-	codes := make([]string, 0, len(links))
-	for _, link := range links {
-		index[link.code] = len(out)
-		codes = append(codes, link.code)
-		out = append(out, plugin.LinkStats{Link: s.publicLink(link), Hours: []plugin.LinkCount{}})
-	}
-	if len(codes) == 0 {
-		return out, nil
-	}
-	counts, err := s.db.Query(ctx, `SELECT code,hour,scans FROM plugin_link_scans WHERE code=ANY($1) AND hour >= $2 AND hour < $3 ORDER BY code,hour`, codes, from, to)
-	if err != nil {
-		return nil, err
-	}
-	defer counts.Close()
-	for counts.Next() {
-		var code string
-		var count plugin.LinkCount
-		if err := counts.Scan(&code, &count.Hour, &count.Scans); err != nil {
-			return nil, err
+	defer rows.Close()
+	out := plugin.LinkStatsPage{Items: []plugin.LinkStats{}}
+	var lastCode, lastCursor string
+	count := 0
+	for rows.Next() {
+		var link linkRow
+		var hour *time.Time
+		var scans *int64
+		if err := rows.Scan(&link.code, &link.pluginID, &link.kind, &link.target, &link.instanceID, &link.screenID,
+			&link.expiresAt, &link.createdAt, &link.deletedAt, &hour, &scans); err != nil {
+			return plugin.LinkStatsPage{}, err
 		}
-		stats := &out[index[code]]
-		count.Hour = count.Hour.UTC()
-		stats.Hours = append(stats.Hours, count)
-		stats.Total += count.Scans
+		newLink := lastCode != link.code
+		if count == maxLinkStatsRows || (newLink && len(out.Items) == maxLinkStatsLinks) {
+			out.NextCursor = lastCursor
+			break
+		}
+		if newLink {
+			out.Items = append(out.Items, plugin.LinkStats{Link: s.publicLink(link), Hours: []plugin.LinkCount{}})
+		}
+		if hour != nil && scans != nil {
+			stats := &out.Items[len(out.Items)-1]
+			stats.Hours = append(stats.Hours, plugin.LinkCount{Hour: hour.UTC(), Scans: *scans})
+			stats.Total += *scans
+		}
+		lastCode = link.code
+		lastCursor = linkCursor(link.code, hour)
+		count++
 	}
-	return out, counts.Err()
+	return out, rows.Err()
 }
 
 // ResolvedLink is what the public route needs to answer a code.
@@ -411,6 +443,7 @@ type LinkKindSummary struct {
 	Origins         []string             `json:"origins"`
 	ApprovedOrigins []ApprovedLinkOrigin `json:"approvedOrigins"`
 	Links           []LinkSummary        `json:"links"`
+	NextCursor      string               `json:"nextCursor,omitempty"`
 }
 
 // ApprovedLinkOrigin is an origin an operator approved for a link kind.
@@ -431,12 +464,32 @@ type PluginLinks struct {
 // ListLinks returns the declared link kinds of a plugin with their current
 // and retired links, newest first, and their retained scan totals.
 func (s *Service) ListLinks(ctx context.Context, pluginID string) (PluginLinks, error) {
+	return s.ListLinksPage(ctx, pluginID, "", "")
+}
+
+// ListLinksPage returns the first page for every kind, or one kind at a cursor.
+func (s *Service) ListLinksPage(ctx context.Context, pluginID, kindID, cursor string) (PluginLinks, error) {
 	hosted, ok := s.hostedPlugin(pluginID)
 	if !ok || hosted.manifest.APIVersion < 3 {
 		return PluginLinks{}, ErrPluginNotFound
 	}
+	if kindID != "" {
+		if _, ok := hosted.manifest.LinkByID(kindID); !ok {
+			return PluginLinks{}, linkInvalid("unknown link kind")
+		}
+	}
+	afterCode, afterTime, err := parseLinkCursor(cursor)
+	if err != nil {
+		return PluginLinks{}, err
+	}
+	if cursor != "" && (kindID == "" || afterTime == nil) {
+		return PluginLinks{}, linkInvalid("a list cursor needs a kind and timestamp")
+	}
 	out := PluginLinks{PublicAddress: s.LinkAddress("0000000000") != "", Kinds: []LinkKindSummary{}}
 	for _, declared := range hosted.manifest.Links {
+		if kindID != "" && declared.ID != kindID {
+			continue
+		}
 		kind := LinkKindSummary{ID: declared.ID, Title: declared.Title, Counting: declared.Counting, MaxLifetimeDays: declared.MaxLifetimeDays,
 			Operator: declared.Operator, Origins: append([]string{}, declared.Origins...), ApprovedOrigins: []ApprovedLinkOrigin{}, Links: []LinkSummary{}}
 		if kind.Counting == "" {
@@ -455,8 +508,10 @@ func (s *Service) ListLinks(ctx context.Context, pluginID string) (PluginLinks, 
 			return PluginLinks{}, err
 		}
 		rows, err := s.db.Query(ctx, `SELECT `+linkColumns+`,(SELECT COALESCE(sum(scans),0) FROM plugin_link_scans c WHERE c.code=l.code)
-			FROM plugin_links l WHERE plugin_id=$1 AND link_kind=$2 ORDER BY (deleted_at IS NULL) DESC, created_at DESC, code LIMIT $3`,
-			pluginID, declared.ID, maxLinkStatsLinks)
+			FROM plugin_links l WHERE plugin_id=$1 AND link_kind=$2
+			AND ($3::timestamptz IS NULL OR (created_at,code COLLATE "C") < ($3,$4))
+			ORDER BY created_at DESC,code COLLATE "C" DESC LIMIT $5`,
+			pluginID, declared.ID, afterTime, afterCode, maxStudioLinks+1)
 		if err != nil {
 			return PluginLinks{}, err
 		}
@@ -471,6 +526,11 @@ func (s *Service) ListLinks(ctx context.Context, pluginID string) (PluginLinks, 
 		})
 		if err != nil {
 			return PluginLinks{}, err
+		}
+		if len(kind.Links) > maxStudioLinks {
+			kind.Links = kind.Links[:maxStudioLinks]
+			last := kind.Links[len(kind.Links)-1]
+			kind.NextCursor = linkCursor(last.Code, &last.CreatedAt)
 		}
 		out.Kinds = append(out.Kinds, kind)
 	}

@@ -156,13 +156,21 @@ type Link struct {
 
 // LinkStatsQuery is the input of links.stats@1/get.
 type LinkStatsQuery struct {
-	Kind string    `json:"kind,omitempty"`
-	Code string    `json:"code,omitempty"`
-	From time.Time `json:"from"`
-	To   time.Time `json:"to"`
+	Kind   string    `json:"kind,omitempty"`
+	Code   string    `json:"code,omitempty"`
+	From   time.Time `json:"from"`
+	To     time.Time `json:"to"`
+	Cursor string    `json:"cursor,omitempty"`
 }
 
-// LinkStats are the scans of one link in a period.
+// LinkStatsPage contains a bounded portion of a scan report. Use NextCursor
+// with the same filters until it is empty.
+type LinkStatsPage struct {
+	Items      []LinkStats `json:"items"`
+	NextCursor string      `json:"nextCursor,omitempty"`
+}
+
+// LinkStats are the scans of one link on this page. A link may span pages.
 type LinkStats struct {
 	Link  Link        `json:"link"`
 	Total int64       `json:"total"`
@@ -190,10 +198,8 @@ func (s *Services) DeleteLink(ctx context.Context, code string) error {
 }
 
 // LinkStats calls links.stats@1/get.
-func (s *Services) LinkStats(ctx context.Context, query LinkStatsQuery) ([]LinkStats, error) {
-	var out struct {
-		Items []LinkStats `json:"items"`
-	}
+func (s *Services) LinkStats(ctx context.Context, query LinkStatsQuery) (LinkStatsPage, error) {
+	var out LinkStatsPage
 	err := s.Call(ctx, "links.stats@1/get", query, &out)
-	return out.Items, err
+	return out, err
 }

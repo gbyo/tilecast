@@ -3455,7 +3455,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description Requires plugins.use. The public link kinds a Plugin Manifest API 3 plugin declares, the origins an operator approved, and each kind's links, current first, with their retained scan totals. A scan is a counted request, not a viewer. publicAddress is false when the installation has no public URL, so phones off the local network cannot open a link. */
+    /** @description Requires plugins.use. The public link kinds a Plugin Manifest API 3 plugin declares, the origins an operator approved, and each kind's links, newest first, with their retained scan totals. A scan is a counted request, not a viewer. publicAddress is false when the installation has no public URL, so phones off the local network cannot open a link. */
     get: operations["listPluginLinks"];
     put?: never;
     post?: never;
@@ -10603,6 +10603,7 @@ export interface components {
       origins: string[];
       approvedOrigins: components["schemas"]["PluginApprovedLinkOrigin"][];
       links: components["schemas"]["PluginLink"][];
+      nextCursor?: string;
     };
     PluginApprovedLinkOrigin: {
       origin: string;
@@ -26555,7 +26556,10 @@ export interface operations {
   };
   listPluginLinks: {
     parameters: {
-      query?: never;
+      query?: {
+        kind?: string;
+        cursor?: string;
+      };
       header?: never;
       path: {
         /** @description Registry identifier such as countdown_bar. */

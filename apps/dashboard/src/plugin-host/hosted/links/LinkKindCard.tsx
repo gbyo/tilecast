@@ -46,13 +46,22 @@ export function LinkKindCard({
   pluginId: string;
   kind: PluginLinkKind;
 }) {
-  const { t } = useTranslation("plugins");
+  const { t } = useTranslation(["plugins", "common"]);
   const session = useStudioSession();
   const canManage = session.can(manageLinksCapability);
   const titleId = `link-kind-${kind.id}`;
+  const [cursors, setCursors] = useState<string[]>([]);
+  const cursor = cursors.at(-1) ?? "";
+  const page = useQuery({
+    queryKey: [...linksKey(pluginId), kind.id, cursor],
+    queryFn: () => linksClient(pluginId).list(kind.id, cursor),
+    enabled: cursor !== "",
+  });
+  const shown = cursor ? page.data?.kinds[0] : kind;
+  const links = shown?.links ?? [];
   const screens = useQuery({
     ...screenQueries.list(),
-    enabled: kind.counting === "screen" && kind.links.length > 0,
+    enabled: kind.counting === "screen" && links.length > 0,
   });
   const screenName = (id?: string) =>
     screens.data?.items.find((screen) => screen.id === id)?.name ??
@@ -60,8 +69,8 @@ export function LinkKindCard({
   const now = Date.now();
   const isCurrent = (link: PluginLink) =>
     !link.deletedAt && new Date(link.expiresAt).getTime() > now;
-  const current = kind.links.filter(isCurrent);
-  const ended = kind.links.filter((link) => !isCurrent(link));
+  const current = links.filter(isCurrent);
+  const ended = links.filter((link) => !isCurrent(link));
   return (
     <Card role="region" aria-labelledby={titleId}>
       <CardHeader>
@@ -103,7 +112,15 @@ export function LinkKindCard({
           <h3 id={`${titleId}-links`} className="text-sm font-medium">
             {t("hosted.links.current")}
           </h3>
-          {current.length === 0 ? (
+          {cursor && page.isPending ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              {t("common:status.loading")}
+            </p>
+          ) : cursor && page.isError ? (
+            <Alert variant="destructive">
+              <AlertDescription>{apiErrorMessage(page.error)}</AlertDescription>
+            </Alert>
+          ) : current.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               {t("hosted.links.empty")}
             </p>
@@ -131,6 +148,18 @@ export function LinkKindCard({
                 scans: ended.reduce((sum, link) => sum + link.scans, 0),
               })}
             </p>
+          )}
+          {(cursor || shown?.nextCursor) && (
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" size="sm" disabled={!cursor} onClick={() => setCursors((previous) => previous.slice(0, -1))}>
+                {t("common:actions.previous")}
+              </Button>
+              <Button type="button" variant="outline" size="sm" disabled={!shown?.nextCursor || (cursor !== "" && page.isFetching)} onClick={() => {
+                if (shown?.nextCursor) setCursors((previous) => [...previous, shown.nextCursor!]);
+              }}>
+                {t("common:actions.next")}
+              </Button>
+            </div>
           )}
         </section>
       </CardContent>
