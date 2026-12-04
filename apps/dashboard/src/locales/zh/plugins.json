@@ -505,5 +505,71 @@
       "confirmTitle": "恢复上一版本？",
       "confirmBody": "{{name}} 将返回上次更新前生效的版本。如果内容仍使用较新版本添加的功能，恢复会等待您删除该内容。"
     }
+  },
+  "hosted": {
+    "settings": "设置",
+    "new": "New {{noun}}",
+    "manage": "管理",
+    "priorityValue": "priority {{priority}}",
+    "loadError": "无法加载{{noun}}。",
+    "emptyTitle": "No {{noun}} yet",
+    "emptyDescription": "Create a {{noun}} to get started.",
+    "deleteBody": "This {{noun}} will be removed from its screens.",
+    "removedToast": "The {{noun}} was removed.",
+    "createdToast": "The {{noun}} was created.",
+    "updatedToast": "The {{noun}} was saved.",
+    "settingsSaved": "设置已保存。",
+    "createTitle": "New {{noun}}",
+    "manageTitle": "Manage {{noun}}",
+    "general": "一般",
+    "name": "名称",
+    "nameRequired": "Enter a name.",
+    "enabled": "已启用",
+    "enabledHint": "A disabled item is kept but not shown on any screen.",
+    "priority": "优先级",
+    "priorityHint": "Higher numbers win when items overlap. From {{min}} to {{max}}.",
+    "targets": "屏幕",
+    "targetRequired": "选择至少一个目标。",
+    "secretRequired": "{{label}}为必填项。",
+    "scheduleHeading": "When it shows",
+    "windowHint": "Shown from the start to the end, in the viewer's own time zone.",
+    "weeklyHint": "Shown on the chosen days between the start and end times, in the chosen time zone.",
+    "schedule": {
+      "startsAt": "开始",
+      "endsAt": "结束",
+      "timezone": "时区",
+      "days": "每周日期",
+      "startTime": "从",
+      "endTime": "Until"
+    },
+    "leaveTitle": "不保存就离开？",
+    "leaveBody": "You have unsaved changes.",
+    "conflictTitle": "Someone else saved a newer version",
+    "conflictBody": "Your changes were not saved, so nothing was overwritten. Reload the latest version, then make your change again.",
+    "conflictReload": "Reload the latest version",
+    "breadcrumbs": {
+      "list": "列表",
+      "new": "新",
+      "edit": "编辑",
+      "settings": "设置"
+    }
+  },
+  "secrets": {
+    "state": {
+      "set": "Set",
+      "not_set": "未设置",
+      "needs_value": "Needs a new value"
+    },
+    "enterPlaceholder": "Enter a value",
+    "replacePlaceholder": "Enter a new value to replace it",
+    "clear": "清除",
+    "keep": "保留"
+  },
+  "secretKeys": {
+    "exportTitle": "Export your plugin secret keys",
+    "exportBody": "Plugin secrets are encrypted with keys stored on the server, outside backups. Export them and keep the file somewhere safe, apart from your backups; without it a restored server asks for every secret again.",
+    "confirm": "I exported and stored the keys",
+    "unreadableTitle": "Some plugin secrets need a new value",
+    "unreadableBody": "{{count}} stored secret(s) cannot be read on this server, for example after a restore without the original keys. Enter them again where they are set."
   }
 }

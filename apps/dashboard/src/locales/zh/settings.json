@@ -1223,6 +1223,7 @@
     "restoreTitle": "恢复{{fileName}}？",
     "restoreBody": "Tilecast 将暂时不可用，当前数据库和媒体状态将被替换。将首先创建预恢复备份。",
     "restoreBodyMismatch": "Tilecast 将暂时不可用，当前数据库和媒体状态将被替换。将首先创建预恢复备份。警告：此备份属于不同的安装。已注册的玩家需要重置并再次配对。",
+    "restoreBodySecrets": "WARNING: {{count}} plugin secret(s) in this backup need keys this server does not have. After the restore they show “needs a new value” until someone enters them again:\n{{list}}\n(and {{more}} more)",
     "restoreAction": "恢复",
     "deleteTitle": "删除{{fileName}}？此操作无法撤消。",
     "deleteLastTitle": "这是最后一次完整备份。还是删掉吧？",

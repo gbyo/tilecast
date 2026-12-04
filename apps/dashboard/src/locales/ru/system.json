@@ -1063,7 +1063,8 @@
       "TILECAST_MOSAIC_DISABLED": "Отчёты об использовании отключены",
       "TILECAST_DATABASE_URL": "Связь базы данных",
       "TILECAST_PRESENTATION_NETWORK_KEY": "Ключ Presentation Network",
-      "TILECAST_SUPERVISOR_TOKEN": "Учётные данные Supervisor"
+      "TILECAST_SUPERVISOR_TOKEN": "Учётные данные Supervisor",
+      "TILECAST_SECRETS_KEY_FILE": "Файл ключей секретов плагинов"
     }
   },
   "email": {

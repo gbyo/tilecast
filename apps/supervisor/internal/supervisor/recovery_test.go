@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -400,4 +401,42 @@ func FuzzParseRecoveryMaterial(f *testing.F) {
 			t.Fatal("accepted an invalid deployment")
 		}
 	})
+}
+
+// Plugin secret keys never leave the old host. A replacement host restores
+// the installation and names the plugin secrets as values to enter again.
+func TestRestoreOntoAReplacementHostAcceptsPluginSecretsToEnterAgain(t *testing.T) {
+	h := newRecoveryHarness(t)
+	build := h.maint.Builds[supervisortest.Desired().Images.Server]
+	build.Features = append(build.Features, deployment.FeatureUnreadableSecrets)
+	h.maint.Builds[supervisortest.Desired().Images.Server] = build
+	h.maint.MissingSecretKeys = []string{"kek-old-host"}
+	h.maint.Volume[restoredArchive] = []byte("archive schema=100")
+	job := h.restore(t, supervisor.InstallationRestoreRequest{Source: supervisor.RestoreFromLocal, Archive: restoredArchive, PresentationNetworkKey: restoredKey})
+	if job.Status != state.JobSucceeded {
+		t.Fatalf("restore = %+v", job.Error)
+	}
+	if !slices.Contains(h.maint.RestoreArgs, "--confirm-unreadable-secrets") {
+		t.Fatalf("restore args = %v", h.maint.RestoreArgs)
+	}
+	history, _ := h.Supervisor.RecoveryHistory()
+	if len(history) == 0 || !strings.Contains(history[0].Message, supervisor.ReenterPluginSecrets) {
+		t.Fatalf("history = %+v", history)
+	}
+}
+
+// Without missing keys the restore never accepts unreadable secrets.
+func TestRestoreOntoAReplacementHostWithItsKeysConfirmsNothing(t *testing.T) {
+	h := newRecoveryHarness(t)
+	build := h.maint.Builds[supervisortest.Desired().Images.Server]
+	build.Features = append(build.Features, deployment.FeatureUnreadableSecrets)
+	h.maint.Builds[supervisortest.Desired().Images.Server] = build
+	h.maint.Volume[restoredArchive] = []byte("archive schema=100")
+	job := h.restore(t, supervisor.InstallationRestoreRequest{Source: supervisor.RestoreFromLocal, Archive: restoredArchive, PresentationNetworkKey: restoredKey})
+	if job.Status != state.JobSucceeded {
+		t.Fatalf("restore = %+v", job.Error)
+	}
+	if slices.Contains(h.maint.RestoreArgs, "--confirm-unreadable-secrets") {
+		t.Fatalf("restore args = %v", h.maint.RestoreArgs)
+	}
 }

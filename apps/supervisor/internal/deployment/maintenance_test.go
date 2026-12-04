@@ -121,17 +121,28 @@ func TestMaintenanceFenceIsRendered(t *testing.T) {
 
 func TestRestoreOntoFreshIsInTheClosedSet(t *testing.T) {
 	const id = "5b0b4b0e-1111-4111-8111-111111111111"
-	command, err := RestoreOntoFresh("tilecast-backup-20261201T120000Z.tar", id)
+	command, err := RestoreOntoFresh("tilecast-backup-20261201T120000Z.tar", id, false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !validMaintenanceArgs(command.Args()) {
 		t.Fatalf("args %v are refused", command.Args())
 	}
-	if _, err := RestoreOntoFresh("tilecast-backup-20261201T120000Z.tar", "not-an-id"); err == nil {
+	if _, err := RestoreOntoFresh("tilecast-backup-20261201T120000Z.tar", "not-an-id", false); err == nil {
 		t.Fatal("an invalid installation ID was accepted")
 	}
+	accepting, err := RestoreOntoFresh("tilecast-backup-20261201T120000Z.tar", id, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !validMaintenanceArgs(accepting.Args()) || !slices.Contains(accepting.Args(), "--confirm-unreadable-secrets") {
+		t.Fatalf("args %v are refused or do not accept unreadable secrets", accepting.Args())
+	}
 	for _, args := range [][]string{
+		// Only a restore onto a fresh installation accepts unreadable secrets.
+		{"restore", "apply", "--json", "--yes", "--confirm-unreadable-secrets", BackupRootInServer + "/tilecast-backup-20261201T120000Z.tar"},
+		{"restore", "apply", "--json", "--yes", "--skip-pre-restore-backup", "--confirm-unreadable-secrets", BackupRootInServer + "/tilecast-backup-20261201T120000Z.tar"},
+		{"restore", "apply", "--json", "--yes", "--skip-pre-restore-backup", "--confirm-unreadable-secrets", "--expect-installation-id", id, BackupRootInServer + "/tilecast-backup-20261201T120000Z.tar"},
 		{"restore", "apply", "--json", "--yes", "--expect-installation-id", id, BackupRootInServer + "/tilecast-backup-20261201T120000Z.tar"},
 		{"restore", "apply", "--json", "--yes", "--skip-pre-restore-backup", "--expect-installation-id", "--force", BackupRootInServer + "/tilecast-backup-20261201T120000Z.tar"},
 		{"restore", "apply", "--json", "--yes", "--skip-pre-restore-backup", "--confirm-identity-mismatch", id, BackupRootInServer + "/tilecast-backup-20261201T120000Z.tar"},

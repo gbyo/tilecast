@@ -9,6 +9,7 @@ const apache = "Apache-2.0";
 const agpl = "AGPL-3.0-only";
 const sdkPackages = [
   "api-schema",
+  "config-schema",
   "data-source-sdk",
   "layout-schema",
   "manifest-schema",
@@ -41,6 +42,7 @@ test("public SDKs have Apache licenses and compatible workspace dependencies", (
   }
   for (const path of [
     "packages/api-client",
+    "packages/config-schema/go",
     "packages/plugin-sdk/go",
     "packages/package-sdk/go",
     "packages/package-guest-sdk",

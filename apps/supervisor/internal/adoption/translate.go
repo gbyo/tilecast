@@ -102,6 +102,8 @@ var fixed = map[string]string{
 	"TILECAST_PACKAGES_ROOT": "/data/packages",
 	"TILECAST_FFMPEG_PATH":   "/usr/bin/ffmpeg",
 	"TILECAST_FFPROBE_PATH":  "/usr/bin/ffprobe",
+	// The plugin secret keys stay in the data volume, which Managed adopts.
+	"TILECAST_SECRETS_KEY_FILE": "/data/secrets/kek.json",
 }
 
 // translated are Server variables the translation reads on purpose.
@@ -138,12 +140,12 @@ func Translate(server, postgres Container, tunnel *Container, input NetworkInput
 	for _, key := range slices.Sorted(maps.Keys(env)) {
 		value := strings.TrimSpace(env[key])
 		switch {
-		case strings.HasSuffix(key, "_FILE") && strings.HasPrefix(key, "TILECAST_"):
-			block("file_secret", key, "%s reads a setting from a file, which Managed cannot carry. Set the value directly in Tilecast Container first", key)
 		case fixed[key] != "":
 			if value != "" && value != fixed[key] {
 				block("custom_fixed_setting", key, "%s is %q. Managed requires %q", key, value, fixed[key])
 			}
+		case strings.HasSuffix(key, "_FILE") && strings.HasPrefix(key, "TILECAST_"):
+			block("file_secret", key, "%s reads a setting from a file, which Managed cannot carry. Set the value directly in Tilecast Container first", key)
 		case slices.Contains(translated, key):
 		case slices.Contains(dropped, key):
 			if value != "" {

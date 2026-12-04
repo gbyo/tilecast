@@ -6,6 +6,7 @@ use (
 	./apps/supervisor
 	./data-sources
 	./packages/api-client
+	./packages/config-schema/go
 	./packages/package-sdk/go
 	./packages/plugin-sdk/go
 	./plugins

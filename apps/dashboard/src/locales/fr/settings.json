@@ -1226,7 +1226,8 @@
     "restoreAction": "Restaurer",
     "deleteTitle": "Supprimer {{fileName}} ? Cela ne peut pas être annulé.",
     "deleteLastTitle": "Il s'agit de la dernière sauvegarde complète. Le supprimer quand même ?",
-    "deleteLastBody": "Vous n'aurez aucune sauvegarde connue en bon état à restaurer."
+    "deleteLastBody": "Vous n'aurez aucune sauvegarde connue en bon état à restaurer.",
+    "restoreBodySecrets": "WARNING: {{count}} plugin secret(s) in this backup need keys this server does not have. After the restore they show “needs a new value” until someone enters them again:\n{{list}}\n(and {{more}} more)"
   },
   "integrations": {
     "ownerOnly": "Seul le Propriétaire peut gérer les jetons d'intégration.",

@@ -31,18 +31,18 @@
     "loadError": "Les plugins n'ont pas pu être chargés.",
     "unsupportedTitle": "Plugins d'une version plus récente de Tilecast",
     "unsupportedBody_one": "{{ids}} est enregistré comme installé mais ne fait pas partie de cette version. Il ne s'exécutera pas et ses données seront conservées jusqu'au retour de la nouvelle version.",
+    "unsupportedBody_many": "{{ids}} est enregistré comme installé mais ne fait pas partie de cette version. Ils ne s'exécuteront pas et leurs données sont conservées jusqu'au retour de la nouvelle version.",
     "unsupportedBody_other": "{{ids}} est enregistré comme installé mais ne fait pas partie de cette version. Ils ne s'exécuteront pas et leurs données sont conservées jusqu'au retour de la nouvelle version.",
     "retiredTitle": "Plugins supprimés de Tilecast",
     "retiredBody_one": "{{ids}} est enregistré comme installé mais a été supprimé de Tilecast. Il ne fonctionne plus et ses données sont conservées.",
+    "retiredBody_many": "Les {{ids}} sont enregistrés comme installés mais ont été supprimés de Tilecast. Ils ne fonctionnent plus et leurs données sont conservées.",
     "retiredBody_other": "Les {{ids}} sont enregistrés comme installés mais ont été supprimés de Tilecast. Ils ne fonctionnent plus et leurs données sont conservées.",
     "loading": "Chargement des plugins",
     "installedLabel": "Plugins installés",
     "emptyTitle": "Aucun plugin installé",
     "emptyDescription": "Ajoutez uniquement les fonctionnalités facultatives dont cette installation Tilecast a besoin.",
     "openAction": "Ouvert",
-    "openLabel": "Ouvrir {{name}}",
-    "unsupportedBody_many": "{{ids}} est enregistré comme installé mais ne fait pas partie de cette version. Ils ne s'exécuteront pas et leurs données sont conservées jusqu'au retour de la nouvelle version.",
-    "retiredBody_many": "Les {{ids}} sont enregistrés comme installés mais ont été supprimés de Tilecast. Ils ne fonctionnent plus et leurs données sont conservées."
+    "openLabel": "Ouvrir {{name}}"
   },
   "status": {
     "attention": "Attention",
@@ -180,12 +180,12 @@
     "removeDescription": "{{name}} quitte la liste des plugins de cette installation et cesse d'affecter les écrans. Vous pouvez l'ajouter à nouveau à tout moment.",
     "blockedEmpty": "Ce plugin est toujours utilisé.",
     "blockedSentence_one": "{{list}} utilise toujours ce plugin.",
+    "blockedSentence_many": "{{list}} utilise toujours ce plugin.",
     "blockedSentence_other": "{{list}} utilise toujours ce plugin.",
     "blockedWait": "Attendez que le {{labels}} soit effacé, puis supprimez le plugin.",
     "blockedDisable": "Éteignez le {{disable}} sur cette page, puis supprimez le plugin.",
     "blockedDelete": "Supprimez le {{labels}} restant sur cette page, puis supprimez le plugin.",
-    "blockedDisableDelete": "Éteignez le {{disable}} et supprimez le {{labels}} restant sur cette page, puis supprimez le plugin.",
-    "blockedSentence_many": "{{list}} utilise toujours ce plugin."
+    "blockedDisableDelete": "Éteignez le {{disable}} et supprimez le {{labels}} restant sur cette page, puis supprimez le plugin."
   },
   "gate": {
     "notInstalled": "{{name}} n'est pas installé",
@@ -408,8 +408,8 @@
       "background": {
         "title": "Activité en arrière-plan",
         "body_one": "Exécute la tâche planifiée {{count}}.",
-        "body_other": "Exécute les tâches planifiées {{count}}.",
-        "body_many": "Exécute les tâches planifiées {{count}}."
+        "body_many": "Exécute les tâches planifiées {{count}}.",
+        "body_other": "Exécute les tâches planifiées {{count}}."
       },
       "realtime": {
         "title": "Activité de fond à haute fréquence",
@@ -513,5 +513,71 @@
       "confirmTitle": "Restaurer la version précédente ?",
       "confirmBody": "{{name}} revient à la version qui était active avant la dernière mise à jour. Si le contenu utilise toujours quelque chose ajouté par la version la plus récente, la restauration attend que vous supprimiez ce contenu."
     }
+  },
+  "hosted": {
+    "settings": "Paramètres",
+    "new": "New {{noun}}",
+    "manage": "Gérer",
+    "priorityValue": "priority {{priority}}",
+    "loadError": "Le {{noun}} n’a pas pu être chargé.",
+    "emptyTitle": "No {{noun}} yet",
+    "emptyDescription": "Create a {{noun}} to get started.",
+    "deleteBody": "This {{noun}} will be removed from its screens.",
+    "removedToast": "The {{noun}} was removed.",
+    "createdToast": "The {{noun}} was created.",
+    "updatedToast": "The {{noun}} was saved.",
+    "settingsSaved": "Paramètres enregistrés.",
+    "createTitle": "New {{noun}}",
+    "manageTitle": "Manage {{noun}}",
+    "general": "Général",
+    "name": "Nom",
+    "nameRequired": "Enter a name.",
+    "enabled": "Activé",
+    "enabledHint": "A disabled item is kept but not shown on any screen.",
+    "priority": "Priorité",
+    "priorityHint": "Higher numbers win when items overlap. From {{min}} to {{max}}.",
+    "targets": "Écrans",
+    "targetRequired": "Choisissez au moins une cible.",
+    "secretRequired": "{{label}} est requis.",
+    "scheduleHeading": "When it shows",
+    "windowHint": "Shown from the start to the end, in the viewer's own time zone.",
+    "weeklyHint": "Shown on the chosen days between the start and end times, in the chosen time zone.",
+    "schedule": {
+      "startsAt": "Commence",
+      "endsAt": "Se termine",
+      "timezone": "Fuseau horaire",
+      "days": "Jours de la semaine",
+      "startTime": "De",
+      "endTime": "Until"
+    },
+    "leaveTitle": "Partir sans économiser ?",
+    "leaveBody": "You have unsaved changes.",
+    "conflictTitle": "Someone else saved a newer version",
+    "conflictBody": "Your changes were not saved, so nothing was overwritten. Reload the latest version, then make your change again.",
+    "conflictReload": "Reload the latest version",
+    "breadcrumbs": {
+      "list": "Liste",
+      "new": "Nouveau",
+      "edit": "Modifier",
+      "settings": "Paramètres"
+    }
+  },
+  "secrets": {
+    "state": {
+      "set": "Set",
+      "not_set": "Non défini",
+      "needs_value": "Needs a new value"
+    },
+    "enterPlaceholder": "Enter a value",
+    "replacePlaceholder": "Enter a new value to replace it",
+    "clear": "Effacer",
+    "keep": "Garder"
+  },
+  "secretKeys": {
+    "exportTitle": "Export your plugin secret keys",
+    "exportBody": "Plugin secrets are encrypted with keys stored on the server, outside backups. Export them and keep the file somewhere safe, apart from your backups; without it a restored server asks for every secret again.",
+    "confirm": "I exported and stored the keys",
+    "unreadableTitle": "Some plugin secrets need a new value",
+    "unreadableBody": "{{count}} stored secret(s) cannot be read on this server, for example after a restore without the original keys. Enter them again where they are set."
   }
 }

@@ -170,21 +170,33 @@ func RestoreApply(archive string, preRestoreBackup bool) (MaintenanceCommand, er
 // is the restore of a replacement host. The Server refuses it when the
 // archive is of another installation or the current one has accounts, so
 // it never replaces an installation in use. It needs the Server feature
-// FeatureExpectedIdentity.
-func RestoreOntoFresh(archive, installation string) (MaintenanceCommand, error) {
+// FeatureExpectedIdentity. acceptUnreadableSecrets lets the restore go on
+// when the archive's plugin secrets need keys the replacement host does not
+// hold; those secrets then need new values. It needs the Server feature
+// FeatureUnreadableSecrets.
+func RestoreOntoFresh(archive, installation string, acceptUnreadableSecrets bool) (MaintenanceCommand, error) {
 	if !ValidArchiveName(archive) {
 		return MaintenanceCommand{}, fmt.Errorf("%w: archive name %q", ErrInvalid, archive)
 	}
 	if _, err := uuid.Parse(installation); err != nil {
 		return MaintenanceCommand{}, fmt.Errorf("%w: installation ID", ErrInvalid)
 	}
-	return MaintenanceCommand{name: "restore-onto-fresh", args: []string{"restore", "apply", "--json", "--yes", "--skip-pre-restore-backup", "--expect-installation-id", installation, BackupRootInServer + "/" + archive}}, nil
+	args := []string{"restore", "apply", "--json", "--yes", "--skip-pre-restore-backup", "--expect-installation-id", installation}
+	if acceptUnreadableSecrets {
+		args = append(args, "--confirm-unreadable-secrets")
+	}
+	return MaintenanceCommand{name: "restore-onto-fresh", args: append(args, BackupRootInServer+"/"+archive)}, nil
 }
 
 // FeatureExpectedIdentity is the maintenance feature of RestoreOntoFresh.
 const FeatureExpectedIdentity = "restore-expected-identity"
 const FeatureRestoreOutcome = "restore-outcome"
 const FeatureStagedImport = "backup-staged-import"
+
+// FeatureUnreadableSecrets is the maintenance feature that reports the
+// plugin secret keys an archive needs and accepts
+// --confirm-unreadable-secrets on a restore onto a fresh installation.
+const FeatureUnreadableSecrets = "restore-unreadable-secrets"
 
 // maintenanceCommands is the closed set, checked again on the rendered
 // project, so a constructed command cannot reach the Engine.
@@ -209,11 +221,14 @@ func validMaintenanceArgs(args []string) bool {
 		rest := args[4:]
 		if len(rest) >= 2 && rest[0] == "--skip-pre-restore-backup" {
 			rest = rest[1:]
-			if len(rest) == 3 && rest[0] == "--expect-installation-id" {
+			if len(rest) >= 3 && rest[0] == "--expect-installation-id" {
 				if _, err := uuid.Parse(rest[1]); err != nil || len(rest[1]) != 36 {
 					return false
 				}
 				rest = rest[2:]
+				if len(rest) == 2 && rest[0] == "--confirm-unreadable-secrets" {
+					rest = rest[1:]
+				}
 			}
 		}
 		return len(rest) == 1 && archivePath(rest[0])

@@ -139,6 +139,7 @@ func TestFailedRestoreStartsTheServerOnlyWhenThePreviousStateIsIntact(t *testing
 		starts   bool
 	}{
 		{"restore_failed", "restore_failed", true},
+		{"unreadable_secrets", "unreadable_secrets", true},
 		{"restore_rollback_failed", "restore_state_unknown", false},
 		{"maintenance_failed", "restore_state_unknown", false},
 	} {
@@ -296,6 +297,51 @@ func TestStagedSnapshotIsFinalizedAndRegisteredOnlyAfterVerification(t *testing.
 		if strings.HasSuffix(name, deployment.PartialSuffix) {
 			t.Fatalf("a partial archive was left in the volume: %s", name)
 		}
+	}
+}
+
+// An archive whose plugin secrets need keys this Server does not hold is
+// refused from the plan, before the Server stops or any record is written.
+func TestLocalRestoreRefusesMissingSecretKeysBeforeStoppingTheServer(t *testing.T) {
+	const archive = "tilecast-backup-20261201T000000Z.tar"
+	h := newUpdateHarness(t)
+	h.maint.Volume[archive] = []byte("archive schema=100")
+	build := h.maint.Builds[supervisortest.Desired().Images.Server]
+	build.Features = append(build.Features, deployment.FeatureUnreadableSecrets)
+	h.maint.Builds[supervisortest.Desired().Images.Server] = build
+	h.maint.MissingSecretKeys = []string{"kek-old"}
+	plan, err := h.Supervisor.PlanLocalRestore(context.Background(), archive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.Restorable || !slices.Equal(plan.MissingSecretKeys, []string{"kek-old"}) {
+		t.Fatalf("plan = %+v", plan)
+	}
+	stops := func() (n int) {
+		for _, call := range h.Engine.CallList() {
+			if call != "apply" {
+				n++
+			}
+		}
+		return
+	}
+	before := stops()
+	job, err := h.Supervisor.RestoreLocalArchive(supervisor.Local("test"), archive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	job = h.WaitJob(t, job.ID)
+	if job.Status != state.JobFailed || job.Error == nil || job.Error.Code != "unreadable_secrets" {
+		t.Fatalf("job = %+v, error = %+v", job.Status, job.Error)
+	}
+	if h.maint.RestoreArgs != nil {
+		t.Fatalf("the restore ran: %v", h.maint.RestoreArgs)
+	}
+	if after := stops(); after != before {
+		t.Fatalf("the Server was touched: %v", h.Engine.CallList())
+	}
+	if _, err := h.Store.RawRecord(state.RecordLocalRestore); !errors.Is(err, state.ErrNotFound) {
+		t.Fatalf("a refused restore left a record: %v", err)
 	}
 }
 

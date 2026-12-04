@@ -1055,7 +1055,8 @@
       "TILECAST_MOSAIC_DISABLED": "ব্যবহার রিপোর্টিং বন্ধ",
       "TILECAST_DATABASE_URL": "ডাটাবেস সংযোগ",
       "TILECAST_PRESENTATION_NETWORK_KEY": "Presentation Network কী",
-      "TILECAST_SUPERVISOR_TOKEN": "Supervisor ক্রেডেনশিয়াল"
+      "TILECAST_SUPERVISOR_TOKEN": "Supervisor ক্রেডেনশিয়াল",
+      "TILECAST_SECRETS_KEY_FILE": "প্লাগইন সিক্রেট কী ফাইল"
     }
   },
   "email": {

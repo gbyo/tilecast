@@ -217,6 +217,11 @@ type RestorePlanView struct {
 	// Restorable is true when this installation can restore the archive
 	// without confirming a different identity, which Managed never does.
 	Restorable bool `json:"restorable"`
+	// MissingSecretKeys names the plugin secret keys the archive needs and
+	// the Server does not hold. Only a restore onto a fresh installation
+	// accepts it, so a restore onto this installation refuses such an
+	// archive before it stops the Server.
+	MissingSecretKeys []string `json:"missingSecretKeys,omitempty"`
 }
 
 // PlanLocalRestore verifies an archive and compares it with the database.
@@ -233,12 +238,21 @@ func (s *Supervisor) PlanLocalRestore(ctx context.Context, archive string) (Rest
 	if err != nil {
 		return RestorePlanView{}, err
 	}
+	return s.planLocalRestore(ctx, generation, project, archive, command)
+}
+
+// planLocalRestore runs the Server's verify command for an archive. The
+// caller has already checked that no job is running, or is that job.
+func (s *Supervisor) planLocalRestore(ctx context.Context, generation state.Generation, project *typesProject, archive string, command deployment.MaintenanceCommand) (RestorePlanView, error) {
 	var event struct {
 		Archive               archiveSummary `json:"archive"`
 		CurrentInstallationID string         `json:"currentInstallationId"`
 		IdentityMismatch      bool           `json:"identityMismatch"`
 		CurrentSchemaVersion  int64          `json:"currentSchemaVersion"`
 		BinarySchemaVersion   int64          `json:"binarySchemaVersion"`
+		PluginSecrets         struct {
+			MissingKEKIDs []string `json:"missingKekIds"`
+		} `json:"pluginSecrets"`
 	}
 	if err := s.runServerCommandInto(ctx, generation.Desired, project, command, &event); err != nil {
 		return RestorePlanView{}, err
@@ -248,7 +262,8 @@ func (s *Supervisor) PlanLocalRestore(ctx context.Context, archive string) (Rest
 		SchemaVersion: event.Archive.SchemaVersion, InstallationID: event.Archive.InstallationID,
 		CurrentInstallationID: event.CurrentInstallationID, IdentityMismatch: event.IdentityMismatch,
 		CurrentSchemaVersion: event.CurrentSchemaVersion, BinarySchemaVersion: event.BinarySchemaVersion,
-		CreatedAt: event.Archive.CreatedAt, Restorable: !event.IdentityMismatch,
+		CreatedAt: event.Archive.CreatedAt, MissingSecretKeys: event.PluginSecrets.MissingKEKIDs,
+		Restorable: !event.IdentityMismatch && len(event.PluginSecrets.MissingKEKIDs) == 0,
 	}, nil
 }
 
@@ -262,6 +277,10 @@ func (s *Supervisor) RestoreLocalArchive(origin Origin, archive string) (state.J
 	if err != nil {
 		return state.Job{}, err
 	}
+	planCommand, err := deployment.RestorePlan(archive)
+	if err != nil {
+		return state.Job{}, err
+	}
 	if err := s.requireIdle(); err != nil {
 		return state.Job{}, err
 	}
@@ -272,6 +291,16 @@ func (s *Supervisor) RestoreLocalArchive(origin Origin, archive string) (state.J
 		generation, project, err := s.currentProject(ctx)
 		if err != nil {
 			return err
+		}
+		// The Server answers a plan with the plugin secret keys it lacks. A
+		// restore that cannot read them is refused here, while the Server
+		// still runs, instead of after it stopped.
+		plan, err := s.planLocalRestore(ctx, generation, project, archive, planCommand)
+		if err != nil {
+			return err
+		}
+		if len(plan.MissingSecretKeys) > 0 {
+			return errUnreadableSecrets
 		}
 		expected := s.loopbackIdentity(ctx, generation.Desired)
 		// Record before stopping so a crash at any subsequent step cannot
@@ -288,6 +317,11 @@ func (s *Supervisor) RestoreLocalArchive(origin Origin, archive string) (state.J
 		_, restoreErr := s.runServerCommand(ctx, generation.Desired, project, command, func(phase string, percent int) {
 			report.Resource(state.Resource{ID: "restore", Text: phase, State: "Working", Percent: percent})
 		})
+		if restoreErr != nil && isUnreadableSecrets(restoreErr) {
+			// The Server refuses before it changes anything, so the prior
+			// state is intact: start it again and say why.
+			restoreErr = errUnreadableSecrets
+		}
 		if restoreErr != nil && restoreStateUnknown(restoreErr) {
 			// The restore command could not put the previous state back,
 			// or did not report. Starting the Server on a half-restored
@@ -300,6 +334,9 @@ func (s *Supervisor) RestoreLocalArchive(origin Origin, archive string) (state.J
 		report.Phase("starting-server", 85)
 		if err := start(); err != nil {
 			return &jobs.CodedError{Code: "start_failed", Message: "The Server did not start after the restore. Run repair", Err: errors.Join(restoreErr, err)}
+		}
+		if isUnreadableSecrets(restoreErr) {
+			return restoreErr
 		}
 		if restoreErr != nil {
 			return &jobs.CodedError{Code: "restore_failed", Message: "The restore failed; the restore command put the previous database and media back", Err: restoreErr}
@@ -366,6 +403,13 @@ func (s *Supervisor) recoverLocalRestore(ctx context.Context, report *jobs.Repor
 	return s.store.DeleteRecord(state.RecordLocalRestore)
 }
 
+var errUnreadableSecrets = &jobs.CodedError{Code: "unreadable_secrets", Message: "The archive holds plugin secrets protected by keys this Server does not hold. Import the exported keys first; nothing was changed"}
+
+func isUnreadableSecrets(err error) bool {
+	var coded *jobs.CodedError
+	return errors.As(err, &coded) && coded.Code == "unreadable_secrets"
+}
+
 // restoreStateUnknown reports whether a failed restore may have left the
 // database or media in a state that is neither the old one nor the new one.
 // Only the Server's own outcome codes show that the previous state is intact;
@@ -377,7 +421,7 @@ func restoreStateUnknown(err error) bool {
 		return true
 	}
 	switch coded.Code {
-	case "restore_failed", "identity_mismatch", "unexpected_identity", "installation_in_use", "server_running", "plan_failed", "usage":
+	case "restore_failed", "unreadable_secrets", "identity_mismatch", "unexpected_identity", "installation_in_use", "server_running", "plan_failed", "usage":
 		return false
 	}
 	return true

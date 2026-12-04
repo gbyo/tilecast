@@ -28,6 +28,7 @@ packages/presentation-model/ shared pure presentation decisions
 packages/player-runtime/     shared presentation execution
 packages/player-contracts/   cross-host conformance fixtures and contracts
 packages/{manifest,layout,settings}-schema/  shared versioned contracts
+packages/config-schema/      configuration field vocabulary shared by Widgets and API 3 plugins (TypeScript + Go)
 packages/{plugin,widget,data-source,package}-sdk/  extension contracts and tools
 packages/{widget-kit,design-tokens,api-schema,native-bridge-schema}/  shared UI and API contracts
 plugins/                     bundled first-party plugin modules
@@ -57,11 +58,13 @@ is in development until its release gates pass. See [Managed](tilecast-managed.m
 - `internal/database` owns the connection pool and Goose migrations.
 - `internal/auth` owns password hashing, first-owner setup, users, opaque sessions, and multi-factor authentication.
 - `internal/httpapi` translates versioned HTTP contracts to application operations. Database rows are not serialized directly.
+- `internal/pluginsecrets` owns the plugin secret store: the key file, wrapped data encryption keys, AES-256-GCM secret envelopes, key rotation, and the export confirmation. See [plugin secrets](plugin-secrets.md). `internal/extensions/services` is the one Server service registry, for installed packages and for bundled Plugin Manifest API 3 plugins.
+- `packages/config-schema` owns the configuration field vocabulary that Widgets and API 3 plugins share. See [configuration schema](config-schema.md).
 - `internal/presentnet` owns Presentation Network validation, AES-256-GCM credential envelopes, organization network definitions, Linux screen assignments, and player provisioning material. Its only plaintext-secret path is the authenticated player endpoint; Studio, audit, command, and configuration contracts use redacted metadata.
 - `internal/media` owns resumable upload state, generated storage keys, local storage, trusted inspection, compatibility decisions, persistent jobs, and delivery metadata.
 - `internal/fonts` owns the organization font library: catalog access, upload validation, stored font faces, and deletion rules. Font files are system-managed assets, so Players download them through the ordinary verified asset route. See [Organization font library](fonts.md).
 - `internal/playlists` owns ordered playlists, direct assignments, per-screen manifest versions, manifest contracts, and summarized synchronization status.
-- `internal/plugins` hosts the bundled Plugin API registry and installation lifecycle. Plugin-owned implementation stays below `plugins/<plugin>/`; installation gates its contributed routes, background work, definitions, and Player projection. Brand Bug and Noise Meter are retired compatibility rows. `internal/extensions` owns external package resolution, provenance, activation, contributions, sandbox frames, and the isolated WebAssembly package runtime.
+- `internal/plugins` owns the built-in registry, installation lifecycle, and legacy Emergency Alerts and Forms integration. Installation gates runtime projection and background work. Countdown Bar is a bundled [Plugin Manifest API 3](plugin-api-v3.md) plugin: this package stores its instances and settings, enforces revisions, targets, schedules, and resource usage, mounts its generated routes, and projects its Player state. Brand Bug and Noise Meter are retired: old installation rows and tables remain for compatibility, while the catalog distinguishes retired rows from unknown newer plugins. Neither retired feature is projected into new manifests or configured in Studio. Old `noiseMeter` heartbeats are accepted and ignored. Plugins reach the Linux renderer on a channel independent of presentation playback. `internal/extensions` owns external package resolution, provenance, activation, contributions, sandbox frames, and the isolated WebAssembly package runtime.
 - `internal/web` serves immutable dashboard assets and the SPA fallback.
 - `packages/api-schema` owns the generated OpenAPI TypeScript contract. `apps/dashboard/src/api/transport.ts` owns the typed first-party JSON transport. Domain modules in `apps/dashboard/src/api/domains/` expose operations to Studio. Dynamic plugin operations use the plugin API boundary.
 - `apps/dashboard/src/data` owns domain query keys and `queryOptions()` factories. Screen queries preserve the existing cache keys during adoption.

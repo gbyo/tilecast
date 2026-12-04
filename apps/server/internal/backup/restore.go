@@ -24,6 +24,10 @@ const preRestoreSchema = "tilecast_prerestore"
 // installation and the caller did not explicitly confirm.
 var ErrIdentityMismatch = fmt.Errorf("archive belongs to a different installation")
 
+// ErrUnreadableSecrets is returned when the archive's plugin secrets need a
+// KEK this installation does not hold and the caller did not confirm.
+var ErrUnreadableSecrets = fmt.Errorf("the archive's plugin secrets need key encryption keys this installation does not hold; import the exported keys or confirm that those secrets will need new values")
+
 // ErrUnexpectedIdentity is returned when the archive is not of the
 // installation the caller expects.
 var ErrUnexpectedIdentity = fmt.Errorf("archive is not of the expected installation")
@@ -92,6 +96,11 @@ type ApplyOptions struct {
 	Limits                  Limits
 	SkipPreRestoreBackup    bool
 	ConfirmIdentityMismatch bool
+	// AvailableKEKIDs are the plugin secret KEKs this installation holds.
+	AvailableKEKIDs []string
+	// ConfirmUnreadableSecrets allows a restore whose archive needs a KEK
+	// this installation does not hold. Those secrets then need new values.
+	ConfirmUnreadableSecrets bool
 	// ExpectInstallationID restores the archive of exactly this
 	// installation onto a fresh installation that has no accounts, which
 	// then takes the archive's identity. It is how a replacement host
@@ -179,6 +188,9 @@ func Apply(ctx context.Context, opts ApplyOptions) (ApplyResult, error) {
 	}
 	if err := checkIdentity(plan, opts, fresh); err != nil {
 		return ApplyResult{}, err
+	}
+	if check := manifest.CheckSecrets(opts.AvailableKEKIDs); check.NeedsConfirmation() && !opts.ConfirmUnreadableSecrets {
+		return ApplyResult{}, fmt.Errorf("%w: missing %s", ErrUnreadableSecrets, strings.Join(check.MissingKEKIDs, ", "))
 	}
 
 	result := ApplyResult{Manifest: manifest}

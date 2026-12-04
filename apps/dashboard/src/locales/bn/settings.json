@@ -2069,7 +2069,8 @@
     "restoreAction": "পুনরুদ্ধার করুন",
     "deleteTitle": "{{fileName}} মুছবেন? এটি পূর্বাবস্থায় ফেরানো যাবে না।",
     "deleteLastTitle": "এটি সর্বশেষ সম্পূর্ণ ব্যাকআপ। তবুও মুছবেন?",
-    "deleteLastBody": "পুনরুদ্ধারের জন্য কোনো নিশ্চিত ভালো ব্যাকআপ থাকবে না।"
+    "deleteLastBody": "পুনরুদ্ধারের জন্য কোনো নিশ্চিত ভালো ব্যাকআপ থাকবে না।",
+    "restoreBodySecrets": "WARNING: {{count}} plugin secret(s) in this backup need keys this server does not have. After the restore they show “needs a new value” until someone enters them again:\n{{list}}\n(and {{more}} more)"
   },
   "policies": {
     "title": {

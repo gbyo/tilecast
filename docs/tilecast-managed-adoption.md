@@ -195,6 +195,12 @@ identity mismatch.
   upload an archive. The Presentation Network key of the archive is
   optional, from the Container `.env`; without it, Players must receive
   stored Wi-Fi credentials again.
+- **Plugin secret keys.** The keys of plugin secrets stay on the old host.
+  When the restore plan names missing keys, the Supervisor restores with
+  `--confirm-unreadable-secrets` and records `plugin-secrets` as
+  credentials to enter again. It needs the Server feature
+  `restore-unreadable-secrets`. See
+  [`plugin-secrets.md`](plugin-secrets.md).
 - **Off-site repository.** The newest archive of an installation in a
   Restic repository. The repository holds a recovery document per
   installation. The document is untrusted until it parses completely: its

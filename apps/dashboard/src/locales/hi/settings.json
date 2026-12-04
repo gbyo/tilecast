@@ -1223,6 +1223,7 @@
     "restoreTitle": "{{fileName}} पुनर्स्थापित करें?",
     "restoreBody": "Tilecast अस्थायी रूप से अनुपलब्ध हो जाएगा और वर्तमान डेटाबेस और मीडिया स्थिति को बदल दिया जाएगा। सबसे पहले एक प्री-रिस्टोर बैकअप बनाया जाएगा।",
     "restoreBodyMismatch": "Tilecast अस्थायी रूप से अनुपलब्ध हो जाएगा और वर्तमान डेटाबेस और मीडिया स्थिति को बदल दिया जाएगा। सबसे पहले एक प्री-रिस्टोर बैकअप बनाया जाएगा। चेतावनी: यह बैकअप किसी भिन्न इंस्टॉलेशन का है। नामांकित खिलाड़ियों को फिर से रीसेट और पेयर करने की आवश्यकता होगी।",
+    "restoreBodySecrets": "WARNING: {{count}} plugin secret(s) in this backup need keys this server does not have. After the restore they show “needs a new value” until someone enters them again:\n{{list}}\n(and {{more}} more)",
     "restoreAction": "पुनर्स्थापित करें",
     "deleteTitle": "{{fileName}} हटाएं? इसे असंपादित नहीं किया जा सकता है।",
     "deleteLastTitle": "यह अंतिम पूर्ण बैकअप है. फिर भी इसे हटा दें?",

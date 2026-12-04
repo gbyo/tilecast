@@ -1059,7 +1059,8 @@
       "TILECAST_MOSAIC_DISABLED": "Rapports d’utilisation désactivés",
       "TILECAST_DATABASE_URL": "Connexion de base de données",
       "TILECAST_PRESENTATION_NETWORK_KEY": "Clé Presentation Network",
-      "TILECAST_SUPERVISOR_TOKEN": "Identifiant de Supervisor"
+      "TILECAST_SUPERVISOR_TOKEN": "Identifiant de Supervisor",
+      "TILECAST_SECRETS_KEY_FILE": "Fichier de clés des secrets de plugins"
     }
   },
   "email": {

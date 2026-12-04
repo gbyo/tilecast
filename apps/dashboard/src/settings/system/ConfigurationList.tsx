@@ -47,6 +47,7 @@ const keys = [
   "TILECAST_DATABASE_URL",
   "TILECAST_PRESENTATION_NETWORK_KEY",
   "TILECAST_SUPERVISOR_TOKEN",
+  "TILECAST_SECRETS_KEY_FILE",
 ] as const;
 type Key = (typeof keys)[number];
 

@@ -13,6 +13,7 @@ The following paths use Apache-2.0:
 | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `packages/plugin-sdk/`                                                      | Plugin contracts, tooling and Go SDK                                                     |
 | `packages/widget-sdk/`                                                      | Widget contracts, authoring, test and reusable host helpers                              |
+| `packages/config-schema/`                                                   | Shared Widget and Plugin configuration contracts and Go validator                        |
 | `packages/widget-kit/`                                                      | Widget authoring library                                                                 |
 | `packages/data-source-sdk/`                                                 | Data Source contracts and tooling                                                        |
 | `packages/package-sdk/`                                                     | Extension package contracts, validation and tooling                                      |

@@ -1226,7 +1226,8 @@
     "restoreAction": "Restaurar",
     "deleteTitle": "Excluir {{fileName}}? Isto não pode ser desfeito.",
     "deleteLastTitle": "Este é o último backup completo. Excluir mesmo assim?",
-    "deleteLastBody": "Você não terá nenhum backup em bom estado para restaurar."
+    "deleteLastBody": "Você não terá nenhum backup em bom estado para restaurar.",
+    "restoreBodySecrets": "WARNING: {{count}} plugin secret(s) in this backup need keys this server does not have. After the restore they show “needs a new value” until someone enters them again:\n{{list}}\n(and {{more}} more)"
   },
   "integrations": {
     "ownerOnly": "Somente o Proprietário pode gerenciar tokens de integração.",

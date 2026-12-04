@@ -1223,6 +1223,7 @@
     "restoreTitle": "{{fileName}} herstellen?",
     "restoreBody": "Tilecast wordt tijdelijk niet beschikbaar en de huidige database- en mediastatus wordt vervangen. Er wordt eerst een back-up vóór herstel gemaakt.",
     "restoreBodyMismatch": "Tilecast zal tijdelijk niet beschikbaar zijn en de huidige database- en mediastatus zal worden vervangen. Er wordt eerst een back-up vóór herstel gemaakt. WAARSCHUWING: Deze back-up behoort tot een andere installatie. Ingeschreven spelers moeten worden gereset en opnieuw worden gekoppeld.",
+    "restoreBodySecrets": "WARNING: {{count}} plugin secret(s) in this backup need keys this server does not have. After the restore they show “needs a new value” until someone enters them again:\n{{list}}\n(and {{more}} more)",
     "restoreAction": "Herstellen",
     "deleteTitle": "{{fileName}} verwijderen? Dit kan niet ongedaan worden gemaakt.",
     "deleteLastTitle": "Dit is de laatste volledige back-up. Toch verwijderen?",
