@@ -954,6 +954,27 @@ const accessDeclaration = z
           });
       }
     }
+    const byName = new Map(
+      (access.capabilities ?? []).map((capability) => [capability.name, capability]),
+    );
+    const visiting = new Set<string>();
+    const visited = new Set<string>();
+    const visit = (name: string): boolean => {
+      if (visiting.has(name)) return false;
+      if (visited.has(name)) return true;
+      visiting.add(name);
+      const valid = (byName.get(name)?.requires ?? [])
+        .filter((required) => byName.has(required))
+        .every(visit);
+      visiting.delete(name);
+      visited.add(name);
+      return valid;
+    };
+    if (![...byName.keys()].every(visit))
+      context.addIssue({
+        code: "custom",
+        message: "plugin capability requirements contain a cycle",
+      });
     const pages = new Set<string>();
     for (const page of access.kiosks ?? []) {
       if (pages.has(page.id))
@@ -982,6 +1003,11 @@ const accessDeclaration = z
           context.addIssue({
             code: "custom",
             message: `kiosk page ${page.id} offers ${name}, which requires a core capability; a kiosk holds none`,
+          });
+        else if ((declared.requires ?? []).some((required) => !page.capabilities.includes(required)))
+          context.addIssue({
+            code: "custom",
+            message: `kiosk page ${page.id} offers ${name} without its required capabilities`,
           });
       }
     }

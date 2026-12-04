@@ -41,7 +41,7 @@ export function KioskEnrollPage() {
       void navigate("/kiosk", { replace: true });
     },
   });
-  if (current.data) return <Navigate to="/kiosk" replace />;
+  if (current.isSuccess && current.data) return <Navigate to="/kiosk" replace />;
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (code.trim()) enroll.mutate();

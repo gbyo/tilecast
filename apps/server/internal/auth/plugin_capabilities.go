@@ -142,10 +142,14 @@ func definitionOf(key Capability) (CapabilityDefinition, bool) {
 	return activePluginCapability(key)
 }
 
+var pluginCapabilityLoadMu sync.Mutex
+
 // LoadPluginCapabilities reads the stored definitions into the process view.
 func LoadPluginCapabilities(ctx context.Context, db interface {
 	Query(context.Context, string, ...any) (pgx.Rows, error)
 }) error {
+	pluginCapabilityLoadMu.Lock()
+	defer pluginCapabilityLoadMu.Unlock()
 	rows, err := db.Query(ctx, `SELECT key, plugin, title, description, requires, active
 		FROM plugin_capability_definitions`)
 	if err != nil {

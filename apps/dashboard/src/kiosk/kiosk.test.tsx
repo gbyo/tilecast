@@ -40,7 +40,7 @@ function CounterKeypad() {
   const session = useStudioSession();
   const value = useQuery({
     queryKey: ["counter-value"],
-    queryFn: () => request<{ value: number }>("/plugins/sample-counter/value"),
+    queryFn: () => request<{ value: number }>("/counter/value"),
   });
   return (
     <p>
@@ -53,6 +53,7 @@ vi.mock("../plugin-host/discovery", () => ({
   studioPlugins: () => [
     {
       id: "sample_counter",
+      manifest: { api: { basePaths: ["/counter"] } },
       definition: {
         id: "sample_counter",
         standaloneRoutes: [
@@ -284,11 +285,40 @@ describe("kiosk device", () => {
     });
     expect(await screen.findByText("Front desk: 7")).toBeVisible();
     expect(sent.map((request) => request.path)).toContain(
-      "/api/v1/kiosk/plugins/sample-counter/value",
+      "/api/v1/kiosk/counter/value",
     );
     expect(sent.map((request) => request.path)).not.toContain(
-      "/api/v1/plugins/sample-counter/value",
+      "/api/v1/counter/value",
     );
+  });
+
+  it("stays on enrollment after a previously successful session is revoked", async () => {
+    let revoked = false;
+    stub((_method, path) =>
+      path === "/api/v1/kiosk/session"
+        ? revoked
+          ? json({ error: { code: "kiosk_not_enrolled", message: "No." } }, 401)
+          : json(view)
+        : json({ value: 7 }),
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const router = createMemoryRouter(
+      [
+        { path: "/kiosk/enroll", element: <KioskEnrollPage /> },
+        { path: "/kiosk/*", element: <KioskShell /> },
+      ],
+      { initialEntries: ["/kiosk"] },
+    );
+    render(
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("Front desk: 7")).toBeVisible();
+    revoked = true;
+    await client.invalidateQueries({ queryKey: ["kiosk-session"] });
+    expect(await screen.findByLabelText("Enrollment code")).toBeVisible();
+    expect(router.state.location.pathname).toBe("/kiosk/enroll");
   });
 
   it("goes back to enrollment when the kiosk is no longer enrolled", async () => {

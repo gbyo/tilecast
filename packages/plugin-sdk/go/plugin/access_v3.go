@@ -255,6 +255,14 @@ func (m Manifest) validateKiosks() error {
 				}
 			}
 		}
+		for _, name := range page.Capabilities {
+			declared, _ := m.CapabilityByName(name)
+			for _, required := range declared.Requires {
+				if !offered[required] {
+					return fmt.Errorf("%s offers %q but not its required capability %q", where, name, required)
+				}
+			}
+		}
 		if page.InstanceKind != "" {
 			if _, ok := m.InstanceKindByName(page.InstanceKind); !ok {
 				return fmt.Errorf("%s names instance kind %q, which the manifest does not declare", where, page.InstanceKind)

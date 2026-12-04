@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
   Navigate,
@@ -49,11 +49,11 @@ export function KioskShell() {
   if (session.error instanceof ApiError && session.error.status === 401)
     return <Navigate to="/kiosk/enroll" replace />;
   if (!session.data) return <Unavailable />;
-  return <KioskPage view={session.data} />;
+  return <KioskPage key={session.data.csrfToken} view={session.data} />;
 }
 
 /** The children of the plugin's standalone route for this kiosk page. */
-export function kioskRoutes(view: KioskView): RouteObject[] | undefined {
+function kioskRoutes(view: KioskView): RouteObject[] | undefined {
   const plugin = studioPlugins().find((item) => item.id === view.pluginId);
   return plugin?.definition.standaloneRoutes?.find(
     (route) => route.kiosk && route.path === view.route,
@@ -64,19 +64,24 @@ function KioskPage({ view }: { view: KioskView }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const routes = useMemo(() => kioskRoutes(view), [view]);
+  const [pluginQueryClient] = useState(() => new QueryClient());
   // Plugin requests must reach the kiosk routes before the page's first
   // query runs, so the page renders only once the rewrite is in place.
   const [ready, setReady] = useState(false);
   useEffect(() => {
+    const manifest = studioPlugins().find((item) => item.id === view.pluginId)?.manifest;
+    const basePaths = manifest?.api?.basePaths ?? [];
     const remove = setKioskRequestRewrite((path) =>
-      path.startsWith("/plugins/") ? `/kiosk${path}` : path,
+      basePaths.some((base) => path === base || path.startsWith(`${base}/`) || path.startsWith(`${base}?`))
+        ? `/kiosk${path}`
+        : path,
     );
     setReady(true);
     return () => {
       remove();
       setReady(false);
     };
-  }, []);
+  }, [view.pluginId]);
   const session = useMemo<StudioSession>(
     () => ({
       csrfToken: view.csrfToken,
@@ -88,7 +93,7 @@ function KioskPage({ view }: { view: KioskView }) {
       isLoading: false,
       isSubmitting: false,
       logout: async () => {
-        await kioskDeviceClient.signOut().catch(() => undefined);
+        await kioskDeviceClient.signOut(view.csrfToken);
         queryClient.removeQueries({ queryKey: kioskSessionKey });
         void navigate("/kiosk/enroll", { replace: true });
       },
@@ -105,7 +110,9 @@ function KioskPage({ view }: { view: KioskView }) {
   if (!routes) return <Unavailable />;
   if (!ready) return null;
   return (
-    <StudioSessionProvider session={session}>{element}</StudioSessionProvider>
+    <QueryClientProvider client={pluginQueryClient}>
+      <StudioSessionProvider session={session}>{element}</StudioSessionProvider>
+    </QueryClientProvider>
   );
 }
 

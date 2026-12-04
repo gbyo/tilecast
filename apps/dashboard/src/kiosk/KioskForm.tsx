@@ -72,8 +72,9 @@ export function KioskForm({
   const [selected, setSelected] = useState(pages[0] ? pageKey(pages[0]) : "");
   const page = pages.find((option) => pageKey(option) === selected);
   const [capabilities, setCapabilities] = useState<string[]>(
-    page?.capabilities.map((capability) => capability.name) ?? [],
+    () => page?.capabilities.map((capability) => capability.name) ?? [],
   );
+  const selectedCapabilities = new Set(capabilities);
   const [instanceId, setInstanceId] = useState("");
   const [days, setDays] = useState<number>(365);
 
@@ -233,7 +234,7 @@ export function KioskForm({
                   <Field key={capability.name} orientation="horizontal">
                     <Checkbox
                       id={id}
-                      checked={capabilities.includes(capability.name)}
+                      checked={selectedCapabilities.has(capability.name)}
                       onCheckedChange={(checked) =>
                         toggle(capability.name, checked === true)
                       }

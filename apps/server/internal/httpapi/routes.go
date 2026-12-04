@@ -170,7 +170,7 @@ func (s *server) routes() chi.Router {
 		// plugin_kiosks.go).
 		api.With(s.codeRateLimit).Post("/kiosk/enroll", s.enrollKiosk)
 		api.With(s.requireKiosk).Get("/kiosk/session", s.kioskSession)
-		api.Post("/kiosk/sign-out", s.kioskSignOut)
+		api.With(s.requireKiosk).Post("/kiosk/sign-out", s.kioskSignOut)
 
 		api.Group(func(dashboard chi.Router) {
 			// Every dashboard route is registered through the guarded

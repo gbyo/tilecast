@@ -126,8 +126,8 @@ export function RoleEditorDialog({
   // The server keeps them when the role is saved; the editor shows them,
   // checked and locked.
   const inactiveHeld = useMemo(
-    () => new Set(source?.inactiveCapabilities ?? []),
-    [source],
+    () => new Set(mode.kind === "create" ? [] : source?.inactiveCapabilities ?? []),
+    [mode.kind, source],
   );
   const reason = (definition: CapabilityDefinition) => {
     if (definition.active === false)

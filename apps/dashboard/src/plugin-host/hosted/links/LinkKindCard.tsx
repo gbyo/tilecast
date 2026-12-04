@@ -57,8 +57,11 @@ export function LinkKindCard({
   const screenName = (id?: string) =>
     screens.data?.items.find((screen) => screen.id === id)?.name ??
     t("hosted.links.unknownScreen");
-  const current = kind.links.filter((link) => !link.deletedAt);
-  const ended = kind.links.filter((link) => link.deletedAt);
+  const now = Date.now();
+  const isCurrent = (link: PluginLink) =>
+    !link.deletedAt && new Date(link.expiresAt).getTime() > now;
+  const current = kind.links.filter(isCurrent);
+  const ended = kind.links.filter((link) => !isCurrent(link));
   return (
     <Card role="region" aria-labelledby={titleId}>
       <CardHeader>

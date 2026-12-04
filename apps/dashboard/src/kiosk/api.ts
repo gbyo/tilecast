@@ -39,7 +39,11 @@ export const kioskDeviceClient = {
       body: JSON.stringify({ code }),
     }),
   session: () => request<KioskView>("/kiosk/session"),
-  signOut: () => request<void>("/kiosk/sign-out", { method: "POST" }),
+  signOut: (token: string) =>
+    request<void>("/kiosk/sign-out", {
+      method: "POST",
+      headers: { "X-CSRF-Token": token },
+    }),
 };
 
 export const kioskSessionKey = ["kiosk-session"] as const;

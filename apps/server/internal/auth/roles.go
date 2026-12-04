@@ -110,6 +110,28 @@ func (s *Service) ResolveCapabilities(ctx context.Context, role string) (Capabil
 			delete(set, capability)
 		}
 	}
+	// A preserved plugin grant must not become effective without its prerequisites.
+	for changed := true; changed; {
+		changed = false
+		for capability := range set {
+			if !IsPluginCapabilityKey(string(capability)) {
+				continue
+			}
+			definition, ok := definitionOf(capability)
+			if !ok {
+				delete(set, capability)
+				changed = true
+				continue
+			}
+			for _, required := range definition.Requires {
+				if !set.Has(required) {
+					delete(set, capability)
+					changed = true
+					break
+				}
+			}
+		}
+	}
 	return set, nil
 }
 
