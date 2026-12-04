@@ -41,7 +41,8 @@
       "oneMinute": "1 分钟",
       "twoMinutes": "2 分钟",
       "fiveMinutes": "5 分钟",
-      "fifteenMinutes": "15 分钟"
+      "fifteenMinutes": "15 分钟",
+      "custom": "{{seconds}} 秒"
     },
     "lastSuccess": "上次成功",
     "lastAttempt": "上次尝试",
@@ -51,7 +52,10 @@
     "never": "从未",
     "saveMonitor": "保存 NWS 监视设置",
     "checking": "正在检查…",
-    "checkNow": "立即检查"
+    "checkNow": "立即检查",
+    "connectionTitle": "连接美国国家气象局",
+    "connectionBody": "监控通过连接访问 api.weather.gov。无需账户：添加一次连接，然后开启监控。",
+    "connectionAction": "添加连接"
   },
   "rules": {
     "title": "天气事件规则",
@@ -59,10 +63,6 @@
     "enabledBadge": "已启用",
     "disabledBadge": "已禁用",
     "allEventTypes": "所有事件类型",
-    "deleteTitle": "删除“{{name}}”？",
-    "formTitleAdd": "添加规则",
-    "formTitleEdit": "编辑规则",
-    "nameLabel": "规则名称",
     "eventsLabel": "NWS 事件名称",
     "severityLabel": "最低严重程度",
     "severity": {
@@ -78,65 +78,53 @@
       "expected": "预期",
       "immediate": "立即"
     },
-    "displayLabel": "紧急显示",
-    "displayOptions": {
-      "builtin": "Tilecast 实时 NWS 警报 — 全屏",
-      "ticker": "Tilecast 实时 NWS 警报 — 滚动栏",
-      "playlist": "使用自定义播放列表 — 全屏"
-    },
-    "displayHint": "内置显示会自动显示准确的 NWS 事件、标题、严重程度、受影响区域、指示、发送者和到期时间。滚动栏在底部显示相同警报文字，屏幕继续播放原有内容。",
     "tickerPlacement": "滚动栏位置",
     "placementOptions": {
       "push": "向上推移内容 — 不遮挡内容",
       "overlay": "覆盖 — 栏遮住底部边缘"
     },
     "tickerHeight": "滚动栏高度",
-    "heightOptions": {
-      "compact": "紧凑 — 64px",
-      "standard": "标准 — 96px",
-      "large": "大 — 140px",
-      "extraLarge": "特大 — 200px"
-    },
     "tickerSpeed": "滚动栏速度",
-    "speedOptions": { "slow": "慢", "medium": "中", "fast": "快" },
-    "playlistLabel": "自定义紧急播放列表",
-    "playlistPlaceholder": "选择播放列表",
-    "playlistHint": "只能激活非空播放列表。",
-    "playlistHintLink": "创建或编辑播放列表",
-    "durationLabel": "最长时长",
-    "durationOptions": {
-      "oneHour": "1 小时",
-      "sixHours": "6 小时",
-      "twelveHours": "12 小时",
-      "day": "24 小时"
+    "speedOptions": {
+      "slow": "慢",
+      "medium": "中",
+      "fast": "快"
     },
-    "targetScreens": "目标屏幕",
-    "targetGroups": "目标组",
-    "targetsEmpty": "没有可用目标。",
-    "enableRule": "启用此规则",
-    "saveRule": "保存规则",
+    "playlistLabel": "自定义紧急播放列表",
+    "playlistHint": "只能激活非空播放列表。",
     "addRuleButton": "添加规则",
-    "validation": {
-      "nameRequired": "输入规则名称。",
-      "playlistRequired": "选择预先创建的紧急播放列表。",
-      "targetsRequired": "选择至少一个屏幕或组。"
-    }
+    "empty": "还没有警报规则。添加规则以选择哪些警报接管哪些屏幕。",
+    "manage": "管理警报规则"
   },
   "displaySummary": {
     "ticker": "Tilecast 实时 NWS 滚动栏",
     "builtin": "Tilecast 实时 NWS 警报",
-    "noPlaylist": "无播放列表"
-  },
-  "playlist": {
-    "empty": "{{name}} — 空，请先添加内容",
-    "count_other": "{{name}} — {{count}} 个项目"
+    "playlist": "自定义播放列表"
   },
   "active": {
     "title": "有效天气紧急事件",
     "description": "当前匹配规则并正在显示内容的警报。",
     "emptyTitle": "没有有效警报",
-    "emptyBody": "当前没有有效的 NWS 警报。"
+    "emptyBody": "当前没有有效的 NWS 警报。",
+    "rule": "规则：{{name}}"
   },
-  "leaveTitle": "不保存就离开？",
-  "leaveBody": "监视设置或警报规则有未保存的更改。"
+  "fields": {
+    "eventNamesHint": "例如 Tornado Warning。留空则响应达到阈值的所有事件。",
+    "responseMode": "响应方式",
+    "responseTakeover": "全屏接管",
+    "responseTicker": "滚动字幕条",
+    "presentationMode": "接管内容",
+    "maximumDuration": "最长持续时间（分钟）",
+    "maximumDurationHint": "当警报没有结束时间或结束时间过远时适用。",
+    "tickerHeight": "字幕条高度（px）"
+  },
+  "settings": {
+    "connection": "美国国家气象局连接",
+    "connectionHint": "监控通过此连接访问 api.weather.gov。",
+    "areas": "州和领地",
+    "areasHint": "两个字母的 NWS 区域代码，例如 OH。",
+    "zones": "县和预报区",
+    "zonesHint": "六个字符的 NWS 区域代码，例如 OHC049。",
+    "pollInterval": "轮询间隔（秒）"
+  }
 }

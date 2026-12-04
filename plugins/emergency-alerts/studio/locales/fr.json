@@ -41,7 +41,8 @@
       "oneMinute": "1 minute",
       "twoMinutes": "2 minutes",
       "fiveMinutes": "5 minutes",
-      "fifteenMinutes": "15 minutes"
+      "fifteenMinutes": "15 minutes",
+      "custom": "{{seconds}} secondes"
     },
     "lastSuccess": "Dernier succès",
     "lastAttempt": "Dernière tentative",
@@ -51,7 +52,10 @@
     "never": "Jamais",
     "saveMonitor": "Enregistrer le moniteur NWS",
     "checking": "Vérification…",
-    "checkNow": "Vérifiez maintenant"
+    "checkNow": "Vérifiez maintenant",
+    "connectionTitle": "Se connecter au National Weather Service",
+    "connectionBody": "La surveillance joint api.weather.gov par une connexion. Aucun compte n’est nécessaire : ajoutez la connexion une fois, puis activez la surveillance.",
+    "connectionAction": "Ajouter la connexion"
   },
   "rules": {
     "title": "Règles des événements météorologiques",
@@ -59,10 +63,6 @@
     "enabledBadge": "Activé",
     "disabledBadge": "Désactivé",
     "allEventTypes": "Tous types d'événements",
-    "deleteTitle": "Supprimer « {{name}} » ?",
-    "formTitleAdd": "Ajouter une règle",
-    "formTitleEdit": "Modifier la règle",
-    "nameLabel": "Nom de la règle",
     "eventsLabel": "Noms des événements NWS",
     "severityLabel": "Gravité minimale",
     "severity": {
@@ -78,25 +78,12 @@
       "expected": "Attendu",
       "immediate": "Immédiat"
     },
-    "displayLabel": "Affichage d'urgence",
-    "displayOptions": {
-      "builtin": "Tilecast alerte NWS en direct — plein écran",
-      "ticker": "Alerte Tilecast en direct NWS — barre téléscripteuse",
-      "playlist": "Utiliser une liste de lecture personnalisée – plein écran"
-    },
-    "displayHint": "L'écran intégré affiche automatiquement l'événement NWS exact, le titre, la gravité, la zone affectée, les instructions, l'expéditeur et l'expiration. Une barre de ticker affiche le même texte d'alerte en bas et laisse tout ce qui est en cours de lecture à l'écran.",
     "tickerPlacement": "Placement du téléscripteur",
     "placementOptions": {
       "push": "Pousser le contenu vers le haut – rien n'est couvert",
       "overlay": "Superposition – la barre recouvre le bord inférieur"
     },
     "tickerHeight": "Hauteur du téléscripteur",
-    "heightOptions": {
-      "compact": "Compacte : 64 px",
-      "standard": "Norme : 96 px",
-      "large": "Grand – 140px",
-      "extraLarge": "Très grand – 200 px"
-    },
     "tickerSpeed": "Vitesse du téléscripteur",
     "speedOptions": {
       "slow": "Lent",
@@ -104,45 +91,40 @@
       "fast": "Rapide"
     },
     "playlistLabel": "Liste de lecture d'urgence personnalisée",
-    "playlistPlaceholder": "Sélectionnez une liste de lecture",
     "playlistHint": "Seules les playlists non vides peuvent être activées.",
-    "playlistHintLink": "Créer ou modifier des listes de lecture",
-    "durationLabel": "Durée maximale",
-    "durationOptions": {
-      "oneHour": "1 heure",
-      "sixHours": "6 heures",
-      "twelveHours": "12 heures",
-      "day": "24 heures"
-    },
-    "targetScreens": "Écrans cibles",
-    "targetGroups": "Groupes cibles",
-    "targetsEmpty": "Aucun disponible.",
-    "enableRule": "Activer cette règle",
-    "saveRule": "Enregistrer la règle",
     "addRuleButton": "Ajouter une règle",
-    "validation": {
-      "nameRequired": "Entrez un nom de règle.",
-      "playlistRequired": "Sélectionnez une liste de lecture d'urgence prédéfinie.",
-      "targetsRequired": "Sélectionnez au moins un écran ou un groupe."
-    }
+    "empty": "Aucune règle d’alerte pour l’instant. Ajoutez une règle pour choisir quelles alertes prennent le contrôle de quels écrans.",
+    "manage": "Gérer les règles d’alerte"
   },
   "displaySummary": {
     "ticker": "Barre de ticker Tilecast en direct NWS",
     "builtin": "Alerte Tilecast en direct NWS",
-    "noPlaylist": "Aucune liste de lecture"
-  },
-  "playlist": {
-    "empty": "{{name}} — vide, ajoutez d'abord du contenu",
-    "count_one": "{{name}} — Article {{count}}",
-    "count_other": "{{name}} — Articles {{count}}",
-    "count_many": "{{name}} — Articles {{count}}"
+    "playlist": "Playlist personnalisée"
   },
   "active": {
     "title": "Urgences météorologiques actives",
     "description": "Alertes actuellement associées à une règle et affichant du contenu.",
     "emptyTitle": "Aucune alerte active",
-    "emptyBody": "Aucune alerte NWS n’est actuellement active."
+    "emptyBody": "Aucune alerte NWS n’est actuellement active.",
+    "rule": "Règle : {{name}}"
   },
-  "leaveTitle": "Partir sans économiser ?",
-  "leaveBody": "Les paramètres du moniteur ou les règles d'alerte comportent des modifications non enregistrées."
+  "fields": {
+    "eventNamesHint": "Par exemple Tornado Warning. Laissez vide pour répondre à tout événement atteignant les seuils.",
+    "responseMode": "Réponse",
+    "responseTakeover": "Prise de contrôle plein écran",
+    "responseTicker": "Bandeau défilant",
+    "presentationMode": "Contenu de la prise de contrôle",
+    "maximumDuration": "Durée maximale (minutes)",
+    "maximumDurationHint": "S’applique lorsqu’une alerte n’a pas de fin ou que sa fin est trop lointaine.",
+    "tickerHeight": "Hauteur du bandeau (px)"
+  },
+  "settings": {
+    "connection": "Connexion au National Weather Service",
+    "connectionHint": "La surveillance joint api.weather.gov par cette connexion.",
+    "areas": "États et territoires",
+    "areasHint": "Codes de zone NWS à deux lettres, par exemple OH.",
+    "zones": "Comtés et zones de prévision",
+    "zonesHint": "Codes de zone NWS à six caractères, par exemple OHC049.",
+    "pollInterval": "Intervalle d’interrogation (secondes)"
+  }
 }

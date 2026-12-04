@@ -41,7 +41,8 @@
       "oneMinute": "1 minuut",
       "twoMinutes": "2 minuten",
       "fiveMinutes": "5 minuten",
-      "fifteenMinutes": "15 minuten"
+      "fifteenMinutes": "15 minuten",
+      "custom": "{{seconds}} seconden"
     },
     "lastSuccess": "Laatste succes",
     "lastAttempt": "Laatste poging",
@@ -51,7 +52,10 @@
     "never": "Nooit",
     "saveMonitor": "Bewaar de NWS-monitor",
     "checking": "Controleren…",
-    "checkNow": "Controleer nu"
+    "checkNow": "Controleer nu",
+    "connectionTitle": "Verbinden met de National Weather Service",
+    "connectionBody": "De bewaking bereikt api.weather.gov via een verbinding. Er is geen account nodig: voeg de verbinding één keer toe en zet daarna de bewaking aan.",
+    "connectionAction": "Verbinding toevoegen"
   },
   "rules": {
     "title": "Regels voor weersomstandigheden",
@@ -59,10 +63,6 @@
     "enabledBadge": "Ingeschakeld",
     "disabledBadge": "Uitgeschakeld",
     "allEventTypes": "Alle soorten evenementen",
-    "deleteTitle": "“{{name}}” verwijderen?",
-    "formTitleAdd": "Regel toevoegen",
-    "formTitleEdit": "Regel bewerken",
-    "nameLabel": "Regelnaam",
     "eventsLabel": "NWS gebeurtenisnamen",
     "severityLabel": "Minimale ernst",
     "severity": {
@@ -78,25 +78,12 @@
       "expected": "Verwacht",
       "immediate": "Onmiddellijk"
     },
-    "displayLabel": "Noodweergave",
-    "displayOptions": {
-      "builtin": "Tilecast live NWS waarschuwing - volledig scherm",
-      "ticker": "Tilecast live NWS waarschuwing - tickerbalk",
-      "playlist": "Gebruik een aangepaste afspeellijst – volledig scherm"
-    },
-    "displayHint": "Het ingebouwde display toont automatisch de exacte NWS-gebeurtenis, kop, ernst, getroffen gebied, instructies, afzender en vervaldatum. Een tickerbalk toont dezelfde waarschuwingstekst onderaan en laat alles wat op het scherm wordt afgespeeld, achter.",
     "tickerPlacement": "Ticker plaatsing",
     "placementOptions": {
       "push": "Push de inhoud naar een hoger niveau: niets is gedekt",
       "overlay": "Overlay — de balk bedekt de onderkant"
     },
     "tickerHeight": "Ticker hoogte",
-    "heightOptions": {
-      "compact": "Compact — 64px",
-      "standard": "Standaard — 96px",
-      "large": "Groot — 140px",
-      "extraLarge": "Extra groot — 200px"
-    },
     "tickerSpeed": "Ticker-snelheid",
     "speedOptions": {
       "slow": "Langzaam",
@@ -104,44 +91,40 @@
       "fast": "Snel"
     },
     "playlistLabel": "Aangepaste afspeellijst voor noodgevallen",
-    "playlistPlaceholder": "Selecteer een afspeellijst",
     "playlistHint": "Alleen niet-lege afspeellijsten kunnen worden geactiveerd.",
-    "playlistHintLink": "Maak of bewerk afspeellijsten",
-    "durationLabel": "Maximale duur",
-    "durationOptions": {
-      "oneHour": "1 uur",
-      "sixHours": "6 uur",
-      "twelveHours": "12 uur",
-      "day": "24 uur"
-    },
-    "targetScreens": "Doelschermen",
-    "targetGroups": "Doelgroepen",
-    "targetsEmpty": "Geen beschikbaar.",
-    "enableRule": "Schakel deze regel in",
-    "saveRule": "Regel opslaan",
     "addRuleButton": "Regel toevoegen",
-    "validation": {
-      "nameRequired": "Voer een regelnaam in.",
-      "playlistRequired": "Selecteer een vooraf gemaakte afspeellijst voor noodgevallen.",
-      "targetsRequired": "Selecteer minimaal één scherm of groep."
-    }
+    "empty": "Nog geen waarschuwingsregels. Voeg een regel toe om te kiezen welke waarschuwingen welke schermen overnemen.",
+    "manage": "Waarschuwingsregels beheren"
   },
   "displaySummary": {
     "ticker": "Tilecast live NWS tickerbalk",
     "builtin": "Tilecast live NWS-waarschuwing",
-    "noPlaylist": "Geen afspeellijst"
-  },
-  "playlist": {
-    "empty": "{{name}} — leeg, voeg eerst inhoud toe",
-    "count_one": "{{name}} — {{count}}-item",
-    "count_other": "{{name}} — {{count}}-artikelen"
+    "playlist": "Eigen afspeellijst"
   },
   "active": {
     "title": "Actieve weersomstandigheden",
     "description": "Meldingen die momenteel overeenkomen met een regel en inhoud weergeven.",
     "emptyTitle": "Geen actieve waarschuwingen",
-    "emptyBody": "Er zijn momenteel geen NWS-waarschuwingen actief."
+    "emptyBody": "Er zijn momenteel geen NWS-waarschuwingen actief.",
+    "rule": "Regel: {{name}}"
   },
-  "leaveTitle": "Vertrekken zonder te sparen?",
-  "leaveBody": "De monitorinstellingen of waarschuwingsregels bevatten niet-opgeslagen wijzigingen."
+  "fields": {
+    "eventNamesHint": "Bijvoorbeeld Tornado Warning. Laat leeg om op elke gebeurtenis te reageren die de drempels haalt.",
+    "responseMode": "Reactie",
+    "responseTakeover": "Schermvullende overname",
+    "responseTicker": "Tickerbalk",
+    "presentationMode": "Inhoud van de overname",
+    "maximumDuration": "Maximale duur (minuten)",
+    "maximumDurationHint": "Geldt wanneer een waarschuwing geen einde heeft of het einde te ver weg ligt.",
+    "tickerHeight": "Hoogte van de tickerbalk (px)"
+  },
+  "settings": {
+    "connection": "Verbinding met de National Weather Service",
+    "connectionHint": "De bewaking bereikt api.weather.gov via deze verbinding.",
+    "areas": "Staten en territoria",
+    "areasHint": "NWS-gebiedscodes van twee letters, bijvoorbeeld OH.",
+    "zones": "County’s en voorspellingszones",
+    "zonesHint": "NWS-zonecodes van zes tekens, bijvoorbeeld OHC049.",
+    "pollInterval": "Controle-interval (seconden)"
+  }
 }

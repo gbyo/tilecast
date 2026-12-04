@@ -1,24 +1,18 @@
-import { useEffect, useMemo, useState } from "react";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useTranslation } from "react-i18next";
-import { CloudSun, Plus, Siren, TriangleAlert, X } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { CloudSun, Link2, Plus, Siren, TriangleAlert, X } from "lucide-react";
 import { Link } from "react-router";
-import { z } from "zod";
 import {
   ApiError,
   PluginPage,
   apiErrorMessage,
-  useConfirm,
   useFormatLocale,
-  useNavigationWarning,
   usePluginTranslation,
   useStudioSession,
   type PluginT,
 } from "@tilecast/studio";
 import { api } from "./api";
-import type { NWSAlertRule, NWSAlertRuleInput, Playlist } from "./types";
+import type { NWSAlertRule, NWSAlertSettings } from "./types";
 import en from "./locales/en.json";
 import { Alert, AlertDescription, AlertTitle } from "@tilecast/studio/ui/alert";
 import { Badge } from "@tilecast/studio/ui/badge";
@@ -31,7 +25,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@tilecast/studio/ui/card";
-import { Checkbox } from "@tilecast/studio/ui/checkbox";
 import {
   Empty,
   EmptyDescription,
@@ -50,7 +43,6 @@ import {
   FieldSeparator,
   FieldSet,
 } from "@tilecast/studio/ui/field";
-import { Input } from "@tilecast/studio/ui/input";
 import {
   Item,
   ItemActions,
@@ -68,63 +60,6 @@ import { Spinner } from "@tilecast/studio/ui/spinner";
 import { Switch } from "@tilecast/studio/ui/switch";
 
 type EmergencyT = PluginT<typeof en>;
-
-const emptyRule: NWSAlertRuleInput = {
-  name: "",
-  enabled: true,
-  eventNames: ["Tornado Warning"],
-  minimumSeverity: "Severe",
-  minimumUrgency: "Expected",
-  responseMode: "takeover",
-  presentationMode: "builtin",
-  playlistId: undefined,
-  tickerDisplayMode: "push",
-  tickerHeightPx: 96,
-  tickerSpeed: "medium",
-  maximumDurationMinutes: 360,
-  screenIds: [],
-  groupIds: [],
-};
-
-function makeRuleSchema(t: EmergencyT) {
-  return z
-    .object({
-      name: z
-        .string()
-        .trim()
-        .min(1, t("rules.validation.nameRequired"))
-        .max(180),
-      enabled: z.boolean(),
-      eventNames: z.array(z.string()),
-      minimumSeverity: z.enum(["Minor", "Moderate", "Severe", "Extreme"]),
-      minimumUrgency: z.enum(["Unknown", "Future", "Expected", "Immediate"]),
-      responseMode: z.enum(["takeover", "ticker"]),
-      presentationMode: z.enum(["builtin", "playlist"]),
-      playlistId: z.string().optional(),
-      tickerDisplayMode: z.enum(["overlay", "push"]),
-      tickerHeightPx: z.number().min(40).max(320),
-      tickerSpeed: z.enum(["slow", "medium", "fast"]),
-      maximumDurationMinutes: z.number(),
-      screenIds: z.array(z.string()),
-      groupIds: z.array(z.string()),
-    })
-    .superRefine((value, context) => {
-      if (value.presentationMode === "playlist" && !value.playlistId) {
-        context.addIssue({
-          code: "custom",
-          path: ["playlistId"],
-          message: t("rules.validation.playlistRequired"),
-        });
-      }
-      if (value.screenIds.length + value.groupIds.length === 0) {
-        context.addIssue({
-          code: "custom",
-          path: ["screenIds"],
-          message: t("rules.validation.targetsRequired"),
-        });
-      }
-    });
-}
 
 const nwsAreas = [
   ["AL", "Alabama"],
@@ -185,18 +120,6 @@ const nwsAreas = [
   ["VI", "U.S. Virgin Islands"],
 ] as const;
 
-/**
- * The Emergency Alerts plugin: watch official NWS alerts and take screens over
- * while one is active.
- *
- * It lives under Plugins rather than in Settings because it is not a default
- * anything — it is a feature an installation opts into and configures, in the
- * same way a Countdown Bar is. Settings keeps the manual-takeover and command
- * policy that applies whether or not this plugin is used at all.
- */
-const severityOptions = ["Minor", "Moderate", "Severe", "Extreme"] as const;
-const urgencyOptions = ["Unknown", "Future", "Expected", "Immediate"] as const;
-
 const severityKeys = {
   Minor: "rules.severity.minor",
   Moderate: "rules.severity.moderate",
@@ -204,935 +127,551 @@ const severityKeys = {
   Extreme: "rules.severity.extreme",
 } as const;
 
-const urgencyKeys = {
-  Unknown: "rules.urgency.unknown",
-  Future: "rules.urgency.future",
-  Expected: "rules.urgency.expected",
-  Immediate: "rules.urgency.immediate",
+const queryKeys = {
+  overview: ["nws-alerts", "overview"],
+  settings: ["nws-alerts", "settings"],
+  rules: ["nws-alerts", "rules"],
+  connections: ["nws-alerts", "connections"],
 } as const;
 
+/**
+ * The Emergency Alerts overview: the monitor, its health, the alerts the
+ * rules answer now, and the rules. The host stores the monitor settings and
+ * the rules and generates the rule, settings, and connection pages; this
+ * page adds the NWS location picker and the poll health.
+ *
+ * It lives under Plugins rather than in Settings because it is a feature
+ * an installation opts into. Settings keeps the manual-takeover and command
+ * policy that applies whether or not this plugin is used at all.
+ */
 export function EmergencyAlertsPage() {
   const { t } = usePluginTranslation("emergency_alerts", en);
-  const { t: commonT } = useTranslation("common");
   const locale = useFormatLocale();
   const session = useStudioSession();
-  const { confirm, dialog: confirmDialog } = useConfirm();
-  const ruleSchema = useMemo(() => makeRuleSchema(t), [t]);
   const editable = session.canManage;
   const queryClient = useQueryClient();
-  const settings = useQuery({
-    queryKey: ["nws-alert-settings"],
-    queryFn: api.nwsAlertSettings,
+  const overview = useQuery({
+    queryKey: queryKeys.overview,
+    queryFn: api.overview,
     refetchInterval: 30_000,
   });
-  const screens = useQuery({ queryKey: ["screens"], queryFn: api.screens });
-  const groups = useQuery({
-    queryKey: ["screen-groups", "nws-alerts"],
-    queryFn: () => api.screenGroups(),
+  const settings = useQuery({
+    queryKey: queryKeys.settings,
+    queryFn: api.settings,
   });
-  const playlists = useQuery({
-    queryKey: ["playlists", "nws-alerts"],
-    queryFn: () => api.playlists(),
+  const rules = useQuery({ queryKey: queryKeys.rules, queryFn: api.rules });
+  const connections = useQuery({
+    queryKey: queryKeys.connections,
+    queryFn: api.connections,
   });
   const [enabled, setEnabled] = useState(false);
   const [areas, setAreas] = useState<string[]>([]);
   const [zones, setZones] = useState<string[]>([]);
   const [selectedArea, setSelectedArea] = useState("");
   const [selectedZone, setSelectedZone] = useState("");
+  const [pollInterval, setPollInterval] = useState(120);
+  const [initialized, setInitialized] = useState(false);
   const zoneOptions = useQuery({
     queryKey: ["nws-zones", selectedArea],
-    queryFn: () => api.nwsZones(selectedArea),
+    queryFn: () => api.zones(selectedArea),
     enabled: selectedArea !== "",
     staleTime: 24 * 60 * 60_000,
   });
-  const [pollInterval, setPollInterval] = useState(120);
-  const [monitorInitialized, setMonitorInitialized] = useState(false);
-  const [editing, setEditing] = useState<string>();
-  const [eventNamesText, setEventNamesText] = useState(
-    emptyRule.eventNames.join(", "),
-  );
-  const {
-    register,
-    handleSubmit,
-    reset,
-    setValue,
-    watch,
-    formState: { errors: ruleErrors, isDirty: ruleFormDirty },
-  } = useForm<NWSAlertRuleInput>({
-    resolver: zodResolver(ruleSchema),
-    defaultValues: emptyRule,
-  });
-  const rule = watch();
   useEffect(() => {
-    if (!settings.data || monitorInitialized) return;
-    setEnabled(settings.data.monitor.enabled);
-    setAreas(settings.data.monitor.areas);
-    setZones(settings.data.monitor.zones);
-    setSelectedArea(
-      settings.data.monitor.areas[0] ??
-        settings.data.monitor.zones[0]?.slice(0, 2) ??
-        "",
-    );
-    setPollInterval(settings.data.monitor.pollIntervalSeconds);
-    setMonitorInitialized(true);
-  }, [settings.data, monitorInitialized]);
+    if (!settings.data || initialized) return;
+    const values = settings.data.values;
+    setEnabled(values.enabled ?? false);
+    setAreas(values.areas ?? []);
+    setZones(values.zones ?? []);
+    setSelectedArea(values.areas?.[0] ?? values.zones?.[0]?.slice(0, 2) ?? "");
+    setPollInterval(values.pollIntervalSeconds ?? 120);
+    setInitialized(true);
+  }, [settings.data, initialized]);
+
+  // The settings keep the chosen connection. An installation with one NWS
+  // connection uses it without asking.
+  const nwsConnections = (connections.data?.items ?? []).filter(
+    (item) => item.definition === "nws",
+  );
+  const connection =
+    settings.data?.values.connection ??
+    (nwsConnections.length === 1 ? nwsConnections[0]!.id : undefined);
+  const needsConnection = connections.isSuccess && !connection;
+
   const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: ["nws-alert-settings"] });
-  const saveMonitor = useMutation({
-    mutationFn: () =>
-      api.updateNWSAlertMonitor(
-        {
-          enabled,
-          areas,
-          zones,
-          pollIntervalSeconds: pollInterval,
-        },
-        session.csrfToken,
+    Promise.all(
+      Object.values(queryKeys).map((queryKey) =>
+        queryClient.invalidateQueries({ queryKey }),
       ),
+    );
+  const saveMonitor = useMutation({
+    mutationFn: () => {
+      const values: NWSAlertSettings = {
+        enabled,
+        areas,
+        zones,
+        pollIntervalSeconds: pollInterval,
+      };
+      if (connection) values.connection = connection;
+      return api.saveSettings(
+        values,
+        settings.data?.revision ?? 0,
+        session.csrfToken,
+      );
+    },
     onSuccess: refresh,
-  });
-  const poll = useMutation({
-    mutationFn: () => api.pollNWSAlerts(session.csrfToken),
-    onSuccess: refresh,
-  });
-  const saveRule = useMutation({
-    mutationFn: (input: NWSAlertRuleInput) =>
-      editing
-        ? api.updateNWSAlertRule(editing, input, session.csrfToken)
-        : api.createNWSAlertRule(input, session.csrfToken),
-    onSuccess: () => {
-      setEditing(undefined);
-      reset(emptyRule);
-      setEventNamesText(emptyRule.eventNames.join(", "));
-      void refresh();
+    // A stale revision means someone else saved first: show theirs.
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) {
+        setInitialized(false);
+        void refresh();
+      }
     },
   });
-  const submitRule = handleSubmit((input) =>
-    saveRule.mutate({ ...input, eventNames: labels(eventNamesText) }),
-  );
-  // The event-names field lives outside react-hook-form, so it gets its own
-  // baseline from the rule being edited; monitor settings compare against the
-  // loaded settings once they hydrate.
-  const editingRule = editing
-    ? settings.data?.rules.find((rule) => rule.id === editing)
-    : undefined;
-  const eventNamesBaseline = editingRule
-    ? toInput(editingRule).eventNames.join(", ")
-    : emptyRule.eventNames.join(", ");
-  const monitorBaseline = settings.data?.monitor;
-  const monitorDirty =
-    monitorInitialized &&
-    monitorBaseline !== undefined &&
-    (enabled !== monitorBaseline.enabled ||
-      JSON.stringify(areas) !== JSON.stringify(monitorBaseline.areas) ||
-      JSON.stringify(zones) !== JSON.stringify(monitorBaseline.zones) ||
-      pollInterval !== monitorBaseline.pollIntervalSeconds);
-  const ruleDirty = ruleFormDirty || eventNamesText !== eventNamesBaseline;
-  const navigationDialog = useNavigationWarning({
-    dirty: ruleDirty || monitorDirty,
-    title: t("leaveTitle"),
-    body: t("leaveBody"),
-  });
-  const cancelEdit = () => {
-    setEditing(undefined);
-    reset(emptyRule);
-    setEventNamesText(emptyRule.eventNames.join(", "));
-  };
-  const requestCancelEdit = () => {
-    if (!ruleDirty) {
-      cancelEdit();
-      return;
-    }
-    void confirm({
-      title: t("leaveTitle"),
-      body: t("leaveBody"),
-      action: commonT("actions.discardChanges"),
-    }).then((ok) => {
-      if (ok) cancelEdit();
-    });
-  };
-  const removeRule = useMutation({
-    mutationFn: (id: string) => api.deleteNWSAlertRule(id, session.csrfToken),
+  const poll = useMutation({
+    mutationFn: () => api.poll(session.csrfToken),
     onSuccess: refresh,
   });
-  const monitor = settings.data?.monitor;
+  const monitor = overview.data?.monitor;
+  const ruleName = (id: string) =>
+    rules.data?.items.find((item) => item.id === id)?.name ?? "";
   return (
-    <>
-      {confirmDialog}
-      {navigationDialog}
-      <PluginPage
-        pluginId="emergency_alerts"
-        title={t("title")}
-        description={t("description")}
-      >
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>{t("prepare.title")}</h2>
-            </CardTitle>
-            <CardDescription>{t("prepare.description")}</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
-            <Link
-              className={buttonVariants({ variant: "outline", size: "sm" })}
-              to="/playlists"
-            >
-              {t("prepare.managePlaylists")}
-            </Link>
-            <Link
-              className={buttonVariants({ variant: "outline", size: "sm" })}
-              to="/screens"
-            >
-              {t("prepare.takeoverNow")}
-            </Link>
-            <Link
-              className={buttonVariants({ variant: "outline", size: "sm" })}
-              to="/settings/operations/takeover"
-            >
-              {t("prepare.takeoverDefaults")}
-            </Link>
-          </CardContent>
-        </Card>
+    <PluginPage
+      pluginId="emergency_alerts"
+      title={t("title")}
+      description={t("description")}
+    >
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <h2>{t("prepare.title")}</h2>
+          </CardTitle>
+          <CardDescription>{t("prepare.description")}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-2">
+          <Link
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+            to="/playlists"
+          >
+            {t("prepare.managePlaylists")}
+          </Link>
+          <Link
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+            to="/screens"
+          >
+            {t("prepare.takeoverNow")}
+          </Link>
+          <Link
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+            to="/settings/operations/takeover"
+          >
+            {t("prepare.takeoverDefaults")}
+          </Link>
+        </CardContent>
+      </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>{t("monitor.title")}</h2>
-            </CardTitle>
-            <CardDescription>{t("monitor.description")}</CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-5">
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <h2>{t("monitor.title")}</h2>
+          </CardTitle>
+          <CardDescription>{t("monitor.description")}</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-5">
+          <Alert>
+            <TriangleAlert aria-hidden="true" />
+            <AlertTitle>{t("monitor.safetyTitle")}</AlertTitle>
+            <AlertDescription>{t("monitor.safetyBody")}</AlertDescription>
+          </Alert>
+          {needsConnection && (
             <Alert>
-              <TriangleAlert aria-hidden="true" />
-              <AlertTitle>{t("monitor.safetyTitle")}</AlertTitle>
-              <AlertDescription>{t("monitor.safetyBody")}</AlertDescription>
-            </Alert>
-            <FieldGroup>
-              <Field orientation="horizontal">
-                <Switch
-                  id="nws-enabled"
-                  checked={enabled}
-                  disabled={!editable}
-                  onCheckedChange={(next) => setEnabled(next)}
-                />
-                <FieldContent>
-                  <FieldLabel htmlFor="nws-enabled">
-                    {t("monitor.enabledLabel")}
-                  </FieldLabel>
-                  <FieldDescription>
-                    {t("monitor.enabledHint")}
-                  </FieldDescription>
-                </FieldContent>
-              </Field>
-              <FieldSeparator />
-              <FieldSet>
-                <FieldLegend>{t("monitor.coverageLegend")}</FieldLegend>
-                <FieldDescription>{t("monitor.coverageHint")}</FieldDescription>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field>
-                    <FieldLabel htmlFor="nws-state">
-                      {t("monitor.stateLabel")}
-                    </FieldLabel>
-                    <NativeSelect
-                      id="nws-state"
-                      className="w-full"
-                      value={selectedArea}
-                      disabled={!editable}
-                      onChange={(event) => {
-                        setSelectedArea(event.target.value);
-                        setSelectedZone("");
-                      }}
-                    >
-                      <NativeSelectOption value="">
-                        {t("monitor.statePlaceholder")}
-                      </NativeSelectOption>
-                      {nwsAreas.map(([code, name]) => (
-                        <NativeSelectOption key={code} value={code}>
-                          {name}
-                        </NativeSelectOption>
-                      ))}
-                    </NativeSelect>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="w-fit"
-                      disabled={
-                        !editable ||
-                        !selectedArea ||
-                        areas.includes(selectedArea)
-                      }
-                      onClick={() => setAreas(addUnique(areas, selectedArea))}
-                    >
-                      <Plus data-icon="inline-start" aria-hidden="true" />
-                      {t("monitor.monitorState")}
-                    </Button>
-                  </Field>
-                  <Field>
-                    <FieldLabel htmlFor="nws-zone">
-                      {t("monitor.zoneLabel")}
-                    </FieldLabel>
-                    <NativeSelect
-                      id="nws-zone"
-                      className="w-full"
-                      value={selectedZone}
-                      disabled={
-                        !editable || !selectedArea || zoneOptions.isLoading
-                      }
-                      onChange={(event) => setSelectedZone(event.target.value)}
-                    >
-                      <NativeSelectOption value="">
-                        {zoneOptions.isLoading
-                          ? t("monitor.loadingLocations")
-                          : t("monitor.locationPlaceholder")}
-                      </NativeSelectOption>
-                      {zoneOptions.data?.items.map((item) => (
-                        <NativeSelectOption key={item.id} value={item.id}>
-                          {t("monitor.zoneWithType", {
-                            name: item.name,
-                            type:
-                              item.type === "county"
-                                ? t("monitor.county")
-                                : t("monitor.forecastZone"),
-                          })}
-                        </NativeSelectOption>
-                      ))}
-                    </NativeSelect>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="w-fit"
-                      disabled={
-                        !editable ||
-                        !selectedZone ||
-                        zones.includes(selectedZone)
-                      }
-                      onClick={() => {
-                        setZones(addUnique(zones, selectedZone));
-                        setSelectedZone("");
-                      }}
-                    >
-                      <Plus data-icon="inline-start" aria-hidden="true" />
-                      {t("monitor.addLocation")}
-                    </Button>
-                    {zoneOptions.isError && (
-                      <FieldError>{t("monitor.zonesError")}</FieldError>
-                    )}
-                  </Field>
-                </div>
-                <div
-                  className="flex flex-wrap items-center gap-1.5"
-                  aria-label={t("monitor.monitoredLocations")}
-                >
-                  {areas.map((area) => (
-                    <Badge key={area} variant="secondary" className="pr-0.5">
-                      {t("monitor.entireState", {
-                        name: areaName(area),
-                      })}
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-xs"
-                        className="size-4 rounded-full"
-                        aria-label={t("monitor.removeState", {
-                          name: areaName(area),
-                        })}
-                        disabled={!editable}
-                        onClick={() =>
-                          setAreas(areas.filter((item) => item !== area))
-                        }
-                      >
-                        <X aria-hidden="true" />
-                      </Button>
-                    </Badge>
-                  ))}
-                  {zones.map((zone) => (
-                    <Badge key={zone} variant="secondary" className="pr-0.5">
-                      {zoneLabel(zone, zoneOptions.data?.items ?? [], t)}
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-xs"
-                        className="size-4 rounded-full"
-                        aria-label={t("monitor.removeZone", {
-                          name: zone,
-                        })}
-                        disabled={!editable}
-                        onClick={() =>
-                          setZones(zones.filter((item) => item !== zone))
-                        }
-                      >
-                        <X aria-hidden="true" />
-                      </Button>
-                    </Badge>
-                  ))}
-                  {areas.length + zones.length === 0 && (
-                    <span className="text-sm text-muted-foreground">
-                      {t("monitor.noLocations")}
-                    </span>
-                  )}
-                </div>
-              </FieldSet>
-              <FieldSeparator />
-              <Field>
-                <FieldLabel htmlFor="nws-interval">
-                  {t("monitor.pollLabel")}
-                </FieldLabel>
-                <NativeSelect
-                  id="nws-interval"
-                  value={pollInterval}
-                  disabled={!editable}
-                  onChange={(event) =>
-                    setPollInterval(Number(event.target.value))
-                  }
-                >
-                  <NativeSelectOption value={60}>
-                    {t("monitor.intervals.oneMinute")}
-                  </NativeSelectOption>
-                  <NativeSelectOption value={120}>
-                    {t("monitor.intervals.twoMinutes")}
-                  </NativeSelectOption>
-                  <NativeSelectOption value={300}>
-                    {t("monitor.intervals.fiveMinutes")}
-                  </NativeSelectOption>
-                  <NativeSelectOption value={900}>
-                    {t("monitor.intervals.fifteenMinutes")}
-                  </NativeSelectOption>
-                </NativeSelect>
-                <FieldDescription>{t("monitor.pollHint")}</FieldDescription>
-              </Field>
-            </FieldGroup>
-            {errorText(saveMonitor.error ?? poll.error) && (
-              <Alert variant="destructive">
-                <AlertDescription>
-                  {errorText(saveMonitor.error ?? poll.error)}
-                </AlertDescription>
-              </Alert>
-            )}
-            {monitor && (
-              <dl className="grid grid-cols-2 gap-3 rounded-xl bg-muted/50 p-4 text-sm sm:grid-cols-4">
-                {[
-                  {
-                    term: t("monitor.lastSuccess"),
-                    value: dateText(
-                      monitor.lastSuccessAt,
-                      locale,
-                      t("monitor.never"),
-                    ),
-                  },
-                  {
-                    term: t("monitor.lastAttempt"),
-                    value: dateText(
-                      monitor.lastPolledAt,
-                      locale,
-                      t("monitor.never"),
-                    ),
-                  },
-                  {
-                    term: t("monitor.matchedRules"),
-                    value: String(monitor.lastMatchedCount),
-                  },
-                  {
-                    term: t("monitor.health"),
-                    value: monitor.lastErrorCode || t("monitor.healthy"),
-                  },
-                ].map(({ term, value }) => (
-                  <div key={term} className="grid gap-0.5">
-                    <dt className="text-xs text-muted-foreground">{term}</dt>
-                    <dd className="font-medium">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
-          </CardContent>
-          <CardFooter className="flex-wrap gap-2">
-            <Button
-              type="button"
-              // Saving before the stored settings load would submit component
-              // defaults and replace the saved monitor.
-              disabled={
-                !editable || !monitorInitialized || saveMonitor.isPending
-              }
-              onClick={() => saveMonitor.mutate()}
-            >
-              {saveMonitor.isPending && (
-                <Spinner data-icon="inline-start" aria-hidden="true" />
-              )}
-              {t("monitor.saveMonitor")}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={!editable || poll.isPending}
-              onClick={() => poll.mutate()}
-            >
-              {poll.isPending ? t("monitor.checking") : t("monitor.checkNow")}
-            </Button>
-          </CardFooter>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>{t("rules.title")}</h2>
-            </CardTitle>
-            <CardDescription>{t("rules.description")}</CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-5">
-            {(settings.data?.rules.length ?? 0) > 0 && (
-              <ItemGroup className="gap-2">
-                {(settings.data?.rules ?? []).map((item) => (
-                  <Item key={item.id} variant="outline" size="sm">
-                    <ItemContent>
-                      <ItemTitle>
-                        {item.name}
-                        <Badge variant={item.enabled ? "default" : "secondary"}>
-                          {item.enabled
-                            ? t("rules.enabledBadge")
-                            : t("rules.disabledBadge")}
-                        </Badge>
-                      </ItemTitle>
-                      <ItemDescription>
-                        {item.eventNames.join(", ") || t("rules.allEventTypes")}{" "}
-                        · {item.minimumSeverity}+ ·{" "}
-                        {emergencyDisplayLabel(item, t)}
-                      </ItemDescription>
-                    </ItemContent>
-                    {editable && (
-                      <ItemActions>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setEditing(item.id);
-                            const input = toInput(item);
-                            reset(input);
-                            setEventNamesText(input.eventNames.join(", "));
-                          }}
-                        >
-                          {commonT("actions.edit")}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="sm"
-                          onClick={() => {
-                            void confirm({
-                              title: t("rules.deleteTitle", {
-                                name: item.name,
-                              }),
-                              action: commonT("actions.delete"),
-                              destructive: true,
-                            }).then((ok) => {
-                              if (ok) removeRule.mutate(item.id);
-                            });
-                          }}
-                        >
-                          {commonT("actions.delete")}
-                        </Button>
-                      </ItemActions>
-                    )}
-                  </Item>
-                ))}
-              </ItemGroup>
-            )}
-            {editable && (
-              <form
-                className="grid gap-5 rounded-xl border border-border p-4"
-                onSubmit={(event) => void submitRule(event)}
-              >
-                <h3 className="text-base font-medium">
-                  {editing ? t("rules.formTitleEdit") : t("rules.formTitleAdd")}
-                </h3>
-                <FieldGroup>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <Field data-invalid={Boolean(ruleErrors.name)}>
-                      <FieldLabel htmlFor="nws-rule-name">
-                        {t("rules.nameLabel")}
-                      </FieldLabel>
-                      <Input
-                        id="nws-rule-name"
-                        maxLength={180}
-                        aria-invalid={Boolean(ruleErrors.name)}
-                        {...register("name")}
-                      />
-                      <FieldError errors={[ruleErrors.name]} />
-                    </Field>
-                    <Field>
-                      <FieldLabel htmlFor="nws-rule-events">
-                        {t("rules.eventsLabel")}
-                      </FieldLabel>
-                      <Input
-                        id="nws-rule-events"
-                        value={eventNamesText}
-                        // i18n-ignore: NWS event names are English by definition
-                        placeholder="Tornado Warning, Flash Flood Warning"
-                        onChange={(event) =>
-                          setEventNamesText(event.target.value)
-                        }
-                      />
-                    </Field>
-                    <Field>
-                      <FieldLabel htmlFor="nws-rule-severity">
-                        {t("rules.severityLabel")}
-                      </FieldLabel>
-                      <NativeSelect
-                        id="nws-rule-severity"
-                        className="w-full"
-                        {...register("minimumSeverity")}
-                      >
-                        {severityOptions.map((value) => (
-                          <NativeSelectOption key={value} value={value}>
-                            {t(severityKeys[value])}
-                          </NativeSelectOption>
-                        ))}
-                      </NativeSelect>
-                    </Field>
-                    <Field>
-                      <FieldLabel htmlFor="nws-rule-urgency">
-                        {t("rules.urgencyLabel")}
-                      </FieldLabel>
-                      <NativeSelect
-                        id="nws-rule-urgency"
-                        className="w-full"
-                        {...register("minimumUrgency")}
-                      >
-                        {urgencyOptions.map((value) => (
-                          <NativeSelectOption key={value} value={value}>
-                            {t(urgencyKeys[value])}
-                          </NativeSelectOption>
-                        ))}
-                      </NativeSelect>
-                    </Field>
-                  </div>
-                  <Field>
-                    <FieldLabel htmlFor="nws-rule-display">
-                      {t("rules.displayLabel")}
-                    </FieldLabel>
-                    <NativeSelect
-                      id="nws-rule-display"
-                      className="w-full"
-                      value={displayChoice(rule)}
-                      onChange={(event) => {
-                        const choice = event.target.value;
-                        const update = {
-                          shouldDirty: true,
-                          shouldValidate: true,
-                        } as const;
-                        setValue(
-                          "responseMode",
-                          choice === "ticker" ? "ticker" : "takeover",
-                          update,
-                        );
-                        setValue(
-                          "presentationMode",
-                          choice === "playlist" ? "playlist" : "builtin",
-                          update,
-                        );
-                        setValue("playlistId", undefined, update);
-                      }}
-                    >
-                      <NativeSelectOption value="builtin">
-                        {t("rules.displayOptions.builtin")}
-                      </NativeSelectOption>
-                      <NativeSelectOption value="ticker">
-                        {t("rules.displayOptions.ticker")}
-                      </NativeSelectOption>
-                      <NativeSelectOption value="playlist">
-                        {t("rules.displayOptions.playlist")}
-                      </NativeSelectOption>
-                    </NativeSelect>
-                    <FieldDescription>
-                      {t("rules.displayHint")}
-                    </FieldDescription>
-                  </Field>
-                  {rule.responseMode === "ticker" && (
-                    <div className="grid gap-4 sm:grid-cols-3">
-                      <Field>
-                        <FieldLabel htmlFor="nws-ticker-placement">
-                          {t("rules.tickerPlacement")}
-                        </FieldLabel>
-                        <NativeSelect
-                          id="nws-ticker-placement"
-                          className="w-full"
-                          {...register("tickerDisplayMode")}
-                        >
-                          <NativeSelectOption value="push">
-                            {t("rules.placementOptions.push")}
-                          </NativeSelectOption>
-                          <NativeSelectOption value="overlay">
-                            {t("rules.placementOptions.overlay")}
-                          </NativeSelectOption>
-                        </NativeSelect>
-                      </Field>
-                      <Field>
-                        <FieldLabel htmlFor="nws-ticker-height">
-                          {t("rules.tickerHeight")}
-                        </FieldLabel>
-                        <NativeSelect
-                          id="nws-ticker-height"
-                          className="w-full"
-                          {...register("tickerHeightPx", {
-                            valueAsNumber: true,
-                          })}
-                        >
-                          <NativeSelectOption value={64}>
-                            {t("rules.heightOptions.compact")}
-                          </NativeSelectOption>
-                          <NativeSelectOption value={96}>
-                            {t("rules.heightOptions.standard")}
-                          </NativeSelectOption>
-                          <NativeSelectOption value={140}>
-                            {t("rules.heightOptions.large")}
-                          </NativeSelectOption>
-                          <NativeSelectOption value={200}>
-                            {t("rules.heightOptions.extraLarge")}
-                          </NativeSelectOption>
-                        </NativeSelect>
-                      </Field>
-                      <Field>
-                        <FieldLabel htmlFor="nws-ticker-speed">
-                          {t("rules.tickerSpeed")}
-                        </FieldLabel>
-                        <NativeSelect
-                          id="nws-ticker-speed"
-                          className="w-full"
-                          {...register("tickerSpeed")}
-                        >
-                          <NativeSelectOption value="slow">
-                            {t("rules.speedOptions.slow")}
-                          </NativeSelectOption>
-                          <NativeSelectOption value="medium">
-                            {t("rules.speedOptions.medium")}
-                          </NativeSelectOption>
-                          <NativeSelectOption value="fast">
-                            {t("rules.speedOptions.fast")}
-                          </NativeSelectOption>
-                        </NativeSelect>
-                      </Field>
-                    </div>
-                  )}
-                  {rule.presentationMode === "playlist" && (
-                    <Field data-invalid={Boolean(ruleErrors.playlistId)}>
-                      <FieldLabel htmlFor="nws-rule-playlist">
-                        {t("rules.playlistLabel")}
-                      </FieldLabel>
-                      <NativeSelect
-                        id="nws-rule-playlist"
-                        className="w-full"
-                        aria-invalid={Boolean(ruleErrors.playlistId)}
-                        {...register("playlistId")}
-                      >
-                        <NativeSelectOption value="">
-                          {t("rules.playlistPlaceholder")}
-                        </NativeSelectOption>
-                        {playlists.data?.items.map((item) => (
-                          <NativeSelectOption
-                            key={item.id}
-                            value={item.id}
-                            disabled={item.itemCount === 0}
-                          >
-                            {emergencyPlaylistLabel(item, t)}
-                          </NativeSelectOption>
-                        ))}
-                      </NativeSelect>
-                      <FieldDescription>
-                        {t("rules.playlistHint")}{" "}
-                        <Link to="/playlists">
-                          {t("rules.playlistHintLink")}
-                        </Link>
-                      </FieldDescription>
-                      <FieldError errors={[ruleErrors.playlistId]} />
-                    </Field>
-                  )}
-                  <Field>
-                    <FieldLabel htmlFor="nws-rule-duration">
-                      {t("rules.durationLabel")}
-                    </FieldLabel>
-                    <NativeSelect
-                      id="nws-rule-duration"
-                      {...register("maximumDurationMinutes", {
-                        valueAsNumber: true,
-                      })}
-                    >
-                      <NativeSelectOption value={60}>
-                        {t("rules.durationOptions.oneHour")}
-                      </NativeSelectOption>
-                      <NativeSelectOption value={360}>
-                        {t("rules.durationOptions.sixHours")}
-                      </NativeSelectOption>
-                      <NativeSelectOption value={720}>
-                        {t("rules.durationOptions.twelveHours")}
-                      </NativeSelectOption>
-                      <NativeSelectOption value={1440}>
-                        {t("rules.durationOptions.day")}
-                      </NativeSelectOption>
-                    </NativeSelect>
-                  </Field>
-                  <FieldSeparator />
-                  <TargetChecklist
-                    legend={t("rules.targetScreens")}
-                    items={screens.data?.items ?? []}
-                    selected={rule.screenIds}
-                    onToggle={(id) =>
-                      setValue("screenIds", toggle(rule.screenIds, id), {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      })
-                    }
-                    error={ruleErrors.screenIds?.message}
-                    emptyLabel={t("rules.targetsEmpty")}
-                  />
-                  <TargetChecklist
-                    legend={t("rules.targetGroups")}
-                    items={groups.data?.items ?? []}
-                    selected={rule.groupIds}
-                    onToggle={(id) =>
-                      setValue("groupIds", toggle(rule.groupIds, id), {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      })
-                    }
-                    emptyLabel={t("rules.targetsEmpty")}
-                  />
-                  <FieldSeparator />
-                  <Field orientation="horizontal">
-                    <Switch
-                      id="nws-rule-enabled"
-                      checked={rule.enabled}
-                      onCheckedChange={(next) =>
-                        setValue("enabled", next, { shouldDirty: true })
-                      }
-                    />
-                    <FieldLabel htmlFor="nws-rule-enabled">
-                      {t("rules.enableRule")}
-                    </FieldLabel>
-                  </Field>
-                </FieldGroup>
-                {errorText(saveRule.error) && (
-                  <Alert variant="destructive">
-                    <AlertDescription>
-                      {errorText(saveRule.error)}
-                    </AlertDescription>
-                  </Alert>
+              <Link2 aria-hidden="true" />
+              <AlertTitle>{t("monitor.connectionTitle")}</AlertTitle>
+              <AlertDescription>
+                <p>{t("monitor.connectionBody")}</p>
+                {editable && (
+                  <Link
+                    className={buttonVariants({
+                      variant: "outline",
+                      size: "sm",
+                    })}
+                    to="connections/new"
+                  >
+                    {t("monitor.connectionAction")}
+                  </Link>
                 )}
-                <div className="flex flex-wrap gap-2">
-                  <Button type="submit" disabled={saveRule.isPending}>
-                    {saveRule.isPending && (
-                      <Spinner data-icon="inline-start" aria-hidden="true" />
-                    )}
-                    {editing ? t("rules.saveRule") : t("rules.addRuleButton")}
-                  </Button>
-                  {editing && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={requestCancelEdit}
-                    >
-                      {commonT("actions.cancel")}
-                    </Button>
-                  )}
-                </div>
-              </form>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>{t("active.title")}</h2>
-            </CardTitle>
-            <CardDescription>{t("active.description")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {(settings.data?.activeAlerts.length ?? 0) === 0 ? (
-              <Empty className="py-6">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <CloudSun aria-hidden="true" />
-                  </EmptyMedia>
-                  <EmptyTitle>{t("active.emptyTitle")}</EmptyTitle>
-                  <EmptyDescription>{t("active.emptyBody")}</EmptyDescription>
-                </EmptyHeader>
-              </Empty>
-            ) : (
-              <ItemGroup className="gap-2">
-                {settings.data?.activeAlerts.map((item) => (
-                  <Item
-                    key={`${item.alertId}:${item.ruleId}`}
+              </AlertDescription>
+            </Alert>
+          )}
+          <FieldGroup>
+            <Field orientation="horizontal">
+              <Switch
+                id="nws-enabled"
+                checked={enabled}
+                disabled={!editable}
+                onCheckedChange={(next) => setEnabled(next)}
+              />
+              <FieldContent>
+                <FieldLabel htmlFor="nws-enabled">
+                  {t("monitor.enabledLabel")}
+                </FieldLabel>
+                <FieldDescription>{t("monitor.enabledHint")}</FieldDescription>
+              </FieldContent>
+            </Field>
+            <FieldSeparator />
+            <FieldSet>
+              <FieldLegend>{t("monitor.coverageLegend")}</FieldLegend>
+              <FieldDescription>{t("monitor.coverageHint")}</FieldDescription>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field>
+                  <FieldLabel htmlFor="nws-state">
+                    {t("monitor.stateLabel")}
+                  </FieldLabel>
+                  <NativeSelect
+                    id="nws-state"
+                    className="w-full"
+                    value={selectedArea}
+                    disabled={!editable}
+                    onChange={(event) => {
+                      setSelectedArea(event.target.value);
+                      setSelectedZone("");
+                    }}
+                  >
+                    <NativeSelectOption value="">
+                      {t("monitor.statePlaceholder")}
+                    </NativeSelectOption>
+                    {nwsAreas.map(([code, name]) => (
+                      <NativeSelectOption key={code} value={code}>
+                        {name}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                  <Button
+                    type="button"
                     variant="outline"
                     size="sm"
+                    className="w-fit"
+                    disabled={
+                      !editable || !selectedArea || areas.includes(selectedArea)
+                    }
+                    onClick={() => setAreas(addUnique(areas, selectedArea))}
                   >
-                    <ItemMedia variant="icon">
-                      <Siren aria-hidden="true" />
-                    </ItemMedia>
-                    <ItemContent>
-                      <ItemTitle>{item.event}</ItemTitle>
-                      <ItemDescription>
-                        {item.headline || item.areaDescription}
-                      </ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Badge variant="destructive">{item.severity}</Badge>
-                    </ItemActions>
-                  </Item>
+                    <Plus data-icon="inline-start" aria-hidden="true" />
+                    {t("monitor.monitorState")}
+                  </Button>
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="nws-zone">
+                    {t("monitor.zoneLabel")}
+                  </FieldLabel>
+                  <NativeSelect
+                    id="nws-zone"
+                    className="w-full"
+                    value={selectedZone}
+                    disabled={
+                      !editable || !selectedArea || zoneOptions.isLoading
+                    }
+                    onChange={(event) => setSelectedZone(event.target.value)}
+                  >
+                    <NativeSelectOption value="">
+                      {zoneOptions.isLoading
+                        ? t("monitor.loadingLocations")
+                        : t("monitor.locationPlaceholder")}
+                    </NativeSelectOption>
+                    {zoneOptions.data?.items.map((item) => (
+                      <NativeSelectOption key={item.id} value={item.id}>
+                        {t("monitor.zoneWithType", {
+                          name: item.name,
+                          type:
+                            item.type === "county"
+                              ? t("monitor.county")
+                              : t("monitor.forecastZone"),
+                        })}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="w-fit"
+                    disabled={
+                      !editable || !selectedZone || zones.includes(selectedZone)
+                    }
+                    onClick={() => {
+                      setZones(addUnique(zones, selectedZone));
+                      setSelectedZone("");
+                    }}
+                  >
+                    <Plus data-icon="inline-start" aria-hidden="true" />
+                    {t("monitor.addLocation")}
+                  </Button>
+                  {zoneOptions.isError && (
+                    <FieldError>{t("monitor.zonesError")}</FieldError>
+                  )}
+                </Field>
+              </div>
+              <div
+                className="flex flex-wrap items-center gap-1.5"
+                aria-label={t("monitor.monitoredLocations")}
+              >
+                {areas.map((area) => (
+                  <Badge key={area} variant="secondary" className="pr-0.5">
+                    {t("monitor.entireState", { name: areaName(area) })}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      className="size-4 rounded-full"
+                      aria-label={t("monitor.removeState", {
+                        name: areaName(area),
+                      })}
+                      disabled={!editable}
+                      onClick={() =>
+                        setAreas(areas.filter((item) => item !== area))
+                      }
+                    >
+                      <X aria-hidden="true" />
+                    </Button>
+                  </Badge>
                 ))}
-              </ItemGroup>
+                {zones.map((zone) => (
+                  <Badge key={zone} variant="secondary" className="pr-0.5">
+                    {zoneLabel(zone, zoneOptions.data?.items ?? [], t)}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      className="size-4 rounded-full"
+                      aria-label={t("monitor.removeZone", { name: zone })}
+                      disabled={!editable}
+                      onClick={() =>
+                        setZones(zones.filter((item) => item !== zone))
+                      }
+                    >
+                      <X aria-hidden="true" />
+                    </Button>
+                  </Badge>
+                ))}
+                {areas.length + zones.length === 0 && (
+                  <span className="text-sm text-muted-foreground">
+                    {t("monitor.noLocations")}
+                  </span>
+                )}
+              </div>
+            </FieldSet>
+            <FieldSeparator />
+            <Field>
+              <FieldLabel htmlFor="nws-interval">
+                {t("monitor.pollLabel")}
+              </FieldLabel>
+              <NativeSelect
+                id="nws-interval"
+                value={pollInterval}
+                disabled={!editable}
+                onChange={(event) =>
+                  setPollInterval(Number(event.target.value))
+                }
+              >
+                {pollIntervals(pollInterval).map(([seconds, key]) => (
+                  <NativeSelectOption key={seconds} value={seconds}>
+                    {key ? t(key) : t("monitor.intervals.custom", { seconds })}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+              <FieldDescription>{t("monitor.pollHint")}</FieldDescription>
+            </Field>
+          </FieldGroup>
+          {errorText(saveMonitor.error ?? poll.error) && (
+            <Alert variant="destructive">
+              <AlertDescription>
+                {errorText(saveMonitor.error ?? poll.error)}
+              </AlertDescription>
+            </Alert>
+          )}
+          {monitor && (
+            <dl className="grid grid-cols-2 gap-3 rounded-xl bg-muted/50 p-4 text-sm sm:grid-cols-4">
+              {[
+                {
+                  term: t("monitor.lastSuccess"),
+                  value: dateText(
+                    monitor.lastSuccessAt,
+                    locale,
+                    t("monitor.never"),
+                  ),
+                },
+                {
+                  term: t("monitor.lastAttempt"),
+                  value: dateText(
+                    monitor.lastPolledAt,
+                    locale,
+                    t("monitor.never"),
+                  ),
+                },
+                {
+                  term: t("monitor.matchedRules"),
+                  value: String(monitor.lastMatchedCount),
+                },
+                {
+                  term: t("monitor.health"),
+                  value: monitor.lastErrorCode || t("monitor.healthy"),
+                },
+              ].map(({ term, value }) => (
+                <div key={term} className="grid gap-0.5">
+                  <dt className="text-xs text-muted-foreground">{term}</dt>
+                  <dd className="font-medium">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </CardContent>
+        <CardFooter className="flex-wrap gap-2">
+          <Button
+            type="button"
+            // Saving before the stored settings load would submit component
+            // defaults and replace the saved monitor.
+            disabled={!editable || !initialized || saveMonitor.isPending}
+            onClick={() => saveMonitor.mutate()}
+          >
+            {saveMonitor.isPending && (
+              <Spinner data-icon="inline-start" aria-hidden="true" />
             )}
-          </CardContent>
-        </Card>
-      </PluginPage>
-    </>
+            {t("monitor.saveMonitor")}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!editable || poll.isPending}
+            onClick={() => poll.mutate()}
+          >
+            {poll.isPending ? t("monitor.checking") : t("monitor.checkNow")}
+          </Button>
+        </CardFooter>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <h2>{t("rules.title")}</h2>
+          </CardTitle>
+          <CardDescription>{t("rules.description")}</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3">
+          {(rules.data?.items.length ?? 0) === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("rules.empty")}</p>
+          ) : (
+            <ItemGroup className="gap-2">
+              {rules.data?.items.map((item) => (
+                <Item
+                  key={item.id}
+                  variant="outline"
+                  size="sm"
+                  render={<Link to={`rules/${item.id}`} />}
+                >
+                  <ItemContent>
+                    <ItemTitle>
+                      {item.name}
+                      <Badge variant={item.enabled ? "default" : "secondary"}>
+                        {item.enabled
+                          ? t("rules.enabledBadge")
+                          : t("rules.disabledBadge")}
+                      </Badge>
+                    </ItemTitle>
+                    <ItemDescription>{ruleSummary(item, t)}</ItemDescription>
+                  </ItemContent>
+                </Item>
+              ))}
+            </ItemGroup>
+          )}
+        </CardContent>
+        {editable && (
+          <CardFooter className="flex-wrap gap-2">
+            <Link className={buttonVariants({ size: "sm" })} to="rules/new">
+              <Plus data-icon="inline-start" aria-hidden="true" />
+              {t("rules.addRuleButton")}
+            </Link>
+            <Link
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+              to="rules"
+            >
+              {t("rules.manage")}
+            </Link>
+          </CardFooter>
+        )}
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <h2>{t("active.title")}</h2>
+          </CardTitle>
+          <CardDescription>{t("active.description")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {(overview.data?.activeAlerts.length ?? 0) === 0 ? (
+            <Empty className="py-6">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <CloudSun aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>{t("active.emptyTitle")}</EmptyTitle>
+                <EmptyDescription>{t("active.emptyBody")}</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          ) : (
+            <ItemGroup className="gap-2">
+              {overview.data?.activeAlerts.map((item) => (
+                <Item
+                  key={`${item.alertId}:${item.ruleId}`}
+                  variant="outline"
+                  size="sm"
+                >
+                  <ItemMedia variant="icon">
+                    <Siren aria-hidden="true" />
+                  </ItemMedia>
+                  <ItemContent>
+                    <ItemTitle>{item.event}</ItemTitle>
+                    <ItemDescription>
+                      {item.headline || item.areaDescription}
+                    </ItemDescription>
+                    {ruleName(item.ruleId) && (
+                      <ItemDescription>
+                        {t("active.rule", { name: ruleName(item.ruleId) })}
+                      </ItemDescription>
+                    )}
+                  </ItemContent>
+                  <ItemActions>
+                    <Badge variant="destructive">{item.severity}</Badge>
+                  </ItemActions>
+                </Item>
+              ))}
+            </ItemGroup>
+          )}
+        </CardContent>
+      </Card>
+    </PluginPage>
   );
 }
 
-/** A labelled checkbox list for one kind of alert target. */
-function TargetChecklist({
-  legend,
-  items,
-  selected,
-  onToggle,
-  error,
-  emptyLabel,
-}: {
-  legend: string;
-  items: Array<{ id: string; name: string }>;
-  selected: string[];
-  onToggle: (id: string) => void;
-  error?: string;
-  emptyLabel: string;
-}) {
-  return (
-    <FieldSet data-invalid={Boolean(error)}>
-      <FieldLegend variant="label">{legend}</FieldLegend>
-      {items.length === 0 ? (
-        <FieldDescription>{emptyLabel}</FieldDescription>
-      ) : (
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((item) => (
-            <Field key={item.id} orientation="horizontal">
-              <Checkbox
-                id={`nws-target-${item.id}`}
-                checked={selected.includes(item.id)}
-                onCheckedChange={() => onToggle(item.id)}
-              />
-              <FieldLabel
-                htmlFor={`nws-target-${item.id}`}
-                className="font-normal"
-              >
-                {item.name}
-              </FieldLabel>
-            </Field>
-          ))}
-        </div>
-      )}
-      {error && <FieldError>{error}</FieldError>}
-    </FieldSet>
-  );
-}
+/** The interval choices, with a stored value outside them kept. */
+const pollIntervals = (current: number) => {
+  const choices: Array<[number, LocaleIntervalKey | null]> = [
+    [60, "monitor.intervals.oneMinute"],
+    [120, "monitor.intervals.twoMinutes"],
+    [300, "monitor.intervals.fiveMinutes"],
+    [900, "monitor.intervals.fifteenMinutes"],
+  ];
+  if (!choices.some(([seconds]) => seconds === current)) {
+    choices.push([current, null]);
+    choices.sort(([left], [right]) => left - right);
+  }
+  return choices;
+};
+type LocaleIntervalKey =
+  | "monitor.intervals.oneMinute"
+  | "monitor.intervals.twoMinutes"
+  | "monitor.intervals.fiveMinutes"
+  | "monitor.intervals.fifteenMinutes";
 
 const addUnique = (items: string[], value: string) =>
   value && !items.includes(value) ? [...items, value] : items;
@@ -1154,68 +693,33 @@ const zoneLabel = (
       })
     : id;
 };
-const labels = (value: string) =>
-  value
-    .split(",")
-    .map((item) => item.trim())
-    .filter(Boolean);
-const toggle = (items: string[], value: string) =>
-  items.includes(value)
-    ? items.filter((item) => item !== value)
-    : [...items, value];
 const dateText = (value: string | undefined, locale: string, never: string) =>
   value ? new Date(value).toLocaleString(locale) : never;
 const errorText = (error: unknown) =>
-  error instanceof ApiError
-    ? apiErrorMessage(error)
-    : error instanceof Error
-      ? apiErrorMessage(error)
-      : "";
-export const emergencyPlaylistLabel = (
-  playlist: Pick<Playlist, "name" | "itemCount">,
-  t: EmergencyT,
-) =>
-  playlist.itemCount === 0
-    ? t("playlist.empty", { name: playlist.name })
-    : t("playlist.count", {
-        name: playlist.name,
-        count: playlist.itemCount,
-      });
-/**
- * One select covers both of the rule's display decisions, because to an operator
- * they are one decision: what an alert does to the screen. `responseMode` and
- * `presentationMode` stay separate in the API — a ticker is not a kind of
- * presentation — and this collapses them for the form and expands them back.
- */
-const displayChoice = (
-  rule: Pick<NWSAlertRule, "responseMode" | "presentationMode">,
-) => (rule.responseMode === "ticker" ? "ticker" : rule.presentationMode);
+  error instanceof Error ? apiErrorMessage(error) : "";
 
-export const emergencyDisplayLabel = (
+/** One line about a rule: its events, its threshold, and its response. */
+export const ruleSummary = (
   rule: Pick<
     NWSAlertRule,
-    "responseMode" | "presentationMode" | "playlistName"
+    "eventNames" | "minimumSeverity" | "responseMode" | "presentationMode"
   >,
   t: EmergencyT,
 ) => {
-  if (rule.responseMode === "ticker") return t("displaySummary.ticker");
-  if (rule.presentationMode === "builtin") return t("displaySummary.builtin");
-  return rule.playlistName || t("displaySummary.noPlaylist");
+  const events = rule.eventNames?.length
+    ? rule.eventNames.join(", ")
+    : t("rules.allEventTypes");
+  const severity = t(
+    severityKeys[rule.minimumSeverity] ?? "rules.severity.severe",
+  );
+  return `${events} · ${severity}+ · ${emergencyDisplayLabel(rule, t)}`;
 };
 
-const toInput = (rule: NWSAlertRule): NWSAlertRuleInput => ({
-  name: rule.name,
-  enabled: rule.enabled,
-  eventNames: rule.eventNames,
-  minimumSeverity: rule.minimumSeverity,
-  minimumUrgency: rule.minimumUrgency,
-  responseMode: rule.responseMode,
-  presentationMode: rule.presentationMode,
-  playlistId: rule.playlistId,
-  tickerDisplayMode: rule.tickerDisplayMode,
-  tickerHeightPx: rule.tickerHeightPx,
-  tickerSpeed: rule.tickerSpeed,
-  maximumDurationMinutes: rule.maximumDurationMinutes,
-  screenIds: rule.screenIds,
-  groupIds: rule.groupIds,
-});
+export const emergencyDisplayLabel = (
+  rule: Pick<NWSAlertRule, "responseMode" | "presentationMode">,
+  t: EmergencyT,
+) => {
+  if (rule.responseMode === "ticker") return t("displaySummary.ticker");
+  if (rule.presentationMode === "playlist") return t("displaySummary.playlist");
+  return t("displaySummary.builtin");
+};

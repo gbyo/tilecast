@@ -41,7 +41,8 @@
       "oneMinute": "1 मिनट",
       "twoMinutes": "2 मिनट",
       "fiveMinutes": "5 मिनट",
-      "fifteenMinutes": "15 मिनट"
+      "fifteenMinutes": "15 मिनट",
+      "custom": "{{seconds}} सेकंड"
     },
     "lastSuccess": "आखिरी सफलता",
     "lastAttempt": "आखिरी प्रयास",
@@ -51,7 +52,10 @@
     "never": "कभी नहीं",
     "saveMonitor": "NWS मॉनिटर सहेजें",
     "checking": "जाँच हो रही है...",
-    "checkNow": "अभी जांचें"
+    "checkNow": "अभी जांचें",
+    "connectionTitle": "राष्ट्रीय मौसम सेवा से कनेक्ट करें",
+    "connectionBody": "निगरानी एक कनेक्शन से api.weather.gov तक पहुँचती है। किसी खाते की ज़रूरत नहीं: कनेक्शन एक बार जोड़ें, फिर निगरानी चालू करें।",
+    "connectionAction": "कनेक्शन जोड़ें"
   },
   "rules": {
     "title": "मौसम घटना नियम",
@@ -59,10 +63,6 @@
     "enabledBadge": "सक्षम",
     "disabledBadge": "विकलांग",
     "allEventTypes": "सभी इवेंट प्रकार",
-    "deleteTitle": "\"{{name}}\" हटाएं?",
-    "formTitleAdd": "नियम जोड़ें",
-    "formTitleEdit": "नियम संपादित करें",
-    "nameLabel": "नियम का नाम",
     "eventsLabel": "NWS इवेंट के नाम",
     "severityLabel": "न्यूनतम गंभीरता",
     "severity": {
@@ -78,25 +78,12 @@
       "expected": "अपेक्षित",
       "immediate": "तत्काल"
     },
-    "displayLabel": "आपातकालीन प्रदर्शन",
-    "displayOptions": {
-      "builtin": "Tilecast लाइव NWS अलर्ट — फ़ुलस्क्रीन",
-      "ticker": "Tilecast लाइव NWS अलर्ट — टिकर बार",
-      "playlist": "एक कस्टम प्लेलिस्ट का उपयोग करें - फ़ुलस्क्रीन"
-    },
-    "displayHint": "अंतर्निहित डिस्प्ले स्वचालित रूप से सटीक NWS ईवेंट, शीर्षक, गंभीरता, प्रभावित क्षेत्र, निर्देश, प्रेषक और समाप्ति दिखाता है। एक टिकर बार नीचे वही अलर्ट टेक्स्ट दिखाता है और स्क्रीन पर जो कुछ भी चल रहा है उसे छोड़ देता है।",
     "tickerPlacement": "टिकर प्लेसमेंट",
     "placementOptions": {
       "push": "सामग्री को ऊपर पुश करें - कुछ भी कवर नहीं किया गया है",
       "overlay": "ओवरले - बार निचले किनारे को कवर करता है"
     },
     "tickerHeight": "टिकर की ऊंचाई",
-    "heightOptions": {
-      "compact": "कॉम्पैक्ट - 64px",
-      "standard": "मानक - 96px",
-      "large": "बड़ा - 140px",
-      "extraLarge": "अतिरिक्त बड़ा - 200px"
-    },
     "tickerSpeed": "टिकर गति",
     "speedOptions": {
       "slow": "धीरे",
@@ -104,44 +91,40 @@
       "fast": "तेज"
     },
     "playlistLabel": "कस्टम आपातकालीन प्लेलिस्ट",
-    "playlistPlaceholder": "एक प्लेलिस्ट चुनें",
     "playlistHint": "केवल गैर-रिक्त प्लेलिस्ट सक्रिय की जा सकती हैं।",
-    "playlistHintLink": "प्लेलिस्ट बनाएं या संपादित करें",
-    "durationLabel": "अधिकतम अवधि",
-    "durationOptions": {
-      "oneHour": "1 घंटा",
-      "sixHours": "6 घंटे",
-      "twelveHours": "12 घंटे",
-      "day": "24 घंटे"
-    },
-    "targetScreens": "लक्ष्य स्क्रीन",
-    "targetGroups": "लक्ष्य समूह",
-    "targetsEmpty": "कोई उपलब्ध नहीं.",
-    "enableRule": "इस नियम को सक्षम करें",
-    "saveRule": "नियम सहेजें",
     "addRuleButton": "नियम जोड़ें",
-    "validation": {
-      "nameRequired": "नियम का नाम दर्ज करें.",
-      "playlistRequired": "पूर्व-निर्मित आपातकालीन प्लेलिस्ट का चयन करें।",
-      "targetsRequired": "कम से कम एक स्क्रीन या समूह का चयन करें."
-    }
+    "empty": "अभी कोई अलर्ट नियम नहीं है। कौन-से अलर्ट किन स्क्रीनों को टेकओवर करें, यह चुनने के लिए नियम जोड़ें।",
+    "manage": "अलर्ट नियम प्रबंधित करें"
   },
   "displaySummary": {
     "ticker": "Tilecast लाइव NWS टिकर बार",
     "builtin": "Tilecast लाइव NWS अलर्ट",
-    "noPlaylist": "कोई प्लेलिस्ट नहीं"
-  },
-  "playlist": {
-    "empty": "{{name}} - खाली, पहले सामग्री जोड़ें",
-    "count_one": "{{name}} - {{count}} आइटम",
-    "count_other": "{{name}} - {{count}} आइटम"
+    "playlist": "कस्टम प्लेलिस्ट"
   },
   "active": {
     "title": "सक्रिय मौसम संबंधी आपातस्थितियाँ",
     "description": "अलर्ट वर्तमान में एक नियम से मेल खाते हैं और सामग्री प्रदर्शित कर रहे हैं।",
     "emptyTitle": "कोई सक्रिय अलर्ट नहीं",
-    "emptyBody": "वर्तमान में कोई NWS अलर्ट सक्रिय नहीं है।"
+    "emptyBody": "वर्तमान में कोई NWS अलर्ट सक्रिय नहीं है।",
+    "rule": "नियम: {{name}}"
   },
-  "leaveTitle": "बिना सहेजे छोड़ें?",
-  "leaveBody": "मॉनिटर सेटिंग्स या अलर्ट नियमों में सहेजे नहीं गए परिवर्तन हैं।"
+  "fields": {
+    "eventNamesHint": "उदाहरण के लिए Tornado Warning। सीमाओं तक पहुँचने वाली हर घटना का जवाब देने के लिए खाली छोड़ें।",
+    "responseMode": "प्रतिक्रिया",
+    "responseTakeover": "फ़ुलस्क्रीन टेकओवर",
+    "responseTicker": "टिकर बार",
+    "presentationMode": "टेकओवर सामग्री",
+    "maximumDuration": "अधिकतम अवधि (मिनट)",
+    "maximumDurationHint": "तब लागू होता है जब किसी अलर्ट का कोई अंत नहीं होता या उसका अंत बहुत दूर होता है।",
+    "tickerHeight": "टिकर की ऊँचाई (px)"
+  },
+  "settings": {
+    "connection": "राष्ट्रीय मौसम सेवा कनेक्शन",
+    "connectionHint": "निगरानी इस कनेक्शन से api.weather.gov तक पहुँचती है।",
+    "areas": "राज्य और क्षेत्र",
+    "areasHint": "दो अक्षरों वाले NWS क्षेत्र कोड, जैसे OH।",
+    "zones": "काउंटी और पूर्वानुमान क्षेत्र",
+    "zonesHint": "छह अक्षरों वाले NWS ज़ोन कोड, जैसे OHC049।",
+    "pollInterval": "पोल अंतराल (सेकंड)"
+  }
 }
