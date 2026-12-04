@@ -156,3 +156,28 @@ func TestUnchangedGrantsAreNotRewritten(t *testing.T) {
 		t.Fatalf("an unchanged build rewrote the grant: %s -> %s", before, after)
 	}
 }
+
+// Player state names a private plugin asset by its ID. The Server resolves
+// it to a variant only for the plugin that owns it, and never once revoked.
+func TestStateResolvesOnlyOwnUnrevokedPluginAssets(t *testing.T) {
+	f := setupCapabilityFixture(t)
+	asset, _ := f.privateAsset(t, "flyers", "state")
+	variant := uuid.New()
+	if _, err := f.pool.Exec(f.ctx, `INSERT INTO asset_variants(id,asset_id,kind,storage_provider,storage_key,mime_type,file_size,sha256,width,height,player_compatible)
+		VALUES($1,$2,'original','local',$3,'image/png',100,$4,800,600,TRUE)`, variant, asset, "originals/"+asset.String(), make([]byte, 32)); err != nil {
+		t.Fatal(err)
+	}
+	resolved, err := f.service.resolvePluginStateAsset(f.ctx, asset, "flyers")
+	if err != nil || resolved.VariantID != variant || resolved.DownloadPath == "" {
+		t.Fatalf("resolved = %+v, %v", resolved, err)
+	}
+	if _, err := f.service.resolvePluginStateAsset(f.ctx, asset, "other_plugin"); err == nil {
+		t.Fatal("another plugin's asset resolved")
+	}
+	if _, err := f.pool.Exec(f.ctx, `UPDATE plugin_feed_blobs SET revoked_at=now(),revoked_reason='taken_down' WHERE asset_id=$1`, asset); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.service.resolvePluginStateAsset(f.ctx, asset, "flyers"); err == nil {
+		t.Fatal("a revoked asset resolved")
+	}
+}

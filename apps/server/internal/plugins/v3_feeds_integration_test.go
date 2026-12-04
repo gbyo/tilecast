@@ -756,6 +756,10 @@ func TestFeedImagesImportAfterCommit(t *testing.T) {
 		if second.ImagesQueued != 0 || e.records(t, first.Dataset)["a"].Effective["photo"] != "" {
 			t.Fatalf("after removal = %+v", second)
 		}
+		// The next manifest build withdraws the screen's grant.
+		if _, err := e.pool.Exec(e.ctx, `UPDATE plugin_asset_screen_grants SET withdrawn_at=now() WHERE asset_id=$1`, asset); err != nil {
+			t.Fatal(err)
+		}
 		if _, err := e.media.PlayerDelivery(e.ctx, e.screenID, asset, variant); !errors.Is(err, media.ErrVariantUnavailable) {
 			t.Fatalf("delivery after removal = %v", err)
 		}

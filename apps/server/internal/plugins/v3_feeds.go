@@ -137,6 +137,13 @@ func (s *Service) canonicalRecords(ctx context.Context, feed plugin.Feed, record
 		if err != nil {
 			return nil, feedInvalid("record %q: %v", record.ID, err)
 		}
+		for _, field := range feed.Fields {
+			if value, _ := normalized[field.Key].(string); field.PluginAsset && value != "" {
+				if id, err := uuid.Parse(value); err != nil || id == uuid.Nil || id.String() != value {
+					return nil, feedInvalid("record %q field %q names a plugin asset by its ID", record.ID, field.Key)
+				}
+			}
+		}
 		out = append(out, FeedRecordInput{ID: record.ID, Values: normalized})
 	}
 	encoded, err := json.Marshal(out)
@@ -183,6 +190,14 @@ func (s *Service) PublishFeed(ctx context.Context, pluginID string, publication 
 	}
 	if publication.ValidUntil != nil && !publication.ValidUntil.After(s.clock.Now()) {
 		return FeedPublished{}, feedInvalid("validUntil must be in the future")
+	}
+	if feed.Untrusted {
+		// An untrusted feed can hold moderated input, which an offline
+		// Player must stop showing soon after a withdrawal.
+		limit := s.clock.Now().UTC().Add(plugin.UntrustedValidity).Truncate(time.Second)
+		if publication.ValidUntil == nil || publication.ValidUntil.After(limit) {
+			publication.ValidUntil = &limit
+		}
 	}
 	connections, err := s.feedImageConnections(ctx, hosted, feed, records, publication.Connections)
 	if err != nil {
@@ -425,7 +440,7 @@ func (s *Service) applyPublication(ctx context.Context, tx pgx.Tx, hosted hosted
 			return nil, err
 		}
 		for _, field := range feed.Fields {
-			if field.Image == nil {
+			if !field.NamesAsset() {
 				continue
 			}
 			value, _ := record.Values[field.Key].(string)
@@ -448,7 +463,22 @@ func (s *Service) applyPublication(ctx context.Context, tx pgx.Tx, hosted hosted
 					return nil, err
 				}
 			}
-			if value != "" {
+			switch {
+			case value == "":
+			case field.PluginAsset:
+				// A plugin asset reference names an asset the plugin already
+				// holds. source_url keeps the published ID, so an unchanged
+				// value is recognized like an unchanged image URL.
+				tag, err := tx.Exec(ctx, `INSERT INTO plugin_feed_assets(dataset_id,record_id,field_key,asset_id,source_url)
+					SELECT $1,$2,$3,b.asset_id,$5 FROM plugin_feed_blobs b WHERE b.asset_id=$4 AND b.plugin_id=$6 AND b.revoked_at IS NULL`,
+					dataset.id, record.ID, field.Key, value, value, pluginID)
+				if err != nil {
+					return nil, err
+				}
+				if tag.RowsAffected() == 0 {
+					return nil, feedInvalid("record %q field %q names no plugin asset of this plugin", record.ID, field.Key)
+				}
+			default:
 				queued[record.ID+"\x00"+field.Key] = true
 			}
 		}
@@ -708,7 +738,7 @@ func (s *Service) effectiveRecords(ctx context.Context, q queryer, feed plugin.F
 		record := &records[i]
 		for _, field := range feed.Fields {
 			switch {
-			case field.Image != nil:
+			case field.NamesAsset():
 				record.Effective[field.Key] = assets[record.ID+"\x00"+field.Key]
 			default:
 				value := record.Upstream[field.Key]

@@ -27,7 +27,7 @@ const manifest = `{
   "server": { "entrypoint": "./plugin.go" },
   "api": { "basePaths": ["/plugins/sample-moderation"] },
   "studio": { "route": "/plugins/sample-moderation" },
-  "services": ["moderation.submit@1", "moderation.promote@1"],
+  "services": ["moderation.submit@1", "moderation.promote@1", "feeds.publish@1"],
   "connections": [
     { "id": "photos", "title": "Photo host", "type": "http", "origins": ["https://photos.example.com"] }
   ],
@@ -47,6 +47,20 @@ const manifest = `{
       "fields": [
         { "key": "caption", "label": "Caption", "control": "text", "maxLength": 200 },
         { "key": "email", "label": "Email", "control": "text", "maxLength": 120, "personal": { "retentionDays": 30 } }
+      ]
+    }
+  ],
+  "feeds": [
+    {
+      "id": "wall",
+      "version": 1,
+      "title": "Photo wall",
+      "dataset": "organization",
+      "expectedRefreshSeconds": 3600,
+      "untrusted": true,
+      "fields": [
+        { "key": "photo", "label": "Photo", "control": "text", "maxLength": 36, "pluginAsset": true },
+        { "key": "caption", "label": "Caption", "control": "text", "maxLength": 200 }
       ]
     }
   ]

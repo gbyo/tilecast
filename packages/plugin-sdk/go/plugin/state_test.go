@@ -110,3 +110,51 @@ func TestEncodePlayerStateDeclaresFontFamiliesOnce(t *testing.T) {
 		t.Fatalf("an entry without fonts must not carry the key: %s", encoded)
 	}
 }
+
+func TestUntrustedStateExpiresWithinSeventyTwoHours(t *testing.T) {
+	m := v2Manifest(t)
+	m.Player.State[0].Untrusted = true
+	now := time.Date(2026, 12, 4, 9, 30, 0, 0, time.UTC)
+	limit := now.Add(UntrustedValidity)
+	later, sooner := now.Add(30*24*time.Hour), now.Add(time.Hour)
+	for name, test := range map[string]struct {
+		until *time.Time
+		want  time.Time
+	}{
+		"no validUntil":    {nil, limit},
+		"later validUntil": {&later, limit},
+		"sooner is kept":   {&sooner, sooner},
+	} {
+		entries, err := EncodePlayerState(m, []PlayerState{{ID: uuid.New(), Type: "sample_notice", Version: 1,
+			State: map[string]any{}, ValidUntil: test.until}}, now)
+		if err != nil || entries[0].ValidUntil == nil || !entries[0].ValidUntil.Equal(test.want) {
+			t.Errorf("%s: validUntil = %v, %v", name, entries[0].ValidUntil, err)
+		}
+	}
+}
+
+func TestPluginAssetsCountTowardTheMediaBound(t *testing.T) {
+	m := v2Manifest(t)
+	now := time.Now()
+	media := make([]MediaRef, MaxPlayerStateMedia)
+	for i := range media {
+		media[i] = MediaRef{AssetID: uuid.New(), VariantID: uuid.New()}
+	}
+	state := PlayerState{ID: uuid.New(), Type: "sample_notice", Version: 1, State: map[string]any{},
+		Media: media[1:], PluginAssets: []uuid.UUID{uuid.New()}}
+	entries, err := EncodePlayerState(m, []PlayerState{state}, now)
+	if err != nil || len(entries[0].PluginAssets) != 1 {
+		t.Fatalf("entries = %+v, %v", entries, err)
+	}
+	if encoded, _ := json.Marshal(entries[0]); strings.Contains(string(encoded), "luginAssets") {
+		t.Fatalf("plugin assets reached the wire: %s", encoded)
+	}
+	state.Media = media
+	if _, err := EncodePlayerState(m, []PlayerState{state}, now); err == nil {
+		t.Fatal("17 media references were accepted")
+	}
+	state.Media, state.PluginAssets = nil, []uuid.UUID{uuid.Nil}
+	if _, err := EncodePlayerState(m, []PlayerState{state}, now); err == nil {
+		t.Fatal("an empty plugin asset reference was accepted")
+	}
+}

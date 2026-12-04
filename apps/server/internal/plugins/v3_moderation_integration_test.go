@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -127,7 +128,10 @@ func TestModerationQueue(t *testing.T) {
 			t.Fatalf("imports = %d, %v", ran, err)
 		}
 		views, err := service.ModerationItems(env.ctx, samplemoderation.ID, "photos", "", "")
-		if err != nil || len(views) != 2 || views[0].ItemID != "a" || len(views[0].Media) != 1 || views[0].Media[0].Status != "ready" {
+		// Items submitted in the same second keep a stable order by their
+		// host ID, so look the item up rather than assume a position.
+		withImage := slices.IndexFunc(views, func(view ModerationItemView) bool { return view.ItemID == "a" })
+		if err != nil || len(views) != 2 || withImage < 0 || len(views[withImage].Media) != 1 || views[withImage].Media[0].Status != "ready" {
 			t.Fatalf("pending items = %+v, %v", views, err)
 		}
 		clock.Set(clock.Now().Add(25 * time.Hour))
@@ -177,6 +181,33 @@ func TestModerationQueue(t *testing.T) {
 			t.Fatalf("51 decisions = %v", err)
 		}
 
+		// A promoted asset goes into an untrusted feed through a plugin_asset
+		// field. The host limits validUntil to 72 hours and refuses an ID
+		// that is not an asset of this plugin.
+		far := clock.Now().Add(30 * 24 * time.Hour)
+		wall := func(replaces int64, asset string) (FeedPublished, error) {
+			return service.PublishFeed(env.ctx, samplemoderation.ID, FeedPublication{Feed: "wall", Replaces: replaces, ValidUntil: &far,
+				Records: []FeedRecordInput{{ID: "photo-" + asset, Values: map[string]any{"photo": asset, "caption": "Spring fair"}}}})
+		}
+		for _, value := range []string{uuid.NewString(), "not-an-asset"} {
+			if _, err := wall(0, value); !errors.Is(err, ErrFeedInvalid) {
+				t.Fatalf("published plugin asset %q: %v", value, err)
+			}
+		}
+		published, err := wall(0, promoted[0].AssetID.String())
+		if err != nil {
+			t.Fatal(err)
+		}
+		var wallUntil time.Time
+		var wallAsset uuid.UUID
+		if err := env.pool.QueryRow(env.ctx, `SELECT d.valid_until,f.asset_id FROM plugin_feed_datasets d
+			JOIN plugin_feed_assets f ON f.dataset_id=d.id WHERE d.id=$1`, published.Dataset).Scan(&wallUntil, &wallAsset); err != nil {
+			t.Fatal(err)
+		}
+		if !wallUntil.Equal(clock.Now().Add(plugin.UntrustedValidity)) || wallAsset != promoted[0].AssetID {
+			t.Fatalf("wall = %v, %v", wallUntil, wallAsset)
+		}
+
 		// Takedown: the asset is revoked and its grant withdrawn at once, and
 		// the hook runs from the delivery engine until it succeeds.
 		asset := promoted[0].AssetID
@@ -197,6 +228,12 @@ func TestModerationQueue(t *testing.T) {
 		}
 		if err := env.pool.QueryRow(env.ctx, `SELECT withdrawn_at IS NOT NULL FROM plugin_asset_screen_grants WHERE asset_id=$1`, asset).Scan(&withdrawn); err != nil || !withdrawn {
 			t.Fatalf("grant withdrawn = %v, %v", withdrawn, err)
+		}
+		// An unchanged record keeps its reference, which no Player receives
+		// once revoked; a new record cannot name the revoked asset.
+		if _, err := service.PublishFeed(env.ctx, samplemoderation.ID, FeedPublication{Feed: "wall", Replaces: published.Revision,
+			Records: []FeedRecordInput{{ID: "again", Values: map[string]any{"photo": asset.String()}}}}); !errors.Is(err, ErrFeedInvalid) {
+			t.Fatalf("published a revoked asset in a new record: %v", err)
 		}
 		if _, err := service.RunDeliveries(env.ctx); err != nil {
 			t.Fatal(err)

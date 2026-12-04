@@ -437,6 +437,12 @@ const playerContribution = z
             .regex(pluginIdPattern)
             .describe("Player state type, unique across every plugin."),
           version: z.int().min(1).max(1000),
+          untrusted: z
+            .boolean()
+            .optional()
+            .describe(
+              "The state can hold moderated input. The host limits its validUntil to 72 hours after each projection.",
+            ),
         }),
       )
       .min(1)
@@ -715,6 +721,12 @@ const feedField = z.strictObject({
     .optional(),
   override: z.enum(OVERRIDE_POLICIES).optional(),
   image: z.strictObject({ connection: z.string() }).optional(),
+  pluginAsset: z
+    .boolean()
+    .optional()
+    .describe(
+      "A text field that names a private plugin asset of this plugin by its ID.",
+    ),
 });
 
 const feedDeclaration = z.strictObject({
@@ -732,6 +744,12 @@ const feedDeclaration = z.strictObject({
     .min(MIN_FEED_REFRESH_SECONDS)
     .max(MAX_FEED_REFRESH_SECONDS),
   fields: z.array(feedField).min(1).max(MAX_FEED_FIELDS),
+  untrusted: z
+    .boolean()
+    .optional()
+    .describe(
+      "The feed can hold moderated input. The host limits validUntil to 72 hours after each publication.",
+    ),
 });
 
 const publishedEvent = z.strictObject({

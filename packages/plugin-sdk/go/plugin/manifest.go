@@ -149,6 +149,9 @@ type PlayerEventDeclaration struct {
 type PlayerStateDeclaration struct {
 	Type    string `json:"type"`
 	Version int    `json:"version"`
+	// Untrusted marks state that can hold moderated input. The host limits
+	// its validUntil to UntrustedValidity after each projection.
+	Untrusted bool `json:"untrusted,omitempty"`
 }
 
 // ServiceRequests are name@version references to Player services. A Player

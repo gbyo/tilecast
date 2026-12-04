@@ -398,9 +398,12 @@ func (s *Service) failFeedImage(ctx context.Context, job imageJob, code string, 
 
 // pluginAssetReferenced is true for a plugin_feed_blobs row b that a
 // current feed record or a moderation item that still keeps its images
-// names.
+// names, or that a screen's current manifest names. Player state is
+// projected for each screen and not stored, so the current grant is how
+// the host knows that state still names an asset.
 const pluginAssetReferenced = `(EXISTS (SELECT 1 FROM plugin_feed_assets f WHERE f.asset_id=b.asset_id)
-	OR EXISTS (SELECT 1 FROM plugin_moderation_media m WHERE m.asset_id=b.asset_id))`
+	OR EXISTS (SELECT 1 FROM plugin_moderation_media m WHERE m.asset_id=b.asset_id)
+	OR EXISTS (SELECT 1 FROM plugin_asset_screen_grants g WHERE g.asset_id=b.asset_id AND g.withdrawn_at IS NULL))`
 
 // CollectFeedAssets runs the discard rule: an image that no current record
 // names is orphaned; 24 hours later the host soft-deletes the private asset

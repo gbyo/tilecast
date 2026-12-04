@@ -272,6 +272,10 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 1000
+                  },
+                  "untrusted": {
+                    "description": "The state can hold moderated input. The host limits its validUntil to 72 hours after each projection.",
+                    "type": "boolean"
                   }
                 },
                 "required": ["type", "version"],
@@ -737,6 +741,10 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 1000
+                  },
+                  "untrusted": {
+                    "description": "The state can hold moderated input. The host limits its validUntil to 72 hours after each projection.",
+                    "type": "boolean"
                   }
                 },
                 "required": ["type", "version"],
@@ -1298,11 +1306,19 @@
                       "properties": { "connection": { "type": "string" } },
                       "required": ["connection"],
                       "additionalProperties": false
+                    },
+                    "pluginAsset": {
+                      "description": "A text field that names a private plugin asset of this plugin by its ID.",
+                      "type": "boolean"
                     }
                   },
                   "required": ["key", "label", "control"],
                   "additionalProperties": false
                 }
+              },
+              "untrusted": {
+                "description": "The feed can hold moderated input. The host limits validUntil to 72 hours after each publication.",
+                "type": "boolean"
               }
             },
             "required": [

@@ -104,6 +104,11 @@ value.
   Data Source's cache expiry. After that time the Player projection keeps the
   dataset and its fields, removes every record, and marks the dataset
   unavailable, so a new manifest never shows expired records.
+- A feed that declares `"untrusted": true` can hold moderated input. The host
+  sets `validUntil` to 72 hours after the publication when it is absent or
+  later. The plugin publishes again at least every 72 hours to keep the
+  records. An offline Player then stops showing withdrawn input when the
+  dataset expires.
 - `connections` names, for each image declaration that a record uses, a
   connection record of this plugin with that declaration.
 - The plugin identity is the one the host bound. A publication names only a
@@ -211,16 +216,35 @@ Forms keeps its own audit name. A private asset is never a Media library item
 and is never claimable as a library asset.
 
 - The Player asset endpoint serves a private asset only to an authenticated
-  Player whose screen holds a current grant for it, only while a current
-  feed record names it, and never after the asset is revoked. The library
-  asset endpoints never serve a private asset.
+  Player whose screen holds a current grant for it, and never after the
+  asset is revoked. A takedown revokes the asset, so it stops at once. The
+  library asset endpoints never serve a private asset.
 - Each manifest build records a grant for each private asset that the
   screen's manifest names. A grant that the manifest no longer names is
   withdrawn. A screen that has not fetched its new manifest yet keeps its
   grant until it does. A revoked asset loses every grant at once.
-- An asset that no current record names is orphaned. After 24 hours the host
-  soft-deletes it through the media lifecycle. A record that names it again
-  first cancels the discard.
+- An asset that no current record, moderation item, or current screen grant
+  names is orphaned. After 24 hours the host soft-deletes it through the
+  media lifecycle. A record that names it again first cancels the discard.
+  Player state is projected for each screen and not stored, so the current
+  grant is the reference that keeps an asset that only state names.
+
+### Plugin asset fields
+
+A `text` field with `"pluginAsset": true` names a private plugin asset by
+its ID, for example an asset that `moderation.promote@1` created (see
+[plugin moderation](plugin-moderation.md)). It is always upstream and never
+personal. The host checks at publication that the ID names an unrevoked
+asset of the same plugin, and refuses the publication when it does not. An
+unchanged value keeps its reference, and a revoked asset is never projected.
+The field projects as an `asset` value, like an image field.
+
+Player state names a plugin asset in `PlayerState.PluginAssets`. The Server
+resolves each ID to a media variant of the state entry, only for the plugin
+that owns the asset, and drops a revoked or discarded one. Plugin assets
+count toward the 16 media references of one entry. A Player state
+declaration with `"untrusted": true` gets the same 72-hour `validUntil`
+limit as an untrusted feed.
 - Backups contain private plugin assets with the other media originals.
 
 ### Withdrawal and the purge list
