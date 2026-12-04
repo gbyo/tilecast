@@ -424,14 +424,14 @@
           "manage": "प्रबंधित करें",
           "audit": "लेखापरीक्षा"
         },
-        "runsIn": "Runs in: {{places}}",
-        "studioOnly": "Only while a signed-in person uses it in Studio, with that person's access.",
-        "unattendedRead": "Can read this while the plugin runs automatically. That access covers the whole installation and is approved here; it does not come from a signed-in person.",
-        "unattended": "Can use this while the plugin runs automatically, without a signed-in person.",
+        "runsIn": "इनमें चलता है: {{places}}",
+        "studioOnly": "केवल तब, जब कोई साइन इन किया हुआ व्यक्ति Studio में इसका उपयोग करता है, उस व्यक्ति के एक्सेस के साथ।",
+        "unattendedRead": "प्लगइन के स्वचालित रूप से चलने पर यह डेटा पढ़ सकता है। यह एक्सेस पूरे इंस्टॉलेशन पर लागू होता है और यहाँ स्वीकृत है; यह किसी साइन इन किए हुए व्यक्ति से नहीं मिलता।",
+        "unattended": "प्लगइन के स्वचालित रूप से चलने पर, किसी साइन इन किए हुए व्यक्ति के बिना इसका उपयोग कर सकता है।",
         "contexts": {
           "studio": "Studio",
           "background": "पृष्ठभूमि नौकरियाँ",
-          "system": "System callbacks"
+          "system": "सिस्टम कॉलबैक"
         }
       }
     },

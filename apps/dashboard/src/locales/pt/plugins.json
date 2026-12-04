@@ -428,14 +428,14 @@
           "manage": "Gerenciar",
           "audit": "Auditoria"
         },
-        "runsIn": "Runs in: {{places}}",
-        "studioOnly": "Only while a signed-in person uses it in Studio, with that person's access.",
-        "unattendedRead": "Can read this while the plugin runs automatically. That access covers the whole installation and is approved here; it does not come from a signed-in person.",
-        "unattended": "Can use this while the plugin runs automatically, without a signed-in person.",
+        "runsIn": "Executado em: {{places}}",
+        "studioOnly": "Apenas enquanto uma pessoa com sessão iniciada o utiliza no Studio, com o acesso dessa pessoa.",
+        "unattendedRead": "Pode ler estes dados quando o plugin é executado automaticamente. Esse acesso abrange toda a instalação e é aprovado aqui; não provém de uma pessoa com sessão iniciada.",
+        "unattended": "Pode utilizar este serviço quando o plugin é executado automaticamente, sem uma pessoa com sessão iniciada.",
         "contexts": {
           "studio": "Studio",
           "background": "Trabalhos em segundo plano",
-          "system": "System callbacks"
+          "system": "Chamadas de retorno do sistema"
         }
       }
     },

@@ -428,14 +428,14 @@
           "manage": "Gérer",
           "audit": "Vérification"
         },
-        "runsIn": "Runs in: {{places}}",
-        "studioOnly": "Only while a signed-in person uses it in Studio, with that person's access.",
-        "unattendedRead": "Can read this while the plugin runs automatically. That access covers the whole installation and is approved here; it does not come from a signed-in person.",
-        "unattended": "Can use this while the plugin runs automatically, without a signed-in person.",
+        "runsIn": "S’exécute dans : {{places}}",
+        "studioOnly": "Uniquement lorsqu’une personne connectée l’utilise dans Studio, avec les droits de cette personne.",
+        "unattendedRead": "Peut lire ces données lorsque le plugin s’exécute automatiquement. Cet accès couvre toute l’installation et est approuvé ici ; il ne provient pas d’une personne connectée.",
+        "unattended": "Peut utiliser ce service lorsque le plugin s’exécute automatiquement, sans personne connectée.",
         "contexts": {
           "studio": "Studio",
           "background": "Travaux en arrière-plan",
-          "system": "System callbacks"
+          "system": "Rappels système"
         }
       }
     },

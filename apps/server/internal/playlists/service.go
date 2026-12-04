@@ -376,8 +376,11 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (Playlist, error) {
 	if p.Usage, err = s.usage(ctx, id); err != nil {
 		return Playlist{}, err
 	}
-	if p.DataSourceIDs, err = s.reachableDataSources(ctx, id, "playlist_items"); err != nil {
-		return Playlist{}, err
+	p.DataSourceIDs = []uuid.UUID{}
+	if p.SourceType != "tag" {
+		if p.DataSourceIDs, err = s.reachableDataSources(ctx, id, "playlist_items"); err != nil {
+			return Playlist{}, err
+		}
 	}
 	return p, nil
 }

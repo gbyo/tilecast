@@ -274,7 +274,7 @@ func (r *Reports) CurrentScreens(ctx context.Context, now time.Time, access *aut
 		          AND e.event_type IN('manifest.activated','presentation.activated') AND e.result IN('completed','success','playing'))
 		`+fleetFrom+`
 		LEFT JOIN LATERAL (
-			SELECT COALESCE(ps.presentation_type,'') AS presentation_type,COALESCE(ps.presentation_id,'') AS presentation_id,
+			SELECT ps.id,COALESCE(ps.presentation_type,'') AS presentation_type,COALESCE(ps.presentation_id,'') AS presentation_id,
 			       COALESCE(NULLIF(ps.presentation_name,''),pl.name,l.name,'') AS name,ps.started_at
 			FROM playback_sessions ps
 			LEFT JOIN playlists pl ON ps.presentation_type='playlist' AND ps.presentation_id=pl.id::text
@@ -282,11 +282,17 @@ func (r *Reports) CurrentScreens(ctx context.Context, now time.Time, access *aut
 			WHERE ps.screen_id=s.id AND ps.ended_at IS NULL AND ps.session_type='presentation'
 			ORDER BY ps.started_at DESC,ps.id DESC LIMIT 1) root ON TRUE
 		LEFT JOIN LATERAL (
+			WITH RECURSIVE descendants(id) AS (
+				SELECT root.id WHERE root.id IS NOT NULL
+				UNION
+				SELECT ps.id FROM playback_sessions ps JOIN descendants d ON ps.parent_session_id=d.id
+				WHERE ps.screen_id=s.id
+			)
 			SELECT COALESCE(ps.content_type,'') AS content_type,COALESCE(ps.content_id,'') AS content_id,
 			       COALESCE(NULLIF(ps.content_name,''),a.name,'') AS name,ps.started_at
 			FROM playback_sessions ps
 			LEFT JOIN assets a ON ps.content_id=a.id::text
-			WHERE ps.screen_id=s.id AND ps.ended_at IS NULL AND ps.session_type<>'presentation'
+			WHERE ps.id IN (SELECT id FROM descendants) AND ps.screen_id=s.id AND ps.ended_at IS NULL AND ps.session_type<>'presentation'
 			ORDER BY ps.started_at DESC,ps.id DESC LIMIT 1) child ON TRUE
 		`+where+`
 		ORDER BY s.created_at,s.id LIMIT $`+strconv.Itoa(len(args)), args...)

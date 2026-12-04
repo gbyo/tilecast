@@ -9,6 +9,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/tilecast/tilecast/apps/server/internal/approvals"
+	"github.com/tilecast/tilecast/apps/server/internal/auth"
 	"github.com/tilecast/tilecast/apps/server/internal/playlists"
 )
 
@@ -70,6 +71,9 @@ func (s *server) getPlaylist(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		s.writePlaylistError(w, r, err)
 		return
+	}
+	if principal, ok := principalOf(r); !ok || !principal.Can(auth.CapDataSourceRead) {
+		result.DataSourceIDs = []uuid.UUID{}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"data": result})
 }

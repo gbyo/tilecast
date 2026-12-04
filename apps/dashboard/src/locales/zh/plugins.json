@@ -420,14 +420,14 @@
           "manage": "管理",
           "audit": "审计"
         },
-        "runsIn": "Runs in: {{places}}",
-        "studioOnly": "Only while a signed-in person uses it in Studio, with that person's access.",
-        "unattendedRead": "Can read this while the plugin runs automatically. That access covers the whole installation and is approved here; it does not come from a signed-in person.",
-        "unattended": "Can use this while the plugin runs automatically, without a signed-in person.",
+        "runsIn": "运行环境：{{places}}",
+        "studioOnly": "仅当已登录的用户在 Studio 中使用时运行，并使用该用户的访问权限。",
+        "unattendedRead": "插件自动运行时可以读取这些数据。此权限涵盖整个安装实例，在此处批准，不来自任何已登录用户。",
+        "unattended": "插件自动运行时可以使用此服务，无需用户登录。",
         "contexts": {
           "studio": "Studio",
           "background": "后台任务",
-          "system": "System callbacks"
+          "system": "系统回调"
         }
       }
     },

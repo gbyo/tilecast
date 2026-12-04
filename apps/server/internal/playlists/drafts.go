@@ -234,8 +234,11 @@ func (s *Service) GetDraft(ctx context.Context, id uuid.UUID) (Playlist, error) 
 	p.ItemCount = len(p.Items)
 	// The Data Sources follow the draft items, not the published ones.
 	rows.Close()
-	if p.DataSourceIDs, err = s.reachableDataSources(ctx, id, "playlist_draft_items"); err != nil {
-		return Playlist{}, err
+	p.DataSourceIDs = []uuid.UUID{}
+	if sourceType != "tag" {
+		if p.DataSourceIDs, err = s.reachableDataSources(ctx, id, "playlist_draft_items"); err != nil {
+			return Playlist{}, err
+		}
 	}
 	return p, nil
 }
