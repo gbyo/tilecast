@@ -18263,6 +18263,7 @@ components:
                     publisher_not_installed,
                     event_not_declared,
                     no_own_feeds,
+                    no_own_instances,
                   ]
               publisher:
                 {

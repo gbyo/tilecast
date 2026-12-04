@@ -197,6 +197,9 @@ const (
 	ReasonEventNotDeclared = "event_not_declared"
 	// feed.stale@1 reaches only a plugin's own feeds, and it has none.
 	ReasonNoOwnFeeds = "no_own_feeds"
+	// instance.changed@1 reaches only a plugin's own instances, and it
+	// declares no instance kinds.
+	ReasonNoOwnInstances = "no_own_instances"
 )
 
 // SubscriptionStatus is one subscription of a plugin.
@@ -247,6 +250,8 @@ func (s *Service) eventStatus(ctx context.Context, hosted hostedPlugin, installe
 			}
 		} else if name == plugin.CoreFeedStale && len(hosted.manifest.Feeds) == 0 {
 			status.State, status.Reason = SubscriptionInactive, ReasonNoOwnFeeds
+		} else if name == plugin.CoreInstanceChanged && len(hosted.manifest.Instances) == 0 {
+			status.State, status.Reason = SubscriptionInactive, ReasonNoOwnInstances
 		}
 		subscriptions = append(subscriptions, status)
 	}

@@ -57,6 +57,7 @@ func TakeoverSubject(id uuid.UUID) string { return "takeover:" + id.String() }
 func IncidentSubject(id uuid.UUID) string { return "incident:" + id.String() }
 func ScheduleSubject(id uuid.UUID) string { return "schedule:" + id.String() }
 func FeedSubject(id uuid.UUID) string     { return "feed:" + id.String() }
+func InstanceSubject(id uuid.UUID) string { return "instance:" + id.String() }
 
 // Screen connectivity states of screen.status.changed@1.
 const (
@@ -165,6 +166,26 @@ type FeedStale struct {
 	StaleSince             time.Time  `json:"staleSince"`
 }
 
+// Instance changes of instance.changed@1.
+const (
+	InstanceCreated = "created"
+	InstanceUpdated = "updated"
+	InstanceDeleted = "deleted"
+)
+
+// InstanceChanged is the payload of instance.changed@1: the host created,
+// changed, or deleted one instance of the receiving plugin. Revision is the
+// stored revision after the change, and the last revision for a deletion.
+// The receiver reads the current instance with instances.read@1; a deleted
+// instance is gone.
+type InstanceChanged struct {
+	InstanceID uuid.UUID `json:"instanceId"`
+	Kind       string    `json:"kind"`
+	Change     string    `json:"change"`
+	Revision   int64     `json:"revision"`
+	At         time.Time `json:"at"`
+}
+
 // Payloads maps each core event to its payload type, for documentation and
 // the frozen-payload test.
 var Payloads = map[string]any{
@@ -176,4 +197,5 @@ var Payloads = map[string]any{
 	plugin.CoreIncidentRecovered:   Incident{},
 	plugin.CoreScheduleChanged:     Schedule{},
 	plugin.CoreFeedStale:           FeedStale{},
+	plugin.CoreInstanceChanged:     InstanceChanged{},
 }

@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tilecast/tilecast/apps/server/internal/coreevents"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/audit"
@@ -360,6 +362,9 @@ func (s *Service) CreateInstance(ctx context.Context, pluginID, kindName string,
 		if err := s.auditInstance(ctx, tx, "plugin.instance.created", hosted, kind, id, prepared.name, userID, changed, prepared); err != nil {
 			return nil, err
 		}
+		if err := s.emitInstanceChanged(ctx, tx, pluginID, kind.Kind, id, coreevents.InstanceCreated, 1); err != nil {
+			return nil, err
+		}
 		return s.invalidateInstance(ctx, tx, hosted, kind, nil, prepared.target, "plugin.instance.created")
 	})
 	if err != nil {
@@ -472,6 +477,9 @@ func (s *Service) UpdateInstance(ctx context.Context, pluginID, kindName string,
 		if err := s.auditInstance(ctx, tx, "plugin.instance.updated", hosted, kind, id, prepared.name, userID, changed, prepared); err != nil {
 			return nil, err
 		}
+		if err := s.emitInstanceChanged(ctx, tx, pluginID, kind.Kind, id, coreevents.InstanceUpdated, stored.revision+1); err != nil {
+			return nil, err
+		}
 		return s.invalidateInstance(ctx, tx, hosted, kind, storedTarget, prepared.target, "plugin.instance.updated")
 	})
 	if err != nil {
@@ -523,6 +531,9 @@ func (s *Service) DeleteInstance(ctx context.Context, pluginID, kindName string,
 		if err := s.auditInstance(ctx, tx, "plugin.instance.deleted", hosted, kind, id, stored.name, userID, nil, preparedInstance{}); err != nil {
 			return nil, err
 		}
+		if err := s.emitInstanceChanged(ctx, tx, pluginID, kind.Kind, id, coreevents.InstanceDeleted, stored.revision); err != nil {
+			return nil, err
+		}
 		return s.invalidateInstance(ctx, tx, hosted, kind, storedTarget, nil, "plugin.instance.deleted")
 	})
 	if err != nil {
@@ -530,6 +541,14 @@ func (s *Service) DeleteInstance(ctx context.Context, pluginID, kindName string,
 	}
 	s.notify(notes)
 	return nil
+}
+
+// emitInstanceChanged sends instance.changed@1 to the owning plugin only,
+// in the transaction of the change.
+func (s *Service) emitInstanceChanged(ctx context.Context, tx pgx.Tx, pluginID, kind string, id uuid.UUID, change string, revision int64) error {
+	now := s.clock.Now()
+	return s.Emit(ctx, tx, coreevents.Event{Name: plugin.CoreInstanceChanged, Subject: coreevents.InstanceSubject(id), OccurredAt: now, Owner: pluginID,
+		Payload: coreevents.InstanceChanged{InstanceID: id, Kind: kind, Change: change, Revision: revision, At: now}})
 }
 
 func (s *Service) inTx(ctx context.Context, work func(pgx.Tx) ([]note, error)) ([]note, error) {

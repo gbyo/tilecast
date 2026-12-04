@@ -147,6 +147,11 @@ type Targets interface {
 	ValidateScreenTargetsInTx(ctx context.Context, tx pgx.Tx, targets ScreenTargets) error
 	ResolveScreensInTx(ctx context.Context, tx pgx.Tx, targets ScreenTargets) ([]uuid.UUID, error)
 	AppliesToScreen(ctx context.Context, screenID uuid.UUID, targets ScreenTargets) (bool, error)
+	// ScreenTargetsInTx converts an instance target to the screen and group
+	// union that a Takeover takes. Screens and sync groups stay as they are,
+	// so a group keeps its live membership. Locations and all screens become
+	// the screens they hold now. An empty result means nothing to target.
+	ScreenTargetsInTx(ctx context.Context, tx pgx.Tx, target Target) (ScreenTargets, error)
 }
 
 // TakeoverClass orders Takeovers that share a screen. On each screen the
