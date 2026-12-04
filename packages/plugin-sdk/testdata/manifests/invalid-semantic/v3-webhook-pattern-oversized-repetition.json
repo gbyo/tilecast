@@ -1,0 +1,25 @@
+{
+  "apiVersion": 3,
+  "id": "provider_hooks",
+  "definitionVersion": 1,
+  "name": "Provider Hooks",
+  "description": "Inbound webhooks.",
+  "category": "Workflow",
+  "icon": "puzzle",
+  "maintainers": ["@gbyo"],
+  "instanceNoun": {
+    "singular": "item",
+    "plural": "items"
+  },
+  "webhooks": [
+    {
+      "id": "graph",
+      "title": "Fetch back",
+      "authentication": "fetch-back",
+      "fetchBack": {
+        "eventId": "/id",
+        "pattern": "^[A-Z]{1001}$"
+      }
+    }
+  ]
+}

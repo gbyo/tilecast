@@ -29,6 +29,8 @@ import {
   type PluginConnection,
 } from "./api";
 import { ConnectionStatusBadge } from "./ConnectionStatusBadge";
+import { HostedPluginLinks } from "../HostedPluginLinks";
+import { hasWebhooksPage } from "../webhooks/model";
 import { connectionsRoute } from "./model";
 
 export type HostedConnectionsProps = {
@@ -72,12 +74,17 @@ export function HostedConnectionsPage({
       title={t("hosted.connections.title")}
       description={t("hosted.connections.description")}
       actions={
-        session.canManage && (
-          <Link className={buttonVariants({ size: "lg" })} to={`${base}/new`}>
-            <Plus data-icon="inline-start" aria-hidden="true" />{" "}
-            {t("hosted.connections.new")}
-          </Link>
-        )
+        <>
+          {hasWebhooksPage(manifest) && (
+            <HostedPluginLinks manifest={manifest} current="connections" />
+          )}
+          {session.canManage && (
+            <Link className={buttonVariants({ size: "lg" })} to={`${base}/new`}>
+              <Plus data-icon="inline-start" aria-hidden="true" />{" "}
+              {t("hosted.connections.new")}
+            </Link>
+          )}
+        </>
       }
     >
       {connections.isError && (

@@ -9,6 +9,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"strings"
 	"sync"
 	"time"
@@ -90,6 +91,9 @@ type Dependencies struct {
 	SecureCookies        bool
 	ReleasePublishToken  string
 	PublicURL            string
+	// TrustedProxies are the reverse proxies whose X-Forwarded-For header the
+	// webhook address limits believe.
+	TrustedProxies []netip.Prefix
 	// LocalPlayerURL is the optional local Player origin of the same
 	// Server. It only selects the address installers write.
 	LocalPlayerURL string
@@ -151,6 +155,8 @@ type server struct {
 	pairingLimiter        *rateLimiter
 	codeLimiter           *rateLimiter
 	operationsLimiter     *rateLimiter
+	webhookLimiter        *rateLimiter
+	trustedProxies        []netip.Prefix
 	operations            OperationsConfig
 	settings              *settings.Service
 	updates               *updates.Service
@@ -236,11 +242,13 @@ func New(deps Dependencies) *API {
 		pairingLimiter:        newRateLimiter(10, time.Minute),
 		codeLimiter:           newRateLimiter(30, 10*time.Minute),
 		operationsLimiter:     newRateLimiter(60, time.Minute),
+		webhookLimiter:        newRateLimiter(webhookAddressLimit, webhookAddressWindow),
 		// Provisioning is unauthenticated by necessity — the box has no
 		// credential until it pairs — so it gets its own budget, generous
 		// enough for a cart of machines behind one NAT.
 		installLimiter:       newRateLimiter(60, time.Minute),
 		publicURL:            deps.PublicURL,
+		trustedProxies:       deps.TrustedProxies,
 		localPlayerURL:       deps.LocalPlayerURL,
 		webAuthnOverride:     deps.WebAuthn,
 		operations:           deps.Operations,

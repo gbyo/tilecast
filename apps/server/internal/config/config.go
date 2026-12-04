@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -39,8 +40,13 @@ type Config struct {
 	Updates            UpdatesConfig
 	Backup             BackupConfig
 	WebAuthn           WebAuthnConfig
-	Notifications      NotificationsConfig
-	Demo               DemoConfig
+	// TrustedProxies are the reverse proxies whose X-Forwarded-For header the
+	// Server believes, for the address limits of inbound plugin webhooks and
+	// nothing else. Empty, the default, means no header is read and every
+	// request counts against the address of its own connection.
+	TrustedProxies []netip.Prefix
+	Notifications  NotificationsConfig
+	Demo           DemoConfig
 	// PresentationNetworkKey seals Wi-Fi credentials for Presentation Networks.
 	// Empty is a supported state: the server starts normally and every other
 	// feature works, but creating or provisioning a Presentation Network
@@ -454,9 +460,51 @@ func Load() (Config, error) {
 	if err := validateLocalPlayerURL(cfg.LocalPlayerURL); err != nil {
 		return Config{}, err
 	}
+	trusted, err := ParseTrustedProxies(get("TILECAST_TRUSTED_PROXIES", ""))
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.TrustedProxies = trusted
 
 	cfg.Inventory = effectiveInventory(cfg)
 	return cfg, nil
+}
+
+// ParseTrustedProxies reads a comma-separated list of proxy addresses and CIDR
+// ranges. A range that covers every address is refused: it would let any
+// sender choose the address it is counted under.
+func ParseTrustedProxies(value string) ([]netip.Prefix, error) {
+	var out []netip.Prefix
+	for _, entry := range strings.Split(value, ",") {
+		entry = strings.TrimSpace(entry)
+		if entry == "" {
+			continue
+		}
+		prefix, err := netip.ParsePrefix(entry)
+		if err != nil {
+			addr, addrErr := netip.ParseAddr(entry)
+			if addrErr != nil {
+				return nil, fmt.Errorf("TILECAST_TRUSTED_PROXIES entry %q is not an address or a CIDR range such as 10.0.0.0/8", entry)
+			}
+			prefix = netip.PrefixFrom(addr, addr.BitLen())
+		}
+		if prefix.Bits() == 0 {
+			return nil, fmt.Errorf("TILECAST_TRUSTED_PROXIES entry %q trusts every address; name the proxy instead", entry)
+		}
+		if prefix.Addr().Is4In6() {
+			// The Server compares IPv4 addresses unmapped, so "::ffff:10.0.0.1"
+			// and "::ffff:10.0.0.0/104" mean the IPv4 address and range.
+			if prefix.Bits() < 96 {
+				return nil, fmt.Errorf("TILECAST_TRUSTED_PROXIES entry %q covers more than one IPv4 range; write the IPv4 range instead", entry)
+			}
+			prefix = netip.PrefixFrom(prefix.Addr().Unmap(), prefix.Bits()-96)
+			if prefix.Bits() == 0 {
+				return nil, fmt.Errorf("TILECAST_TRUSTED_PROXIES entry %q trusts every address; name the proxy instead", entry)
+			}
+		}
+		out = append(out, prefix.Masked())
+	}
+	return out, nil
 }
 
 // validateLocalPlayerURL accepts an empty value or a plain HTTP or HTTPS

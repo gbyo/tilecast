@@ -1,4 +1,4 @@
-import type { RouteObject } from "react-router";
+import { Navigate, type RouteObject } from "react-router";
 import type { PluginManifestV3 } from "@tilecast/plugin-sdk/manifest";
 import type { DiscoveredStudioPlugin } from "../discovery";
 import { hostedClient, hostedInstanceKey } from "./api";
@@ -12,6 +12,8 @@ import { HostedFeedRecordsPage } from "./feeds/HostedFeedRecordsPage";
 import { HostedFeedsPage } from "./feeds/HostedFeedsPage";
 import { HostedStatusPage } from "./status/HostedStatusPage";
 import { hasStatusPage } from "./status/model";
+import { HostedWebhooksPage } from "./webhooks/HostedWebhooksPage";
+import { hasWebhooksPage } from "./webhooks/model";
 
 /**
  * The edit page's breadcrumb names the instance. It shares the editor's query
@@ -36,7 +38,7 @@ const crumb = (breadcrumb: string, key: string) => ({
 /**
  * The pages the host generates for a Plugin Manifest API 3 plugin: the list,
  * the create and edit pages of each instance kind, the settings page, the
- * connection and feed pages, and the status page.
+ * connection, feed, and webhook pages, and the status page.
  * The first kind also answers `new` and `:id` directly below the plugin's
  * route, the addresses its pages had before the host generated them.
  */
@@ -92,6 +94,11 @@ export function hostedRouteObjects(
     out.push({ index: true, element: <HostedSettingsPage {...props} /> });
   } else if ((v3.connections ?? []).length > 0) {
     out.push({ index: true, element: <HostedConnectionsPage {...props} /> });
+  } else if (
+    hasWebhooksPage(v3) &&
+    !plugin.definition.routes?.some((route) => route.index || route.path === "")
+  ) {
+    out.push({ index: true, element: <Navigate to="webhooks" replace /> });
   }
   if ((v3.connections ?? []).length > 0) {
     out.push(
@@ -132,6 +139,13 @@ export function hostedRouteObjects(
       },
     );
   }
+  if (hasWebhooksPage(v3)) {
+    out.push({
+      path: "webhooks",
+      element: <HostedWebhooksPage {...props} />,
+      handle: crumb("Webhooks", "hosted.breadcrumbs.webhooks"),
+    });
+  }
   if (hasStatusPage(v3)) {
     out.push({
       path: "status",
@@ -139,7 +153,10 @@ export function hostedRouteObjects(
       handle: crumb("Status", "hosted.breadcrumbs.status"),
     });
   }
-  if (v3.settings?.organization?.length && v3.instances.length > 0) {
+  if (
+    v3.settings?.organization?.length &&
+    (v3.instances.length > 0 || hasWebhooksPage(v3))
+  ) {
     out.push({
       path: "settings",
       element: <HostedSettingsPage {...props} />,
