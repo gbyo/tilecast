@@ -53,6 +53,16 @@ import {
   OVERRIDE_POLICIES,
 } from "./feeds.ts";
 import {
+  CORE_EVENTS,
+  eventProblems,
+  pluginEventPattern,
+  MAX_EVENT_FIELDS,
+  MAX_EVENT_SUBSCRIPTIONS,
+  MAX_EVENT_VERSION,
+  MAX_PUBLISHED_EVENTS,
+  serverEventNamePattern,
+} from "./events.ts";
+import {
   parseServiceReference,
   serviceReferencePattern,
   serviceReferenceProblem,
@@ -743,6 +753,29 @@ const feedDeclaration = z.strictObject({
   fields: z.array(feedField).min(1).max(MAX_FEED_FIELDS),
 });
 
+const publishedEvent = z.strictObject({
+  name: z.string().regex(serverEventNamePattern),
+  version: z
+    .int()
+    .min(1)
+    .max(MAX_EVENT_VERSION)
+    .describe("The event version. A changed payload is a new version."),
+  title: z.string().min(1).max(80),
+  description: z.string().max(200).optional(),
+  fields: z.array(configFieldSchema("event")).min(1).max(MAX_EVENT_FIELDS),
+});
+
+const eventsDeclaration = z.strictObject({
+  publishes: z.array(publishedEvent).max(MAX_PUBLISHED_EVENTS).optional(),
+  subscribes: z
+    .array(z.union([z.enum(CORE_EVENTS), z.string().regex(pluginEventPattern)]))
+    .max(MAX_EVENT_SUBSCRIPTIONS)
+    .optional()
+    .describe(
+      "Full event names: a core event such as incident.opened@1, or plugin.<plugin id>.<name>@<version>.",
+    ),
+});
+
 const v3Members = {
   apiVersion: z
     .literal(3)
@@ -807,6 +840,11 @@ const v3Members = {
     .describe(
       "Datasets the plugin publishes with feeds.publish@1. Each appears as the Data Source provider <plugin id>.<feed id>.",
     ),
+  events: eventsDeclaration
+    .optional()
+    .describe(
+      "Server events the plugin publishes with events.publish@1, and the events it receives in HandleEvent.",
+    ),
 };
 
 export const pluginManifestV1Schema = z
@@ -857,6 +895,7 @@ export type PluginManifestV3 = Extract<PluginManifest, { apiVersion: 3 }>;
 export type InstanceKind = PluginManifestV3["instances"][number];
 export type ConnectionDeclaration = PluginManifestV3["connections"][number];
 export type FeedManifestDeclaration = PluginManifestV3["feeds"][number];
+export type EventsManifestDeclaration = NonNullable<PluginManifestV3["events"]>;
 
 /** Problems of one API 3 field list beyond the shared schema rules. */
 export function pluginFieldProblems(
@@ -974,6 +1013,9 @@ export function manifestV3Problems(
   }
   problems.push(
     ...feedProblems(manifest as Parameters<typeof feedProblems>[0]),
+  );
+  problems.push(
+    ...eventProblems(manifest as Parameters<typeof eventProblems>[0]),
   );
   const connections = new Set<string>();
   for (const connection of manifest.connections ?? []) {

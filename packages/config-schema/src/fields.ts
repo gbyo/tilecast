@@ -18,7 +18,7 @@
  */
 import { z } from "zod";
 
-export type ConfigProfile = "widget" | "plugin";
+export type ConfigProfile = "widget" | "plugin" | "event";
 
 /** Controls every profile accepts. */
 export const SHARED_CONTROLS = [
@@ -67,7 +67,33 @@ const connectionIdPattern = /^[a-z][a-z0-9_]{0,39}$/;
 export const MIN_PERSONAL_RETENTION_DAYS = 1;
 export const MAX_PERSONAL_RETENTION_DAYS = 3650;
 
+/**
+ * The controls of the `event` profile: the payload schema of a plugin event.
+ * A payload is ordinary bounded JSON, so it takes the scalar controls only,
+ * never a secret, a connection, a personal field, a media or font
+ * reference, a Data Source binding, or a nested group.
+ */
+export const EVENT_CONTROLS = [
+  "text",
+  "multiline_text",
+  "number",
+  "integer",
+  "boolean",
+  "select",
+  "color",
+  "date",
+  "datetime",
+  "local_datetime",
+  "time",
+  "timezone",
+  "currency_code",
+  "url",
+  "string_list",
+  "weekdays",
+] as const satisfies readonly SharedControl[];
+
 export function controlsFor(profile: ConfigProfile): readonly ConfigControl[] {
+  if (profile === "event") return EVENT_CONTROLS;
   return profile === "plugin"
     ? [...SHARED_CONTROLS, ...PLUGIN_ONLY_CONTROLS]
     : SHARED_CONTROLS;
@@ -279,7 +305,7 @@ export function configSchemaProblems(
       seen.add(field.key);
       if (!allowed.has(field.control)) {
         problems.push(
-          plugin.has(field.control)
+          plugin.has(field.control) && profile !== "event"
             ? `configuration schema uses the plugin-only control "${field.control}"`
             : `configuration schema uses unsupported form control "${field.control}"`,
         );

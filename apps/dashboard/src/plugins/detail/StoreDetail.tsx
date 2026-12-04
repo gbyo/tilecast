@@ -1,4 +1,5 @@
 import { ConnectionReviewSection } from "./ConnectionReviewSection";
+import { EventReviewSection } from "./EventReviewSection";
 import { FeedReviewSection } from "./FeedReviewSection";
 import {
   presentationPath,
@@ -336,6 +337,7 @@ export function StoreDetail({
           />
           <ConnectionReviewSection view={view} />
           <FeedReviewSection view={view} />
+          <EventReviewSection view={view} />
           <RequirementsSection view={view} />
         </div>
 

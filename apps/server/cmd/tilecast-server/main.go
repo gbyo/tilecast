@@ -20,6 +20,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/backup"
 	"github.com/tilecast/tilecast/apps/server/internal/campaigns"
 	"github.com/tilecast/tilecast/apps/server/internal/config"
+	"github.com/tilecast/tilecast/apps/server/internal/connectivity"
 	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
 	"github.com/tilecast/tilecast/apps/server/internal/contenthealth"
 	"github.com/tilecast/tilecast/apps/server/internal/database"
@@ -424,7 +425,18 @@ func serve() {
 	playlistService.SetApprovalGate(approvalService.GateTx)
 	fleetService.SetApprovalGate(approvalService.Gate)
 	fleetService.SetScopeAuthorizer(authz.New(db))
+	// Core events (docs/plugin-events.md): each domain service emits in the
+	// transaction of its change, and the plugin service queues a delivery
+	// for each subscriber.
+	deviceService.SetEvents(pluginService)
+	takeoverService.SetEvents(pluginService)
+	schedulingService.SetEvents(pluginService)
+	contentHealthService.SetEvents(pluginService)
 	notifyWorker := notify.NewWorker(notifyService, logger)
+	// Sweeps run before the outbox scan, so an outage they record in this
+	// pass is notified in the same pass.
+	notifyWorker.AddSweeper(connectivity.NewSweeper(db, pluginService))
+	notifyWorker.AddSweeper(takeoverService)
 	notifyWorker.AddSweeper(contentHealthService)
 	notifyWorker.SetGate(backupGuard.BackgroundJobsAllowed)
 	notifyWorker.Start(ctx)
@@ -633,17 +645,9 @@ func serve() {
 				_, _ = db.Exec(shutdownCtx, `UPDATE player_commands SET state='expired',completed_at=now(),updated_at=now() WHERE state IN ('pending','delivered','acknowledged','running') AND expires_at<=now()`)
 				_, _ = db.Exec(shutdownCtx, `DELETE FROM player_commands WHERE completed_at<now()-make_interval(days=>COALESCE((SELECT (settings->>'retention.command_history_days')::int FROM organization_runtime_settings),$1))`, cfg.Operations.CommandRetentionDays)
 				_, _ = db.Exec(shutdownCtx, `DELETE FROM audit_logs WHERE created_at<now()-make_interval(days=>COALESCE((SELECT (settings->>'retention.audit_days')::int FROM organization_runtime_settings),365))`)
-				rows, err := db.Query(shutdownCtx, `WITH expired AS (UPDATE takeovers SET status='expired',updated_at=now() WHERE status='active' AND expires_at<=now() RETURNING id), affected AS (UPDATE takeover_screen_states SET state='expired',restored_at=now(),last_updated_at=now() WHERE takeover_id IN(SELECT id FROM expired) RETURNING screen_id), bumped AS (UPDATE screen_manifest_state SET manifest_version=manifest_version+1,changed_at=now(),change_reason='takeover.expired' WHERE screen_id IN(SELECT DISTINCT screen_id FROM affected) RETURNING screen_id,manifest_version) SELECT screen_id,manifest_version FROM bumped`)
-				if err == nil {
-					for rows.Next() {
-						var screen uuid.UUID
-						var version int64
-						if rows.Scan(&screen, &version) == nil {
-							deviceService.Notify(screen, map[string]any{"type": "takeover.changed", "manifestVersion": version})
-							deviceService.Notify(screen, map[string]any{"type": "manifest.changed", "manifestVersion": version})
-						}
-					}
-					rows.Close()
+				// One transition ends a Takeover: it also emits takeover.ended@1.
+				if _, err := takeoverService.ExpireDue(shutdownCtx, time.Now().UTC()); err != nil {
+					logger.Error("takeover expiry failed", "error", err)
 				}
 			}
 		}

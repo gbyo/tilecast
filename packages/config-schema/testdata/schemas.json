@@ -4,17 +4,31 @@
     "profile": "widget",
     "valid": true,
     "fields": [
-      { "key": "title", "label": "Title", "control": "text", "maxLength": 80 },
+      {
+        "key": "title",
+        "label": "Title",
+        "control": "text",
+        "maxLength": 80
+      },
       {
         "key": "style",
         "label": "Style",
         "control": "select",
         "default": "light",
         "options": [
-          { "value": "light", "label": "Light" },
-          { "value": "dark", "label": "Dark" }
+          {
+            "value": "light",
+            "label": "Light"
+          },
+          {
+            "value": "dark",
+            "label": "Dark"
+          }
         ],
-        "ui": { "section": "appearance", "styleCard": true }
+        "ui": {
+          "section": "appearance",
+          "styleCard": true
+        }
       }
     ]
   },
@@ -23,7 +37,12 @@
     "profile": "widget",
     "valid": true,
     "fields": [
-      { "key": "at", "label": "At", "control": "time", "default": "08:30" },
+      {
+        "key": "at",
+        "label": "At",
+        "control": "time",
+        "default": "08:30"
+      },
       {
         "key": "days",
         "label": "Days",
@@ -36,7 +55,13 @@
     "name": "widget refuses secret",
     "profile": "widget",
     "valid": false,
-    "fields": [{ "key": "token", "label": "Token", "control": "secret" }]
+    "fields": [
+      {
+        "key": "token",
+        "label": "Token",
+        "control": "secret"
+      }
+    ]
   },
   {
     "name": "widget refuses connection",
@@ -56,7 +81,11 @@
     "profile": "plugin",
     "valid": false,
     "fields": [
-      { "key": "service", "label": "Service", "control": "connection" }
+      {
+        "key": "service",
+        "label": "Service",
+        "control": "connection"
+      }
     ]
   },
   {
@@ -122,7 +151,9 @@
         "label": "Service",
         "control": "connection",
         "connections": ["a"],
-        "personal": { "retentionDays": 30 }
+        "personal": {
+          "retentionDays": 30
+        }
       }
     ]
   },
@@ -148,7 +179,9 @@
         "key": "visitor",
         "label": "Visitor",
         "control": "text",
-        "personal": { "retentionDays": 30 }
+        "personal": {
+          "retentionDays": 30
+        }
       }
     ]
   },
@@ -174,7 +207,9 @@
         "key": "visitor",
         "label": "Visitor",
         "control": "text",
-        "personal": { "retentionDays": 30 }
+        "personal": {
+          "retentionDays": 30
+        }
       }
     ]
   },
@@ -187,7 +222,9 @@
         "key": "visitor",
         "label": "Visitor",
         "control": "text",
-        "personal": { "retentionDays": 3651 }
+        "personal": {
+          "retentionDays": 3651
+        }
       }
     ]
   },
@@ -241,7 +278,11 @@
         "control": "repeating_group",
         "maximumItems": 4,
         "itemFields": [
-          { "key": "token", "label": "Token", "control": "secret" }
+          {
+            "key": "token",
+            "label": "Token",
+            "control": "secret"
+          }
         ]
       }
     ]
@@ -251,21 +292,41 @@
     "profile": "widget",
     "valid": false,
     "fields": [
-      { "key": "a", "label": "A", "control": "text" },
-      { "key": "a", "label": "A again", "control": "text" }
+      {
+        "key": "a",
+        "label": "A",
+        "control": "text"
+      },
+      {
+        "key": "a",
+        "label": "A again",
+        "control": "text"
+      }
     ]
   },
   {
     "name": "unknown control",
     "profile": "plugin",
     "valid": false,
-    "fields": [{ "key": "a", "label": "A", "control": "rich_text" }]
+    "fields": [
+      {
+        "key": "a",
+        "label": "A",
+        "control": "rich_text"
+      }
+    ]
   },
   {
     "name": "select without options",
     "profile": "widget",
     "valid": false,
-    "fields": [{ "key": "a", "label": "A", "control": "select" }]
+    "fields": [
+      {
+        "key": "a",
+        "label": "A",
+        "control": "select"
+      }
+    ]
   },
   {
     "name": "select default outside options",
@@ -277,7 +338,12 @@
         "label": "A",
         "control": "select",
         "default": "c",
-        "options": [{ "value": "b", "label": "B" }]
+        "options": [
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ]
       }
     ]
   },
@@ -313,7 +379,13 @@
     "name": "string list without bound",
     "profile": "widget",
     "valid": false,
-    "fields": [{ "key": "a", "label": "A", "control": "string_list" }]
+    "fields": [
+      {
+        "key": "a",
+        "label": "A",
+        "control": "string_list"
+      }
+    ]
   },
   {
     "name": "repeating group without items",
@@ -333,8 +405,16 @@
     "profile": "widget",
     "valid": false,
     "fields": [
-      { "key": "logoAssetId", "label": "Logo", "control": "media_asset" },
-      { "key": "logoVariantId", "label": "Variant", "control": "text" }
+      {
+        "key": "logoAssetId",
+        "label": "Logo",
+        "control": "media_asset"
+      },
+      {
+        "key": "logoVariantId",
+        "label": "Variant",
+        "control": "text"
+      }
     ]
   },
   {
@@ -342,11 +422,31 @@
     "profile": "plugin",
     "valid": false,
     "fields": [
-      { "key": "f1", "label": "F1", "control": "font" },
-      { "key": "f2", "label": "F2", "control": "font" },
-      { "key": "f3", "label": "F3", "control": "font" },
-      { "key": "f4", "label": "F4", "control": "font" },
-      { "key": "f5", "label": "F5", "control": "font" }
+      {
+        "key": "f1",
+        "label": "F1",
+        "control": "font"
+      },
+      {
+        "key": "f2",
+        "label": "F2",
+        "control": "font"
+      },
+      {
+        "key": "f3",
+        "label": "F3",
+        "control": "font"
+      },
+      {
+        "key": "f4",
+        "label": "F4",
+        "control": "font"
+      },
+      {
+        "key": "f5",
+        "label": "F5",
+        "control": "font"
+      }
     ]
   },
   {
@@ -354,7 +454,12 @@
     "profile": "widget",
     "valid": false,
     "fields": [
-      { "key": "f", "label": "F", "control": "font", "default": "Inter" }
+      {
+        "key": "f",
+        "label": "F",
+        "control": "font",
+        "default": "Inter"
+      }
     ]
   },
   {
@@ -367,7 +472,13 @@
         "label": "Rows",
         "control": "repeating_group",
         "maximumItems": 3,
-        "itemFields": [{ "key": "f", "label": "F", "control": "font" }]
+        "itemFields": [
+          {
+            "key": "f",
+            "label": "F",
+            "control": "font"
+          }
+        ]
       }
     ]
   },
@@ -389,7 +500,11 @@
     "profile": "widget",
     "valid": true,
     "fields": [
-      { "key": "source", "label": "Source", "control": "data_source" },
+      {
+        "key": "source",
+        "label": "Source",
+        "control": "data_source"
+      },
       {
         "key": "rows",
         "label": "Rows",
@@ -411,7 +526,12 @@
     "profile": "plugin",
     "valid": false,
     "fields": [
-      { "key": "at", "label": "At", "control": "time", "default": "8:30pm" }
+      {
+        "key": "at",
+        "label": "At",
+        "control": "time",
+        "default": "8:30pm"
+      }
     ]
   },
   {
@@ -424,6 +544,119 @@
         "label": "Days",
         "control": "weekdays",
         "default": [1, 1]
+      }
+    ]
+  },
+  {
+    "name": "event scalar payload",
+    "profile": "event",
+    "valid": true,
+    "fields": [
+      {
+        "key": "periodKey",
+        "label": "Period",
+        "control": "text",
+        "required": true,
+        "maxLength": 40
+      },
+      {
+        "key": "startsAt",
+        "label": "Starts",
+        "control": "datetime",
+        "required": true
+      },
+      {
+        "key": "bell",
+        "label": "Bell",
+        "control": "boolean"
+      },
+      {
+        "key": "days",
+        "label": "Days",
+        "control": "weekdays"
+      }
+    ]
+  },
+  {
+    "name": "event refuses secret",
+    "profile": "event",
+    "valid": false,
+    "fields": [
+      {
+        "key": "token",
+        "label": "Token",
+        "control": "secret"
+      }
+    ]
+  },
+  {
+    "name": "event refuses connection",
+    "profile": "event",
+    "valid": false,
+    "fields": [
+      {
+        "key": "service",
+        "label": "Service",
+        "control": "connection",
+        "connections": ["calendar"]
+      }
+    ]
+  },
+  {
+    "name": "event refuses personal",
+    "profile": "event",
+    "valid": false,
+    "fields": [
+      {
+        "key": "name",
+        "label": "Name",
+        "control": "text",
+        "personal": {
+          "retentionDays": 30
+        }
+      }
+    ]
+  },
+  {
+    "name": "event refuses media",
+    "profile": "event",
+    "valid": false,
+    "fields": [
+      {
+        "key": "image",
+        "label": "Image",
+        "control": "media_asset"
+      }
+    ]
+  },
+  {
+    "name": "event refuses nested group",
+    "profile": "event",
+    "valid": false,
+    "fields": [
+      {
+        "key": "rows",
+        "label": "Rows",
+        "control": "repeating_group",
+        "itemFields": [
+          {
+            "key": "a",
+            "label": "A",
+            "control": "text"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "event refuses data source",
+    "profile": "event",
+    "valid": false,
+    "fields": [
+      {
+        "key": "source",
+        "label": "Source",
+        "control": "data_source"
       }
     ]
   }
