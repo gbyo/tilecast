@@ -4,10 +4,12 @@ use serde_json::Value;
 /// Only these transport fields are regenerated when the Server compiles the
 /// same presentation. All other fields, including unknown ones, remain part
 /// of the equality proof. This does not prove projected presentation equality.
+/// The purge list is cache instruction, not presentation: a takedown changes
+/// plugin state and the purge list together and still refreshes in place.
 pub fn manifest_without_plugin_revision(document: &Value) -> Value {
     let mut document = document.clone();
     if let Some(object) = document.as_object_mut() {
-        for field in ["plugins", "manifestVersion", "generatedAt", "serverTime"] {
+        for field in ["plugins", "manifestVersion", "generatedAt", "serverTime", "purge"] {
             object.remove(field);
         }
     }
@@ -38,6 +40,9 @@ mod tests {
         pending["manifestVersion"] = json!(2);
         pending["generatedAt"] = json!("new");
         pending["serverTime"] = json!("new");
+        assert!(is_plugin_only_revision(&active, &pending));
+        // A takedown changes state and the purge list together.
+        pending["purge"] = json!(["ab".repeat(32)]);
         assert!(is_plugin_only_revision(&active, &pending));
         for field in [
             "playlist",

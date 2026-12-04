@@ -519,8 +519,31 @@ impl OfflineActivationCoordinator {
         }
         self.trial = None;
         self.sweep_pins(&binding, Some(digest)).await;
+        self.purge(candidate).await;
         tracing::info!(component = "activation", event = "activated", manifest = %digest.short(), manifest_version = pending.version);
         true
+    }
+
+    /// Deletes the cached objects on the promoted manifest's purge list
+    /// (docs/player-core.md#purge-list). The sweep has released the pins of
+    /// every manifest but the live ones, so a digest that is still pinned is
+    /// one the promoted or a newer manifest names, and it stays. A purged
+    /// object is then no offline fallback: the active manifest does not
+    /// name it. A failed delete is logged; the next promotion that carries
+    /// the digest tries again.
+    async fn purge(&self, candidate: &NativeManifest) {
+        let Some(store) = self.store.as_ref().filter(|_| !candidate.purge.is_empty()) else { return };
+        let (mut purged, mut kept) = (0usize, 0usize);
+        for digest in &candidate.purge {
+            match store.remove(digest).await {
+                Ok(()) => purged += 1,
+                Err(player_cas::CasError::Pinned(_)) => kept += 1,
+                Err(error) => {
+                    tracing::warn!(component = "activation", event = "purge_failed", object = %digest.short(), %error);
+                }
+            }
+        }
+        tracing::info!(component = "activation", event = "purged", manifest = %candidate.digest.short(), purged, kept);
     }
 }
 
@@ -598,6 +621,15 @@ mod tests {
         let document = json!({"schemaVersion":11,"mode":"presentation","screenId":binding.screen_id,"manifestVersion":version,
             "assets":[],"playlists":[],"schedules":[],"widgets":[],"dataSources":[],"plugins":[],"layouts":[],
             "playlist":{"id":uuid::Uuid::from_u128(4),"items":[],"futureRuntimeOption":{"transition":"unknown"}}});
+        pending_document(core, binding, version, document).await
+    }
+
+    async fn pending_document(
+        core: &OfflineActivationCoordinator,
+        binding: &Binding,
+        version: i64,
+        document: serde_json::Value,
+    ) -> (StoredManifest, NativeManifest) {
         let digest = crate::manifest_digest(&document);
         let now = core.dependencies.clock.now();
         let stored =
@@ -688,6 +720,61 @@ mod tests {
         let local = restarted.load().await.unwrap();
         assert_eq!(local.active.unwrap().document, stored.document, "opaque Runtime fields survive offline restart");
         assert!(local.pending.is_none());
+    }
+
+    async fn cached(store: &ContentStore, bytes: &[u8]) -> Sha256Digest {
+        let digest = Sha256Digest::of(bytes);
+        let meta = player_cas::IngestMeta {
+            domain: player_state::repo::cas::Domain::Media,
+            content_type: Some("image/png".into()),
+            source: player_state::repo::cas::SourceKind::Origin,
+        };
+        let mut write = store.begin_write(digest, bytes.len() as u64, meta).await.unwrap().unwrap();
+        write.write(bytes).unwrap();
+        write.commit().await.unwrap();
+        digest
+    }
+
+    #[tokio::test]
+    async fn promotion_deletes_purged_objects_that_no_live_manifest_pins() {
+        let (_dir, mut core, binding) = fixture().await;
+        let store = core.store.clone().unwrap();
+        let withdrawn = cached(&store, b"withdrawn image").await;
+        let named = cached(&store, b"library copy").await;
+        // A digest the promoted manifest (or a newer one) still names is
+        // pinned; this pin stands in for it.
+        store.replace_pins(PinReason::Manual, "named", vec![named]).await.unwrap();
+        let absent = Sha256Digest::of(b"never cached");
+        let document = json!({"schemaVersion":21,"mode":"presentation","screenId":binding.screen_id,"manifestVersion":2,
+            "assets":[],"playlists":[],"schedules":[],"widgets":[],"dataSources":[],"plugins":[],"layouts":[],
+            "playlist":{"id":uuid::Uuid::from_u128(4),"items":[]},
+            "purge":[withdrawn.to_hex(), named.to_hex(), absent.to_hex()]});
+        let (stored, candidate) = pending_document(&core, &binding, 2, document).await;
+        assert_eq!(candidate.purge.len(), 3);
+        assert!(core.start_trial(&binding, stored.digest, core.dependencies.clock.now().unix_millis()).await);
+        assert!(core.promote(&binding, &stored, &candidate, evidence(stored.digest)).await);
+        assert!(
+            store.stat(&withdrawn).await.unwrap().is_none(),
+            "a purged object must not stay as an offline fallback"
+        );
+        assert!(store.stat(&named).await.unwrap().is_some(), "a digest a live manifest names stays");
+    }
+
+    #[test]
+    fn the_purge_list_is_bounded_well_formed_and_only_in_v21() {
+        let screen = player_types::ScreenId::from_uuid(uuid::Uuid::from_u128(1));
+        let base = |schema: u32, purge: serde_json::Value| {
+            json!({"schemaVersion":schema,"mode":"presentation","screenId":screen,"manifestVersion":1,
+                "assets":[],"playlists":[],"schedules":[],"widgets":[],"dataSources":[],"plugins":[],"layouts":[],
+                "playlist":{"id":uuid::Uuid::from_u128(4),"items":[]},"purge":purge})
+        };
+        let digest = Sha256Digest::of(b"x").to_hex();
+        let parse = |document| NativeManifest::parse(document, screen, Sha256Digest::of(b"m"));
+        assert!(parse(base(21, json!([digest]))).is_ok());
+        assert!(parse(base(20, json!([digest]))).is_err(), "purge is a v21 key");
+        assert!(parse(base(21, json!(["not a digest"]))).is_err());
+        assert!(parse(base(21, json!(vec![digest.clone(); crate::MAX_PURGE_DIGESTS + 1]))).is_err());
+        assert!(parse(base(11, json!([]))).is_ok(), "an empty list is no list");
     }
 
     #[tokio::test]
