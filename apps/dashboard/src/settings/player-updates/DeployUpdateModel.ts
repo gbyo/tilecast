@@ -1,5 +1,9 @@
 import { useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/client";
 import type {
@@ -149,7 +153,10 @@ export function useDeployUpdateModel({
   const prepare = useMutation({
     mutationFn: (id: string) => api.cachePlayerRelease(id, csrf),
     onSuccess: () => {
-      toast.add({ title: t("updates.console.prepareRequested"), type: "success" });
+      toast.add({
+        title: t("updates.console.prepareRequested"),
+        type: "success",
+      });
       return client.invalidateQueries({ queryKey: ["player-releases"] });
     },
   });

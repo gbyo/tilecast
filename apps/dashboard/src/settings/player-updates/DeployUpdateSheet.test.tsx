@@ -11,14 +11,19 @@ vi.mock("../../auth/AuthProvider", () => ({
   useAuth: () => ({ status: { csrfToken: "csrf", user: { role: "owner" } } }),
 }));
 let created = vi.fn();
-function mount(preselected?: string) {
+function mount(
+  preselected?: string,
+  releases = [release, { ...release, id: "r2", architecture: "aarch64" }],
+  canPrepare = false,
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   render(
     <QueryClientProvider client={client}>
       <DeployUpdateSheet
-        releases={[release, { ...release, id: "r2", architecture: "aarch64" }]}
+        releases={releases}
+        canPrepare={canPrepare}
         screens={fleet}
         groups={groups}
         initialFamily="edge"
@@ -66,6 +71,18 @@ async function selectEligible() {
   );
 }
 describe("guided deployment", () => {
+  it("allows release managers to prepare an uncached build without duplicate requests", async () => {
+    const cache = vi.spyOn(api, "cachePlayerRelease").mockImplementation(
+      () => new Promise(() => {}),
+    );
+    mount("r1", [{ ...release, cacheStatus: "missing", verificationStatus: "verified_manifest" }], true);
+    const prepare = screen.getByRole("button", { name: "Prepare build" });
+    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+    await userEvent.click(prepare);
+    expect(cache).toHaveBeenCalledWith("r1", "csrf");
+    expect(prepare).toBeDisabled();
+    expect(cache).toHaveBeenCalledTimes(1);
+  });
   it("requires a concrete artifact, distinguishes architectures, and preserves valid Back state", async () => {
     mount();
     expect(

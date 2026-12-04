@@ -226,17 +226,19 @@ export function DeployReleaseStage({
                   {readiness.detail}
                 </p>
               )}
-              {canPrepare && release.source === "github" && readiness.cacheable && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={preparePending}
-                  onClick={() => onPrepare(release.id)}
-                >
-                  {t("updates.console.prepareBuildAction")}
-                </Button>
-              )}
+              {canPrepare &&
+                release.source === "github" &&
+                readiness.cacheable && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={preparePending}
+                    onClick={() => onPrepare(release.id)}
+                  >
+                    {t("updates.console.prepareBuildAction")}
+                  </Button>
+                )}
               {preparing && (
                 <div className="grid gap-1">
                   <Progress

@@ -172,7 +172,11 @@ function PlayerUpdatesWorkspace({
       ).length,
     ]),
   ) as Record<UpdateFamilyTab, number>;
-  async function showDeployment(id: string, name: string, focus: ScreenFilter = "all") {
+  async function showDeployment(
+    id: string,
+    name: string,
+    focus: ScreenFilter = "all",
+  ) {
     if (
       await openNative({
         path: `${presentationPath("update-deployment", id)}${focus === "attention" ? "?focus=attention" : ""}`,

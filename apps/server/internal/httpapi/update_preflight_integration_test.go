@@ -191,6 +191,60 @@ func TestExpiredPausedCanaryRejectsLateReportsAndCanRetry(t *testing.T) {
 	}
 }
 
+func TestPreUpgradeMaintenanceAttemptsKeepTheirWindow(t *testing.T) {
+	f := newEdgeFixture(t)
+	release := f.edgeRelease(t, "x86_64")
+	staged := f.screen(t, "Staged", "linux", "edge", "x86_64", 1000)
+	queued := f.screen(t, "Queued", "linux", "edge", "x86_64", 1000)
+	missing := f.screen(t, "Missing history", "linux", "edge", "x86_64", 1000)
+	deployment, _ := f.deploy(t, release, staged, queued, missing)
+	if _, err := f.pool.Exec(f.ctx, `UPDATE update_deployments SET mode='maintenance_window',maintenance_window_start=now()+interval '2 days' WHERE id=$1`, deployment); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(f.ctx, `UPDATE screen_update_states SET state=CASE WHEN screen_id=$2 THEN 'ready' ELSE 'pending' END,updated_at=now()-interval '8 days' WHERE deployment_id=$1`, deployment, staged); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(f.ctx, `UPDATE player_commands SET state='expired',created_at=now()-interval '8 days',expires_at=now()-interval '1 day',completed_at=now()-interval '1 day' WHERE payload->>'deploymentId'=$1`, deployment.String()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(f.ctx, `DELETE FROM player_commands WHERE payload->>'deploymentId'=$1 AND screen_id=$2`, deployment.String(), missing); err != nil {
+		t.Fatal(err)
+	}
+	f.server.reconcileUpdateDeployments(f.ctx)
+	if f.state(t, deployment, staged) != "ready" || f.state(t, deployment, queued) != "pending" || f.state(t, deployment, missing) != "pending" {
+		t.Fatal("pre-upgrade maintenance attempt expired before its window")
+	}
+	var commandState string
+	var deadlineRestored bool
+	if err := f.pool.QueryRow(f.ctx, `SELECT state,expires_at>now()+interval '8 days' FROM player_commands WHERE screen_id=$2 AND payload->>'deploymentId'=$1`, deployment.String(), queued).Scan(&commandState, &deadlineRestored); err != nil || commandState != "pending" || !deadlineRestored {
+		t.Fatalf("queued command not restored: %s %v %v", commandState, deadlineRestored, err)
+	}
+}
+
+func TestExpiredAttemptCannotInstallWhileAnotherTargetIsLive(t *testing.T) {
+	f := newEdgeFixture(t)
+	release := f.edgeRelease(t, "x86_64")
+	old := f.screen(t, "Old attempt", "linux", "edge", "x86_64", 1000)
+	fresh := f.screen(t, "Fresh attempt", "linux", "edge", "x86_64", 1000)
+	deployment, _ := f.deploy(t, release, old, fresh)
+	if _, err := f.pool.Exec(f.ctx, `UPDATE player_commands SET created_at=now()-interval '8 days',expires_at=now()-interval '1 day' WHERE screen_id=$2 AND payload->>'deploymentId'=$1`, deployment.String(), old); err != nil {
+		t.Fatal(err)
+	}
+	if code := f.report(t, deployment, old, `{"state":"installing"}`); code != http.StatusConflict {
+		t.Fatalf("expired attempt accepted before reconciliation: %d", code)
+	}
+	f.server.reconcileUpdateDeployments(f.ctx)
+	if code := f.report(t, deployment, old, `{"state":"installing"}`); code != http.StatusConflict {
+		t.Fatalf("expired attempt accepted in live rollout: %d", code)
+	}
+	if code := f.report(t, deployment, fresh, `{"state":"installing"}`); code != http.StatusOK {
+		t.Fatalf("fresh attempt rejected: %d", code)
+	}
+	if f.state(t, deployment, old) != "failed" || f.state(t, deployment, fresh) != "installing" {
+		t.Fatal("attempt state changed incorrectly")
+	}
+}
+
 func TestMaintenanceWindowCommandExpiresAfterScheduledAttemptWindow(t *testing.T) {
 	f := newEdgeFixture(t)
 	release := f.edgeRelease(t, "x86_64")

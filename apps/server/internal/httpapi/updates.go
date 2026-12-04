@@ -550,6 +550,9 @@ func normalizedCanarySize(requested, targetCount int) int {
 // endpoint, settles it (docs/tilecast-edge.md §15).
 const edgeDeploymentSQL = `EXISTS(SELECT 1 FROM update_deployments ed JOIN player_releases er ON er.id=ed.release_id WHERE ed.id=st.deployment_id AND er.player_family='edge')`
 
+// Both reconciliation and the Player's install gate use the same deadline.
+const updateAttemptDeadlineSQL = `GREATEST(COALESCE((SELECT max(pc.expires_at) FROM player_commands pc WHERE pc.screen_id=st.screen_id AND pc.type='install_player_update' AND pc.payload->>'deploymentId'=st.deployment_id::text),st.updated_at+interval '7 days'),CASE WHEN d.mode='maintenance_window' THEN d.maintenance_window_start+interval '7 days' END)`
+
 // reconcileUpdateDeployments settles what the live heartbeat path should already
 // have settled and closes update attempts that can no longer make progress.
 // Studio reads call it before listing/detail so old update work cannot remain
@@ -587,7 +590,7 @@ func (s *server) reconcileUpdateDeployments(ctx context.Context) {
 	// command and therefore a new deadline; maintenance-window commands expire
 	// seven days after the scheduled start. If command history has already been
 	// cleaned up, updated_at is the conservative fallback deadline.
-	_, _ = s.db.Exec(ctx, `UPDATE screen_update_states st SET state='failed',safe_error='Update attempt expired after seven days without completing.',completed_at=COALESCE(st.completed_at,now()),updated_at=now() FROM update_deployments d WHERE d.id=st.deployment_id AND d.status IN('active','paused') AND st.state NOT IN('succeeded','failed','cancelled','incompatible','already_current','held') AND GREATEST(COALESCE((SELECT max(pc.expires_at) FROM player_commands pc WHERE pc.screen_id=st.screen_id AND pc.type='install_player_update' AND pc.payload->>'deploymentId'=st.deployment_id::text),st.updated_at+interval '7 days'),CASE WHEN d.mode='maintenance_window' THEN d.maintenance_window_start+interval '7 days' END)<=now()`)
+	_, _ = s.db.Exec(ctx, `UPDATE screen_update_states st SET state='failed',safe_error='Update attempt expired after seven days without completing.',completed_at=COALESCE(st.completed_at,now()),updated_at=now() FROM update_deployments d WHERE d.id=st.deployment_id AND d.status IN('active','paused') AND st.state NOT IN('succeeded','failed','cancelled','incompatible','already_current','held') AND `+updateAttemptDeadlineSQL+`<=now()`)
 	// Expiration has no Player status report to advance the canary. Pause it
 	// here so held targets cannot keep the rollout active indefinitely.
 	_, _ = s.db.Exec(ctx, `UPDATE update_deployments d SET status='paused',rollout_phase='paused',paused_at=now(),pause_reason='A canary update attempt failed or expired.' WHERE d.status='active' AND d.rollout_phase='canary' AND EXISTS(SELECT 1 FROM screen_update_states st WHERE st.deployment_id=d.id AND st.is_canary AND st.state='failed')`)
@@ -595,6 +598,8 @@ func (s *server) reconcileUpdateDeployments(ctx context.Context) {
 	// Paused canary rollouts require a person. They get the same seven-day
 	// intervention window, then the server gives up instead of preserving an
 	// indefinitely active deployment and held targets.
+	// Claim the deployment row before touching dependent states or commands. A
+	// concurrent retry that wins the row lock makes the predicate false.
 	_, _ = s.db.Exec(ctx, `WITH stale AS (UPDATE update_deployments SET status='cancelled',cancelled_at=COALESCE(cancelled_at,now()) WHERE status='paused' AND COALESCE(paused_at,started_at,created_at)<now()-interval '7 days' RETURNING id),screen_states AS (UPDATE screen_update_states SET state='cancelled',completed_at=COALESCE(completed_at,now()),updated_at=now() WHERE deployment_id IN(SELECT id FROM stale) AND state NOT IN('succeeded','failed','cancelled','incompatible','already_current') RETURNING deployment_id) UPDATE player_commands SET state='cancelled',completed_at=COALESCE(completed_at,now()),updated_at=now() WHERE type='install_player_update' AND payload->>'deploymentId' IN(SELECT id::text FROM stale) AND state IN('pending','delivered','acknowledged','running')`)
 
 	// The aggregate follows the targets: an active deployment with no unfinished
@@ -958,7 +963,7 @@ func (s *server) playerUpdateStatus(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	tag, err := s.db.Exec(r.Context(), `UPDATE screen_update_states SET state=$3,downloaded_bytes=$4,permission_status=NULLIF($5,''),installer_status=NULLIF($6,''),safe_error=NULLIF($7,''),download_started_at=CASE WHEN $3='downloading' THEN COALESCE(download_started_at,now()) ELSE download_started_at END,downloaded_at=CASE WHEN $3 IN('downloaded','verifying','ready','waiting_for_permission','waiting_for_user','installing','reconnecting') THEN COALESCE(downloaded_at,now()) ELSE downloaded_at END,install_started_at=CASE WHEN $3='installing' THEN COALESCE(install_started_at,now()) ELSE install_started_at END,reconnect_at=CASE WHEN $3 IN('reconnecting','succeeded') THEN COALESCE(reconnect_at,now()) ELSE reconnect_at END,completed_at=CASE WHEN $3 IN('succeeded','failed') AND state=$3 THEN COALESCE(completed_at,now()) WHEN $3 IN('succeeded','failed') THEN now() ELSE NULL END,updated_at=now() WHERE deployment_id=$1 AND screen_id=$2 AND state NOT IN('cancelled','succeeded','held','incompatible','already_current') AND (state<>'failed' OR ($3='failed' AND safe_error IS DISTINCT FROM 'Update attempt expired after seven days without completing.')) AND EXISTS(SELECT 1 FROM update_deployments d WHERE d.id=$1 AND d.status IN('active','paused'))`, deployment, principal.ScreenID, body.State, body.DownloadedBytes, body.PermissionStatus, body.InstallerStatus, body.Error)
+	tag, err := s.db.Exec(r.Context(), `UPDATE screen_update_states st SET state=$3,downloaded_bytes=$4,permission_status=NULLIF($5,''),installer_status=NULLIF($6,''),safe_error=NULLIF($7,''),download_started_at=CASE WHEN $3='downloading' THEN COALESCE(download_started_at,now()) ELSE download_started_at END,downloaded_at=CASE WHEN $3 IN('downloaded','verifying','ready','waiting_for_permission','waiting_for_user','installing','reconnecting') THEN COALESCE(downloaded_at,now()) ELSE downloaded_at END,install_started_at=CASE WHEN $3='installing' THEN COALESCE(install_started_at,now()) ELSE install_started_at END,reconnect_at=CASE WHEN $3 IN('reconnecting','succeeded') THEN COALESCE(reconnect_at,now()) ELSE reconnect_at END,completed_at=CASE WHEN $3 IN('succeeded','failed') AND state=$3 THEN COALESCE(completed_at,now()) WHEN $3 IN('succeeded','failed') THEN now() ELSE NULL END,updated_at=now() WHERE deployment_id=$1 AND screen_id=$2 AND state NOT IN('cancelled','succeeded','held','incompatible','already_current') AND (state<>'failed' OR ($3='failed' AND safe_error IS DISTINCT FROM 'Update attempt expired after seven days without completing.')) AND EXISTS(SELECT 1 FROM update_deployments d WHERE d.id=$1 AND d.status IN('active','paused') AND (st.state='failed' OR `+updateAttemptDeadlineSQL+`>now()))`, deployment, principal.ScreenID, body.State, body.DownloadedBytes, body.PermissionStatus, body.InstallerStatus, body.Error)
 	if err != nil {
 		s.internalError(w, r, err)
 		return
