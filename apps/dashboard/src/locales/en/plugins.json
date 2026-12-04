@@ -575,7 +575,8 @@
       "feedRecords": "Records",
       "status": "Status",
       "webhooks": "Webhooks",
-      "links": "Links"
+      "links": "Links",
+      "moderation": "Moderation"
     },
     "connections": {
       "title": "Connections",
@@ -1105,6 +1106,57 @@
         "removeTitle": "Remove {{origin}}?",
         "removeBody": "Current links to this site stop working at once."
       }
+    },
+    "moderation": {
+      "title": "Moderation",
+      "open": "Moderation",
+      "description": "Untrusted input waits here until a reviewer approves it. No screen shows an item or its images before approval.",
+      "loadError": "The moderation queue could not be loaded.",
+      "noReviewer": "Your role does not hold the reviewer capability of this queue. Ask an Owner or Administrator to grant it.",
+      "takedownsPending_one": "{{count}} taken-down item is still waiting for the plugin to remove it. Its images are already off every screen.",
+      "takedownsPending_other": "{{count}} taken-down items are still waiting for the plugin to remove them. Their images are already off every screen.",
+      "state": "Show",
+      "states": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "taken_down": "Taken down",
+        "expired": "Expired",
+        "withdrawn": "Withdrawn"
+      },
+      "pendingCount_one": "{{count}} pending of at most {{limit}}",
+      "pendingCount_other": "{{count}} pending of at most {{limit}}",
+      "approveSelected_one": "Approve {{count}} item",
+      "approveSelected_other": "Approve {{count}} items",
+      "rejectSelected_one": "Reject {{count}} item",
+      "rejectSelected_other": "Reject {{count}} items",
+      "recorded_one": "{{count}} decision recorded",
+      "recorded_other": "{{count}} decisions recorded",
+      "notRecorded_one": "{{count}} decision was not recorded",
+      "notRecorded_other": "{{count}} decisions were not recorded",
+      "hookFailed": "The plugin did not accept the decision. The item is still pending; try again.",
+      "alreadyDecided": "The item was already decided, expired, or withdrawn.",
+      "takenDown": "Item taken down",
+      "takeDown": "Take down",
+      "takeDownTitle": "Take down this item?",
+      "takeDownBody": "Its images leave every screen at once, and screens delete their cached copies. The plugin then removes the item. This cannot be undone.",
+      "emptyTitle": "Nothing here",
+      "emptyDescription": "No item of this queue is in this state.",
+      "select": "Select {{item}}",
+      "takedownPending": "Removal pending",
+      "submitted": "Submitted {{when}}",
+      "decided": "decided {{when}}",
+      "contentPurged": "The values and images were deleted 7 days after the decision.",
+      "personal": "Personal",
+      "image": "Image {{position}}",
+      "imageFailed": "The image could not be fetched.",
+      "imageImporting": "Fetching the image…",
+      "note": "Note (optional)",
+      "noteShown": "Note: {{note}}",
+      "approve": "Approve",
+      "reject": "Reject",
+      "yes": "Yes",
+      "no": "No"
     }
   },
   "secrets": {

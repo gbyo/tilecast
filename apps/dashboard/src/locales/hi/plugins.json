@@ -575,7 +575,8 @@
       "feedRecords": "Records",
       "status": "स्थिति",
       "webhooks": "वेबहुक",
-      "links": "लिंक"
+      "links": "लिंक",
+      "moderation": "मॉडरेशन"
     },
     "connections": {
       "title": "Connections",
@@ -1105,6 +1106,57 @@
         "removeTitle": "{{origin}} हटाएँ?",
         "removeBody": "इस साइट के मौजूदा लिंक तुरंत काम करना बंद कर देंगे।"
       }
+    },
+    "moderation": {
+      "title": "मॉडरेशन",
+      "open": "मॉडरेशन",
+      "description": "असत्यापित इनपुट यहाँ तब तक रुकता है जब तक कोई समीक्षक उसे स्वीकृत न करे। स्वीकृति से पहले कोई भी स्क्रीन आइटम या उसकी छवियाँ नहीं दिखाती।",
+      "loadError": "मॉडरेशन कतार लोड नहीं हो सकी।",
+      "noReviewer": "आपकी भूमिका के पास इस कतार की समीक्षा क्षमता नहीं है। किसी Owner या Administrator से इसे देने को कहें।",
+      "takedownsPending_one": "{{count}} हटाया गया आइटम अभी भी प्लगइन द्वारा हटाए जाने की प्रतीक्षा में है। उसकी छवियाँ पहले ही हर स्क्रीन से हट चुकी हैं।",
+      "takedownsPending_other": "{{count}} हटाए गए आइटम अभी भी प्लगइन द्वारा हटाए जाने की प्रतीक्षा में हैं। उनकी छवियाँ पहले ही हर स्क्रीन से हट चुकी हैं।",
+      "state": "दिखाएँ",
+      "states": {
+        "pending": "लंबित",
+        "approved": "स्वीकृत",
+        "rejected": "अस्वीकृत",
+        "taken_down": "हटाए गए",
+        "expired": "समाप्त",
+        "withdrawn": "वापस लिए गए"
+      },
+      "pendingCount_one": "अधिकतम {{limit}} में से {{count}} लंबित",
+      "pendingCount_other": "अधिकतम {{limit}} में से {{count}} लंबित",
+      "approveSelected_one": "{{count}} आइटम स्वीकृत करें",
+      "approveSelected_other": "{{count}} आइटम स्वीकृत करें",
+      "rejectSelected_one": "{{count}} आइटम अस्वीकृत करें",
+      "rejectSelected_other": "{{count}} आइटम अस्वीकृत करें",
+      "recorded_one": "{{count}} निर्णय दर्ज हुआ",
+      "recorded_other": "{{count}} निर्णय दर्ज हुए",
+      "notRecorded_one": "{{count}} निर्णय दर्ज नहीं हुआ",
+      "notRecorded_other": "{{count}} निर्णय दर्ज नहीं हुए",
+      "hookFailed": "प्लगइन ने निर्णय स्वीकार नहीं किया। आइटम अभी भी लंबित है; फिर से प्रयास करें।",
+      "alreadyDecided": "आइटम पर पहले ही निर्णय हो चुका था, या वह समाप्त या वापस लिया जा चुका था।",
+      "takenDown": "आइटम हटाया गया",
+      "takeDown": "हटाएँ",
+      "takeDownTitle": "यह आइटम हटाएँ?",
+      "takeDownBody": "इसकी छवियाँ तुरंत हर स्क्रीन से हट जाती हैं, और स्क्रीनें अपनी प्रतियाँ मिटा देती हैं। फिर प्लगइन आइटम को हटा देता है। इसे पूर्ववत नहीं किया जा सकता।",
+      "emptyTitle": "यहाँ कुछ नहीं है",
+      "emptyDescription": "इस कतार का कोई आइटम इस स्थिति में नहीं है।",
+      "select": "{{item}} चुनें",
+      "takedownPending": "हटाना लंबित",
+      "submitted": "{{when}} को भेजा गया",
+      "decided": "{{when}} को निर्णय लिया गया",
+      "contentPurged": "निर्णय के 7 दिन बाद मान और छवियाँ मिटा दी गईं।",
+      "personal": "व्यक्तिगत",
+      "image": "छवि {{position}}",
+      "imageFailed": "छवि प्राप्त नहीं की जा सकी।",
+      "imageImporting": "छवि प्राप्त की जा रही है…",
+      "note": "टिप्पणी (वैकल्पिक)",
+      "noteShown": "टिप्पणी: {{note}}",
+      "approve": "स्वीकृत करें",
+      "reject": "अस्वीकृत करें",
+      "yes": "हाँ",
+      "no": "नहीं"
     }
   },
   "secrets": {

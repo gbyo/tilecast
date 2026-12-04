@@ -571,7 +571,8 @@
       "feedRecords": "Records",
       "status": "状态",
       "webhooks": "网络钩子",
-      "links": "链接"
+      "links": "链接",
+      "moderation": "审核"
     },
     "connections": {
       "title": "Connections",
@@ -1082,6 +1083,51 @@
         "removeTitle": "移除 {{origin}}？",
         "removeBody": "指向此网站的当前链接将立即失效。"
       }
+    },
+    "moderation": {
+      "title": "审核",
+      "open": "审核",
+      "description": "未经验证的内容在此等待审核人批准。批准之前，任何屏幕都不会显示条目或其图片。",
+      "loadError": "无法加载审核队列。",
+      "noReviewer": "您的角色没有此队列的审核权限。请让所有者或管理员授予该权限。",
+      "takedownsPending_other": "{{count}} 个已撤下的条目仍在等待插件将其移除。其图片已从所有屏幕上撤下。",
+      "state": "显示",
+      "states": {
+        "pending": "待审核",
+        "approved": "已批准",
+        "rejected": "已拒绝",
+        "taken_down": "已撤下",
+        "expired": "已过期",
+        "withdrawn": "已撤回"
+      },
+      "pendingCount_other": "{{count}} 个待审核，最多 {{limit}} 个",
+      "approveSelected_other": "批准 {{count}} 个条目",
+      "rejectSelected_other": "拒绝 {{count}} 个条目",
+      "recorded_other": "已记录 {{count}} 个决定",
+      "notRecorded_other": "有 {{count}} 个决定未记录",
+      "hookFailed": "插件未接受该决定。条目仍待审核，请重试。",
+      "alreadyDecided": "该条目已被处理、已过期或已撤回。",
+      "takenDown": "条目已撤下",
+      "takeDown": "撤下",
+      "takeDownTitle": "撤下此条目？",
+      "takeDownBody": "其图片会立即从所有屏幕上撤下，屏幕会删除缓存的副本。随后插件会移除该条目。此操作无法撤消。",
+      "emptyTitle": "这里没有内容",
+      "emptyDescription": "此队列中没有处于此状态的条目。",
+      "select": "选择 {{item}}",
+      "takedownPending": "等待移除",
+      "submitted": "提交于 {{when}}",
+      "decided": "处理于 {{when}}",
+      "contentPurged": "值和图片已在决定 7 天后删除。",
+      "personal": "个人数据",
+      "image": "图片 {{position}}",
+      "imageFailed": "无法获取图片。",
+      "imageImporting": "正在获取图片…",
+      "note": "备注（可选）",
+      "noteShown": "备注：{{note}}",
+      "approve": "批准",
+      "reject": "拒绝",
+      "yes": "是",
+      "no": "否"
     }
   },
   "secrets": {
