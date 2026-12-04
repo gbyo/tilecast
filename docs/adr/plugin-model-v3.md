@@ -19,7 +19,7 @@ instances, because a timer callback carries only its key and payload. See [plugi
 OAuth callback hands the provider's answer to Studio, which completes the
 attempt with the session, because the Studio session cookie is
 `SameSite=Strict`. Phase 3 is implemented for bundled plugins. Installed
-plugin parity for its members is deferred to installed parity:
+plugin parity for its members is the next architectural priority:
 
 - Phase 3A is implemented: the shared delivery engine of section 9, and
   durable timers on it. See [plugin delivery](../plugin-delivery.md). An
@@ -33,26 +33,29 @@ plugin parity for its members is deferred to installed parity:
   the Status page and the install review. See
   [plugin events](../plugin-events.md). `events.publish@1` opens its own host
   transaction. It does not share a transaction with the other writes of the
-  plugin. The `handle_event` export of an installed plugin is deferred to installed parity.
+  plugin. The `handle_event` export of an installed plugin is deferred to
+  installed parity.
 - Phase 3C is implemented for bundled plugins: inbound webhooks with
   `token`, `signature`, and `fetch-back` authentication, host handshakes,
   replay receipts, a declared acknowledgement status of 200 or 202, and the
   Webhooks page. See [plugin webhooks](../plugin-webhooks.md). The
-  `handle_webhook` and `verify_webhook` exports of an installed plugin stay
-  in phase 6, and the `public` mode is deferred until a public-input consumer needs it.
+  `handle_webhook` and `verify_webhook` exports of an installed plugin
+  are deferred to installed parity. The `public` mode needs a concrete
+  public-input consumer.
 - Phase 3D is implemented for bundled plugins: the `notifications.channels`
   and `contenthealth.checks` provider slots in the `providers` manifest
   member. A channel is a sender of the existing notification outbox, and a
   check receives one changed, read-only content model at a time. See
   [plugin provider slots](../plugin-providers.md). Installed
-  `check_content` and installed notification providers are deferred to installed parity.
-- The phase 3 proof plugins of the table in "Phases" (Planning Center sync,
+  `check_content` and installed notification providers are deferred to
+  installed parity.
+- The historical phase 3 proof plugins (Planning Center sync,
   an offline notifier, and bell schedule events) are not part of this
   delivery. The maintainer deferred them. Test-only plugins in the plugin
   harness prove each contract instead, including a screen that goes offline
   and reaches a plugin notification channel through a core incident.
 
-The platform validation stage between phases 3 and 4 is in progress. It
+The stabilization milestone (historical phase 3V) is in progress. It
 adds no product feature and no example plugin:
 
 - One rule for unattended Server service calls is implemented for packages
@@ -67,7 +70,8 @@ adds no product feature and no example plugin:
 
 The remaining designs are not release requirements. At this revision,
 #1983, #2221, #2222 and #2223 are open. Their merge and qualification
-status must be checked separately. The current contracts are [Plugin API v1](../plugin-api.md),
+status must be checked separately. The current contracts are
+[Plugin API v1](../plugin-api.md),
 [Plugin API v2](../plugin-api-v2.md), [Extension packages](../packages.md),
 [External package service capabilities](../package-services.md), and
 [External Player plugins](../external-player-plugins.md).
@@ -473,6 +477,8 @@ secret handling, cancellation, status and cleanup. Unencrypted private
 origins and plaintext secrets require distinct consent. Device buses
 and local device access belong to the relevant Player host.
 
+#### Stream connections
+
 If a consumer needs a long-lived connection, the host owns its lifecycle.
 Bound connection counts, message size, queues, memory and delivery rate.
 Reconnect with backoff. Distinguish transient values from durable events.
@@ -482,6 +488,10 @@ high-volume streams through the durable delivery queue by default.
 Define the exact protocol contract when a consumer needs it.
 
 ### 8. Inbound webhooks
+
+The `public` mode below is a deferred design. The other modes are
+implemented for bundled plugins. Do not expose unauthenticated input
+until the applicable moderation, abuse and revocation controls exist.
 
 A webhook declares one inbound endpoint at
 `/api/v1/hooks/{pluginId}/{webhookId}`.
@@ -745,7 +755,11 @@ plugin asset by its ID. Plugin state can name one too.
 - The 24-hour discard rule above applies to every plugin asset.
 
 **Withdrawal.** Content from outside can be wrong, and an operator must be
-able to remove it from every screen.
+able to remove it from every screen. The purge-list wire format and the
+untrusted-input expiry policy below are candidate designs for future public
+input. Verify the implemented feed withdrawal behavior against its contract.
+Do not enable a new untrusted-input path without effective withdrawal,
+offline expiry and cache revocation. Select protocol bounds at that time.
 
 - A publication without a record, or plugin state without a value, removes
   it at the next plugin-only revision. An online Player stops showing it
@@ -764,6 +778,11 @@ able to remove it from every screen.
   this limit, an offline Player could show withdrawn content for weeks.
 
 ### 13. Personal data
+
+Keep the implemented retention and purge rules. Subject export and erase,
+participant fields and the sensitive Player-state mechanism below are
+candidate designs. Do not expose new personal data on a Player unless the
+host can enforce the necessary retention, cache, capture and access rules.
 
 - A setting, instance field, feed field, or participant field can be marked
   `personal`.
@@ -1110,11 +1129,11 @@ those extensions to be implemented.
 - A typical plugin declares settings and instances and writes two hooks.
 - A first-party plugin and an installed plugin use one vocabulary. The
   security boundary changes when a plugin moves between trust classes.
-- Plugin API v1, Plugin API v2, and Plugin Manifest API 3 exist together until
-  the bundled plugins move.
-- The Server gains tables for settings, instances, secrets, DEKs,
-  connections, webhook tokens, the delivery queue, timers, feeds, overrides,
-  moderation items, and capability definitions.
+- Keep legacy contracts until their supported consumers migrate. Retire
+  authoring surfaces only after compatibility verification.
+- The host owns tables for settings, instances, secrets, DEKs, connections,
+  webhook tokens, delivery, timers, feeds and overrides. Optional features
+  need their own justified storage changes.
 - The installation gains a KEK. An operator who loses the KEK and its export
   must enter each secret again.
 - Operator-approved private origins let the Server reach the local network.
@@ -1138,12 +1157,11 @@ those extensions to be implemented.
 - Stream connections keep sockets open from the Server to brokers and local
   systems. Messages during an interruption are lost, so a plugin must read
   current values again after each reconnect.
-- Public links accept requests from the internet. They run no plugin code
-  and store no request data, but a scan count can be inflated within the
-  rate limits. Studio presents it as an indication, not a measurement.
-- Manifests carry a bounded purge list, and every Player host must delete
-  purged objects from its cache. An untrusted feed needs a publication at
-  least every 72 hours.
+- If a future public-link consumer needs counts, they are not viewer
+  measurements. A public redirect must not execute plugin code.
+- A future untrusted-input path must support effective takedown and
+  bounded offline validity on every supported Player. Select the purge
+  format and expiry bound with the consumer.
 
 ## Rejected alternatives
 
