@@ -74,7 +74,7 @@ Provisioning routes are public because a new player has no credential until it
 pairs. They are rate-limited and expose only embedded installer assets or
 verified artifacts selected by the operator.
 
-- `GET /install.sh` — Tilecast Linux Player installer with this server's public URL embedded by default. Use `?network=local` to embed the configured local Player origin; `?network=public` explicitly selects the default.
+- `GET /install.sh` — Retired Legacy Linux recovery script with this server's public URL embedded by default. It refuses fresh installations and account creation. Use `?network=local` to embed the configured local Player origin; `?network=public` explicitly selects the default.
 - `GET /install-airplay.sh` — AirPlay support installer with this server's public URL embedded.
 - `GET /install/tilecast-player.service` — managed Linux user-service template.
 - `GET /api/v1/install/linux` — metadata and SHA-256 for the latest stable, verified, cached Linux Player release.
@@ -607,11 +607,11 @@ not integration, plugin, MCP, or Player APIs.
 - `POST /api/v1/system/managed/network/transaction/cancel` requires an
   Owner and CSRF. It restores the previous network settings.
 
-`GET /install.sh?network=local` writes `TILECAST_LOCAL_PLAYER_URL` into the
-Linux Player installer instead of `TILECAST_PUBLIC_URL`. It returns
+`GET /install-edge.sh?network=local` writes `TILECAST_LOCAL_PLAYER_URL` into the
+Edge bootstrap instead of `TILECAST_PUBLIC_URL`. It returns
 `404 local_player_url_unavailable` when the variable is not set. The request
-Host never selects the address. `GET /install-airplay.sh` accepts the same
-parameter.
+Host never selects the address. The Legacy recovery endpoint `GET /install.sh` and
+`GET /install-airplay.sh` accept the same parameter.
 
 Mutation responses use HTTP 202. Host operations on Container return
 `409 not_managed`; a disconnected or incompatible Supervisor returns

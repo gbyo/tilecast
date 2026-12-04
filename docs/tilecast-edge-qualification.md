@@ -11,7 +11,8 @@ passed because its software adapter exists.
 dedicated, direct-display deployments on the field-proven reference
 profile: Debian 13, Intel i915 DRM/KMS graphics, and HDMI output. Edge is
 the recommended Player for new dedicated Linux screens on compatible
-hardware. Existing AppImage installations remain supported.
+hardware. At the time of this decision, existing AppImage installations
+remained supported. The [Tilecast 1.6 retirement decision](tilecast-edge-readiness-checklist.md#tilecast-16-legacy-retirement-decision) supersedes that policy.
 
 Evidence:
 

@@ -521,7 +521,7 @@ func familyLabel(family string) string {
 	case updates.FamilyWindows:
 		return "Windows"
 	case updates.FamilyElectronLinux:
-		return "Linux (Electron)"
+		return "Linux Legacy (retired)"
 	case updates.FamilyAndroid:
 		return "Android"
 	default:

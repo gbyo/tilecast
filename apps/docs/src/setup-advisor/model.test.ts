@@ -356,7 +356,10 @@ test("Player platform controls the install steps", () => {
   const linux = recommend({ ...local, platform: "linux" });
   const edge = linux.considerations.find(({ id }) => id === "edge-hardware");
   assert.match(edge?.text ?? "", /compatible dedicated Linux signage/);
-  assert.match(edge?.text ?? "", /desktop sessions or Display Group AirPlay/);
+  assert.match(
+    edge?.text ?? "",
+    /Legacy Linux is retired; Edge desktop mode is experimental and Display Group AirPlay is unavailable/,
+  );
 });
 
 test("Windows preview option survives the shareable URL round trip", () => {

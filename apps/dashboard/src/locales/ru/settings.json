@@ -1368,7 +1368,7 @@
       "playerFamily": "Семейство плеера",
       "families": {
         "android": "Android",
-        "linux": "Linux Legacy",
+        "linux": "Linux Legacy (снят с поддержки)",
         "edge": "Tilecast Edge",
         "windows": "Windows"
       },

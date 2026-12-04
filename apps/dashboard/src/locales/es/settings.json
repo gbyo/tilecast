@@ -1366,7 +1366,7 @@
       "playerFamily": "Familia de reproductor",
       "families": {
         "android": "Android",
-        "linux": "Linux heredado",
+        "linux": "Linux Legacy (retirado)",
         "edge": "Tilecast Edge",
         "windows": "Windows"
       },

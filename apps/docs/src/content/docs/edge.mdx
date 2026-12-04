@@ -18,7 +18,7 @@ Tilecast Edge is the Linux Player. It replaces the Electron-based AppImage Playe
 
 See [requirements](requirements/) for the supported configuration and hardware that still needs a pilot.
 
-Screens that already run the [AppImage Player](../players/install-linux/) keep running it until you [migrate](migrate/) them.
+The [AppImage Player](../players/install-linux/) is retired starting with Tilecast 1.6. Existing installations are not automatically disconnected; [migrate](migrate/) when your hardware and content are compatible.
 
 ## What Edge changes
 
@@ -78,7 +78,7 @@ See [Edge requirements](requirements/) and [Edge compatibility](compatibility/) 
 
 ## Not part of Edge 1
 
-- **AirPlay Display Groups.** Single-screen AirPlay is available as an opt-in Beta on Edge: enable it in that screen's **Settings** in Studio. Display Group AirPlay sessions still stay on the AppImage Player while Edge supports only one receiver at a time.
+- **AirPlay Display Groups.** Single-screen AirPlay is available as an opt-in Beta on Edge: enable it in that screen's **Settings** in Studio. Display Group AirPlay is unavailable on Edge; existing retired AppImage screens can retain their prior behavior during migration planning.
 - **Peer-to-peer content delivery.** Every Edge Player downloads from Tilecast Server. The earlier "Edge Fabric" design is not part of Edge 1.
 - **Android-only features** such as Managed Kiosk and Power Assist.
 
@@ -149,4 +149,4 @@ See [Edge requirements](requirements/) and [Edge compatibility](compatibility/) 
 
 ## Existing AppImage screens
 
-The AppImage Player keeps working, including Player updates from Studio. Updating Tilecast Server never moves a screen to Edge, and an AppImage Player never receives an Edge release. Moving a screen is a [migration](migrate/) that you start on that computer, one screen at a time.
+Existing retired AppImage screens retain compatibility, including access to historical verified releases in Studio. There are no new Legacy releases. Updating Tilecast Server never moves a screen to Edge, and an AppImage Player never receives an Edge release. Moving a screen is a [migration](migrate/) that you start on that computer, one screen at a time.

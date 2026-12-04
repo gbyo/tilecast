@@ -1,8 +1,8 @@
 # Desktop Wayland release gates
 
 Status: **not production-qualified**. Dedicated direct-display Edge remains
-recommended; Legacy remains supported, especially for X11 and unqualified
-Wayland desktops. Do not announce a desktop support expansion just because
+recommended. Legacy is retired starting with Tilecast 1.6; existing X11
+and unqualified Wayland installations retain compatibility, not support. Do not announce a desktop support expansion just because
 the code is merged or the headless fixture succeeds.
 
 ## Release candidate record
@@ -68,7 +68,9 @@ Automated lane: `apps/edge/ci/run-wayland-preflight-e2e.sh` (after
 disposable systemd containers and headless Weston with a logind fixture.
 It does not replace any physical or stock-release step.
 
-## Announcement draft — hold until gates pass
+## Historical desktop-support announcement draft — superseded
+
+The following draft predates the 1.6 retirement decision. Do not publish it as current lifecycle policy. See the [retirement decision](tilecast-edge-readiness-checklist.md#tilecast-16-legacy-retirement-decision). Desktop support remains experimental until the gates above pass.
 
 **Tilecast Edge: a safer path from Linux Legacy**
 
