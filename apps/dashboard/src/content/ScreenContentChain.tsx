@@ -78,7 +78,7 @@ export function PresentationContentChain({
   const playlistName =
     presentation?.type === "playlist" ? presentation.name : undefined;
   const layout = useQuery(layoutQueries.detail(layoutId ?? ""));
-  const playlist = useQuery(playlistQueries.detail(playlistId ?? ""));
+  const playlist = useQuery(playlistQueries.published(playlistId ?? ""));
   // Dependency IDs are known up front, so resolve them directly instead of
   // intersecting against a catalog page. A 404 means the source is gone;
   // anything else fails the whole lookup like before.

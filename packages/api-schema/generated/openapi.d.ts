@@ -28069,7 +28069,10 @@ export interface operations {
   };
   getPlaylist: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Select the published playlist instead of the authoring draft. */
+        view?: "published";
+      };
       header?: never;
       path: {
         id: components["parameters"]["ResourceID"];

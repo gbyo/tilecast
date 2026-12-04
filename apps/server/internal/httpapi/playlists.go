@@ -67,7 +67,13 @@ func (s *server) getPlaylist(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	result, err := s.playlists.GetDraft(r.Context(), id)
+	var result playlists.Playlist
+	var err error
+	if r.URL.Query().Get("view") == "published" {
+		result, err = s.playlists.Get(r.Context(), id)
+	} else {
+		result, err = s.playlists.GetDraft(r.Context(), id)
+	}
 	if err != nil {
 		s.writePlaylistError(w, r, err)
 		return

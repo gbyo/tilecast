@@ -200,6 +200,24 @@ func TestReverseUsageReachesScreens(t *testing.T) {
 	if len(draft.DataSourceIDs) != 2 {
 		t.Fatalf("draft dataSourceIds=%v before the edit, want 2", draft.DataSourceIDs)
 	}
+	tagID := uuid.New()
+	if _, err := pool.Exec(ctx, `INSERT INTO content_tags(id,organization_id,name) VALUES($1,$2,'Review tag')`, tagID, org); err != nil {
+		t.Fatal(err)
+	}
+	tagDraft, err := service.SetTagRule(ctx, playlist.ID, owner.User.ID, TagRuleInput{Enabled: true, TagIDs: []uuid.UUID{tagID}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(tagDraft.DataSourceIDs) != 0 {
+		t.Fatalf("tag draft dataSourceIds=%v, want none", tagDraft.DataSourceIDs)
+	}
+	draft, err = service.SetTagRule(ctx, playlist.ID, owner.User.ID, TagRuleInput{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(draft.DataSourceIDs) != 2 {
+		t.Fatalf("manual draft dataSourceIds=%v, want 2", draft.DataSourceIDs)
+	}
 	for _, item := range draft.Items {
 		if item.AssetID == widgetID {
 			if _, err = service.DeleteItem(ctx, playlist.ID, item.ID, owner.User.ID); err != nil {
