@@ -49,9 +49,14 @@ export const SHARED_CONTROLS = [
  * Plugin-only controls. A secret value is stored only through the secret
  * store and is never part of a configuration document. A connection value
  * is the ID of a host-owned connection record of the same plugin;
- * `connections` names the declarations the field accepts.
+ * `connections` names the declarations the field accepts. A playlist value
+ * is the ID of a library playlist that the host checks when it is written.
  */
-export const PLUGIN_ONLY_CONTROLS = ["secret", "connection"] as const;
+export const PLUGIN_ONLY_CONTROLS = [
+  "secret",
+  "connection",
+  "playlist",
+] as const;
 
 export type SharedControl = (typeof SHARED_CONTROLS)[number];
 export type PluginOnlyControl = (typeof PLUGIN_ONLY_CONTROLS)[number];
@@ -386,6 +391,7 @@ export function configSchemaProblems(
           break;
         case "secret":
         case "connection":
+        case "playlist":
           if (depth > 0) {
             problems.push(
               `${field.control} field "${field.key}" must be at the top level`,

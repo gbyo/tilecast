@@ -2186,7 +2186,8 @@ export type ContentDefinitionField = {
     | "weekdays"
     // Plugin Manifest API 3 only; a Widget schema never carries them.
     | "secret"
-    | "connection";
+    | "connection"
+    | "playlist";
   /** Plugin Manifest API 3 only: the field holds personal data. */
   personal?: { retentionDays: number };
   required?: boolean;

@@ -67,6 +67,7 @@ function fieldSchema(field: ConfigField): Record<string, unknown> {
       break;
     case "font":
     case "media_asset":
+    case "playlist":
       // Omit the member, or send null, to choose nothing.
       out["type"] = "string";
       out["format"] = "uuid";

@@ -13,13 +13,13 @@ configuration schema. It does not use this package.
 
 One vocabulary has two profiles. A schema is valid for one profile.
 
-| Profile  | Used by                                      | Extra members                                                     |
-| -------- | -------------------------------------------- | ----------------------------------------------------------------- |
-| `widget` | A Widget definition `configurationSchema`    | None                                                              |
-| `plugin` | Plugin Manifest API 3 settings and instances | The controls `secret` and `connection`, and the `personal` marker |
+| Profile  | Used by                                      | Extra members                                                                  |
+| -------- | -------------------------------------------- | ------------------------------------------------------------------------------ |
+| `widget` | A Widget definition `configurationSchema`    | None                                                                           |
+| `plugin` | Plugin Manifest API 3 settings and instances | The controls `secret`, `connection`, and `playlist`, and the `personal` marker |
 
 The validator enforces the difference. A Widget schema that uses `secret`,
-`connection`, or `personal` is invalid. The Widget editor does not need to
+`connection`, `playlist`, or `personal` is invalid. The Widget editor does not need to
 avoid sending them.
 
 A plugin manifest does not accept `data_source` fields yet.
@@ -38,8 +38,8 @@ A field has a `key`, a `label`, and a `control`. These members are optional:
 `text`, `multiline_text`, `number`, `integer`, `boolean`, `select`, `color`,
 `date`, `datetime`, `local_datetime`, `time`, `timezone`, `currency_code`, `url`,
 `data_source`, `data_source_field`, `media_asset`, `repeating_group`,
-`string_list`, `font`, and `weekdays`. The plugin profile adds `secret` and
-`connection`.
+`string_list`, `font`, and `weekdays`. The plugin profile adds `secret`,
+`connection`, and `playlist`.
 
 - `time` is `HH:MM` in 24-hour form.
 - `weekdays` is a list of unique whole numbers from 0 (Sunday) through 6. The
@@ -56,6 +56,12 @@ A field has a `key`, a `label`, and a `control`. These members are optional:
   and has an accepted declaration. A non-nil Go `References` that does not
   implement `ConnectionReferences` refuses every connection value. See
   [Plugin connections](plugin-connections.md#references).
+- A `playlist` is top level and has no default. The value is the ID of a
+  library playlist that is not deleted and not managed by the system. The
+  Server checks it when the configuration is saved. A non-nil Go `References`
+  that does not implement `PlaylistReferences` refuses every playlist value.
+  The value is not a reference: the playlist library can still delete the
+  playlist, and the plugin must handle a playlist that no longer exists.
 
 ### Authoring hints
 
