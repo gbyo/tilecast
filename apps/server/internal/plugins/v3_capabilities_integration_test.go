@@ -106,6 +106,10 @@ func TestPluginCapabilitiesFollowInstallation(t *testing.T) {
 		if !slices.Equal(stored.InactiveCapabilities, []string{string(counterAdvance)}) {
 			t.Fatalf("inactive capabilities = %v", stored.InactiveCapabilities)
 		}
+		grants, err := accounts.RoleGrantCapabilities(env.ctx, role.Key)
+		if err != nil || limited.CanAssignRole(role.Key, grants) {
+			t.Fatalf("dormant grant was delegable: %v, %v", grants, err)
+		}
 		// Saving the role keeps the inactive row.
 		if _, err = accounts.UpdateRole(env.ctx, owner, role.Key, auth.RoleInput{Name: "Front counter", Capabilities: []string{"plugins.use"}}, noRoleAudit); err != nil {
 			t.Fatal(err)

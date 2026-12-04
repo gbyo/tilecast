@@ -124,6 +124,12 @@ func TestPluginKiosks(t *testing.T) {
 		}
 
 		jar := []*http.Cookie{kioskCookie}
+		if response, _ := send(http.MethodPost, "/kiosk/sign-out", nil, "", ""); response.StatusCode != http.StatusUnauthorized {
+			t.Fatalf("unauthenticated sign-out = %d", response.StatusCode)
+		}
+		if response, _ := send(http.MethodPost, "/kiosk/sign-out", jar, "", ""); response.StatusCode != http.StatusForbidden {
+			t.Fatalf("sign-out without CSRF = %d", response.StatusCode)
+		}
 		hash, err := auth.HashPassword("correct horse battery staple")
 		if err != nil {
 			t.Fatal(err)

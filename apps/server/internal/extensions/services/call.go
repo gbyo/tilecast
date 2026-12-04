@@ -57,6 +57,7 @@ const (
 // call. Background calls carry no actor: they run as the system and
 // never impersonate a Studio user.
 type Actor struct {
+	KioskID uuid.UUID
 	UserID uuid.UUID
 	Role   string
 	// Capabilities is the actor's live role authority, resolved by the host
@@ -243,7 +244,11 @@ func (d *Dispatcher) Call(ctx context.Context, call Call) (any, *Denial, *CallEr
 	}
 	switch call.Context {
 	case ContextStudio:
-		if call.Actor == nil || call.Actor.UserID == uuid.Nil || call.Actor.Role == "" {
+		if call.Actor != nil && call.Actor.KioskID != uuid.Nil {
+			if caller != CallerBundled || call.Actor.Role != "kiosk" || call.Actor.UserID != uuid.Nil {
+				return nil, &Denial{Kind: DenialInvalidActor, Message: "invalid kiosk actor"}, nil
+			}
+		} else if call.Actor == nil || call.Actor.UserID == uuid.Nil || call.Actor.Role == "" || call.Actor.Role == "kiosk" {
 			return nil, &Denial{Kind: DenialInvalidActor, Message: "studio calls require an authenticated actor"}, nil
 		}
 	case ContextBackground, ContextSystem:

@@ -151,6 +151,9 @@ func (s *Service) CreateLink(ctx context.Context, pluginID string, input plugin.
 	}
 	var out linkRow
 	_, err = s.inTx(ctx, func(tx pgx.Tx) ([]note, error) {
+		if err := lockLinkKind(ctx, tx, pluginID, declared.ID); err != nil {
+			return nil, err
+		}
 		if err := s.checkLinkOrigin(ctx, tx, pluginID, declared, origin.String()); err != nil {
 			return nil, err
 		}
@@ -210,6 +213,12 @@ func (s *Service) CreateLink(ctx context.Context, pluginID string, input plugin.
 		return plugin.Link{}, err
 	}
 	return s.publicLink(out), nil
+}
+
+// Serialize creation and origin changes even when no current link row exists.
+func lockLinkKind(ctx context.Context, tx pgx.Tx, pluginID, kind string) error {
+	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, "plugin-link:"+pluginID+":"+kind)
+	return err
 }
 
 func insertLink(ctx context.Context, tx pgx.Tx, code, pluginID, kind string, input plugin.LinkCreate, expiresAt, now time.Time) (linkRow, error) {
@@ -358,9 +367,20 @@ func (s *Service) ResolveLink(ctx context.Context, code string, count bool) (Res
 	if row.deletedAt != nil || !row.expiresAt.After(now) {
 		return ResolvedLink{}, ErrLinkNotFound
 	}
-	if _, _, err := s.linkKind(row.pluginID, row.kind); err != nil {
+	_, declared, err := s.linkKind(row.pluginID, row.kind)
+	if err != nil {
 		// The release that declared the kind is gone.
 		return ResolvedLink{}, ErrLinkNotFound
+	}
+	origin, err := plugin.LinkTargetOrigin(row.target)
+	if err != nil {
+		return ResolvedLink{}, ErrLinkNotFound
+	}
+	if err := s.checkLinkOrigin(ctx, s.db, row.pluginID, declared, origin.String()); err != nil {
+		if errors.Is(err, ErrLinkUnapproved) {
+			return ResolvedLink{}, ErrLinkNotFound
+		}
+		return ResolvedLink{}, err
 	}
 	if count {
 		if _, err := s.db.Exec(ctx, `INSERT INTO plugin_link_scans (code,hour,scans) VALUES ($1,$2,1)
@@ -472,6 +492,9 @@ func (s *Service) ApproveLinkOrigin(ctx context.Context, pluginID, kind, raw str
 	}
 	var out ApprovedLinkOrigin
 	_, err = s.inTx(ctx, func(tx pgx.Tx) ([]note, error) {
+		if err := lockLinkKind(ctx, tx, pluginID, kind); err != nil {
+			return nil, err
+		}
 		if err := tx.QueryRow(ctx, `INSERT INTO plugin_link_origins (plugin_id,link_kind,origin,approved_by,approved_at) VALUES ($1,$2,$3,$4,$5)
 			ON CONFLICT (plugin_id,link_kind,origin) DO UPDATE SET origin=EXCLUDED.origin RETURNING origin,approved_by,approved_at`,
 			pluginID, kind, origin.String(), nullableUser(userID), s.clock.Now().UTC()).Scan(&out.Origin, &out.ApprovedBy, &out.ApprovedAt); err != nil {
@@ -498,6 +521,9 @@ func (s *Service) RevokeLinkOrigin(ctx context.Context, pluginID, kind, raw stri
 		return ErrLinkNotFound
 	}
 	_, err = s.inTx(ctx, func(tx pgx.Tx) ([]note, error) {
+		if err := lockLinkKind(ctx, tx, pluginID, kind); err != nil {
+			return nil, err
+		}
 		tag, err := tx.Exec(ctx, `DELETE FROM plugin_link_origins WHERE plugin_id=$1 AND link_kind=$2 AND origin=$3`, pluginID, kind, origin.String())
 		if err != nil {
 			return nil, err
@@ -505,8 +531,26 @@ func (s *Service) RevokeLinkOrigin(ctx context.Context, pluginID, kind, raw stri
 		if tag.RowsAffected() == 0 {
 			return nil, ErrLinkNotFound
 		}
-		retired, err := tx.Exec(ctx, `UPDATE plugin_links SET deleted_at=$4 WHERE plugin_id=$1 AND link_kind=$2 AND deleted_at IS NULL
-			AND (target=$3 OR starts_with(target, $3 || '/') OR starts_with(target, $3 || '?'))`, pluginID, kind, origin.String(), s.clock.Now().UTC())
+		rows, err := tx.Query(ctx, `SELECT code,target FROM plugin_links WHERE plugin_id=$1 AND link_kind=$2 AND deleted_at IS NULL`, pluginID, kind)
+		if err != nil {
+			return nil, err
+		}
+		var codes []string
+		for rows.Next() {
+			var code, target string
+			if err := rows.Scan(&code, &target); err != nil {
+				rows.Close()
+				return nil, err
+			}
+			if targetOrigin, err := plugin.LinkTargetOrigin(target); err == nil && targetOrigin.String() == origin.String() {
+				codes = append(codes, code)
+			}
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
+		retired, err := tx.Exec(ctx, `UPDATE plugin_links SET deleted_at=$2 WHERE code=ANY($1) AND deleted_at IS NULL`, codes, s.clock.Now().UTC())
 		if err != nil {
 			return nil, err
 		}

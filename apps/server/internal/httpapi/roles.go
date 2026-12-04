@@ -27,6 +27,9 @@ type roleView struct {
 
 func (s *server) roleView(principal auth.Principal, role auth.Role) roleView {
 	set := auth.NewCapabilitySet(role.Capabilities...)
+	for _, key := range role.InactiveCapabilities {
+		set[auth.Capability(key)] = struct{}{}
+	}
 	delegator := principal.Delegator()
 	return roleView{
 		Role:       role,

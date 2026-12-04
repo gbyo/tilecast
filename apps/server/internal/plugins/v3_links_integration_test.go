@@ -56,7 +56,7 @@ func TestPublicLinks(t *testing.T) {
 		}
 
 		// An operator origin needs approval, and revoking it retires links.
-		partner := plugin.LinkCreate{Kind: "partner", Target: "https://partner.example.org/join", ScreenID: &env.screenID}
+		partner := plugin.LinkCreate{Kind: "partner", Target: "https://Partner.Example.org:443/join", ScreenID: &env.screenID}
 		if _, err := service.CreateLink(env.ctx, samplelinks.ID, partner); !errors.Is(err, ErrLinkUnapproved) {
 			t.Fatalf("unapproved operator origin: %v", err)
 		}

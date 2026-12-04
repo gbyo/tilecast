@@ -135,6 +135,28 @@ func (s *Service) ResolveCapabilities(ctx context.Context, role string) (Capabil
 	return set, nil
 }
 
+// RoleGrantCapabilities includes saved grants that are currently ineffective.
+// Use it for delegation, never for request authorization.
+func (s *Service) RoleGrantCapabilities(ctx context.Context, role string) (CapabilitySet, error) {
+	if !IsCustomRoleKey(role) {
+		return s.ResolveCapabilities(ctx, role)
+	}
+	rows, err := s.db.Query(ctx, `SELECT capability FROM role_capabilities WHERE role_key=$1`, role)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	set := CapabilitySet{}
+	for rows.Next() {
+		var capability string
+		if err := rows.Scan(&capability); err != nil {
+			return nil, err
+		}
+		set[Capability(capability)] = struct{}{}
+	}
+	return set, rows.Err()
+}
+
 // ListRoles returns every role with its member count, built-ins first.
 func (s *Service) ListRoles(ctx context.Context) ([]Role, error) {
 	rows, err := s.db.Query(ctx, `
@@ -380,7 +402,7 @@ func (s *Service) UpdateRole(ctx context.Context, delegator Delegator, key strin
 	if builtin {
 		return Role{}, ErrRoleProtected
 	}
-	current, err := s.ResolveCapabilities(ctx, key)
+	current, err := s.RoleGrantCapabilities(ctx, key)
 	if err != nil {
 		return Role{}, err
 	}
@@ -430,7 +452,7 @@ func (s *Service) DeleteRole(ctx context.Context, delegator Delegator, key strin
 	if builtin {
 		return ErrRoleProtected
 	}
-	current, err := s.ResolveCapabilities(ctx, key)
+	current, err := s.RoleGrantCapabilities(ctx, key)
 	if err != nil {
 		return err
 	}
