@@ -41,19 +41,8 @@ func CheckDeclarations(p Plugin) error {
 		if m.Player != nil && !projectsState {
 			return fail("declares a player contribution but does not implement PlayerStateProjector, so no Player would ever activate it")
 		}
-	} else {
-		if projectsState {
-			return fail("implements PlayerStateProjector, which needs Plugin API 2")
-		}
-		if projectsManifest {
-			if !m.Capabilities.PlayerManifest {
-				return fail("projects Player manifest entries without declaring capabilities.playerManifest")
-			}
-			if len(m.ManifestTypes()) == 0 {
-				return fail("projects Player manifest entries without declaring runtime.manifestTypes")
-			}
-		}
 	}
+
 	if ceiling, ok := p.(TakeoverClassCeiling); ok {
 		class := ceiling.MaximumTakeoverClass()
 		if !class.Valid() {

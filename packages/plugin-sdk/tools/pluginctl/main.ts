@@ -12,7 +12,6 @@
  *       --services a@1,b@1    its required services (default player.clock@1)
  *       --optional a@1        its optional services
  *       --surface id:slots:tier  a visual contribution (adds player.surface@1)
- *       --plugin-api 1        the frozen Plugin API v1 shape
  *       --plugin-api 3        Plugin Manifest API 3: host-owned instances; the
  *                             host generates routes, OpenAPI, and Studio pages
  *   npm run plugins:migration -- <id|core> <name>
@@ -48,7 +47,7 @@ async function main(argv: string[]): Promise<number> {
             (plugin) => plugin.manifest.apiVersion === version,
           ).length;
         console.log(
-          `✓ ${repo.plugins.length} plugins conform (Plugin API v1: ${count(1)}, v2: ${count(2)}, Plugin Manifest API 3: ${count(3)})`,
+          `✓ ${repo.plugins.length} plugins conform (Plugin API v2: ${count(2)}, Plugin Manifest API 3: ${count(3)})`,
         );
       }
       return report(problems);
@@ -86,7 +85,7 @@ async function main(argv: string[]): Promise<number> {
       const id = positionals[0];
       if (!id) {
         console.error(
-          "usage: npm run plugins:new -- <plugin_id> [--name Name] [--category Display] [--api] [--no-studio] [--player [--services a@1,...] [--optional a@1,...] [--surface id:slot,slot:tier]] [--plugin-api 1|3 [--no-instances]]",
+          "usage: npm run plugins:new -- <plugin_id> [--name Name] [--category Display] [--api] [--no-studio] [--player [--services a@1,...] [--optional a@1,...] [--surface id:slot,slot:tier]] [--plugin-api 2|3 [--no-instances]]",
         );
         return 2;
       }
@@ -102,12 +101,7 @@ async function main(argv: string[]): Promise<number> {
         category: values.category!,
         maintainer: values.maintainer!,
         api: values.api!,
-        pluginApi:
-          values["plugin-api"] === "1"
-            ? 1
-            : values["plugin-api"] === "3"
-              ? 3
-              : 2,
+        pluginApi: pluginApiOption(values["plugin-api"]),
         studio: !values["no-studio"],
         noInstances: values["no-instances"],
         ...(values.player || surfaces.length > 0
@@ -138,3 +132,12 @@ async function main(argv: string[]): Promise<number> {
 }
 
 process.exitCode = await main(process.argv.slice(2));
+
+/** The --plugin-api value. Plugin API v1 is retired. */
+function pluginApiOption(value: string | undefined): 2 | 3 {
+  if (value === undefined || value === "2") return 2;
+  if (value === "3") return 3;
+  if (value === "1")
+    throw new Error("Plugin API v1 is retired; use --plugin-api 3 or 2");
+  throw new Error(`unknown --plugin-api ${value}; use 2 or 3`);
+}

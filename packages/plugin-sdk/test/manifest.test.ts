@@ -45,7 +45,6 @@ describe("plugin manifest schema", () => {
     );
     expect(manifest.installable).toBe(true);
     expect(manifest.capabilities).toEqual({
-      playerManifest: false,
       backgroundWorkers: false,
       network: [],
     });
