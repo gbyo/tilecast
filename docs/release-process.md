@@ -349,7 +349,7 @@ each file. `release.yml` calls it as the `managed` job when
 | `release`       | The files are required in every Stable and Beta release. The package build stops when the production trust anchor is not embedded. |
 | `enabled`       | One qualified release, the launch record, is the public Tilecast Managed installation. The website offers its bootstrap installer. |
 
-The current stage is `qualification`. `scripts/release/contract.json` lists
+The current stage is `release`. `scripts/release/contract.json` lists
 the files as the `managed-amd64`, `managed-arm64`, and `managed-installer`
 components. `release_assemble.py` makes them required only from the `release`
 stage. `managed_release.py` verifies the package metadata, the SBOMs, and the

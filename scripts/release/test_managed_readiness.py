@@ -295,7 +295,9 @@ class Gates(unittest.TestCase):
         self.assertFalse(gates["artifacts"]["passed"])
 
     def test_the_empty_production_anchor_fails_the_trust_gate(self):
-        report = mr.check(self.model, self.release, self.evidence)
+        with open(os.path.join(self.trust, "root.json"), "w") as handle:
+            handle.write("")
+        report = mr.check(self.model, self.release, self.evidence, self.trust)
         self.assertFalse({g["id"]: g for g in report["gates"]}["trust"]["passed"])
 
 

@@ -1,6 +1,6 @@
 # Tilecast Managed signing and recovery
 
-**Prepared, not activated.** All public release state, policy, tooling, and
+**Production root initialized; first signed release pending.** All public release state, policy, tooling, and
 workflows live in `gbyo/tilecast`. The public `managed-tuf` branch contains
 only signed TUF metadata and content-addressed JSON targets. The existing
 docs workflow includes it at `https://tilecast.org/managed-tuf/`; it does
@@ -23,7 +23,10 @@ Ed25519 keys for the production anchor. The production trust policy rejects
 other schemes. Existing test repositories need to be regenerated if they use
 the old signing tools; an active repository must never be reset.
 
-## One-time setup (after this change is reviewed and merged)
+## One-time setup (historical procedure)
+
+The production root is initialized. Do not run this procedure again for the
+active repository. Use the recovery and rotation procedures below instead.
 
 Use a trusted computer, an up-to-date GitHub CLI, Git, jq and uv (Python
 3.12). Run at the root of a fresh checkout of main. **Do not generate or

@@ -189,9 +189,8 @@ The release contract is in
   only Tilecast administrators to the group.
 - Docker Engine vulnerabilities are outside this model. Administrators keep
   the Engine updated through the distribution.
-- No production TUF root exists yet, so the compiled-in trust anchor is empty and
-  a verified installation is not possible. The configuration is prepared in
-  `deploy/managed/tuf`; the root key ceremony needs the maintainers. Development installations name
+- The production trust anchor exists, but a verified installation needs a
+  signed release inventory. Development installations name
   images with `--allow-unverified-images`. They are reported with the
   `release-unverified` issue.
 - The PostgreSQL image has no Tilecast attestation. The signed inventory pins

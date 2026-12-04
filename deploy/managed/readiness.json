@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "stage": "qualification",
+  "stage": "release",
   "stages": {
     "development": "The coordinated release does not build Tilecast Managed. Packages exist only from a manual supervisor-release.yml run or a local build.",
     "qualification": "The coordinated release builds, attests and verifies the Managed packages and the stamped installer and publishes them as optional assets. They are qualification builds: no TUF inventory lists them and nothing public offers them.",
