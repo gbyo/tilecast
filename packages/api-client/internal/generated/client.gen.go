@@ -14146,6 +14146,7 @@ type PluginLinkKind struct {
 	Id              string                     `json:"id"`
 	Links           []PluginLink               `json:"links"`
 	MaxLifetimeDays int                        `json:"maxLifetimeDays"`
+	NextCursor      *string                    `json:"nextCursor,omitempty"`
 
 	// Operator True when an operator approves the target origins.
 	Operator bool `json:"operator"`
@@ -18486,6 +18487,12 @@ type ApprovePluginLinkOriginJSONBody struct {
 type ApprovePluginLinkOriginParams struct {
 	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
 	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// ListPluginLinksParams defines parameters for ListPluginLinks.
+type ListPluginLinksParams struct {
+	Kind   *string `form:"kind,omitempty" json:"kind,omitempty"`
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
 }
 
 // DeletePluginLinkParams defines parameters for DeletePluginLink.
@@ -23469,8 +23476,8 @@ type ClientInterface interface {
 
 	// ListPluginLinks performs a GET /api/v1/plugins/{pluginId}/links (the `ListPluginLinks` operationId) request.
 	//
-	// Requires plugins.use. The public link kinds a Plugin Manifest API 3 plugin declares, the origins an operator approved, and each kind's links, current first, with their retained scan totals. A scan is a counted request, not a viewer. publicAddress is false when the installation has no public URL, so phones off the local network cannot open a link.
-	ListPluginLinks(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// Requires plugins.use. The public link kinds a Plugin Manifest API 3 plugin declares, the origins an operator approved, and each kind's links, newest first, with their retained scan totals. A scan is a counted request, not a viewer. publicAddress is false when the installation has no public URL, so phones off the local network cannot open a link.
+	ListPluginLinks(ctx context.Context, pluginId PluginID, params *ListPluginLinksParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DeletePluginLink performs a DELETE /api/v1/plugins/{pluginId}/links/{code} (the `DeletePluginLink` operationId) request.
 	//
@@ -32271,9 +32278,9 @@ func (c *Client) ApprovePluginLinkOrigin(ctx context.Context, pluginId PluginID,
 
 // ListPluginLinks performs a GET /api/v1/plugins/{pluginId}/links (the `ListPluginLinks` operationId) request.
 //
-// Requires plugins.use. The public link kinds a Plugin Manifest API 3 plugin declares, the origins an operator approved, and each kind's links, current first, with their retained scan totals. A scan is a counted request, not a viewer. publicAddress is false when the installation has no public URL, so phones off the local network cannot open a link.
-func (c *Client) ListPluginLinks(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewListPluginLinksRequest(c.Server, pluginId)
+// Requires plugins.use. The public link kinds a Plugin Manifest API 3 plugin declares, the origins an operator approved, and each kind's links, newest first, with their retained scan totals. A scan is a counted request, not a viewer. publicAddress is false when the installation has no public URL, so phones off the local network cannot open a link.
+func (c *Client) ListPluginLinks(ctx context.Context, pluginId PluginID, params *ListPluginLinksParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListPluginLinksRequest(c.Server, pluginId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -53539,7 +53546,7 @@ func NewApprovePluginLinkOriginRequestWithBody(server string, pluginId PluginID,
 }
 
 // NewListPluginLinksRequest constructs an http.Request for the ListPluginLinks method
-func NewListPluginLinksRequest(server string, pluginId PluginID) (*http.Request, error) {
+func NewListPluginLinksRequest(server string, pluginId PluginID, params *ListPluginLinksParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -53562,6 +53569,45 @@ func NewListPluginLinksRequest(server string, pluginId PluginID) (*http.Request,
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Kind != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "kind", *params.Kind, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -66196,10 +66242,10 @@ type ClientWithResponsesInterface interface {
 
 	// ListPluginLinksWithResponse performs a GET /api/v1/plugins/{pluginId}/links (the `ListPluginLinks` operationId) request.
 	//
-	// Requires plugins.use. The public link kinds a Plugin Manifest API 3 plugin declares, the origins an operator approved, and each kind's links, current first, with their retained scan totals. A scan is a counted request, not a viewer. publicAddress is false when the installation has no public URL, so phones off the local network cannot open a link.
+	// Requires plugins.use. The public link kinds a Plugin Manifest API 3 plugin declares, the origins an operator approved, and each kind's links, newest first, with their retained scan totals. A scan is a counted request, not a viewer. publicAddress is false when the installation has no public URL, so phones off the local network cannot open a link.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	ListPluginLinksWithResponse(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*ListPluginLinksResponse, error)
+	ListPluginLinksWithResponse(ctx context.Context, pluginId PluginID, params *ListPluginLinksParams, reqEditors ...RequestEditorFn) (*ListPluginLinksResponse, error)
 
 	// DeletePluginLinkWithResponse performs a DELETE /api/v1/plugins/{pluginId}/links/{code} (the `DeletePluginLink` operationId) request.
 	//
@@ -97984,11 +98030,11 @@ func (c *ClientWithResponses) ApprovePluginLinkOriginWithResponse(ctx context.Co
 
 // ListPluginLinksWithResponse performs a GET /api/v1/plugins/{pluginId}/links (the `ListPluginLinks` operationId) request.
 //
-// Requires plugins.use. The public link kinds a Plugin Manifest API 3 plugin declares, the origins an operator approved, and each kind's links, current first, with their retained scan totals. A scan is a counted request, not a viewer. publicAddress is false when the installation has no public URL, so phones off the local network cannot open a link.
+// Requires plugins.use. The public link kinds a Plugin Manifest API 3 plugin declares, the origins an operator approved, and each kind's links, newest first, with their retained scan totals. A scan is a counted request, not a viewer. publicAddress is false when the installation has no public URL, so phones off the local network cannot open a link.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) ListPluginLinksWithResponse(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*ListPluginLinksResponse, error) {
-	rsp, err := c.ListPluginLinks(ctx, pluginId, reqEditors...)
+func (c *ClientWithResponses) ListPluginLinksWithResponse(ctx context.Context, pluginId PluginID, params *ListPluginLinksParams, reqEditors ...RequestEditorFn) (*ListPluginLinksResponse, error) {
+	rsp, err := c.ListPluginLinks(ctx, pluginId, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
