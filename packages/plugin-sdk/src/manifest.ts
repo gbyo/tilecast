@@ -974,7 +974,10 @@ const accessDeclaration = z
       }
     }
     const byName = new Map(
-      (access.capabilities ?? []).map((capability) => [capability.name, capability]),
+      (access.capabilities ?? []).map((capability) => [
+        capability.name,
+        capability,
+      ]),
     );
     const visiting = new Set<string>();
     const visited = new Set<string>();
@@ -1023,7 +1026,11 @@ const accessDeclaration = z
             code: "custom",
             message: `kiosk page ${page.id} offers ${name}, which requires a core capability; a kiosk holds none`,
           });
-        else if ((declared.requires ?? []).some((required) => !page.capabilities.includes(required)))
+        else if (
+          (declared.requires ?? []).some(
+            (required) => !page.capabilities.includes(required),
+          )
+        )
           context.addIssue({
             code: "custom",
             message: `kiosk page ${page.id} offers ${name} without its required capabilities`,
@@ -1396,11 +1403,12 @@ export function manifestV3Problems(
       problems.push(
         `${where} fetches media through connection "${queue.media.connection}", which the manifest does not declare`,
       );
-    problems.push(
-      ...pluginFieldProblems(where, queue.fields as ConfigField[]),
-    );
+    problems.push(...pluginFieldProblems(where, queue.fields as ConfigField[]));
   }
-  if ((manifest.moderation ?? []).length > 0 !== declared.has("moderation.submit"))
+  if (
+    (manifest.moderation ?? []).length > 0 !==
+    declared.has("moderation.submit")
+  )
     problems.push(
       "a plugin that declares moderation queues declares moderation.submit@1, and only such a plugin does",
     );

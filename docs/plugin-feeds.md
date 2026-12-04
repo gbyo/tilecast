@@ -245,6 +245,7 @@ that owns the asset, and drops a revoked or discarded one. Plugin assets
 count toward the 16 media references of one entry. A Player state
 declaration with `"untrusted": true` gets the same 72-hour `validUntil`
 limit as an untrusted feed.
+
 - Backups contain private plugin assets with the other media originals.
 
 ### Withdrawal and the purge list

@@ -76,7 +76,10 @@ export function HostedModerationPage({
         </Alert>
       )}
       {queues.data && queues.data.length > 1 && (
-        <Tabs value={queue?.id} onValueChange={(id) => setSelectedQueue(String(id))}>
+        <Tabs
+          value={queue?.id}
+          onValueChange={(id) => setSelectedQueue(String(id))}
+        >
           <TabsList>
             {queues.data.map((candidate) => (
               <TabsTrigger key={candidate.id} value={candidate.id}>
@@ -112,7 +115,8 @@ function ModerationQueuePanel({
   const [state, setState] = useState<ModerationState>("pending");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const fields = useMemo(
-    () => localizePluginFields(pluginId, queue.fields as unknown as ConfigField[]),
+    () =>
+      localizePluginFields(pluginId, queue.fields as unknown as ConfigField[]),
     [pluginId, queue.fields],
   );
   const items = useQuery({

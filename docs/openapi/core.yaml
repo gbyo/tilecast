@@ -6516,7 +6516,8 @@ paths:
                 properties:
                   data:
                     type: array
-                    items: { $ref: "#/components/schemas/PluginModerationQueue" }
+                    items:
+                      { $ref: "#/components/schemas/PluginModerationQueue" }
         "404": { description: "plugin_not_found" }
   /api/v1/plugins/{pluginId}/moderation/{queueId}/items:
     get:
@@ -6531,7 +6532,12 @@ paths:
         - { $ref: "#/components/parameters/ModerationQueueID" }
         - in: query
           name: state
-          schema: { type: string, enum: [pending, approved, rejected, expired, withdrawn, taken_down] }
+          schema:
+            {
+              type: string,
+              enum:
+                [pending, approved, rejected, expired, withdrawn, taken_down],
+            }
         - in: query
           name: after
           description: The item ID of the last item of the previous page.
@@ -6548,7 +6554,10 @@ paths:
                   data:
                     type: array
                     items: { $ref: "#/components/schemas/PluginModerationItem" }
-        "403": { description: "insufficient_role — the caller does not hold the reviewer capability" }
+        "403":
+          {
+            description: "insufficient_role — the caller does not hold the reviewer capability",
+          }
         "404": { description: "plugin_not_found or moderation_queue_not_found" }
   /api/v1/plugins/{pluginId}/moderation/{queueId}/items/{itemId}/media/{position}:
     get:
@@ -6617,10 +6626,14 @@ paths:
                 properties:
                   data:
                     type: array
-                    items: { $ref: "#/components/schemas/PluginModerationResult" }
+                    items:
+                      { $ref: "#/components/schemas/PluginModerationResult" }
         "400": { description: "invalid_moderation_request" }
         "403": { description: "insufficient_role" }
-        "409": { description: "moderation_unavailable — the plugin has no moderation hook" }
+        "409":
+          {
+            description: "moderation_unavailable — the plugin has no moderation hook",
+          }
   /api/v1/plugins/{pluginId}/moderation/{queueId}/items/{itemId}/takedown:
     post:
       operationId: takeDownPluginModerationItem
@@ -17732,26 +17745,59 @@ components:
         expiresAt: { type: string, format: date-time }
     PluginModerationQueue:
       type: object
-      required: [id, title, reviewer, pending, maxPending, takedownsPending, fields, hasMedia, canReview]
+      required:
+        [
+          id,
+          title,
+          reviewer,
+          pending,
+          maxPending,
+          takedownsPending,
+          fields,
+          hasMedia,
+          canReview,
+        ]
       properties:
         id: { type: string }
         title: { type: string }
         description: { type: string }
-        reviewer: { type: string, description: The short name of the plugin capability that reviews the queue. }
+        reviewer:
+          {
+            type: string,
+            description: The short name of the plugin capability that reviews the queue.,
+          }
         pending: { type: integer }
         maxPending: { type: integer }
         takedownsPending: { type: integer }
         fields:
           type: array
-          items: { type: object, additionalProperties: true, description: A config-schema field. }
+          items:
+            {
+              type: object,
+              additionalProperties: true,
+              description: A config-schema field.,
+            }
         hasMedia: { type: boolean }
         canReview: { type: boolean }
     PluginModerationItem:
       type: object
-      required: [itemId, state, media, submittedAt, expiresAt, contentPurged, takedownPending]
+      required:
+        [
+          itemId,
+          state,
+          media,
+          submittedAt,
+          expiresAt,
+          contentPurged,
+          takedownPending,
+        ]
       properties:
         itemId: { type: string }
-        state: { type: string, enum: [pending, approved, rejected, expired, withdrawn, taken_down] }
+        state:
+          {
+            type: string,
+            enum: [pending, approved, rejected, expired, withdrawn, taken_down],
+          }
         source: { type: string }
         instanceId: { type: string, format: uuid }
         fields: { type: object, additionalProperties: true }
@@ -17777,7 +17823,11 @@ components:
       properties:
         itemId: { type: string }
         state: { type: string }
-        code: { type: string, enum: [item_not_pending, item_not_found, hook_failed] }
+        code:
+          {
+            type: string,
+            enum: [item_not_pending, item_not_found, hook_failed],
+          }
     PluginLinks:
       type: object
       additionalProperties: false
