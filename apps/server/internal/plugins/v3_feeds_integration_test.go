@@ -734,7 +734,19 @@ func TestFeedImagesImportAfterCommit(t *testing.T) {
 		if _, err := e.pool.Exec(e.ctx, `UPDATE asset_variants SET player_compatible=TRUE WHERE id=$1`, variant); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := e.media.Delivery(e.ctx, asset, variant); err != nil {
+		// The library endpoint never serves a private asset, and a Player
+		// needs its screen's grant, which a manifest build records.
+		if _, err := e.media.Delivery(e.ctx, asset, variant); !errors.Is(err, media.ErrVariantUnavailable) {
+			t.Fatalf("library delivery of a private asset = %v", err)
+		}
+		if _, err := e.media.PlayerDelivery(e.ctx, e.screenID, asset, variant); !errors.Is(err, media.ErrVariantUnavailable) {
+			t.Fatalf("delivery without a grant = %v", err)
+		}
+		if _, err := e.pool.Exec(e.ctx, `INSERT INTO plugin_asset_screen_grants(screen_id,asset_id,plugin_id,sha256,granted_at)
+			SELECT $1,asset_id,plugin_id,sha256,now() FROM plugin_feed_blobs WHERE asset_id=$2`, e.screenID, asset); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := e.media.PlayerDelivery(e.ctx, e.screenID, asset, variant); err != nil {
 			t.Fatalf("delivery while referenced = %v", err)
 		}
 		// The upstream drops the tea image: the reference and the grant go,
@@ -744,7 +756,7 @@ func TestFeedImagesImportAfterCommit(t *testing.T) {
 		if second.ImagesQueued != 0 || e.records(t, first.Dataset)["a"].Effective["photo"] != "" {
 			t.Fatalf("after removal = %+v", second)
 		}
-		if _, err := e.media.Delivery(e.ctx, asset, variant); !errors.Is(err, media.ErrVariantUnavailable) {
+		if _, err := e.media.PlayerDelivery(e.ctx, e.screenID, asset, variant); !errors.Is(err, media.ErrVariantUnavailable) {
 			t.Fatalf("delivery after removal = %v", err)
 		}
 		if discarded, err := e.service.CollectFeedAssets(e.ctx); err != nil || discarded != 0 {

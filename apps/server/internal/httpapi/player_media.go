@@ -7,6 +7,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/devices"
 	"github.com/tilecast/tilecast/apps/server/internal/media"
 )
 
@@ -21,7 +22,8 @@ func (s *server) playerAssetVariant(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "media_variant_unavailable", "The requested media variant is unavailable.")
 		return
 	}
-	delivery, err := s.media.Delivery(r.Context(), assetID, variantID)
+	principal := r.Context().Value(deviceContextKey).(devices.DevicePrincipal)
+	delivery, err := s.media.PlayerDelivery(r.Context(), principal.ScreenID, assetID, variantID)
 	if err != nil {
 		s.writeMediaError(w, r, err)
 		return

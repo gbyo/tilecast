@@ -22665,7 +22665,7 @@ components:
         schemaVersion:
           type: integer
           enum: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
-          description: The Server selects a version from the Player's reported presentation capabilities. New versions do not change responses for older Players. Version 21 adds Plugin API v2 plugin_state entries and is sent only to a Player that reports plugin.host at version 2.
+          description: The Server selects a version from the Player's reported presentation capabilities. New versions do not change responses for older Players. Version 21 adds Plugin API v2 plugin_state entries and is sent only to a Player that reports plugin.host at version 2. Version 21 may carry the additive purge list, sent only to a Player that also reports manifest.purge at version 1.
         manifestVersion: { type: integer, format: int64, minimum: 1 }
         screenId: { type: string, format: uuid }
         generatedAt: { type: string, format: date-time }
@@ -22724,6 +22724,15 @@ components:
               - { $ref: "#/components/schemas/ManifestBuiltinPlugin" }
               - { $ref: "#/components/schemas/ManifestPluginState" }
               - { $ref: "#/components/schemas/ManifestExternalPlugin" }
+        purge:
+          type: array
+          maxItems: 256
+          uniqueItems: true
+          description: >-
+            Additive key of schema version 21. SHA-256 digests of private plugin assets withdrawn from this screen
+            in the last seven days, newest first. The Player deletes each cached object with one of
+            these digests unless this manifest names it, and never uses it as an offline fallback.
+          items: { type: string, pattern: "^[0-9a-f]{64}$" }
         presentationOverride:
           {
             oneOf:

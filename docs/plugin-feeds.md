@@ -211,14 +211,41 @@ Forms keeps its own audit name. A private asset is never a Media library item
 and is never claimable as a library asset.
 
 - The Player asset endpoint serves a private asset only to an authenticated
-  Player, and only while a current feed record names it. Like every Player
-  asset, it is not limited to the assets of one screen's manifest: asset IDs
-  are random and appear only in manifests. A per-screen grant is not part of
-  this contract.
+  Player whose screen holds a current grant for it, only while a current
+  feed record names it, and never after the asset is revoked. The library
+  asset endpoints never serve a private asset.
+- Each manifest build records a grant for each private asset that the
+  screen's manifest names. A grant that the manifest no longer names is
+  withdrawn. A screen that has not fetched its new manifest yet keeps its
+  grant until it does. A revoked asset loses every grant at once.
 - An asset that no current record names is orphaned. After 24 hours the host
   soft-deletes it through the media lifecycle. A record that names it again
   first cancels the discard.
 - Backups contain private plugin assets with the other media originals.
+
+### Withdrawal and the purge list
+
+A Player can keep a private asset in its cache after the asset leaves its
+manifest. The purge list tells it to delete the asset.
+
+- When a manifest build withdraws a grant, the asset's SHA-256 digest joins
+  the purge list of that screen. Revocation withdraws every grant of the
+  asset at once and invalidates the screens that held one.
+- The list holds the digests withdrawn in the last 7 days, newest first, and
+  at most 256 of them. A digest that the same manifest names in `assets`,
+  for example as a Media library item with the same bytes, is left out.
+- The Server sends the list as an additive key of manifest schema version
+  21, only to a Player that reports `plugin.host` at version 2 and
+  `manifest.purge` at version 1. Other Players never receive the key.
+  The key is left out when the list is empty. See
+  `packages/manifest-schema/README.md`.
+- The Player deletes each cached object on the list unless its current
+  manifest names the same digest, and never uses a purged object as an
+  offline fallback. [Player Core](player-core.md#purge-list) owns this for
+  native Players; the Browser Player follows
+  [its own rules](browser-player.md#purge-list).
+- The host deletes withdrawn grants after 7 days, in the daily retention
+  pass.
 
 ## Personal data
 
@@ -251,21 +278,19 @@ failed image import. Reading needs `plugins.use`; an override needs
 
 ## Not in this phase
 
-`feed.stale@1` events, the Player purge list of withdrawn assets, untrusted
-feeds and their 72-hour `validUntil` limit, moderation, and `plugin_asset`
-fields come in later phases.
+`feed.stale@1` events come in a later phase.
 
 ## Threat model
 
-| Threat                                               | Control                                                                      |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------- |
-| A publication overwrites a concurrent one            | The publication names the revision it replaces, under the dataset row lock.  |
-| A publication exceeds Player bounds                  | 16 fields, 2,000 records, 80-character IDs, 512 KiB canonical JSON.          |
-| A plugin writes another plugin's dataset             | The host binds the plugin; datasets are keyed by plugin, feed, and instance. |
-| An operator edit is lost or kept wrongly             | Separate override rows; the policies compare upstream with upstream.         |
-| A remote image reaches a local address or plain HTTP | The outbound engine with HTTPS forced.                                       |
-| An image bomb exhausts memory                        | A bounded read, a header-only size check, then inspection.                   |
-| A slow import attaches to newer data                 | Revision, record, and URL checks under the dataset lock.                     |
-| A withdrawn image stays available                    | Grants only for current references; discard after 24 hours.                  |
-| Images leak across plugins                           | Deduplication by plugin and SHA-256.                                         |
-| Personal values reach the audit log                  | Audit events name fields, never values.                                      |
+| Threat                                               | Control                                                                           |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------- |
+| A publication overwrites a concurrent one            | The publication names the revision it replaces, under the dataset row lock.       |
+| A publication exceeds Player bounds                  | 16 fields, 2,000 records, 80-character IDs, 512 KiB canonical JSON.               |
+| A plugin writes another plugin's dataset             | The host binds the plugin; datasets are keyed by plugin, feed, and instance.      |
+| An operator edit is lost or kept wrongly             | Separate override rows; the policies compare upstream with upstream.              |
+| A remote image reaches a local address or plain HTTP | The outbound engine with HTTPS forced.                                            |
+| An image bomb exhausts memory                        | A bounded read, a header-only size check, then inspection.                        |
+| A slow import attaches to newer data                 | Revision, record, and URL checks under the dataset lock.                          |
+| A withdrawn image stays available                    | Per-screen grants for current references; the purge list; discard after 24 hours. |
+| Images leak across plugins                           | Deduplication by plugin and SHA-256.                                              |
+| Personal values reach the audit log                  | Audit events name fields, never values.                                           |

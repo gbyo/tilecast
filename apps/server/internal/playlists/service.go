@@ -2479,6 +2479,15 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 			return Manifest{}, "", err
 		}
 	}
+	withPurge := s.plugins != nil && reportsPlayerPurge(playerCapabilities)
+	purge, err := s.syncPluginAssetGrants(ctx, &manifest, screenID, now, withPurge)
+	if err != nil {
+		return Manifest{}, "", err
+	}
+	if withPurge {
+		// An empty list is left out.
+		manifest.Purge = purge
+	}
 	// Clock samples must describe response time, not the start of the
 	// potentially expensive database and content projection above. Keep now
 	// as the consistent scheduling snapshot, but sample again for the Player.
@@ -3021,7 +3030,8 @@ func (s *Service) resolveFeedImageVariant(ctx context.Context, assetID, dataSour
 	err := s.db.QueryRow(ctx, `SELECT v.asset_id,v.id,v.mime_type,encode(v.sha256,'hex'),v.file_size,v.width,v.height,v.duration_seconds,a.available_from,a.expires_at
 		FROM asset_variants v JOIN assets a ON a.id=v.asset_id AND a.deleted_at IS NULL AND a.origin='form_attachment' AND a.processing_status='ready'
 		WHERE v.asset_id=$1 AND v.deleted_at IS NULL AND v.player_compatible=TRUE AND v.mime_type LIKE 'image/%'
-		  AND EXISTS (SELECT 1 FROM plugin_feed_assets f WHERE f.asset_id=a.id AND f.dataset_id=$2)
+		  AND EXISTS (SELECT 1 FROM plugin_feed_assets f JOIN plugin_feed_blobs b ON b.asset_id=f.asset_id AND b.revoked_at IS NULL
+		      WHERE f.asset_id=a.id AND f.dataset_id=$2)
 		ORDER BY CASE v.kind WHEN 'playback' THEN 0 WHEN 'original' THEN 1 ELSE 2 END,v.id LIMIT 1`, assetID, dataSourceID).
 		Scan(&asset.AssetID, &asset.VariantID, &asset.MIMEType, &asset.SHA256, &asset.FileSize, &asset.Width, &asset.Height, &asset.DurationSeconds, &asset.AvailableFrom, &asset.ExpiresAt)
 	if err != nil {
