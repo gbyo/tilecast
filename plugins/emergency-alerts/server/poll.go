@@ -254,6 +254,12 @@ func (p *Plugin) fetchJSON(ctx context.Context, services *plugin.Services, conne
 
 // Zones lists the counties and forecast zones of one state or territory.
 func (p *Plugin) Zones(ctx context.Context, area string) ([]Zone, error) {
+	return p.zones(ctx, area, uuid.Nil)
+}
+
+// zones accepts an unsaved connection choice for first-time setup. Fetch
+// still authorizes that connection against this plugin's service grant.
+func (p *Plugin) zones(ctx context.Context, area string, fallback uuid.UUID) ([]Zone, error) {
 	area = strings.ToUpper(strings.TrimSpace(area))
 	if len(area) != 2 || area[0] < 'A' || area[0] > 'Z' || area[1] < 'A' || area[1] > 'Z' {
 		return nil, plugin.Invalidf("select a valid state or territory")
@@ -265,6 +271,9 @@ func (p *Plugin) Zones(ctx context.Context, area string) ([]Zone, error) {
 	settings, err := p.settings(ctx)
 	if err != nil {
 		return nil, err
+	}
+	if settings.Connection == uuid.Nil {
+		settings.Connection = fallback
 	}
 	seen := map[string]bool{}
 	result := []Zone{}

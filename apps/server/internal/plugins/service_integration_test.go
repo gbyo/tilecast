@@ -178,6 +178,30 @@ func TestCatalogAndAlertTickerProjection(t *testing.T) {
 		ticker.HeightPX != 120 || ticker.Speed != "fast" || ticker.Priority != 1000 {
 		t.Fatalf("alert ticker config = %#v", *ticker)
 	}
+	// A Server-first upgrade must also carry the legacy ticker to Players
+	// reporting plugin.host@2, with no duplicate v2 ticker state.
+	hosted, err := service.ManifestForPluginHost(ctx, targetedScreen)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, entry := range hosted {
+		if entry.Type == "alert_ticker" && entry.ID == alertRuleID {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("a plugin.host@2 Player lost its emergency ticker")
+	}
+	states, err := service.PlayerStateForScreen(ctx, targetedScreen, map[string]int{"player.clock": 1, "player.surface": 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range states {
+		if entry.StateType == "alert_ticker" {
+			t.Fatal("duplicate emergency ticker in plugin_state")
+		}
+	}
 	// An untargeted screen is not carrying someone else's emergency.
 	untargeted, err := service.ManifestForScreen(ctx, otherScreen)
 	if err != nil {

@@ -188,12 +188,6 @@ export function EmergencyAlertsPage() {
     title: t("leaveTitle"),
     body: t("leaveBody"),
   });
-  const zoneOptions = useQuery({
-    queryKey: ["nws-zones", selectedArea],
-    queryFn: () => api.zones(selectedArea),
-    enabled: selectedArea !== "",
-    staleTime: 24 * 60 * 60_000,
-  });
   const hydrate = (document: NWSAlertSettingsDocument) => {
     const values = document.values;
     setEnabled(values.enabled ?? false);
@@ -219,6 +213,12 @@ export function EmergencyAlertsPage() {
     baseline?.values.connection ??
     (nwsConnections.length === 1 ? nwsConnections[0]!.id : undefined);
   const needsConnection = connections.isSuccess && !connection;
+  const zoneOptions = useQuery({
+    queryKey: ["nws-zones", selectedArea, connection],
+    queryFn: () => api.zones(selectedArea, connection ?? ""),
+    enabled: selectedArea !== "" && !!connection,
+    staleTime: 24 * 60 * 60_000,
+  });
 
   const refresh = () =>
     Promise.all(

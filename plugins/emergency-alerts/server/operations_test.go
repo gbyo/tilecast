@@ -29,6 +29,9 @@ func TestRoutes(t *testing.T) {
 	}
 
 	e.install()
+	if r := e.h.Serve("viewer", http.MethodGet, "/alerts/nws/zones?area=OH&connection="+e.connection.String(), ""); r.Status != http.StatusOK {
+		t.Fatalf("zones before first settings save = %d %v", r.Status, r.Body)
+	}
 	for name, values := range map[string]map[string]any{
 		"nothing to watch":   {"enabled": true, "areas": []string{}, "zones": []string{}, "pollIntervalSeconds": 120, "connection": e.connection.String()},
 		"no connection":      {"enabled": true, "areas": []string{"OH"}, "pollIntervalSeconds": 120},
@@ -104,7 +107,6 @@ func TestRoutes(t *testing.T) {
 		t.Fatalf("viewer rule create = %d", r.Status)
 	}
 	for name, fields := range map[string]map[string]any{
-		"ticker with playlist": {"responseMode": "ticker", "presentationMode": "playlist", "playlistId": playlist.String()},
 		"missing playlist":     {"presentationMode": "playlist", "playlistId": uuid.NewString()},
 		"no playlist":          {"presentationMode": "playlist"},
 		"bad severity":         {"minimumSeverity": "Catastrophic"},
@@ -115,7 +117,11 @@ func TestRoutes(t *testing.T) {
 			t.Errorf("%s: rule create = %d %v, want 400", name, r.Status, r.Body)
 		}
 	}
-	id := e.rule("Ticker", "screens", []uuid.UUID{lobby}, tickerRule())
+	// Switching a custom-playlist rule to a ticker keeps its inactive
+	// takeover configuration without using it.
+	id := e.rule("Ticker", "screens", []uuid.UUID{lobby}, map[string]any{
+		"responseMode": "ticker", "presentationMode": "playlist", "playlistId": playlist.String(),
+	})
 	if r := e.h.Serve("owner", http.MethodPut, rulesPath+"/"+id.String(), ruleDocument("Ticker", "screens", []uuid.UUID{lobby}, tickerRule())); r.Status != http.StatusPreconditionRequired {
 		t.Fatalf("update without a revision = %d", r.Status)
 	}

@@ -265,11 +265,11 @@ func (e *env) takeover(alertID string, rule uuid.UUID) uuid.UUID {
 // ticker returns the bar a screen shows, or nil.
 func (e *env) ticker(screen uuid.UUID) *server.TickerState {
 	e.t.Helper()
-	for _, entry := range e.h.PlayerState(screen) {
-		if entry.StateType == server.ManifestType {
-			var state server.TickerState
-			if err := json.Unmarshal(entry.State, &state); err != nil {
-				e.t.Fatal(err)
+	for _, entry := range e.h.Manifest(screen) {
+		if entry.Type == server.ManifestType {
+			state, ok := entry.Config.(server.TickerState)
+			if !ok {
+				e.t.Fatalf("unexpected ticker config: %T", entry.Config)
 			}
 			return &state
 		}
