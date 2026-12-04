@@ -152,6 +152,9 @@ def decide(contract, *, channel, current, baseline, newest, pending, unavailable
         if entry is None or entry.get("status") != "available":
             decision["reason"] = f"{baseline.tag} has no available {cid}"
             continue
+        if component["kind"] == "player" and 0 < legacy_cutoff == version_code and entry_code(entry) < legacy_cutoff:
+            decision["reason"] = "the Player trust bridge needs its own build with the pinned key"
+            continue
         if component["kind"] == "player" and 0 < legacy_cutoff < version_code and entry_code(entry) <= legacy_cutoff:
             decision["reason"] = "the first ML-DSA-65 release needs a newly signed component"
             continue

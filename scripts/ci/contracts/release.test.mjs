@@ -228,6 +228,12 @@ test("platform builds are reusable workflows that never publish", () => {
     );
     const called = workflow(uses.replace("./.github/workflows/", ""));
     assert.ok(Object.hasOwn(called.on, "workflow_call"), uses);
+    // The production ML-DSA key is scoped to this protected environment.
+    assert.equal(
+      called.jobs.release.environment,
+      "player-release-signing",
+      uses,
+    );
     const raw = readFileSync(uses, "utf8");
     // Building is read-only; the assembled release is the only thing published.
     assert.doesNotMatch(raw, /gh release (create|upload)|--publish\b/);

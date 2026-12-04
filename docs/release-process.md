@@ -270,20 +270,84 @@ run the coordinated bridge and subsequent release on each platform. Choose
 the bridge version, record its exact version code and public key in the
 policy file, and store the private key only in protected release secrets.
 Publish the classical bridge and confirm installed Players have reached it
-before publishing or offering a release requiring ML-DSA-65. Server deployment
-preflight blocks Edge and Windows Players below the pinned bridge code and
-waits for Edge confirmation. Verify recovery
-and rollback and retain the immutable historical artifacts. Existing APK and
-MSIX platform signatures stay in place.
+before publishing or offering a release requiring ML-DSA-65. The release planner
+requires fresh Player builds at the cutoff and again when moving past it.
+Server deployment preflight blocks Edge and Windows Players below the pinned
+bridge code and waits for Edge confirmation. Verify recovery and rollback and
+retain the immutable historical artifacts. Existing APK and MSIX platform
+signatures stay in place.
+
+### Provision the Player signing key
+
+Use a trusted maintainer checkout, OpenSSL 3.5 or later, and a new private
+directory outside the repository. The key must be different from the Managed
+TUF keys. Select the next unpublished coordinated Stable as the bridge; do not
+change an already published release. For example, for 1.6.0:
+
+```bash
+(
+  set -euo pipefail
+  umask 077
+  keydir="$HOME/tilecast-player-signing"
+  mkdir -m 700 "$keydir"
+  code="$(python3 scripts/release/release_version.py code 1.6.0)"
+  openssl genpkey -algorithm ML-DSA-65 \
+    -provparam ml-dsa.output_formats=seed-only -aes-256-cbc \
+    -out "$keydir/player-release.pem"
+  openssl pkey -in "$keydir/player-release.pem" -pubout -out "$keydir/player-public.pem"
+  openssl pkey -pubin -in "$keydir/player-public.pem" -outform DER -out "$keydir/player-public.der"
+  # The canonical ML-DSA-65 SPKI contains a 1952-byte public key BIT STRING.
+  openssl asn1parse -inform DER -in "$keydir/player-public.der" \
+    -strparse 17 -out "$keydir/player-public.raw" -noout
+  test "$(wc -c < "$keydir/player-public.raw" | tr -d '[:space:]')" = 1952
+  printf 'ML-DSA-65:%s:%s\n' "$code" "$(openssl base64 -A -in "$keydir/player-public.raw")" \
+    > "$keydir/player-release-policy.txt"
+  printf 'Tilecast Player key possession check\n' > "$keydir/challenge"
+  openssl pkeyutl -sign -rawin -inkey "$keydir/player-release.pem" \
+    -in "$keydir/challenge" -out "$keydir/challenge.sig"
+  openssl pkeyutl -verify -rawin -pubin -inkey "$keydir/player-public.pem" \
+    -in "$keydir/challenge" -sigfile "$keydir/challenge.sig"
+)
+```
+
+Keep encrypted, tested offline recovery copies of `player-release.pem` and
+its passphrase separately. Only `player-release-policy.txt` goes into the
+repository at the official policy path; it contains no private material.
+
+In GitHub repository settings, create the `player-release-signing` environment,
+allow deployments from the `main` branch only (no tags), and disable bypass
+of configured protection rules. A maintainer can require review of the signing
+jobs; a sole maintainer dispatching the coordinated release must be able to
+approve their own run if reviews are required. Signed standalone platform
+build checks also use this environment and run from `main`. Use disposable
+keys in CI qualification instead of exporting the production key to a branch.
+
+Upload the unencrypted seed-only PEM directly into the protected environment
+secret with GitHub CLI, without printing it or writing a plaintext key to disk:
+
+```bash
+(
+  set -euo pipefail
+  openssl pkey -in "$HOME/tilecast-player-signing/player-release.pem" \
+    -provparam ml-dsa.output_formats=seed-only |
+    gh secret set TILECAST_PLAYER_RELEASE_ML_DSA_PRIVATE_KEY_PEM \
+      --repo gbyo/tilecast --env player-release-signing
+)
+```
+
+Review and merge the official public policy before dispatching the bridge.
+Keep the existing Ed25519 key and OS package signing identities. Verify the
+bridge assets and the next release with the policy-aware verifier; the first
+release above the cutoff is not authorized by Ed25519.
 
 ### Secrets
 
-| Secret                                                                                                                                  | Used by                               |
-| --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| `TILECAST_UPDATE_MANIFEST_PRIVATE_KEY_PEM`, `TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_PEM`                                                   | Edge, Windows, Android                |
-| `TILECAST_PLAYER_RELEASE_ML_DSA_PRIVATE_KEY_PEM`                                                                                        | Edge, Windows, Android (after cutoff) |
-| `TILECAST_ANDROID_KEYSTORE_BASE64`, `TILECAST_ANDROID_KEYSTORE_PASSWORD`, `TILECAST_ANDROID_KEY_ALIAS`, `TILECAST_ANDROID_KEY_PASSWORD` | Android                               |
-| `TILECAST_MSIX_PFX_BASE64`, `TILECAST_MSIX_PFX_PASSWORD`, `TILECAST_MSIX_PUBLISHER`                                                     | Windows                               |
+| Secret                                                                                                                                  | Used by                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `TILECAST_UPDATE_MANIFEST_PRIVATE_KEY_PEM`, `TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_PEM`                                                   | Edge, Windows, Android                                                      |
+| `TILECAST_PLAYER_RELEASE_ML_DSA_PRIVATE_KEY_PEM`                                                                                        | Edge, Windows, Android (after cutoff; `player-release-signing` environment) |
+| `TILECAST_ANDROID_KEYSTORE_BASE64`, `TILECAST_ANDROID_KEYSTORE_PASSWORD`, `TILECAST_ANDROID_KEY_ALIAS`, `TILECAST_ANDROID_KEY_PASSWORD` | Android                                                                     |
+| `TILECAST_MSIX_PFX_BASE64`, `TILECAST_MSIX_PFX_PASSWORD`, `TILECAST_MSIX_PUBLISHER`                                                     | Windows                                                                     |
 
 A missing required secret fails that platform build. The ML-DSA-65 secret is
 only required for releases above the pinned cutoff; the signer refuses to
