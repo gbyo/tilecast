@@ -11,22 +11,16 @@ vi.mock("../../auth/AuthProvider", () => ({
   useAuth: () => ({ status: { csrfToken: "csrf", user: { role: "owner" } } }),
 }));
 let created = vi.fn();
-function mount(
-  preselected?: string,
-  releases = [release, { ...release, id: "r2", architecture: "aarch64" }],
-  canPrepare = false,
-) {
+function mount(preselected?: string) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   render(
     <QueryClientProvider client={client}>
       <DeployUpdateSheet
-        releases={releases}
-        canPrepare={canPrepare}
+        releases={[release, { ...release, id: "r2", architecture: "aarch64" }]}
         screens={fleet}
         groups={groups}
-        initialFamily="edge"
         preselected={preselected}
         onClose={() => {}}
         onCreated={created}
@@ -71,28 +65,10 @@ async function selectEligible() {
   );
 }
 describe("guided deployment", () => {
-  it("allows release managers to prepare an uncached build without duplicate requests", async () => {
-    const cache = vi.spyOn(api, "cachePlayerRelease").mockImplementation(
-      () => new Promise(() => {}),
-    );
-    mount("r1", [{ ...release, cacheStatus: "missing", verificationStatus: "verified_manifest" }], true);
-    const prepare = screen.getByRole("button", { name: "Prepare build" });
-    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
-    await userEvent.click(prepare);
-    expect(cache).toHaveBeenCalledWith("r1", "csrf");
-    expect(prepare).toBeDisabled();
-    expect(cache).toHaveBeenCalledTimes(1);
-  });
   it("requires a concrete artifact, distinguishes architectures, and preserves valid Back state", async () => {
     mount();
-    expect(
-      screen.getByRole("combobox", { name: "Player type" }),
-    ).toHaveTextContent("Tilecast Edge");
-    expect(screen.getByRole("combobox", { name: "Version" })).toHaveTextContent(
-      "0.26.0-beta.6",
-    );
     expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
-    await userEvent.click(screen.getByText("Intel / AMD 64-bit"));
+    await userEvent.click(screen.getByRole("radio", { name: /x86_64/ }));
     await goTargets();
     await selectEligible();
     expect(screen.getByText("2 screens selected")).toBeInTheDocument();

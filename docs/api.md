@@ -2,6 +2,8 @@
 
 The generated [OpenAPI specification](openapi.yaml) is the canonical endpoint schema, composed from `docs/openapi/core.yaml` and extension fragments. This document explains cross-endpoint and operational behavior, not a second source of schema truth.
 
+`GET /api/v1/update-deployments/recommendations` returns advisory Stable release recommendations for accessible paired screens.
+
 `POST /api/v1/update-deployments/preview` checks a release and its direct or
 Display Group targets without writing deployment, command, audit, or cache data.
 It requires an Owner or Administrator session, CSRF, and write scope.
@@ -22,7 +24,7 @@ Playlist items may reference either a ready Asset (`assetId`) or a published Lay
 
 Android reliability exposes `GET /screens/{id}/reliability` for capability-versus-requested-state diagnostics and `PUT /screens/{id}/power-assist` for explicit administrator confirmation of physical sleep, wake, TV, input-selection, and startup test results. Persistent commands add `retry_player_recovery`, `exit_safe_mode`, `power_assist_sleep`, and `power_assist_wake`; all use empty typed payloads and remain Owner/Administrator-only.
 
-Installable built-in plugins are listed at `GET /plugins`, with installation and status plus `unsupportedInstallations` for old rows. The normalized plugin store at `GET /plugin-store` presents the same plugins as entries with provenance, with one entry at `GET /plugin-store/{packageId}`. Custom repositories join the store as entries with source kind `custom` once added. Owner or Administrator with CSRF resolves a public GitHub repository to an install review with `POST /plugin-store/resolve-github`, installs a marketplace or custom entry with `POST /plugin-store/{packageId}/install`, and manages installations at `GET /packages`, `GET /packages/{packageId}`, `POST /packages/{packageId}/update-check`, `POST /packages/{packageId}/update`, `POST /packages/{packageId}/rollback`, `POST /packages/{packageId}/studio/bridge`, and `DELETE /packages/{packageId}`. Any signed-in account reads the Studio interface frame at `GET /packages/{packageId}/studio/frame` and the background jobs at `GET /packages/{packageId}/jobs`. Update, rollback, and removal are refused with `package_in_use` (409) while content still uses a contribution the operation would drop. This release offers Countdown Bar, Emergency Alerts, and Forms. See [Extension packages](packages.md) for resolution, provenance, and lifecycle rules. Owner or Administrator with CSRF can install a supported plugin with `POST /plugins/{pluginId}/install` and remove an installation with `DELETE /plugins/{pluginId}/installation`. Removing a row never deletes plugin data. The retired `brand_bug` and `noise_meter` rows are marked `retired: true`, remain inert, and can be removed; unknown rows from newer releases remain distinguishable. Countdown Bar instances are managed below `/plugins/countdown-bar/instances`; Forms retain their form and record endpoints below `/forms` and `/data-sources/{id}`. The Dependency Explorer is a Studio system tool at `GET /plugins/dependency-graph`. Old Players may send a `noiseMeter` object on `POST /player/heartbeat`; the server accepts and ignores it without storing history or updating status. See [Installable built-in plugins](plugins.md) for the current contract.
+Installable built-in plugins are listed at `GET /plugins`, with installation and status plus `unsupportedInstallations` for old rows. The normalized plugin store at `GET /plugin-store` presents the same plugins as entries with provenance, with one entry at `GET /plugin-store/{packageId}`. Custom repositories join the store as entries with source kind `custom` once added. Owner or Administrator with CSRF resolves a public GitHub repository to an install review with `POST /plugin-store/resolve-github`, installs a marketplace or custom entry with `POST /plugin-store/{packageId}/install`, and manages installations at `GET /packages`, `GET /packages/{packageId}`, `POST /packages/{packageId}/update-check`, `POST /packages/{packageId}/update`, `POST /packages/{packageId}/rollback`, `POST /packages/{packageId}/studio/bridge`, and `DELETE /packages/{packageId}`. Any signed-in account reads the Studio interface frame at `GET /packages/{packageId}/studio/frame` and the background jobs at `GET /packages/{packageId}/jobs`. Update, rollback, and removal are refused with `package_in_use` (409) while content still uses a contribution the operation would drop. This release offers Countdown Bar, Emergency Alerts, Forms, Room Sign, and Square Menu Board. See [Extension packages](packages.md) for resolution, provenance, and lifecycle rules. Owner or Administrator with CSRF can install a supported plugin with `POST /plugins/{pluginId}/install` and remove an installation with `DELETE /plugins/{pluginId}/installation`. Removing a row never deletes plugin data. The retired `brand_bug` and `noise_meter` rows are marked `retired: true`, remain inert, and can be removed; unknown rows from newer releases remain distinguishable. Countdown Bar instances are managed below `/plugins/countdown-bar/instances`, Room Sign rooms below `/plugins/room-sign/rooms`, and Square Menu Board menus below `/plugins/menu-board/menus`. The host generates these routes for a Plugin Manifest API 3 plugin, and an update must send `expectedRevision` (see [Plugin Manifest API 3](plugin-api-v3.md)); Forms retain their form and record endpoints below `/forms` and `/data-sources/{id}`. A Plugin Manifest API 3 plugin that declares connections has connection records at `GET`/`POST /plugins/{pluginId}/connections` and `GET`/`PUT`/`DELETE /plugins/{pluginId}/connections/{connectionId}`. The network consents change only through `PUT /plugins/{pluginId}/connections/{connectionId}/consents`. Reading needs `plugins.use`; every change needs `plugins.manage` with CSRF. An update needs `expectedRevision`, a changed origin clears the consents, and a referenced connection answers `409 plugin_connection_in_use`. An `oauth2` connection also takes `clientId` and a write-only `clientSecret`, and has `POST .../oauth/start`, `POST .../oauth/complete` (Studio session and CSRF only), and `POST .../oauth/disconnect`. The provider redirects to `GET /plugins/{pluginId}/connections/{connectionId}/callback`, which needs no credential, changes nothing, and redirects to the connection's fixed Studio page with the answer in the URL fragment. A connected record answers `409 plugin_connection_connected` to a delete. A plugin that declares feeds has `GET /plugins/{pluginId}/feeds`, `GET /plugins/{pluginId}/feeds/{datasetId}/records` (both `plugins.use`), and `PUT /plugins/{pluginId}/feeds/{datasetId}/overrides` (`plugins.manage` with CSRF). See [Plugin feeds](plugin-feeds.md). Tilecast is the OAuth client of the provider here; this is separate from the first-party OAuth server below. See [Plugin connections](plugin-connections.md). The Dependency Explorer is a Studio system tool at `GET /plugins/dependency-graph`. Old Players may send a `noiseMeter` object on `POST /player/heartbeat`; the server accepts and ignores it without storing history or updating status. See [Installable built-in plugins](plugins.md) for the current contract.
 
 ## Playback Plan
 
@@ -72,7 +74,7 @@ Provisioning routes are public because a new player has no credential until it
 pairs. They are rate-limited and expose only embedded installer assets or
 verified artifacts selected by the operator.
 
-- `GET /install.sh` — Tilecast Linux Player installer with this server's public URL embedded.
+- `GET /install.sh` — Retired Legacy Linux recovery script with this server's public URL embedded by default. It refuses fresh installations and account creation. Use `?network=local` to embed the configured local Player origin; `?network=public` explicitly selects the default.
 - `GET /install-airplay.sh` — AirPlay support installer with this server's public URL embedded.
 - `GET /install/tilecast-player.service` — managed Linux user-service template.
 - `GET /api/v1/install/linux` — metadata and SHA-256 for the latest stable, verified, cached Linux Player release.
@@ -89,6 +91,13 @@ verified artifacts selected by the operator.
 The AirPlay installer verifies the published checksum against its own pinned
 value before downloading and again against the archive bytes before building.
 It does not direct the signage player to GitHub or any other source-code host.
+
+## Studio player setup
+
+These authenticated, read-only endpoints are rate-limited and require the `screen.pair` capability and read scope.
+
+- `GET /api/v1/install/options` — canonical server URL and the latest available cached, verified Stable Android and Windows releases per family and architecture (requires `screen.pair`).
+- `GET /api/v1/install/native/{id}` — download an exact cached, verified Stable Android or Windows release by ID (requires `screen.pair`; no public access).
 
 ## Presentation Networks
 
@@ -140,8 +149,9 @@ key and recovery implications.
 
 ## Authentication
 
-- `GET /api/v1/auth/status` — returns `setupRequired`, `authenticated`, `passkeysAvailable`, `passkeysUnavailableReason`, and, for a valid session, the user, CSRF token, `authMethod`, and `mfaEnrollmentRequired`.
-- `POST /api/v1/auth/setup` — creates the single organization and first owner. Available exactly once.
+- `GET /api/v1/auth/status` — returns `setupRequired`, `setupCodeRequired` (only while setup is required on an installation with a setup code), `authenticated`, `passkeysAvailable`, `passkeysUnavailableReason`, and, for a valid session, the user, CSRF token, `authMethod`, and `mfaEnrollmentRequired`.
+- `POST /api/v1/auth/setup/code` — checks the setup code without consuming it or creating an account. It shares the setup code and authentication rate limits. Container installations return `setup_code_not_used`.
+- `POST /api/v1/auth/setup` — creates the single organization and first owner. After setup is complete, the endpoint returns `409 setup_complete`. While setup is open and `TILECAST_SETUP_CODE_FILE` is set (Tilecast Managed), the body must carry `setupCode`. A missing, wrong, or expired code returns `403` (`setup_code_required`, `setup_code_invalid`, `setup_code_expired`). Ten wrong codes in 15 minutes return `429 setup_code_locked`.
 - `POST /api/v1/auth/login` — verifies a password. Creates a session, or returns a multi-factor challenge.
 - `POST /api/v1/auth/logout` — revokes the current session. Requires the session cookie and `X-CSRF-Token` header.
 
@@ -331,7 +341,7 @@ Responses include a hash-derived ETag, correct MIME type and length, and `Accept
 
 `GET` and `HEAD /api/v1/player/packages/{packageId}/widgets/{widgetId}/frame` use the same device authentication and serve the deterministic sandbox frame assembled over that verified bundle: the exact bytes, SHA-256, and size the v19 manifest claim names. The response carries the Player frame `sandbox` Content-Security-Policy. Unknown packages, unknown Widgets, missing bundles, and malformed IDs share the same 404 `package_widget_unavailable`.
 
-`GET /api/v1/packages/{packageId}/widgets/{widgetId}/frame` serves the same contribution as a sandboxed frame document for Studio previews: the generated bootstrap with the verified bundle interpolated. Any signed-in account may read it. The response carries a `sandbox` Content-Security-Policy without `allow-same-origin`, so the document runs at an opaque origin even when opened top-level, and `X-Frame-Options: SAMEORIGIN` permits the Studio iframe. Unknown packages, unknown Widgets, missing bundles, and malformed IDs share the same 404 `package_widget_unavailable`. See [Widget sandbox spike](widget-sandbox-spike.md) for the isolation design and measurements.
+`GET /api/v1/packages/{packageId}/widgets/{widgetId}/frame` serves the same contribution as a sandboxed frame document for Studio previews: the generated bootstrap with the verified bundle interpolated. Any signed-in account may read it. The response carries a `sandbox` Content-Security-Policy without `allow-same-origin`, so the document runs at an opaque origin even when opened top-level, and `X-Frame-Options: SAMEORIGIN` permits the Studio iframe. Unknown packages, unknown Widgets, missing bundles, and malformed IDs share the same 404 `package_widget_unavailable`. See [Widget sandbox spike](records/widget-sandbox-spike.md) for the isolation design and measurements.
 
 `GET /api/v1/packages/{packageId}/studio/frame` serves the Studio interface entry page of an installed version 2 package with the same opaque-origin sandbox policy. `POST /api/v1/packages/{packageId}/studio/bridge` relays one Studio interface call into the package guest with the dashboard session and CSRF token the frame cannot hold; Owner or Administrator only. The request carries base64 input, and a successful invocation answers 200 with the guest status code and base64 output. `GET /api/v1/packages/{packageId}/jobs` reports the declared background jobs with the scheduler cursor. See [Extension packages](packages.md) for the runtime contract.
 
@@ -467,7 +477,9 @@ Ticker mode answers instead with a bar along the bottom of the targeted screens,
 
 ## Settings and configuration
 
-Organization settings use `GET/PATCH /settings` with optimistic revision checking. Preferences use `GET/PATCH /me/preferences`. Group and screen policies have typed GET/PUT/DELETE routes; `/screens/{id}/effective-policy` returns values and administrative sources. Players receive source-free effective values from `/player/config` with ETag support. System status and fixed maintenance actions expose health without secrets. Owner import/export requires preview before apply.
+Organization settings use `GET/PATCH /settings` with optimistic revision checking. Preferences use `GET/PATCH /me/preferences`. Group and screen policies have typed GET/PUT/DELETE routes; `/screens/{id}/effective-policy` returns values and administrative sources. Players receive source-free effective values from `/player/config` with ETag support. System status and fixed maintenance actions expose health without secrets. Owner import/export requires preview before apply. Preview includes the receiver organization revision and a sorted list of existing overrides that will reset because they are absent from the file. Studio sends the quoted revision in the apply request’s `If-Match` header; a stale revision is rejected with 409.
+
+Preview and apply validate the policy targets on the receiving installation. Apply writes the organization settings, scheduling timezone, and policies in one transaction. A failed import does not change these settings or their revisions.
 
 Stable settings errors include `unknown_setting`, `invalid_setting_value`, `setting_not_allowed_at_scope`, `setting_exceeds_hard_limit`, `settings_revision_conflict`, `settings_import_invalid`, `settings_import_version_unsupported`, and `branding_asset_invalid`.
 
@@ -547,3 +559,62 @@ Notification volume is derived from incidents, not from events: each incident no
 `GET /api/v1/provider-catalog` returns the legacy compatibility catalog. `GET /api/v1/content-definitions` returns the authoritative release definitions. `POST /api/v1/widgets/compile-preview` compiles an authorized draft into the same resolved declarative presentation document used by v13 manifests.
 
 Player heartbeats may include `presentationSchemaVersions`, `nativePresentationCapabilities`, `webRuntimeVersion`, and `webBundleLimitBytes`. The server uses these bounded fields for v13 negotiation; they never authorize arbitrary executable features.
+
+## Installation management
+
+These routes are Studio-session only and require `system.manage`. They are
+not integration, plugin, MCP, or Player APIs.
+
+- `GET /api/v1/system/installation` reports Container or Managed, health,
+  local checks, release verification, and supported host operations. A
+  disconnected or incompatible Supervisor is still Managed.
+- `GET /api/v1/system/storage`, `/api/v1/system/resources`, and
+  `/api/v1/system/configuration` report measured storage and resources,
+  and deployment setting ownership. They never return secrets.
+- `GET /api/v1/system/managed/diagnostics`, `/api/v1/system/managed/jobs`,
+  and `/api/v1/system/managed/jobs/{id}` report Supervisor checks and
+  durable job history.
+- `GET /api/v1/system/managed/email` returns the mail relay configuration
+  and revision, with only a password-present flag.
+- `GET /api/v1/system/managed/tuning` returns the twelve bounded Server tuning
+  values and deployment revision. `PUT` on the same route requires an Owner
+  and CSRF, accepts the same document, and returns a restart job. A stale
+  revision or invalid setting is refused.
+- `GET /api/v1/system/managed/logs` requires an Owner. The log output is
+  bounded and redacted.
+- `POST /api/v1/system/managed/repair` and
+  `POST /api/v1/system/managed/restart` require an Owner, CSRF, and explicit
+  confirmation. Restart accepts only Server, PostgreSQL, or both.
+- `PUT /api/v1/system/managed/email` requires an Owner and CSRF. It accepts
+  a revision and password action, and returns a job. The password is never
+  returned or recorded in audit rows.
+- `GET /api/v1/system/managed/network` returns the network settings, the
+  Studio origin, the Player origins, discovery, the measured certificate,
+  and a pending change. It never returns a tunnel token.
+- `GET /api/v1/system/managed/network/interfaces` requires an Owner. It
+  returns the host interfaces and the recommended local address.
+- `POST /api/v1/system/managed/network/plan` requires an Owner and CSRF. It
+  validates a proposal and runs the host checks without a change. It also
+  returns the passkey consequences of the new Studio origin.
+- `POST /api/v1/system/managed/network/changes` requires an Owner, CSRF,
+  and `confirm`. It returns a job. It refuses `owner_recovery_required` when
+  the new origin disables the only second factor of the acting Owner, and
+  `passkeys_acknowledgement_required` until passkey users are acknowledged.
+  A tunnel token is accepted only with `tokenAction: "replace"`.
+- `POST /api/v1/system/managed/network/transaction/confirm` requires an
+  Owner and CSRF. The browser `Origin` of the request must be the new Studio
+  origin.
+- `POST /api/v1/system/managed/network/transaction/cancel` requires an
+  Owner and CSRF. It restores the previous network settings.
+
+`GET /install-edge.sh?network=local` writes `TILECAST_LOCAL_PLAYER_URL` into the
+Edge bootstrap instead of `TILECAST_PUBLIC_URL`. It returns
+`404 local_player_url_unavailable` when the variable is not set. The request
+Host never selects the address. The Legacy recovery endpoint `GET /install.sh` and
+`GET /install-airplay.sh` accept the same parameter.
+
+Mutation responses use HTTP 202. Host operations on Container return
+`409 not_managed`; a disconnected or incompatible Supervisor returns
+HTTP 503. A busy job or stale revision returns HTTP 409. Rate limits return
+HTTP 429. Use the job status endpoint to recover progress after reload or
+Server restart. The exact payloads are in the [OpenAPI contract](openapi.yaml).

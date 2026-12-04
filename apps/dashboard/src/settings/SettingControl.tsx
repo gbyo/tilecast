@@ -17,6 +17,7 @@ import {
   canonicalizeLocale,
   isTimezoneIdentifier,
   localeSuggestions,
+  timezoneCandidate,
   timezoneLabel,
   timezoneOptions,
 } from "./settingValues";
@@ -85,6 +86,7 @@ export function SettingControl({
   if (definition.type === "timezone") {
     return (
       <TimezonePicker
+        id={id}
         label={title}
         value={normalizeTimezone(value)}
         disabled={disabled}
@@ -251,12 +253,14 @@ function SettingSelect({
   );
 }
 
-function TimezonePicker({
+export function TimezonePicker({
+  id,
   label,
   value,
   disabled,
   onChange,
 }: {
+  id?: string;
   label: string;
   value: string;
   disabled?: boolean;
@@ -266,16 +270,16 @@ function TimezonePicker({
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
   const zones = useMemo(() => timezoneOptions(value), [value]);
-  const candidate = normalizeTimezone(search);
+  const candidate = timezoneCandidate(search, zones);
   const options = useMemo(
     () =>
-      isTimezoneIdentifier(candidate) && !zones.includes(candidate)
-        ? [...zones, candidate]
-        : zones,
+      candidate && !zones.includes(candidate) ? [...zones, candidate] : zones,
     [candidate, zones],
   );
-  const filtered = options.filter((zone) =>
-    timezoneLabel(zone).toLowerCase().includes(search.toLowerCase()),
+  const filtered = options.filter(
+    (zone) =>
+      zone === candidate ||
+      timezoneLabel(zone).toLowerCase().includes(search.toLowerCase()),
   );
   return (
     <Combobox
@@ -297,6 +301,7 @@ function TimezonePicker({
       onInputValueChange={setSearch}
     >
       <ComboboxInput
+        id={id}
         aria-label={label}
         placeholder={t("controls.timezone.search")}
       />

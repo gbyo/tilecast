@@ -646,7 +646,8 @@
       "content": "सामग्री और प्लेबैक",
       "players": "Player प्रबंधन",
       "operations": "संचालन",
-      "tools": "सिस्टम उपकरण"
+      "tools": "सिस्टम उपकरण",
+      "system": "सिस्टम"
     },
     "items": {
       "general": "सामान्य",
@@ -668,14 +669,20 @@
       "retention": "डेटा प्रतिधारण",
       "backups": "बैकअप लें और पुनर्स्थापित करें",
       "notifications": "सूचनाएं",
-      "system": "सिस्टम",
+      "system": "अवलोकन",
       "content-review": "सामग्री समीक्षा",
       "snapshots": "स्नैपशॉट इतिहास",
       "integrations": "एकीकरण टोकन",
       "import-export": "आयात और निर्यात",
       "dependency-graph": "निर्भरता एक्सप्लोरर",
       "preferences": "प्राथमिकताएँ",
-      "roles": "भूमिकाएँ"
+      "roles": "भूमिकाएँ",
+      "system-network": "नेटवर्क",
+      "system-updates": "अद्यतन",
+      "system-storage": "भंडारण",
+      "system-performance": "प्रदर्शन",
+      "system-email": "ईमेल",
+      "system-diagnostics": "निदान और मरम्मत"
     },
     "sections": {
       "general": {
@@ -756,7 +763,7 @@
       },
       "system": {
         "title": "सिस्टम",
-        "description": "सुरक्षित निदान और सुविचारित रखरखाव क्रियाएँ।"
+        "description": "इस इंस्टॉलेशन की स्थिति, संस्करण और रखरखाव।"
       },
       "content-review": {
         "title": "सामग्री समीक्षा",
@@ -785,6 +792,30 @@
       "roles": {
         "title": "भूमिकाएँ",
         "description": "तय करें कि लोग क्या कर सकते हैं. अंतर्निहित भूमिकाओं का उपयोग करें या अपनी स्वयं की भूमिकाएँ बनाएँ, फिर उन्हें उपयोगकर्ता पृष्ठ पर निर्दिष्ट करें।"
+      },
+      "system-network": {
+        "title": "नेटवर्क",
+        "description": "ब्राउज़र और स्क्रीन इस इंस्टॉलेशन से कैसे जुड़ते हैं।"
+      },
+      "system-updates": {
+        "title": "अद्यतन",
+        "description": "इंस्टॉल की गई Tilecast रिलीज़ और उसके सत्यापन की जानकारी।"
+      },
+      "system-storage": {
+        "title": "भंडारण",
+        "description": "खाली जगह और स्टोरेज का उपयोग।"
+      },
+      "system-performance": {
+        "title": "प्रदर्शन",
+        "description": "Tilecast और होस्ट के संसाधनों का उपयोग।"
+      },
+      "system-email": {
+        "title": "ईमेल",
+        "description": "सूचनाएँ भेजने वाला मेल सर्वर।"
+      },
+      "system-diagnostics": {
+        "title": "निदान और मरम्मत",
+        "description": "समस्याएँ, मरम्मत, लॉग और रखरखाव का इतिहास।"
       }
     }
   },
@@ -1130,7 +1161,8 @@
       "manual": "मैनुअल",
       "scheduled": "अनुसूचित",
       "preRestore": "पुनर्स्थापित करने से पहले",
-      "imported": "आयातित"
+      "imported": "आयातित",
+      "preUpdate": "अपडेट से पहले"
     },
     "verification": {
       "unverified": "सत्यापित नहीं",
@@ -1191,6 +1223,7 @@
     "restoreTitle": "{{fileName}} पुनर्स्थापित करें?",
     "restoreBody": "Tilecast अस्थायी रूप से अनुपलब्ध हो जाएगा और वर्तमान डेटाबेस और मीडिया स्थिति को बदल दिया जाएगा। सबसे पहले एक प्री-रिस्टोर बैकअप बनाया जाएगा।",
     "restoreBodyMismatch": "Tilecast अस्थायी रूप से अनुपलब्ध हो जाएगा और वर्तमान डेटाबेस और मीडिया स्थिति को बदल दिया जाएगा। सबसे पहले एक प्री-रिस्टोर बैकअप बनाया जाएगा। चेतावनी: यह बैकअप किसी भिन्न इंस्टॉलेशन का है। नामांकित खिलाड़ियों को फिर से रीसेट और पेयर करने की आवश्यकता होगी।",
+    "restoreBodySecrets": "WARNING: {{count}} plugin secret(s) in this backup need keys this server does not have. After the restore they show “needs a new value” until someone enters them again:\n{{list}}\n(and {{more}} more)",
     "restoreAction": "पुनर्स्थापित करें",
     "deleteTitle": "{{fileName}} हटाएं? इसे असंपादित नहीं किया जा सकता है।",
     "deleteLastTitle": "यह अंतिम पूर्ण बैकअप है. फिर भी इसे हटा दें?",
@@ -1290,12 +1323,49 @@
     }
   },
   "updates": {
+    "overview": {
+      "selectedTitle": "चुने गए अपडेट की समीक्षा करें",
+      "reviewScreen": "स्क्रीन अपडेट की समीक्षा करें",
+      "selectionChanged": "कुछ चुने गए अपडेट अब उपलब्ध नहीं हैं। शेष चयन की समीक्षा करें या उसे हटाएँ।",
+      "statusFilter": "अपडेट स्थिति फ़िल्टर",
+      "other": "अनुपलब्ध या अज्ञात",
+      "selectVisible": "दिख रहे अपडेट चुनें",
+      "buildHint": "हर बिल्ड की अलग से समीक्षा करें। फ़िल्टर या खोज बदलने पर चयन हट जाता है।",
+      "selectScreen": "{{name}} चुनें",
+      "installedVersion": "इंस्टॉल किया गया: {{version}}",
+      "recommendedVersion": "अनुशंसित: {{version}}",
+      "targetVersion": "लक्ष्य: {{version}}",
+      "reviewTitle": "Player अपडेट की समीक्षा करें",
+      "title": "अवलोकन",
+      "allPlayers": "सभी प्लेयर",
+      "availableBuilds": "कई स्क्रीन अपडेट करें",
+      "reviewScreens": "{{count}} स्क्रीन के अपडेट की समीक्षा करें",
+      "search": "स्क्रीन खोजें",
+      "noScreens": "कोई मेल खाती स्क्रीन नहीं",
+      "noScreensHint": "अलग खोज या प्लेयर परिवार आज़माएँ।",
+      "updateScreen": "{{name}} अपडेट करें",
+      "update": "अपडेट करें",
+      "ownerPrepare": "पहले स्वामी को यह रिलीज़ तैयार करनी होगी।",
+      "reviewHint": "चुनी गई स्क्रीन की समीक्षा करें और इंस्टॉल करने का समय चुनें।",
+      "changeVersion": "दूसरा संस्करण चुनें",
+      "prepareHint": "Tilecast डिप्लॉय करने से पहले हस्ताक्षरित रिलीज़ डाउनलोड और सत्यापित करेगा। तैयारी पूरी होने तक यह विंडो खुली रखें।",
+      "preparing": "रिलीज़ तैयार हो रही है…",
+      "prepareFailed": "रिलीज़ तैयार नहीं हो सकी। रिलीज़ में इसकी स्थिति जाँचें और फिर कोशिश करें।",
+      "planChanged": "अपडेट योजना बदल गई है। स्क्रीन, संस्करण और समय की फिर समीक्षा करें।",
+      "status": {
+        "available": "अपडेट उपलब्ध",
+        "current": "कोई नया स्थिर संस्करण नहीं",
+        "updating": "अपडेट जारी / ध्यान आवश्यक",
+        "unavailable": "कोई संगत रिलीज़ नहीं",
+        "unknown": "अज्ञात संस्करण"
+      }
+    },
     "console": {
       "incompatibleTargets": "असंगत स्क्रीन: {{count}}।",
       "playerFamily": "Player परिवार",
       "families": {
         "android": "एंड्रॉइड",
-        "linux": "लिनक्स विरासत",
+        "linux": "Linux Legacy (बंद)",
         "edge": "Tilecast एज",
         "windows": "खिड़कियाँ"
       },
@@ -1303,8 +1373,7 @@
         "active": "सक्रिय",
         "paused": "रुका हुआ",
         "completed": "पूरा हुआ",
-        "cancelled": "रद्द किया गया",
-        "completedWithIssues": "समस्याओं के साथ पूर्ण"
+        "cancelled": "रद्द किया गया"
       },
       "deployments": "तैनाती",
       "releases": "विज्ञप्ति",
@@ -1319,6 +1388,12 @@
       "selectedCount_one": "{{count}} स्क्रीन चयनित",
       "selectedCount_other": "{{count}} स्क्रीन चयनित",
       "activeDeployments": "सक्रिय तैनाती और ध्यान",
+      "needsAttention": "ध्यान देने की आवश्यकता",
+      "attentionElsewhere_one": "अन्य Player प्रकार में {{count}} परिनियोजन पर ध्यान देने की आवश्यकता है।",
+      "attentionElsewhere_other": "अन्य Player प्रकारों में {{count}} परिनियोजन पर ध्यान देने की आवश्यकता है।",
+      "inProgress": "प्रगति पर",
+      "noActiveDeployments": "अभी कोई Player अपडेट नहीं चल रहा है।",
+      "attentionElsewhere": "अन्य Player प्रकारों में {{count}} परिनियोजन पर ध्यान देने की आवश्यकता है।",
       "recentDeployments": "हाल की तैनाती",
       "noHistory": "कोई पूर्ण तैनाती नहीं",
       "noHistoryHint": "पूर्ण रोलआउट यहां दिखाई देते हैं।",
@@ -1396,37 +1471,7 @@
       "certificate": "हस्ताक्षर प्रमाणपत्र SHA-256",
       "releaseNotes": "नोट जारी करें",
       "noNotes": "कोई रिलीज़ नोट उपलब्ध नहीं कराया गया.",
-      "trustedKeyMissing": "रिलीज़ आयात करने से पहले सर्वर पर विश्वसनीय अपडेट मेनिफेस्ट सार्वजनिक कुंजी कॉन्फ़िगर करें।",
-      "architectures": {
-        "x86_64": "Intel / AMD 64-bit",
-        "aarch64": "ARM64",
-        "standard": "मानक बिल्ड"
-      },
-      "playerFamilyHint": "चुनें कि आप किस Tilecast Player को अपडेट कर रहे हैं। आप परिनियोजन प्रक्रिया छोड़े बिना इसे बदल सकते हैं।",
-      "chooseVersion": "एक संस्करण चुनें",
-      "versionLabel": "संस्करण",
-      "buildLabel": "आर्किटेक्चर",
-      "buildHint": "उस CPU आर्किटेक्चर को चुनें जो अपडेट की जाने वाली स्क्रीन से मेल खाता हो।",
-      "singleBuildHint": "इस संस्करण में इस Player प्रकार के लिए एक ही बिल्ड है, इसलिए Tilecast ने उसे चुन लिया है।",
-      "buildReady": "तैयार",
-      "buildPrepareNeeded": "डाउनलोड होगा",
-      "buildScreenCount_one": "{{count}} मेल खाने वाली स्क्रीन",
-      "buildScreenCount_other": "{{count}} मेल खाने वाली स्क्रीन",
-      "noReleasesForFamily": "{{family}} के लिए कोई रिलीज़ उपलब्ध नहीं है।",
-      "prepareBuildAction": "बिल्ड तैयार करें",
-      "preparingBuild": "बिल्ड तैयार हो रहा है…",
-      "startingPreparation": "तैयारी शुरू हो रही है…",
-      "preparationContinuesHint": "तैयारी सर्वर पर जारी रहेगी। आप यह संवाद बंद करके बाद में लौट सकते हैं।",
-      "prepareBuildFailed": "Tilecast इस बिल्ड को तैयार नहीं कर सका।",
-      "prepareBuildTimedOut": "बिल्ड की तैयारी में बहुत समय लगा। पुनः प्रयास करें।",
-      "needsAttention": "ध्यान देने की आवश्यकता",
-      "attentionElsewhere_one": "अन्य Player प्रकार में {{count}} परिनियोजन पर ध्यान देने की आवश्यकता है।",
-      "attentionElsewhere_other": "अन्य Player प्रकारों में {{count}} परिनियोजन पर ध्यान देने की आवश्यकता है।",
-      "inProgress": "प्रगति पर",
-      "noActiveDeployments": "अभी कोई Player अपडेट नहीं चल रहा है।",
-      "rolloutSafeguards": "परिनियोजन सुरक्षा उपाय",
-      "buildScreenCount": "{{count}} मेल खाने वाली स्क्रीन",
-      "attentionElsewhere": "अन्य Player प्रकारों में {{count}} परिनियोजन पर ध्यान देने की आवश्यकता है।"
+      "trustedKeyMissing": "रिलीज़ आयात करने से पहले सर्वर पर विश्वसनीय अपडेट मेनिफेस्ट सार्वजनिक कुंजी कॉन्फ़िगर करें।"
     },
     "states": {
       "held": {
@@ -1968,7 +2013,8 @@
       "categoriesHint": "प्रत्येक श्रेणी प्राप्त करने के लिए कोई नहीं चुनें।",
       "adding": "जोड़ा जा रहा है...",
       "add": "वेबहुक जोड़ें"
-    }
+    },
+    "smtpSetupManaged": "मेल सर्वर को <link>सिस्टम → ईमेल</link> में कॉन्फ़िगर करें।"
   },
   "operations": {
     "system": {
@@ -2026,6 +2072,8 @@
       "importHint": "Tilecast दस्तावेज़ को मान्य करता है और कुछ भी बदलने से पहले पूर्वावलोकन दिखाता है।",
       "fileLabel": "सेटिंग्स फ़ाइल",
       "validating": "सत्यापन किया जा रहा है...",
+      "resetTitle": "रीसेट होने वाली सेटिंग्स",
+      "resetHint": "ये मौजूदा ओवरराइड फ़ाइल में नहीं हैं और विरासत में मिले मानों पर लौट जाएँगे।",
       "validatePreview": "सत्यापित करें और पूर्वावलोकन करें",
       "validKeys": "{{count}} सेटिंग कुंजियाँ मान्य हैं।",
       "policiesPresent": "{{group}} समूह नीतियां और {{screen}} स्क्रीन नीतियां मौजूद हैं।",

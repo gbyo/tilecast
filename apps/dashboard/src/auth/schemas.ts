@@ -3,9 +3,15 @@ import { z } from "zod";
 
 // Schemas are built at render time from `t` so validation messages follow
 // the interface language. Callers pass the `t` they already use.
-export function makeSetupSchema(t: TFunction<"auth">) {
+export function makeSetupSchema(
+  t: TFunction<"auth">,
+  { setupCodeRequired = false }: { setupCodeRequired?: boolean } = {},
+) {
   return z
     .object({
+      setupCode: setupCodeRequired
+        ? z.string().trim().min(1, t("validation.setupCode")).max(64)
+        : z.string().optional(),
       organizationName: z
         .string()
         .trim()

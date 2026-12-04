@@ -362,6 +362,8 @@ describe("Layout editor chrome", () => {
     ).toBeInTheDocument();
 
     const layers = await openLayers();
+    const layerList = layers.getByRole("list", { name: "Layers" });
+    expect(within(layerList).getAllByRole("listitem")).toHaveLength(1);
     fireEvent.click(layers.getByRole("button", { name: "Text" }));
     expect(
       await screen.findByRole("complementary", { name: "Layer inspector" }),

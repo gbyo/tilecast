@@ -53,7 +53,11 @@
         "on": "Verificação em duas etapas ativada",
         "required": "Verificação em duas etapas necessária, ainda não inscrito",
         "off": "Sem verificação em duas etapas"
-      }
+      },
+      "search": "Pesquisar usuários",
+      "allRoles": "Todos os papéis",
+      "allStatuses": "Todos os status",
+      "noMatches": "Nenhum usuário corresponde a estes filtros."
     },
     "editDialog": {
       "title": "Editar {{name}}",
@@ -154,6 +158,7 @@
       "regenerate": "Regenerar",
       "generate": "Gerar",
       "remaining_one": "Código {{count}} não utilizado restante",
+      "remaining_many": "{{count}} códigos não utilizados restantes",
       "remaining_other": "{{count}} códigos não utilizados restantes",
       "empty": "Sem códigos de recuperação",
       "dialogTitle": "Gerar códigos de recuperação",
@@ -161,8 +166,7 @@
       "shownOnceTitle": "Esses códigos são mostrados uma vez.",
       "shownOnceDescription": "Salve-os em algum lugar seguro agora. Tilecast armazena apenas seus hashes e não pode mostrá-los novamente.",
       "copyAll": "Copiar tudo",
-      "savedConfirm": "Eu os salvei",
-      "remaining_many": "{{count}} códigos não utilizados restantes"
+      "savedConfirm": "Eu os salvei"
     },
     "passwordDialog": {
       "passwordLabel": "Senha da conta"
@@ -456,6 +460,10 @@
       "player_releases": {
         "label": "Lançamentos Player",
         "description": "Verifique, armazene em cache e remova versões Player."
+      },
+      "plugins_deliveries_manage": {
+        "label": "Parked plugin deliveries",
+        "description": "Retry or discard plugin work that failed eight times."
       }
     },
     "summary": {
@@ -468,8 +476,10 @@
       "builtin": "Integrado",
       "custom": "Personalizado",
       "people_one": "{{count}} pessoa",
+      "people_many": "{{count}} pessoas",
       "people_other": "{{count}} pessoas",
       "capabilityCount_one": "Capacidade {{count}}",
+      "capabilityCount_many": "Capacidades {{count}}",
       "capabilityCount_other": "Capacidades {{count}}",
       "viewAction": "Ver",
       "duplicateAction": "Duplicar",
@@ -477,10 +487,8 @@
       "deleteTitle": "Excluir a função {{name}}?",
       "deleteBody": "Ninguém ocupa esse papel. A exclusão não pode ser desfeita.",
       "deleteInUse_one": "A pessoa {{count}} ainda mantém essa função. Mova-os primeiro para outra função.",
-      "deleteInUse_other": "As pessoas {{count}} ainda ocupam esse papel. Mova-os primeiro para outra função.",
-      "people_many": "{{count}} pessoas",
-      "capabilityCount_many": "Capacidades {{count}}",
-      "deleteInUse_many": "As pessoas {{count}} ainda ocupam esse papel. Mova-os primeiro para outra função."
+      "deleteInUse_many": "As pessoas {{count}} ainda ocupam esse papel. Mova-os primeiro para outra função.",
+      "deleteInUse_other": "As pessoas {{count}} ainda ocupam esse papel. Mova-os primeiro para outra função."
     },
     "toasts": {
       "created": "Função criada.",
@@ -522,6 +530,7 @@
       "allHint": "Todas as pastas, além da mídia que não está em uma pasta.",
       "restricted": "Somente pastas selecionadas",
       "restrictedHint_one": "Pasta {{count}} selecionada. A mídia externa, incluindo a mídia não arquivada, permanece oculta.",
+      "restrictedHint_many": "Pastas {{count}} selecionadas. A mídia fora deles, incluindo mídia não arquivada, permanece oculta.",
       "restrictedHint_other": "Pastas {{count}} selecionadas. A mídia fora deles, incluindo mídia não arquivada, permanece oculta.",
       "searchLabel": "Pesquisar pastas",
       "searchPlaceholder": "Pesquisar pastas",
@@ -529,8 +538,7 @@
       "noMatch": "Nenhuma pasta corresponde.",
       "included": "Incluído",
       "subtreeNote": "Os uploads dessa pessoa vão para uma dessas pastas.",
-      "emptyNote": "Sem nenhuma pasta selecionada, essa pessoa não poderá ver nem fazer upload de nenhuma mídia.",
-      "restrictedHint_many": "Pastas {{count}} selecionadas. A mídia fora deles, incluindo mídia não arquivada, permanece oculta."
+      "emptyNote": "Sem nenhuma pasta selecionada, essa pessoa não poderá ver nem fazer upload de nenhuma mídia."
     },
     "tags": {
       "legend": "Tags que eles podem aplicar",
@@ -538,9 +546,9 @@
       "all": "Qualquer etiqueta",
       "restricted": "Somente tags selecionadas",
       "restrictedHint_one": "Marca {{count}} selecionada.",
+      "restrictedHint_many": "Tags {{count}} selecionadas.",
       "restrictedHint_other": "Tags {{count}} selecionadas.",
-      "noTags": "Ainda não há tags.",
-      "restrictedHint_many": "Tags {{count}} selecionadas."
+      "noTags": "Ainda não há tags."
     }
   }
 }

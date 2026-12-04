@@ -53,7 +53,11 @@
         "on": "दो-चरणीय सत्यापन चालू",
         "required": "दो-चरणीय सत्यापन आवश्यक है, अभी तक नामांकित नहीं हुआ है",
         "off": "कोई दो-चरणीय सत्यापन नहीं"
-      }
+      },
+      "search": "उपयोगकर्ता खोजें",
+      "allRoles": "सभी भूमिकाएँ",
+      "allStatuses": "सभी स्थितियाँ",
+      "noMatches": "इन फ़िल्टर से मेल खाने वाला कोई उपयोगकर्ता नहीं है।"
     },
     "editDialog": {
       "title": "{{name}} संपादित करें",
@@ -455,6 +459,10 @@
       "player_releases": {
         "label": "Player रिलीज़",
         "description": "Player रिलीज़ की जाँच करें, कैश करें और हटाएँ।"
+      },
+      "plugins_deliveries_manage": {
+        "label": "Parked plugin deliveries",
+        "description": "Retry or discard plugin work that failed eight times."
       }
     },
     "summary": {

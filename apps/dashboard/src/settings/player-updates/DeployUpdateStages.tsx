@@ -9,7 +9,7 @@ import type {
 } from "../../api/types";
 import { apiErrorMessage, useFormatLocale } from "../../i18n";
 import { formatBytes } from "../../lib/formatBytes";
-import { releaseUpdateTab, type UpdateFamilyTab } from "../../playerPlatform";
+import { releaseUpdateTab } from "../../playerPlatform";
 import { DateTimeInput } from "../../components/date-picker";
 import { Alert, AlertTitle, AlertDescription } from "../../components/ui/alert";
 import { Badge } from "../../components/ui/badge";
@@ -45,27 +45,10 @@ import {
   FieldError,
 } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
-import { Progress } from "../../components/ui/progress";
 import { RadioGroup, RadioGroupItem } from "../../components/ui/radio-group";
 import { Switch } from "../../components/ui/switch";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../../components/ui/select";
 import { Spinner } from "../../components/ui/spinner";
-import {
-  architectureLabel,
-  artifactIdentity,
-  deployable,
-  families,
-  familyLabel,
-  modeLabel,
-  releaseGroupKey,
-  releaseReadiness,
-} from "./model";
+import { artifactIdentity, deployable, plannable, modeLabel } from "./model";
 
 export type TargetChoice = {
   value: string;
@@ -126,257 +109,81 @@ export function DeployStageIntro({
 }
 
 export function DeployReleaseStage({
-  family,
-  familyScreens,
-  releaseGroups,
-  releaseGroup,
-  groupId,
+  releases,
   releaseId,
-  onFamilyChange,
-  onVersionChange,
   onReleaseChange,
-  canPrepare,
-  preparePending,
-  prepareError,
-  onPrepare,
+  canPrepare = false,
 }: {
-  family: UpdateFamilyTab;
-  familyScreens: Screen[];
-  releaseGroups: PlayerRelease[][];
-  releaseGroup?: PlayerRelease[];
-  groupId: string;
+  releases: PlayerRelease[];
   releaseId: string;
-  onFamilyChange: (value: UpdateFamilyTab) => void;
-  onVersionChange: (value: string) => void;
   onReleaseChange: (value: string) => void;
-  canPrepare: boolean;
-  preparePending: boolean;
-  prepareError: unknown;
-  onPrepare: (id: string) => void;
+  canPrepare?: boolean;
 }) {
   const { t } = useTranslation(["settings", "common"]);
   const locale = useFormatLocale();
-  const buildCard = (release: PlayerRelease, selectable: boolean) => {
-    const readiness = releaseReadiness(release, t);
-    const matchingScreens = familyScreens.filter(
-      (screen) =>
-        !release.architecture ||
-        screen.playerArchitecture === release.architecture,
-    ).length;
-    const preparing = release.cacheStatus === "downloading";
-    return (
-      <Card
-        key={release.id}
-        size="sm"
-        className={
-          releaseId === release.id
-            ? "ring-2 ring-primary/50"
-            : "transition-colors hover:bg-accent/20"
-        }
-      >
-        <CardContent>
-          <Field orientation="horizontal" className="gap-3">
-            {selectable && (
-              <RadioGroupItem
-                id={`release-build-${release.id}`}
-                value={release.id}
-                disabled={!deployable(release)}
-                aria-label={`${release.versionName} · ${architectureLabel(release.architecture, t)} (${release.architecture || familyLabel(family, t)})`}
-              />
-            )}
-            <FieldContent>
-              <FieldLabel
-                htmlFor={selectable ? `release-build-${release.id}` : undefined}
-                className="flex flex-wrap items-center gap-2"
-              >
-                <span id={`release-build-${release.id}-name`}>
-                  {architectureLabel(release.architecture, t)}
-                </span>
-                <Badge
-                  variant={
-                    readiness.tone === "danger" ? "destructive" : "outline"
-                  }
-                >
-                  {readiness.label}
-                </Badge>
-              </FieldLabel>
-              <FieldDescription>
-                {release.architecture && (
-                  <>
-                    <span className="font-mono">{release.architecture}</span>
-                    {" · "}
-                  </>
-                )}
-                {t("updates.console.buildScreenCount", {
-                  count: matchingScreens,
-                })}
-                {" · "}
-                {formatBytes(release.apkSizeBytes, locale)}
-                {" · "}
-                {new Date(release.publishedAt).toLocaleDateString(locale)}
-              </FieldDescription>
-              {readiness.detail && (
-                <p
-                  className={
-                    readiness.tone === "danger"
-                      ? "text-xs text-destructive"
-                      : "text-xs text-muted-foreground"
-                  }
-                >
-                  {readiness.detail}
-                </p>
-              )}
-              {canPrepare &&
-                release.source === "github" &&
-                readiness.cacheable && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={preparePending}
-                    onClick={() => onPrepare(release.id)}
-                  >
-                    {t("updates.console.prepareBuildAction")}
-                  </Button>
-                )}
-              {preparing && (
-                <div className="grid gap-1">
-                  <Progress
-                    value={
-                      release.apkSizeBytes > 0
-                        ? Math.min(
-                            100,
-                            Math.round(
-                              (release.downloadedBytes / release.apkSizeBytes) *
-                                100,
-                            ),
-                          )
-                        : 0
-                    }
-                    aria-label={t("updates.console.preparingBuild")}
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {t("updates.console.preparationContinuesHint")}
-                  </p>
-                </div>
-              )}
-            </FieldContent>
-          </Field>
-        </CardContent>
-      </Card>
-    );
-  };
-  const versionLabel = (variants: PlayerRelease[]) => {
-    const representative = variants[0]!;
-    return [
-      representative.versionName,
-      representative.channel === "beta"
-        ? t("updates.panel.channelBeta")
-        : t("updates.panel.channelStable"),
-      representative.source === "upload"
-        ? architectureLabel(representative.architecture, t)
-        : undefined,
-    ]
-      .filter(Boolean)
-      .join(" · ");
-  };
   return (
-    <div className="grid gap-5">
-      <Field>
-        <FieldLabel htmlFor="update-player-family">
-          {t("updates.console.playerFamily")}
-        </FieldLabel>
-        <Select
-          items={families.map((value) => ({
-            value,
-            label: familyLabel(value, t),
-          }))}
-          value={family}
-          onValueChange={(value) => value && onFamilyChange(value)}
-        >
-          <SelectTrigger
-            id="update-player-family"
-            aria-label={t("updates.console.playerFamily")}
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {families.map((value) => (
-              <SelectItem key={value} value={value}>
-                {familyLabel(value, t)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Field>
-
-      <Field>
-        <FieldLabel htmlFor="update-version">
-          {t("updates.console.versionLabel")}
-        </FieldLabel>
-        {releaseGroups.length ? (
-          <Select
-            items={releaseGroups.map((variants) => ({
-              value: releaseGroupKey(variants),
-              label: versionLabel(variants),
-            }))}
-            value={groupId}
-            onValueChange={(value) => value && onVersionChange(String(value))}
-          >
-            <SelectTrigger
-              id="update-version"
-              aria-label={t("updates.console.versionLabel")}
-            >
-              <SelectValue placeholder={t("updates.console.chooseVersion")} />
-            </SelectTrigger>
-            <SelectContent>
-              {releaseGroups.map((variants) => {
-                const key = releaseGroupKey(variants);
-                return (
-                  <SelectItem key={key} value={key}>
-                    {versionLabel(variants)}
-                  </SelectItem>
-                );
-              })}
-            </SelectContent>
-          </Select>
-        ) : (
-          <Alert>
-            <AlertDescription>
-              {t("updates.console.noReleasesForFamily", {
-                family: familyLabel(family, t),
-              })}
-            </AlertDescription>
-          </Alert>
-        )}
-      </Field>
-
-      {releaseGroup && releaseGroup.length > 1 ? (
-        <FieldSet>
-          <FieldLegend>{t("updates.console.buildLabel")}</FieldLegend>
-          <FieldDescription>{t("updates.console.buildHint")}</FieldDescription>
-          <RadioGroup
-            value={releaseId}
-            onValueChange={(value) => onReleaseChange(String(value))}
-            aria-label={t("updates.console.buildLabel")}
-          >
-            <div className="grid gap-2 sm:grid-cols-2">
-              {releaseGroup.map((release) => buildCard(release, true))}
-            </div>
-          </RadioGroup>
-        </FieldSet>
-      ) : releaseGroup?.[0] ? (
-        <FieldSet>
-          <FieldLegend>{t("updates.console.buildLabel")}</FieldLegend>
-          {buildCard(releaseGroup[0], false)}
-        </FieldSet>
-      ) : null}
-      {prepareError != null && (
-        <Alert variant="destructive">
-          <AlertDescription>{apiErrorMessage(prepareError)}</AlertDescription>
+    <FieldSet>
+      <FieldLegend variant="label" className="sr-only">
+        {t("updates.panel.releaseLabel")}
+      </FieldLegend>
+      {!releases.some((release) => plannable(release, canPrepare)) && (
+        <Alert>
+          <AlertDescription>
+            {t("updates.console.noReadyRelease")}
+          </AlertDescription>
         </Alert>
       )}
-    </div>
+      <RadioGroup
+        value={releaseId}
+        onValueChange={(value) => onReleaseChange(String(value))}
+        aria-label={t("updates.panel.releaseLabel")}
+      >
+        {releases.map((release) => (
+          <Card
+            key={release.id}
+            size="sm"
+            className={
+              releaseId === release.id
+                ? "ring-2 ring-primary/50"
+                : "transition-colors hover:bg-accent/20"
+            }
+          >
+            <CardContent>
+              <Field orientation="horizontal" className="gap-3">
+                <RadioGroupItem
+                  id={`release-${release.id}`}
+                  aria-label={`${release.versionName} · ${artifactIdentity(release, t)} · ${release.channel === "beta" ? t("updates.panel.channelBeta") : t("updates.panel.channelStable")}`}
+                  value={release.id}
+                  disabled={!plannable(release, canPrepare)}
+                />
+                <FieldContent>
+                  <FieldLabel
+                    htmlFor={`release-${release.id}`}
+                    className="flex flex-wrap gap-2"
+                  >
+                    {release.versionName}
+                    <Badge variant="outline">
+                      {release.channel === "beta"
+                        ? t("updates.panel.channelBeta")
+                        : t("updates.panel.channelStable")}
+                    </Badge>
+                    <span className="basis-full text-sm font-medium">
+                      {artifactIdentity(release, t)}
+                    </span>
+                  </FieldLabel>
+                  <FieldDescription>
+                    {formatBytes(release.apkSizeBytes, locale)} ·{" "}
+                    {new Date(release.publishedAt).toLocaleDateString(locale)}
+                    {!deployable(release) &&
+                      ` · ${t("updates.console.prepareFirst")}`}
+                  </FieldDescription>
+                </FieldContent>
+              </Field>
+            </CardContent>
+          </Card>
+        ))}
+      </RadioGroup>
+    </FieldSet>
   );
 }
 
@@ -902,6 +709,8 @@ export function DeployFooter({
   onBack,
   onContinue,
   onDeploy,
+  quick = false,
+  preparing = false,
 }: {
   stage: number;
   pending: boolean;
@@ -911,23 +720,29 @@ export function DeployFooter({
   onBack: () => void;
   onContinue: () => void;
   onDeploy: () => void;
+  quick?: boolean;
+  preparing?: boolean;
 }) {
   const { t } = useTranslation(["settings", "common"]);
   const canContinue =
     stage === 1 ? releaseReady : stage === 2 ? targetsReady : rolloutReady;
   return (
     <div className="flex w-full flex-wrap items-center justify-between gap-2">
-      <Button variant="ghost" disabled={pending} onClick={onBack}>
-        {stage === 1 ? t("common:actions.cancel") : t("common:actions.back")}
+      <Button variant="ghost" disabled={pending && !preparing} onClick={onBack}>
+        {preparing || (quick && stage === 3) || (!quick && stage === 1)
+          ? t("common:actions.cancel")
+          : t("common:actions.back")}
       </Button>
       <Button
         disabled={pending || !canContinue}
         onClick={stage === 3 ? onDeploy : onContinue}
       >
         {pending && <Spinner />}
-        {stage === 3
-          ? t("updates.panel.deployAction")
-          : t("updates.console.continue")}
+        {preparing
+          ? t("updates.overview.preparing")
+          : stage === 3
+            ? t("updates.panel.deployAction")
+            : t("updates.console.continue")}
       </Button>
     </div>
   );

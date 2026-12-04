@@ -367,8 +367,8 @@ export const STEPS = {
     id: "install-server",
     title: "Install Tilecast Server",
     summary:
-      "Copy the environment file, set a database password, and start the containers.",
-    href: "installation/",
+      "Choose the installation method available for your server and follow its instructions.",
+    href: "setup/installation-methods/",
   },
   "local-network": {
     id: "local-network",
@@ -416,7 +416,7 @@ export const STEPS = {
     id: "install-linux",
     title: "Choose and install the Linux Player",
     summary:
-      "Use Tilecast Edge for a compatible dedicated screen. Keep the AppImage Player if the computer needs its graphical desktop.",
+      "Use Tilecast Edge for a compatible dedicated screen. Legacy Linux is retired; check Edge desktop and AirPlay limitations before choosing hardware.",
     href: "edge/requirements/",
   },
   "install-windows": {
@@ -742,13 +742,61 @@ function stepIds(topology: TopologyId, facts: Facts): StepId[] {
 }
 
 // ---------------------------------------------------------------------------
+// Installation method
+
+export interface AdvisorOptions {
+  /**
+   * Tilecast Managed is released (deploy/managed/readiness.json is in the
+   * "enabled" stage with a launch record; see src/managed/status.mjs).
+   */
+  managedAvailable?: boolean;
+}
+
+export interface InstallationMethod {
+  id: "container" | "managed";
+  title: string;
+  text: string;
+}
+
+/**
+ * Tilecast Container stays the recommendation until Tilecast Managed is
+ * released. After that, Managed is recommended for a dedicated Debian or
+ * Ubuntu computer and Container for every other host.
+ */
+export function installationMethod(
+  options: AdvisorOptions = {},
+): InstallationMethod {
+  if (options.managedAvailable) {
+    return {
+      id: "managed",
+      title: "Tilecast Managed",
+      text: "Use Tilecast Managed on a qualified, dedicated Debian or Ubuntu computer: it installs, updates, and backs up Tilecast for you. Check the qualified platforms in the installation guide. Use Tilecast Container on any other Docker host.",
+    };
+  }
+  return {
+    id: "container",
+    title: "Tilecast Container",
+    text: "Install with Tilecast Container (Docker Compose). Tilecast Managed is not released yet.",
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Considerations: prerequisites, step-specific guidance, and optional details
 
-function considerations(topology: TopologyId, f: Facts): Consideration[] {
+function considerations(
+  topology: TopologyId,
+  f: Facts,
+  options: AdvisorOptions = {},
+): Consideration[] {
   const items: Consideration[] = [];
   // Platform and network guidance belongs to the follow-up plan when no server exists.
   if (topology === "choose-server") return items;
   const uses = (...ids: TopologyId[]) => ids.includes(topology);
+  items.push({
+    id: "installation-method",
+    placement: "install-server",
+    text: installationMethod(options).text,
+  });
 
   if (f.hasAlwaysOnHost === "unknown") {
     items.push({
@@ -872,7 +920,7 @@ function considerations(topology: TopologyId, f: Facts): Consideration[] {
     items.push({
       id: "edge-hardware",
       placement: "install-linux",
-      text: "Check Edge hardware requirements and pilot your content before rollout. Use the AppImage Player if you need the desktop session.",
+      text: "Tilecast Edge is recommended for compatible dedicated Linux signage. Check the requirements and pilot your content before rollout. Legacy Linux is retired; Edge desktop mode is experimental and Display Group AirPlay is unavailable.",
     });
   }
   if (!f.platformKnown) {
@@ -896,6 +944,8 @@ export interface Recommendation {
   considerations: Consideration[];
   /** When no server exists yet, the plan to follow after getting one. */
   then?: Recommendation;
+  /** The installation method to use for Tilecast Server. */
+  installation: InstallationMethod;
 }
 
 /** Keep requirements visible and attach configuration advice to the relevant guide. */
@@ -924,22 +974,27 @@ function describe(
   topology: TopologyId,
   rule: string,
   facts: Facts,
+  options: AdvisorOptions,
 ): Recommendation {
   return {
     topology: TOPOLOGIES[topology],
     rule,
     steps: stepIds(topology, facts).map((id) => STEPS[id]),
-    considerations: considerations(topology, facts),
+    considerations: considerations(topology, facts, options),
+    installation: installationMethod(options),
   };
 }
 
-export function recommend(answers: Answers): Recommendation {
+export function recommend(
+  answers: Answers,
+  options: AdvisorOptions = {},
+): Recommendation {
   const facts = normalizeFacts(answers);
   const rule = selectTopology(facts);
-  const plan = describe(rule.topology, rule.id, facts);
+  const plan = describe(rule.topology, rule.id, facts, options);
   if (facts.hasAlwaysOnHost === "no") {
     return {
-      ...describe("choose-server", "no-server", facts),
+      ...describe("choose-server", "no-server", facts, options),
       then: plan,
     };
   }
@@ -971,9 +1026,13 @@ export function decodeAnswers(search: string): Answers {
  * A plain-text description for a support request. It holds only the answers
  * and the recommendation: no addresses, hostnames, or credentials.
  */
-export function buildSummary(answers: Answers, link?: string): string {
+export function buildSummary(
+  answers: Answers,
+  link?: string,
+  options: AdvisorOptions = {},
+): string {
   const effective = effectiveAnswers(answers);
-  const recommendation = recommend(answers);
+  const recommendation = recommend(answers, options);
   const lines = ["Tilecast setup", ""];
   for (const question of flow(effective).path) {
     const choice = question.choices.find(
@@ -983,6 +1042,7 @@ export function buildSummary(answers: Answers, link?: string): string {
   }
   const plan = recommendation.then ?? recommendation;
   lines.push(`- Recommended topology: ${plan.topology.title}`);
+  lines.push(`- Installation method: ${recommendation.installation.title}`);
   if (recommendation.then) {
     lines.push("- Next step: choose an always-on server first");
   }

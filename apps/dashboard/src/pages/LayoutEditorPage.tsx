@@ -2625,6 +2625,7 @@ export function LayoutEditorPage() {
         meta={String(document.placements.length)}
       />
       <ItemGroup
+        role="list"
         data-density-surface="collection"
         className="gap-0.5 p-2"
         aria-label={t("editor.sectionLayers")}

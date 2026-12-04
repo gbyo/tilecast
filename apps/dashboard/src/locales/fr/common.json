@@ -31,7 +31,8 @@
     "saving": "Enregistrement…",
     "skip": "Ignorer",
     "submit": "Envoyer",
-    "toggleOptions": "Afficher ou masquer les options"
+    "toggleOptions": "Afficher ou masquer les options",
+    "copy": "Copier"
   },
   "status": {
     "loading": "Chargement…"
@@ -60,5 +61,100 @@
     "title": "Mode démo",
     "description": "Cette installation contient des données d’exemple et peut être réinitialisée automatiquement.",
     "badge": "Démo"
+  },
+  "guidance": {
+    "title": "Recommandations",
+    "learn": "En savoir plus",
+    "review": "Examiner",
+    "dismiss": "Ignorer {{title}}",
+    "legacy": {
+      "title": "Examiner les anciens lecteurs Linux",
+      "body": "Anciens lecteurs Linux : {{count}}. Vérifiez la compatibilité avec Tilecast Edge avant de migrer."
+    },
+    "updates": {
+      "title": "Mettre à jour les lecteurs",
+      "body": "Mises à jour disponibles : {{count}}. Vérifiez les versions compatibles avant le déploiement."
+    },
+    "backups": {
+      "title": "Vérifier les sauvegardes",
+      "body": "Vérifiez la planification et la présence d'une sauvegarde récente."
+    },
+    "https": {
+      "title": "Utiliser HTTPS",
+      "body": "Studio utilise une connexion non chiffrée. Utilisez HTTPS avant d'exposer le serveur hors d'un réseau local de confiance."
+    },
+    "unassigned": {
+      "title": "Affecter du contenu aux écrans",
+      "body": "Écrans sans contenu affecté : {{count}}. Choisissez ce qu'ils doivent diffuser."
+    },
+    "groups": {
+      "title": "Gérer les écrans ensemble",
+      "body": "Écrans avec du contenu affecté de même nom : {{count}}. Envisagez un groupe s'ils doivent afficher le même contenu."
+    },
+    "playback": {
+      "title": "Examiner les erreurs de lecture",
+      "body": "Écrans concernés : {{count}}. Consultez les incidents actifs de lecture pour trouver la cause."
+    },
+    "pairLinux": {
+      "title": "Choisir le bon lecteur Linux",
+      "body": "L’ancien lecteur AppImage est en cours de retrait. Si vous l’associez, envisagez Tilecast Edge pour un écran dédié compatible. Gardez l'ancien lecteur pour le bureau ou les fonctions non prises en charge."
+    },
+    "pairBrowser": {
+      "title": "Limites du lecteur web",
+      "body": "Il dépend de la session du navigateur et offre moins de commandes qu'un lecteur natif. Préférez un lecteur natif pour les écrans sans surveillance."
+    },
+    "pairNext": {
+      "title": "Afficher du contenu",
+      "body": "Ouvrez l'écran pour choisir une liste de lecture ou une mise en page par défaut."
+    },
+    "fallback": {
+      "title": "Définir un contenu de secours",
+      "body": "Sans programmation active, choisissez un contenu par défaut pour éviter un écran vide."
+    },
+    "tipGroups": {
+      "title": "Gérer les écrans ensemble",
+      "body": "Utilisez un groupe pour affecter du contenu à plusieurs écrans à la fois."
+    },
+    "tipSchedules": {
+      "title": "Répéter une programmation",
+      "body": "Utilisez une programmation hebdomadaire pour diffuser le contenu à la même heure les jours choisis."
+    },
+    "tipData": {
+      "title": "Actualiser le contenu",
+      "body": "Connectez une source de données pour actualiser les widgets sans modifier les présentations."
+    },
+    "tipPlugins": {
+      "title": "Étendre Tilecast",
+      "body": "Les extensions ajoutent des sources de données et des outils. Vérifiez les autorisations avant de les installer."
+    },
+    "tipLayouts": {
+      "title": "Organiser le contenu en zones",
+      "body": "Utilisez des mises en page pour afficher plusieurs contenus sur un écran."
+    },
+    "tipPower": {
+      "title": "Gérer l'alimentation des écrans",
+      "body": "Définissez les heures actives pour éteindre les écrans compatibles lorsqu'ils ne sont pas utilisés."
+    },
+    "tipRoles": {
+      "title": "Accorder les bons accès",
+      "body": "Utilisez les rôles et l'accès aux écrans pour limiter ce que chaque utilisateur peut voir ou modifier."
+    },
+    "tipAlerts": {
+      "title": "Préparer les alertes d'urgence",
+      "body": "Configurez et testez les alertes avant d'en avoir besoin."
+    },
+    "release": {
+      "title": "Nouveautés de Tilecast 1.6",
+      "body": "Découvrez les améliorations des mises à jour, de la migration vers Edge et de la gestion de l'installation.",
+      "action": "Lire les notes de version"
+    },
+    "compatibility": {
+      "title": "Vérifier la compatibilité",
+      "body": "Le décodage vidéo et certaines fonctions dépendent du matériel. Testez le contenu sur Tilecast Edge avant le déploiement."
+    },
+    "browserContent": {
+      "title": "Limites de contenu du lecteur web",
+      "body": "Le lecteur web ne prend pas en charge les sites web ni YouTube. Vérifiez la présentation publiée avant de l'affecter."
+    }
   }
 }

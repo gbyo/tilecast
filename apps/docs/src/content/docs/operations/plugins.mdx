@@ -79,6 +79,165 @@ Package capabilities are requests, not blanket host access. A server runtime tha
 
 A capability in the package manifest is a request, not a self-granted permission. Server network access is limited to the HTTPS hostnames the package declares and Tilecast exposes to that package. The package does not receive the Tilecast Server's general network access or Player credentials. Storage, background jobs, and Studio interfaces are separate requested capabilities and are shown in the same review.
 
+## Connect a plugin to another service
+
+Some built-in plugins read from another system: a calendar, a point-of-sale catalog, or a device on your network. These plugins can't reach the network on their own. They use **connections** that you create, and Tilecast checks every request they send.
+
+Before you install such a plugin, its page has a **Network connections** section, and a plugin that publishes data for screens has a **Data for screens** section listing the Data Sources it creates, whether it downloads pictures, and which fields hold personal data and for how long. In **Network connections**, for each connection it shows where the plugin sends requests, whether you choose that address, and what extra permission the connection could ask for. A connection that waits longer than 10 seconds or accepts responses larger than 1 MiB says so there too.
+
+To set up a connection after you install the plugin:
+
+<Steps>
+
+1. Open the plugin's page from the installed list and select **Connections**.
+2. Select **New connection**, give it a name, and, when Studio asks, enter its origin: the scheme, host, and port of the service, such as `https://calendar.example.org`. Don't include a path.
+3. Select **Create connection**.
+4. Choose the connection in the plugin's settings or in one of its items.
+
+</Steps>
+
+Only an Owner or Administrator can create, change, or delete a connection. Everyone who can see plugins can read a connection, but a connection never shows a password, a token, or another secret.
+
+### Network permissions
+
+A connection to something on your own network, such as a solar inverter or a library catalog server, can need extra permission. Each permission is a separate checkbox on the connection's page, with its own explanation, and saving the connection's name or origin never changes them.
+
+- **Allow private network addresses** lets the connection reach addresses on your local network. Tilecast never reaches the Tilecast server itself, link-local addresses, or cloud metadata addresses, even with this permission.
+- **Allow plain HTTP** lets the connection send unencrypted requests to its origin, and only to private addresses. Anyone on that network can read the traffic.
+- **Allow secrets over plain HTTP** lets the connection send a stored secret, such as an API key, without encryption. It appears only when the plugin says it may need it.
+
+Studio asks you to confirm before it gives a permission. Changing a connection's origin removes all of its permissions, so a permission you gave for one device never carries over to another. If a newer Tilecast release changes what a connection may do, Studio asks you to give the permissions again.
+
+A connection that a setting or item still uses can't be deleted. Its page lists what uses it. See [Plugin connections](https://github.com/gbyo/tilecast/blob/main/docs/plugin-connections.md) for the exact address and redirect rules.
+
+### Sign in to a provider with OAuth
+
+Some connections sign in to an online account, such as a Google calendar or a Square catalog. Tilecast doesn't ship a shared sign-in app for these providers: you register your own OAuth client with the provider, and Tilecast keeps the tokens on your server. The install review lists the provider's sign-in address, its token address, and the access the plugin asks for.
+
+Before you start, set `TILECAST_PUBLIC_URL` to the `https` address people use to reach Studio. Providers don't send a sign-in result to an unencrypted address, so Studio hides **Connect** and explains why until the address is `https`. See [Networking](/administration/networking/).
+
+<Steps>
+
+1. Create the connection as above. Its page shows a **Provider account** section.
+2. Copy the **Redirect URI** from that section. In the provider's developer console, create an OAuth client (a "web application" client) and add this exact address as an authorized redirect URI.
+3. Enter the provider's **Client ID** and, when the section asks for it, the **Client secret**, then select **Save client**. Tilecast stores the secret encrypted and never shows it again.
+4. Select **Connect**. Sign in at the provider and approve the access it lists. The provider sends you back to the connection's page, which says whether the connection worked.
+
+</Steps>
+
+Tilecast renews access by itself. If the provider stops accepting the connection, for example because someone removed Tilecast's access in their account, the connection shows **Reconnect required**: select **Reconnect** and sign in again. If renewing fails for a moment, the page shows when it last failed and Tilecast keeps using the current access until it expires.
+
+Select **Disconnect** to stop using the account. Tilecast asks the provider to revoke its access, when the provider supports that, and deletes its own tokens either way. The page tells you whether the provider confirmed. If it didn't, remove Tilecast's access in your account at the provider. A connected connection can't be deleted until you disconnect it. Changing the client ID also disconnects it.
+
+A sign-in that takes longer than ten minutes, or that someone else started, doesn't finish. Select **Connect** again.
+
+## Data that plugins publish
+
+Some plugins publish data for your screens, such as a room's meetings or a menu. Each set of data is a **feed**, and each feed is an ordinary Data Source: choose it in a Widget like any other source. The plugin keeps it up to date. Open **Feeds** on the plugin's page to see each feed, when it was last published, how many records it has, and which Widgets use it.
+
+If a plugin stops publishing for twice as long as it normally takes, the feed is marked late, and **Content Health** reports it like any other Data Source that stopped refreshing. It recovers on its own at the next publication.
+
+### Change what a screen shows
+
+Open a feed and select **View** on a record to see each field: the value from the provider, the value screens show, and whether you can change it. The plugin decides which fields you may change:
+
+- **Provider only**: the value always comes from the provider. A price or an availability flag usually works this way, so a screen never shows a stale price.
+- **Your value wins**: your value stays until you remove it, whatever the provider sends.
+- **Yours until the provider changes it**: your value stays while the provider keeps sending the same value. When the provider changes that field, Tilecast removes your value, shows the new one, and the record says why.
+
+Tilecast keeps the provider's values and yours apart, so removing your value always brings back the provider's. When a record disappears from the provider, your changes to it go too.
+
+### Images from a provider
+
+When a feed includes images, Tilecast downloads them itself after each publication, over HTTPS only, and stores them privately for the plugin. They never appear in your Media library, and a screen receives an image only while a current record uses it. An image that no record uses is deleted after 24 hours. If an image can't be downloaded, the record shows no image, the feed page says why, and the plugin shows a notice.
+
+Feed images and records are part of your backups. A feed field that holds personal data, such as a meeting organizer, is deleted after the retention period the plugin declares; it stays in older backups until they expire.
+
+## Check a plugin's status
+
+A plugin that does work in the background, such as syncing a calendar every
+few minutes, has a **Status** page. Open the plugin and select **Status**.
+
+- **Plugin work** shows how many items wait and how many run now, and the
+  last failure, such as "The plugin did not finish within 30 seconds."
+- Tilecast retries a failed item with a growing delay. After eight failures
+  it stops and lists the item under **failed 8 times**, so the plugin's other
+  work continues.
+- An Owner can **Retry** a failed item, which runs it again, or **Discard**
+  it, which removes it for good. Other people see the list without these
+  actions. Tilecast removes a failed item after 14 days.
+- Work that waits for more than 7 days expires. The page counts expired
+  items, because the plugin never received them.
+
+Removing a plugin deletes its waiting and failed work.
+
+### Events
+
+Plugins can react to things that happen in Tilecast, such as a Takeover
+starting or a screen going offline, and to events that other plugins
+publish. A plugin that uses events also has a **Status** page:
+
+- **Events this plugin receives** lists each event and who publishes it,
+  Tilecast or another plugin. An event marked **Inactive** isn't delivered,
+  and the row says why, for example that the publishing plugin isn't
+  installed. Install that plugin and the event starts arriving on its own;
+  events from before that are not delivered.
+- **Events this plugin publishes** shows how many installed plugins receive
+  each event. If a plugin update changed an event without giving it a new
+  version, the event shows **Not published: the payload changed** and
+  Tilecast stops publishing it, so other plugins never receive data they
+  can't read. Update the plugin again, or ask its developer to publish the
+  change as a new version.
+
+Before you install a plugin, its page in the Store lists the events it
+publishes and receives under **Events**. That list is for your information:
+receiving an event doesn't give a plugin any other access.
+
+### Webhooks
+
+Some plugins receive requests from other systems: a provider telling the
+plugin that something changed, or a device on your network reporting an
+event. Open the installed plugin and select **Webhooks**, or go directly to
+its Webhooks page if it has no other management pages. Each address has its own card.
+Each card shows:
+
+- the exact address to give the other system, with a copy button;
+- whether it can work on this Server. A cloud provider can only reach a
+  public HTTPS address, so set `TILECAST_PUBLIC_URL` to one. Tilecast can't
+  test from the outside whether the provider really reaches it;
+- the signing secret, when the provider signs its requests. Paste the
+  provider's secret into the plugin's **Settings**; Tilecast shows only
+  whether it's set;
+- the last request it accepted, and the last one it refused and why.
+
+For a webhook that uses tokens, select **Create token** and copy the token
+right away: Tilecast keeps only a hash of it and can't show it again. Give it
+to the sending system, which sends it as `Authorization: Bearer <token>`.
+**Revoke** stops a token for good. Creating and revoking tokens needs the
+**Manage plugins** permission.
+
+The plugin's Store page lists its webhooks under **Webhooks** before you
+install it, with how each one is checked and whether it needs a public HTTPS
+address. Removing the plugin deletes its tokens and any requests it hasn't
+handled yet.
+
+### Notification channels and content checks
+
+A plugin can provide a **notification channel** that delivers Tilecast's
+notifications somewhere else, or a **Content Health check** that looks at
+your playlists, Layouts, Widgets, or media and reports problems, such as text
+that's too small to read. Tilecast still decides everything: your
+notification settings choose what is sent and when, and a check's findings
+become ordinary content incidents in **Activity** that recover on their own
+when the problem is fixed. A check only sees one item at a time, when it
+changes.
+
+The plugin's **Status** page shows whether each channel is ready and how many
+items each check looked at. If a check fails, its earlier findings stay open
+until it works again; a broken check never makes a problem look solved.
+Removing the plugin closes the incidents its checks opened. The Store page
+lists both under **Services for Tilecast** before you install.
+
 ## Manage installed packages
 
 Open an installed marketplace or custom package from **Extension packages** to manage it:
@@ -98,7 +257,7 @@ Removing a plugin is blocked while its instances or other plugin-owned resources
 
 The same holds for extension packages: installing one adds its Widgets and Data Sources to the Studio libraries under the package name, and removing it is refused while any of those remain in use. Updating or restoring a version is refused only when the target version drops a Widget or Data Source that your content still uses, so content stays safe when the target version keeps the same contributions. The refusal names what still uses the package, so delete those Widgets and Data Sources first, then retry.
 
-External Widgets preview inside an isolated frame in the Widget editor and Layout zones, using the same Widget contract as built-in previews. The package code never runs in the Studio page itself. See the [sandbox design](https://github.com/gbyo/tilecast/blob/main/docs/widget-sandbox-spike.md) for the isolation boundary and measurements.
+External Widgets preview inside an isolated frame in the Widget editor and Layout zones, using the same Widget contract as built-in previews. The package code never runs in the Studio page itself. See the [sandbox design](https://github.com/gbyo/tilecast/blob/main/docs/records/widget-sandbox-spike.md) for the isolation boundary and measurements.
 
 You can also list, install, and remove plugins with `tilecast plugin` in the [command-line interface](../../integrations/cli/). Some installed plugins add their own CLI commands and MCP tools.
 
@@ -121,5 +280,7 @@ for the exact refresh conditions.
 - [Countdown Bar](./countdown-bar/) for timed overlays, targeting, priority, and urgency.
 - [Emergency Alerts](../emergency-alerts/) for NWS monitoring and response rules.
 - [Forms](../../studio/forms/) for data collection and approval workflows.
+- [Room Sign](./room-sign/) for a meeting room's current and next meeting from Google Calendar.
+- [Square Menu Board](./menu-board/) for a menu with prices and pictures from Square.
 
 Two earlier plugins are retired. [Brand Bug / Watermark](./brand-bug/) and [Noise Meter](./noise-meter/) explain what happens to an installation that still has them.

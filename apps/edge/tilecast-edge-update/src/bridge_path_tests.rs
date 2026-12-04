@@ -220,9 +220,17 @@ async fn the_current_helper_walks_the_whole_path() {
 async fn a_forged_or_altered_candidate_is_refused_before_anything_is_staged() {
     let (_dir, _signer, world) = world(&[BRIDGE, BETA]);
     world.install(BRIDGE).await;
+    // The version policy needs a parsed envelope before checking its signature.
+    // An invalid JSON envelope fails parsing; valid altered data must still fail
+    // the signature check, and neither may leave anything staged.
+    let mut malformed = load_candidate(&world.dir, BETA);
+    malformed.envelope.truncate(malformed.envelope.len() - 1);
+    assert_eq!(world.stage(&malformed).await.unwrap_err().reason_code(), "release_manifest_invalid");
+
     let mut altered = load_candidate(&world.dir, BETA);
-    let last = altered.envelope.len() - 2;
-    altered.envelope[last] ^= 1;
+    let mut envelope: serde_json::Value = serde_json::from_slice(&altered.envelope).unwrap();
+    envelope["releaseNotes"] = "tampered release notes".into();
+    altered.envelope = serde_json::to_vec(&envelope).unwrap();
     assert_eq!(world.stage(&altered).await.unwrap_err().reason_code(), "release_signature_invalid");
 
     // An attacker's own key does not become trusted by being well formed.

@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/tilecast/tilecast/apps/server/internal/authz"
+	"github.com/tilecast/tilecast/apps/server/internal/coreevents"
 	"github.com/tilecast/tilecast/apps/server/internal/ids"
 	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
 )
@@ -212,20 +213,27 @@ func (s *Service) DeleteLocation(ctx context.Context, id, userID uuid.UUID) erro
 	}
 	// A schedule with this location as a target must be disabled. It can
 	// still reach other screens through its other targets.
-	rows, err := tx.Query(ctx, `WITH disabled AS (
-		UPDATE schedules SET enabled=FALSE,updated_at=now()
+	rows, err := tx.Query(ctx, `UPDATE schedules SET enabled=FALSE,updated_at=now()
 		WHERE deleted_at IS NULL AND enabled AND id IN (
 			SELECT schedule_id FROM schedule_targets WHERE target_type='location' AND location_id=$1)
-		RETURNING id
-	)
-	SELECT DISTINCT t.screen_id FROM schedule_target_screens t
-	JOIN disabled d ON d.id=t.schedule_id`, id)
+		RETURNING id`, id)
 	if err != nil {
 		return fmt.Errorf("disable location schedules: %w", err)
+	}
+	disabled, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return fmt.Errorf("read disabled schedules: %w", err)
+	}
+	rows, err = tx.Query(ctx, `SELECT DISTINCT screen_id FROM schedule_target_screens WHERE schedule_id=ANY($1)`, disabled)
+	if err != nil {
+		return fmt.Errorf("read affected schedule screens: %w", err)
 	}
 	affected, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
 	if err != nil {
 		return fmt.Errorf("read affected schedule screens: %w", err)
+	}
+	if err := coreevents.EmitSchedules(ctx, tx, s.events, coreevents.ScheduleDisabled, true, s.now(), disabled...); err != nil {
+		return fmt.Errorf("emit schedule events: %w", err)
 	}
 	changes, err := manifestchanges.BumpScreens(ctx, tx, affected, "location.deleted")
 	if err != nil {

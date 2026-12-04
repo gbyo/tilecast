@@ -32,6 +32,10 @@ export type ManagedUser = User & {
 
 export type AuthStatus = {
   setupRequired: boolean;
+  /** First-run setup needs the one-time code a Managed installer printed. */
+  setupCodeRequired?: boolean;
+  /** First-run restore from a Managed backup is offered. */
+  restoreAvailable?: boolean;
   authenticated: boolean;
   user?: User;
   /** Effective capabilities of the account's live role. */
@@ -177,6 +181,7 @@ export type SetupInput = {
   ownerName: string;
   username: string;
   password: string;
+  setupCode?: string;
 };
 
 export type LoginInput = { username: string; password: string };
@@ -367,8 +372,8 @@ export type Screen = {
   updateDownloadedBytes?: number;
   updateExpectedBytes?: number;
   updateError?: string;
-  /** What the running player reported; absent for players that do not. */
-  playerFamily?: PlayerFamily;
+  /** What the running player reported. Future families remain distinct from absent values. */
+  playerFamily?: string;
   playerArchitecture?: string;
   screenWidth: number;
   screenHeight: number;
@@ -1142,6 +1147,27 @@ export type BackupRestorePlan = {
   components: BackupComponent[];
   identityMismatch: boolean;
   currentInstallationId: string;
+  /** Plugin secrets the archive holds and whether this server can read them. */
+  pluginSecrets?: {
+    requiredKekIds: string[];
+    missingKekIds: string[];
+    unreadable: {
+      pluginId: string;
+      ownerType: "organization" | "instance" | "screen";
+      settingKey: string;
+      kekId: string;
+      count: number;
+    }[];
+  };
+};
+/** The plugin secret key status: key IDs and counts, never key material. */
+export type PluginSecretStatus = {
+  currentKekId: string;
+  kekIds: string[];
+  exportAcknowledged: boolean;
+  secrets: number;
+  pendingMigration: number;
+  unreadable: number;
 };
 export type ScreenGroup = {
   id: string;
@@ -1280,7 +1306,29 @@ export type PluginSummary = {
   active: boolean;
   instanceCount: number;
   attention: PluginAttention[];
+  /** Outbound connections a Plugin Manifest API 3 plugin declares. */
+  connections?: PluginConnectionReview[];
+  /** Feeds a Plugin Manifest API 3 plugin publishes as Data Sources. */
+  feeds?: PluginFeedReview[];
+  /** Server events a Plugin Manifest API 3 plugin publishes and receives. */
+  events?: PluginEventReview;
+  webhooks?: PluginWebhookReview[];
+  /** Notification channels and Content Health checks the plugin provides. */
+  providers?: PluginProviderReview;
 };
+
+export type PluginEventReview =
+  import("@tilecast/api-schema/generated/openapi").components["schemas"]["PluginEventReview"];
+export type PluginProviderReview =
+  import("@tilecast/api-schema/generated/openapi").components["schemas"]["PluginProviderReview"];
+export type PluginWebhookReview =
+  import("@tilecast/api-schema/generated/openapi").components["schemas"]["PluginWebhookReview"];
+
+export type PluginFeedReview =
+  import("@tilecast/api-schema/generated/openapi").components["schemas"]["PluginFeedReview"];
+
+export type PluginConnectionReview =
+  import("@tilecast/api-schema/generated/openapi").components["schemas"]["PluginConnectionReview"];
 
 export type UnsupportedPluginInstallation = {
   pluginId: string;
@@ -1812,7 +1860,10 @@ export type UpdateDeploymentSelection = {
   releaseId: string;
   screenIds: string[];
   groupIds: string[];
+  allowUncached?: boolean;
 };
+export type UpdateRecommendation =
+  import("@tilecast/api-schema/generated/openapi").components["schemas"]["UpdateRecommendation"];
 export type UpdateDeploymentPreview =
   import("@tilecast/api-schema/generated/openapi").components["schemas"]["UpdateDeploymentPreview"];
 
@@ -2114,7 +2165,14 @@ export type ContentDefinitionField = {
     | "media_asset"
     | "repeating_group"
     | "string_list"
-    | "font";
+    | "font"
+    | "time"
+    | "weekdays"
+    // Plugin Manifest API 3 only; a Widget schema never carries them.
+    | "secret"
+    | "connection";
+  /** Plugin Manifest API 3 only: the field holds personal data. */
+  personal?: { retentionDays: number };
   required?: boolean;
   default?: unknown;
   minimum?: number;
@@ -2147,6 +2205,8 @@ export type ContentDefinitionField = {
     semanticRole?: string;
     legacyKeys?: string[];
     typeFallback?: boolean;
+    /** An integer stored in seconds that a person enters in whole minutes. */
+    inputUnit?: "minutes";
   };
   mediaTypes?: string[];
   maximumItems?: number;
@@ -2355,7 +2415,7 @@ export type DataSourceField = {
   currency?: string;
   /**
    * Optional semantic role from the shared vocabulary
-   * (docs/widgets-v2-authoring-and-first-wave.md §4).
+   * (docs/widget-authoring.md, Semantic field roles).
    */
   role?: string;
 };
@@ -2918,7 +2978,11 @@ export type NotificationDelivery = {
   eventKey: string;
   category: NotificationCategory;
   severity: "info" | "warning" | "error" | "critical";
-  channel: "email" | "webhook";
+  /**
+   * email, webhook, or plugin. A plugin delivery's target is
+   * <plugin id>:<channel id>. The contract may add channels.
+   */
+  channel: string;
   target: string;
   subject: string;
   status: "pending" | "sent" | "failed" | "cancelled";

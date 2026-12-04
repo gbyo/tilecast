@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import {
   useNativeHost,
   type NativeHost,
@@ -41,6 +41,10 @@ function hostPresents(host: NativeHost) {
   );
 }
 
+// Shared by the main page's callers so simultaneous actions cannot race
+// each other and put a browser fallback behind the newly opened native sheet.
+const opening = new WeakSet<NativeHost>();
+
 /**
  * True when a native host negotiated presentations. Unlike the function
  * useOpenNativePresentation returns, it answers synchronously. Use it where
@@ -53,9 +57,9 @@ export function useNativePresentationAvailable() {
 
 /**
  * Returns a function that asks a native host to present a route in a native
- * sheet. It resolves true only when the host accepted; the caller then shows
- * nothing itself. Otherwise the caller shows its normal web dialog, which
- * stays the permanent browser path:
+ * sheet. It resolves true when the host accepted or an open is already
+ * pending; the caller then shows nothing itself. Otherwise the initiating
+ * caller shows its normal web dialog, which stays the permanent browser path:
  *
  *   if (!(await openNativePresentation(request))) setDialogOpen(true);
  */
@@ -66,12 +70,46 @@ export function useOpenNativePresentation() {
       if (!hostPresents(host) || !isPresentationPath(request.path)) {
         return false;
       }
-      const reply = await host.send("presentation/open", {
-        presentationId: newPresentationId(),
-        ...request,
-      });
-      return reply?.ok === true;
+      if (opening.has(host)) return true;
+      opening.add(host);
+      try {
+        const reply = await host.send("presentation/open", {
+          presentationId: newPresentationId(),
+          ...request,
+        });
+        return reply?.ok === true;
+      } finally {
+        opening.delete(host);
+      }
     },
     [host],
+  );
+}
+
+/** Open a route-backed workflow, keeping the web fallback synchronous when
+ * no native presentation is available. Only one open request may be pending
+ * for this caller; a second tap must not open a web dialog over its sheet.
+ */
+export function useOpenNativeWorkflow() {
+  const available = useNativePresentationAvailable();
+  const open = useOpenNativePresentation();
+  const pending = useRef(false);
+  return useCallback(
+    (request: NativePresentationRequest, fallback: () => void) => {
+      if (!available) {
+        fallback();
+        return;
+      }
+      if (pending.current) return;
+      pending.current = true;
+      void open(request)
+        .then((accepted) => {
+          if (!accepted) fallback();
+        })
+        .finally(() => {
+          pending.current = false;
+        });
+    },
+    [available, open],
   );
 }

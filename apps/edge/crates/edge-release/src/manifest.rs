@@ -30,7 +30,7 @@ pub const PRODUCT: &str = "tilecast-edge";
 pub const SBOM_PATH: &str = "share/doc/tilecast-edge/sbom.cdx.json";
 
 pub const MAX_MANIFEST_BYTES: u64 = 1024 * 1024;
-pub const MAX_SIGNATURE_BYTES: u64 = 1024;
+pub const MAX_SIGNATURE_BYTES: u64 = player_release::MAX_SIGNATURE_BYTES as u64;
 pub const MAX_FILES: usize = 8192;
 pub const MAX_FILE_BYTES: u64 = 1024 * 1024 * 1024;
 pub const MAX_TOTAL_BYTES: u64 = 4 * 1024 * 1024 * 1024;
@@ -79,6 +79,18 @@ pub const REQUIRED_UNITS: &[&str] = &[
 pub const MAX_SYSTEM_FILE_BYTES: u64 = 256 * 1024;
 pub const SYSTEM_UNITS_DIR: &str = "packaging/systemd";
 pub const USER_UNITS_DIR: &str = "packaging/systemd-user";
+pub(crate) const DESKTOP_UNITS_DIR: &str = "share/tilecast/desktop";
+pub(crate) const DESKTOP_UNITS: &[&str] = &[
+    "share/tilecast/desktop/tilecast-renderer.service",
+    "share/tilecast/desktop/tilecast-renderer.socket",
+    "share/tilecast/desktop/tilecast-wayland-connector.service",
+];
+pub(crate) const DESKTOP_PROBE_DIR: &str = "share/tilecast/desktop-probe";
+pub(crate) const DESKTOP_PROBE_UNITS: &[&str] = &[
+    "share/tilecast/desktop-probe/tilecast-renderer-wayland-probe.service",
+    "share/tilecast/desktop-probe/tilecast-renderer-wayland-probe.socket",
+];
+pub(crate) const DESKTOP_CONNECTOR: &str = "bin/tilecast-wayland-connector";
 
 fn valid_unit_name(name: &str) -> bool {
     let Some((stem, kind)) = name.rsplit_once('.') else { return false };
@@ -90,11 +102,40 @@ fn valid_unit_name(name: &str) -> bool {
         && matches!(kind, "service" | "socket" | "path" | "timer" | "target")
 }
 
+#[cfg(feature = "install")]
+pub(crate) fn is_packaged_system_file(path: &str) -> bool {
+    path.starts_with("packaging/") || is_desktop_unit_path(path)
+}
+
+fn is_desktop_unit_path(path: &str) -> bool {
+    [DESKTOP_UNITS_DIR, DESKTOP_PROBE_DIR]
+        .iter()
+        .any(|dir| path.strip_prefix(dir).is_some_and(|rest| rest.is_empty() || rest.starts_with('/')))
+}
+
 fn validate_system_file(file: &ReleaseFile) -> Result<(), ReleaseError> {
+    if is_desktop_unit_path(&file.path) {
+        if !(DESKTOP_UNITS.contains(&file.path.as_str()) || DESKTOP_PROBE_UNITS.contains(&file.path.as_str()))
+            || file.size > MAX_SYSTEM_FILE_BYTES
+            || file.mode != "0644"
+        {
+            return Err(ReleaseError::Invalid("invalid packaged desktop unit"));
+        }
+        return Ok(());
+    }
     let Some(path) = file.path.strip_prefix("packaging/") else {
         return if file.path == "packaging" { Err(ReleaseError::Invalid("invalid system file path")) } else { Ok(()) };
     };
     let valid = match path.split_once('/') {
+        Some(
+            (
+                "systemd",
+                "tilecast-renderer.socket"
+                | "tilecast-renderer-wayland-probe.service"
+                | "tilecast-renderer-wayland-probe.socket",
+            )
+            | ("systemd-user", "tilecast-wayland-connector.service"),
+        ) => false,
         Some(("systemd" | "systemd-user", name)) => valid_unit_name(name),
         _ => matches!(
             path,
@@ -124,6 +165,8 @@ pub enum ReleaseError {
     BadKey,
     #[error("the release manifest is invalid: {0}")]
     Invalid(&'static str),
+    #[error("the desktop installation profile is invalid: {0}")]
+    DesktopProfile(&'static str),
     #[error("this release is for {0}, not this machine")]
     WrongArchitecture(String),
     #[error("release file {0} is missing, linked or the wrong size")]
@@ -151,6 +194,7 @@ impl ReleaseError {
             Self::BadSignature => "release_signature_invalid",
             Self::BadKey => "release_key_invalid",
             Self::Invalid(_) => "release_manifest_invalid",
+            Self::DesktopProfile(_) => "desktop_profile_invalid",
             Self::WrongArchitecture(_) => "release_wrong_architecture",
             Self::FileUnavailable(_) => "release_file_unavailable",
             Self::DigestMismatch(_) => "release_digest_mismatch",
@@ -245,14 +289,13 @@ pub fn decode_key(text: &str) -> Result<[u8; 32], ReleaseError> {
         .ok_or(ReleaseError::BadKey)
 }
 
-/// Verifies a base64 detached Ed25519 signature over `bytes`.
-pub fn verify_signature(bytes: &[u8], signature_text: &[u8], key: &[u8; 32]) -> Result<(), ReleaseError> {
-    let signature = base64::engine::general_purpose::STANDARD
-        .decode(String::from_utf8_lossy(signature_text).trim())
-        .map_err(|_| ReleaseError::MissingSignature)?;
-    ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, key)
-        .verify(bytes, &signature)
-        .map_err(|_| ReleaseError::BadSignature)
+/// Verifies the detached signature required by the pinned version policy.
+pub fn verify_signature(bytes: &[u8], signature: &[u8], version_code: u64, key: &[u8; 32]) -> Result<(), ReleaseError> {
+    player_release::verify(bytes, signature, version_code, key).map_err(|error| match error {
+        player_release::SignatureError::InvalidPolicy => ReleaseError::BadKey,
+        player_release::SignatureError::Malformed => ReleaseError::MissingSignature,
+        player_release::SignatureError::Invalid => ReleaseError::BadSignature,
+    })
 }
 
 /// Reads and verifies the manifest in `dir` with `key`.
@@ -264,8 +307,7 @@ pub fn verify_manifest(dir: &Path, key: &[u8; 32]) -> Result<VerifiedRelease, Re
     verify_manifest_bytes(manifest_bytes, signature_bytes, key)
 }
 
-/// Verifies manifest bytes and their signature, then parses them. Only
-/// signed bytes are parsed.
+/// Parses the bounded manifest and verifies it before trusting its fields.
 pub fn verify_manifest_bytes(
     manifest_bytes: Vec<u8>,
     signature_bytes: Vec<u8>,
@@ -277,9 +319,9 @@ pub fn verify_manifest_bytes(
     if signature_bytes.len() as u64 > MAX_SIGNATURE_BYTES {
         return Err(ReleaseError::MissingSignature);
     }
-    verify_signature(&manifest_bytes, &signature_bytes, key)?;
     let manifest: ReleaseManifest =
         serde_json::from_slice(&manifest_bytes).map_err(|_| ReleaseError::Invalid("not a release manifest"))?;
+    verify_signature(&manifest_bytes, &signature_bytes, manifest.version_code, key)?;
     validate(&manifest)?;
     let manifest_sha256 = hex(&Sha256::digest(&manifest_bytes));
     Ok(VerifiedRelease { manifest, manifest_sha256, manifest_bytes, signature_bytes })
@@ -341,6 +383,16 @@ fn validate(manifest: &ReleaseManifest) -> Result<(), ReleaseError> {
                 return Err(ReleaseError::Invalid("a required unit is missing"));
             }
         }
+    }
+    let has_probe = DESKTOP_PROBE_UNITS.iter().any(|path| paths.contains(path));
+    if (has_probe || DESKTOP_UNITS.iter().any(|path| paths.contains(path)))
+        && (!DESKTOP_UNITS.iter().all(|path| paths.contains(path))
+            || !manifest.file(DESKTOP_CONNECTOR).is_some_and(|file| file.mode == "0755"))
+    {
+        return Err(ReleaseError::Invalid("desktop profile files are incomplete"));
+    }
+    if has_probe && !DESKTOP_PROBE_UNITS.iter().all(|path| paths.contains(path)) {
+        return Err(ReleaseError::Invalid("desktop probe files are incomplete"));
     }
     Ok(())
 }
@@ -591,6 +643,8 @@ mod tests {
         };
         for path in
             ["packaging/systemd/tilecast-airplay.service", "packaging/systemd-user/tilecast-session-bridge.path"]
+                .into_iter()
+                .chain(DESKTOP_UNITS.iter().chain(DESKTOP_PROBE_UNITS).copied())
         {
             assert!(validate_system_file(&file(path, MAX_SYSTEM_FILE_BYTES, "0644")).is_ok());
             assert!(validate_system_file(&file(path, MAX_SYSTEM_FILE_BYTES + 1, "0644")).is_err());
@@ -604,9 +658,40 @@ mod tests {
             "packaging/systemd/tilecast-foo.service.d/override.conf",
             "packaging/sysusers.d/override.conf",
             "packaging/systemd/../tilecast-foo.service",
+            "packaging/systemd/tilecast-renderer.socket",
+            "packaging/systemd-user/tilecast-wayland-connector.service",
+            "share/tilecast/desktop/tilecast-renderer.service.d/override.conf",
+            "share/tilecast/desktop/tilecast-foo.service",
         ] {
             assert!(validate_system_file(&file(path, 1, "0644")).is_err(), "{path}");
         }
+    }
+
+    #[test]
+    fn desktop_units_require_the_full_profile_and_executable_connector() {
+        let root = tempfile::tempdir().unwrap();
+        let signer = Signer::new();
+        let mut manifest = signer.write_release(root.path(), "0.2.4");
+        let mut add = |path: &str, mode: &str| {
+            let files = manifest["files"].as_array_mut().unwrap();
+            files.retain(|file| file["path"] != path);
+            files.push(serde_json::json!({"path": path, "size": 1, "mode": mode, "sha256": "0".repeat(64)}));
+            signer.sign(root.path(), &serde_json::to_vec(&manifest).unwrap());
+            verify_manifest(root.path(), &signer.public())
+        };
+        for path in DESKTOP_UNITS {
+            assert!(matches!(add(path, "0644"), Err(ReleaseError::Invalid("desktop profile files are incomplete"))));
+        }
+        assert!(matches!(
+            add(DESKTOP_CONNECTOR, "0644"),
+            Err(ReleaseError::Invalid("desktop profile files are incomplete"))
+        ));
+        assert!(add(DESKTOP_CONNECTOR, "0755").is_ok());
+        assert!(matches!(
+            add(DESKTOP_PROBE_UNITS[0], "0644"),
+            Err(ReleaseError::Invalid("desktop probe files are incomplete"))
+        ));
+        assert!(add(DESKTOP_PROBE_UNITS[1], "0644").is_ok());
     }
 
     fn shipped_unit(name: &str) -> String {

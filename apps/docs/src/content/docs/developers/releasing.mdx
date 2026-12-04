@@ -63,6 +63,10 @@ If a run stops, dispatch the same version again.
 
 If a draft looks wrong, delete the draft on GitHub and dispatch again.
 
+A resumed Server build needs a valid attestation for the existing image
+digest. If verification fails, investigate the unpublished tag and its
+provenance. Choose a new version if you can't verify the tag.
+
 ## Server image tags
 
 The Server image gets its version tag first. The moving tags change only after the release is published, and only to the digest the release records:
@@ -75,6 +79,8 @@ A tag never moves backwards. A hotfix to an older Stable line moves `stable` but
 ## Secrets
 
 Release builds need the update signing keys, the Android keystore, and the Windows signing certificate as repository secrets. A missing secret fails that platform's build with its name. The public key you supply must equal the key committed in `apps/edge/release/tilecast-update-key.pem`. The [release process](https://github.com/gbyo/tilecast/blob/main/docs/release-process.md) lists each secret.
+
+Managed uses separate ML-DSA-65 keys for TUF release metadata: three offline recovery keys and two protected GitHub environment secrets. See the [Managed signing and recovery guide](https://github.com/gbyo/tilecast/blob/main/deploy/managed/tuf/README.md) before activating its production trust anchor.
 
 ## WebKit prebuilds
 

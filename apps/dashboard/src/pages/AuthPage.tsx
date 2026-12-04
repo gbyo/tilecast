@@ -29,6 +29,13 @@ import {
   FieldSeparator,
 } from "../components/ui/field";
 import { Input } from "../components/ui/input";
+import { Eye, EyeOff } from "lucide-react";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "../components/ui/input-group";
 import { Spinner } from "../components/ui/spinner";
 import { SetupFlow } from "./SetupFlow";
 
@@ -44,7 +51,15 @@ export function AuthPage({ mode }: { mode: "setup" | "login" }) {
       ? requestedReturn
       : "/";
   useEffect(() => {
-    if (auth.status?.authenticated) void navigate(returnTo, { replace: true });
+    // A Managed installation continues with the guided onboarding after
+    // the Owner account exists.
+    if (auth.status?.authenticated)
+      void navigate(
+        mode === "setup" && auth.status.setupCodeRequired
+          ? "/welcome"
+          : returnTo,
+        { replace: true },
+      );
     else if (auth.status && mode === "setup" && !auth.status.setupRequired)
       void navigate("/login", { replace: true });
     else if (auth.status?.setupRequired && mode === "login")
@@ -166,6 +181,7 @@ function LoginFormView() {
     status,
   } = useAuth();
   const { t } = useTranslation(["auth", "common"]);
+  const [passwordVisible, setPasswordVisible] = useState(false);
   // The schema is built at render time so its messages follow the interface
   // language.
   const schema = useMemo(() => makeLoginSchema(t), [t]);
@@ -183,9 +199,8 @@ function LoginFormView() {
   useEffect(() => {
     if (!autofillReady) return;
     return watchForPasskeyAutofill();
-    // watchForPasskeyAutofill is recreated on every render; re-arming the
-    // ceremony on each one would abort the pending request the user is about
-    // to answer, so this intentionally depends only on availability.
+    // A change to the callback's session or translation dependencies must
+    // not abort a pending ceremony. Arm it only when availability changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autofillReady]);
   // The passkey button appears only when the installation can actually run a
@@ -203,20 +218,49 @@ function LoginFormView() {
             autoComplete="username webauthn"
             autoFocus
             aria-invalid={Boolean(form.formState.errors.username)}
+            aria-describedby={
+              form.formState.errors.username ? "username-error" : undefined
+            }
             {...form.register("username")}
           />
-          <FieldError errors={[form.formState.errors.username]} />
+          <FieldError
+            id="username-error"
+            errors={[form.formState.errors.username]}
+          />
         </Field>
         <Field>
           <FieldLabel htmlFor="password">{t("fields.password")}</FieldLabel>
-          <Input
-            id="password"
-            type="password"
-            autoComplete="current-password"
-            aria-invalid={Boolean(form.formState.errors.password)}
-            {...form.register("password")}
+          <InputGroup>
+            <InputGroupInput
+              id="password"
+              type={passwordVisible ? "text" : "password"}
+              autoComplete="current-password"
+              aria-invalid={Boolean(form.formState.errors.password)}
+              aria-describedby={
+                form.formState.errors.password ? "password-error" : undefined
+              }
+              {...form.register("password")}
+            />
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton
+                type="button"
+                size="icon-sm"
+                aria-label={t("fields.showPassword")}
+                aria-pressed={passwordVisible}
+                onClick={() => setPasswordVisible((visible) => !visible)}
+              >
+                {passwordVisible ? (
+                  <EyeOff aria-hidden="true" />
+                ) : (
+                  <Eye aria-hidden="true" />
+                )}
+              </InputGroupButton>
+            </InputGroupAddon>
+          </InputGroup>
+          <FieldError
+            id="password-error"
+            errors={[form.formState.errors.password]}
           />
-          <FieldError errors={[form.formState.errors.password]} />
         </Field>
         <Field>
           <Button
@@ -295,9 +339,15 @@ function ChallengeFormView() {
                 inputMode="text"
                 autoFocus
                 aria-invalid={Boolean(form.formState.errors.code)}
+                aria-describedby={
+                  form.formState.errors.code ? "code-error" : undefined
+                }
                 {...form.register("code")}
               />
-              <FieldError errors={[form.formState.errors.code]} />
+              <FieldError
+                id="code-error"
+                errors={[form.formState.errors.code]}
+              />
             </Field>
             <Field>
               <Button

@@ -20,6 +20,7 @@ import type {
   BackupJob,
   BackupList,
   BackupRestorePlan,
+  PluginSecretStatus,
   BulkOperation,
   BulkOperationRequest,
   BulkPreview,
@@ -53,8 +54,16 @@ import type {
   User,
 } from "../types";
 
+export function getPlayerSetupOptions() {
+  return apiGet("/api/v1/install/options");
+}
+
 export function getSystemIdentity(): Promise<SystemIdentity> {
   return apiGet("/api/v1/system/identity");
+}
+
+export function getEdgeInstallAvailability() {
+  return apiGet("/api/v1/install/edge");
 }
 
 /** Wire shape of player releases; family and platform arrive as open strings. */
@@ -91,6 +100,10 @@ export async function listPlayerReleases(): Promise<PlayerReleaseList> {
 
 export function checkPlayerReleases(csrfToken: string) {
   return apiPost("/api/v1/player-releases/check", { csrfToken });
+}
+
+export function listUpdateRecommendations() {
+  return apiGet("/api/v1/update-deployments/recommendations");
 }
 
 export function configureGitHubReleases(clientId: string, csrfToken: string) {
@@ -579,10 +592,23 @@ export function restoreBackup(
   id: string,
   confirmIdentityMismatch: boolean,
   csrfToken: string,
+  confirmUnreadableSecrets = false,
 ): Promise<BackupJob> {
   return apiPost("/api/v1/system/backups/{id}/restore", {
     params: { path: { id } },
-    body: { confirmIdentityMismatch },
+    body: { confirmIdentityMismatch, confirmUnreadableSecrets },
+    csrfToken,
+  });
+}
+
+export function getPluginSecretStatus(): Promise<PluginSecretStatus> {
+  return apiGet("/api/v1/system/plugin-secrets");
+}
+
+export function confirmPluginSecretExport(
+  csrfToken: string,
+): Promise<PluginSecretStatus> {
+  return apiPost("/api/v1/system/plugin-secrets/export-confirmations", {
     csrfToken,
   });
 }
@@ -659,6 +685,8 @@ export function previewSettingsImport(
 ): Promise<{
   valid: boolean;
   changedKeys: string[];
+  resetKeys: string[];
+  organizationRevision: number;
   groupPolicyCount: number;
   screenPolicyCount: number;
   requiresConfirmation: boolean;
@@ -672,10 +700,17 @@ export function previewSettingsImport(
 export function applySettingsImport(
   document: SettingsExportDocument,
   csrfToken: string,
+  organizationRevision?: number,
 ): Promise<SettingsDocument> {
   return apiPost("/api/v1/system/settings/import/apply", {
     body: document,
     csrfToken,
+    headers:
+      organizationRevision === undefined
+        ? undefined
+        : {
+            "If-Match": `"${organizationRevision}"`,
+          },
   });
 }
 

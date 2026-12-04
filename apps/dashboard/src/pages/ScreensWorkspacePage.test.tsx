@@ -161,9 +161,9 @@ describe("Screens workspace tabs", () => {
     renderFleetWorkspace();
 
     expect(
-      await screen.findByRole("link", { name: "Pair screen" }),
+      await screen.findByRole("link", { name: "Add screen" }),
     ).toBeInTheDocument();
-    // Takeover no longer competes with Pair screen as a second button.
+    // Takeover no longer competes with Add screen as a second button.
     expect(
       screen.queryByRole("button", { name: "Takeover" }),
     ).not.toBeInTheDocument();

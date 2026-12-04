@@ -35,7 +35,7 @@ export function UpdateDeploymentPresentation() {
   );
 }
 
-function UpdateDeploymentBody(
+export function UpdateDeploymentBody(
   props: Parameters<typeof useUpdateDeployment>[0],
 ) {
   const { t } = useTranslation(["settings", "common"]);
@@ -48,6 +48,7 @@ function UpdateDeploymentBody(
       navigationLabel: t("common:actions.close"),
     },
     size: "full",
+    dismissible: true,
   });
   return (
     <div className="flex min-h-full flex-col">

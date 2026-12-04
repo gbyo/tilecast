@@ -31,7 +31,8 @@
     "saving": "Opslaan…",
     "skip": "Overslaan",
     "submit": "Verzenden",
-    "toggleOptions": "Opties in- of uitklappen"
+    "toggleOptions": "Opties in- of uitklappen",
+    "copy": "Kopiëren"
   },
   "status": {
     "loading": "Laden…"
@@ -59,5 +60,100 @@
     "title": "Demomodus",
     "description": "Deze installatie bevat voorbeeldgegevens en kan automatisch worden gereset.",
     "badge": "Demo"
+  },
+  "guidance": {
+    "title": "Aanbevelingen",
+    "learn": "Meer informatie",
+    "review": "Bekijken",
+    "dismiss": "{{title}} negeren",
+    "legacy": {
+      "title": "Oude Linux-players bekijken",
+      "body": "Oude Linux-players: {{count}}. Controleer vóór migratie of Tilecast Edge geschikt is."
+    },
+    "updates": {
+      "title": "Players bijwerken",
+      "body": "Beschikbare updates: {{count}}. Controleer compatibele versies voordat u ze uitrolt."
+    },
+    "backups": {
+      "title": "Back-ups controleren",
+      "body": "Controleer het back-upschema en of er een recente back-up is."
+    },
+    "https": {
+      "title": "HTTPS gebruiken",
+      "body": "Studio gebruikt een onversleutelde verbinding. Gebruik HTTPS voordat u de server buiten een vertrouwd lokaal netwerk beschikbaar maakt."
+    },
+    "unassigned": {
+      "title": "Inhoud toewijzen aan schermen",
+      "body": "Schermen zonder toegewezen inhoud: {{count}}. Kies wat ze moeten afspelen."
+    },
+    "groups": {
+      "title": "Schermen samen beheren",
+      "body": "Schermen met inhoud met dezelfde naam: {{count}}. Overweeg een groep als ze hetzelfde moeten tonen."
+    },
+    "playback": {
+      "title": "Afspeelfouten onderzoeken",
+      "body": "Betrokken schermen: {{count}}. Bekijk actieve afspeelincidenten om de oorzaak te vinden."
+    },
+    "pairLinux": {
+      "title": "De juiste Linux-player kiezen",
+      "body": "De oude AppImage-player wordt uitgefaseerd. Als u die koppelt, overweeg Tilecast Edge voor een compatibel, speciaal scherm. Behoud de oude player voor desktops of niet-ondersteunde functies."
+    },
+    "pairBrowser": {
+      "title": "Beperkingen van de browserplayer",
+      "body": "Deze is afhankelijk van de browsersessie en biedt minder bediening dan een native player. Overweeg een native player voor onbeheerde schermen."
+    },
+    "pairNext": {
+      "title": "Inhoud tonen",
+      "body": "Open het scherm om een standaardafspeellijst of lay-out te kiezen."
+    },
+    "fallback": {
+      "title": "Reserve-inhoud instellen",
+      "body": "Kies standaardinhoud om een leeg scherm te voorkomen wanneer geen schema actief is."
+    },
+    "tipGroups": {
+      "title": "Schermen samen beheren",
+      "body": "Gebruik een groep om inhoud aan meerdere schermen tegelijk toe te wijzen."
+    },
+    "tipSchedules": {
+      "title": "Een schema herhalen",
+      "body": "Gebruik een wekelijks schema om inhoud op gekozen dagen op hetzelfde tijdstip te tonen."
+    },
+    "tipData": {
+      "title": "Inhoud actueel houden",
+      "body": "Koppel een gegevensbron om widgets bij te werken zonder presentaties handmatig te wijzigen."
+    },
+    "tipPlugins": {
+      "title": "Tilecast uitbreiden",
+      "body": "Plug-ins voegen gegevensbronnen en hulpmiddelen toe. Controleer de machtigingen vóór installatie."
+    },
+    "tipLayouts": {
+      "title": "Inhoud in zones verdelen",
+      "body": "Gebruik lay-outs om meerdere stukken inhoud op één scherm te tonen."
+    },
+    "tipPower": {
+      "title": "Schermvoeding regelen",
+      "body": "Stel actieve uren in om compatibele schermen uit te schakelen wanneer ze niet nodig zijn."
+    },
+    "tipRoles": {
+      "title": "Juiste toegang verlenen",
+      "body": "Gebruik rollen en schermtoegang om te beperken wat gebruikers kunnen zien of wijzigen."
+    },
+    "tipAlerts": {
+      "title": "Noodmeldingen voorbereiden",
+      "body": "Configureer en test meldingen voordat u ze nodig hebt."
+    },
+    "release": {
+      "title": "Nieuw in Tilecast 1.6",
+      "body": "Bekijk verbeteringen aan updates, migratie naar Edge en installatiebeheer.",
+      "action": "Lees de releaseopmerkingen"
+    },
+    "compatibility": {
+      "title": "Compatibiliteit controleren",
+      "body": "Videodecodering en sommige functies zijn afhankelijk van de hardware. Test de inhoud op Tilecast Edge vóór uitrol."
+    },
+    "browserContent": {
+      "title": "Inhoudsbeperkingen van de browserplayer",
+      "body": "De browserplayer ondersteunt geen websites of YouTube. Controleer de gepubliceerde presentatie vóór toewijzing."
+    }
   }
 }

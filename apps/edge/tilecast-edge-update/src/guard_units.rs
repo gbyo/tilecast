@@ -22,7 +22,7 @@ Description=Tilecast Edge update guard
 Documentation=https://github.com/gbyo/tilecast/blob/main/docs/tilecast-edge.md
 ConditionPathExists=/var/lib/tilecast-edge-update/transaction.json
 After=dbus.service local-fs.target
-Before=tilecast-edge.service tilecast-web-renderer.service tilecast-renderer.service
+Before=tilecast-edge.service tilecast-web-renderer.service tilecast-renderer.service tilecast-renderer.socket
 StartLimitIntervalSec=0
 
 [Service]
@@ -82,6 +82,23 @@ WantedBy=timers.target
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_airplay_socket_does_not_create_a_guard_boot_cycle() {
+        let socket = include_str!("../../packaging/systemd/tilecast-airplay.socket");
+        let airplay = include_str!("../../packaging/systemd/tilecast-airplay.service");
+        let waits_for_guard = |unit: &str| {
+            unit.lines()
+                .filter_map(|line| line.strip_prefix("After="))
+                .flat_map(str::split_whitespace)
+                .any(|dependency| dependency == "tilecast-edge-update-guard.service")
+        };
+        // The socket is ordered before sockets.target by systemd, while
+        // the guard needs basic.target/dbus. Only the executable service
+        // should wait for the guard, not the passive listener.
+        assert!(!waits_for_guard(socket));
+        assert!(waits_for_guard(airplay));
+    }
 
     #[test]
     fn the_guard_runs_the_previous_release_before_edge_starts() {

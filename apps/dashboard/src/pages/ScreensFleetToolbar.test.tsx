@@ -9,7 +9,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
 import type { Location, Screen } from "../api/types";
@@ -130,16 +130,23 @@ function queryClient() {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } });
 }
 
-function renderList(overrides: Partial<{ canManage: boolean }> = {}) {
+function FleetLocation() {
+  return <output data-testid="fleet-location">{useLocation().search}</output>;
+}
+
+function renderList(
+  overrides: { canManage?: boolean; items?: Screen[]; entry?: string } = {},
+) {
   return render(
     <QueryClientProvider client={queryClient()}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[overrides.entry ?? "/screens"]}>
         <ScreenListContent
-          screens={screens}
+          screens={overrides.items ?? screens}
           loading={false}
           canManage={overrides.canManage ?? true}
           locations={locations}
         />
+        <FleetLocation />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -173,11 +180,11 @@ function renderWorkspace() {
   );
 }
 
-const rowNames = () =>
+const rowNames = (items = screens) =>
   screen
     .queryAllByRole("link")
     .map((link) => link.textContent)
-    .filter((text) => screens.some((item) => item.name === text));
+    .filter((text) => items.some((item) => item.name === text));
 
 /** A radio by option label, inside the named facet so shared labels stay unambiguous. */
 function facetRadio(dialog: HTMLElement, facet: string, option: string) {
@@ -250,7 +257,7 @@ describe("Screens fleet summary", () => {
     expect(
       await screen.findByText("4 players across 2 locations"),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Pair screen" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add screen" })).toBeNull();
     expect(
       screen.queryByRole("button", { name: "More screen actions" }),
     ).toBeNull();
@@ -376,6 +383,58 @@ describe("Fleet filters", () => {
 
     expect(await screen.findByText("Platform: Fire TV")).toBeInTheDocument();
     expect(rowNames()).toEqual(["Gym"]);
+  });
+
+  it("keeps Edge, Legacy and future Linux Players distinct across bookmarks and saved filters", async () => {
+    const legacy = screens[3];
+    if (!legacy) throw new Error("Expected a Legacy fixture");
+    const items: Screen[] = [
+      legacy,
+      { ...legacy, id: "edge", name: "Hall", playerFamily: "edge" },
+      {
+        ...legacy,
+        id: "future",
+        name: "Cafeteria",
+        playerFamily: "future-linux",
+      },
+    ];
+    window.localStorage.setItem("tilecast.screens.platform", "linux");
+    const user = userEvent.setup();
+    renderList({ items, entry: "/screens?platform=edge&from=dashboard" });
+    expect(rowNames(items)).toEqual(["Hall"]);
+    const dialog = await openFilters(user);
+    await user.click(
+      within(dialog).getByRole("combobox", { name: "Platform" }),
+    );
+    await user.click(
+      await screen.findByRole("option", {
+        name: "Linux Player (Legacy · retired)",
+      }),
+    );
+    expect(rowNames(items)).toEqual([legacy.name]);
+    expect(screen.getByTestId("fleet-location")).toHaveTextContent(
+      "platform=electron-linux&from=dashboard",
+    );
+    expect(window.localStorage.getItem("tilecast.screens.platform")).toBe(
+      "electron-linux",
+    );
+    await user.click(
+      within(dialog).getByRole("combobox", { name: "Platform" }),
+    );
+    await user.click(
+      await screen.findByRole("option", { name: "Other Players" }),
+    );
+    expect(rowNames(items)).toEqual(["Cafeteria"]);
+    await user.click(
+      within(dialog).getByRole("combobox", { name: "Platform" }),
+    );
+    await user.click(await screen.findByRole("option", { name: "Linux" }));
+    expect(rowNames(items).sort()).toEqual(
+      ["Cafeteria", "Hall", legacy.name].sort(),
+    );
+    expect(window.localStorage.getItem("tilecast.screens.platform")).toBe(
+      "linux",
+    );
   });
 
   it("filters by Display Group with the Combobox", async () => {

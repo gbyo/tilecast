@@ -1,4 +1,29 @@
 {
+  "edgeInstall": {
+    "installTitle": "Install a Linux Player",
+    "migrationTitle": "Upgrade to Tilecast Edge",
+    "requirements": "Tilecast Edge is recommended for dedicated Linux signs. Use a compatible Debian 13 computer with DRM/KMS output. Legacy Linux is retired. Check compatibility before migrating; Edge desktop mode is experimental and Display Group AirPlay is not supported.",
+    "reported": "Reported Player: {{player}} · Linux · {{hardware}} · {{architecture}}",
+    "compatibilityUnknown": "Hardware compatibility is unknown. Run the installer’s preliminary check on this computer before migrating.",
+    "confirmArchitecture": "The host architecture is not reported. Availability depends on this computer. Run uname -m on it, then select the result to check for a matching cached release.",
+    "selectArchitecture": "Select host architecture",
+    "unsupportedArchitecture": "No Edge release is built for the reported architecture.",
+    "loading": "Checking cached Stable releases…",
+    "error": "Could not check Edge releases.",
+    "available": "Cached Stable releases: {{releases}}",
+    "noRelease": "There is no cached Stable Edge release for this selection.",
+    "releaseLibrary": "Open the Edge release library",
+    "askAdministrator": "Ask an administrator with Player release access to cache a Stable Edge release.",
+    "runInstall": "Run this on the display computer. The installer detects its architecture.",
+    "runMigration": "Run this locally on the display computer or over SSH. The migrator keeps the screen’s pairing, assignments, and history.",
+    "inspectHttp": "This local HTTP Server can serve signed releases, but HTTP cannot authenticate the installer script. Do not run a script downloaded over HTTP. Obtain a trusted copy over authenticated HTTPS or SSH, or use the signed release files in the Edge guide.",
+    "copyCommand": "Copy command",
+    "command": "Command",
+    "settlement": "The screen can reconnect during settlement. Check the local migrator status for acceptance.",
+    "pairNext": "After Edge starts, use the code on the setup screen to finish pairing here.",
+    "invalidUrl": "This Server URL is not supported. Use a reachable HTTPS origin or a supported local HTTP origin (private IPv4, localhost, or a .local or .localhost hostname).",
+    "guide": "Open the Edge guide"
+  },
   "browser": {
     "add": "Add Browser Player",
     "createBody": "Connect a browser display to this Tilecast server.",
@@ -604,10 +629,11 @@
     "syncing": "Syncing"
   },
   "platform": {
+    "other": "Other Players",
     "browser": "Browser Player",
     "linux": "Linux",
     "edge": "Tilecast Edge",
-    "legacyLinux": "Linux Player (Legacy)",
+    "legacyLinux": "Linux Player (Legacy · retired)",
     "windows": "Windows Player",
     "fireTv": "Fire TV",
     "googleTv": "Google TV",
@@ -1494,6 +1520,10 @@
     }
   },
   "livePreview": {
+    "startupFailure": {
+      "drm_display_unavailable": "Edge could not open the graphics device. On a dedicated signage player, check whether a desktop display manager is running.",
+      "renderer_startup_failed": "Check the renderer service logs on the player."
+    },
     "title": "Live preview",
     "onDemand": "On demand",
     "watchLive": "Watch live",
@@ -1602,6 +1632,8 @@
       "unknown": "Unknown"
     },
     "causes": {
+      "drm_display_unavailable": "DRM display unavailable",
+      "renderer_startup_failed": "Renderer failed to start",
       "screen_disabled": "Screen disabled",
       "credential_revoked": "Credential revoked",
       "awaiting_player": "Awaiting player",
@@ -1628,5 +1660,76 @@
       "incompatible": "Incompatible",
       "waiting_for_progress": "Waiting for progress"
     }
+  },
+  "setup": {
+    "title": "Add screen",
+    "chooseTitle": "Choose your player device",
+    "chooseDescription": "What will be connected to your display?",
+    "stage": "Step {{step}} of {{total}}",
+    "deviceStep": "Choose device",
+    "installStep": "Install and connect",
+    "devices": {
+      "edge": {
+        "name": "Tilecast Edge",
+        "description": "Tilecast Edge for dedicated signage computers."
+      },
+      "android": {
+        "name": "Android TV / Fire TV",
+        "description": "Android TV, Google TV and Fire TV devices."
+      },
+      "windows": {
+        "name": "Windows",
+        "description": "Windows 10 or 11 PCs and mini PCs."
+      },
+      "browser": {
+        "name": "Web browser",
+        "description": "Create a private launch link. No player installation."
+      }
+    },
+    "experimental": "Experimental",
+    "install": {
+      "edge": {
+        "title": "Set up Tilecast Edge",
+        "description": "Use Edge for a compatible dedicated Linux display.",
+        "instructions": "On the Linux computer, follow the installation guide to verify the signed release and run the administrator-authorized installer. Edge starts at boot."
+      },
+      "android": {
+        "title": "Set up Android TV or Fire TV",
+        "description": "Install the signed Tilecast Player APK on your TV.",
+        "instructions": "Transfer the APK to your TV, open it with your usual app installer, then launch Tilecast Player. Follow the guide if Android asks for installation permission."
+      },
+      "windows": {
+        "title": "Set up Tilecast Player on Windows",
+        "description": "Choose the signed MSIX package for your PC.",
+        "instructions": "Make sure WebView2 is installed and the publisher is trusted. Open the MSIX with App Installer, then install and launch Tilecast Player from Start."
+      }
+    },
+    "edgeNoticeTitle": "Dedicated display only",
+    "edgeNotice": "Use a compatible Debian 13 computer with DRM/KMS output. Edge takes over the display; use the migration guide for an existing Legacy installation.",
+    "download": "Download the player",
+    "architecture": "Device architecture",
+    "loadingDownloads": "Checking available downloads…",
+    "loadError": "Setup downloads and server address could not be loaded.",
+    "stableRelease": "Stable · {{version}}",
+    "verifiedCached": "Verified and available from this server",
+    "downloadRelease": "Download",
+    "downloadInBrowser": "To download this package, open Studio in a web browser and sign in to this server.",
+    "noCachedRelease": "No verified stable package is cached for this device.",
+    "installationGuide": "Installation guide",
+    "installPlayer": "Install on the device",
+    "connect": "Connect to this server",
+    "connectDescription": "If Tilecast Player does not find this server, enter the address below.",
+    "copyServer": "Copy server address",
+    "codeHint": "Continue when the display shows a pairing code.",
+    "migrateGuide": "Migrate an existing player",
+    "haveCode": "I have a pairing code",
+    "continue": "Continue",
+    "back": "Back",
+    "copy": "Copy",
+    "copied": "Copied to clipboard",
+    "copyFailed": "Could not copy. Select and copy the text manually.",
+    "manageDownloads": "Manage player downloads",
+    "connectNoAddress": "Open Tilecast Player and discover your server, or retry loading the server address above.",
+    "recommended": "Recommended"
   }
 }

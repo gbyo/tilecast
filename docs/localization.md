@@ -6,9 +6,9 @@ Spanish (`es`), Russian (`ru`), French (`fr`), Hindi (`hi`), Portuguese
 (`pt`), Bengali (`bn`), Simplified Chinese (`zh`), and Dutch (`nl`) ship
 alongside it.
 
-All sixteen Studio namespaces (`account`, `activity`, `alerts`, `auth`,
-`common`, `content`, `errors`, `forms`, `layouts`, `navigation`, `playlists`,
-`plugins`, `review`, `schedules`, `screens`, `settings`) have locale files.
+All seventeen Studio namespaces (`account`, `activity`, `alerts`, `auth`,
+`common`, `content`, `definitions`, `errors`, `forms`, `layouts`, `navigation`, `playlists`,
+`plugins`, `review`, `schedules`, `screens`, `settings`, `system`) have locale files.
 The full-tree scan still reports existing untranslated strings. Dashboard CI
 scans changed `.ts` and `.tsx` files under `src/` against the PR base. It fails
 for new findings. Use the full scan to see existing findings. Use

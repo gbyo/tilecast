@@ -21,11 +21,13 @@ func (s *server) routes() chi.Router {
 	r.Use(s.securityHeaders)
 	r.Use(s.requestLog)
 	r.Use(s.restoreGate)
+	r.Use(s.maintenanceGate)
 	r.Get("/healthz", s.health)
 	// Linux provisioning. Unauthenticated on purpose: a machine being installed
 	// has no credential yet, and these serve only what an operator has already
 	// published — the vetted script and a release they chose to cache.
 	r.With(s.installRateLimit).Get("/install.sh", s.installScript)
+	r.With(s.installRateLimit).Get("/install-edge.sh", s.installEdgeScript)
 	r.With(s.installRateLimit).Get("/install-airplay.sh", s.airplayInstallScript)
 	r.With(s.installRateLimit).Get("/install/tilecast-player.service", s.playerServiceUnit)
 	// The Presentation Network helper installer and its system unit. Same
@@ -45,6 +47,10 @@ func (s *server) routes() chi.Router {
 		api.With(s.installRateLimit).Get("/install/linux", s.installableLinuxRelease)
 		api.With(s.installRateLimit).Get("/install/linux/artifact", s.installableLinuxArtifact)
 		api.With(s.installRateLimit).Head("/install/linux/artifact", s.installableLinuxArtifact)
+		api.With(s.installRateLimit).Get("/install/edge", s.edgeInstallAvailability)
+		api.With(s.installRateLimit).Get("/install/edge/latest/{architecture}", s.installableEdgeRelease)
+		api.With(s.installRateLimit).Get("/install/edge/releases/{releaseId}/{asset}", s.installableEdgeAsset)
+		api.With(s.installRateLimit).Head("/install/edge/releases/{releaseId}/{asset}", s.installableEdgeAsset)
 		api.With(s.installRateLimit).Get("/install/airplay/uxplay", s.installableUxPlayArtifact)
 		api.With(s.installRateLimit).Head("/install/airplay/uxplay", s.installableUxPlayArtifact)
 		api.With(s.installRateLimit).Get("/install/airplay/uxplay.sha256", s.installableUxPlayChecksum)
@@ -53,6 +59,19 @@ func (s *server) routes() chi.Router {
 		api.With(s.installRateLimit).Get("/install/presentation-network/helper.sha256", s.presentationNetworkHelperChecksum)
 		api.Get("/auth/status", s.authStatus)
 		api.With(s.authRateLimit).Post("/auth/setup", s.setup)
+		api.With(s.authRateLimit).Post("/auth/setup/code", s.verifySetupCode)
+		// First-run restore of an existing installation. The session opens
+		// only with the setup code; every other route needs the session
+		// header. See setup_recovery.go.
+		api.With(s.authRateLimit).Post("/setup/recovery/session", s.openRecoverySession)
+		api.Delete("/setup/recovery/session", s.endRecoverySession)
+		api.Get("/setup/recovery/archives", s.recoveryArchives)
+		api.Get("/setup/recovery/offsite", s.recoveryOffsite)
+		api.With(s.operationsRateLimit).Put("/setup/recovery/offsite", s.connectRecoveryRepository)
+		api.With(s.operationsRateLimit).Post("/setup/recovery/offsite/host-key", s.recoveryHostKey)
+		api.Get("/setup/recovery/installations", s.recoverableInstallations)
+		api.With(s.operationsRateLimit).Post("/setup/recovery/restore", s.restoreInstallation)
+		api.Get("/setup/recovery/jobs/{id}", s.recoveryJob)
 		api.With(s.authRateLimit).Post("/auth/login", s.login)
 		api.With(s.requireSession, s.requireCSRF).Post("/auth/logout", s.logout)
 		api.With(s.authRateLimit).Post("/auth/mfa/verify", s.verifyMFA)
@@ -132,6 +151,16 @@ func (s *server) routes() chi.Router {
 		api.With(s.operationsRateLimit, s.requireIntegrationToken(integrations.ScopeActivityRead)).
 			Get("/integration/metrics", s.integrationMetrics)
 
+		// The OAuth provider's redirect of a plugin connection. It carries no
+		// credential and changes nothing; it returns the connection's fixed
+		// Studio page (see plugin_connections.go).
+		api.Get("/plugins/{pluginId}/connections/{connectionId}/callback", s.pluginConnectionOAuthCallback)
+
+		// Inbound plugin webhooks: no session and no CSRF token. The plugin
+		// host authenticates each request as the webhook declares (see
+		// plugin_webhooks.go). Other methods answer 405.
+		api.Post("/hooks/{pluginId}/{webhookId}", s.receivePluginWebhook)
+
 		api.Group(func(dashboard chi.Router) {
 			// Every dashboard route is registered through the guarded
 			// router, which applies the route's declared object rule (see
@@ -185,6 +214,24 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Post("/plugins/{pluginId}/install", s.installPlugin)
 			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Delete("/plugins/{pluginId}/installation", s.removePlugin)
 			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugins/{pluginId}/automation", s.getPluginAutomation)
+			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugins/{pluginId}/connections", s.listPluginConnections)
+			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugins/{pluginId}/connections/{connectionId}", s.getPluginConnection)
+			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Post("/plugins/{pluginId}/connections", s.createPluginConnection)
+			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Put("/plugins/{pluginId}/connections/{connectionId}", s.updatePluginConnection)
+			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Put("/plugins/{pluginId}/connections/{connectionId}/consents", s.setPluginConnectionConsents)
+			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Delete("/plugins/{pluginId}/connections/{connectionId}", s.deletePluginConnection)
+			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Post("/plugins/{pluginId}/connections/{connectionId}/oauth/start", s.startPluginConnectionOAuth)
+			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.operationsRateLimit, s.requireCSRF, s.requireSession, s.requireScope("admin")).Post("/plugins/{pluginId}/connections/{connectionId}/oauth/complete", s.completePluginConnectionOAuth)
+			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Post("/plugins/{pluginId}/connections/{connectionId}/oauth/disconnect", s.disconnectPluginConnectionOAuth)
+			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugins/{pluginId}/feeds", s.listPluginFeeds)
+			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugins/{pluginId}/feeds/{datasetId}/records", s.listPluginFeedRecords)
+			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Put("/plugins/{pluginId}/feeds/{datasetId}/overrides", s.setPluginFeedOverride)
+			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugins/{pluginId}/status", s.getPluginStatus)
+			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugins/{pluginId}/webhooks", s.listPluginWebhooks)
+			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Post("/plugins/{pluginId}/webhooks/{webhookId}/tokens", s.createPluginWebhookToken)
+			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Delete("/plugins/{pluginId}/webhooks/{webhookId}/tokens/{tokenId}", s.revokePluginWebhookToken)
+			dashboard.With(s.requireCapability(auth.CapPluginDeliveriesManage), s.requireCSRF, s.requireScope("admin")).Post("/plugins/{pluginId}/deliveries/{deliveryId}/retry", s.retryPluginDelivery)
+			dashboard.With(s.requireCapability(auth.CapPluginDeliveriesManage), s.requireCSRF, s.requireScope("admin")).Delete("/plugins/{pluginId}/deliveries/{deliveryId}", s.discardPluginDelivery)
 			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugin-store", s.listPluginStore)
 			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugin-store/{packageId}", s.getPluginStoreEntry)
 			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugin-store/{packageId}/artwork/icon", s.getMarketplaceIcon)
@@ -258,7 +305,57 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireCapability(auth.CapScreenManage), s.requireCSRF, s.requireScope("write")).Delete("/screens/{id}/policy", s.deleteScreenPolicy)
 			dashboard.With(s.requireCapability(auth.CapSystemManage), s.requireScope("read")).Get("/system/status", s.systemStatus)
 			dashboard.With(s.requireCapability(auth.CapSystemManage), s.requireCSRF, s.requireScope("admin")).Post("/system/maintenance/{action}", s.systemMaintenance)
+			// Installation management. Every route needs system.manage and a
+			// Studio browser session; host operations and installation
+			// configuration changes also need the Owner role and CSRF. The
+			// Supervisor validates and rate-limits each request again.
+			studioSystem := dashboard.With(s.requireCapability(auth.CapSystemManage), s.requireStudioSession)
+			studioSystem.Get("/system/installation", s.systemInstallation)
+			studioSystem.Get("/system/storage", s.systemStorage)
+			studioSystem.Get("/system/resources", s.systemResources)
+			studioSystem.Get("/system/configuration", s.systemConfiguration)
+			studioSystem.Get("/system/managed/diagnostics", s.managedDiagnostics)
+			studioSystem.Get("/system/managed/jobs", s.managedJobs)
+			studioSystem.Get("/system/managed/jobs/{id}", s.managedJob)
+			studioSystem.Get("/system/managed/email", s.managedEmail)
+			studioSystem.Get("/system/managed/tuning", s.managedTuning)
+			studioSystem.With(s.requireOwner).Get("/system/managed/logs", s.managedLogs)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/repair", s.managedRepair)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/restart", s.managedRestart)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Put("/system/managed/email", s.updateManagedEmail)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Put("/system/managed/tuning", s.updateManagedTuning)
+			// Network: reads need system.manage; host interfaces, checks,
+			// changes, confirmation, and cancellation are Owner operations.
+			studioSystem.Get("/system/managed/network", s.managedNetwork)
+			studioSystem.With(s.requireOwner).Get("/system/managed/network/interfaces", s.managedInterfaces)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/network/plan", s.planManagedNetwork)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/network/changes", s.changeManagedNetwork)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/network/transaction/confirm", s.confirmManagedNetwork)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/network/transaction/cancel", s.cancelManagedNetwork)
+			// Updates are an Owner identity check; installing one, recovering
+			// one, and updating the Supervisor also need the current password.
+			studioSystem.Get("/system/managed/updates", s.managedUpdates)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/updates/check", s.checkManagedUpdates)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/updates/plan", s.planManagedUpdate)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/updates/install", s.installManagedUpdate)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Put("/system/managed/updates/policy", s.setManagedUpdatePolicy)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/updates/recover", s.recoverManagedUpdate)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/supervisor-update", s.updateManagedSupervisor)
+			// Off-site backups hold credentials and copies of every record:
+			// they need system.backups, which only Owners hold.
+			studioBackups := dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireStudioSession, s.requireOwner)
+			studioBackups.Get("/system/managed/backups/recovery-points", s.managedRecoveryPoints)
+			studioBackups.Get("/system/managed/backups/offsite", s.managedOffsite)
+			studioBackups.Get("/system/managed/backups/offsite/snapshots", s.managedSnapshots)
+			studioBackups.With(s.operationsRateLimit, s.requireCSRF).Put("/system/managed/backups/offsite", s.configureManagedOffsite)
+			studioBackups.With(s.operationsRateLimit, s.requireCSRF).Post("/system/managed/backups/offsite/host-key", s.scanManagedHostKey)
+			studioBackups.With(s.operationsRateLimit, s.requireCSRF).Post("/system/managed/backups/offsite/copy", s.copyManagedOffsite)
+			studioBackups.With(s.operationsRateLimit, s.requireCSRF).Post("/system/managed/backups/offsite/check", s.checkManagedOffsite)
+			studioBackups.With(s.operationsRateLimit, s.requireCSRF).Post("/system/managed/backups/offsite/snapshots/{id}/stage", s.stageManagedSnapshot)
+			studioBackups.With(s.operationsRateLimit, s.requireCSRF).Post("/system/managed/backups/offsite/prune", s.pruneManagedOffsite)
 			if s.backups != nil {
+				dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireScope("admin")).Get("/system/plugin-secrets", s.pluginSecretStatus)
+				dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireCSRF, s.requireScope("admin")).Post("/system/plugin-secrets/export-confirmations", s.confirmPluginSecretExport)
 				dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireScope("admin")).Get("/system/backups", s.listBackups)
 				dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireCSRF, s.requireScope("admin")).Post("/system/backups", s.createBackup)
 				dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireScope("admin")).Get("/system/backups/jobs/current", s.currentBackupJob)
@@ -347,6 +444,7 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireCapability(auth.CapPlayerReleases), s.operationsRateLimit, s.requireCSRF, s.blockDuringBackup, s.requireScope("admin")).Post("/player-releases/{id}/cache", s.cachePlayerRelease)
 			dashboard.With(s.requireCapability(auth.CapPlayerReleases), s.operationsRateLimit, s.requireCSRF, s.blockDuringBackup, s.requireScope("admin")).Delete("/player-releases/{id}", s.deletePlayerRelease)
 			dashboard.With(s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/update-deployments", s.listUpdateDeployments)
+			dashboard.With(s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/update-deployments/recommendations", s.listUpdateRecommendations)
 			dashboard.With(s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/update-deployments/{id}", s.getUpdateDeployment)
 			dashboard.With(s.requireCapability(auth.CapScreenManage), s.operationsRateLimit, s.requireCSRF, s.requireScope("write")).Post("/update-deployments", s.createUpdateDeployment)
 			dashboard.With(s.requireCapability(auth.CapScreenManage), s.requireCSRF, s.requireScope("write")).Post("/update-deployments/preview", s.previewUpdateDeployment)
@@ -468,6 +566,8 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireCapability(auth.CapMediaUpload), s.requireCSRF, s.blockDuringBackup, s.requireScope("write")).Post("/uploads/{id}/complete", s.completeUpload)
 			dashboard.With(s.requireCSRF, s.blockDuringBackup, s.requireScope("write")).Delete("/uploads/{id}", s.cancelUpload)
 			dashboard.With(s.requireCapability(auth.CapSystemManage), s.requireScope("read")).Get("/system/media-diagnostics", s.mediaDiagnostics)
+			dashboard.With(s.requireCapability(auth.CapScreenPair), s.installRateLimit, s.requireScope("read")).Get("/install/options", s.playerSetupOptions)
+			dashboard.With(s.requireCapability(auth.CapScreenPair), s.installRateLimit, s.requireScope("read")).Get("/install/native/{id}", s.playerSetupArtifact)
 			dashboard.With(s.requireCapability(auth.CapScreenPair), s.requireScope("read")).Get("/screens/pairing/pending", s.listPendingPairings)
 			dashboard.With(s.requireCapability(auth.CapScreenPair), s.requireCSRF, s.requireScope("write"), s.browserBoundary).Post("/screens/browser", s.createBrowserSlot)
 			dashboard.With(s.requireCapability(auth.CapScreenPair), s.requireScope("read")).Get("/screens/{id}/browser", s.getBrowserSlot)

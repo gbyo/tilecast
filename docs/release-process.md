@@ -138,7 +138,12 @@ An Actions artifact is not a published release. Do not install from one.
 
 The repository has immutable releases enabled. After a release is published,
 its assets and its tag cannot change. The process never adds an asset to a
-published release and never replaces one.
+published release and never replaces one. When Managed is required, publishing
+checks the effective repository immutability setting immediately before
+clearing the draft flag, using the read-only preflight credential in the
+main-only `release-publish` environment. If the setting cannot be verified,
+the verified draft remains resumable. See the
+[Managed signing setup](../deploy/managed/tuf/README.md) for that credential.
 
 ## Platform contract
 
@@ -192,7 +197,7 @@ pending run for a group, so queue releases one at a time.
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `prepare`                    | Validates the tag. Checks that the commit is on `main`. Plans the release against the published releases. Resumes what a draft holds.                                     |
 | `*_ci`                       | Runs the Server shipping bundle: server, dashboard, container, browser, plugins, widgets, data sources, and CLI                                                           |
-| `server_image`               | Builds the Server image once and publishes only the immutable version tag.                                                                                                |
+| `server_image`               | Builds the Server image once and publishes only the immutable version tag. Pushes a Sigstore build provenance attestation for the digest to the registry.                 |
 | `edge`, `windows`, `android` | Build, sign, and attest each platform. They call the platform workflows. They upload Actions artifacts and publish nothing.                                               |
 | `assemble`                   | Applies the contract. Verifies every signature and artifact. Writes the inventory, checksums, and notes. Uploads to the draft. Downloads the draft and verifies it again. |
 | `publish`                    | Checks the ordering again. Publishes the draft. Resolves the aliases.                                                                                                     |
@@ -207,7 +212,8 @@ build check. They never publish.
 
 `apps/server/cmd/tilecast-release-verify` runs the importer of the Tilecast
 Server over the directory of release assets. It reads every manifest, checks its
-Ed25519 signature against `apps/edge/release/tilecast-update-key.pem`, checks the
+signature against the pinned release policy (Ed25519 uses
+`apps/edge/release/tilecast-update-key.pem`), checks the
 asset names, the version, and the channel, and checks the size and SHA-256 of
 each artifact. For Android it checks the APK signing certificate and the package
 metadata. The workflow also pins the Android signing certificate.
@@ -216,15 +222,72 @@ A release that this check accepts is a release that the Server discovers and
 imports. The check runs twice: on the assembled directory, and on the draft as
 GitHub holds it.
 
+### ML-DSA-65 qualification
+
+The Server, Windows Player, and Edge verify a pinned Player release policy.
+The qualification policy line has the format
+`ML-DSA-65:<last legacy version code>:<base64 raw public key>`. The file
+`apps/server/internal/releasesignature/player-release-policy.txt` supplies
+the official policy and is empty before the key ceremony. Custom builds can
+use `TILECAST_PLAYER_RELEASE_ML_DSA_POLICY` at native build time and at Server
+start when the official file is empty. The signing key is independent of
+Managed TUF and the OS package signing keys.
+
+The bridge uses the existing Ed25519 detached signature. It carries the new
+public key and the bridge's own release code. Each subsequent version above
+that code requires one detached signature with the text form
+`ML-DSA-65:<base64 signature>`. The signature covers the exact manifest or
+envelope bytes. A missing, invalid, or classical signature fails for newer
+versions. Historical release versions keep their original signatures and
+files. Existing updater version checks still apply before installation.
+The Server refreshes the GitHub release listing when its verification keys or
+cutoff change. An interrupted or incomplete import does not mark the listing
+as verified under the new policy. An Owner can also upload the exact signed Edge
+or Windows bridge after importing a newer release; this does not authorize
+downgrading a screen.
+Studio recommends the compatible bridge before an ML-DSA-65 update.
+
+For disposable qualification, the existing verifier can write a signature
+with `--manifest FILE --sign-key KEY.pem --ml-dsa-policy POLICY`. The key
+must be a seed-only PEM PKCS#8 private key for the policy and release code
+(Go `x509.MarshalPKCS8PrivateKey`, or OpenSSL 3.5+ with
+`-provparam ml-dsa.output_formats=seed-only`). The same
+tool accepts `--manifest FILE --signature FILE.sig --ml-dsa-policy POLICY`
+for independent verification. Obtain the policy from a trusted checkout or
+other authenticated source. Use `--dir` to check the complete release assets.
+
+The three platform build workflows use the same Go signer with both key
+paths; it selects the algorithm from the pinned policy and re-verifies each
+signature. Edge signs both the tree inventory and the archive envelope. The
+first release above the cutoff rebuilds all Player components instead of
+inheriting a historical Ed25519-signed component. The Debian 13 Edge
+bootstrap uses system OpenSSL with the pinned ML-DSA-65 public key before
+extracting or executing the migrator. For manual bootstrap, build the verifier
+from an independently trusted checkout with the pinned policy.
+
+Before populating the official policy, qualify an ephemeral pair of keys and
+run the coordinated bridge and subsequent release on each platform. Choose
+the bridge version, record its exact version code and public key in the
+policy file, and store the private key only in protected release secrets.
+Publish the classical bridge and confirm installed Players have reached it
+before publishing or offering a release requiring ML-DSA-65. Server deployment
+preflight blocks Edge and Windows Players below the pinned bridge code and
+waits for Edge confirmation. Verify recovery
+and rollback and retain the immutable historical artifacts. Existing APK and
+MSIX platform signatures stay in place.
+
 ### Secrets
 
-| Secret                                                                                                                                  | Used by                |
-| --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| `TILECAST_UPDATE_MANIFEST_PRIVATE_KEY_PEM`, `TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_PEM`                                                   | Edge, Windows, Android |
-| `TILECAST_ANDROID_KEYSTORE_BASE64`, `TILECAST_ANDROID_KEYSTORE_PASSWORD`, `TILECAST_ANDROID_KEY_ALIAS`, `TILECAST_ANDROID_KEY_PASSWORD` | Android                |
-| `TILECAST_MSIX_PFX_BASE64`, `TILECAST_MSIX_PFX_PASSWORD`, `TILECAST_MSIX_PUBLISHER`                                                     | Windows                |
+| Secret                                                                                                                                  | Used by                               |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `TILECAST_UPDATE_MANIFEST_PRIVATE_KEY_PEM`, `TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_PEM`                                                   | Edge, Windows, Android                |
+| `TILECAST_PLAYER_RELEASE_ML_DSA_PRIVATE_KEY_PEM`                                                                                        | Edge, Windows, Android (after cutoff) |
+| `TILECAST_ANDROID_KEYSTORE_BASE64`, `TILECAST_ANDROID_KEYSTORE_PASSWORD`, `TILECAST_ANDROID_KEY_ALIAS`, `TILECAST_ANDROID_KEY_PASSWORD` | Android                               |
+| `TILECAST_MSIX_PFX_BASE64`, `TILECAST_MSIX_PFX_PASSWORD`, `TILECAST_MSIX_PUBLISHER`                                                     | Windows                               |
 
-A missing secret fails that platform build. The public key must equal the key in
+A missing required secret fails that platform build. The ML-DSA-65 secret is
+only required for releases above the pinned cutoff; the signer refuses to
+fall back to Ed25519. The public key must equal the key in
 the repository. A build never prints a secret and never writes one outside the
 runner temporary directory.
 
@@ -249,8 +312,9 @@ that finds nothing is tried again for a short time. A draft that shows an
 A reused platform is not rebuilt and not signed again. Its bytes stay as they
 are. An asset uploaded by an interrupted run is replaced only in a draft. The
 Server image resumes from the digest in the draft inventory, or from a version
-tag that an interrupted run published for the same commit. A version tag from
-any other commit stops the release. A version tag is immutable.
+tag that an interrupted run published for the same commit. In both cases the
+existing build attestation must verify for the digest and commit. A version
+tag is immutable.
 
 Dispatch with `publish` off to build and verify the draft without publishing.
 A later run with `publish` on resumes from that draft.
@@ -308,6 +372,70 @@ than it names or to name one version with two images.
 A resumed draft keeps a component it already built. A component that the draft
 does not hold is planned again. A Server that the draft recorded as built is
 resumed by its tag. One that was inherited is planned again.
+
+## Server image attestation
+
+`server-release.yml` attests each published Server digest with
+`actions/attest-build-provenance` and `push-to-registry`. The attestation is
+an OCI referrer of the digest in GHCR. Tilecast Managed installs a Server
+image only when this attestation verifies: the certificate must name
+`server-release.yml` on `main`, called by `release.yml`. The workflow signs
+only the digest that its build step produces in the current job. It checks
+that the version tag points to that digest before it signs. If a run stops
+after it pushes the image and before the attestation becomes available, a
+resume stops at verification. Investigate the unpublished tag and its
+provenance before dispatching another run. If the tag cannot be verified,
+choose a new version. The Server workflow exports the image digest and
+platforms only after successful provenance verification. Assembly requires
+that successful job whenever the Server is selected for build or draft
+resume; a digest recorded by a draft is not evidence of verification.
+An intentionally inherited Server instead follows the re-verified reuse
+plan. Development images from `server-image.yml` are not attested.
+
+## Tilecast Managed packages
+
+`supervisor-release.yml` builds the `tilecast-supervisor` Debian packages for
+amd64 and arm64, their SBOMs, and the stamped bootstrap installer, and attests
+each file. `release.yml` calls it as the `managed` job when
+`deploy/managed/readiness.json` says that releases build Tilecast Managed.
+`scripts/release/managed_readiness.py` is the only reader of that file.
+
+| Stage           | Effect on a coordinated release                                                                                                    |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `development`   | The release does not build Managed.                                                                                                |
+| `qualification` | The release builds, attests, and verifies the packages and the installer. They are optional assets. Nothing lists or offers them.  |
+| `release`       | The files are required in every Stable and Beta release. The package build stops when the production trust anchor is not embedded. |
+| `enabled`       | One qualified release, the launch record, is the public Tilecast Managed installation. The website offers its bootstrap installer. |
+
+The current stage is `release`. `scripts/release/contract.json` lists
+the files as the `managed-amd64`, `managed-arm64`, and `managed-installer`
+components. `release_assemble.py` makes them required only from the `release`
+stage. `managed_release.py` verifies the package metadata, the SBOMs, and the
+attestations before publication, on the draft, and on the published release. A
+resumed release reuses the Managed files of the draft only when all of them
+verify. The attestations must identify the coordinated release commit on
+`main`.
+
+After a release, the coordinated workflow dispatches the protected Managed
+TUF signing workflow. `scripts/release/managed_inventory.py` writes the
+proposed targets; the maintainer approves signing, then the distinct
+freshness job publishes through the existing Pages deployment. See
+[`tilecast-managed-release-trust.md`](tilecast-managed-release-trust.md).
+
+### Launch gates
+
+`managed_readiness.py check` evaluates twelve gates for one published release.
+It reads only evidence files: the release inventory, the Managed verification
+report, the trust anchor, the Server provenance report, the CI report, the Lima
+qualification results, the security review, and the maintainer approval. Each
+gate needs positive evidence for the release commit and the artifact digests. A
+missing file, a skipped or blocked scenario, or evidence for another commit
+fails the gate. The `docs-accessibility` gate needs passing `Documentation`,
+`Studio browser validation`, and `Studio accessibility` checks.
+
+Only a maintainer moves the stage. A move to `enabled` also adds the launch
+record. The current evidence is in
+[`tilecast-managed-phase7-qualification.md`](tilecast-managed-phase7-qualification.md).
 
 ## Server image aliases
 
@@ -377,13 +505,13 @@ required.
 
 ## Releases that shipped earlier
 
-| Release line          | Behavior                                                                                  |
-| --------------------- | ----------------------------------------------------------------------------------------- |
-| `player-v*` (Android) | Import as before. Their `versionCode` values (46 and lower) are below every unified code. |
-| `player-linux-v*`     | Import as before. The workflow `linux-player-release.yml` stays for that line only.       |
-| `edge-v0.*-preview.*` | Import as before. The legacy code rule applies to them.                                   |
-| `server-v*`           | None exists. The tag trigger is removed.                                                  |
-| `wpe-*` releases      | Replaced by GHCR. See [WPE WebKit prebuilds](#wpe-webkit-prebuilds).                      |
+| Release line          | Behavior                                                                                            |
+| --------------------- | --------------------------------------------------------------------------------------------------- |
+| `player-v*` (Android) | Import as before. Their `versionCode` values (46 and lower) are below every unified code.           |
+| `player-linux-v*`     | Import as before for recovery. Legacy Linux is retired; no new releases are published on this line. |
+| `edge-v0.*-preview.*` | Import as before. The legacy code rule applies to them.                                             |
+| `server-v*`           | None exists. The tag trigger is removed.                                                            |
+| `wpe-*` releases      | Replaced by GHCR. See [WPE WebKit prebuilds](#wpe-webkit-prebuilds).                                |
 
 The old tag triggers for `player-v*` and `server-v*` are removed. A new tag with
 those names does nothing. Download links to existing release assets continue to

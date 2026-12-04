@@ -5,7 +5,8 @@
       "content": "কনটেন্ট ও প্লেব্যাক",
       "players": "প্লেয়ার পরিচালনা",
       "operations": "পরিচালনা",
-      "tools": "সিস্টেম সরঞ্জাম"
+      "tools": "সিস্টেম সরঞ্জাম",
+      "system": "সিস্টেম"
     },
     "items": {
       "general": "সাধারণ",
@@ -27,14 +28,20 @@
       "retention": "ডেটা সংরক্ষণকাল",
       "backups": "ব্যাকআপ ও পুনরুদ্ধার",
       "notifications": "বিজ্ঞপ্তি",
-      "system": "সিস্টেম",
+      "system": "সারসংক্ষেপ",
       "content-review": "কনটেন্ট পর্যালোচনা",
       "snapshots": "স্ন্যাপশটের ইতিহাস",
       "integrations": "ইন্টিগ্রেশন টোকেন",
       "import-export": "ইমপোর্ট ও এক্সপোর্ট",
       "dependency-graph": "নির্ভরতা এক্সপ্লোরার",
       "preferences": "পছন্দ",
-      "roles": "ভূমিকা"
+      "roles": "ভূমিকা",
+      "system-network": "নেটওয়ার্ড",
+      "system-updates": "আপডেট",
+      "system-storage": "স্টোরেজ",
+      "system-performance": "পারফরম্যান্স",
+      "system-email": "ইমেইল",
+      "system-diagnostics": "গবেষণা ও রেকর্ডিং"
     },
     "sections": {
       "general": {
@@ -115,7 +122,7 @@
       },
       "system": {
         "title": "সিস্টেম",
-        "description": "নিরাপদ ডায়াগনস্টিক ও সচেতন রক্ষণাবেক্ষণের কাজ।"
+        "description": "এই ইনস্টলেশনের অবস্থা, সংস্করণ ও রক্ষণাবেক্ষণ।"
       },
       "content-review": {
         "title": "কনটেন্ট পর্যালোচনা",
@@ -144,6 +151,30 @@
       "roles": {
         "title": "ভূমিকা",
         "description": "কে কী করতে পারবেন নির্ধারণ করুন। অন্তর্নির্মিত ভূমিকা ব্যবহার করুন বা নিজস্ব ভূমিকা তৈরি করে ব্যবহারকারী পাতায় বরাদ্দ করুন।"
+      },
+      "system-network": {
+        "title": "নেটওয়ার্ড",
+        "description": "ব্রাউজার ও স্ক্রিন যেভাবে এই ইনস্টলেশনে সংযোগ করে।"
+      },
+      "system-updates": {
+        "title": "আপডেট",
+        "description": "ইনস্টল করা Tilecast রিলিজ ও তার যাচাই।"
+      },
+      "system-storage": {
+        "title": "স্টোরেজ",
+        "description": "খালি জায়গা ও স্টোরেজের ব্যবহার।"
+      },
+      "system-performance": {
+        "title": "পারফরম্যান্স",
+        "description": "Tilecast ও হোস্টের রিসোর্স ব্যবহার।"
+      },
+      "system-email": {
+        "title": "ইমেইল",
+        "description": "বিজ্ঞপ্তি পাঠানোর মেল সার্ভার।"
+      },
+      "system-diagnostics": {
+        "title": "গবেষণা ও রেকর্ডিং",
+        "description": "সমস্যা, মেরামত, লগ ও রক্ষণাবেক্ষণের ইতিহাস।"
       }
     }
   },
@@ -451,6 +482,8 @@
       "importHint": "কিছু পরিবর্তনের আগে Tilecast নথি যাচাই করে পূর্বরূপ দেখায়।",
       "fileLabel": "সেটিংস ফাইল",
       "validating": "যাচাই হচ্ছে…",
+      "resetTitle": "যে সেটিংস রিসেট হবে",
+      "resetHint": "এই ওভাররাইডগুলো ফাইলে নেই এবং উত্তরাধিকারসূত্রে প্রাপ্ত মানে ফিরে যাবে।",
       "validatePreview": "যাচাই ও পূর্বরূপ দেখুন",
       "validKeys": "{{count}}টি সেটিংস কী বৈধ।",
       "policiesPresent": "{{group}}টি গ্রুপ নীতি ও {{screen}}টি স্ক্রিন নীতি আছে।",
@@ -603,7 +636,8 @@
       "categoriesHint": "সব বিভাগ পেতে কিছু নির্বাচন করবেন না।",
       "adding": "যোগ হচ্ছে…",
       "add": "ওয়েবহুক যোগ করুন"
-    }
+    },
+    "smtpSetupManaged": "<link>সিস্টেম → ইমেল</link>-এ মেল সার্ভার সেট আপ করুন।"
   },
   "networks": {
     "saved": "প্রেজেন্টেশন নেটওয়ার্ক সংরক্ষিত হয়েছে।",
@@ -1241,6 +1275,43 @@
     }
   },
   "updates": {
+    "overview": {
+      "selectedTitle": "নির্বাচিত আপডেট পর্যালোচনা করুন",
+      "reviewScreen": "স্ক্রিন আপডেট পর্যালোচনা করুন",
+      "selectionChanged": "নির্বাচিত কিছু আপডেট আর উপলব্ধ নেই। অবশিষ্ট নির্বাচন পর্যালোচনা করুন বা মুছে দিন।",
+      "statusFilter": "আপডেটের অবস্থা ফিল্টার",
+      "other": "অনুপলব্ধ বা অজানা",
+      "selectVisible": "দৃশ্যমান আপডেট নির্বাচন করুন",
+      "buildHint": "প্রতিটি বিল্ড আলাদাভাবে পর্যালোচনা করুন। ফিল্টার বা অনুসন্ধান বদলালে নির্বাচন মুছে যায়।",
+      "selectScreen": "{{name}} নির্বাচন করুন",
+      "installedVersion": "ইনস্টল করা: {{version}}",
+      "recommendedVersion": "প্রস্তাবিত: {{version}}",
+      "targetVersion": "লক্ষ্য: {{version}}",
+      "reviewTitle": "Player আপডেট পর্যালোচনা করুন",
+      "title": "সারসংক্ষেপ",
+      "allPlayers": "সব প্লেয়ার",
+      "availableBuilds": "একাধিক স্ক্রিন আপডেট করুন",
+      "reviewScreens": "{{count}}টি স্ক্রিনের আপডেট পর্যালোচনা করুন",
+      "search": "স্ক্রিন খুঁজুন",
+      "noScreens": "মিলে যাওয়া কোনো স্ক্রিন নেই",
+      "noScreensHint": "অন্য অনুসন্ধান বা প্লেয়ার পরিবার বেছে নিন।",
+      "updateScreen": "{{name}} আপডেট করুন",
+      "update": "আপডেট",
+      "ownerPrepare": "প্রথমে মালিককে এই রিলিজ প্রস্তুত করতে হবে।",
+      "reviewHint": "নির্বাচিত স্ক্রিনগুলি পর্যালোচনা করুন এবং ইনস্টলেশনের সময় বেছে নিন।",
+      "changeVersion": "অন্য সংস্করণ বেছে নিন",
+      "prepareHint": "Tilecast ডিপ্লয় করার আগে স্বাক্ষরিত রিলিজ ডাউনলোড ও যাচাই করবে। প্রস্তুতি শেষ না হওয়া পর্যন্ত এই উইন্ডো খোলা রাখুন।",
+      "preparing": "রিলিজ প্রস্তুত হচ্ছে…",
+      "prepareFailed": "রিলিজ প্রস্তুত করা যায়নি। রিলিজ তালিকায় অবস্থা দেখে আবার চেষ্টা করুন।",
+      "planChanged": "আপডেট পরিকল্পনা বদলেছে। স্ক্রিন, সংস্করণ ও সময় আবার পর্যালোচনা করুন।",
+      "status": {
+        "available": "আপডেট পাওয়া যাচ্ছে",
+        "current": "নতুন স্থিতিশীল সংস্করণ নেই",
+        "updating": "আপডেট হচ্ছে / নজর প্রয়োজন",
+        "unavailable": "সামঞ্জস্যপূর্ণ রিলিজ নেই",
+        "unknown": "সংস্করণ অজানা"
+      }
+    },
     "panel": {
       "platformLabel": "প্লেয়ার প্ল্যাটফর্ম",
       "releasesTitle": "উপলব্ধ {{platform}} রিলিজ",
@@ -1416,7 +1487,7 @@
       "playerFamily": "প্লেয়ারের পরিবার",
       "families": {
         "android": "Android",
-        "linux": "Linux Legacy",
+        "linux": "Linux Legacy (অবসরপ্রাপ্ত)",
         "edge": "Tilecast Edge",
         "windows": "Windows"
       },
@@ -1424,8 +1495,7 @@
         "active": "সক্রিয়",
         "paused": "বিরত",
         "completed": "সম্পন্ন",
-        "cancelled": "বাতিল",
-        "completedWithIssues": "সমস্যাসহ সম্পন্ন"
+        "cancelled": "বাতিল"
       },
       "deployments": "ডিপ্লয়মেন্ট",
       "releases": "রিলিজ",
@@ -1440,6 +1510,12 @@
       "selectedCount_one": "{{count}}টি স্ক্রিন নির্বাচিত",
       "selectedCount_other": "{{count}}টি স্ক্রিন নির্বাচিত",
       "activeDeployments": "সক্রিয় ডিপ্লয়মেন্ট ও মনোযোগ",
+      "needsAttention": "মনোযোগ প্রয়োজন",
+      "attentionElsewhere_one": "অন্য ধরনের প্লেয়ারে {{count}}টি ডিপ্লয়মেন্টে মনোযোগ প্রয়োজন।",
+      "attentionElsewhere_other": "অন্য ধরনের প্লেয়ারে {{count}}টি ডিপ্লয়মেন্টে মনোযোগ প্রয়োজন।",
+      "inProgress": "চলছে",
+      "noActiveDeployments": "এখন কোনো প্লেয়ার আপডেট চলছে না।",
+      "attentionElsewhere": "অন্য ধরনের প্লেয়ারে {{count}}টি ডিপ্লয়মেন্টে মনোযোগ প্রয়োজন।",
       "recentDeployments": "সাম্প্রতিক ডিপ্লয়মেন্ট",
       "noHistory": "কোনো সম্পন্ন ডিপ্লয়মেন্ট নেই",
       "noHistoryHint": "সম্পন্ন রোলআউট এখানে দেখা যায়।",
@@ -1517,37 +1593,7 @@
       "certificate": "স্বাক্ষরকারী সার্টিফিকেট SHA-256",
       "releaseNotes": "রিলিজ নোট",
       "noNotes": "কোনো রিলিজ নোট দেওয়া হয়নি।",
-      "trustedKeyMissing": "রিলিজ ইমপোর্টের আগে সার্ভারে বিশ্বস্ত আপডেট ম্যানিফেস্টের পাবলিক কী কনফিগার করুন।",
-      "architectures": {
-        "x86_64": "Intel / AMD 64-bit",
-        "aarch64": "ARM64",
-        "standard": "স্ট্যান্ডার্ড বিল্ড"
-      },
-      "playerFamilyHint": "কোন Tilecast Player আপডেট করছেন তা বেছে নিন। ডিপ্লয়মেন্ট প্রক্রিয়া না ছেড়েই এটি বদলাতে পারবেন।",
-      "chooseVersion": "একটি সংস্করণ বেছে নিন",
-      "versionLabel": "সংস্করণ",
-      "buildLabel": "আর্কিটেকচার",
-      "buildHint": "যেসব স্ক্রিন আপডেট করতে চান সেগুলোর CPU আর্কিটেকচার বেছে নিন।",
-      "singleBuildHint": "এই সংস্করণে এই ধরনের প্লেয়ারের জন্য একটি বিল্ড আছে, তাই Tilecast সেটি নির্বাচন করেছে।",
-      "buildReady": "প্রস্তুত",
-      "buildPrepareNeeded": "ডাউনলোড হবে",
-      "buildScreenCount_one": "{{count}}টি মিলে যাওয়া স্ক্রিন",
-      "buildScreenCount_other": "{{count}}টি মিলে যাওয়া স্ক্রিন",
-      "noReleasesForFamily": "{{family}}-এর জন্য কোনো রিলিজ নেই।",
-      "prepareBuildAction": "বিল্ড প্রস্তুত করুন",
-      "preparingBuild": "বিল্ড প্রস্তুত হচ্ছে…",
-      "startingPreparation": "প্রস্তুতি শুরু হচ্ছে…",
-      "preparationContinuesHint": "প্রস্তুতি সার্ভারে চলবে। এই ডায়ালগ বন্ধ করে পরে ফিরে আসতে পারেন।",
-      "prepareBuildFailed": "Tilecast এই বিল্ড প্রস্তুত করতে পারেনি।",
-      "prepareBuildTimedOut": "এই বিল্ড প্রস্তুত করতে অতিরিক্ত সময় লেগেছে। আবার চেষ্টা করুন।",
-      "needsAttention": "মনোযোগ প্রয়োজন",
-      "attentionElsewhere_one": "অন্য ধরনের প্লেয়ারে {{count}}টি ডিপ্লয়মেন্টে মনোযোগ প্রয়োজন।",
-      "attentionElsewhere_other": "অন্য ধরনের প্লেয়ারে {{count}}টি ডিপ্লয়মেন্টে মনোযোগ প্রয়োজন।",
-      "inProgress": "চলছে",
-      "noActiveDeployments": "এখন কোনো প্লেয়ার আপডেট চলছে না।",
-      "rolloutSafeguards": "ডিপ্লয়মেন্টের সুরক্ষা ব্যবস্থা",
-      "buildScreenCount": "{{count}}টি মিলে যাওয়া স্ক্রিন",
-      "attentionElsewhere": "অন্য ধরনের প্লেয়ারে {{count}}টি ডিপ্লয়মেন্টে মনোযোগ প্রয়োজন।"
+      "trustedKeyMissing": "রিলিজ ইমপোর্টের আগে সার্ভারে বিশ্বস্ত আপডেট ম্যানিফেস্টের পাবলিক কী কনফিগার করুন।"
     },
     "states": {
       "held": {
@@ -1964,7 +2010,8 @@
       "manual": "ম্যানুয়াল",
       "scheduled": "নির্ধারিত",
       "preRestore": "পুনরুদ্ধারের আগে",
-      "imported": "ইমপোর্ট করা"
+      "imported": "ইমপোর্ট করা",
+      "preUpdate": "আপডেটের আগে"
     },
     "verification": {
       "unverified": "যাচাই করা হয়নি",
@@ -2028,7 +2075,8 @@
     "restoreAction": "পুনরুদ্ধার করুন",
     "deleteTitle": "{{fileName}} মুছবেন? এটি পূর্বাবস্থায় ফেরানো যাবে না।",
     "deleteLastTitle": "এটি সর্বশেষ সম্পূর্ণ ব্যাকআপ। তবুও মুছবেন?",
-    "deleteLastBody": "পুনরুদ্ধারের জন্য কোনো নিশ্চিত ভালো ব্যাকআপ থাকবে না।"
+    "deleteLastBody": "পুনরুদ্ধারের জন্য কোনো নিশ্চিত ভালো ব্যাকআপ থাকবে না।",
+    "restoreBodySecrets": "WARNING: {{count}} plugin secret(s) in this backup need keys this server does not have. After the restore they show “needs a new value” until someone enters them again:\n{{list}}\n(and {{more}} more)"
   },
   "policies": {
     "title": {

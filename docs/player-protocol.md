@@ -123,6 +123,17 @@ heartbeat field ships server-first: the strict HTTP fallback rejects a
 heartbeat with unknown fields, so the server accepts a field before any
 player sends it.
 
+Edge reports `renderer_startup_failed` or `drm_display_unavailable` when
+the renderer fails before IPC startup. These are stable, bounded tokens,
+not raw system logs. They use the existing `lastRendererFailure` heartbeat
+field for diagnostic history and the telemetry `rendererState` field for
+current health. The server maps fresh startup-failure telemetry to
+`renderer_unavailable` with the specific cause. New playback progress or
+a later renderer observation supersedes that failure. A preview attempt may
+report the same codes as `failureStatus` without an image. These failure
+codes do not grant access to a cached preview or change protected capture
+checks.
+
 Edge also reports stream-backed video: the `media-streaming` presentation
 capability and the activation's `streamBackedAssetCount`, the number of
 videos playing through origin range reads without a complete local copy.
@@ -139,7 +150,7 @@ renderer failure as a diagnostic fact.
 
 ### Release family
 
-A heartbeat may carry `playerFamily` (`android`, `electron-linux`, `edge` or `windows`) and, for Tilecast Edge and Windows Player, `playerArchitecture` (`x86_64` or `aarch64`). The server records only these values; another value is recorded as absent and never rejects the heartbeat. Player Updates target a release only at screens of its family and architecture. A player that does not report a family keeps the family its platform always meant: `linux` is `electron-linux`, `windows` is `windows`, and every other platform is `android`.
+A heartbeat may carry `playerFamily` (`android`, `electron-linux`, `edge`, `windows`, `browser`, or a future identifier matching `^[a-z][a-z0-9-]{0,31}$`) and, for Tilecast Edge and Windows Player, `playerArchitecture` (`x86_64` or `aarch64`). The Server preserves valid future family identifiers for inventory, but they are not eligible for current native Player releases. An invalid family identifier is recorded as absent without rejecting the heartbeat. Player Updates target a release only at screens of its family and architecture. Only a missing family uses the historical platform mapping: `linux` is `electron-linux`, `windows` is `windows`, and other native platforms are `android`. Browser Players never participate in native updates.
 
 `install_player_update` payloads carry `playerFamily` and `expectedArtifactSha256` beside `expectedVersionCode` and the Android field `expectedApkSha256`. A player refuses a payload of another family and never downloads it: Tilecast Edge answers the command with `update_wrong_family`, and the Electron Linux Player reports the deployment `failed`.
 
@@ -259,7 +270,7 @@ Data Document field descriptors also carry an optional semantic `role`. The
 Server preserves it from the Data Source field, and Player schemas accept a
 lowercase identifier of up to 40 letters, digits, or underscores, beginning
 with a letter. The shared Widget role vocabulary is defined in
-`docs/widgets-v2-authoring-and-first-wave.md`.
+`docs/widget-authoring.md`.
 
 Configuration v1 also carries typed `reliability`, `power`, `managedKiosk`, and `accessibility` sections. Status reports distinguish configured and effective reliability mode and include throttled foreground, boot attempts, commissioning step and completion, cached fallback, last healthy playback/sync/connection, lock-task, accessibility, active-hours, sleep/wake, recovery, safe-mode, self-test, update-readiness, and maintenance-session state. Foreground package is omitted from non-administrative diagnostics and is never retained as unbounded history.
 

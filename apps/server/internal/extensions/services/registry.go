@@ -1,6 +1,7 @@
-// Package services is the source of truth for external Tilecast service
-// capabilities: the versioned operations a Package API v3 guest may call
-// through tilecast.call_v1. The registry owns stable IDs, versions,
+// Package services is the one Server service vocabulary: the versioned
+// operations a Package API v3 guest calls through tilecast.call_v1, and that
+// a bundled Plugin Manifest API 3 plugin calls through the generated Go
+// client in the plugin SDK (services_registry_gen.go). The registry owns stable IDs, versions,
 // English display metadata, risk categories, allowed invocation
 // contexts, and operation membership. Manifest validation checks grant
 // shape; installation and review check grants against this registry; the
@@ -19,10 +20,11 @@ import (
 // ErrUnknownService answers a service grant the registry does not know.
 var ErrUnknownService = errors.New("unknown service capability")
 
-// Invocation contexts for external service operations. Studio UI calls
-// carry the authenticated operator; background jobs run as the system
-// and never impersonate a Studio user. System names future
-// server-triggered invocations; no producer uses it yet.
+// Invocation contexts for service operations. Studio calls carry the
+// authenticated operator; background jobs run as the system and never
+// impersonate a Studio user. System calls are server-triggered work with no
+// operator: a bundled plugin's Player projection in this release, and
+// events, webhooks, and Player reports in later releases.
 const (
 	ContextStudio     = "studio"
 	ContextBackground = "background"
@@ -47,11 +49,70 @@ type Operation struct {
 	Title             string
 	Description       string
 	Mutating          bool
-	Contexts          []string
+	// Network marks an operation that reaches a destination outside the
+	// Server. A restricted invocation, such as a webhook verify hook, is
+	// refused every network operation.
+	Network  bool
+	Contexts []string
+	// Limits bounds the encoded input and the encoded answer of one call.
+	// Zero members use the default transport bounds. An operation asks for
+	// more only when its domain needs it, and only bundled-only operations
+	// do in this release, so the package call window does not change.
+	Limits TransportLimits
 }
 
+// TransportLimits are the wire bounds of one call: the JSON input, and the
+// JSON envelope or data of the answer. They are not domain limits. A domain
+// limit, such as the raw size of an HTTP body, is checked by the operation;
+// the transport limit only has room for the bounded JSON representation of
+// it, base64 included.
+type TransportLimits struct {
+	MaxInputBytes  int
+	MaxOutputBytes int
+}
+
+// MaxTransportBytes is the largest transport bound any operation may ask
+// for. It is above the largest Phase 2 answer: a 16 MiB HTTP body in base64
+// with its metadata.
+const MaxTransportBytes = 24 << 20
+
+// LimitsOf returns an operation's transport bounds with the defaults
+// applied.
+func LimitsOf(operation Operation) TransportLimits {
+	limits := operation.Limits
+	if limits.MaxInputBytes <= 0 {
+		limits.MaxInputBytes = MaxInputBytes
+	}
+	if limits.MaxOutputBytes <= 0 {
+		limits.MaxOutputBytes = MaxOutputBytes
+	}
+	return limits
+}
+
+// OperationLimits returns the transport bounds of an operation token, or
+// the defaults for a token the registry does not know. The Wasm host uses
+// it to bound a read before the dispatcher resolves the call.
+func OperationLimits(name string) TransportLimits {
+	operation, _, ok := LookupOperation(name)
+	if !ok {
+		return TransportLimits{MaxInputBytes: MaxInputBytes, MaxOutputBytes: MaxOutputBytes}
+	}
+	return LimitsOf(operation)
+}
+
+// base64Size is the length of standard base64 for n bytes.
+func base64Size(n int) int { return (n + 2) / 3 * 4 }
+
+// Callers of a capability. A package calls through tilecast.call_v1 and
+// holds an install-time grant; a bundled API 3 plugin calls through the
+// generated Go client and declares the service in its manifest.
+const (
+	CallerPackage = "package"
+	CallerBundled = "bundled"
+)
+
 // Capability is one grantable Tilecast service: its identity, display
-// metadata, allowed contexts, and member operations.
+// metadata, allowed contexts, callers, and member operations.
 type Capability struct {
 	ID          string
 	Version     int
@@ -59,8 +120,26 @@ type Capability struct {
 	Description string
 	Category    string
 	Contexts    []string
-	Operations  []Operation
+	// Callers lists who may call the capability. Empty means packages only,
+	// the meaning every capability had before bundled callers existed.
+	Callers    []string
+	Operations []Operation
 }
+
+// AllowsCaller reports whether a caller kind may call the capability.
+func (c Capability) AllowsCaller(caller string) bool {
+	if len(c.Callers) == 0 {
+		return caller == CallerPackage
+	}
+	for _, allowed := range c.Callers {
+		if allowed == caller {
+			return true
+		}
+	}
+	return false
+}
+
+var bothCallers = []string{CallerPackage, CallerBundled}
 
 // Detail is the registry-resolved display metadata Studio renders for one
 // requested grant. The review payload carries it so Studio never decodes
@@ -84,7 +163,7 @@ type OperationDetail struct {
 
 var capabilities = []Capability{
 	{
-		ID: "targets.resolve", Version: 2, Name: "Resolve display targets", Description: "Select screens, groups, locations, or explicit all screens through a scoped target picker.", Category: CategoryRead, Contexts: []string{ContextStudio, ContextBackground},
+		ID: "targets.resolve", Version: 2, Name: "Resolve display targets", Description: "Select screens, groups, locations, or explicit all screens through a scoped target picker.", Category: CategoryRead, Contexts: []string{ContextStudio, ContextBackground}, Callers: bothCallers,
 		Operations: []Operation{
 			{Name: "targets.resolve@2/resolve", CapabilityID: "targets.resolve", CapabilityVersion: 2, Title: "Resolve targets", Description: "Validate explicit all or a nonempty screen, group, and location selection.", Contexts: []string{ContextStudio, ContextBackground}},
 			{Name: "targets.resolve@2/options", CapabilityID: "targets.resolve", CapabilityVersion: 2, Title: "List target options", Description: "List bounded target names and identifiers within the operator's scope.", Contexts: []string{ContextStudio}},
@@ -102,6 +181,7 @@ var capabilities = []Capability{
 	{
 		ID:          "organization.read",
 		Version:     1,
+		Callers:     bothCallers,
 		Name:        "Organization details",
 		Description: "Read the organization's name and identifier.",
 		Category:    CategoryRead,
@@ -113,6 +193,7 @@ var capabilities = []Capability{
 	{
 		ID:          "instance.read",
 		Version:     1,
+		Callers:     bothCallers,
 		Name:        "Installation details",
 		Description: "Read installation facts such as the public address and release version.",
 		Category:    CategoryRead,
@@ -124,6 +205,7 @@ var capabilities = []Capability{
 	{
 		ID:          "screens.read",
 		Version:     1,
+		Callers:     bothCallers,
 		Name:        "Screen directory",
 		Description: "List screens and read non-secret screen facts and reported player capabilities.",
 		Category:    CategoryRead,
@@ -136,6 +218,7 @@ var capabilities = []Capability{
 	{
 		ID:          "targets.resolve",
 		Version:     1,
+		Callers:     bothCallers,
 		Name:        "Resolve display targets",
 		Description: "Validate screen and group selections and resolve them to screens.",
 		Category:    CategoryRead,
@@ -192,6 +275,7 @@ var capabilities = []Capability{
 	{
 		ID:          "users.read-basic",
 		Version:     1,
+		Callers:     bothCallers,
 		Name:        "User directory",
 		Description: "Read basic user directory facts for attribution and workflows.",
 		Category:    CategoryDirectory,
@@ -231,7 +315,171 @@ var capabilities = []Capability{
 			{Name: "players.display-control@1/display.brightness", CapabilityID: "players.display-control", CapabilityVersion: 1, Title: "Set display brightness", Description: "Set the attached display brightness from 0 to 100.", Mutating: true, Contexts: []string{ContextStudio, ContextBackground}},
 		},
 	},
+	{
+		// Bundled only in this release: a package has no host-owned settings
+		// until Plugin Model V3 gives packages instance parity.
+		ID:          "settings.read",
+		Version:     1,
+		Name:        "Plugin settings",
+		Description: "Read this plugin's own non-secret settings for the organization or one screen.",
+		Category:    CategoryRead,
+		Contexts:    []string{ContextStudio, ContextBackground, ContextSystem},
+		Callers:     []string{CallerBundled},
+		Operations: []Operation{
+			{Name: "settings.read@1/get", CapabilityID: "settings.read", CapabilityVersion: 1, Title: "Read settings", Description: "Read this plugin's non-secret settings and whether each secret is set.", Contexts: []string{ContextStudio, ContextBackground, ContextSystem}},
+		},
+	},
+	{
+		// A secret value never reaches Studio. Plugin code reads one in a
+		// route (studio), background, or system context; Studio itself only
+		// writes secrets and reads whether each is set.
+		ID:          "secrets.read",
+		Version:     1,
+		Name:        "Plugin secrets",
+		Description: "Read one of this plugin's own secrets.",
+		Category:    CategoryRead,
+		Contexts:    []string{ContextStudio, ContextBackground, ContextSystem},
+		Callers:     []string{CallerBundled},
+		Operations: []Operation{
+			{Name: "secrets.read@1/get", CapabilityID: "secrets.read", CapabilityVersion: 1, Title: "Read secret", Description: "Read one of this plugin's secrets. An unset or unreadable secret answers secret_unavailable.", Contexts: []string{ContextStudio, ContextBackground, ContextSystem}},
+		},
+	},
+	{
+		// Bundled only until installed-plugin parity (ADR phase 6). The old
+		// package http_fetch import keeps its own contract.
+		ID:          "http.fetch",
+		Version:     1,
+		Name:        "Outbound HTTP",
+		Description: "Send HTTP requests through this plugin's own host connections.",
+		Category:    CategoryRead,
+		Contexts:    []string{ContextStudio, ContextBackground, ContextSystem},
+		Callers:     []string{CallerBundled},
+		Operations: []Operation{
+			{Name: "http.fetch@1/request", CapabilityID: "http.fetch", CapabilityVersion: 1, Title: "Send request", Description: "Send one request through a connection of this plugin. The host checks the origin and the addresses, adds secret headers, and bounds the body and the time.", Mutating: true, Network: true, Contexts: []string{ContextStudio, ContextBackground, ContextSystem},
+				Limits: TransportLimits{MaxInputBytes: HTTPFetchMaxInputBytes, MaxOutputBytes: HTTPFetchMaxOutputBytes}},
+		},
+	},
+	{
+		// Bundled only. The package KV imports keep their own contract and
+		// share the bounds through internal/extensions/kvstore.
+		ID:          "storage.kv",
+		Version:     1,
+		Name:        "Plugin key/value storage",
+		Description: "Keep small values of this plugin: 128-byte keys, 64 KiB values, 1 MiB in all.",
+		Category:    CategoryManage,
+		Contexts:    []string{ContextStudio, ContextBackground, ContextSystem},
+		Callers:     []string{CallerBundled},
+		Operations: []Operation{
+			{Name: "storage.kv@1/get", CapabilityID: "storage.kv", CapabilityVersion: 1, Title: "Read value", Description: "Read one value of this plugin. A missing key answers not_found.", Contexts: []string{ContextStudio, ContextBackground, ContextSystem},
+				Limits: TransportLimits{MaxOutputBytes: KVMaxValueTransportBytes}},
+			{Name: "storage.kv@1/set", CapabilityID: "storage.kv", CapabilityVersion: 1, Title: "Write value", Description: "Store one value of this plugin within the key, value, and quota bounds.", Mutating: true, Contexts: []string{ContextStudio, ContextBackground, ContextSystem},
+				Limits: TransportLimits{MaxInputBytes: KVMaxValueTransportBytes}},
+			{Name: "storage.kv@1/compareAndSet", CapabilityID: "storage.kv", CapabilityVersion: 1, Title: "Compare and write value", Description: "Store one value only when the current value equals the expected value; a null expected value means the key must not exist.", Mutating: true, Contexts: []string{ContextStudio, ContextBackground, ContextSystem},
+				Limits: TransportLimits{MaxInputBytes: KVMaxCompareTransportBytes}},
+			{Name: "storage.kv@1/delete", CapabilityID: "storage.kv", CapabilityVersion: 1, Title: "Delete value", Description: "Delete one value of this plugin.", Mutating: true, Contexts: []string{ContextStudio, ContextBackground, ContextSystem}},
+		},
+	},
+	{
+		ID:          "timers.schedule",
+		Version:     1,
+		Name:        "Durable timers",
+		Description: "Schedule a callback of this plugin at a time, with a key and a payload of at most 4 KiB.",
+		Category:    CategoryManage,
+		Contexts:    []string{ContextStudio, ContextBackground, ContextSystem},
+		Callers:     []string{CallerBundled},
+		Operations: []Operation{
+			{Name: "timers.schedule@1/schedule", CapabilityID: "timers.schedule", CapabilityVersion: 1, Title: "Schedule timer", Description: "Schedule one callback at a time. Scheduling a key again replaces its pending timer.", Mutating: true, Contexts: []string{ContextStudio, ContextBackground, ContextSystem}},
+		},
+	},
+	{
+		ID:          "timers.cancel",
+		Version:     1,
+		Name:        "Cancel durable timers",
+		Description: "Cancel a pending callback of this plugin.",
+		Category:    CategoryManage,
+		Contexts:    []string{ContextStudio, ContextBackground, ContextSystem},
+		Callers:     []string{CallerBundled},
+		Operations: []Operation{
+			{Name: "timers.cancel@1/cancel", CapabilityID: "timers.cancel", CapabilityVersion: 1, Title: "Cancel timer", Description: "Remove the pending timer of a key.", Mutating: true, Contexts: []string{ContextStudio, ContextBackground, ContextSystem}},
+		},
+	},
+	{
+		// Bundled only. A feed is a dataset the plugin publishes; the host
+		// projects it as the Data Source provider <plugin>.<feed>.
+		ID:          "feeds.publish",
+		Version:     1,
+		Name:        "Feed publication",
+		Description: "Publish the complete record set of one of this plugin's feed datasets.",
+		Category:    CategoryManage,
+		Contexts:    []string{ContextStudio, ContextBackground, ContextSystem},
+		Callers:     []string{CallerBundled},
+		Operations: []Operation{
+			{Name: "feeds.publish@1/publish", CapabilityID: "feeds.publish", CapabilityVersion: 1, Title: "Publish feed", Description: "Replace the records of one dataset. The publication names the revision it replaces; a concurrent publication fails with a conflict.", Mutating: true, Contexts: []string{ContextStudio, ContextBackground, ContextSystem},
+				Limits: TransportLimits{MaxInputBytes: FeedPublishMaxInputBytes}},
+			{Name: "feeds.publish@1/revision", CapabilityID: "feeds.publish", CapabilityVersion: 1, Title: "Read feed revision", Description: "Read the current revision of one dataset, the one the next publication replaces.", Contexts: []string{ContextStudio, ContextBackground, ContextSystem}},
+		},
+	},
+	{
+		// Bundled only. The publisher is the calling plugin; the host adds
+		// its identity to the event name and queues one delivery for each
+		// installed subscriber in one transaction.
+		ID:          "events.publish",
+		Version:     1,
+		Name:        "Event publication",
+		Description: "Publish one of this plugin's declared events, at most 4 KiB, to the plugins that subscribe to it.",
+		Category:    CategoryManage,
+		Contexts:    []string{ContextStudio, ContextBackground, ContextSystem},
+		Callers:     []string{CallerBundled},
+		Operations: []Operation{
+			{Name: "events.publish@1/publish", CapabilityID: "events.publish", CapabilityVersion: 1, Title: "Publish event", Description: "Publish one occurrence of a declared event with a subject and a payload that matches the declared schema.", Mutating: true, Contexts: []string{ContextStudio, ContextBackground, ContextSystem}},
+		},
+	},
+	{
+		// Bundled only. A timer callback or another hook without an
+		// instance in hand reads one of the plugin's own instances.
+		ID:          "instances.read",
+		Version:     1,
+		Name:        "Own instances",
+		Description: "Read one of this plugin's own instances: name, enabled state, revision, and configuration, never a secret.",
+		Category:    CategoryRead,
+		Contexts:    []string{ContextStudio, ContextBackground, ContextSystem},
+		Callers:     []string{CallerBundled},
+		Operations: []Operation{
+			{Name: "instances.read@1/get", CapabilityID: "instances.read", CapabilityVersion: 1, Title: "Read instance", Description: "Read one instance of this plugin by kind and ID. A missing instance answers not_found.", Contexts: []string{ContextStudio, ContextBackground, ContextSystem},
+				Limits: TransportLimits{MaxOutputBytes: 160 << 10}},
+			{Name: "instances.read@1/list", CapabilityID: "instances.read", CapabilityVersion: 1, Title: "List instances", Description: "List the IDs, names, and enabled state of this plugin's instances of one kind, 500 a page in ID order; after continues from the previous page's next.", Contexts: []string{ContextStudio, ContextBackground, ContextSystem},
+				Limits: TransportLimits{MaxOutputBytes: 160 << 10}},
+		},
+	},
 }
+
+// feeds.publish@1 transport bound: a publication is at most 512 KiB of
+// canonical JSON; the request JSON around it, whitespace and escapes
+// included, gets 128 KiB more.
+const FeedPublishMaxInputBytes = 512<<10 + 128<<10
+
+// storage.kv@1 transport bounds. A value is bytes, so JSON carries it in
+// base64: a 64 KiB value is 87,384 bytes, and the key and the JSON need
+// a little more. compareAndSet carries two values.
+const (
+	kvEnvelopeRoom             = 4 << 10
+	KVMaxValueTransportBytes   = (64<<10+2)/3*4 + kvEnvelopeRoom
+	KVMaxCompareTransportBytes = 2*((64<<10+2)/3*4) + kvEnvelopeRoom
+)
+
+// http.fetch@1 transport bounds. The input holds a body of at most 1 MiB in
+// base64, a URL of at most 8 KiB, and at most 16 KiB of headers. The answer
+// holds a body of at most 16 MiB in base64 and at most 64 KiB of response
+// headers. JSON can escape one header or URL byte as six (\u003c), so the
+// room for that text is six times its byte limit.
+const (
+	httpFetchJSONEscape     = 6
+	httpFetchStructureRoom  = 8 << 10
+	httpFetchInputRoom      = httpFetchJSONEscape*(16<<10+8<<10) + httpFetchStructureRoom
+	httpFetchOutputRoom     = httpFetchJSONEscape*(64<<10) + httpFetchStructureRoom
+	HTTPFetchMaxInputBytes  = (1<<20+2)/3*4 + httpFetchInputRoom
+	HTTPFetchMaxOutputBytes = (16<<20+2)/3*4 + httpFetchOutputRoom
+)
 
 // All returns the registry in stable ID order.
 func All() []Capability {
@@ -294,7 +542,7 @@ func Granted(grants []packagemanifest.ServiceGrant, operation Operation) bool {
 // bounds, and uniqueness already validated in the manifest.
 func ValidateGrants(grants []packagemanifest.ServiceGrant) error {
 	for _, grant := range grants {
-		if _, ok := Find(grant.ID, grant.Version); !ok {
+		if capability, ok := Find(grant.ID, grant.Version); !ok || !capability.AllowsCaller(CallerPackage) {
 			return fmt.Errorf("%w: %s@%d", ErrUnknownService, grant.ID, grant.Version)
 		}
 	}
@@ -308,7 +556,7 @@ func Details(grants []packagemanifest.ServiceGrant) ([]Detail, error) {
 	details := make([]Detail, 0, len(grants))
 	for _, grant := range grants {
 		capability, ok := Find(grant.ID, grant.Version)
-		if !ok {
+		if !ok || !capability.AllowsCaller(CallerPackage) {
 			return nil, fmt.Errorf("%w: %s@%d", ErrUnknownService, grant.ID, grant.Version)
 		}
 		detail := Detail{

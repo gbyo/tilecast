@@ -54,6 +54,8 @@ describe("Settings import", () => {
     const preview = vi.spyOn(api, "previewSettingsImport").mockResolvedValue({
       valid: true,
       changedKeys: ["branding.productName"],
+      resetKeys: [],
+      organizationRevision: 9,
       groupPolicyCount: 0,
       screenPolicyCount: 0,
       requiresConfirmation: true,
@@ -88,6 +90,8 @@ describe("Settings import", () => {
     vi.spyOn(api, "previewSettingsImport").mockResolvedValue({
       valid: true,
       changedKeys: [],
+      resetKeys: [],
+      organizationRevision: 9,
       groupPolicyCount: 0,
       screenPolicyCount: 0,
       requiresConfirmation: false,
@@ -104,6 +108,40 @@ describe("Settings import", () => {
 
     await waitFor(() =>
       expect(screen.getByRole("button", { name: /validate/i })).toBeDisabled(),
+    );
+  });
+
+  it("shows omitted overrides before confirmation and applies the reviewed receiver revision", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(api, "previewSettingsImport").mockResolvedValue({
+      valid: true,
+      changedKeys: ["branding.productName"],
+      resetKeys: ["organization.timezone", "media.upload.max_bytes"],
+      organizationRevision: 9,
+      groupPolicyCount: 0,
+      screenPolicyCount: 0,
+      requiresConfirmation: true,
+    });
+    const apply = vi.spyOn(api, "applySettingsImport").mockResolvedValue({
+      ...validDocument.organization,
+      definitions: [],
+    });
+    renderPanel();
+    await user.upload(
+      screen.getByLabelText(/settings file/i),
+      file(validDocument, "valid.json"),
+    );
+    await user.click(screen.getByRole("button", { name: /validate/i }));
+    expect(
+      await screen.findByText("Settings that will reset"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Default timezone")).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Apply imported settings" }),
+    );
+    await user.click(await screen.findByRole("button", { name: "Apply" }));
+    await waitFor(() =>
+      expect(apply).toHaveBeenCalledWith(validDocument, "csrf", 9),
     );
   });
 });

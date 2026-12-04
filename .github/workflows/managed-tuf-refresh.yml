@@ -1,0 +1,114 @@
+name: Managed TUF freshness renewal
+on:
+  schedule:
+    - cron: "17 1,7,13,19 * * *"
+    # Weekly check requests protected approval only when targets need renewal.
+    - cron: "37 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      request_signing:
+        description: Request protected targets signing (instead of renewing freshness)
+        type: boolean
+        default: false
+      release_version:
+        description: Published release to retry (blank renews targets / applies rotation)
+        type: string
+        default: ""
+permissions: {}
+jobs:
+  configured:
+    if: github.repository == 'gbyo/tilecast' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - id: check
+        run: |
+          set -euo pipefail
+          if [[ ! -s apps/supervisor/internal/release/trust/root.json ]]; then
+            echo 'configured=false' >> "$GITHUB_OUTPUT"
+          else
+            python3 scripts/release/managed_readiness.py trust
+            echo 'configured=true' >> "$GITHUB_OUTPUT"
+          fi
+  renew:
+    if: needs.configured.outputs.configured == 'true' && !inputs.request_signing && github.repository == 'gbyo/tilecast' && github.ref == 'refs/heads/main'
+    needs: configured
+    runs-on: ubuntu-latest
+    environment: tuf-online
+    concurrency:
+      group: managed-tuf-write
+      queue: max
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: managed-tuf
+          fetch-depth: 0
+          path: tuf-state
+          # Only this writer checkout needs Git credentials for push.sh.
+          persist-credentials: true
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        with:
+          python-version: "3.12"
+          enable-cache: false
+      - name: Install locked dependencies and isolate public state
+        run: |
+          set -euo pipefail
+          uv sync --directory deploy/managed/tuf --locked --no-dev
+          mkdir "$RUNNER_TEMP/state"
+          bash deploy/managed/tuf/archive.sh tuf-state "$RUNNER_TEMP/state"
+      - name: Detect root and targets renewal requirements
+        id: due
+        run: |
+          set -euo pipefail
+          deploy/managed/tuf/.venv/bin/python deploy/managed/tuf/repository.py due "$RUNNER_TEMP/state" | tee "$RUNNER_TEMP/due"
+          echo "targets=$(tail -1 "$RUNNER_TEMP/due")" >> "$GITHUB_OUTPUT"
+          if [[ ! -f "$RUNNER_TEMP/state/metadata/timestamp.json" ]]; then
+            echo '::notice::Initial release has not been signed yet.'
+            echo 'published=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'published=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Renew only snapshot and timestamp
+        if: steps.due.outputs.published == 'true'
+        env:
+          TUF_ONLINE_PRIVATE_KEY: ${{ secrets.TUF_ONLINE_PRIVATE_KEY }}
+        run: deploy/managed/tuf/.venv/bin/python deploy/managed/tuf/repository.py publish "$RUNNER_TEMP/state"
+      - name: Persist the verified public metadata
+        if: steps.due.outputs.published == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash deploy/managed/tuf/push.sh "$RUNNER_TEMP/state" tuf-state
+      - name: Request approval for targets renewal
+        if: steps.due.outputs.targets == 'true' && github.event.schedule == '37 4 * * 1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run managed-tuf-release.yml --ref main
+
+  request-signing:
+    # A solo reviewer may queue a run through the native Actions token
+    # without approving their own direct workflow dispatch. No secrets.
+    if: needs.configured.outputs.configured == 'true' && inputs.request_signing && github.ref == 'refs/heads/main'
+    needs: configured
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Request protected signing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.release_version }}
+        run: gh workflow run managed-tuf-release.yml --repo "$GITHUB_REPOSITORY" --ref main -f "release_version=$VERSION"

@@ -2,7 +2,13 @@ import { formatBytes } from "../lib/formatBytes";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDateTime } from "../lib/dateTime";
 import { useTranslation } from "react-i18next";
-import { Download, RotateCcw, ShieldCheck, Trash2 } from "lucide-react";
+import {
+  Download,
+  MoreHorizontal,
+  RotateCcw,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
 import { api, ApiError } from "../api/client";
 import { apiErrorMessage, translateKnown, useFormatLocale } from "../i18n";
 import type { BackupArchive, BackupJob } from "../api/types";
@@ -10,7 +16,15 @@ import { useAuth } from "../auth/AuthProvider";
 import { useConfirm } from "../components/ConfirmDialog";
 import { Alert, AlertDescription } from "../components/ui/alert";
 import { Badge } from "../components/ui/badge";
-import { Button, buttonVariants } from "../components/ui/button";
+import { Button } from "../components/ui/button";
+import { NativeDownloadLink } from "../native-host/NativeDownloadLink";
+import { nativeExportFilename } from "../native-host/fileExport";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../components/ui/dropdown-menu";
 import {
   Empty,
   EmptyDescription,
@@ -28,6 +42,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from "../components/ui/item";
+import { ManagedBackups } from "./system/ManagedBackups";
 
 export function BackupPanel({ owner }: { owner: boolean }) {
   const { t } = useTranslation(["settings", "common"]);
@@ -46,6 +61,8 @@ export function BackupPanel({ owner }: { owner: boolean }) {
         return t("backups.kinds.preRestore");
       case "imported":
         return t("backups.kinds.imported");
+      case "pre_update":
+        return t("backups.kinds.preUpdate");
       default:
         return kind;
     }
@@ -122,16 +139,40 @@ export function BackupPanel({ owner }: { owner: boolean }) {
   const restore = useMutation({
     mutationFn: async (archive: BackupArchive) => {
       const plan = await api.backupRestorePlan(archive.id);
+      const secrets = plan.pluginSecrets;
+      const unreadable =
+        secrets && secrets.missingKekIds.length > 0 ? secrets.unreadable : [];
+      // Name each plugin setting that would need a new value. Never a value.
+      const listed = unreadable
+        .slice(0, 8)
+        .map((item) => `${item.pluginId}: ${item.settingKey}`)
+        .join("\n");
+      const base = plan.identityMismatch
+        ? t("backups.restoreBodyMismatch")
+        : t("backups.restoreBody");
       const ok = await confirm({
         title: t("backups.restoreTitle", { fileName: archive.fileName }),
-        body: plan.identityMismatch
-          ? t("backups.restoreBodyMismatch")
-          : t("backups.restoreBody"),
+        body:
+          unreadable.length > 0
+            ? `${base}\n\n${t("backups.restoreBodySecrets", {
+                count: unreadable.reduce(
+                  (total, group) => total + group.count,
+                  0,
+                ),
+                list: listed,
+                more: Math.max(0, unreadable.length - 8),
+              })}`
+            : base,
         action: t("backups.restoreAction"),
         destructive: true,
       });
       if (!ok) throw new CancelledAction();
-      return api.restoreBackup(archive.id, plan.identityMismatch, csrf);
+      return api.restoreBackup(
+        archive.id,
+        plan.identityMismatch,
+        csrf,
+        unreadable.length > 0,
+      );
     },
     onSuccess: refresh,
   });
@@ -305,43 +346,62 @@ export function BackupPanel({ owner }: { owner: boolean }) {
                       <ShieldCheck size={15} aria-hidden="true" />{" "}
                       {t("backups.verify")}
                     </Button>
-                    <a
-                      className={buttonVariants({ variant: "ghost" })}
+                    <NativeDownloadLink
+                      variant="ghost"
                       href={`/api/v1/system/backups/${archive.id}/download`}
+                      filename={nativeExportFilename(
+                        archive.fileName,
+                        `tilecast-backup-${archive.id}.tar`,
+                      )}
                     >
                       <Download size={15} aria-hidden="true" />{" "}
                       {t("backups.download")}
-                    </a>
-                    <Button
-                      variant="ghost"
-                      disabled={busy}
-                      onClick={() => {
-                        void toast
-                          .promise(restore.mutateAsync(archive), {
-                            loading: "Restoring backup…",
-                            success: "Backup restored. Tilecast is restarting.",
-                            error: (error) =>
-                              error instanceof CancelledAction
-                                ? "Restore cancelled."
-                                : "Backup could not be restored.",
-                          })
-                          .catch(() => {});
-                      }}
-                    >
-                      <RotateCcw size={15} aria-hidden="true" />{" "}
-                      {t("backups.restore")}
-                    </Button>
-                    <Button
-                      variant="destructive"
-                      disabled={busy}
-                      onClick={() => remove.mutate(archive)}
-                      aria-label={t("backups.deleteArchive", {
-                        fileName: archive.fileName,
-                      })}
-                    >
-                      <Trash2 size={15} aria-hidden="true" />{" "}
-                      {t("common:actions.delete")}
-                    </Button>
+                    </NativeDownloadLink>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        render={
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={t("common:a11y.more")}
+                          />
+                        }
+                      >
+                        <MoreHorizontal aria-hidden="true" />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          disabled={busy}
+                          onClick={() => {
+                            void toast
+                              .promise(restore.mutateAsync(archive), {
+                                loading: "Restoring backup…",
+                                success:
+                                  "Backup restored. Tilecast is restarting.",
+                                error: (error) =>
+                                  error instanceof CancelledAction
+                                    ? "Restore cancelled."
+                                    : "Backup could not be restored.",
+                              })
+                              .catch(() => {});
+                          }}
+                        >
+                          <RotateCcw size={15} aria-hidden="true" />{" "}
+                          {t("backups.restore")}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          variant="destructive"
+                          disabled={busy}
+                          onClick={() => remove.mutate(archive)}
+                          aria-label={t("backups.deleteArchive", {
+                            fileName: archive.fileName,
+                          })}
+                        >
+                          <Trash2 size={15} aria-hidden="true" />{" "}
+                          {t("common:actions.delete")}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </ItemActions>
                 </Item>
               ))}
@@ -377,6 +437,7 @@ export function BackupPanel({ owner }: { owner: boolean }) {
             </div>
           </section>
         )}
+        <ManagedBackups latestArchiveId={data?.lastSuccessful?.id} />
       </div>
     </>
   );

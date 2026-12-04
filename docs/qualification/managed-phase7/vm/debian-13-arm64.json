@@ -1,0 +1,252 @@
+{
+  "schemaVersion": 1,
+  "kind": "tilecast-managed-qualification",
+  "harness": "scripts/qualification/managed/qualify.py",
+  "commit": "42928bf9d711ea68bed27382792a89f90d5b99ec",
+  "dirty": false,
+  "startedAt": "2026-12-02T15:27:00+00:00",
+  "finishedAt": "2026-12-02T15:32:45+00:00",
+  "platform": {
+    "id": "debian-13-arm64",
+    "os": "debian",
+    "version": "13",
+    "architecture": "arm64",
+    "kernel": "6.12.95+deb13-cloud-arm64",
+    "virtualization": "lima-vz"
+  },
+  "host": {
+    "system": "Darwin",
+    "architecture": "arm64",
+    "lima": "2.2.0"
+  },
+  "artifacts": {
+    "release": {
+      "version": "0.28.0",
+      "verified": false,
+      "reason": "development installation: the package and Server image under test are not part of a published, verified release"
+    },
+    "supervisorPackage": {
+      "name": "tilecast-supervisor_0.28.0_arm64.deb",
+      "sha256": "b7d1e2d9223f81e0f98f91049844a37447d93763a2e074224e02d72866f20ae1"
+    },
+    "serverImage": {
+      "digest": "sha256:14560e441c484829cb0265eeded493ac12982b7d5a8b30b6cae5ae10f70f3c7a",
+      "reference": "ghcr.io/gbyo/tilecast-server@sha256:14560e441c484829cb0265eeded493ac12982b7d5a8b30b6cae5ae10f70f3c7a"
+    },
+    "installer": {
+      "name": "deploy/managed/install.sh",
+      "sha256": "ccf6674bd87c767ab2f7067af3a3e01dccb077d5a6cb33bb92c9a8231e4ea7ab"
+    }
+  },
+  "scenarios": [
+    {
+      "id": "adoption.container-adopted",
+      "status": "blocked",
+      "detail": "adoption resolves its target from the signed release metadata, which needs the production trust anchor"
+    },
+    {
+      "id": "adoption.detach-and-attach",
+      "status": "blocked",
+      "detail": "depends on an adopted or verified installation"
+    },
+    {
+      "id": "adoption.disaster-recovery-fresh-host",
+      "status": "not-run",
+      "detail": "needs a second VM and an off-site repository"
+    },
+    {
+      "id": "adoption.ordinary-restore-refuses-other-installation",
+      "status": "not-run",
+      "detail": "needs an archive of a second installation"
+    },
+    {
+      "id": "adoption.player-credentials-kept",
+      "status": "blocked",
+      "detail": "depends on adoption"
+    },
+    {
+      "id": "install.clean-host-without-docker",
+      "status": "passed",
+      "detail": "Docker Engine came from the installer's install_docker on a host without Docker; the installation completed"
+    },
+    {
+      "id": "install.existing-docker-engine",
+      "status": "passed",
+      "detail": "the installer used the running Docker Engine 29.10.1 without reinstalling or restarting it"
+    },
+    {
+      "id": "install.guest-reboot-recovers",
+      "status": "passed",
+      "detail": "after a kernel reboot (new boot_id) the units started, Tilecast answered, and the Owner signed in"
+    },
+    {
+      "id": "install.interrupted-and-rerun",
+      "status": "passed",
+      "detail": "the second run resumed the interrupted installation and completed"
+    },
+    {
+      "id": "install.no-manual-configuration",
+      "status": "passed",
+      "detail": "Tilecast answers on 127.0.0.1 and 192.168.5.15:8080 with no step after the installer"
+    },
+    {
+      "id": "install.noninteractive",
+      "status": "passed",
+      "detail": "--yes with no terminal completed without a question"
+    },
+    {
+      "id": "install.port-conflict-refused",
+      "status": "passed",
+      "detail": "refused before the package was installed: Port 8080 on 127.0.0.1 is already in use. Choose another port with --port."
+    },
+    {
+      "id": "install.release-metadata-unavailable",
+      "status": "passed",
+      "detail": "init refused, nothing created: error: the release repository cannot be reached: failed to download http://127.0.0.1:8700/metadata/2.root.json, http status code: 503"
+    },
+    {
+      "id": "install.services-socket-and-watchdog",
+      "status": "passed",
+      "detail": "three units active; watchdog 1min restarted a stopped Supervisor (process 8621 -> 9571, NRestarts 0 -> 0); Tilecast kept answering"
+    },
+    {
+      "id": "install.setup-code-issued",
+      "status": "passed",
+      "detail": "the installer printed a one-time setup code"
+    },
+    {
+      "id": "install.studio-onboarding",
+      "status": "passed",
+      "detail": "the setup code created the Owner; a second setup answered 409; the Owner session reads Studio data"
+    },
+    {
+      "id": "install.unrelated-containers-preserved",
+      "status": "passed",
+      "detail": "the unrelated container, its volume and data are unchanged"
+    },
+    {
+      "id": "install.unsupported-host-refused",
+      "status": "passed",
+      "detail": "Debian 11 refused before any change: Tilecast: Debian GNU/Linux 11 (bullseye) is not supported. Tilecast Managed supports Debian 12 and 13 and Ubuntu 22.04 and 24.04. Tilecast Container works on other hosts: https://tilecast.org/installation/"
+    },
+    {
+      "id": "network.avahi-discovery",
+      "status": "passed",
+      "detail": "with avahi-daemon installed (a Recommends the installer skips), _tilecast._tcp is advertised: \"base-url=http://192.168.5.15:8080\""
+    },
+    {
+      "id": "network.change-confirmed",
+      "status": "passed",
+      "detail": "port 8080 -> 8090 applied, confirmed from the new Studio origin http://192.168.5.15:8090, committed; readyz answers there and the loopback recovery port stays"
+    },
+    {
+      "id": "network.change-rolled-back",
+      "status": "passed",
+      "detail": "port 8090 -> 8091 cancelled before confirmation; rolled back to 8090, which answers again"
+    },
+    {
+      "id": "network.cloudflare-tunnel",
+      "status": "blocked",
+      "detail": "needs a Cloudflare account and tunnel token"
+    },
+    {
+      "id": "network.external-proxy",
+      "status": "not-run",
+      "detail": "the harness does not provision an external reverse proxy"
+    },
+    {
+      "id": "network.guest-reboot",
+      "status": "passed",
+      "detail": "after the reboot Tilecast answered on the LAN address 192.168.5.15"
+    },
+    {
+      "id": "network.internet-outage-local-players",
+      "status": "not-run",
+      "detail": "needs a paired Player in the VM network"
+    },
+    {
+      "id": "network.local-access",
+      "status": "passed",
+      "detail": "readyz answers on the LAN address 192.168.5.15 of the default route (checked from the guest)"
+    },
+    {
+      "id": "network.managed-https-public-acme",
+      "status": "blocked",
+      "detail": "needs a public DNS name and inbound ports 80 and 443"
+    },
+    {
+      "id": "network.mixed-local-players-remote-studio",
+      "status": "blocked",
+      "detail": "needs public HTTPS or a tunnel and a Player on the LAN"
+    },
+    {
+      "id": "trust.expired-metadata-refused",
+      "status": "passed",
+      "detail": "init refused, nothing created: error: release metadata has expired: expired metadata error: timestamp.json is expired"
+    },
+    {
+      "id": "trust.refresh-after-publish",
+      "status": "passed",
+      "detail": "init refused, nothing created: error: the image has no Sigstore attestation: ghcr.io/gbyo/tilecast-server@sha256:14560e441c484829cb0265eeded493ac12982b7d5a8b30b6cae5ae10f70f3c7a is not in the registry"
+    },
+    {
+      "id": "trust.rollback-refused",
+      "status": "passed",
+      "detail": "init refused, nothing created: error: release metadata does not verify: bad version number error: new timestamp version 3 must be >= 5"
+    },
+    {
+      "id": "trust.root-rotation-followed",
+      "status": "passed",
+      "detail": "init refused, nothing created: error: the image has no Sigstore attestation: ghcr.io/gbyo/tilecast-server@sha256:14560e441c484829cb0265eeded493ac12982b7d5a8b30b6cae5ae10f70f3c7a is not in the registry"
+    },
+    {
+      "id": "trust.tampered-target-refused",
+      "status": "passed",
+      "detail": "init refused, nothing created: error: release metadata does not verify: length/hash verification error: hash verification failed - mismatch for algorithm sha256"
+    },
+    {
+      "id": "trust.unattested-server-image-refused",
+      "status": "passed",
+      "detail": "init refused, nothing created: error: the image has no Sigstore attestation: ghcr.io/gbyo/tilecast-server@sha256:14560e441c484829cb0265eeded493ac12982b7d5a8b30b6cae5ae10f70f3c7a is not in the registry"
+    },
+    {
+      "id": "updates.failed-migration-rolls-back",
+      "status": "blocked",
+      "detail": "runs only as part of a verified Server update"
+    },
+    {
+      "id": "updates.offline-restore",
+      "status": "passed",
+      "detail": "backup create, a change, and restore of tilecast-backup-20261202T153208Z.tar with the Server stopped; the change is gone and the Owner signs in"
+    },
+    {
+      "id": "updates.pre-update-backup",
+      "status": "blocked",
+      "detail": "runs only as part of a verified Server update"
+    },
+    {
+      "id": "updates.restic-local-repository",
+      "status": "not-run",
+      "detail": "off-site configuration is driven through Studio; the harness does not drive it yet"
+    },
+    {
+      "id": "updates.server-update-verified",
+      "status": "blocked",
+      "detail": "no published Server image with GitHub build provenance and no production trust anchor"
+    },
+    {
+      "id": "updates.supervisor-package-update",
+      "status": "blocked",
+      "detail": "needs a signed inventory that lists a newer Supervisor package"
+    }
+  ],
+  "notes": [
+    "ok",
+    "Docker Engine 29.10.1 from download.docker.com; docker group members: none",
+    "container f54b25521a19 started",
+    "installer killed after provisioning, while waiting for readiness",
+    "enabled through the Studio network API; discovery state unavailable",
+    "reboot: boot_id d9cd47b8 -> 0d3245f7",
+    "unchanged"
+  ]
+}

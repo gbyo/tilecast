@@ -24,6 +24,7 @@
     "@tanstack/react-query": "^5.108.4",
     "@tanstack/react-table": "^9.3.1",
     "@tilecast/api-schema": "*",
+    "@tilecast/config-schema": "*",
     "@tilecast/design-tokens": "*",
     "@tilecast/player-runtime": "*",
     "@tilecast/plugin-sdk": "*",

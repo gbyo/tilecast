@@ -32,6 +32,8 @@ export const graph = {
   dashboard: ["container", "e2e"],
   server: ["container", "e2e"],
   cli: [],
+  // Tilecast Managed runs the Server image; nothing builds against it.
+  supervisor: [],
   plugins: [],
   ci: [],
   widgets: ["dashboard", "runtime", "server", "docs"],
@@ -53,7 +55,8 @@ export const graph = {
   // Mosaic's collector is a separate Cloudflare Worker. The Server embeds a
   // copy of its metric registry, so the contract selects both lanes below.
   mosaic: [],
-  linux: ["edge_runtime", "edge_conformance"],
+  // Legacy host edits use the dedicated Linux workflow, not Edge CI.
+  linux: [],
   protocol: ["server", "android", "runtime", "edge_rust", "edge_server"],
   activity: ["protocol", "edge_activity"],
   android: [],
@@ -66,7 +69,8 @@ export const graph = {
   // build time.
   ios: [],
   docs: [],
-  container: [],
+  // Supervisor integration builds and runs the actual Server container.
+  container: ["supervisor"],
   e2e: [],
   edge_rust: [],
   edge_wpe: [],
@@ -94,8 +98,11 @@ const edgeAreas = areas.filter((area) => area.startsWith("edge_"));
 // Rules compose: a protocol file inside the server selects both rules.
 const rules = [
   [/^apps\/dashboard\//, ["dashboard"]],
+  // The Studio accessibility suite runs in the Dashboard workflow.
+  [/^e2e\/accessibility\//, ["dashboard"]],
   [/^apps\/server\//, ["server"]],
   [/^(apps\/cli|packages\/api-client)\//, ["cli"]],
+  [/^apps\/supervisor\//, ["supervisor"]],
   [/^apps\/player-android\//, ["android"]],
   // Browser Player and the server code that authenticates and serves it.
   [/^apps\/player-web\//, ["browser_player"]],
@@ -117,7 +124,7 @@ const rules = [
     ["browser_player", "server", "dashboard", "docs", "ci"],
   ],
   // Pure Player policy shared by the TypeScript Players. The Activity package
-  // also drives the real Electron and Edge proof-of-play comparison. The
+  // also shares the Activity contract verified by the real-server Edge test. The
   // active-hours cases are pinned against Player Core as well.
   [
     /^packages\/player-activity\//,
@@ -138,6 +145,13 @@ const rules = [
     /^packages\/player-contracts\/fixtures\/release-versions\.json$/,
     ["server", "edge_rust", "windows", "ci"],
   ],
+  // The release-signature corpus and pinned policy are consumed by both
+  // the Go release verifier and the shared native Player release verifier.
+  [
+    /^(packages\/player-contracts\/fixtures\/release-ml-dsa-65\.json|apps\/server\/internal\/releasesignature\/player-release-policy\.txt)$/,
+    ["server", "player_core", "ci"],
+  ],
+  [/^apps\/server\/internal\/releasesignature\//, ["ci"]],
   [/^scripts\/release\/release_version\.py$/, ["ci", "edge_rust"]],
   [/^scripts\/release\//, ["ci"]],
   // Which components a hotfix may carry forward unchanged is decided from each
@@ -310,7 +324,7 @@ const rules = [
     ["plugins", "widgets", "sources", "runtime"],
   ],
   [
-    /^packages\/plugin-sdk\//,
+    /^packages\/(plugin-sdk|config-schema)\//,
     [
       "plugins",
       "server",
@@ -343,7 +357,7 @@ const rules = [
   [/^crates\/webview-host\//, ["player_core", "windows"]],
   [/^apps\/edge\/(tilecastd|tilecastctl|crates)\//, ["edge_rust"]],
   [
-    /^apps\/edge\/(renderer-wpe|web-renderer-wpe|session-bridge)\//,
+    /^apps\/edge\/(renderer-wpe|web-renderer-wpe|session-bridge|desktop-session)\//,
     ["edge_wpe", "edge_conformance", "edge_server"],
   ],
   [
@@ -369,7 +383,21 @@ const rules = [
   ],
   [/^docs\/player-core\.md$/, ["ci"]],
   [/^deploy\/docker\/(install\.sh|compose\.yml)$/, ["docs"]],
+  // The Managed layout test reads the Container Compose file so that adoption
+  // keeps the same volumes and mount points.
+  [/^deploy\/docker\/compose\.yml$/, ["supervisor"]],
+  // The Managed installer and release inputs are tested by the Supervisor
+  // package test, and the Supervisor reads the release tooling fixture.
+  [/^deploy\/managed\//, ["supervisor"]],
+  [
+    /^scripts\/release\/(managed_inventory\.py|testdata\/managed\/)/,
+    ["supervisor"],
+  ],
   [/^deploy\/docker\//, ["container", "e2e"]],
+  // The app-platform definitions are checked against the Container Compose
+  // file by the CI contract tests.
+  [/^deploy\/catalog\//, ["ci"]],
+  [/^deploy\/docker\/compose\.yml$/, ["ci"]],
   [/^\.dockerignore$/, ["container", "e2e"]],
   [/^\.(prettierignore|prettierrc(?:\.[^/]+)?)$/, ["dashboard", "docs"]],
   [/^(e2e\/|scripts\/demo-reset\.sh$)/, ["e2e"]],
@@ -425,6 +453,22 @@ export function linuxReleaseContractRequired(paths, { full = false } = {}) {
   });
 }
 
+// The production Server embeds Browser Player. Track its actual build
+// inputs separately from the browser test lane (which includes Companion
+// extension tests and Runtime conformance fixtures).
+function browserImageInput(path) {
+  if (
+    /\.(?:test|spec)\.[^/]+$|\/(?:__tests__|test-support|tests?|e2e|conformance)\//.test(
+      path,
+    ) ||
+    /\/(?:vitest\.config|vite\.conformance\.config)\.[^/]+$/.test(path)
+  )
+    return false;
+  return /^(apps\/player-web|packages\/(player-runtime|player-activity|player-active-hours|companion-protocol))\//.test(
+    path,
+  );
+}
+
 export function affected(
   paths,
   { full = false, fullEdge = false, cwd = repoRoot } = {},
@@ -440,6 +484,10 @@ export function affected(
     if (/(^|\/)README\.md$/.test(path)) {
       selected.add("docs");
       continue;
+    }
+    if (browserImageInput(path)) {
+      selected.add("container");
+      selected.add("e2e");
     }
     const crate = path.match(/^(crates\/player-[^/]+)\//)?.[1];
     let matched = playerCrates.has(crate);

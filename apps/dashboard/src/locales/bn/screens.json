@@ -1,4 +1,29 @@
 {
+  "edgeInstall": {
+    "installTitle": "Linux Player ইনস্টল করুন",
+    "migrationTitle": "Tilecast Edge-এ আপগ্রেড করুন",
+    "requirements": "নির্দিষ্ট Linux সাইনেজের জন্য Tilecast Edge সুপারিশ করা হয়। DRM/KMS আউটপুটসহ সামঞ্জস্যপূর্ণ Debian 13 কম্পিউটার ব্যবহার করুন। Linux Legacy অবসরপ্রাপ্ত। মাইগ্রেশনের আগে সামঞ্জস্য যাচাই করুন; Edge-এর ডেস্কটপ মোড পরীক্ষামূলক এবং ডিসপ্লে গ্রুপ AirPlay সমর্থিত নয়।",
+    "reported": "রিপোর্ট করা Player: {{player}} · Linux · {{hardware}} · {{architecture}}",
+    "compatibilityUnknown": "হার্ডওয়্যারের সামঞ্জস্য জানা নেই। মাইগ্রেশনের আগে এই কম্পিউটারে ইনস্টলারের প্রাথমিক পরীক্ষা চালান।",
+    "confirmArchitecture": "কম্পিউটারের আর্কিটেকচার রিপোর্ট করা হয়নি। উপলভ্যতা এই কম্পিউটারের উপর নির্ভর করে। এতে uname -m চালান, তারপর মিল আছে এমন ক্যাশ করা রিলিজ পরীক্ষা করতে ফলাফল নির্বাচন করুন।",
+    "selectArchitecture": "কম্পিউটারের আর্কিটেকচার নির্বাচন করুন",
+    "unsupportedArchitecture": "রিপোর্ট করা আর্কিটেকচারের জন্য Edge রিলিজ নেই।",
+    "loading": "ক্যাশ করা স্থিতিশীল রিলিজ পরীক্ষা করা হচ্ছে…",
+    "error": "Edge রিলিজ পরীক্ষা করা যায়নি।",
+    "available": "ক্যাশ করা স্থিতিশীল রিলিজ: {{releases}}",
+    "noRelease": "এই নির্বাচনের জন্য ক্যাশে কোনো স্থিতিশীল Edge রিলিজ নেই।",
+    "releaseLibrary": "Edge রিলিজ লাইব্রেরি খুলুন",
+    "askAdministrator": "Player রিলিজের অনুমতি আছে এমন প্রশাসককে একটি স্থিতিশীল Edge রিলিজ ক্যাশ করতে বলুন।",
+    "runInstall": "ডিসপ্লের কম্পিউটারে এটি চালান। ইনস্টলার আর্কিটেকচার শনাক্ত করবে।",
+    "runMigration": "ডিসপ্লের কম্পিউটারে বা SSH দিয়ে এটি চালান। মাইগ্রেশনে স্ক্রিনের পেয়ারিং, বরাদ্দ ও ইতিহাস বজায় থাকে।",
+    "inspectHttp": "এই স্থানীয় HTTP সার্ভার স্বাক্ষরিত রিলিজ দিতে পারে, কিন্তু HTTP ইনস্টলার স্ক্রিপ্টের সত্যতা যাচাই করতে পারে না। HTTP থেকে ডাউনলোড করা স্ক্রিপ্ট চালাবেন না। প্রমাণীকৃত HTTPS বা SSH দিয়ে একটি বিশ্বস্ত কপি নিন, অথবা Edge গাইডে থাকা স্বাক্ষরিত রিলিজ ফাইল ব্যবহার করুন।",
+    "copyCommand": "কমান্ড কপি করুন",
+    "command": "কমান্ড",
+    "settlement": "যাচাই চলাকালে স্ক্রিন আবার সংযোগ করতে পারে। গ্রহণের তথ্য স্থানীয় মাইগ্রেশন অবস্থায় দেখুন।",
+    "pairNext": "Edge চালু হলে সেটআপ স্ক্রিনের কোডটি দিয়ে এখানে পেয়ারিং শেষ করুন।",
+    "invalidUrl": "এই সার্ভার URL সমর্থিত নয়। ব্যবহারযোগ্য HTTPS অরিজিন অথবা সমর্থিত স্থানীয় HTTP অরিজিন (ব্যক্তিগত IPv4, localhost বা .local অথবা .localhost হোস্টনাম) ব্যবহার করুন।",
+    "guide": "Edge গাইড খুলুন"
+  },
   "playback": {
     "title": "প্লেব্যাক",
     "body": "এই স্ক্রিনে কী দেখানোর কথা এবং এর পেছনের ডিফল্ট কনটেন্ট।",
@@ -1257,6 +1282,10 @@
     }
   },
   "livePreview": {
+    "startupFailure": {
+      "drm_display_unavailable": "Edge গ্রাফিক্স ডিভাইস খুলতে পারেনি। নির্দিষ্ট সাইনেজ প্লেয়ারে ডেস্কটপ ডিসপ্লে ম্যানেজার চলছে কি না পরীক্ষা করুন।",
+      "renderer_startup_failed": "প্লেয়ারে রেন্ডারার পরিষেবার লগ দেখুন।"
+    },
     "title": "লাইভ পূর্বরূপ",
     "onDemand": "অনুরোধে",
     "watchLive": "লাইভ দেখুন",
@@ -1365,6 +1394,8 @@
       "unknown": "অজানা"
     },
     "causes": {
+      "drm_display_unavailable": "DRM ডিসপ্লে অনুপলব্ধ",
+      "renderer_startup_failed": "রেন্ডারার চালু হতে পারেনি",
       "screen_disabled": "স্ক্রিন নিষ্ক্রিয়",
       "credential_revoked": "ক্রেডেনশিয়াল বাতিল",
       "awaiting_player": "প্লেয়ারের অপেক্ষায়",
@@ -1420,10 +1451,11 @@
     "syncing": "সিঙ্ক হচ্ছে"
   },
   "platform": {
+    "other": "অন্যান্য Player",
     "browser": "ব্রাউজার প্লেয়ার",
     "linux": "Linux",
     "edge": "Tilecast Edge",
-    "legacyLinux": "Linux Player (পুরোনো)",
+    "legacyLinux": "Linux Player (পুরোনো · অবসরপ্রাপ্ত)",
     "windows": "Windows Player",
     "fireTv": "Fire TV",
     "googleTv": "Google TV",
@@ -1628,5 +1660,76 @@
     "colArchived": "আর্কাইভ করা হয়েছে",
     "colReason": "কারণ",
     "colLastContact": "সর্বশেষ যোগাযোগ"
+  },
+  "setup": {
+    "title": "স্ক্রিন যোগ করুন",
+    "chooseTitle": "প্লেয়ার ডিভাইস বেছে নিন",
+    "chooseDescription": "আপনার ডিসপ্লেতে কী সংযুক্ত থাকবে?",
+    "stage": "ধাপ {{step}} / {{total}}",
+    "deviceStep": "ডিভাইস নির্বাচন",
+    "installStep": "ইনস্টল ও সংযোগ",
+    "devices": {
+      "edge": {
+        "name": "Tilecast Edge",
+        "description": "ডেডিকেটেড সাইনেজ কম্পিউটারের জন্য Tilecast Edge।"
+      },
+      "android": {
+        "name": "Android TV / Fire TV",
+        "description": "Android TV, Google TV ও Fire TV ডিভাইস।"
+      },
+      "windows": {
+        "name": "Windows",
+        "description": "Windows 10 বা 11 পিসি ও মিনি পিসি।"
+      },
+      "browser": {
+        "name": "ওয়েব ব্রাউজার",
+        "description": "ব্যক্তিগত লঞ্চ লিঙ্ক তৈরি করুন। প্লেয়ার ইনস্টল করতে হবে না।"
+      }
+    },
+    "experimental": "পরীক্ষামূলক",
+    "install": {
+      "edge": {
+        "title": "Tilecast Edge সেট আপ করুন",
+        "description": "সামঞ্জস্যপূর্ণ ডেডিকেটেড Linux ডিসপ্লেতে Edge ব্যবহার করুন।",
+        "instructions": "Linux কম্পিউটারে স্বাক্ষরিত রিলিজ যাচাই ও প্রশাসকের অনুমতিতে ইনস্টলার চালাতে গাইড অনুসরণ করুন। Edge বুটের সময় চালু হয়।"
+      },
+      "android": {
+        "title": "Android TV বা Fire TV সেট আপ করুন",
+        "description": "টিভিতে স্বাক্ষরিত Tilecast Player APK ইনস্টল করুন।",
+        "instructions": "APK টিভিতে পাঠিয়ে সাধারণ অ্যাপ ইনস্টলার দিয়ে খুলুন, তারপর Tilecast Player চালু করুন। Android অনুমতি চাইলে গাইড দেখুন।"
+      },
+      "windows": {
+        "title": "Windows-এ Tilecast Player সেট আপ করুন",
+        "description": "পিসির জন্য স্বাক্ষরিত MSIX প্যাকেজ বেছে নিন।",
+        "instructions": "WebView2 ইনস্টল আছে এবং প্যাকেজ প্রকাশক বিশ্বস্ত কিনা দেখুন। App Installer দিয়ে MSIX খুলে ইনস্টল করুন এবং Start থেকে Tilecast Player চালান।"
+      }
+    },
+    "edgeNoticeTitle": "শুধু ডেডিকেটেড ডিসপ্লে",
+    "edgeNotice": "DRM/KMS আউটপুটসহ সামঞ্জস্যপূর্ণ Debian 13 কম্পিউটার ব্যবহার করুন। Edge ডিসপ্লের নিয়ন্ত্রণ নেয়; বিদ্যমান Legacy ইনস্টলেশনের জন্য মাইগ্রেশন নির্দেশিকা দেখুন।",
+    "download": "প্লেয়ার ডাউনলোড করুন",
+    "architecture": "ডিভাইস আর্কিটেকচার",
+    "loadingDownloads": "উপলভ্য ডাউনলোড পরীক্ষা করা হচ্ছে…",
+    "loadError": "সেটআপ ডাউনলোড ও সার্ভার ঠিকানা লোড করা যায়নি।",
+    "stableRelease": "স্থিতিশীল · {{version}}",
+    "verifiedCached": "যাচাইকৃত এবং এই সার্ভারে উপলভ্য",
+    "downloadRelease": "ডাউনলোড",
+    "downloadInBrowser": "এই প্যাকেজটি ডাউনলোড করতে, ওয়েব ব্রাউজারে Studio খুলুন এবং এই সার্ভারে সাইন ইন করুন।",
+    "noCachedRelease": "এই ডিভাইসের জন্য যাচাইকৃত স্থিতিশীল প্যাকেজ ক্যাশে নেই।",
+    "installationGuide": "ইনস্টলেশন গাইড",
+    "installPlayer": "ডিভাইসে ইনস্টল করুন",
+    "connect": "এই সার্ভারে সংযোগ করুন",
+    "connectDescription": "Tilecast Player এই সার্ভার না পেলে নিচের ঠিকানা লিখুন।",
+    "copyServer": "সার্ভার ঠিকানা কপি করুন",
+    "codeHint": "ডিসপ্লেতে পেয়ারিং কোড দেখা গেলে এগিয়ে যান।",
+    "migrateGuide": "বিদ্যমান প্লেয়ার মাইগ্রেট করুন",
+    "haveCode": "আমার কাছে পেয়ারিং কোড আছে",
+    "continue": "এগিয়ে যান",
+    "back": "ফিরুন",
+    "copy": "কপি",
+    "copied": "ক্লিপবোর্ডে কপি হয়েছে",
+    "copyFailed": "কপি করা যায়নি। টেক্সট নির্বাচন করে হাতে কপি করুন।",
+    "manageDownloads": "প্লেয়ার ডাউনলোড পরিচালনা করুন",
+    "connectNoAddress": "Tilecast Player খুলে সার্ভার খুঁজুন বা উপরে সার্ভারের ঠিকানা আবার লোড করুন।",
+    "recommended": "প্রস্তাবিত"
   }
 }

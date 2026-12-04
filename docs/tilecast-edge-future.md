@@ -41,6 +41,34 @@ These are reference material. Reuse from them needs the same review as new code;
 
 ## Other deferred items
 
+### Managed Linux migration
+
+Use the direct-display installer over an existing, operator-authorized SSH
+connection. The operator chooses the screen, the maintenance window, and
+the local host. The installer verifies a cached Stable Edge release and
+hands off to the existing migrator. The migrator's systemd journal and
+attempt record report the result, including settlement and rollback.
+Start with one screen and expand the rollout after observing it.
+
+A cross-family Player update cannot safely do this job. The unprivileged
+AppImage Player cannot install system units or transfer the display.
+Reusing its network helper or adding a Server-supplied command would make
+that privilege reachable through a less constrained path. Keep the
+`electron-linux` and `edge` release families isolated.
+
+Review operator experience after a Stable release ships the one-command
+installer. Revisit a managed migration capability if operators can show
+that local provisioning and maintenance windows are a substantial
+obstacle. Any proposal needs an independently authorized, locally
+provisioned privilege boundary. It must accept fixed actions and immutable
+signed release identities, constrain the hosts and permitted time window,
+record the requester and result, and stage deployment through canaries.
+It must use the existing mutual exclusion, credential import, settlement,
+and crash recovery. Keep SSH as the supported path if those constraints
+cannot be met.
+
+### Other work
+
 | Item                                                   | Why deferred                                                                                                                                                                                                                                                                                                                                                                      | Revisit when                                                                                                                                         |
 | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Context Engine and CEL on the player                   | No Edge 1 presentation needs local rule evaluation.                                                                                                                                                                                                                                                                                                                               | Server-side Context definitions ship and a presentation needs offline evaluation.                                                                    |
@@ -49,7 +77,7 @@ These are reference material. Reuse from them needs the same review as new code;
 | Edge-specific Studio fleet surfaces                    | Edge 1 screens are ordinary screens in Studio.                                                                                                                                                                                                                                                                                                                                    | Operators need Edge-only facts that the ordinary screen detail cannot show.                                                                          |
 | Edge-specific server status endpoint                   | Heartbeat and the ordinary player contract carry what Edge 1 reports.                                                                                                                                                                                                                                                                                                             | A report is needed that does not belong in the ordinary player contract.                                                                             |
 | Tilecast appliance image                               | Edge 1 installs on existing Linux hosts.                                                                                                                                                                                                                                                                                                                                          | Edge 1 is in production and hardware is standardized.                                                                                                |
-| libddcutil display helper                              | libddcutil starts shell processes inside the library, so it cannot run in `tilecastd`; a separate helper process adds a process and an IPC contract for three VCP features ([`tilecast-edge-m9-reuse-review.md`](tilecast-edge-m9-reuse-review.md) §3).                                                                                                                           | M11 finds reference displays that the narrow DDC/CI provider cannot drive (USB MCCS, DisplayLink, capability-string negotiation).                    |
+| libddcutil display helper                              | libddcutil starts shell processes inside the library, so it cannot run in `tilecastd`; a separate helper process adds a process and an IPC contract for three VCP features ([`records/edge/m9-reuse-review.md`](records/edge/m9-reuse-review.md) §3).                                                                                                                             | M11 finds reference displays that the narrow DDC/CI provider cannot drive (USB MCCS, DisplayLink, capability-string negotiation).                    |
 | libCEC provider                                        | The kernel CEC provider covers adapters that register `/dev/cecN`.                                                                                                                                                                                                                                                                                                                | M11 needs a USB CEC adapter (for example Pulse-Eight) that registers no kernel CEC device.                                                           |
 | Landlock confinement for the session bridge            | A systemd user unit cannot confine the bridge's filesystem view (`docs/tilecast-edge.md` §4.4). The bridge could restrict itself with Landlock (no user namespace needed): read-only `/usr` and `/etc`, its runtime directory, and nothing else. It needs a capture test on every supported OS, because GStreamer and PipeWire load modules and configuration from several paths. | Before the bridge ships to a fleet whose kiosk account holds files the bridge must not read, or when M11 qualification covers the supported OS list. |
 | Group AirPlay receiver                                 | Decided 2026-11-13: [`tilecast-edge-airplay.md`](tilecast-edge-airplay.md) proposes a single-screen receiver for Edge. Group gateway, follower and multicast roles are not part of it. Edge reports `airplayGroupSupported: false`.                                                                                                                                               | A later amendment adds group roles to Edge.                                                                                                          |

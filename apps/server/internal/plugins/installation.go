@@ -13,6 +13,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/tilecast/tilecast/apps/server/internal/plugindelivery"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
@@ -261,6 +263,12 @@ func (s *Service) Remove(ctx context.Context, id string, userID uuid.UUID) error
 		if tag.RowsAffected() == 0 {
 			return ErrPluginNotFound
 		}
+		if err = plugindelivery.RemovePlugin(ctx, tx, id); err != nil {
+			return err
+		}
+		if err = removeWebhookState(ctx, tx, id); err != nil {
+			return err
+		}
 		if err = auditInstallation(ctx, tx, "plugin.removed", Definition{ID: id}, userID); err != nil {
 			return err
 		}
@@ -283,6 +291,19 @@ func (s *Service) Remove(ctx context.Context, id string, userID uuid.UUID) error
 		return &InUseError{PluginID: id, Name: definition.Name, Resources: resources}
 	}
 	if _, err = tx.Exec(ctx, `DELETE FROM plugin_installations WHERE plugin_id=$1`, id); err != nil {
+		return err
+	}
+	// Queued work of a removed plugin never runs: removal deletes it,
+	// with the plugin's webhook tokens and replay receipts.
+	if err = plugindelivery.RemovePlugin(ctx, tx, id); err != nil {
+		return err
+	}
+	if err = removeWebhookState(ctx, tx, id); err != nil {
+		return err
+	}
+	// A removed check's open conditions recover now; nothing would ever
+	// check them again.
+	if err = s.removeProviderState(ctx, tx, id); err != nil {
 		return err
 	}
 	if err = auditInstallation(ctx, tx, "plugin.removed", definition, userID); err != nil {
@@ -317,13 +338,21 @@ func (s *Service) removalBlockers(ctx context.Context, tx pgx.Tx, id string) ([]
 		return nil, err
 	}
 	resources = append(resources, static...)
-	guard, ok := hosted.plugin.(plugin.RemovalGuard)
-	if !ok {
-		return resources, nil
+	blockers := []plugin.Blocker{}
+	if hosted.manifest.HostOwnsInstances() {
+		// Every host-owned instance, enabled or not, blocks removal.
+		owned, err := instanceBlockers(ctx, tx, hosted.manifest)
+		if err != nil {
+			return nil, err
+		}
+		blockers = append(blockers, owned...)
 	}
-	blockers, err := guard.RemovalBlockers(ctx, tx)
-	if err != nil {
-		return nil, fmt.Errorf("plugin %s: removal blockers: %w", id, err)
+	if guard, ok := hosted.plugin.(plugin.RemovalGuard); ok {
+		own, err := guard.RemovalBlockers(ctx, tx)
+		if err != nil {
+			return nil, fmt.Errorf("plugin %s: removal blockers: %w", id, err)
+		}
+		blockers = append(blockers, own...)
 	}
 	for _, blocker := range blockers {
 		if blocker.Count <= 0 {
@@ -367,6 +396,19 @@ func (s *Service) staticContributionBlockers(ctx context.Context, tx pgx.Tx, id 
 			blocker := plugin.Blocker{Kind: "data_source", Count: count, Singular: "Data Source", Plural: "Data Sources", Resolution: plugin.ResolveDelete}
 			resources = append(resources, InUseResource{Kind: blocker.Kind, Count: blocker.Count, Label: blocker.Label(), Resolution: string(blocker.Resolution)})
 		}
+	}
+	// A plugin feed's Data Sources are host-owned and stay for a reinstall,
+	// but a Widget that shows one would lose its records: it blocks removal.
+	var feedWidgets int
+	if err := tx.QueryRow(ctx, `SELECT count(DISTINCT w.asset_id) FROM plugin_feed_datasets d
+		JOIN widgets w ON w.configuration->>'dataSourceId'=d.id::text
+		JOIN assets a ON a.id=w.asset_id AND a.deleted_at IS NULL WHERE d.plugin_id=$1`, id).Scan(&feedWidgets); err != nil {
+		return nil, fmt.Errorf("plugin %s: feed Data Source usage: %w", id, err)
+	}
+	if feedWidgets > 0 {
+		blocker := plugin.Blocker{Kind: "feed_widget", Count: feedWidgets, Singular: "Widget that shows its feed records",
+			Plural: "Widgets that show its feed records", Resolution: plugin.ResolveDelete}
+		resources = append(resources, InUseResource{Kind: blocker.Kind, Count: blocker.Count, Label: blocker.Label(), Resolution: string(blocker.Resolution)})
 	}
 	if len(resources) == 0 {
 		return nil, nil

@@ -1,8 +1,10 @@
 # GitHub Player updates
 
-Tilecast distributes Android APK and Linux AppImage Player builds, Tilecast
-Edge release archives, and Windows Player MSIX packages, through signed
-published releases at `gbyo/tilecast`. No Google Play, Amazon Developer,
+Tilecast distributes Android APKs, Tilecast Edge release archives, and
+Windows Player MSIX packages through signed published releases at
+`gbyo/tilecast`. The Linux AppImage Player is retired starting with Tilecast
+1.6. Historical signed AppImage releases remain importable for recovery of
+existing installations. No Google Play, Amazon Developer,
 or paid Android developer account is required. Unknown-app installation remains
 an optional, one-time local Android permission. On Android 12 and newer, eligible
 signed self-updates request Android's supported unattended-update mode. Older
@@ -56,7 +58,9 @@ release names the envelope `tilecast-windows-update.json` and its signature
 The schema-1 JSON identifies `tilecast-player`, its platform, version code/name,
 stable or beta channel, artifact name/size/SHA-256, and release notes. Android
 also carries application ID `org.tilecast.player`, minimum SDK 23, and signing
-certificate SHA-256. The signature is base64 Ed25519 over the exact JSON bytes.
+certificate SHA-256. Historical releases carry a base64 Ed25519 signature over
+the exact JSON bytes. With a pinned [ML-DSA-65 release policy](release-process.md#ml-dsa-65-qualification),
+releases above the bridge version require ML-DSA-65 instead.
 Official Tilecast Server builds include the public release-verification key.
 `TILECAST_UPDATE_MANIFEST_PUBLIC_KEY` may override it for custom Player builds;
 the private key is never installed on Tilecast Server.
@@ -94,6 +98,11 @@ Every release belongs to one Player family:
 A manifest without `playerFamily` is `android`, `electron-linux` or `windows`
 by its platform. Version codes must increase within one family and
 architecture.
+
+Screen inventory keeps the reported Player family, including identifiers
+this Server does not yet support for deployments. Only a missing family
+uses the historical platform fallback. A newer Linux Player with its own
+family is ineligible for Legacy and Edge releases.
 
 ### Version ordering
 
@@ -194,21 +203,27 @@ publishes. See [`release-process.md`](release-process.md).
 
 ## Studio and player flow
 
-The full-width **Settings → Player Updates** workspace has two views:
-**Deployments** and **Release catalog**. A compact **Player type** selector sits
-in the same operator toolbar as the views, and includes the current screen count
-for each Player family. The URL stores the family in `platform` and the view in
-`view`. Studio preserves unrelated query parameters. Page-level family changes
-discard transient deployment overlays; changing Player type inside the deploy
-workflow resets only choices that no longer apply.
+The full-width **Settings → Player Updates** workspace has a Player family
+filter (all Player families by default) and three views: **Overview**,
+**Deployments** and **Releases**. Overview is the default. The URL stores the
+family in `platform` and the view in `view`. Studio preserves unrelated
+query parameters. A family change discards the deployment draft.
 
-**Deploy update** is the normal operational path and is available from either
-view. The Release catalog is an administrative inventory, not a prerequisite for
-deployment. It exposes release notes, verification state, cached artifacts,
-manual upload and source configuration. Owners see **Sync releases** and release
-maintenance commands only while that catalog is open.
+Overview starts from screens, not artifacts. It shows current versions, the
+latest compatible Stable release, unknown/unavailable screens, and active
+rollouts. An update action opens the Rollout review with the build and screen
+already selected. Multiple screens recommended the same concrete artifact can
+be reviewed together, including from a selection on Screens. Different artifacts
+are reviewed separately. Screen detail uses the same recommendation.
+Owners can approve a signed uncached artifact in the review; Studio starts the
+existing server cache job and waits for full verification before a fresh
+preflight and create request. Select **Cancel** during preparation to stop the
+unsubmitted rollout without cancelling the server cache job. Once Studio submits
+the create request, the review cannot be dismissed until it settles.
+Administrators can only deploy already prepared artifacts.
 
-Owners select **Sync releases** to refresh the fixed GitHub catalog.
+Owners can select **Sync releases** to refresh the fixed GitHub catalog.
+Sync failures are shown above the workspace views without changing tabs.
 **More → Upload release** accepts the exact three-file set above.
 The upload dialog separates transfer progress from server verification.
 The server applies the same manifest-signature, artifact hash, size, platform,
@@ -219,26 +234,18 @@ GitHub availability is optional.
 
 Tilecast refreshes an empty GitHub catalog or a catalog older than 15 minutes.
 Studio retains existing releases during refresh.
-The Release catalog shows provider and verification errors with a retry action.
-GitHub variants with the same tag and release metadata share one version card.
-Direct uploads remain separate. The five newest version groups are shown first,
-with explicit disclosure for older entries. Edge and Windows builds use
-operator-facing architecture labels (**Intel / AMD 64-bit** and **ARM64**) while
-retaining the exact `x86_64` or `aarch64` identifier.
+The Releases view shows provider and verification errors with a retry action.
+GitHub variants with the same tag and release metadata share one library row.
+Direct uploads remain separate.
+Every Edge and Windows artifact shows its architecture.
+One deployment selects one concrete artifact.
 
-A deployment still selects one concrete release record. If a verified GitHub
-build is not cached, **Prepare build** starts the existing server-side cache
-operation from the deployment workflow. Preparation continues independently of
-the dialog; Studio polls the release catalog every second while a build is
-downloading and shows actual bytes against the signed artifact size. An operator
-may close the dialog and return later. If the dialog remains open, **Continue**
-becomes available when the selected build becomes verified and cached. Accounts with the Player release management permission may prepare a build;
-operators without it can deploy builds that have already been prepared.
-
-Studio uses a slower interval when no build is downloading.
+Select **Prepare artifact** on a verified GitHub artifact to cache it.
+During caching, Studio polls every second and shows actual downloaded bytes
+against the signed artifact size.
+Studio uses a slower interval when no artifact is downloading.
 If the download times out, the server records a cache failure.
-Select **Prepare build** again to retry the download.
-
+Select **Prepare artifact** again to retry the download.
 The release detail shows notes, verification state, cache state, and active use.
 Technical details include the artifact name, hash, and signature state.
 Cache removal requires confirmation.
@@ -263,34 +270,78 @@ The GitHub account can revoke the OAuth App grant separately.
 `TILECAST_GITHUB_TOKEN` is an environment-managed override.
 Studio cannot disconnect that override.
 
+## Unpaired Edge provisioning
+
+Studio reads `GET /api/v1/install/edge` to get the effective public Server
+URL and the latest installable release of each architecture. It links to
+the existing release library when the account has `player.releases`.
+Reports from a connected screen identify its current Player family.
+Migration acceptance remains in the local migrator's attempt record.
+
+The public Linux provisioning API uses the release cache and the installation
+rate limit. Ask for `GET /api/v1/install/edge/latest/{architecture}` with
+`x86_64` or `aarch64`. The Server selects the latest cached and verified
+Stable release of the `edge` family. Releases from the configured provider
+and manual uploads use the same cache and permissions.
+
+Use the returned `data.releaseId` for all three asset requests under
+`/api/v1/install/edge/releases/{releaseId}/`. The `envelope` response has
+the exact signed JSON bytes. The `signature` response contains the Base64
+Ed25519 signature. The `archive` response supports byte ranges. These
+requests check the selected release each time. If it is removed during
+installation, start a new installation to select another release. Verify the
+signature with the separately trusted release key and verify the archive
+against the signed envelope before decoding it.
+
+`GET /install-edge.sh` serves the direct-display bootstrap. It embeds the
+Server public URL, the Tilecast release public key, and the release's Debian
+runtime package list. The local root key override is the only alternative
+key for bootstrap. See the [migration threat review](tilecast-edge-migration-threat-review.md)
+and the [installation guide](../apps/docs/src/content/docs/edge/install.mdx).
+
+Studio offers bootstrap commands only for HTTPS origins. For supported local
+HTTP origins, use a separately authenticated script or the signed release-file
+procedure. For other HTTP origins, including IPv6 literals, configure HTTPS.
+During migration, Studio uses the reported CPU architecture or requires the
+operator to confirm it on the host. A cached release for a different
+architecture does not enable the migration command.
+
 ## Deployment preflight and creation
 
-Owners and Administrators select **Deploy update** to open one focused
-three-stage workflow. Desktop uses a centered Dialog; narrow layouts use a
-Drawer with the same state and footer.
+Owners and Administrators can also select **Deploy update** to open the advanced three-stage workflow.
+The screen-first path opens the final review directly; it uses the same preflight and rollout controls.
+The status counts filter the screen list. Select screens individually or select
+all visible screens with a recommended artifact that the caller can deploy or
+prepare. Studio groups the selection by release ID. A change to the status,
+family, or search filter clears the selection. A catalog refresh cannot replace
+the selected release ID with a new recommendation.
 
-1. **Update** chooses Player type and version. Versions are grouped independently
-   of architecture. When more than one Edge or Windows build applies, the operator
-   then chooses **Intel / AMD 64-bit** (`x86_64`) or **ARM64** (`aarch64`).
-   An unambiguous version/build is selected automatically. A build matching no
-   known screen in that Player family cannot continue. If the selected verified
-   GitHub build is not cached, **Prepare build** starts its server-side
-   preparation without requiring a detour through Release catalog.
-2. **Targets** searches screens and Display Groups from the chosen Player family.
+1. **Release** selects a verified cached artifact (or an Owner selects a signed, uncached GitHub artifact).
+   Edge and Windows choices show the family and architecture.
+2. **Targets** searches screens and Display Groups.
    Server preflight expands groups and removes duplicate screens.
    Incompatible screen options show the server reason.
    A selected group with an incompatible member blocks submission.
    Offline and already-current screens have separate warnings.
-3. **Rollout** leads with the deployment review and defaults to **Install now**.
-   Deployment mode is one compact choice; the maintenance time control appears
-   only for **Maintenance window**. Canary configuration lives under
-   **Rollout safeguards** and is disclosed only when the operator needs it.
-   **Deploy update** submits the review without a second confirmation.
+3. **Rollout** selects install now, download only, or maintenance window.
+   The maintenance time control appears only for that mode.
+   The optional canary switch shows the cohort-size control.
+   The final summary shows the artifact, resolved count, mode, and canary size.
+   **Deploy update** submits that review without a second confirmation.
 
 `POST /api/v1/update-deployments/preview` accepts `releaseId`,
 `screenIds`, and `groupIds`.
 The operation requires an Owner or Administrator session, CSRF, and write scope.
 It authorizes direct and expanded targets.
+Optional `allowUncached: true` permits advisory planning from a signed GitHub
+manifest; it never allows deployment creation from an uncached artifact.
+
+`GET /api/v1/update-deployments/recommendations` returns read-only, scoped
+recommendations for paired native screens, using the local signed Stable catalog
+and the same family, architecture, SDK, and updater compatibility evaluation as
+preflight. A ready download-only target does not suppress recommendations for
+installation; a ready target still awaiting installation retains its rollout link.
+Recommendations do not authorize or enqueue commands.
 It reads a consistent database snapshot without changing deployments,
 commands, audit records, release cache, or provider state.
 
@@ -310,11 +361,7 @@ Known SDK below the release minimum is incompatible.
 Current-version rules remain unchanged.
 
 Offline commands wait for the Player to reconnect.
-Each attempt expires seven days after its scheduled start, or seven days after
-creation for an immediate attempt. A retry has a new command and deadline.
-An expired attempt becomes a failed target when no current command remains.
-After seven days without intervention, a paused rollout and its remaining
-targets and commands become cancelled. Terminal deployments stay in history.
+Each install attempt expires seven days after creation, or seven days after the scheduled maintenance window if it is in the future. A retry creates a new command and deadline. Reconciliation fails unfinished attempts after their deadline and pauses canary deployments whose canaries fail. Paused deployments without intervention for seven days are cancelled, along with their unfinished targets and commands. Terminal records remain in history.
 Already-current screens receive no update command.
 Canary size is 1–50 and must leave targets for the next cohort.
 Studio disallows a canary selection that contains already-current screens.
@@ -326,18 +373,14 @@ Players never contact GitHub for deployment.
 
 ## Reading a deployment in Studio
 
-The default **Deployments** view is an operator queue rather than one mixed
-chronological list. Live work that needs intervention appears first under
-**Needs attention**. Healthy live work is separate under **In progress**, and
-terminal work appears in **Recent deployments**. Rollout cards show target counts. If no rollout is live, Studio shows an explicit all-clear instead of
-dropping directly into history.
-
-The Deployments tab carries a fleet-wide attention badge even while the operator is
-browsing Release catalog. A family-scoped view also surfaces attention in other
-Player types with a direct switch action. Selecting an attention row opens the rollout detail
-already filtered to affected screens when there are screen-level issues. A paused
-rollout without affected screen rows opens on **All**. Deployment and history
-surfaces retain the exact architecture identifier.
+The **Deployments** view shows active deployments grouped into **Needs attention** and **In progress**, followed by terminal deployment history. A completed or cancelled deployment does not return to active work because it contains failed or incompatible targets.
+Deployment summaries include incompatible target counts.
+Those targets need attention and do not count as work in progress.
+Studio shows an empty-state message when there are no active rollouts.
+Each deployment has one responsive row with its artifact, architecture,
+status, family, mode, time, and target count.
+The segmented meter includes text counts.
+Its accompanying sentence describes the next operator action.
 
 **View rollout** reads `GET /api/v1/update-deployments/{id}`.
 The detail shows mode, phase, canary size, times, and any safe pause reason.

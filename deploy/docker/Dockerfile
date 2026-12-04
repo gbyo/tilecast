@@ -13,6 +13,7 @@ COPY packages/manifest-schema/package.json packages/manifest-schema/package.json
 COPY packages/settings-schema/package.json packages/settings-schema/package.json
 COPY packages/layout-schema/package.json packages/layout-schema/package.json
 COPY packages/plugin-sdk/package.json packages/plugin-sdk/package.json
+COPY packages/config-schema/package.json packages/config-schema/package.json
 COPY packages/package-sdk/package.json packages/package-sdk/package.json
 COPY packages/widget-kit/package.json packages/widget-kit/package.json
 COPY packages/widget-sdk/package.json packages/widget-sdk/package.json
@@ -33,6 +34,7 @@ COPY packages/manifest-schema/data-document-value-fixtures.json packages/manifes
 COPY packages/api-schema/generated packages/api-schema/generated
 # Studio discovers each bundled plugin's Studio code and manifest at build time.
 COPY packages/plugin-sdk packages/plugin-sdk
+COPY packages/config-schema packages/config-schema
 # Studio builds the Widgets V2 runtimes and their manifests from these
 # workspace sources (PR3 Studio V2 authoring shell and later migrations).
 COPY packages/widget-kit packages/widget-kit
@@ -55,6 +57,7 @@ COPY packages/player-runtime packages/player-runtime
 COPY packages/manifest-schema/data-document-value-fixtures.json packages/manifest-schema/data-document-value-fixtures.json
 COPY packages/api-schema/generated packages/api-schema/generated
 COPY packages/plugin-sdk packages/plugin-sdk
+COPY packages/config-schema packages/config-schema
 COPY packages/widget-kit packages/widget-kit
 COPY packages/widget-sdk packages/widget-sdk
 COPY packages/presentation-model packages/presentation-model
@@ -90,12 +93,14 @@ WORKDIR /src
 COPY apps/server/go.mod apps/server/go.sum apps/server/
 COPY plugins/go.mod plugins/go.sum plugins/
 COPY packages/plugin-sdk/go/go.mod packages/plugin-sdk/go/go.sum packages/plugin-sdk/go/
+COPY packages/config-schema/go/go.mod packages/config-schema/go/go.sum packages/config-schema/go/
 COPY packages/package-sdk/go/go.mod packages/package-sdk/go/
 COPY widgets/go.mod widgets/
 COPY data-sources/go.mod data-sources/
 RUN --mount=type=cache,id=tilecast-go-mod,target=/go/pkg/mod \
     cd apps/server && go mod download
 COPY packages/plugin-sdk/go packages/plugin-sdk/go
+COPY packages/config-schema/go packages/config-schema/go
 COPY packages/package-sdk/go packages/package-sdk/go
 COPY plugins plugins
 COPY widgets widgets
@@ -109,10 +114,14 @@ RUN --mount=type=cache,id=tilecast-go-mod,target=/go/pkg/mod \
     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X github.com/tilecast/tilecast/apps/server/internal/version.Version=${VERSION_NUMBER} -X github.com/tilecast/tilecast/apps/server/internal/version.Channel=${VERSION_CHANNEL} -X github.com/tilecast/tilecast/apps/server/internal/version.Commit=${VERSION_COMMIT} -X github.com/tilecast/tilecast/apps/server/internal/version.Date=${VERSION_DATE}" -o /out/tilecast-server ./cmd/tilecast-server
 
 FROM alpine:3.24
-RUN apk add --no-cache ca-certificates tzdata ffmpeg && addgroup -S tilecast && adduser -S -G tilecast tilecast
+# The tilecast account keeps uid 100 and gid 101, the values earlier images
+# received by allocation. Existing /data volumes are owned by these IDs, and
+# Tilecast Managed delivers secret files to them. If a base image update
+# claims either ID, this step fails instead of changing ownership silently.
+RUN apk add --no-cache ca-certificates tzdata ffmpeg && addgroup -S -g 101 tilecast && adduser -S -u 100 -G tilecast tilecast
 WORKDIR /app
 COPY --from=server /out/tilecast-server /usr/local/bin/tilecast-server
-RUN mkdir -p /data/media/originals /data/media/variants /data/media/thumbnails /data/media/uploads /data/media/trash /data/updates && chown -R tilecast:tilecast /data
+RUN mkdir -p /data/media/originals /data/media/variants /data/media/thumbnails /data/media/uploads /data/media/trash /data/updates /data/secrets && chmod 0700 /data/secrets && chown -R tilecast:tilecast /data
 USER tilecast
 EXPOSE 8080
 VOLUME ["/data"]

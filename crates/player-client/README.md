@@ -9,6 +9,12 @@ installation verification, can send a device credential. Authenticated downloads
 also require a validated `PlayerDownloadPath`. Redirect, timeout, response-bound,
 lease, and range behavior is preserved.
 
+HTTPS and WSS share the Rustls AWS-LC-RS provider. Rustls prefers
+`X25519MLKEM768` with a TLS 1.3 peer and accepts classical TLS peers. See
+[TLS key agreement](../../docs/deployment.md#tls-key-agreement).
+Windows ARM64 builds require `clang-cl` from Visual Studio Build Tools.
+See [AWS-LC-RS Windows requirements](https://aws.github.io/aws-lc-rs/requirements/windows.html).
+
 Hosts supply the user agent and device metadata. The client has no product
 version source or operating-system metadata reader. `DeviceCredential` validates
 and redacts its value; it does not implement serialization. Explicit storage

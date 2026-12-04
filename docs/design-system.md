@@ -44,10 +44,11 @@ Use these labels when discussing the design system:
 | **Implemented**   | Available from shared tokens, React primitives, or the Player theme and safe to use now.                                      |
 | **Normative**     | Required behavior for new or changed UI, even if enforcement is partly manual.                                                |
 | **Page-specific** | Present in the product but not yet a shared pattern. Reuse its behavior cautiously. do not describe it as a system primitive. |
-| **Planned**       | Proposed in the [Signal pattern roadmap](design-system-roadmap.md). It is not available until its status becomes Implemented. |
+| **Proposed**      | Discussed in an issue or PR but not yet available as a shared pattern.                                                        |
 
-The roadmap is planning material. This document remains authoritative for
-implemented and normative behavior. See the [Nova migration audit](studio-nova-migration.md)
+This document and the current shared components are authoritative for
+implemented and normative behavior. A proposal becomes a shared pattern only
+after its implementation and tests land here. See the [Nova migration audit](studio-nova-migration.md)
 for registry provenance, local integrations, and the validation inventory.
 
 ## Principles
@@ -366,7 +367,9 @@ Choose the component that matches the content and task:
 
 - `Tooltip` explains a control briefly; `HoverCard` adds a supplemental preview
   to a usable resource link.
-- `Popover` holds interactive anchored content such as a filter form.
+- `Popover` holds interactive anchored content such as a filter form. It
+  scrolls within the available viewport height. Keep the full-size calendar
+  day targets on touch devices, even in a short viewport.
 - `DropdownMenu` and `ContextMenu` hold commands, not arbitrary forms.
 - `Dialog` handles a focused modal task; `AlertDialog` handles destructive or
   otherwise consequential confirmation.
@@ -378,11 +381,16 @@ Choose the component that matches the content and task:
   lower, and round the page. A feature does not add this effect itself. The
   effect is off when the user prefers reduced motion, at desktop width, and
   inside the Tilecast native host.
+- A bottom or side `Drawer` reserves the bottom safe area inside its content.
+  Keep actions above the system navigation area.
 
 Use the generated Base UI components for portal, focus, dismissal, and motion
 behavior. Do not recreate those contracts with page CSS or a custom overlay
-shell. Keep controlled detail payloads mounted through the exit transition and
-clear them after `onOpenChangeComplete(false)`. Test nested menus and Selects in
+shell. Shared Dialog and AlertDialog geometry follows the visible viewport when
+a software keyboard covers part of the layout viewport, without overriding
+pinch zoom. Overlay transitions honor either the OS reduced-motion preference
+or the Studio preference. Keep controlled detail payloads mounted through the
+exit transition and clear them after `onOpenChangeComplete(false)`. Test nested menus and Selects in
 the browser when an overlay workflow changes.
 
 #### Authoring workspaces
@@ -622,6 +630,10 @@ command set once. Dropdown and context menus may present that set differently
 according to the interaction surface. Both consume `StudioActionGroup[]`;
 plugins import that model and both components from `@tilecast/studio`.
 Keep the visible menu for important object actions. The context menu is supplemental.
+Phone-width touch and touch-only devices use the swipeable action drawer;
+wider hybrid devices with a precise hovering pointer use an anchored menu
+with coarse-pointer-sized targets. Menu labels wrap instead of clipping, and
+menus respect the available collision width.
 
 Context menus hide disabled and unavailable commands. Visible menus can keep
 meaningful disabled commands for discoverability. Shortcut hints appear only in
@@ -838,6 +850,15 @@ addition:
 - avoid organization colors where they could weaken Studio or emergency
   readability, and
 - verify zoom, narrow screens, text expansion, and contained overflow.
+- move focus to the new content when a control opens content that replaces
+  it, and return focus to the control when that content closes.
+- use one `main` landmark on a page. The Studio shell supplies it.
+
+The light `muted-foreground` and `destructive` tokens keep 4.5:1 for small
+text on the muted, sidebar, and selected surfaces and on the 10% and 15%
+destructive tints. Do not put muted text on a darker surface without a new
+contrast check. The accessibility tests in [Testing](testing.md#accessibility-tests)
+find these failures.
 
 Accessibility behavior is part of a component's contract, not a final review
 step.
@@ -848,7 +869,7 @@ step.
 
 - [ ] Uses semantic or component tokens instead of raw values.
 - [ ] Uses shared React primitives where an implemented primitive exists.
-- [ ] Does not describe a Planned or Page-specific pattern as shared.
+- [ ] Does not describe a Proposed or Page-specific pattern as shared.
 - [ ] Shows loading, empty, error, disabled, and success states that can actually
       occur.
 - [ ] Keeps the primary action clear and destructive consequences explicit.
@@ -890,3 +911,14 @@ layout.
 **Incorrect:** one rounded card per field, a gradient header, amber warnings,
 organization-colored focus rings, unlabeled icon actions, fabricated metrics,
 or a subtle TV focus state that disappears at viewing distance.
+
+## Contextual Studio guidance
+
+Use a shared Alert for a pairing advisory or a contextual tip. Do not put a
+second dialog over a pairing review. Use a Card with Item rows for recommendations
+on Overview. Use the existing empty states and confirmation dialogs for the
+actions themselves. Recommendations must use a successful domain query and
+the account's capabilities. A hint cannot establish a Player's compatibility.
+Dismissals are account-scoped local preferences. A changed affected set or
+release can show the recommendation again. A dismissal never changes Server
+policy or the underlying operational state.

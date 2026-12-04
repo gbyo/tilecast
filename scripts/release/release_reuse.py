@@ -121,7 +121,7 @@ def channel_allows(origin_channel, release_channel):
     return origin_channel == "stable" or origin_channel == release_channel
 
 
-def decide(contract, *, channel, current, baseline, newest, pending, unavailable, verify_origin, check_image):
+def decide(contract, *, channel, current, baseline, newest, pending, unavailable, verify_origin, check_image, version_code=0, legacy_cutoff=0):
     """Returns the plan: one decision per contract component.
 
     `current` maps component id to its fingerprint at the release commit.
@@ -139,12 +139,21 @@ def decide(contract, *, channel, current, baseline, newest, pending, unavailable
         if cid not in pending:
             decision["reason"] = "the draft already holds a verified build"
             continue
+        if component["kind"] == "host-package":
+            # The Supervisor binary, the package version and the installer
+            # carry the release version, and the installer names the packages
+            # of its own release. Carrying one forward would relabel it.
+            decision["reason"] = "a Tilecast Managed package carries the release version; every release builds it"
+            continue
         if unavailable:
             decision["reason"] = unavailable
             continue
         entry = baseline.entry(cid)
         if entry is None or entry.get("status") != "available":
             decision["reason"] = f"{baseline.tag} has no available {cid}"
+            continue
+        if component["kind"] == "player" and 0 < legacy_cutoff < version_code and entry_code(entry) <= legacy_cutoff:
+            decision["reason"] = "the first ML-DSA-65 release needs a newly signed component"
             continue
         changed = ri.differences(entry.get("inputs"), current[cid])
         if changed:
@@ -366,10 +375,23 @@ def build_plan(args, contract, fetch, tag_commit, inspect):
             baseline = newest = None
             unavailable = f"the earlier release could not be used: {error}"
     verifier = OriginVerifier(contract, fetch, args.verifier, args.public_key, args.android_certificate, args.workdir)
+    policy = subprocess.run(
+        ["git", "-C", args.repo, "show", f"{commit.stdout.strip()}:apps/server/internal/releasesignature/player-release-policy.txt"],
+        capture_output=True, text=True,
+    ).stdout.strip() or os.environ.get("TILECAST_PLAYER_RELEASE_ML_DSA_POLICY", "").strip()
+    cutoff = 0
+    if policy:
+        try:
+            algorithm, code, _ = policy.split(":")
+            cutoff = int(code)
+            if algorithm != "ML-DSA-65" or not 0 < cutoff < 2100000000:
+                raise ValueError
+        except ValueError:
+            raise ReuseError("invalid Player release policy cutoff") from None
     plan = decide(
         contract, channel=parsed.channel, current=current, baseline=baseline, newest=newest or baseline,
         pending=pending, unavailable=unavailable, verify_origin=verifier,
-        check_image=image_checker(contract, inspect),
+        check_image=image_checker(contract, inspect), version_code=parsed.code, legacy_cutoff=cutoff,
     )
     plan["version"] = version
     plan["commit"] = commit.stdout.strip()

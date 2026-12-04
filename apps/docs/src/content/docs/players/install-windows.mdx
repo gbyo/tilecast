@@ -67,4 +67,6 @@ The Player presents fullscreen on the **primary monitor** and keeps the system a
 
 Website and YouTube content use WebView2. Remote pages cannot open file-selection dialogs, so avoid assigning sites that require file uploads. Test video codecs, multi-zone websites, captures, and long-running unattended playback on your own PCs.
 
+Watch Live uses H.264 when the Windows Player finds a working Media Foundation encoder and Studio supports it. It falls back to MJPEG when H.264 is unavailable. The highest available profile depends on the PC and its drivers; verify it on your intended hardware before deployment.
+
 Before using the Player for a real installation, verify pairing, offline recovery, restart at user logon, preview and Watch Live, and signed updates on the exact PC architecture you intend to use.

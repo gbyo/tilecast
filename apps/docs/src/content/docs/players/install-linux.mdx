@@ -1,82 +1,22 @@
 ---
-title: Install Tilecast Player on Linux
-description: Install the verified Linux AppImage from Tilecast Server and pair the display.
+title: Legacy Linux Player (retired)
+description: Retirement, migration, and recovery information for the former Electron Linux AppImage Player.
 ---
 
-:::note[AppImage Player]
-This page installs the AppImage Player, the earlier Linux Player. **Tilecast Edge** replaces it and is included in every release. See [Tilecast Edge](../../edge/) to install Edge on a new Linux screen or [migrate](../../edge/migrate/) an existing one.
+:::caution[Retired in Tilecast 1.6]
+The Electron-based Linux AppImage Player is retired. It no longer receives new releases, security fixes, or support for new installations. For a new Linux screen, [install Tilecast Edge](../../edge/install/).
 :::
 
-The Tilecast Server installer uses the newest AppImage Player release cached and verified on the server. It creates a systemd user service for the kiosk account and configures the Player to connect to that server. The installer chooses the newest cached release automatically; it does not ask for a version.
+## If you already run the AppImage
 
-## Before you start
+Your screen is not disconnected or removed when you update Tilecast Server. Its pairing, assignments, and history remain intact. Plan to [migrate to Tilecast Edge](../../edge/migrate/) after checking the [hardware requirements](../../edge/requirements/) and your content.
 
-- Use a 64-bit x86_64 Linux computer with a graphical desktop session on X11 or Wayland.
-- Make sure the computer can reach Tilecast Server at the address in `TILECAST_PUBLIC_URL`.
-- For a private or self-signed HTTPS certificate, install the issuing CA in the Linux system trust store before installing the Player. The certificate must also match the server hostname. Do not copy the CA private key to the Player.
-- Sign in to Studio as an Owner to prepare the Linux release.
+The experimental Wayland desktop profile is not production-qualified, X11 is not supported by Edge, and Display Group AirPlay has no Edge replacement. If your screen relies on one of these features, do not force a migration. Consider a dedicated display or another supported Player. Continued Legacy use is at your own risk.
 
-The server-provided installer requires root for installation. It installs the AppImage under an unprivileged kiosk account. The default account is the one that invoked `sudo`; pass `--user` to select another account.
+## Recover an existing installation
 
-import { Steps } from "@astrojs/starlight/components";
+Historical signed AppImage releases are still on [GitHub](https://github.com/gbyo/tilecast/releases). Studio can still cache and deploy historical, compatible releases to existing Legacy screens. Edge and Legacy updates remain separate.
 
-## Prepare a Linux release
+The old Server-provided `/install.sh` endpoint remains for repairing an existing managed AppImage installation. It refuses fresh installation and account creation. Use the original kiosk account, and make a backup of the existing service and Player state before attempting recovery. The [archived instructions for Tilecast 1.5.0](https://github.com/gbyo/tilecast/blob/v1.5.0/apps/docs/src/content/docs/players/install-linux.mdx) describe the historical setup; do not use them to install a new screen.
 
-<Steps>
-
-1. In Studio, open **Settings** > **Player updates** and select **Linux**.
-2. If the release you want is not listed, select **Sync from GitHub**.
-3. Select **Download** beside the release and wait until Studio shows **Ready to deploy**. The installer cannot proceed until the server has a cached, verified Linux release.
-
-</Steps>
-
-## Install the Player
-
-Run this command on the Linux computer. Replace the example hostname with the same server address you set in `TILECAST_PUBLIC_URL`.
-
-```sh title="Install with the current user"
-curl -fsSL https://signage.example.org/install.sh | sudo bash
-```
-
-To create and use a separate kiosk account, pass its name and `--create-user`.
-
-```sh title="Create a dedicated kiosk user"
-curl -fsSL https://signage.example.org/install.sh | sudo bash -s -- --user signage --create-user
-```
-
-The installer checks the downloaded release checksum, installs the AppImage and user service, and sets the server address in the service. By default, it also tries optional AirPlay and Presentation Network setup. A failed optional setup does not prevent the Player from pairing.
-
-On Debian-family hosts, the installed service passes the system CA bundle to Electron's Node HTTP client. A CA added with `update-ca-certificates` is therefore trusted by both `curl` and the Player after the service restarts. A manually launched AppImage can use `NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt` in its launch environment. This does not bypass certificate verification or trust a new self-signed certificate automatically.
-
-If an older installation still fails to connect after trusting the CA, run `systemctl --user edit tilecast-player.service` as the kiosk user. Add this drop-in and save it.
-
-```ini
-[Service]
-Environment=NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
-```
-
-Run `systemctl --user restart tilecast-player.service` to apply the change.
-
-If you do not need these capabilities, skip them when running the installer.
-
-```sh title="Install without optional presentation features"
-curl -fsSL https://signage.example.org/install.sh | sudo bash -s -- --without-airplay --without-presentation-network
-```
-
-Use the matching address from `TILECAST_PUBLIC_URL`. If it uses HTTP, run the command only over a trusted LAN.
-
-If the installer prints `systemctl --user start tilecast-player`, run that command from the kiosk account. If the user service manager is not available yet, the service starts with the account’s next graphical session.
-
-The Player opens with a pairing code. Continue with [Pair a display](../pair-a-display/).
-
-## Host limits
-
-The published Linux AppImage is x86_64. The bundled AirPlay provisioning script uses `apt-get` and supports Debian-family systems; this optional setup does not determine whether the Player itself can pair. The installer does not configure the host to start a graphical desktop, enable automatic login, or install a kiosk compositor. Set up those host features separately if the display must start without an operator login.
-
-A local HTTP server address is not encrypted. Use it only on a trusted LAN. Public hostnames require HTTPS.
-
-## Planning for Tilecast Edge
-
-Do not turn an AppImage installation into Edge by swapping files or services yourself. Edge uses a different install layout, and its migration checks the current screen before switching over so it can roll back if something fails.
-
-When Edge is supported on your hardware, follow [Migrate from the current Linux Player](../../edge/migrate/) instead of replacing the AppImage in place.
+Keep the original files until an Edge migration is accepted. The migration tool verifies the release and current presentation, preserves screen identity, and can roll back a failed cutover.

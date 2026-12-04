@@ -1,0 +1,147 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { useNavigate, useParams } from "react-router";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Separator } from "@/components/ui/separator";
+import { toast } from "@/components/ui/toast";
+import { apiErrorMessage } from "@/i18n";
+import { PluginPage } from "../../PluginPage";
+import { useStudioSession } from "../../session";
+import {
+  connectionKey,
+  connectionsClient,
+  connectionsKey,
+  type PluginConnection,
+} from "./api";
+import { ConnectionConsents } from "./ConnectionConsents";
+import { ConnectionDelete } from "./ConnectionDelete";
+import { ConnectionOAuth } from "./ConnectionOAuth";
+import { ConnectionOAuthReturn } from "./ConnectionOAuthReturn";
+import { ConnectionGeneralForm } from "./ConnectionGeneralForm";
+import { ConnectionReferences } from "./ConnectionReferences";
+import { ConnectionStatusBadge } from "./ConnectionStatusBadge";
+import type { HostedConnectionsProps } from "./HostedConnectionsPage";
+import { connectionsRoute, generalWrite, type GeneralValues } from "./model";
+
+/**
+ * The generated page of one connection: its name and origin, the provider
+ * account of an OAuth connection, its network permissions, and what uses it. A new connection shows the general form
+ * only; permissions follow once the record exists.
+ */
+export function HostedConnectionEditor({
+  pluginId,
+  manifest,
+}: HostedConnectionsProps) {
+  const { connectionId } = useParams();
+  const creating = connectionId === undefined;
+  const { t } = useTranslation(["plugins", "common"]);
+  const session = useStudioSession();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const client = connectionsClient(pluginId);
+  const loaded = useQuery({
+    queryKey: connectionKey(pluginId, connectionId ?? ""),
+    queryFn: () => client.get(connectionId!),
+    enabled: !creating,
+  });
+  const connection = loaded.data;
+  const refresh = (next: PluginConnection) => {
+    queryClient.setQueryData(connectionKey(pluginId, next.id), next);
+    void queryClient.invalidateQueries({ queryKey: connectionsKey(pluginId) });
+  };
+  const save = useMutation({
+    mutationFn: (values: GeneralValues) => {
+      const declaration = (manifest.connections ?? []).find(
+        (item) => item.id === values.definition,
+      );
+      return creating
+        ? client.create(generalWrite(values, declaration), session.csrfToken)
+        : client.update(
+            connectionId,
+            generalWrite(values, declaration, connection!.revision),
+            session.csrfToken,
+          );
+    },
+    onSuccess: (next) => {
+      refresh(next);
+      toast.add({
+        title: t(
+          creating
+            ? "hosted.connections.createdToast"
+            : "hosted.connections.savedToast",
+        ),
+        type: "success",
+      });
+      if (creating)
+        void navigate(`${connectionsRoute(manifest)}/${next.id}`, {
+          replace: true,
+        });
+    },
+  });
+  const readOnly = !session.canManage;
+  const title = creating
+    ? t("hosted.connections.createTitle")
+    : (connection?.name ?? t("hosted.connections.manageTitle"));
+  return (
+    <>
+      <PluginPage pluginId={pluginId} title={title}>
+        {connectionId && (
+          <ConnectionOAuthReturn
+            pluginId={pluginId}
+            connectionId={connectionId}
+          />
+        )}
+        {loaded.isError && (
+          <Alert variant="destructive">
+            <AlertDescription>{apiErrorMessage(loaded.error)}</AlertDescription>
+          </Alert>
+        )}
+        {connection && (
+          <div className="flex flex-wrap items-center gap-2">
+            <ConnectionStatusBadge connection={connection} />
+            {connection.notices.map((notice) => (
+              <span key={notice} className="text-sm text-muted-foreground">
+                {t(`hosted.connections.notices.${notice}`, {
+                  defaultValue: notice,
+                })}
+              </span>
+            ))}
+          </div>
+        )}
+        {save.isError && (
+          <Alert variant="destructive" role="alert">
+            <AlertDescription>{apiErrorMessage(save.error)}</AlertDescription>
+          </Alert>
+        )}
+        {(creating || connection) && (
+          <ConnectionGeneralForm
+            declarations={manifest.connections ?? []}
+            connection={connection}
+            readOnly={readOnly}
+            pending={save.isPending}
+            onSubmit={(values) => save.mutate(values)}
+          />
+        )}
+        {connection && (
+          <>
+            {connection.oauth && (
+              <>
+                <Separator />
+                <ConnectionOAuth pluginId={pluginId} connection={connection} />
+              </>
+            )}
+            <Separator />
+            <ConnectionConsents pluginId={pluginId} connection={connection} />
+            <Separator />
+            <ConnectionReferences connection={connection} />
+            <ConnectionDelete
+              pluginId={pluginId}
+              connection={connection}
+              afterDelete={connectionsRoute(manifest)}
+            />
+          </>
+        )}
+      </PluginPage>
+    </>
+  );
+}

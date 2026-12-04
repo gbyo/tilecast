@@ -2,39 +2,54 @@
 
 Tilecast is a self-hosted modular monolith with one organization per installation. The Server compiles into one Go binary. It serves the versioned REST API, applies embedded SQL migrations at startup, and serves the compiled Studio application. PostgreSQL is the source of truth. This document describes the current architecture. The linked domain documents define the exact contracts.
 
+The [cryptographic inventory](cryptographic-inventory.md) records trust anchors, compatibility paths, and migration gates.
+
 ## Repository layout
 
 ```text
 apps/server/                 Go/Chi Server, PostgreSQL, authentication, API, embedded Studio/Browser assets
 apps/cli/                    Go remote-management CLI
+apps/supervisor/             Tilecast Managed host Supervisor and tilecast-admin (Go, Compose SDK, bbolt, systemd)
 apps/dashboard/              React/TypeScript Tilecast Studio and plugin host
 apps/docs/                   public Astro/Starlight documentation site
 apps/ios/                    SwiftUI iOS/iPadOS Studio host and native bridge
 apps/player-android/         Android TV/Google TV/Fire TV Compose host + native Player Core adapter
 apps/player-web/             experimental Browser Player
+apps/browser-companion/      optional Chromium Browser Player capability extension
 apps/player-windows/         Windows native Player host (Rust + WebView2)
 apps/player-macos/           macOS native Player host in development (Rust + objc2)
 apps/setup-relay/            phone setup relay (Cloudflare Worker, own lockfile)
+apps/mosaic/                 optional usage and reliability reporting collector (Cloudflare Worker)
 apps/edge/                   Linux Edge host (Rust, WPE, systemd, hardware integration)
-apps/player-linux/           legacy Linux Electron Player and helper; maintain compatibility/migration
+apps/player-linux/           retired Linux Electron Player and helper; compatibility/migration
 crates/player-{types,state,cas,client,core}/  shared native Player crates
 crates/webview-host/         Core composition shared by the Windows and macOS hosts
 packages/presentation-model/ shared pure presentation decisions
 packages/player-runtime/     shared presentation execution
 packages/player-contracts/   cross-host conformance fixtures and contracts
 packages/{manifest,layout,settings}-schema/  shared versioned contracts
+packages/config-schema/      configuration field vocabulary shared by Widgets and API 3 plugins (TypeScript + Go)
 packages/{plugin,widget,data-source,package}-sdk/  extension contracts and tools
 packages/{widget-kit,design-tokens,api-schema,native-bridge-schema}/  shared UI and API contracts
 plugins/                     bundled first-party plugin modules
 widgets/                     widget modules and fixtures
 data-sources/                data-source modules
 marketplace/                 curated external package catalog
-deploy/                      Docker and deployment integration
+deploy/                      Container and Managed deployment tools and integration
 docs/                        engineering contracts and architecture decisions
 scripts/                     generation, checks, and development tools
 ```
 
 Use the actual directory and its owning documentation as the source of truth. This map is a navigation aid, not a complete ownership matrix.
+
+## Deployment ownership
+
+Tilecast Container runs the Server with an operator-owned container configuration.
+Tilecast Managed adds the separate Linux host Supervisor. The Supervisor owns
+deployment lifecycle and host maintenance through its restricted management API.
+It does not replace the Server as the authority for application data. Managed
+is in development until its release gates pass. See [Managed](tilecast-managed.md),
+[release trust](tilecast-managed-release-trust.md), and [deployment](deployment.md).
 
 ## Boundaries
 
@@ -43,11 +58,18 @@ Use the actual directory and its owning documentation as the source of truth. Th
 - `internal/database` owns the connection pool and Goose migrations.
 - `internal/auth` owns password hashing, first-owner setup, users, opaque sessions, and multi-factor authentication.
 - `internal/httpapi` translates versioned HTTP contracts to application operations. Database rows are not serialized directly.
+- `internal/pluginsecrets` owns the plugin secret store: the key file, wrapped data encryption keys, AES-256-GCM secret envelopes, key rotation, and the export confirmation. See [plugin secrets](plugin-secrets.md). `internal/extensions/services` is the one Server service registry, for installed packages and for bundled Plugin Manifest API 3 plugins. Each registry operation carries its own transport bounds; package operations keep the default call window.
+- `internal/outbound` is the one engine for outbound requests the Server makes for a plugin. It checks origins, resolves each host once per socket, checks every address, dials only checked addresses, verifies TLS against the original host name, follows redirects step by step, never uses an environment proxy, and reports stable failure codes. `http.fetch@1` uses it through the host connection records of `internal/plugins`, and so do the OAuth token and revocation requests of an `oauth2` connection. See [plugin connections](plugin-connections.md).
+- `internal/durable` is the claim and lease mechanism of durable Server work: rows that become due are claimed with `FOR UPDATE SKIP LOCKED`, a random token, and a lease, run outside the claiming transaction, and completed or retried only by the same claim. Feed image imports use it.
+- `internal/plugindelivery` is the one durable queue for plugin callbacks: timers, events, and webhook requests. It orders items by plugin and subject, bounds the items in progress for each plugin across Server processes with an advisory lock, parks an item after 8 failed attempts, and knows no plugin or HTTP handler. See [plugin delivery](plugin-delivery.md). `internal/extensions/kvstore` holds the bounds, validation, write lock, and quota of both plugin key/value stores (package KV and `storage.kv@1`). See [plugin storage and timers](plugin-storage.md).
+- Plugin feeds (`internal/plugins/v3_feeds*.go`) are ordinary Data Sources with the provider `<plugin>.<feed>`: the host writes the cached payload and invalidates screens through the normal Data Source path, so the Player Data Document is unchanged. Feed images are private plugin assets (the historical private asset origin with `owning_plugin`); `internal/playlists` grants one to a Player only while a current feed record names it. See [plugin feeds](plugin-feeds.md).
+- `internal/plugins/v3_oauth.go` is the OAuth 2.0 client of plugin connections: Tilecast signs in to an external provider and stores the tokens as connection secrets. It is a different system from `internal/oauth`, where Tilecast is the authorization server for its own CLI, iOS, and MCP clients. The two share no table, token, or route.
+- `packages/config-schema` owns the configuration field vocabulary that Widgets and API 3 plugins share. See [configuration schema](config-schema.md).
 - `internal/presentnet` owns Presentation Network validation, AES-256-GCM credential envelopes, organization network definitions, Linux screen assignments, and player provisioning material. Its only plaintext-secret path is the authenticated player endpoint; Studio, audit, command, and configuration contracts use redacted metadata.
 - `internal/media` owns resumable upload state, generated storage keys, local storage, trusted inspection, compatibility decisions, persistent jobs, and delivery metadata.
 - `internal/fonts` owns the organization font library: catalog access, upload validation, stored font faces, and deletion rules. Font files are system-managed assets, so Players download them through the ordinary verified asset route. See [Organization font library](fonts.md).
 - `internal/playlists` owns ordered playlists, direct assignments, per-screen manifest versions, manifest contracts, and summarized synchronization status.
-- `internal/plugins` owns the built-in registry, installation lifecycle, and legacy Emergency Alerts and Forms integration. Installation gates runtime projection and background work. Countdown Bar is a bundled plugin. Brand Bug and Noise Meter are retired: old installation rows and tables remain for compatibility, while the catalog distinguishes retired rows from unknown newer plugins. Neither retired feature is projected into new manifests or configured in Studio. Old `noiseMeter` heartbeats are accepted and ignored. Plugins reach the Linux renderer on a channel independent of presentation playback.
+- `internal/plugins` owns the built-in registry, installation lifecycle, and legacy Emergency Alerts and Forms integration. Installation gates runtime projection and background work. Countdown Bar is a bundled [Plugin Manifest API 3](plugin-api-v3.md) plugin: this package stores its instances and settings, enforces revisions, targets, schedules, and resource usage, mounts its generated routes, and projects its Player state. Brand Bug and Noise Meter are retired: old installation rows and tables remain for compatibility, while the catalog distinguishes retired rows from unknown newer plugins. Neither retired feature is projected into new manifests or configured in Studio. Old `noiseMeter` heartbeats are accepted and ignored. Plugins reach the Linux renderer on a channel independent of presentation playback. `internal/extensions` owns external package resolution, provenance, activation, contributions, sandbox frames, and the isolated WebAssembly package runtime.
 - `internal/web` serves immutable dashboard assets and the SPA fallback.
 - `packages/api-schema` owns the generated OpenAPI TypeScript contract. `apps/dashboard/src/api/transport.ts` owns the typed first-party JSON transport. Domain modules in `apps/dashboard/src/api/domains/` expose operations to Studio. Dynamic plugin operations use the plugin API boundary.
 - `apps/dashboard/src/data` owns domain query keys and `queryOptions()` factories. Screen queries preserve the existing cache keys during adoption.
@@ -59,7 +81,7 @@ Use the actual directory and its owning documentation as the source of truth. Th
 - Schedule mutation options own typed requests and cache invalidation. The editor owns confirmation, feedback, and navigation. Domain success handlers remain active after a UI observer disconnects.
 - `apps/dashboard/src/data/settings.ts` owns the organization settings document query. Settings, regional formatting, policy definitions, and Takeover defaults share this cache. A successful settings save updates the shared document. `apps/dashboard/src/data/account.ts` owns the separate account preferences query. Both queries cancel through the typed transport. Local drafts remain in the editor.
 
-- Presentation Network Wi-Fi is a sidecar to the Linux Player's Ethernet path. The unprivileged Electron process talks to the narrowly scoped root-owned `tilecast-networkd` helper over a Unix socket; the helper owns only Tilecast-named NetworkManager profiles and never changes the existing Ethernet profile.
+- Presentation Network Wi-Fi is a sidecar to a Linux Player's Ethernet path. The narrowly scoped root-owned `tilecast-networkd` helper owns only Tilecast-named NetworkManager profiles and never changes the existing Ethernet profile. Linux Legacy reaches it through the unprivileged Electron client; Edge uses its native typed client. Neither Player receives general NetworkManager or root access.
 - `packages/*-schema` own versioned cross-application contracts. Player manifest schemas and presentation capabilities are defined in `packages/manifest-schema`.
 
 ## Authentication model
@@ -92,7 +114,7 @@ Studio text is localized in the browser with react-i18next. English is bundled a
 
 ## Player enrollment and playback
 
-The accepted native Player extraction contract is
+The shared native Player contract is
 [`player-core.md`](player-core.md). It separates shared native behavior from
 host integration. Presentation decisions and execution remain with
 Presentation Model and Player Runtime. Generic native values are implemented in
@@ -194,7 +216,20 @@ Catalog Apps extend that boundary without collapsing it. An App recipe atomicall
 
 ## Form Data Sources
 
-Form Data Sources are the `form` provider (adapter `form_records`), owned by `internal/forms`. A Form's `data_sources` row is the parent resource; `internal/forms` adds dedicated tables for immutable published revisions, submission records, record history and comments, saved views, per-form access grants, and image attachments (migration `00044`). It depends on `internal/media` for the parent row shape, attachment ingestion, and the typed-dataset types, and on the shared `AssetInvalidator` implemented by `internal/playlists`; `media` never depends on `forms`. Unlike polled or Studio-edited Sources, a Form's refresh is managed internally: on every mutation the service re-projects approved, output-eligible records into `data_source_refresh_states.cached_payload` as one typed dataset per saved view, then invalidates affected manifests through the existing `DataSourceChanged` path — so existing data-driven Widgets (Ticker, List, Cards, Table, Spotlight) consume form views with no announcement-specific Player code. A lightweight projection worker re-projects at each time-window boundary and auto-expires overdue records. Published revisions are immutable, so editing a live form never corrupts older submissions. Per-form grants (`manage`, `submit`, `view_own`, `view_all`, `review`, `approve`) are the first per-resource ACL in the system; global roles are unchanged and the server — not Studio — enforces every grant, with Owners and the form creator always able to manage. Unapproved records and their attachments never enter a manifest, and attachment assets are reclassified so they cannot be selected as public Media.
+Forms is a bundled plugin. Its Server implementation lives in
+`plugins/forms/server`, while `internal/plugins` supplies the host services and
+installation gate. A Form's `data_sources` row remains the parent content
+resource so ordinary Widget and Layout projection can consume approved views.
+
+The plugin owns immutable published revisions, submissions, record history and
+comments, saved views, per-form grants, and image attachments. It projects
+approved output into `data_source_refresh_states.cached_payload` and invalidates
+affected manifests through the normal Data Source path. The Player therefore
+needs no Forms-specific renderer or protocol.
+
+Published revisions remain immutable. The Server enforces per-form grants.
+Unapproved records and their attachments never enter a manifest, and form
+attachments are not selectable as ordinary public Media.
 
 Compatibility is evaluated per assigned presentation across direct assignments, groups, schedules, Layout and playlist dependencies, and takeovers. A future catalog capability does not affect existing content unless an assigned presentation requires it. The presentation-catalog fingerprint is generated from embedded definition files, definition versions and schemas, templates, and the compiler version; catalog changes increment manifest versions and ETags.
 

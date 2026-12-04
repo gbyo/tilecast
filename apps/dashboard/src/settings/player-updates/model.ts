@@ -90,17 +90,6 @@ export function deploymentStatus(
     `updates.console.status.${status === "paused" || status === "completed" || status === "cancelled" ? status : "active"}`,
   );
 }
-export function architectureLabel(
-  architecture: string | undefined,
-  t: TFunction<["settings", "common"]>,
-) {
-  if (architecture === "x86_64")
-    return t("updates.console.architectures.x86_64");
-  if (architecture === "aarch64")
-    return t("updates.console.architectures.aarch64");
-  return architecture || t("updates.console.architectures.standard");
-}
-
 export function artifactIdentity(
   release: { platform: string; playerFamily?: string; architecture?: string },
   t: TFunction<["settings", "common"]>,
@@ -117,6 +106,19 @@ export function deployable(release: PlayerRelease) {
   return (
     release.verificationStatus === "verified" &&
     release.cacheStatus === "cached"
+  );
+}
+// Preparation is an Owner-reserved operation. Only signed GitHub manifests
+// can enter a new plan before the artifact is verified. Failed verification
+// and missing uploads still require explicit recovery in the release library.
+export function plannable(release: PlayerRelease, canPrepare: boolean) {
+  return (
+    deployable(release) ||
+    (canPrepare &&
+      release.source === "github" &&
+      release.verificationStatus === "verified_manifest" &&
+      (release.cacheStatus === "missing" ||
+        release.cacheStatus === "downloading"))
   );
 }
 export function purgeAction(release: PlayerRelease) {
@@ -147,12 +149,6 @@ export function groupReleases(releases: PlayerRelease[]) {
   return [...groups.values()].sort(
     (a, b) => Date.parse(b[0]!.publishedAt) - Date.parse(a[0]!.publishedAt),
   );
-}
-export function releaseGroupKey(releases: PlayerRelease[]) {
-  return releases
-    .map((release) => release.id)
-    .sort()
-    .join(":");
 }
 export function deploymentNeedsAttention(item: UpdateDeployment) {
   if (item.status !== "active" && item.status !== "paused") return false;

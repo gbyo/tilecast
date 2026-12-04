@@ -5,6 +5,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { api } from "../../api/client";
+import type { CompatibilityProfile } from "../../guidance/PlayerCompatibilityHelp";
 import type { LayoutSummary, Playlist } from "../../api/types";
 import { i18n } from "../../i18n";
 import { PlaylistPicker } from "./PlaylistPicker";
@@ -59,7 +60,11 @@ function listLayouts(found: LayoutSummary[]) {
   });
 }
 
-function picker(onConfirm = vi.fn(), includeLayouts = false) {
+function picker(
+  onConfirm = vi.fn(),
+  includeLayouts = false,
+  compatibilityProfile?: CompatibilityProfile,
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -68,6 +73,7 @@ function picker(onConfirm = vi.fn(), includeLayouts = false) {
       <PlaylistPicker
         open
         includeLayouts={includeLayouts}
+        compatibilityProfile={compatibilityProfile}
         onConfirm={onConfirm}
         onClose={vi.fn()}
       />
@@ -92,6 +98,58 @@ afterEach(async () => {
 });
 
 describe("PlaylistPicker", () => {
+  it("warns about unsupported web content before assigning to Browser Player", async () => {
+    list([
+      playlist("web", "Web content", {
+        items: [{ widgetProvider: "website" } as Playlist["items"][number]],
+      }),
+    ]);
+    const confirm = vi.fn();
+    picker(confirm, false, "browser");
+    expect(
+      screen.getByRole("button", { name: "Check Player compatibility" }),
+    ).toBeVisible();
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Web content/ }),
+    );
+    expect(
+      screen.getByText("Browser Player content limitations"),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/does not support Websites or YouTube/),
+    ).toBeVisible();
+    expect(confirm).not.toHaveBeenCalled();
+  });
+  it("keeps playlists selectable when layouts fail to load", async () => {
+    list();
+    vi.spyOn(api, "layoutPage").mockRejectedValue(new Error("offline"));
+    const confirm = vi.fn();
+    picker(confirm, true);
+    const user = userEvent.setup();
+
+    await screen.findByRole("button", { name: "Try again" });
+    await user.click(await screen.findByRole("button", { name: /Lobby loop/ }));
+    await user.click(screen.getByRole("button", { name: "Add playlist" }));
+    expect(confirm).toHaveBeenCalledWith({
+      kind: "playlist",
+      playlist: items[0],
+    });
+  });
+
+  it("keeps published layouts selectable when playlists fail", async () => {
+    vi.spyOn(api, "playlistPage").mockRejectedValue(new Error("offline"));
+    const hero = layout("hero", "Hero wall", 3);
+    listLayouts([hero]);
+    const confirm = vi.fn();
+    picker(confirm, true);
+    const user = userEvent.setup();
+
+    await screen.findByRole("button", { name: "Try again" });
+    await user.click(await screen.findByRole("button", { name: /Hero wall/ }));
+    await user.click(screen.getByRole("button", { name: "Add playlist" }));
+    expect(confirm).toHaveBeenCalledWith({ kind: "layout", layout: hero });
+  });
+
   it("confirms the highlighted playlist rather than the first one listed", async () => {
     list();
     const confirm = vi.fn();
@@ -121,6 +179,87 @@ describe("PlaylistPicker", () => {
     await screen.findByRole("button", { name: /Lobby loop/ });
     await user.type(screen.getByPlaceholderText("Search playlists"), "promo");
     await waitFor(() => expect(playlists).toHaveBeenCalledWith("promo", 1));
+  });
+
+  it("keeps an explicit selection visible and confirmable outside the search results", async () => {
+    vi.spyOn(api, "playlistPage").mockImplementation((search) => {
+      const found = search ? [items[0]!] : items;
+      return Promise.resolve({
+        items: found,
+        total: found.length,
+        page: 1,
+        pageSize: 100,
+      });
+    });
+    const confirm = vi.fn();
+    picker(confirm);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: /Promos/ }));
+    await user.type(screen.getByPlaceholderText("Search playlists"), "lobby");
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: /Promos/ }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText("Promos")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Add playlist" }));
+    expect(confirm).toHaveBeenCalledWith({
+      kind: "playlist",
+      playlist: items[1],
+    });
+  });
+
+  it("replaces a retained selection when the user chooses another result", async () => {
+    list();
+    const confirm = vi.fn();
+    picker(confirm);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: /Promos/ }));
+    await user.click(screen.getByRole("button", { name: /Lobby loop/ }));
+    expect(screen.getByRole("button", { name: /Promos/ })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    await user.click(screen.getByRole("button", { name: "Add playlist" }));
+    expect(confirm).toHaveBeenCalledWith({
+      kind: "playlist",
+      playlist: items[0],
+    });
+  });
+
+  it("restores the caller's choice and clears an abandoned search on reopen", async () => {
+    list();
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const confirm = vi.fn();
+    const onClose = vi.fn();
+    const view = (open: boolean) => (
+      <QueryClientProvider client={client}>
+        <PlaylistPicker
+          open={open}
+          selectedId="lobby"
+          onConfirm={confirm}
+          onClose={onClose}
+        />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(view(true));
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /Promos/ }));
+    await user.type(screen.getByPlaceholderText("Search playlists"), "promo");
+    rerender(view(false));
+    rerender(view(true));
+    expect(await screen.findByPlaceholderText("Search playlists")).toHaveValue(
+      "",
+    );
+    await user.click(screen.getByRole("button", { name: "Add playlist" }));
+    expect(confirm).toHaveBeenCalledWith({
+      kind: "playlist",
+      playlist: items[0],
+    });
   });
 
   it("marks a tag-driven playlist so it is not mistaken for a static one", async () => {

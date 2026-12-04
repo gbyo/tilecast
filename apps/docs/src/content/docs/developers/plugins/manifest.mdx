@@ -5,13 +5,13 @@ description: Declare a plugin's identity, capabilities, entry points, routes, ru
 
 The manifest is `plugins/<name>/tilecast.plugin.json`. Tilecast validates it at build time and when the server hosts the plugin.
 
-Use the generated JSON Schema in your editor. The exact field rules live in the [Plugin API v2](https://github.com/gbyo/tilecast/blob/main/docs/plugin-api-v2.md#manifest) and [Plugin API v1](https://github.com/gbyo/tilecast/blob/main/docs/plugin-api.md#manifest) engineering references.
+Use the generated JSON Schema in your editor. The exact field rules live in the [Plugin Manifest API 3](https://github.com/gbyo/tilecast/blob/main/docs/plugin-api-v3.md), [Plugin API v2](https://github.com/gbyo/tilecast/blob/main/docs/plugin-api-v2.md#manifest) and [Plugin API v1](https://github.com/gbyo/tilecast/blob/main/docs/plugin-api.md#manifest) engineering references.
 
 ## Identity
 
 These fields describe the plugin in the catalog:
 
-- `apiVersion` is `2` for a new plugin. Existing plugins use `1`.
+- `apiVersion` is `3` for a new plugin that stores instances or settings, and `2` for one that does not. Existing plugins use `1`.
 - `id` is the stable snake_case identifier.
 - `definitionVersion` versions the plugin's persisted and Player-facing definition.
 - `name`, `description`, `category`, and `icon` describe it in Studio.
@@ -153,3 +153,167 @@ A plugin can publish pages from its own directory:
 ```
 
 The docs build checks slug collisions and adds declared pages to the public docs collection. The docs sidebar doesn't list plugin pages. Link your page from the plugin catalog page, `apps/docs/src/content/docs/operations/plugins.mdx`, so readers can find it. A docs test fails when a declared page has no link there.
+
+## Settings and instances (Plugin Manifest API 3)
+
+If your plugin declares instances or uses a generated organization settings page in Studio, provide `api.basePaths` for the host's API routes.
+
+A version 3 plugin describes what it stores, and Tilecast stores it. You write no tables, routes, API description, or Studio pages for ordinary instances.
+
+```json
+{
+  "apiVersion": 3,
+  "api": { "basePaths": ["/plugins/room-sign"] },
+  "studio": { "route": "/plugins/room-sign" },
+  "settings": {
+    "organization": [
+      { "key": "apiToken", "label": "API token", "control": "secret" }
+    ]
+  },
+  "instances": [
+    {
+      "kind": "sign",
+      "noun": { "singular": "sign", "plural": "signs" },
+      "path": "signs",
+      "operations": { "singular": "RoomSign", "plural": "RoomSigns" },
+      "targeting": "screens",
+      "schedule": "none",
+      "priority": { "minimum": -10, "maximum": 10, "default": 0 },
+      "fields": [
+        {
+          "key": "title",
+          "label": "Title",
+          "control": "text",
+          "required": true
+        }
+      ]
+    }
+  ]
+}
+```
+
+- A plugin has at most four instance kinds. Studio shows each as a tab.
+- `targeting` is `screens` or `none`. `schedule` is `none`, `window`, or `weekly`.
+- `fields` use the same vocabulary as Widget settings, plus `secret`. A secret is encrypted and never shown again.
+- `personal` marks a field that holds personal data and says how long to keep it.
+- Tilecast saves each change with a revision, so two people editing at once can't overwrite each other.
+
+You then write two small hooks in Go: one that checks an instance makes sense, and one that turns an instance into what a Player shows. See the [Plugin Manifest API 3 reference](https://github.com/gbyo/tilecast/blob/main/docs/plugin-api-v3.md) for the details, including the service client and what isn't available yet.
+
+## Connections (Plugin Manifest API 3)
+
+A version 3 plugin never opens its own network connection. It declares each service it talks to, and an Owner or Administrator creates the connection in Studio.
+
+```json
+{
+  "services": ["http.fetch@1", "secrets.read@1"],
+  "connections": [
+    {
+      "id": "calendar",
+      "title": "Calendar API",
+      "type": "http",
+      "origins": ["https://api.example.com"]
+    },
+    {
+      "id": "gateway",
+      "title": "Meter gateway",
+      "type": "http",
+      "origins": "operator",
+      "privateNetwork": "allowed",
+      "plainHttp": "allowed"
+    }
+  ],
+  "settings": {
+    "organization": [
+      {
+        "key": "calendar",
+        "label": "Calendar",
+        "control": "connection",
+        "connections": ["calendar"]
+      },
+      { "key": "apiToken", "label": "API token", "control": "secret" }
+    ]
+  }
+}
+```
+
+- `origins` is a list of `https` origins, or `operator` when the operator enters one. An origin is a scheme, host, and port, with no path.
+- `privateNetwork` and `plainHttp` say what a connection _could_ do. Each still needs its own permission from the operator. Plain HTTP works only with an operator origin on a private address.
+- `allowPlaintextSecret` lets a secret travel over plain HTTP after a third permission.
+- `maxResponseBytes` (up to 16 MiB) and `timeoutSeconds` (up to 60) raise the defaults of 1 MiB and 10 seconds. The install review shows a raised limit.
+- A `connection` field stores the ID of a connection record. List the declarations it accepts in `connections`.
+
+### OAuth connections
+
+A service that signs people in with OAuth 2.0, such as Google Calendar or Square, uses `type: "oauth2"`. Tilecast runs the sign-in, keeps the tokens, renews them, and adds the `Authorization: Bearer` header to your `http.fetch@1` requests. Your code never sees a token and must not send its own `Authorization` header on that connection.
+
+```json
+{
+  "id": "google",
+  "title": "Google Calendar",
+  "type": "oauth2",
+  "origins": ["https://www.googleapis.com"],
+  "oauth": {
+    "authorizationEndpoint": "https://accounts.google.com/o/oauth2/v2/auth",
+    "tokenEndpoint": "https://oauth2.googleapis.com/token",
+    "revocationEndpoint": "https://oauth2.googleapis.com/revoke",
+    "scopes": ["https://www.googleapis.com/auth/calendar.readonly"],
+    "tokenEndpointAuthMethod": "client_secret_post",
+    "authorizationParameters": { "access_type": "offline", "prompt": "consent" }
+  }
+}
+```
+
+- Every endpoint and origin is `https`. An OAuth connection can't use an operator origin, the private network, or plain HTTP.
+- Ask for the smallest read-only scopes the plugin needs. The install review lists them.
+- `tokenEndpointAuthMethod` is `client_secret_basic`, `client_secret_post`, or `none`. Use `tokenRequestFormat: "json"` only for a provider that takes JSON token requests.
+- Tilecast sets the standard parameters itself (`client_id`, `redirect_uri`, `state`, the PKCE challenge, and so on). `authorizationParameters` holds up to eight extra fixed values, such as `access_type`.
+- Changing an endpoint or a scope in a later release asks operators to connect again.
+- Handle these failure codes from `http.fetch@1`: `oauth_not_connected`, `oauth_reconnect_required`, and `oauth_refresh_failed`. Show the plugin as needing attention; don't retry in a loop.
+
+See [Use a connection from server code](/developers/plugins/server/#use-a-connection-plugin-manifest-api-3) for the request side, and the [Plugin connections](https://github.com/gbyo/tilecast/blob/main/docs/plugin-connections.md) reference for every rule.
+
+## Feeds (Plugin Manifest API 3)
+
+A feed is a set of records that your plugin publishes for Widgets. Tilecast stores it, lets operators change allowed fields, downloads images, and shows it as the Data Source `<plugin id>.<feed id>`. Don't write a Data Source provider or an editor of your own.
+
+```json
+{
+  "services": ["feeds.publish@1"],
+  "feeds": [
+    {
+      "id": "items",
+      "version": 1,
+      "title": "Menu items",
+      "dataset": "instance",
+      "instanceKind": "menu",
+      "expectedRefreshSeconds": 900,
+      "fields": [
+        {
+          "key": "name",
+          "label": "Name",
+          "control": "text",
+          "maxLength": 120,
+          "override": "local_until_changed"
+        },
+        { "key": "price", "label": "Price", "control": "number", "minimum": 0 },
+        {
+          "key": "photo",
+          "label": "Photo",
+          "control": "url",
+          "image": { "connection": "images" }
+        }
+      ]
+    }
+  ]
+}
+```
+
+- `dataset` is `organization` for one dataset, or `instance` for one dataset per instance of `instanceKind`.
+- Fields use the configuration schema controls `text`, `multiline_text`, `select`, `number`, `integer`, `boolean`, `date`, `datetime`, and `url`, up to 16 fields. Text needs a `maxLength` of at most 4,096.
+- `override` says what operators may change: `upstream` (nothing, the default), `local`, or `local_until_changed`. Keep prices and availability `upstream`.
+- `image` turns a `url` field into an image that Tilecast downloads through the named connection. If the provider's images live on a different host than its API, declare a separate `http` connection for the image host.
+- Mark personal fields with `personal` and a retention, as for settings.
+- Changing the fields means a new `version`.
+
+See the [Plugin feeds](https://github.com/gbyo/tilecast/blob/main/docs/plugin-feeds.md) reference for every rule.

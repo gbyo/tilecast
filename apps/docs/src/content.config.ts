@@ -11,12 +11,19 @@ export const collections = {
   }),
   news: defineCollection({
     loader: glob({ pattern: "*.{md,mdx}", base: "./src/content/news" }),
-    schema: z.object({
-      title: z.string().min(1),
-      description: z.string().min(1),
-      publishedAt: z.coerce.date(),
-      historical: z.boolean().default(false),
-      draft: z.boolean().default(false),
-    }),
+    schema: ({ image }) =>
+      z.object({
+        title: z.string().min(1),
+        description: z.string().min(1),
+        publishedAt: z.coerce.date(),
+        historical: z.boolean().default(false),
+        draft: z.boolean().default(false),
+        category: z
+          .enum(["release", "announcement", "project-update", "story"])
+          .optional(),
+        author: z.string().min(1).optional(),
+        version: z.string().min(1).optional(),
+        cover: z.object({ image: image(), alt: z.string().min(1) }).optional(),
+      }),
   }),
 };

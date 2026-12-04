@@ -30,8 +30,10 @@ import {
   applyLanguagePreference,
   isLanguagePreference,
 } from "@/i18n";
+import { ContextualGuidance } from "../guidance/ContextualGuidance";
 import { OperationsDashboard } from "./OperationsDashboard";
 import { EnrollmentWizard } from "./EnrollmentWizard";
+import { ResumeOnboarding } from "./ResumeOnboarding";
 
 const sidebarOpenKey = "tilecast.sidebar.open";
 const legacySidebarCompactKey = "tilecast.sidebar.compact";
@@ -236,6 +238,7 @@ function StudioChrome({
           >
             <RouteErrorBoundary key={location.pathname}>
               <RouteAccessGate>
+                {!editorRoute && <ContextualGuidance />}
                 <Outlet />
               </RouteAccessGate>
             </RouteErrorBoundary>
@@ -251,7 +254,12 @@ function StudioChrome({
 }
 
 export function FoundationPage() {
-  return <OperationsDashboard />;
+  return (
+    <>
+      <ResumeOnboarding />
+      <OperationsDashboard />
+    </>
+  );
 }
 
 export function PlannedPage({

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -23,7 +24,11 @@ func CheckDeclarations(p Plugin) error {
 	}
 	_, projectsManifest := p.(ManifestProjector)
 	_, projectsState := p.(PlayerStateProjector)
-	if m.APIVersion >= 2 {
+	if m.APIVersion >= 3 {
+		if err := checkV3Declarations(p, m); err != nil {
+			return fail("%v", err)
+		}
+	} else if m.APIVersion >= 2 {
 		if projectsManifest && (m.Player == nil || len(m.Player.V1ManifestTypes) == 0) {
 			return fail("implements the Plugin API 1 ManifestProjector without declaring player.v1ManifestTypes; a Plugin API 2 plugin projects Player state with PlayerStateProjector")
 		}
@@ -70,8 +75,16 @@ func CheckDeclarations(p Plugin) error {
 		if m.API == nil {
 			return fail("registers routes without declaring api.basePaths")
 		}
-		if _, err := CollectRoutes(m, provider); err != nil {
+		routes, err := CollectRoutes(m, provider)
+		if err != nil {
 			return err
+		}
+		for _, route := range routes {
+			for _, generated := range GeneratedRoutes(m) {
+				if route.Method == generated.Method && RoutePatternsOverlap(route.Pattern, generated.Pattern) {
+					return fail("route %s %s overlaps the host's generated route %s %s", route.Method, route.Pattern, generated.Method, generated.Pattern)
+				}
+			}
 		}
 	}
 	if migrator, ok := p.(Migrator); ok && migrator.Migrations() != nil {
@@ -265,4 +278,113 @@ func checkMigrations(fsys fs.FS) error {
 		}
 	}
 	return nil
+}
+
+// checkV3Declarations holds a Plugin Manifest API 3 plugin to the hooks its
+// declarations need, and its hooks to the declarations they need.
+func checkV3Declarations(p Plugin, m Manifest) error {
+	_, projectsManifest := p.(ManifestProjector)
+	_, projectsState := p.(PlayerStateProjector)
+	_, projectsInstances := p.(InstanceProjector)
+	_, validates := p.(InstanceValidator)
+	_, consumes := p.(ServiceConsumer)
+	_, handlesEvents := p.(EventHandler)
+	subscribes := m.Events != nil && len(m.Events.Subscribes) > 0
+	_, handlesWebhooks := p.(WebhookHandler)
+	_, verifiesWebhooks := p.(WebhookVerifier)
+	_, deliversNotifications := p.(NotificationChannelProvider)
+	_, reportsChannels := p.(NotificationChannelStatus)
+	_, checksContent := p.(ContentChecker)
+	channels, checks := len(m.NotificationChannels()) > 0, len(m.ContentChecks()) > 0
+	verifyScheme := false
+	for _, webhook := range m.Webhooks {
+		verifyScheme = verifyScheme || (webhook.Signature != nil && webhook.Signature.Scheme == SignatureVerify)
+	}
+	_, handlesTimers := p.(TimerHandler)
+	schedulesTimers := slices.Contains(m.Services, "timers.schedule@1")
+	screens := false
+	for _, kind := range m.Instances {
+		screens = screens || kind.Targeting == TargetingScreens
+	}
+	switch {
+	case projectsManifest:
+		return fmt.Errorf("implements ManifestProjector; a Plugin Manifest API 3 plugin returns Plugin API 1 entries as InstanceProjection.Legacy")
+	case projectsInstances && m.Player == nil:
+		return fmt.Errorf("implements InstanceProjector without declaring a player contribution")
+	case projectsInstances && !screens:
+		return fmt.Errorf("implements InstanceProjector without an instance kind that targets screens")
+	case m.Player != nil && !projectsInstances && !projectsState:
+		return fmt.Errorf("declares a player contribution but implements neither InstanceProjector nor PlayerStateProjector, so no Player would ever activate it")
+	case m.Player != nil && len(m.Player.V1ManifestTypes) > 0 && !projectsInstances:
+		return fmt.Errorf("declares player.v1ManifestTypes but does not implement InstanceProjector, which returns the Plugin API 1 entries")
+	case len(m.Instances) == 0 && implementsDemoInstances(p):
+		return fmt.Errorf("implements InstanceDemoSeeder without declaring instances")
+	case validates && len(m.Instances) == 0:
+		return fmt.Errorf("implements InstanceValidator without declaring instances")
+	case consumes && len(m.Services) == 0:
+		return fmt.Errorf("implements ServiceConsumer without declaring services")
+	case !consumes && len(m.Services) > 0:
+		return fmt.Errorf("declares services but does not implement ServiceConsumer to receive its client")
+	case subscribes && !handlesEvents:
+		return fmt.Errorf("subscribes to events but does not implement EventHandler")
+	case handlesEvents && !subscribes:
+		return fmt.Errorf("implements EventHandler without subscribing to an event")
+	case len(m.Webhooks) > 0 && !handlesWebhooks:
+		return fmt.Errorf("declares webhooks but does not implement WebhookHandler")
+	case handlesWebhooks && len(m.Webhooks) == 0:
+		return fmt.Errorf("implements WebhookHandler without declaring a webhook")
+	case verifyScheme && !verifiesWebhooks:
+		return fmt.Errorf("declares a webhook with signature scheme verify but does not implement WebhookVerifier")
+	case verifiesWebhooks && !verifyScheme:
+		return fmt.Errorf("implements WebhookVerifier without a webhook of signature scheme verify")
+	case channels && !deliversNotifications:
+		return fmt.Errorf("declares notification channels but does not implement NotificationChannelProvider")
+	case (deliversNotifications || reportsChannels) && !channels:
+		return fmt.Errorf("implements a notification channel hook without declaring providers.notifications.channels")
+	case checks && !checksContent:
+		return fmt.Errorf("declares content checks but does not implement ContentChecker")
+	case checksContent && !checks:
+		return fmt.Errorf("implements ContentChecker without declaring providers.contentHealth.checks")
+	case schedulesTimers && !handlesTimers:
+		return fmt.Errorf("declares timers.schedule@1 but does not implement TimerHandler, so no timer would ever run")
+	case handlesTimers && !schedulesTimers:
+		return fmt.Errorf("implements TimerHandler without declaring timers.schedule@1")
+	}
+	return nil
+}
+
+// GeneratedRoute is a dashboard route the host mounts for a Plugin
+// Manifest API 3 plugin, below /api/v1.
+type GeneratedRoute struct {
+	Method  string
+	Pattern string
+}
+
+// GeneratedRoutes lists the routes the host mounts for a Plugin Manifest
+// API 3 plugin's settings and instance kinds, below its first API base path.
+func GeneratedRoutes(m Manifest) []GeneratedRoute {
+	base := m.APIBasePath()
+	if m.APIVersion < 3 || base == "" {
+		return nil
+	}
+	out := []GeneratedRoute{}
+	if m.Settings != nil && len(m.Settings.Organization) > 0 {
+		out = append(out, GeneratedRoute{http.MethodGet, base + "/settings/organization"}, GeneratedRoute{http.MethodPut, base + "/settings/organization"})
+	}
+	if m.Settings != nil && len(m.Settings.Screen) > 0 {
+		out = append(out, GeneratedRoute{http.MethodGet, base + "/settings/screens/{screenId}"}, GeneratedRoute{http.MethodPut, base + "/settings/screens/{screenId}"})
+	}
+	for _, kind := range m.Instances {
+		collection := base + "/" + kind.Path
+		out = append(out,
+			GeneratedRoute{http.MethodGet, collection}, GeneratedRoute{http.MethodPost, collection},
+			GeneratedRoute{http.MethodGet, collection + "/{id}"}, GeneratedRoute{http.MethodPut, collection + "/{id}"},
+			GeneratedRoute{http.MethodDelete, collection + "/{id}"})
+	}
+	return out
+}
+
+func implementsDemoInstances(p Plugin) bool {
+	_, ok := p.(InstanceDemoSeeder)
+	return ok
 }

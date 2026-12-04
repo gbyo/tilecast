@@ -1,10 +1,31 @@
 package settings
 
 import (
+	"context"
 	"encoding/json"
 	"strings"
 	"testing"
 )
+
+func TestOrganizationExportPreservesOverrides(t *testing.T) {
+	service := NewService(nil, nil, HardLimits{MaxUploadBytes: 5 << 30})
+	stored := map[string]any{
+		"organization.locale":       "fr-FR",
+		"retired.setting":           true,
+		"edge.airplay.beta_enabled": false,
+	}
+	export := organizationOverrides(stored)
+	if len(export) != 1 || export["organization.locale"] != "fr-FR" {
+		t.Fatalf("exported overrides = %#v", export)
+	}
+	if err := service.ValidateOrganizationReplacement(context.Background(), export); err != nil {
+		t.Fatalf("inherited upload limit prevents import: %v", err)
+	}
+	explicit := organizationOverrides(map[string]any{"media.upload.max_bytes": float64(10 << 30)})
+	if err := service.ValidateOrganizationReplacement(context.Background(), explicit); err == nil || !strings.Contains(err.Error(), "setting_exceeds_hard_limit") {
+		t.Fatalf("explicit upload limit accepted: %v", err)
+	}
+}
 
 func TestRegistryRejectsUnknownAndUnsafeValues(t *testing.T) {
 	if _, err := Validate(map[string]any{"arbitrary.key": true}, ScopeOrganization); err == nil {

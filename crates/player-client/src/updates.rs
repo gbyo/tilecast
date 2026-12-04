@@ -12,7 +12,7 @@ use serde_json::Value;
 /// Far above a real envelope (about 1 KiB); the same bound the helper and the
 /// server apply.
 pub const MAX_SIGNED_MANIFEST_BYTES: usize = 16 * 1024;
-const MAX_SIGNATURE_BYTES: usize = 1024;
+use player_release::MAX_SIGNATURE_BYTES;
 
 /// `GET /player/updates/{releaseId}` for an envelope release (`edge` or
 /// `windows`).

@@ -116,17 +116,31 @@ jobs:
           done
           test "$missing" -eq 0
 
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: apps/server/go.mod
+          cache-dependency-path: apps/server/go.sum
+
+      - name: Build the policy-aware release signer
+        run: |
+          set -euo pipefail
+          (cd apps/server && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/tilecast-release-verify" ./cmd/tilecast-release-verify)
+
       - name: Materialize ephemeral signing files
         env:
           KEYSTORE_B64: ${{ secrets.TILECAST_ANDROID_KEYSTORE_BASE64 }}
           UPDATE_PRIVATE_KEY: ${{ secrets.TILECAST_UPDATE_MANIFEST_PRIVATE_KEY_PEM }}
           UPDATE_PUBLIC_KEY: ${{ secrets.TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_PEM }}
+          ML_DSA_PRIVATE_KEY: ${{ secrets.TILECAST_PLAYER_RELEASE_ML_DSA_PRIVATE_KEY_PEM }}
         run: |
           set -euo pipefail
           install -d -m 700 "$RUNNER_TEMP/tilecast-signing"
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/tilecast-signing/player.jks"
           printf '%s' "$UPDATE_PRIVATE_KEY" > "$RUNNER_TEMP/tilecast-signing/update-private.pem"
           printf '%s' "$UPDATE_PUBLIC_KEY" > "$RUNNER_TEMP/tilecast-signing/update-public.pem"
+          if [[ -n $ML_DSA_PRIVATE_KEY ]]; then
+            printf '%s' "$ML_DSA_PRIVATE_KEY" > "$RUNNER_TEMP/tilecast-signing/ml-dsa-private.pem"
+          fi
           chmod 600 "$RUNNER_TEMP/tilecast-signing/"*
           # The public key the screens trust must be the one in the repository.
           test "$(openssl pkey -pubin -in "$RUNNER_TEMP/tilecast-signing/update-public.pem" -outform DER | base64 -w0)" = \
@@ -168,6 +182,8 @@ jobs:
           TILECAST_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.TILECAST_ANDROID_KEYSTORE_PASSWORD }}
           TILECAST_ANDROID_KEY_ALIAS: ${{ secrets.TILECAST_ANDROID_KEY_ALIAS }}
           TILECAST_ANDROID_KEY_PASSWORD: ${{ secrets.TILECAST_ANDROID_KEY_PASSWORD }}
+          TILECAST_RELEASE_VERIFIER: ${{ runner.temp }}/tilecast-release-verify
+          TILECAST_PLAYER_RELEASE_ML_DSA_PRIVATE_KEY: ${{ runner.temp }}/tilecast-signing/ml-dsa-private.pem
           TILECAST_UPDATE_MANIFEST_PRIVATE_KEY: ${{ runner.temp }}/tilecast-signing/update-private.pem
           TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_FILE: ${{ runner.temp }}/tilecast-signing/update-public.pem
           TILECAST_RELEASE_CHANNEL: ${{ inputs.channel }}

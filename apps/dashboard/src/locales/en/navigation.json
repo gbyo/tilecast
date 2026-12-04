@@ -65,7 +65,7 @@
     },
     "actions": {
       "pairScreen": {
-        "label": "Pair a screen",
+        "label": "Add screen",
         "description": "Connect a new signage player"
       },
       "uploadMedia": {
