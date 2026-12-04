@@ -6,6 +6,7 @@ import {
 } from "@tilecast/config-schema";
 import { normalizeConfigValues } from "@tilecast/config-schema";
 import { useMemo, useState } from "react";
+import { useNavigationWarning } from "../../settings/useNavigationWarning";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ApiError } from "../../api/errors";
@@ -25,6 +26,8 @@ import {
   type HostedSettings,
 } from "./api";
 import { HostedSecretField } from "./HostedSecretField";
+import { HostedConnectionField } from "./connections/HostedConnectionField";
+import { withValue } from "./connections/model";
 import { localizePluginFields } from "./localize";
 import { configDefaults, type HostedPluginProps } from "./model";
 import { SecretKeyNotice } from "./SecretKeyNotice";
@@ -120,6 +123,18 @@ function HostedSettingsForm({
   };
   const readOnly = !session.canManage;
   const clearedSecrets = new Set(cleared);
+  // The draft lives only in this form, so leaving it, for example to set up
+  // a connection, asks first.
+  const dirty =
+    !readOnly &&
+    (Object.values(secrets).some((value) => value !== "") ||
+      cleared.length > 0 ||
+      !sameValues(values, valuesOf(baseline)));
+  const navigationDialog = useNavigationWarning({
+    dirty,
+    title: t("hosted.leaveTitle"),
+    body: t("hosted.leaveBody"),
+  });
   const normalized = normalizeConfigValues(
     (fields as ConfigField[]).filter((field) => field.control !== "secret"),
     Object.fromEntries(
@@ -177,6 +192,7 @@ function HostedSettingsForm({
         if (!readOnly && !problem && !save.isPending) save.mutate();
       }}
     >
+      {navigationDialog}
       {conflict && (
         <Alert variant="destructive" role="alert">
           <AlertTitle>{t("hosted.conflictTitle")}</AlertTitle>
@@ -233,6 +249,21 @@ function HostedSettingsForm({
                     )
                   }
                 />
+              ) : field.control === "connection" ? (
+                <HostedConnectionField
+                  key={field.key}
+                  pluginId={pluginId}
+                  manifest={manifest}
+                  field={field}
+                  label={field.label}
+                  description={field.description}
+                  value={values[field.key]}
+                  readOnly={readOnly}
+                  error={errorFor(field.key)}
+                  onChange={(next) =>
+                    setValues(withValue(values, field.key, next))
+                  }
+                />
               ) : (
                 <WidgetInspectorField
                   key={field.key}
@@ -272,4 +303,18 @@ function HostedSettingsForm({
       </div>
     </form>
   );
+}
+
+function sameValues(
+  left: Record<string, unknown>,
+  right: Record<string, unknown>,
+): boolean {
+  const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+  for (const key of keys) {
+    const a = left[key] ?? null;
+    const b = right[key] ?? null;
+    if (a === b) continue;
+    if (JSON.stringify(a) !== JSON.stringify(b)) return false;
+  }
+  return true;
 }

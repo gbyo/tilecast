@@ -1,3 +1,4 @@
+import { ConnectionReviewSection } from "./ConnectionReviewSection";
 import {
   presentationPath,
   useOpenNativeWorkflow,
@@ -332,6 +333,7 @@ export function StoreDetail({
             capabilities={capabilities}
             loading={loadingPackage}
           />
+          <ConnectionReviewSection view={view} />
           <RequirementsSection view={view} />
         </div>
 
