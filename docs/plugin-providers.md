@@ -239,14 +239,14 @@ The install review lists each channel and each check with the kinds it reads.
 
 ## Storage
 
-Migration `00152_plugin_providers.sql`:
+Migration `00155_plugin_providers.sql`:
 
 - allows the channel `plugin` in `notification_deliveries`;
 - adds `plugin_content_check_state`: the fingerprint, the times of the last
   check, success, and failure, and the failure code of each plugin, check,
   kind, and item.
 
-Migration `00153_notification_occurred_at.sql` adds `occurred_at` to
+Migration `00156_notification_occurred_at.sql` adds `occurred_at` to
 `notification_deliveries`, the time of the event. A row that was queued before
 the column existed has no value, and delivery uses the time of queueing for it.
 
