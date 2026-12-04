@@ -778,6 +778,13 @@
       "records_other": "{{count}} 条记录",
       "widgetsUsing_other": "Used by {{count}} Widgets",
       "imageIssues_other": "{{count}} image problems",
+      "review": {
+        "title": "Data for screens",
+        "perInstance": "Publishes a Data Source ({{provider}}) for each item you create.",
+        "organization": "Publishes one Data Source ({{provider}}).",
+        "images": "Downloads pictures from the provider and keeps them privately for this plugin.",
+        "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes"
+      },
       "pagination": "源记录分页",
       "pageStatus": "第 {{from}}–{{to}} 条，共 {{total}} 条",
       "booleanUnset": "未设置",

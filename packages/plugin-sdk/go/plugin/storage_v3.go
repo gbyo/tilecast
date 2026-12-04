@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 // Typed shapes of storage.kv@1, timers.schedule@1, and timers.cancel@1 for
@@ -149,4 +151,73 @@ func (s *Services) CancelTimer(ctx context.Context, key string) (bool, error) {
 	}
 	err := s.Call(ctx, "timers.cancel@1/cancel", kvKey{Key: key}, &out)
 	return out.Cancelled, err
+}
+
+// OwnInstance is one of the plugin's own instances as instances.read@1
+// answers it. It never holds a secret.
+type OwnInstance struct {
+	ID            uuid.UUID      `json:"id"`
+	Kind          string         `json:"kind"`
+	Name          string         `json:"name"`
+	Enabled       bool           `json:"enabled"`
+	Revision      int64          `json:"revision"`
+	Configuration map[string]any `json:"configuration"`
+}
+
+// Decode copies the configuration into a plugin's own struct.
+func (i OwnInstance) Decode(out any) error {
+	return HostedInstance{Configuration: i.Configuration}.Decode(out)
+}
+
+// ErrInstanceNotFound answers ReadInstance for an instance that does not
+// exist, for example one that was deleted after a timer was scheduled.
+var ErrInstanceNotFound = errors.New("plugin: instance not found")
+
+// ReadInstance reads one of the plugin's own instances through
+// instances.read@1.
+func (s *Services) ReadInstance(ctx context.Context, kind string, id uuid.UUID) (OwnInstance, error) {
+	var out OwnInstance
+	err := s.Call(ctx, "instances.read@1/get", map[string]any{"kind": kind, "id": id}, &out)
+	var failure *ServiceError
+	if errors.As(err, &failure) && failure.Code == KVNotFound {
+		return OwnInstance{}, ErrInstanceNotFound
+	}
+	return out, err
+}
+
+// InstanceSummary is one entry of ListInstances.
+type InstanceSummary struct {
+	ID       uuid.UUID `json:"id"`
+	Name     string    `json:"name"`
+	Enabled  bool      `json:"enabled"`
+	Revision int64     `json:"revision"`
+}
+
+// ListInstances lists all of the plugin's own instances of one kind
+// through instances.read@1, in ID order. It reads every page, so a long list
+// is never silently cut.
+func (s *Services) ListInstances(ctx context.Context, kind string) ([]InstanceSummary, error) {
+	var all []InstanceSummary
+	var after *uuid.UUID
+	for {
+		input := map[string]any{"kind": kind}
+		if after != nil {
+			input["after"] = *after
+		}
+		var out struct {
+			Items []InstanceSummary `json:"items"`
+			Next  *uuid.UUID        `json:"next"`
+		}
+		if err := s.Call(ctx, "instances.read@1/list", input, &out); err != nil {
+			return nil, err
+		}
+		all = append(all, out.Items...)
+		if out.Next == nil {
+			return all, nil
+		}
+		if after != nil && *out.Next == *after || len(out.Items) == 0 {
+			return nil, errors.New("plugin: instances.read@1/list did not advance")
+		}
+		after = out.Next
+	}
 }
