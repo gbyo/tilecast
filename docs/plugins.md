@@ -116,7 +116,7 @@ A rule answers a matching alert in one of two ways, chosen per rule as `response
 
 Both responses use the same matching, the same `maximumDurationMinutes` ceiling, and the same targets. Changing a rule's response mode clears its live activations so the next poll answers the same alert in the new form.
 
-Its configuration endpoints predate the plugin catalog and are unchanged, under `/api/v1/alerts/nws/`. See [takeover-and-operations.md](takeover-and-operations.md) for the monitor, rule matching, and poll health.
+Emergency Alerts uses Plugin Manifest API 3. The monitor is the plugin's organization settings, and the rules are instances of the kind `rule`, so the host stores them and generates their routes, OpenAPI, and Studio editor. The monitor reaches `api.weather.gov` through an `nws` connection. The plugin keeps three routes of its own under `/api/v1/alerts/nws/`: the overview, the zone list, and Check now. A durable `poll` timer runs each poll. See [takeover-and-operations.md](takeover-and-operations.md) for the monitor, rule matching, and poll health, and [Plugin Manifest API 3](plugin-api-v3.md#emergency-alerts-on-plugin-manifest-api-3) for the upgrade.
 
 ## Room Sign
 

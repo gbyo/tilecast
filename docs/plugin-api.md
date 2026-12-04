@@ -16,7 +16,7 @@ the contract for the frozen v1 plugins.
 [Plugin API v2](plugin-api-v2.md) is supported beside v1. It describes a
 plugin by independent Server, Studio, and Player contributions, and Player
 behavior by versioned services. A surface is one of those services. Countdown
-Bar uses v2. Emergency Alerts and Forms stay on v1. The Server contract, Studio host, migrations,
+Bar and Emergency Alerts use [Plugin Manifest API 3](plugin-api-v3.md). Forms stays on v1. The Server contract, Studio host, migrations,
 OpenAPI, documentation, and conformance sections below apply to both
 versions. The `runtime` member, `capabilities.playerManifest`, and the
 [Player runtime](#player-runtime) section apply to v1 only.

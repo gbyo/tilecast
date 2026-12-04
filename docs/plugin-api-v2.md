@@ -2,9 +2,9 @@
 
 Status: accepted. The foundation is implemented. Countdown Bar moved to
 [Plugin Manifest API 3](plugin-api-v3.md), which keeps the Player contribution
-that this document describes. Emergency Alerts and Forms stay on
-[Plugin API v1](plugin-api.md). Version 2 stays supported. A later change can
-move each one.
+that this document describes. Emergency Alerts also moved to Plugin Manifest
+API 3 and uses the Player contribution of this document. Forms stays on
+[Plugin API v1](plugin-api.md). Version 2 stays supported.
 
 The decision record is
 [ADR: Plugin Model V2](adr/plugin-model-v2.md).
@@ -40,8 +40,8 @@ Player. An event never replaces state, and state never carries an event.
 
 | Generation    | Used by                    | Player behavior                                                                        |
 | ------------- | -------------------------- | -------------------------------------------------------------------------------------- |
-| Plugin API v1 | Emergency Alerts, Forms    | Surface-only. The surface host polls `update` about once a second.                     |
-| Plugin API v2 | Countdown Bar, new plugins | Event-driven. A plugin asks for versioned services. A surface is one optional service. |
+| Plugin API v1 | Forms (no Player part)     | Surface-only. The surface host polls `update` about once a second.                     |
+| Plugin API v2 | Countdown Bar, Emergency Alerts, new plugins | Event-driven. A plugin asks for versioned services. A surface is one optional service. |
 
 Both generations load from `plugins/<name>/`. Both use the same Server
 contribution interfaces, the same Studio host, the same migrations, and the

@@ -7,7 +7,7 @@ A plugin's Player behavior has two halves: the server projects **Player state** 
 
 The shared Player Runtime runs the same `runtime/index.ts` on Tilecast Edge, Windows, Android, and the Browser Player. Each Player reports what it supports, so your plugin never checks which platform it's on. See the [Player Runtime contract](https://github.com/gbyo/tilecast/blob/main/docs/player-runtime.md) for the host boundary.
 
-This page covers Plugin API v2. Countdown Bar is the shipped example. Emergency Alerts still uses [Plugin API v1](#plugin-api-v1-surfaces), described at the end.
+This page covers the Player part of Plugin API v2, which Plugin Manifest API 3 keeps. Countdown Bar and the Emergency Alerts ticker are the shipped examples. [Plugin API v1](#plugin-api-v1-surfaces) surfaces are described at the end.
 
 ## Project Player state
 
@@ -146,6 +146,6 @@ Put runtime styles in `runtime/*.css`. Every selector starts with the plugin sco
 
 ## Plugin API v1 surfaces
 
-Emergency Alerts uses Plugin API v1. A v1 plugin implements `plugin.ManifestProjector` with types listed in `runtime.manifestTypes`, declares `runtime.surfaces` and one `runtime.tier`, and default-exports `defineRuntimePlugin(...)` with `mount`, `update`, `render`, and `dispose`. The host calls `update` about once a second and on every change. Use `@tilecast/plugin-sdk/runtime/testing` for a manual clock in tests.
+No bundled plugin uses v1 surfaces now. A v1 plugin implements `plugin.ManifestProjector` with types listed in `runtime.manifestTypes`, declares `runtime.surfaces` and one `runtime.tier`, and default-exports `defineRuntimePlugin(...)` with `mount`, `update`, `render`, and `dispose`. The host calls `update` about once a second and on every change. Use `@tilecast/plugin-sdk/runtime/testing` for a manual clock in tests.
 
 v1 keeps working unchanged. New plugins should use v2.
