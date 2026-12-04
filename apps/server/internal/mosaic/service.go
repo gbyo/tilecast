@@ -417,6 +417,11 @@ func (s *Service) SetPreferences(ctx context.Context, actor *uuid.UUID, revision
 	next.InstallationEnabledAt = enabledAt(current.Categories.Installation, current.InstallationEnabledAt, choice.Installation)
 	next.ReliabilityEnabledAt = enabledAt(current.Categories.Reliability, current.ReliabilityEnabledAt, choice.Reliability)
 	next.FeaturesEnabledAt = enabledAt(current.Categories.Features, current.FeaturesEnabledAt, choice.Features)
+	// New reliability metrics may not include observations from before the
+	// administrator accepted the expanded policy.
+	if choice.Reliability && current.PolicyVersion < s.registry.Policy {
+		next.ReliabilityEnabledAt = &now
+	}
 	next.Consent = "declined"
 	next.NextReportAt = nil
 	next.LastStatus = StatusIdle

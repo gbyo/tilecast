@@ -2184,13 +2184,15 @@
     "categories": {
       "legend": "Informations à partager",
       "requiresInstallation": "Nécessite les statistiques d'installation.",
+      "reliabilityDisabledTitle": "Les rapports de plantage sont désactivés",
+      "reliabilityDisabledBody": "Tilecast ne recevra pas les rapports automatiques de plantage et de fiabilité de cette installation, ce qui peut compliquer le diagnostic et la résolution des problèmes. Les diagnostics locaux restent disponibles.",
       "installation": {
         "title": "Statistiques d'installation",
         "description": "Versions logicielles, nombre d'écrans et plateformes."
       },
       "reliability": {
         "title": "Fiabilité et performances",
-        "description": "Stabilité de la lecture, compatibilité matérielle et résultats des mises à jour."
+        "description": "Stabilité de la lecture, compatibilité matérielle, résultats des mises à jour et statistiques d’échecs et de plantages par catégorie."
       },
       "features": {
         "title": "Utilisation des fonctionnalités",

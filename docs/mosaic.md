@@ -115,6 +115,29 @@ administrator accepted in `mosaic_state.policy_version`.
 A material change to the collected data or to its purpose must increase
 `policy`.
 
+### Failure diagnostics (policy 2)
+
+Reliability and performance reporting includes bounded counts of Activity
+failure events, failure codes and recovery stall reasons, grouped by last
+known Player family. These distinguish frozen video, missing first render,
+silent layout zones, unresponsive renderers and recovery escalation. These
+counts describe observations, not unique process crashes. Edge WPE, Android
+WebView and Windows WebView2 additionally report host-observed process
+failures as a separate Activity event. Known causes include crashes, memory
+limit or out-of-memory exits, termination, launch failure and
+unresponsiveness, according to each host's available evidence. Android
+system kills are not assumed to be out-of-memory. Historical events
+do not carry the producing release, so their version is reported as other.
+
+Only fixed registry vocabulary values are transmitted. Unknown nonempty
+codes and reasons become other; missing values are omitted. Raw error
+messages, stack traces, arbitrary metadata, content identifiers and individual
+event times are never transmitted. The new metric is maintainer-only and is
+excluded from public statistics. Accepting the expanded policy restarts the
+reliability observation window so no newly eligible historical observations
+are shared before acceptance. The existing report preview displays the new
+metric when available. Deploy the updated collector before policy-2 Servers.
+
 ### Prompt and concurrency
 
 The first account with `system.manage` that opens Studio calls

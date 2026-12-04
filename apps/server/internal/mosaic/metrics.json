@@ -2,7 +2,7 @@
   "$comment": "Mosaic metric registry. This file is the outbound allowlist for Tilecast Server and the inbound schema for the Mosaic collector. A field that is not listed here can never be sent or accepted. Change it only through the review process in docs/mosaic.md.",
   "registryVersion": 1,
   "schema": 1,
-  "policy": 1,
+  "policy": 2,
   "limits": {
     "maxReportBytes": 16384,
     "targetReportBytes": 5120
@@ -38,10 +38,27 @@
       "browser",
       "unknown"
     ],
-    "playerArchitecture": ["x86_64", "aarch64", "unknown"],
-    "releaseChannel": ["stable", "beta"],
-    "installMethod": ["container", "binary", "unknown"],
-    "serverOS": ["linux", "darwin", "windows", "freebsd", "other"],
+    "playerArchitecture": [
+      "x86_64",
+      "aarch64",
+      "unknown"
+    ],
+    "releaseChannel": [
+      "stable",
+      "beta"
+    ],
+    "installMethod": [
+      "container",
+      "binary",
+      "unknown"
+    ],
+    "serverOS": [
+      "linux",
+      "darwin",
+      "windows",
+      "freebsd",
+      "other"
+    ],
     "serverDistribution": [
       "alpine",
       "debian",
@@ -56,8 +73,23 @@
       "nixos",
       "other"
     ],
-    "serverArchitecture": ["amd64", "arm64", "arm", "386", "riscv64", "other"],
-    "cpuBucket": ["1", "2", "3-4", "5-8", "9-16", "17-32", "33+"],
+    "serverArchitecture": [
+      "amd64",
+      "arm64",
+      "arm",
+      "386",
+      "riscv64",
+      "other"
+    ],
+    "cpuBucket": [
+      "1",
+      "2",
+      "3-4",
+      "5-8",
+      "9-16",
+      "17-32",
+      "33+"
+    ],
     "memoryBucket": [
       "<1",
       "1-2",
@@ -68,8 +100,21 @@
       "32-64",
       "64+"
     ],
-    "ageBucket": ["<7d", "7-30d", "30-90d", "90-365d", "1-2y", "2y+"],
-    "uptimeBucket": ["<1h", "1-24h", "1-7d", "7-30d", "30d+"],
+    "ageBucket": [
+      "<7d",
+      "7-30d",
+      "30-90d",
+      "90-365d",
+      "1-2y",
+      "2y+"
+    ],
+    "uptimeBucket": [
+      "<1h",
+      "1-24h",
+      "1-7d",
+      "7-30d",
+      "30d+"
+    ],
     "deploymentSize": [
       "0",
       "1",
@@ -80,7 +125,13 @@
       "201-1000",
       "1001+"
     ],
-    "userBucket": ["1", "2-5", "6-20", "21-100", "101+"],
+    "userBucket": [
+      "1",
+      "2-5",
+      "6-20",
+      "21-100",
+      "101+"
+    ],
     "resolutionBucket": [
       "<1280",
       "1280-1919",
@@ -89,7 +140,13 @@
       "3840-7679",
       "7680+"
     ],
-    "androidSdkBucket": ["23-25", "26-28", "29-30", "31-33", "34+"],
+    "androidSdkBucket": [
+      "23-25",
+      "26-28",
+      "29-30",
+      "31-33",
+      "34+"
+    ],
     "playerCapability": [
       "display.power",
       "display.input",
@@ -133,10 +190,29 @@
       "reconnect",
       "other"
     ],
-    "assetType": ["image", "video", "widget", "font"],
-    "videoCodec": ["h264", "hevc", "vp8", "vp9", "av1", "other"],
-    "scheduleType": ["one_time", "weekly"],
-    "reviewPolicy": ["off", "contributors", "everyone"],
+    "assetType": [
+      "image",
+      "video",
+      "widget",
+      "font"
+    ],
+    "videoCodec": [
+      "h264",
+      "hevc",
+      "vp8",
+      "vp9",
+      "av1",
+      "other"
+    ],
+    "scheduleType": [
+      "one_time",
+      "weekly"
+    ],
+    "reviewPolicy": [
+      "off",
+      "contributors",
+      "everyone"
+    ],
     "bundledPlugin": [
       "countdown_bar",
       "emergency_alerts",
@@ -242,8 +318,19 @@
       "presentation",
       "other"
     ],
-    "networkLink": ["ethernet", "wifi", "cellular", "other", "unknown"],
-    "decoderPath": ["hardware", "software", "mixed", "unknown"],
+    "networkLink": [
+      "ethernet",
+      "wifi",
+      "cellular",
+      "other",
+      "unknown"
+    ],
+    "decoderPath": [
+      "hardware",
+      "software",
+      "mixed",
+      "unknown"
+    ],
     "shutdownReason": [
       "clean",
       "power_loss",
@@ -253,7 +340,52 @@
       "update",
       "unknown"
     ],
-    "refreshRateBucket": ["<30", "30-49", "50-61", "62-119", "120+"]
+    "refreshRateBucket": [
+      "<30",
+      "30-49",
+      "50-61",
+      "62-119",
+      "120+"
+    ],
+    "diagnosticEvent": [
+      "renderer.failure",
+      "decoder.failure",
+      "safe_mode.entered",
+      "self_heal.attempted",
+      "storage.pressure",
+      "connection.lost",
+      "heartbeat.gap_detected",
+      "content.failed",
+      "presentation.failed",
+      "renderer.process_failed"
+    ],
+    "diagnosticFailureCode": [
+      "renderer_failure",
+      "playback_error",
+      "decoder_failure",
+      "enter_safe_mode",
+      "reactivate_content",
+      "recreate_renderer",
+      "restart_renderer_process",
+      "cache_pressure",
+      "heartbeat_gap",
+      "renderer_process_crashed",
+      "renderer_process_terminated",
+      "renderer_process_oom",
+      "renderer_process_launch_failed",
+      "renderer_process_unresponsive",
+      "renderer_process_profile_deleted",
+      "renderer_process_unexpected",
+      "renderer_process_unknown",
+      "other"
+    ],
+    "diagnosticStallReason": [
+      "video_position_frozen",
+      "website_never_rendered",
+      "layout_zones_silent",
+      "renderer_not_responding",
+      "other"
+    ]
   },
   "metrics": [
     {
@@ -873,6 +1005,56 @@
       }
     },
     {
+      "id": "reliability.failureDiagnostics",
+      "category": "reliability",
+      "type": "rows",
+      "maxRows": 6,
+      "dimensions": [
+        {
+          "name": "family",
+          "type": "enum",
+          "vocabulary": "playerFamily"
+        },
+        {
+          "name": "version",
+          "type": "version",
+          "allowOther": true
+        }
+      ],
+      "measures": [
+        {
+          "name": "events",
+          "type": "counts",
+          "keys": "diagnosticEvent",
+          "max": 100000000
+        },
+        {
+          "name": "failureCodes",
+          "type": "counts",
+          "keys": "diagnosticFailureCode",
+          "max": 100000000
+        },
+        {
+          "name": "stallReasons",
+          "type": "counts",
+          "keys": "diagnosticStallReason",
+          "max": 100000000
+        }
+      ],
+      "description": "Counts of allowlisted failure events, failure codes, and recovery stall reasons from Activity. Unknown nonempty codes and stall reasons are grouped as other; missing values are omitted. These are event observations, not unique crashes.",
+      "purpose": "Identify recurring renderer, playback, decoder and recovery failure causes without sending raw diagnostic text.",
+      "source": "player_activity_events (event_type, failure_code, metadata.stallReason) and last known Player family",
+      "unit": "events",
+      "aggregation": "sum per (family, version); each count map is a separate breakdown of the same observations",
+      "availability": "Only events in the consented observation window. Historical events do not carry the producing release, so version is other. No rows means no matching observations.",
+      "retention": "window",
+      "public": false,
+      "introduced": {
+        "schema": 1,
+        "policy": 2
+      }
+    },
+    {
       "id": "reliability.connectivity.connected",
       "category": "reliability",
       "type": "integer",
@@ -1048,7 +1230,13 @@
       "category": "reliability",
       "type": "histogram",
       "max": 100000000,
-      "bounds": [50, 100, 250, 500, 1000],
+      "bounds": [
+        50,
+        100,
+        250,
+        500,
+        1000
+      ],
       "description": "Five-minute rollups by average Server round trip in milliseconds.",
       "purpose": "Request latency distribution.",
       "source": "screen_telemetry_rollups",
@@ -1067,7 +1255,13 @@
       "category": "reliability",
       "type": "histogram",
       "max": 100000000,
-      "bounds": [10, 50, 100, 500, 1000],
+      "bounds": [
+        10,
+        50,
+        100,
+        500,
+        1000
+      ],
       "description": "Five-minute rollups by 95th percentile DNS resolution time in milliseconds.",
       "purpose": "DNS latency distribution.",
       "source": "screen_telemetry_rollups",
@@ -1086,7 +1280,13 @@
       "category": "reliability",
       "type": "histogram",
       "max": 100000000,
-      "bounds": [50, 100, 250, 500, 1000],
+      "bounds": [
+        50,
+        100,
+        250,
+        500,
+        1000
+      ],
       "description": "Five-minute rollups by 95th percentile TLS handshake time in milliseconds.",
       "purpose": "TLS latency distribution.",
       "source": "screen_telemetry_rollups",
@@ -1105,7 +1305,13 @@
       "category": "reliability",
       "type": "histogram",
       "max": 100000000,
-      "bounds": [100, 250, 500, 1000, 5000],
+      "bounds": [
+        100,
+        250,
+        500,
+        1000,
+        5000
+      ],
       "description": "Five-minute rollups by 95th percentile time to first byte in milliseconds.",
       "purpose": "Request latency distribution.",
       "source": "screen_telemetry_rollups",
@@ -1305,7 +1511,14 @@
         {
           "name": "drift",
           "type": "histogram",
-          "bounds": [10, 20, 50, 100, 250, 1000],
+          "bounds": [
+            10,
+            20,
+            50,
+            100,
+            250,
+            1000
+          ],
           "max": 100000000
         },
         {
@@ -1335,7 +1548,13 @@
         {
           "name": "startupFirstFrame",
           "type": "histogram",
-          "bounds": [1000, 3000, 10000, 30000, 60000],
+          "bounds": [
+            1000,
+            3000,
+            10000,
+            30000,
+            60000
+          ],
           "max": 100000
         }
       ],
@@ -1405,7 +1624,10 @@
       "id": "reliability.server.mediaJobs",
       "category": "reliability",
       "type": "counts",
-      "keys": ["succeeded", "failed"],
+      "keys": [
+        "succeeded",
+        "failed"
+      ],
       "max": 10000000,
       "description": "Media processing jobs completed in the window.",
       "purpose": "Media pipeline reliability.",
@@ -1424,7 +1646,10 @@
       "id": "reliability.server.backups",
       "category": "reliability",
       "type": "counts",
-      "keys": ["succeeded", "failed"],
+      "keys": [
+        "succeeded",
+        "failed"
+      ],
       "max": 100000,
       "description": "Backup jobs completed in the window.",
       "purpose": "Backup reliability.",
@@ -1443,7 +1668,10 @@
       "id": "reliability.server.dataSources",
       "category": "reliability",
       "type": "counts",
-      "keys": ["healthy", "failing"],
+      "keys": [
+        "healthy",
+        "failing"
+      ],
       "max": 100000,
       "description": "Data sources whose last refresh attempt in the window succeeded or failed.",
       "purpose": "Data source refresh reliability.",
@@ -1520,7 +1748,12 @@
       "category": "features",
       "type": "histogram",
       "max": 10000000,
-      "bounds": [1, 10, 100, 1000],
+      "bounds": [
+        1,
+        10,
+        100,
+        1000
+      ],
       "description": "Image and video assets by original size in MiB.",
       "purpose": "Storage and upload-limit defaults.",
       "source": "assets.original_size",

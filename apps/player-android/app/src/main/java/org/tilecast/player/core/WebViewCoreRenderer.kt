@@ -178,7 +178,7 @@ class WebViewCoreRenderer(
                     },
                     documentStartScript = HostChannel.installScript(hostVersion, engineVersion),
                     mediaInterceptor = { url, range -> serveMedia(url, range) },
-                    onRendererGone = { dead -> scope.launch { onRendererGone(dead) } },
+                    onRendererGone = { dead, didCrash -> scope.launch { onRendererGone(dead, didCrash) } },
                     onComponentProbeDone = { passed ->
                         if (passed) scope.launch { rereportReady() }
                     },
@@ -553,10 +553,23 @@ class WebViewCoreRenderer(
         return CoreRendererRequestCode.QUEUED
     }
 
-    private suspend fun recreate() {
+    private suspend fun recreate(processFailureCode: String? = null) {
         val dead = liveGeneration
         if (dead == 0L) return
         liveGeneration = 0L
+        // Record the OS callback for the old generation before disconnecting
+        // it. Reporting is best effort and must never block recovery on error.
+        if (processFailureCode != null) {
+            runCatching {
+                report(
+                    buildJsonObject {
+                        put("type", "process-failed")
+                        put("generation", dead)
+                        put("code", processFailureCode)
+                    }.toString(),
+                )
+            }
+        }
         runCatching { handshake.end(dead) }
         withContext(Dispatchers.Main.immediate) {
             var swapped: WebView? = null
@@ -778,10 +791,10 @@ class WebViewCoreRenderer(
         }
     }
 
-    private suspend fun onRendererGone(dead: Long) {
+    private suspend fun onRendererGone(dead: Long, didCrash: Boolean) {
         log.event("render_process_gone", mapOf("generation" to dead, "current" to liveGeneration))
         if (dead == 0L || dead != liveGeneration) return
-        recreate()
+        recreate(if (didCrash) "renderer_process_crashed" else "renderer_process_terminated")
     }
 
     companion object {

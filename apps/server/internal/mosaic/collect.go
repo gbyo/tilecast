@@ -483,10 +483,69 @@ func (c *collector) reliability(ctx context.Context, report *Report, window Wind
 		report.set("reliability.cache."+name, value)
 	}
 	report.set("reliability.devices", rowsDocument([]string{"family"}, keepHeaviest(deviceRows, devicesMetric.MaxRows, weightOf("screens"))))
+	if report.policy >= 2 {
+		if err := c.failureDiagnostics(ctx, report, window); err != nil {
+			return err
+		}
+	}
 	if err := c.updates(ctx, report, window); err != nil {
 		return err
 	}
 	return c.serverReliability(ctx, report, window)
+}
+
+// failureDiagnostics exports only fixed vocabulary values, not free-form
+// messages, content identifiers, or other Activity metadata. Classification
+// happens in SQL before grouping, so even arbitrary input has bounded groups.
+func (c *collector) failureDiagnostics(ctx context.Context, report *Report, window Window) error {
+	rows, err := c.db.Query(ctx, `SELECT COALESCE(ps.player_family,''), s.platform, e.event_type,
+		CASE WHEN COALESCE(e.failure_code,'') = '' THEN ''
+			WHEN e.failure_code = ANY($4::text[]) THEN e.failure_code ELSE 'other' END,
+		CASE WHEN COALESCE(e.metadata->>'stallReason','') = '' THEN ''
+			WHEN e.metadata->>'stallReason' = ANY($5::text[]) THEN e.metadata->>'stallReason' ELSE 'other' END,
+		count(*)
+		FROM player_activity_events e
+		JOIN screens s ON s.id = e.screen_id
+		LEFT JOIN screen_player_status ps ON ps.screen_id = e.screen_id
+		WHERE e.occurred_at >= $1 AND e.occurred_at < $2 AND e.event_type = ANY($3::text[])
+		GROUP BY 1, 2, 3, 4, 5`, window.Start, window.End,
+		c.registry.Vocabulary("diagnosticEvent"), c.registry.Vocabulary("diagnosticFailureCode"),
+		c.registry.Vocabulary("diagnosticStallReason"))
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	items := map[string]*row{}
+	for rows.Next() {
+		var reported, platform, event, code, reason string
+		var total int64
+		if err := rows.Scan(&reported, &platform, &event, &code, &reason, &total); err != nil {
+			return err
+		}
+		family := playerFamily(reported, platform)
+		item := items[family]
+		if item == nil {
+			item = &row{dimensions: []string{family, OtherValue}, values: map[string]any{}}
+			items[family] = item
+		}
+		addCount(item.values, "events", event, total)
+		if code != "" {
+			addCount(item.values, "failureCodes", code, total)
+		}
+		if reason != "" {
+			addCount(item.values, "stallReasons", reason, total)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if len(items) != 0 {
+		// There is at most one row per fixed Player family (six total).
+		result := rowList(items)
+		sortRows(result)
+		report.set("reliability.failureDiagnostics", rowsDocument([]string{"family", "version"}, result))
+	}
+	return nil
 }
 
 // keepHeaviest bounds rows whose dimensions have no "other" value by keeping

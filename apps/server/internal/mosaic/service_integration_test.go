@@ -219,8 +219,10 @@ func seed(t *testing.T, pool *pgxpool.Pool) {
 				VALUES($1,$2,10,280,20,270,20,10,5,2,7,1,1048576,42.5,30,-15,'{"nominal":300,"bogus":5}',12,1)`,
 				id, yesterday.Add(10*time.Hour+time.Duration(bucket)*5*time.Minute))
 		}
-		exec(`INSERT INTO player_activity_events(id,screen_id,event_type,category,severity,occurred_at,player_timezone,result,failure_message,content_id)
-			VALUES($1,$2,'renderer.failure','playback','error',$3,'UTC','failed','Picture Day Video failed','Board Meeting Layout')`, uuid.New(), id, yesterday.Add(11*time.Hour))
+		exec(`INSERT INTO player_activity_events(id,screen_id,event_type,category,severity,occurred_at,player_timezone,result,failure_message,content_id,failure_code,metadata)
+			VALUES($1,$2,'renderer.failure','playback','error',$3,'UTC','failed','Picture Day Video failed','Board Meeting Layout','renderer_failure','{"stallReason":"private-zone-name"}')`, uuid.New(), id, yesterday.Add(11*time.Hour))
+		exec(`INSERT INTO player_activity_events(id,screen_id,event_type,category,severity,occurred_at,player_timezone,result,failure_code,metadata)
+			VALUES($1,$2,'self_heal.attempted','reliability','warning',$3,'UTC','failed','restart_renderer_process','{"stallReason":"renderer_not_responding","itemId":"private-item-id"}')`, uuid.New(), id, yesterday.Add(11*time.Hour))
 		exec(`INSERT INTO player_activity_events(id,screen_id,event_type,category,severity,occurred_at,player_timezone,result)
 			VALUES($1,$2,'custom.secret_event','playback','error',$3,'UTC','failed')`, uuid.New(), id, yesterday.Add(11*time.Hour))
 	}
@@ -436,6 +438,21 @@ func TestReportIsSentOnceSignedAndSanitized(t *testing.T) {
 	}
 	if observed != 4*3*300 {
 		t.Fatalf("observed seconds = %v, want %v", observed, 4*3*300)
+	}
+	for _, raw := range reliability["failureDiagnostics"].([]any) {
+		item := raw.(map[string]any)
+		if item["version"] != OtherValue {
+			t.Fatalf("failure diagnostics attributed to current version: %v", item)
+		}
+		codes := item["failureCodes"].(map[string]any)
+		reasons := item["stallReasons"].(map[string]any)
+		if codes["renderer_failure"] != float64(1) || codes["restart_renderer_process"] != float64(1) ||
+			reasons["renderer_not_responding"] != float64(1) || reasons["other"] != float64(1) || len(reasons) != 2 {
+			t.Fatalf("failure diagnostics = %v", item)
+		}
+	}
+	if strings.Contains(string(requests[0].Body), "private-zone-name") || strings.Contains(string(requests[0].Body), "private-item-id") {
+		t.Fatal("private Activity metadata leaked")
 	}
 	connectivity := reliability["connectivity"].(map[string]any)
 	if connectivity["requests"] != float64(4*3*12) {
