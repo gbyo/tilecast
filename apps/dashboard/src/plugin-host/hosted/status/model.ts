@@ -3,6 +3,9 @@ import type { PluginManifestV3 } from "@tilecast/plugin-sdk/manifest";
 /** The Owner-reserved capability that retries and discards parked work. */
 export const deliveriesCapability = "plugins.deliveries.manage";
 
+/** The Owner-reserved capability that exports and erases personal data. */
+export const privacyCapability = "plugins.privacy.manage";
+
 /** Services whose work or state the host reports on the Status page. */
 const statusServices = ["timers.schedule@1", "events.publish@1"];
 
@@ -10,7 +13,7 @@ const statusServices = ["timers.schedule@1", "events.publish@1"];
  * Whether the host generates a Status page for a plugin: it has work the
  * host runs for it (timers, received events) or host-owned state an
  * operator reads (event subscriptions, published events and their schema,
- * inbound webhooks, takedowns of moderated items).
+ * inbound webhooks, takedowns of moderated items, personal data rights).
  */
 export function hasStatusPage(manifest: PluginManifestV3): boolean {
   const events = manifest.events;
@@ -22,6 +25,7 @@ export function hasStatusPage(manifest: PluginManifestV3): boolean {
     (events?.subscribes?.length ?? 0) > 0 ||
     (manifest.webhooks?.length ?? 0) > 0 ||
     (manifest.moderation?.length ?? 0) > 0 ||
+    manifest.personalData?.subject !== undefined ||
     manifest.providers !== undefined
   );
 }

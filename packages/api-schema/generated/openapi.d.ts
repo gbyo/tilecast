@@ -3550,6 +3550,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/plugins/{pluginId}/personal-data/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Requires plugins.privacy.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Returns what the host and the plugin hold for one subject of the plugin's personal data declaration. The audit event records counts, never the subject. */
+    post: operations["exportPluginPersonalData"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/personal-data/erase": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Requires plugins.privacy.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Erases one subject's personal data. A matching moderation item loses its content and a pending one is withdrawn. A matching feed record loses its personal values until the upstream changes them. The plugin erases its own data. When the plugin's hook fails, nothing changes. */
+    post: operations["erasePluginPersonalData"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/plugins/{pluginId}/links/{code}": {
     parameters: {
       query?: never;
@@ -10719,6 +10753,37 @@ export interface components {
       note?: string;
       contentPurged: boolean;
       takedownPending: boolean;
+    };
+    PluginPersonalDataRequest: {
+      subject: string;
+    };
+    PluginPersonalDataExport: {
+      moderation: {
+        queue: string;
+        itemId: string;
+        state: string;
+        /** Format: date-time */
+        submittedAt: string;
+        fields: {
+          [key: string]: unknown;
+        };
+      }[];
+      feeds: {
+        feed: string;
+        recordId: string;
+        values: {
+          [key: string]: unknown;
+        };
+      }[];
+      /** @description The plugin's own data for the subject, when it keeps any. */
+      plugin?: {
+        [key: string]: unknown;
+      };
+    };
+    PluginPersonalDataErased: {
+      moderation: number;
+      feeds: number;
+      plugin: number;
     };
     PluginModerationResult: {
       itemId: string;
@@ -26966,6 +27031,140 @@ export interface operations {
       };
       /** @description moderation_item_not_approved */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  exportPluginPersonalData: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PluginPersonalDataRequest"];
+      };
+    };
+    responses: {
+      /** @description The subject's personal data */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginPersonalDataExport"];
+          };
+        };
+      };
+      /** @description invalid_personal_data_request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description insufficient_role */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description personal_data_unsupported */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description personal_data_hook_failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  erasePluginPersonalData: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PluginPersonalDataRequest"];
+      };
+    };
+    responses: {
+      /** @description What was erased */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginPersonalDataErased"];
+          };
+        };
+      };
+      /** @description invalid_personal_data_request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description insufficient_role */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description personal_data_unsupported */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description personal_data_hook_failed */
+      502: {
         headers: {
           [name: string]: unknown;
         };

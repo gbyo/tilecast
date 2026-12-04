@@ -304,6 +304,8 @@ func checkV3Declarations(p Plugin, m Manifest) error {
 	_, handlesTimers := p.(TimerHandler)
 	schedulesTimers := slices.Contains(m.Services, "timers.schedule@1")
 	_, handlesModeration := p.(ModerationHandler)
+	_, handlesPersonalData := p.(PersonalDataHandler)
+	ownsPersonalData := m.PersonalData != nil && m.PersonalData.RetentionDays > 0
 	screens := false
 	for _, kind := range m.Instances {
 		screens = screens || kind.Targeting == TargetingScreens
@@ -313,6 +315,10 @@ func checkV3Declarations(p Plugin, m Manifest) error {
 		return fmt.Errorf("declares moderation queues but does not implement ModerationHandler, so no decision could be recorded")
 	case len(m.Moderation) == 0 && handlesModeration:
 		return fmt.Errorf("implements ModerationHandler without declaring a moderation queue")
+	case ownsPersonalData && !handlesPersonalData:
+		return fmt.Errorf("declares personalData.retentionDays but does not implement PersonalDataHandler, so nothing would purge it")
+	case !ownsPersonalData && handlesPersonalData:
+		return fmt.Errorf("implements PersonalDataHandler without declaring personalData.retentionDays")
 	case projectsManifest:
 		return fmt.Errorf("implements ManifestProjector; a Plugin Manifest API 3 plugin returns Plugin API 1 entries as InstanceProjection.Legacy")
 	case projectsInstances && m.Player == nil:

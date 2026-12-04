@@ -285,6 +285,9 @@ value. A later publication of the same value does not bring it back to
 screens, and it does not start the retention period again. A different value
 is new data: it shows, and its retention starts at that publication.
 
+An Owner can also erase the personal values of one person at once. See
+[export and erasure](plugin-api-v3.md#export-and-erasure).
+
 ## Studio
 
 A plugin with feeds gets a **Feeds** page below its route: each dataset with

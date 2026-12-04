@@ -852,6 +852,17 @@
         "retriedToast": "The item will run again.",
         "discardedToast": "The item was discarded."
       },
+      "personal": {
+        "title": "Personal data",
+        "description": "Export or erase what this plugin and Tilecast hold for one person. Only an Owner sees this.",
+        "subjectHint": "Enter the value exactly as it was submitted.",
+        "export": "Export",
+        "erase": "Erase",
+        "eraseTitle": "Erase this person's data?",
+        "eraseBody": "Matching submissions lose their content, pending ones are withdrawn, and feed records lose their personal values. The plugin erases its own data. You cannot undo this.",
+        "erasedToast_one": "{{count}} record was erased.",
+        "erasedToast_other": "{{count}} records were erased."
+      },
       "kinds": {
         "timer": "Timer",
         "event": "Event",

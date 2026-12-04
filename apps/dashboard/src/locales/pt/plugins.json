@@ -865,6 +865,18 @@
         "retriedToast": "The item will run again.",
         "discardedToast": "The item was discarded."
       },
+      "personal": {
+        "title": "Dados pessoais",
+        "description": "Exporte ou apague o que este plugin e o Tilecast guardam sobre uma pessoa. Só um Proprietário vê isto.",
+        "subjectHint": "Digite o valor exatamente como foi enviado.",
+        "export": "Exportar",
+        "erase": "Apagar",
+        "eraseTitle": "Apagar os dados desta pessoa?",
+        "eraseBody": "Os envios correspondentes perdem o conteúdo, os pendentes são retirados e os registros de feeds perdem os valores pessoais. O plugin apaga os próprios dados. Não é possível desfazer.",
+        "erasedToast_one": "{{count}} registro foi apagado.",
+        "erasedToast_many": "{{count}} registros foram apagados.",
+        "erasedToast_other": "{{count}} registros foram apagados."
+      },
       "kinds": {
         "timer": "Timer",
         "event": "Evento",

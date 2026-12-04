@@ -865,6 +865,17 @@
         "retriedToast": "El elemento se ejecutará de nuevo.",
         "discardedToast": "El elemento se descartó."
       },
+      "personal": {
+        "title": "Datos personales",
+        "description": "Exporta o borra lo que este complemento y Tilecast guardan de una persona. Solo un Propietario ve esto.",
+        "subjectHint": "Escribe el valor exactamente como se envió.",
+        "export": "Exportar",
+        "erase": "Borrar",
+        "eraseTitle": "¿Borrar los datos de esta persona?",
+        "eraseBody": "Los envíos que coinciden pierden su contenido, los pendientes se retiran y los registros de fuentes pierden sus valores personales. El complemento borra sus propios datos. No se puede deshacer.",
+        "erasedToast_one": "Se borró {{count}} registro.",
+        "erasedToast_other": "Se borraron {{count}} registros."
+      },
       "kinds": {
         "timer": "Temporizador",
         "event": "Evento",

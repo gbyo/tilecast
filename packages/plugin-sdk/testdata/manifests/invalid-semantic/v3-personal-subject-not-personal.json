@@ -1,0 +1,67 @@
+{
+  "apiVersion": 3,
+  "id": "photo_wall",
+  "definitionVersion": 1,
+  "name": "Photo wall",
+  "description": "Community photos after review.",
+  "category": "Workflow",
+  "icon": "images",
+  "maintainers": ["@gbyo"],
+  "instanceNoun": {
+    "singular": "wall",
+    "plural": "walls"
+  },
+  "services": ["moderation.submit@1", "moderation.promote@1"],
+  "connections": [
+    {
+      "id": "photos",
+      "title": "Photo host",
+      "type": "http",
+      "origins": ["https://photos.example.com"]
+    }
+  ],
+  "access": {
+    "capabilities": [
+      {
+        "name": "review",
+        "title": "Review photos",
+        "description": "Approve, reject, and take down photos."
+      }
+    ]
+  },
+  "moderation": [
+    {
+      "id": "photos",
+      "title": "Photo submissions",
+      "reviewer": "review",
+      "pendingRetentionDays": 14,
+      "maxPending": 500,
+      "media": {
+        "connection": "photos"
+      },
+      "fields": [
+        {
+          "key": "caption",
+          "label": "Caption",
+          "control": "text",
+          "maxLength": 200
+        },
+        {
+          "key": "email",
+          "label": "Email",
+          "control": "text",
+          "maxLength": 120,
+          "personal": {
+            "retentionDays": 30
+          }
+        }
+      ]
+    }
+  ],
+  "personalData": {
+    "subject": {
+      "label": "Caption",
+      "key": "caption"
+    }
+  }
+}

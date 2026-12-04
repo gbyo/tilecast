@@ -14246,6 +14246,37 @@ type PluginParkedDelivery struct {
 	Subject string `json:"subject"`
 }
 
+// PluginPersonalDataErased defines model for PluginPersonalDataErased.
+type PluginPersonalDataErased struct {
+	Feeds      int `json:"feeds"`
+	Moderation int `json:"moderation"`
+	Plugin     int `json:"plugin"`
+}
+
+// PluginPersonalDataExport defines model for PluginPersonalDataExport.
+type PluginPersonalDataExport struct {
+	Feeds []struct {
+		Feed     string                 `json:"feed"`
+		RecordId string                 `json:"recordId"`
+		Values   map[string]interface{} `json:"values"`
+	} `json:"feeds"`
+	Moderation []struct {
+		Fields      map[string]interface{} `json:"fields"`
+		ItemId      string                 `json:"itemId"`
+		Queue       string                 `json:"queue"`
+		State       string                 `json:"state"`
+		SubmittedAt time.Time              `json:"submittedAt"`
+	} `json:"moderation"`
+
+	// Plugin The plugin's own data for the subject, when it keeps any.
+	Plugin *map[string]interface{} `json:"plugin,omitempty"`
+}
+
+// PluginPersonalDataRequest defines model for PluginPersonalDataRequest.
+type PluginPersonalDataRequest struct {
+	Subject string `json:"subject"`
+}
+
 // PluginProviderReview The core provider slots a Plugin Manifest API 3 plugin fills. Empty lists for other plugins. A notification channel delivers notifications Tilecast already decided to send; a Content Health check reads one item of the listed kinds at a time.
 type PluginProviderReview struct {
 	Channels []struct {
@@ -18541,6 +18572,18 @@ type TakeDownPluginModerationItemParams struct {
 	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
 }
 
+// ErasePluginPersonalDataParams defines parameters for ErasePluginPersonalData.
+type ErasePluginPersonalDataParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// ExportPluginPersonalDataParams defines parameters for ExportPluginPersonalData.
+type ExportPluginPersonalDataParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
 // CreatePluginWebhookTokenJSONBody defines parameters for CreatePluginWebhookToken.
 type CreatePluginWebhookTokenJSONBody struct {
 	Name string `json:"name"`
@@ -19737,6 +19780,12 @@ type DecidePluginModerationItemsJSONRequestBody DecidePluginModerationItemsJSONB
 
 // TakeDownPluginModerationItemJSONRequestBody defines body for TakeDownPluginModerationItem for application/json ContentType.
 type TakeDownPluginModerationItemJSONRequestBody TakeDownPluginModerationItemJSONBody
+
+// ErasePluginPersonalDataJSONRequestBody defines body for ErasePluginPersonalData for application/json ContentType.
+type ErasePluginPersonalDataJSONRequestBody = PluginPersonalDataRequest
+
+// ExportPluginPersonalDataJSONRequestBody defines body for ExportPluginPersonalData for application/json ContentType.
+type ExportPluginPersonalDataJSONRequestBody = PluginPersonalDataRequest
 
 // CreatePluginWebhookTokenJSONRequestBody defines body for CreatePluginWebhookToken for application/json ContentType.
 type CreatePluginWebhookTokenJSONRequestBody CreatePluginWebhookTokenJSONBody
@@ -23522,6 +23571,30 @@ type ClientInterface interface {
 	//
 	// Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also require CSRF. Takes down an approved item. The host revokes each plugin asset promoted from it, puts its digest on the purge list of each screen that received it, and runs the plugin's hook until it succeeds.
 	TakeDownPluginModerationItem(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, itemId ModerationItemID, params *TakeDownPluginModerationItemParams, body TakeDownPluginModerationItemJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ErasePluginPersonalDataWithBody performs a POST /api/v1/plugins/{pluginId}/personal-data/erase (the `ErasePluginPersonalData` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Requires plugins.privacy.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Erases one subject's personal data. A matching moderation item loses its content and a pending one is withdrawn. A matching feed record loses its personal values until the upstream changes them. The plugin erases its own data. When the plugin's hook fails, nothing changes.
+	ErasePluginPersonalDataWithBody(ctx context.Context, pluginId PluginID, params *ErasePluginPersonalDataParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ErasePluginPersonalData performs a POST /api/v1/plugins/{pluginId}/personal-data/erase (the `ErasePluginPersonalData` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Requires plugins.privacy.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Erases one subject's personal data. A matching moderation item loses its content and a pending one is withdrawn. A matching feed record loses its personal values until the upstream changes them. The plugin erases its own data. When the plugin's hook fails, nothing changes.
+	ErasePluginPersonalData(ctx context.Context, pluginId PluginID, params *ErasePluginPersonalDataParams, body ErasePluginPersonalDataJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ExportPluginPersonalDataWithBody performs a POST /api/v1/plugins/{pluginId}/personal-data/export (the `ExportPluginPersonalData` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Requires plugins.privacy.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Returns what the host and the plugin hold for one subject of the plugin's personal data declaration. The audit event records counts, never the subject.
+	ExportPluginPersonalDataWithBody(ctx context.Context, pluginId PluginID, params *ExportPluginPersonalDataParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ExportPluginPersonalData performs a POST /api/v1/plugins/{pluginId}/personal-data/export (the `ExportPluginPersonalData` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Requires plugins.privacy.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Returns what the host and the plugin hold for one subject of the plugin's personal data declaration. The audit event records counts, never the subject.
+	ExportPluginPersonalData(ctx context.Context, pluginId PluginID, params *ExportPluginPersonalDataParams, body ExportPluginPersonalDataJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetPluginStatus performs a GET /api/v1/plugins/{pluginId}/status (the `GetPluginStatus` operationId) request.
 	//
@@ -32405,6 +32478,70 @@ func (c *Client) TakeDownPluginModerationItemWithBody(ctx context.Context, plugi
 // Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also require CSRF. Takes down an approved item. The host revokes each plugin asset promoted from it, puts its digest on the purge list of each screen that received it, and runs the plugin's hook until it succeeds.
 func (c *Client) TakeDownPluginModerationItem(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, itemId ModerationItemID, params *TakeDownPluginModerationItemParams, body TakeDownPluginModerationItemJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewTakeDownPluginModerationItemRequest(c.Server, pluginId, queueId, itemId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ErasePluginPersonalDataWithBody performs a POST /api/v1/plugins/{pluginId}/personal-data/erase (the `ErasePluginPersonalData` operationId) request,
+// with any type of body and a specified content type.
+//
+// Requires plugins.privacy.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Erases one subject's personal data. A matching moderation item loses its content and a pending one is withdrawn. A matching feed record loses its personal values until the upstream changes them. The plugin erases its own data. When the plugin's hook fails, nothing changes.
+func (c *Client) ErasePluginPersonalDataWithBody(ctx context.Context, pluginId PluginID, params *ErasePluginPersonalDataParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewErasePluginPersonalDataRequestWithBody(c.Server, pluginId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ErasePluginPersonalData performs a POST /api/v1/plugins/{pluginId}/personal-data/erase (the `ErasePluginPersonalData` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Requires plugins.privacy.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Erases one subject's personal data. A matching moderation item loses its content and a pending one is withdrawn. A matching feed record loses its personal values until the upstream changes them. The plugin erases its own data. When the plugin's hook fails, nothing changes.
+func (c *Client) ErasePluginPersonalData(ctx context.Context, pluginId PluginID, params *ErasePluginPersonalDataParams, body ErasePluginPersonalDataJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewErasePluginPersonalDataRequest(c.Server, pluginId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ExportPluginPersonalDataWithBody performs a POST /api/v1/plugins/{pluginId}/personal-data/export (the `ExportPluginPersonalData` operationId) request,
+// with any type of body and a specified content type.
+//
+// Requires plugins.privacy.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Returns what the host and the plugin hold for one subject of the plugin's personal data declaration. The audit event records counts, never the subject.
+func (c *Client) ExportPluginPersonalDataWithBody(ctx context.Context, pluginId PluginID, params *ExportPluginPersonalDataParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewExportPluginPersonalDataRequestWithBody(c.Server, pluginId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ExportPluginPersonalData performs a POST /api/v1/plugins/{pluginId}/personal-data/export (the `ExportPluginPersonalData` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Requires plugins.privacy.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Returns what the host and the plugin hold for one subject of the plugin's personal data declaration. The audit event records counts, never the subject.
+func (c *Client) ExportPluginPersonalData(ctx context.Context, pluginId PluginID, params *ExportPluginPersonalDataParams, body ExportPluginPersonalDataJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewExportPluginPersonalDataRequest(c.Server, pluginId, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -53988,6 +54125,130 @@ func NewTakeDownPluginModerationItemRequestWithBody(server string, pluginId Plug
 	return req, nil
 }
 
+// NewErasePluginPersonalDataRequest calls the generic ErasePluginPersonalData builder with application/json body
+func NewErasePluginPersonalDataRequest(server string, pluginId PluginID, params *ErasePluginPersonalDataParams, body ErasePluginPersonalDataJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewErasePluginPersonalDataRequestWithBody(server, pluginId, params, "application/json", bodyReader)
+}
+
+// NewErasePluginPersonalDataRequestWithBody constructs an http.Request for the ErasePluginPersonalData method, with any body, and a specified content type
+func NewErasePluginPersonalDataRequestWithBody(server string, pluginId PluginID, params *ErasePluginPersonalDataParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/personal-data/erase", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewExportPluginPersonalDataRequest calls the generic ExportPluginPersonalData builder with application/json body
+func NewExportPluginPersonalDataRequest(server string, pluginId PluginID, params *ExportPluginPersonalDataParams, body ExportPluginPersonalDataJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewExportPluginPersonalDataRequestWithBody(server, pluginId, params, "application/json", bodyReader)
+}
+
+// NewExportPluginPersonalDataRequestWithBody constructs an http.Request for the ExportPluginPersonalData method, with any body, and a specified content type
+func NewExportPluginPersonalDataRequestWithBody(server string, pluginId PluginID, params *ExportPluginPersonalDataParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/personal-data/export", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
 // NewGetPluginStatusRequest constructs an http.Request for the GetPluginStatus method
 func NewGetPluginStatusRequest(server string, pluginId PluginID) (*http.Request, error) {
 	var err error
@@ -66302,6 +66563,34 @@ type ClientWithResponsesInterface interface {
 	//
 	// Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also require CSRF. Takes down an approved item. The host revokes each plugin asset promoted from it, puts its digest on the purge list of each screen that received it, and runs the plugin's hook until it succeeds.
 	TakeDownPluginModerationItemWithResponse(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, itemId ModerationItemID, params *TakeDownPluginModerationItemParams, body TakeDownPluginModerationItemJSONRequestBody, reqEditors ...RequestEditorFn) (*TakeDownPluginModerationItemResponse, error)
+
+	// ErasePluginPersonalDataWithBodyWithResponse performs a POST /api/v1/plugins/{pluginId}/personal-data/erase (the `ErasePluginPersonalData` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Requires plugins.privacy.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Erases one subject's personal data. A matching moderation item loses its content and a pending one is withdrawn. A matching feed record loses its personal values until the upstream changes them. The plugin erases its own data. When the plugin's hook fails, nothing changes.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ErasePluginPersonalDataWithBodyWithResponse(ctx context.Context, pluginId PluginID, params *ErasePluginPersonalDataParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ErasePluginPersonalDataResponse, error)
+
+	// ErasePluginPersonalDataWithResponse performs a POST /api/v1/plugins/{pluginId}/personal-data/erase (the `ErasePluginPersonalData` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Requires plugins.privacy.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Erases one subject's personal data. A matching moderation item loses its content and a pending one is withdrawn. A matching feed record loses its personal values until the upstream changes them. The plugin erases its own data. When the plugin's hook fails, nothing changes.
+	ErasePluginPersonalDataWithResponse(ctx context.Context, pluginId PluginID, params *ErasePluginPersonalDataParams, body ErasePluginPersonalDataJSONRequestBody, reqEditors ...RequestEditorFn) (*ErasePluginPersonalDataResponse, error)
+
+	// ExportPluginPersonalDataWithBodyWithResponse performs a POST /api/v1/plugins/{pluginId}/personal-data/export (the `ExportPluginPersonalData` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Requires plugins.privacy.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Returns what the host and the plugin hold for one subject of the plugin's personal data declaration. The audit event records counts, never the subject.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ExportPluginPersonalDataWithBodyWithResponse(ctx context.Context, pluginId PluginID, params *ExportPluginPersonalDataParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ExportPluginPersonalDataResponse, error)
+
+	// ExportPluginPersonalDataWithResponse performs a POST /api/v1/plugins/{pluginId}/personal-data/export (the `ExportPluginPersonalData` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Requires plugins.privacy.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Returns what the host and the plugin hold for one subject of the plugin's personal data declaration. The audit event records counts, never the subject.
+	ExportPluginPersonalDataWithResponse(ctx context.Context, pluginId PluginID, params *ExportPluginPersonalDataParams, body ExportPluginPersonalDataJSONRequestBody, reqEditors ...RequestEditorFn) (*ExportPluginPersonalDataResponse, error)
 
 	// GetPluginStatusWithResponse performs a GET /api/v1/plugins/{pluginId}/status (the `GetPluginStatus` operationId) request.
 	//
@@ -83110,6 +83399,96 @@ func (r TakeDownPluginModerationItemResponse) ContentType() string {
 	return ""
 }
 
+type ErasePluginPersonalDataResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data PluginPersonalDataErased `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ErasePluginPersonalDataResponse) GetJSON200() *struct {
+	Data PluginPersonalDataErased `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ErasePluginPersonalDataResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ErasePluginPersonalDataResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ErasePluginPersonalDataResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ErasePluginPersonalDataResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ExportPluginPersonalDataResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data PluginPersonalDataExport `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ExportPluginPersonalDataResponse) GetJSON200() *struct {
+	Data PluginPersonalDataExport `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ExportPluginPersonalDataResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ExportPluginPersonalDataResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ExportPluginPersonalDataResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ExportPluginPersonalDataResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetPluginStatusResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -98145,6 +98524,58 @@ func (c *ClientWithResponses) TakeDownPluginModerationItemWithResponse(ctx conte
 	return ParseTakeDownPluginModerationItemResponse(rsp)
 }
 
+// ErasePluginPersonalDataWithBodyWithResponse performs a POST /api/v1/plugins/{pluginId}/personal-data/erase (the `ErasePluginPersonalData` operationId) request,
+// with any type of body and a specified content type.
+//
+// Requires plugins.privacy.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Erases one subject's personal data. A matching moderation item loses its content and a pending one is withdrawn. A matching feed record loses its personal values until the upstream changes them. The plugin erases its own data. When the plugin's hook fails, nothing changes.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ErasePluginPersonalDataWithBodyWithResponse(ctx context.Context, pluginId PluginID, params *ErasePluginPersonalDataParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ErasePluginPersonalDataResponse, error) {
+	rsp, err := c.ErasePluginPersonalDataWithBody(ctx, pluginId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseErasePluginPersonalDataResponse(rsp)
+}
+
+// ErasePluginPersonalDataWithResponse performs a POST /api/v1/plugins/{pluginId}/personal-data/erase (the `ErasePluginPersonalData` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Requires plugins.privacy.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Erases one subject's personal data. A matching moderation item loses its content and a pending one is withdrawn. A matching feed record loses its personal values until the upstream changes them. The plugin erases its own data. When the plugin's hook fails, nothing changes.
+func (c *ClientWithResponses) ErasePluginPersonalDataWithResponse(ctx context.Context, pluginId PluginID, params *ErasePluginPersonalDataParams, body ErasePluginPersonalDataJSONRequestBody, reqEditors ...RequestEditorFn) (*ErasePluginPersonalDataResponse, error) {
+	rsp, err := c.ErasePluginPersonalData(ctx, pluginId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseErasePluginPersonalDataResponse(rsp)
+}
+
+// ExportPluginPersonalDataWithBodyWithResponse performs a POST /api/v1/plugins/{pluginId}/personal-data/export (the `ExportPluginPersonalData` operationId) request,
+// with any type of body and a specified content type.
+//
+// Requires plugins.privacy.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Returns what the host and the plugin hold for one subject of the plugin's personal data declaration. The audit event records counts, never the subject.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ExportPluginPersonalDataWithBodyWithResponse(ctx context.Context, pluginId PluginID, params *ExportPluginPersonalDataParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ExportPluginPersonalDataResponse, error) {
+	rsp, err := c.ExportPluginPersonalDataWithBody(ctx, pluginId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseExportPluginPersonalDataResponse(rsp)
+}
+
+// ExportPluginPersonalDataWithResponse performs a POST /api/v1/plugins/{pluginId}/personal-data/export (the `ExportPluginPersonalData` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Requires plugins.privacy.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Returns what the host and the plugin hold for one subject of the plugin's personal data declaration. The audit event records counts, never the subject.
+func (c *ClientWithResponses) ExportPluginPersonalDataWithResponse(ctx context.Context, pluginId PluginID, params *ExportPluginPersonalDataParams, body ExportPluginPersonalDataJSONRequestBody, reqEditors ...RequestEditorFn) (*ExportPluginPersonalDataResponse, error) {
+	rsp, err := c.ExportPluginPersonalData(ctx, pluginId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseExportPluginPersonalDataResponse(rsp)
+}
+
 // GetPluginStatusWithResponse performs a GET /api/v1/plugins/{pluginId}/status (the `GetPluginStatus` operationId) request.
 //
 // Requires plugins.use. The operational status of a Plugin Manifest API 3 plugin: its delivery queue (pending, running, and parked deliveries, expired deliveries, and the last stable failure code). The status never holds a payload, a secret, or an error text. See docs/plugin-delivery.md.
@@ -112026,6 +112457,92 @@ func ParseTakeDownPluginModerationItemResponse(rsp *http.Response) (*TakeDownPlu
 		break // No content-type
 
 	case rsp.StatusCode == 409:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseErasePluginPersonalDataResponse parses an HTTP response from a ErasePluginPersonalDataWithResponse call
+func ParseErasePluginPersonalDataResponse(rsp *http.Response) (*ErasePluginPersonalDataResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ErasePluginPersonalDataResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data PluginPersonalDataErased `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 502:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseExportPluginPersonalDataResponse parses an HTTP response from a ExportPluginPersonalDataWithResponse call
+func ParseExportPluginPersonalDataResponse(rsp *http.Response) (*ExportPluginPersonalDataResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ExportPluginPersonalDataResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data PluginPersonalDataExport `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 502:
 		break // No content-type
 
 	}

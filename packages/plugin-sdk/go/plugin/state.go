@@ -38,6 +38,9 @@ type PlayerStateEntry struct {
 	// Fonts is additive: a Player that predates player.fonts@1 ignores it.
 	Fonts      []FontRef  `json:"fonts,omitempty"`
 	ValidUntil *time.Time `json:"validUntil,omitempty"`
+	// Sensitive marks state that holds personal data; see
+	// PlayerSensitiveStateCapability.
+	Sensitive bool `json:"sensitive,omitempty"`
 	// PluginAssets are the private plugin assets the state names. The
 	// Server resolves them into Media; they are not on the wire.
 	PluginAssets []uuid.UUID `json:"-"`
@@ -70,10 +73,10 @@ func EncodePlayerState(m Manifest, states []PlayerState, now time.Time) ([]Playe
 			return nil, fail("Player state needs a unique, non-nil id")
 		}
 		ids[state.ID] = true
-		declared, untrusted := false, false
+		declared, untrusted, sensitive := false, false, false
 		for _, declaration := range m.Player.State {
 			if declaration.Type == state.Type && declaration.Version == state.Version {
-				declared, untrusted = true, declaration.Untrusted
+				declared, untrusted, sensitive = true, declaration.Untrusted, declaration.Sensitive
 			}
 		}
 		if !declared {
@@ -135,7 +138,7 @@ func EncodePlayerState(m Manifest, states []PlayerState, now time.Time) ([]Playe
 			Plugin: m.ID, DefinitionVersion: m.DefinitionVersion,
 			StateType: state.Type, StateVersion: state.Version,
 			State: raw, Media: media, Fonts: fonts, ValidUntil: validUntil,
-			PluginAssets: append([]uuid.UUID(nil), state.PluginAssets...),
+			Sensitive: sensitive, PluginAssets: append([]uuid.UUID(nil), state.PluginAssets...),
 		})
 	}
 	return entries, nil

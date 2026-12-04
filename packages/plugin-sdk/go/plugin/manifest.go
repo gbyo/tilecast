@@ -80,6 +80,9 @@ type Manifest struct {
 	// Moderation declares the host-owned review queues of untrusted input.
 	// Plugin Manifest API 3 only.
 	Moderation []ModerationQueue `json:"moderation,omitempty"`
+	// PersonalData declares the personal data rights the plugin serves.
+	// Plugin Manifest API 3 only.
+	PersonalData *PersonalDataDeclaration `json:"personalData,omitempty"`
 }
 
 type InstanceNoun struct {
@@ -152,7 +155,17 @@ type PlayerStateDeclaration struct {
 	// Untrusted marks state that can hold moderated input. The host limits
 	// its validUntil to UntrustedValidity after each projection.
 	Untrusted bool `json:"untrusted,omitempty"`
+	// Sensitive marks state that holds personal data. The Server sends it
+	// only to a Player that reports PlayerSensitiveStateCapability, which
+	// keeps it in memory only; every other Player shows the plugin fallback.
+	Sensitive bool `json:"sensitive,omitempty"`
 }
+
+// PlayerSensitiveStateCapability is what a Player reports when it keeps
+// sensitive state in memory only, never writes it to its cache, and hides
+// the plugin's surfaces from screenshots, previews, and Watch Live while it
+// is shown. No Player host reports it yet (docs/plugin-api-v3.md).
+const PlayerSensitiveStateCapability = "plugin.state.sensitive"
 
 // ServiceRequests are name@version references to Player services. A Player
 // that lacks a required service does not activate the contribution; a
@@ -385,8 +398,8 @@ func (m Manifest) Validate() error {
 			return fail("%v", err)
 		}
 	}
-	if m.APIVersion < 3 && (len(m.Services) > 0 || m.Settings != nil || len(m.Instances) > 0 || len(m.Connections) > 0 || len(m.Feeds) > 0 || m.Events != nil || len(m.Webhooks) > 0 || m.Providers != nil || m.Access != nil || len(m.Links) > 0 || len(m.Moderation) > 0) {
-		return fail("services, settings, instances, connections, feeds, events, webhooks, providers, access, links, and moderation are Plugin Manifest API 3 members")
+	if m.APIVersion < 3 && (len(m.Services) > 0 || m.Settings != nil || len(m.Instances) > 0 || len(m.Connections) > 0 || len(m.Feeds) > 0 || m.Events != nil || len(m.Webhooks) > 0 || m.Providers != nil || m.Access != nil || len(m.Links) > 0 || len(m.Moderation) > 0 || m.PersonalData != nil) {
+		return fail("services, settings, instances, connections, feeds, events, webhooks, providers, access, links, moderation, and personalData are Plugin Manifest API 3 members")
 	}
 	switch m.APIVersion {
 	case 3:

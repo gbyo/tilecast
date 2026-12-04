@@ -64,6 +64,12 @@ func WriteError(w http.ResponseWriter, r *http.Request, err error, logger *slog.
 		writeErrorCode(w, http.StatusConflict, "moderation_unavailable", "This plugin cannot receive moderation decisions.")
 	case errors.Is(err, ErrModerationInvalid):
 		writeErrorCode(w, http.StatusBadRequest, "invalid_moderation_request", err.Error())
+	case errors.Is(err, ErrPersonalDataInvalid):
+		writeErrorCode(w, http.StatusBadRequest, "invalid_personal_data_request", err.Error())
+	case errors.Is(err, ErrPersonalDataUnsupported):
+		writeErrorCode(w, http.StatusConflict, "personal_data_unsupported", "This plugin declares no personal data subject.")
+	case errors.Is(err, ErrPersonalDataHook):
+		writeErrorCode(w, http.StatusBadGateway, "personal_data_hook_failed", "The plugin could not handle the request. Nothing was changed.")
 	case errors.Is(err, ErrLinkNotFound):
 		writeErrorCode(w, http.StatusNotFound, "plugin_link_not_found", "The link was not found.")
 	case errors.Is(err, ErrLinkUnapproved):

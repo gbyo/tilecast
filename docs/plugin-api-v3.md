@@ -414,10 +414,68 @@ A field of the plugin profile can carry `personal: { retentionDays }`, from 1 to
   releases references to fonts and media that the document no longer uses.
 - `PersonalFields()` gives later features the declarations.
 
-Phase 1 does not add subject export or erase, masked Player state, or sensitive
-Player state. Those need a subject key and Player work in later phases. Backups
-keep personal data until the backup expires. Countdown Bar declares no personal
-field.
+Backups keep personal data until the backup expires. Countdown Bar declares
+no personal field.
+
+A personal field of a [feed](plugin-feeds.md#personal-data) or a
+[moderation queue](plugin-moderation.md#retention) has the same marker and
+retention.
+
+### Personal data declaration
+
+A plugin declares `personalData` for the rights of one person:
+
+```json
+{
+  "personalData": {
+    "subject": { "label": "Email address", "key": "email" },
+    "retentionDays": 365
+  }
+}
+```
+
+- `subject.key` is the key of a personal field of a moderation queue or a
+  feed. The host finds a person's data by an exact match of that value.
+- `retentionDays` is from 1 to 3650. It bounds the personal data in the
+  plugin's own tables. A plugin that declares it implements
+  `PersonalDataHandler`, and a plugin that implements it declares it.
+- A declaration has a subject, a retention, or both. Without a retention,
+  the subject key must be a personal field.
+
+The host calls `PurgeExpired(ctx, before)` once a day with the time before
+which the plugin's records end. Each call has 30 seconds. The audit event
+`plugin.personal_data.expired` records the count or the failure, and it is
+also the record of the last run.
+
+### Export and erasure
+
+An Owner exports or erases the data of one subject on the plugin's
+**Status** page. The capability `plugins.privacy.manage` is reserved to
+Owners. The subject is in the request body, never in the URL:
+
+| Route                                                  | Result                                 |
+| ------------------------------------------------------ | -------------------------------------- |
+| `POST /api/v1/plugins/{pluginId}/personal-data/export` | The subject's items, records, and data |
+| `POST /api/v1/plugins/{pluginId}/personal-data/erase`  | The counts of what was erased          |
+
+- Export returns the moderation items that still have content, the feed
+  records, and the result of `ExportSubject`.
+- Erasure removes the content of each matching moderation item and
+  withdraws a pending one. It removes each personal value of a matching feed
+  record, and the override of that field, with the retention fingerprint, so
+  the same publication does not bring it back. Then the host calls
+  `EraseSubject` and projects the changed datasets again.
+- When `ExportSubject` or `EraseSubject` fails, the request fails with
+  `personal_data_hook_failed`, and the host changes nothing.
+- The audit events `plugin.personal_data.exported` and
+  `plugin.personal_data.erased` record counts, never the subject.
+
+### Sensitive Player state
+
+A Player state declaration with `"sensitive": true` can hold personal data.
+The Server sends it only to a Player that reports `plugin.state.sensitive`
+at version 1. No Player reports it yet, so sensitive state never leaves the
+Server. A plugin must show the display without it.
 
 ## Resource ownership
 
@@ -619,8 +677,17 @@ declares kiosk pages in `access.kiosks`. See
   },
   "access": {
     "capabilities": [
-      { "name": "advance", "title": "Advance", "description": "Call the next number." },
-      { "name": "reset", "title": "Reset", "description": "Start again.", "requires": ["advance"] }
+      {
+        "name": "advance",
+        "title": "Advance",
+        "description": "Call the next number."
+      },
+      {
+        "name": "reset",
+        "title": "Reset",
+        "description": "Start again.",
+        "requires": ["advance"]
+      }
     ],
     "kiosks": [
       {

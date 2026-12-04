@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sync"
 	"time"
 
@@ -550,6 +551,11 @@ func (s *Service) PlayerStateForScreen(ctx context.Context, screenID uuid.UUID, 
 		entries, err := plugin.EncodePlayerState(hosted.manifest, states, s.clock.Now())
 		if err != nil {
 			return nil, err
+		}
+		// Sensitive state fails closed: a Player that cannot keep it in
+		// memory only never receives it and shows the plugin fallback.
+		if reported[plugin.PlayerSensitiveStateCapability] < 1 {
+			entries = slices.DeleteFunc(entries, func(entry PlayerStateEntry) bool { return entry.Sensitive })
 		}
 		out = append(out, entries...)
 	}

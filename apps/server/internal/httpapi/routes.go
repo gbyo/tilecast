@@ -256,6 +256,10 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Delete("/plugins/{pluginId}/links/{code}", s.deletePluginLink)
 			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Post("/plugins/{pluginId}/link-kinds/{kind}/origins", s.approvePluginLinkOrigin)
 			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Delete("/plugins/{pluginId}/link-kinds/{kind}/origins", s.revokePluginLinkOrigin)
+			// Personal data rights: Owner only. The subject is in the body,
+			// never the URL.
+			dashboard.With(s.requireCapability(auth.CapPluginPrivacyManage), s.requireCSRF, s.requireScope("admin")).Post("/plugins/{pluginId}/personal-data/export", s.exportPluginPersonalData)
+			dashboard.With(s.requireCapability(auth.CapPluginPrivacyManage), s.requireCSRF, s.requireScope("admin")).Post("/plugins/{pluginId}/personal-data/erase", s.erasePluginPersonalData)
 			dashboard.With(s.requireCapability(auth.CapPluginDeliveriesManage), s.requireCSRF, s.requireScope("admin")).Post("/plugins/{pluginId}/deliveries/{deliveryId}/retry", s.retryPluginDelivery)
 			dashboard.With(s.requireCapability(auth.CapPluginDeliveriesManage), s.requireCSRF, s.requireScope("admin")).Delete("/plugins/{pluginId}/deliveries/{deliveryId}", s.discardPluginDelivery)
 			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugin-store", s.listPluginStore)

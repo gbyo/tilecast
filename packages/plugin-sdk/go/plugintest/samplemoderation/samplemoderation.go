@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"sync"
+	"time"
 
 	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
 )
@@ -60,10 +61,12 @@ const manifest = `{
       "untrusted": true,
       "fields": [
         { "key": "photo", "label": "Photo", "control": "text", "maxLength": 36, "pluginAsset": true },
-        { "key": "caption", "label": "Caption", "control": "text", "maxLength": 200 }
+        { "key": "caption", "label": "Caption", "control": "text", "maxLength": 200 },
+        { "key": "email", "label": "Contact", "control": "text", "maxLength": 120, "personal": { "retentionDays": 30 } }
       ]
     }
-  ]
+  ],
+  "personalData": { "subject": { "label": "Email address", "key": "email" }, "retentionDays": 30 }
 }`
 
 // Plugin is the sample moderation plugin. Promote makes an approval
@@ -77,6 +80,10 @@ type Plugin struct {
 	Promoted  []plugin.PluginAsset
 	Promote   bool
 	Fail      bool
+	// Personal is the plugin's own personal data: subject to records.
+	Personal map[string]int
+	// Expired holds each PurgeExpired cutoff.
+	Expired []time.Time
 }
 
 // UseServices receives the typed service client.
@@ -123,5 +130,40 @@ func (p *Plugin) Snapshot() ([]plugin.Decision, []plugin.PluginAsset) {
 	return append([]plugin.Decision(nil), p.Decisions...), append([]plugin.PluginAsset(nil), p.Promoted...)
 }
 
+// PurgeExpired records the cutoff.
+func (p *Plugin) PurgeExpired(_ context.Context, before time.Time) (int, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.Fail {
+		return 0, errors.New("sample hook failure")
+	}
+	p.Expired = append(p.Expired, before)
+	return 0, nil
+}
+
+// ExportSubject returns the plugin's own records of the subject.
+func (p *Plugin) ExportSubject(_ context.Context, subject string) (map[string]any, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.Fail {
+		return nil, errors.New("sample hook failure")
+	}
+	return map[string]any{"records": p.Personal[subject]}, nil
+}
+
+// EraseSubject removes the plugin's own records of the subject.
+func (p *Plugin) EraseSubject(_ context.Context, subject string) (int, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.Fail {
+		return 0, errors.New("sample hook failure")
+	}
+	count := p.Personal[subject]
+	delete(p.Personal, subject)
+	return count, nil
+}
+
 // New returns the sample moderation plugin.
-func New() *Plugin { return &Plugin{Bundle: plugin.NewBundle([]byte(manifest), nil)} }
+func New() *Plugin {
+	return &Plugin{Bundle: plugin.NewBundle([]byte(manifest), nil), Personal: map[string]int{}}
+}

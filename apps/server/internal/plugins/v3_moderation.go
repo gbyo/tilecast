@@ -777,16 +777,8 @@ func (s *Service) PurgeModerationContent(ctx context.Context) (int, error) {
 			return err
 		}
 		purged = len(ids)
-		if len(ids) > 0 {
-			// The images go with the content. Their assets are then
-			// unreferenced unless a feed or plugin state names them, and the
-			// 24-hour discard rule removes them.
-			if _, err := tx.Exec(ctx, `DELETE FROM plugin_moderation_media WHERE item_id=ANY($1)`, ids); err != nil {
-				return err
-			}
-			if _, err := tx.Exec(ctx, `DELETE FROM plugin_moderation_imports WHERE item_id=ANY($1)`, ids); err != nil {
-				return err
-			}
+		if err := purgeModerationMedia(ctx, tx, ids); err != nil {
+			return err
 		}
 		_, err = tx.Exec(ctx, `DELETE FROM plugin_moderation_items i WHERE content_purged_at IS NOT NULL AND decided_at<$1 AND NOT takedown_pending
 			AND NOT (state='approved' AND EXISTS (SELECT 1 FROM plugin_moderation_promotions p JOIN plugin_feed_blobs b ON b.asset_id=p.asset_id

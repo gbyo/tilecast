@@ -276,6 +276,10 @@
                   "untrusted": {
                     "description": "The state can hold moderated input. The host limits its validUntil to 72 hours after each projection.",
                     "type": "boolean"
+                  },
+                  "sensitive": {
+                    "description": "The state can hold personal data. The host sends it only to a Player that reports plugin.state.sensitive@1.",
+                    "type": "boolean"
                   }
                 },
                 "required": ["type", "version"],
@@ -744,6 +748,10 @@
                   },
                   "untrusted": {
                     "description": "The state can hold moderated input. The host limits its validUntil to 72 hours after each projection.",
+                    "type": "boolean"
+                  },
+                  "sensitive": {
+                    "description": "The state can hold personal data. The host sends it only to a Player that reports plugin.state.sensitive@1.",
                     "type": "boolean"
                   }
                 },
@@ -1804,6 +1812,33 @@
             ],
             "additionalProperties": false
           }
+        },
+        "personalData": {
+          "description": "Personal data rights: retention, export, and erasure.",
+          "type": "object",
+          "properties": {
+            "subject": {
+              "description": "How one person is found, so that an Owner can export or erase their data.",
+              "type": "object",
+              "properties": {
+                "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Key of a personal field of a moderation queue or feed. The host matches stored values of it."
+                }
+              },
+              "required": ["label", "key"],
+              "additionalProperties": false
+            },
+            "retentionDays": {
+              "description": "Retention of the personal data in the plugin's own tables. The host calls PurgeExpired daily.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3650
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [

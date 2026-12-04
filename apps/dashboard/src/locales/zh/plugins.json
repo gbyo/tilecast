@@ -839,6 +839,16 @@
         "retriedToast": "The item will run again.",
         "discardedToast": "The item was discarded."
       },
+      "personal": {
+        "title": "个人数据",
+        "description": "导出或清除此插件和 Tilecast 保存的某个人的数据。只有所有者能看到此项。",
+        "subjectHint": "请按提交时的原样输入该值。",
+        "export": "导出",
+        "erase": "清除",
+        "eraseTitle": "清除此人的数据？",
+        "eraseBody": "匹配的提交会失去内容，待处理的提交会被撤回，源记录会失去个人值。插件会清除自己的数据。此操作无法撤销。",
+        "erasedToast_other": "已清除 {{count}} 条记录。"
+      },
       "kinds": {
         "timer": "Timer",
         "event": "事件",

@@ -6676,6 +6676,71 @@ paths:
         "403": { description: "insufficient_role" }
         "404": { description: "moderation_item_not_found" }
         "409": { description: "moderation_item_not_approved" }
+  /api/v1/plugins/{pluginId}/personal-data/export:
+    post:
+      operationId: exportPluginPersonalData
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.privacy.manage, which only an Owner holds, and the admin scope. Cookie requests
+        also require CSRF. Returns what the host and the plugin hold for one subject of the plugin's
+        personal data declaration. The audit event records counts, never the subject.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/CSRFToken" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PluginPersonalDataRequest" }
+      responses:
+        "200":
+          description: The subject's personal data
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    { $ref: "#/components/schemas/PluginPersonalDataExport" }
+        "400": { description: "invalid_personal_data_request" }
+        "403": { description: "insufficient_role" }
+        "404": { description: "plugin_not_found" }
+        "409": { description: "personal_data_unsupported" }
+        "502": { description: "personal_data_hook_failed" }
+  /api/v1/plugins/{pluginId}/personal-data/erase:
+    post:
+      operationId: erasePluginPersonalData
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.privacy.manage, which only an Owner holds, and the admin scope. Cookie requests
+        also require CSRF. Erases one subject's personal data. A matching moderation item loses its content
+        and a pending one is withdrawn. A matching feed record loses its personal values until the upstream
+        changes them. The plugin erases its own data. When the plugin's hook fails, nothing changes.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/CSRFToken" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PluginPersonalDataRequest" }
+      responses:
+        "200":
+          description: What was erased
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    { $ref: "#/components/schemas/PluginPersonalDataErased" }
+        "400": { description: "invalid_personal_data_request" }
+        "403": { description: "insufficient_role" }
+        "404": { description: "plugin_not_found" }
+        "409": { description: "personal_data_unsupported" }
+        "502": { description: "personal_data_hook_failed" }
   /api/v1/plugins/{pluginId}/links/{code}:
     delete:
       operationId: deletePluginLink
@@ -17823,6 +17888,47 @@ components:
         note: { type: string }
         contentPurged: { type: boolean }
         takedownPending: { type: boolean }
+    PluginPersonalDataRequest:
+      type: object
+      additionalProperties: false
+      required: [subject]
+      properties:
+        subject: { type: string, minLength: 1, maxLength: 254 }
+    PluginPersonalDataExport:
+      type: object
+      required: [moderation, feeds]
+      properties:
+        moderation:
+          type: array
+          items:
+            type: object
+            required: [queue, itemId, state, submittedAt, fields]
+            properties:
+              queue: { type: string }
+              itemId: { type: string }
+              state: { type: string }
+              submittedAt: { type: string, format: date-time }
+              fields: { type: object, additionalProperties: true }
+        feeds:
+          type: array
+          items:
+            type: object
+            required: [feed, recordId, values]
+            properties:
+              feed: { type: string }
+              recordId: { type: string }
+              values: { type: object, additionalProperties: true }
+        plugin:
+          type: object
+          additionalProperties: true
+          description: The plugin's own data for the subject, when it keeps any.
+    PluginPersonalDataErased:
+      type: object
+      required: [moderation, feeds, plugin]
+      properties:
+        moderation: { type: integer, minimum: 0 }
+        feeds: { type: integer, minimum: 0 }
+        plugin: { type: integer, minimum: 0 }
     PluginModerationResult:
       type: object
       required: [itemId, state]

@@ -465,6 +465,10 @@
       "plugins_deliveries_manage": {
         "label": "Entregas de plugins detenidas",
         "description": "Reintentar o descartar trabajo de plugins que falló ocho veces."
+      },
+      "plugins_privacy_manage": {
+        "label": "Datos personales de complementos",
+        "description": "Exporta o borra los datos personales de una persona en un complemento."
       }
     },
     "summary": {

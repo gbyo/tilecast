@@ -86,6 +86,7 @@ const (
 	CapIntegrationsManage     Capability = "integrations.manage"
 	CapPlayerReleases         Capability = "player.releases"
 	CapPluginDeliveriesManage Capability = "plugins.deliveries.manage"
+	CapPluginPrivacyManage    Capability = "plugins.privacy.manage"
 )
 
 // CapabilityGroup names the Studio area a capability belongs to. It is
@@ -200,6 +201,7 @@ var capabilityCatalog = []CapabilityDefinition{
 	reserved(CapIntegrationsManage, GroupAdministration),
 	reserved(CapPlayerReleases, GroupAdministration),
 	reserved(CapPluginDeliveriesManage, GroupPlugins),
+	reserved(CapPluginPrivacyManage, GroupPlugins),
 }
 
 var capabilityIndex = func() map[Capability]CapabilityDefinition {

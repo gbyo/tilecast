@@ -136,6 +136,7 @@
     "playlist.read",
     "plugins.deliveries.manage",
     "plugins.manage",
+    "plugins.privacy.manage",
     "plugins.use",
     "roles.manage",
     "schedule.edit",

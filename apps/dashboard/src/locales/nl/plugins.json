@@ -852,6 +852,17 @@
         "retriedToast": "The item will run again.",
         "discardedToast": "The item was discarded."
       },
+      "personal": {
+        "title": "Persoonsgegevens",
+        "description": "Exporteer of wis wat deze plug-in en Tilecast over één persoon bewaren. Alleen een Eigenaar ziet dit.",
+        "subjectHint": "Voer de waarde precies in zoals die is ingediend.",
+        "export": "Exporteren",
+        "erase": "Wissen",
+        "eraseTitle": "Gegevens van deze persoon wissen?",
+        "eraseBody": "Overeenkomende inzendingen verliezen hun inhoud, openstaande worden ingetrokken en feedrecords verliezen hun persoonlijke waarden. De plug-in wist zijn eigen gegevens. Dit kan niet ongedaan worden gemaakt.",
+        "erasedToast_one": "{{count}} record is gewist.",
+        "erasedToast_other": "{{count}} records zijn gewist."
+      },
       "kinds": {
         "timer": "Timer",
         "event": "Evenement",

@@ -443,6 +443,12 @@ const playerContribution = z
             .describe(
               "The state can hold moderated input. The host limits its validUntil to 72 hours after each projection.",
             ),
+          sensitive: z
+            .boolean()
+            .optional()
+            .describe(
+              "The state can hold personal data. The host sends it only to a Player that reports plugin.state.sensitive@1.",
+            ),
         }),
       )
       .min(1)
@@ -1099,6 +1105,7 @@ const linkDeclaration = z
   });
 
 export const MAX_MODERATION_QUEUES = 8;
+export const MAX_PERSONAL_RETENTION_DAYS = 3650;
 export const MAX_MODERATION_FIELDS = 16;
 export const MAX_MODERATION_PENDING_RETENTION_DAYS = 30;
 export const MAX_MODERATION_MAX_PENDING = 10000;
@@ -1249,6 +1256,33 @@ const v3Members = {
     .describe(
       "Host-owned review queues of untrusted input. A person with the queue's reviewer capability approves or rejects each item before the plugin uses it.",
     ),
+  personalData: z
+    .strictObject({
+      subject: z
+        .strictObject({
+          label: z.string().min(1).max(80),
+          key: z
+            .string()
+            .min(1)
+            .describe(
+              "Key of a personal field of a moderation queue or feed. The host matches stored values of it.",
+            ),
+        })
+        .optional()
+        .describe(
+          "How one person is found, so that an Owner can export or erase their data.",
+        ),
+      retentionDays: z
+        .int()
+        .min(1)
+        .max(MAX_PERSONAL_RETENTION_DAYS)
+        .optional()
+        .describe(
+          "Retention of the personal data in the plugin's own tables. The host calls PurgeExpired daily.",
+        ),
+    })
+    .optional()
+    .describe("Personal data rights: retention, export, and erasure."),
 };
 
 export const pluginManifestV2Schema = z
@@ -1303,6 +1337,7 @@ export function parsePluginManifest(value: unknown): PluginManifest {
 
 export type PluginManifestV2 = Extract<PluginManifest, { apiVersion: 2 }>;
 export type PluginManifestV3 = Extract<PluginManifest, { apiVersion: 3 }>;
+type PluginManifestInputV3 = Extract<PluginManifestInput, { apiVersion: 3 }>;
 export type InstanceKind = PluginManifestV3["instances"][number];
 export type ConnectionDeclaration = PluginManifestV3["connections"][number];
 export type FeedManifestDeclaration = PluginManifestV3["feeds"][number];
@@ -1310,6 +1345,34 @@ export type EventsManifestDeclaration = NonNullable<PluginManifestV3["events"]>;
 export type WebhookManifestDeclaration = NonNullable<
   PluginManifestV3["webhooks"]
 >[number];
+
+/** Problems of the personal data declaration, as the Go SDK checks them. */
+export function personalDataProblems(
+  manifest: Pick<
+    PluginManifestInputV3,
+    "personalData" | "moderation" | "feeds"
+  >,
+): string[] {
+  const declaration = manifest.personalData;
+  if (!declaration) return [];
+  if (!declaration.subject)
+    return declaration.retentionDays
+      ? []
+      : ["personalData declares neither a subject nor a retention period"];
+  const key = declaration.subject.key;
+  const fields: { key: string; personal?: unknown }[] = [
+    ...(manifest.moderation ?? []).flatMap(
+      (queue) => queue.fields as { key: string; personal?: unknown }[],
+    ),
+    ...(manifest.feeds ?? []).flatMap((feed) => feed.fields),
+  ];
+  const personal = fields.some((field) => field.key === key && field.personal);
+  if (!personal && !declaration.retentionDays)
+    return [
+      `personalData.subject.key "${key}" is not a personal field of a moderation queue or feed, and the plugin keeps no personal data of its own`,
+    ];
+  return [];
+}
 
 /** Problems of one API 3 field list beyond the shared schema rules. */
 export function pluginFieldProblems(
@@ -1417,6 +1480,7 @@ export function manifestV3Problems(
     !(manifest.moderation ?? []).some((queue) => queue.media)
   )
     problems.push("moderation.promote@1 needs a moderation queue with media");
+  problems.push(...personalDataProblems(manifest));
   for (const page of manifest.access?.kiosks ?? []) {
     if (!manifest.studio?.entrypoint)
       problems.push(

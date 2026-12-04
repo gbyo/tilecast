@@ -57,5 +57,11 @@
         }
       ]
     }
-  ]
+  ],
+  "personalData": {
+    "subject": {
+      "label": "Email address",
+      "key": "email"
+    }
+  }
 }

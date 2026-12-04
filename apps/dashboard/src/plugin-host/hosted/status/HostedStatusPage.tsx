@@ -6,6 +6,7 @@ import { PluginPage } from "../../PluginPage";
 import { statusClient, statusKey } from "./api";
 import { DeliverySummary } from "./DeliverySummary";
 import { ParkedDeliveries } from "./ParkedDeliveries";
+import { PersonalDataSection } from "./PersonalDataSection";
 import { ProvidersSection } from "./ProvidersSection";
 import { PublishedEventsSection } from "./PublishedEventsSection";
 import { SubscriptionsSection } from "./SubscriptionsSection";
@@ -56,6 +57,7 @@ export function HostedStatusPage({ pluginId, manifest }: HostedStatusProps) {
             webhooks={status.data.webhooks}
             webhooksPath={`${manifest.studio!.route}/webhooks`}
           />
+          <PersonalDataSection pluginId={pluginId} manifest={manifest} />
         </div>
       )}
     </PluginPage>
