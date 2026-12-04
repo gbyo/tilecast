@@ -21,6 +21,7 @@ pub use webview_host::{
 pub mod device;
 pub mod envelope;
 pub mod host;
+pub mod live_encoder;
 pub mod msix;
 pub mod paths;
 pub mod renderer;
