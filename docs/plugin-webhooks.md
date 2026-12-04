@@ -8,9 +8,9 @@ The [delivery queue](plugin-delivery.md) delivers each request.
 
 In phase 3, webhooks are for bundled plugins only. The hooks are the Go
 methods `HandleWebhook` and `VerifyWebhook`. The `handle_webhook` and
-`verify_webhook` exports of an installed WebAssembly plugin are phase 6. The
-`public` mode is phase 4, because public input must go through moderation
-first. The host refuses a manifest that declares it.
+`verify_webhook` exports of an installed WebAssembly plugin are phase 6.
+Phase 4 adds the `public` mode. Its input goes to
+[moderation](plugin-moderation.md), never to the plugin directly.
 
 ## Endpoint
 
@@ -322,6 +322,41 @@ not in the subset. A manifest that uses them is not valid.
 `packages/plugin-sdk/testdata/fetch-back-patterns.json` is the corpus that
 both SDKs run.
 
+### Public webhooks
+
+A public webhook takes anonymous input, such as a photo caption from a public
+form. It names a moderation queue of the same plugin:
+
+```json
+{
+  "id": "submit",
+  "title": "Public submissions",
+  "authentication": "public",
+  "queue": "photos"
+}
+```
+
+- A public webhook has no `signature`, `fetchBack`, `deliveryId`,
+  `handshake`, or `forwardHeaders`. A plugin with only public webhooks does
+  not implement `HandleWebhook`.
+- The webhook is off after installation. Until an Owner enables it, the
+  endpoint answers `404`. The capability `plugins.public.manage` is reserved
+  to Owners. Removing the plugin turns the webhook off again.
+- The host allows 10 requests a minute from one address and 120 a minute in
+  total for each webhook. A request over a limit receives `429` with
+  `Retry-After`. These limits are process-local and keep no address.
+- The body is a JSON object of the queue's field values. The host validates
+  it with the queue's field schema. A body that does not match receives `400`
+  with `invalid_submission`.
+- The host submits the values as a new item with the source
+  `webhook:{webhookId}` and answers the declared status. A full queue answers
+  `503`. The host keeps nothing else of the request: no header, no address,
+  and no replay receipt.
+- A public submission carries no images. The host never fetches an address
+  that an anonymous sender supplies.
+- The plugin receives the item only in `HandleModeration`, after a reviewer
+  approves or rejects it.
+
 ## Replay protection
 
 The host keeps a receipt for each accepted external delivery ID: the
@@ -447,8 +482,8 @@ The refusal codes are `token_invalid`, `signing_secret_unavailable`,
 `signing_secret_unusable`, `signature_missing`, `signature_invalid`,
 `timestamp_missing`, `timestamp_out_of_range`, `delivery_id_missing`,
 `verify_failed`, `verify_timeout`, `verify_panic`, `event_id_invalid`,
-`rate_limited`, `queue_full`, `header_too_large`, `body_too_large`, and
-`handshake_value_too_large`.
+`rate_limited`, `queue_full`, `header_too_large`, `body_too_large`,
+`handshake_value_too_large`, `public_disabled`, and `invalid_submission`.
 
 The host writes a refusal at most one time each minute for each code, so
 anonymous requests do not cause a database write each. It logs the same
@@ -457,16 +492,21 @@ header, a token, a signature, a secret, or an address.
 
 The install review shows each webhook: its path, its authentication, whether
 it needs a public HTTPS address, its handshake, its acknowledgement, and
-whether the operator enters a signing secret.
+whether the operator enters a signing secret. For a public webhook, it says
+that anyone can submit after an Owner enables it, and that each submission
+waits for a reviewer. The Webhooks page shows whether a public webhook is
+on, and an Owner turns it on or off there.
 
 ## Routes
 
-| Route                                                                     | Access                 |
-| ------------------------------------------------------------------------- | ---------------------- |
-| `POST /api/v1/hooks/{pluginId}/{webhookId}`                               | The webhook's own mode |
-| `GET /api/v1/plugins/{pluginId}/webhooks`                                 | `plugins.use`          |
-| `POST /api/v1/plugins/{pluginId}/webhooks/{webhookId}/tokens`             | `plugins.manage`, CSRF |
-| `DELETE /api/v1/plugins/{pluginId}/webhooks/{webhookId}/tokens/{tokenId}` | `plugins.manage`, CSRF |
+| Route                                                                     | Access                        |
+| ------------------------------------------------------------------------- | ----------------------------- |
+| `POST /api/v1/hooks/{pluginId}/{webhookId}`                               | The webhook's own mode        |
+| `GET /api/v1/plugins/{pluginId}/webhooks`                                 | `plugins.use`                 |
+| `POST /api/v1/plugins/{pluginId}/webhooks/{webhookId}/tokens`             | `plugins.manage`, CSRF        |
+| `DELETE /api/v1/plugins/{pluginId}/webhooks/{webhookId}/tokens/{tokenId}` | `plugins.manage`, CSRF        |
+| `PUT /api/v1/plugins/{pluginId}/webhooks/{webhookId}/public`              | `plugins.public.manage`, CSRF |
+| `DELETE /api/v1/plugins/{pluginId}/webhooks/{webhookId}/public`           | `plugins.public.manage`, CSRF |
 
 ## Lifecycle
 
@@ -488,6 +528,7 @@ Migration `00146_plugin_webhooks.sql` adds:
 - `plugin_webhook_tokens`: token metadata and the SHA-256 digest.
 - `plugin_webhook_receipts`: one row for each accepted external delivery ID.
 - `plugin_webhook_status`: counts, times, and the latest refusal code.
+  Migration `00162_plugin_moderation.sql` adds `public_enabled_at`.
 
 The request itself is a row of `plugin_deliveries`.
 

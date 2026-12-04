@@ -272,6 +272,14 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 1000
+                  },
+                  "untrusted": {
+                    "description": "The state can hold moderated input. The host limits its validUntil to 72 hours after each projection.",
+                    "type": "boolean"
+                  },
+                  "sensitive": {
+                    "description": "The state can hold personal data. The host sends it only to a Player that reports plugin.state.sensitive@1.",
+                    "type": "boolean"
                   }
                 },
                 "required": ["type", "version"],
@@ -737,6 +745,14 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 1000
+                  },
+                  "untrusted": {
+                    "description": "The state can hold moderated input. The host limits its validUntil to 72 hours after each projection.",
+                    "type": "boolean"
+                  },
+                  "sensitive": {
+                    "description": "The state can hold personal data. The host sends it only to a Player that reports plugin.state.sensitive@1.",
+                    "type": "boolean"
                   }
                 },
                 "required": ["type", "version"],
@@ -1298,11 +1314,19 @@
                       "properties": { "connection": { "type": "string" } },
                       "required": ["connection"],
                       "additionalProperties": false
+                    },
+                    "pluginAsset": {
+                      "description": "A text field that names a private plugin asset of this plugin by its ID.",
+                      "type": "boolean"
                     }
                   },
                   "required": ["key", "label", "control"],
                   "additionalProperties": false
                 }
+              },
+              "untrusted": {
+                "description": "The feed can hold moderated input. The host limits validUntil to 72 hours after each publication.",
+                "type": "boolean"
               }
             },
             "required": [
@@ -1384,7 +1408,7 @@
           "additionalProperties": false
         },
         "webhooks": {
-          "description": "Inbound endpoints the host owns at /api/v1/hooks/{pluginId}/{webhookId}. The plugin receives each accepted request in HandleWebhook.",
+          "description": "Inbound endpoints the host owns at /api/v1/hooks/{pluginId}/{webhookId}. The plugin receives each accepted request in HandleWebhook; a public webhook's requests go to moderation instead.",
           "maxItems": 8,
           "type": "array",
           "items": {
@@ -1399,8 +1423,8 @@
               "description": { "type": "string", "maxLength": 280 },
               "authentication": {
                 "type": "string",
-                "enum": ["token", "signature", "fetch-back"],
-                "description": "token, signature, or fetch-back. The public mode needs moderation and is not part of this release."
+                "enum": ["token", "signature", "fetch-back", "public"],
+                "description": "token, signature, fetch-back, or public. A public webhook takes anonymous input into a moderation queue after an Owner enables it."
               },
               "ackStatus": {
                 "description": "The status of an accepted or repeated delivery, after the host queued it durably. Default 202.",
@@ -1508,6 +1532,10 @@
                   "type": "string",
                   "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,63}$"
                 }
+              },
+              "queue": {
+                "description": "The moderation queue of a public webhook. The request body is a JSON object of the queue's field values.",
+                "type": "string"
               }
             },
             "required": ["id", "title", "authentication"],
@@ -1727,6 +1755,94 @@
             "required": ["id", "title", "counting", "maxLifetimeDays"],
             "additionalProperties": false
           }
+        },
+        "moderation": {
+          "description": "Host-owned review queues of untrusted input. A person with the queue's reviewer capability approves or rejects each item before the plugin uses it.",
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,31}$",
+                "description": "Identifier that moderation.submit@1 names. It never changes."
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "pattern": "\\S"
+              },
+              "description": { "type": "string", "maxLength": 280 },
+              "fields": {
+                "minItems": 1,
+                "maxItems": 16,
+                "type": "array",
+                "items": { "$ref": "#/$defs/__schema3" },
+                "description": "The item fields. A field that holds personal data declares personal."
+              },
+              "reviewer": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,31}$",
+                "description": "Short name of a capability this plugin declares. A person who holds it decides and takes down items."
+              },
+              "pendingRetentionDays": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30,
+                "description": "How long an item waits for a decision before it expires."
+              },
+              "maxPending": {
+                "description": "The most pending items. The default is 1,000.",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000
+              },
+              "media": {
+                "description": "Items carry at most 4 images, which the host fetches through this connection declaration.",
+                "type": "object",
+                "properties": { "connection": { "type": "string" } },
+                "required": ["connection"],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "fields",
+              "reviewer",
+              "pendingRetentionDays"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "personalData": {
+          "description": "Personal data rights: retention, export, and erasure.",
+          "type": "object",
+          "properties": {
+            "subject": {
+              "description": "How one person is found, so that an Owner can export or erase their data.",
+              "type": "object",
+              "properties": {
+                "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Key of a personal field of a moderation queue or feed. The host matches stored values of it."
+                }
+              },
+              "required": ["label", "key"],
+              "additionalProperties": false
+            },
+            "retentionDays": {
+              "description": "Retention of the personal data in the plugin's own tables. The host calls PurgeExpired daily.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3650
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [
@@ -1949,6 +2065,116 @@
         "itemFields": {
           "type": "array",
           "items": { "$ref": "#/$defs/__schema2" }
+        },
+        "ui": {
+          "type": "object",
+          "propertyNames": { "type": "string" },
+          "additionalProperties": { "$ref": "#/$defs/__schema1" }
+        },
+        "personal": {
+          "type": "object",
+          "properties": {
+            "retentionDays": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3650
+            }
+          },
+          "required": ["retentionDays"],
+          "additionalProperties": false
+        },
+        "connections": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["key", "label", "control"],
+      "additionalProperties": false
+    },
+    "__schema3": {
+      "type": "object",
+      "properties": {
+        "key": { "type": "string" },
+        "label": { "type": "string" },
+        "labelKey": { "type": "string" },
+        "description": { "type": "string" },
+        "descriptionKey": { "type": "string" },
+        "control": {
+          "type": "string",
+          "enum": [
+            "text",
+            "multiline_text",
+            "number",
+            "integer",
+            "boolean",
+            "select",
+            "color",
+            "date",
+            "datetime",
+            "local_datetime",
+            "time",
+            "timezone",
+            "currency_code",
+            "url",
+            "data_source",
+            "data_source_field",
+            "media_asset",
+            "repeating_group",
+            "string_list",
+            "font",
+            "weekdays",
+            "secret",
+            "connection",
+            "playlist"
+          ]
+        },
+        "required": { "type": "boolean" },
+        "default": { "$ref": "#/$defs/__schema1" },
+        "minimum": { "type": "number" },
+        "maximum": { "type": "number" },
+        "minLength": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "maxLength": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": { "type": "string" },
+              "label": { "type": "string" },
+              "labelKey": { "type": "string" }
+            },
+            "required": ["value", "label"],
+            "additionalProperties": false
+          }
+        },
+        "acceptedDataSourceKinds": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "requiredFields": {
+          "type": "object",
+          "propertyNames": { "type": "string" },
+          "additionalProperties": { "type": "string" }
+        },
+        "dataSourceFieldTypes": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "dataSourceKey": { "type": "string" },
+        "mediaTypes": { "type": "array", "items": { "type": "string" } },
+        "maximumItems": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "itemFields": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/__schema3" }
         },
         "ui": {
           "type": "object",

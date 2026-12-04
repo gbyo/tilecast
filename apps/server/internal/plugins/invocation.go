@@ -51,6 +51,8 @@ type BundledCall struct {
 	Input     []byte
 	// Restrictions narrow what the invocation may do beyond its context.
 	Restrictions InvocationRestrictions
+	// Moderation names the item a moderation hook is approving.
+	Moderation string
 }
 
 // InvocationRestrictions narrow one host invocation. The dispatcher
@@ -73,6 +75,7 @@ type invocation struct {
 	context      string
 	actor        *BundledActor
 	restrictions InvocationRestrictions
+	moderation   string
 }
 
 type invocationKey struct{}
@@ -160,7 +163,7 @@ func (t serviceTransport) CallService(ctx context.Context, operation string, inp
 	}
 	return t.service.serviceCaller.CallBundled(ctx, BundledCall{
 		PluginID: t.pluginID, Grants: t.grants, Context: item.context, Actor: item.actor,
-		Operation: operation, Input: input, Restrictions: item.restrictions,
+		Operation: operation, Input: input, Restrictions: item.restrictions, Moderation: item.moderation,
 	})
 }
 

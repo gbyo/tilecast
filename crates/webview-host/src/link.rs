@@ -182,6 +182,11 @@ pub async fn build_heartbeat(context: &DaemonContext) -> serde_json::Value {
             player_core::shared_runtime_plugin_capabilities()
                 .map(|(name, version)| (name.to_owned(), serde_json::json!(version))),
         )
+        // Core deletes purged objects at promotion.
+        .chain(std::iter::once((
+            player_core::MANIFEST_PURGE_CAPABILITY.to_owned(),
+            serde_json::json!(player_core::MANIFEST_PURGE_VERSION),
+        )))
         .chain(native_services.into_iter().map(|(name, version)| (name, serde_json::json!(version))))
         .filter(|_| presents)
         .collect();

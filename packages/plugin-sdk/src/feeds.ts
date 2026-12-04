@@ -42,6 +42,7 @@ export const feedProviderIdPattern =
 export interface FeedFieldDeclaration extends ConfigField {
   override?: (typeof OVERRIDE_POLICIES)[number];
   image?: { connection: string };
+  pluginAsset?: boolean;
 }
 
 export interface FeedDeclaration {
@@ -53,11 +54,12 @@ export interface FeedDeclaration {
   instanceKind?: string;
   expectedRefreshSeconds: number;
   fields: FeedFieldDeclaration[];
+  untrusted?: boolean;
 }
 
 /** The Player Data Document type of a feed field. */
 export function feedFieldDocumentType(field: FeedFieldDeclaration): string {
-  if (field.image) return "asset";
+  if (field.image || field.pluginAsset) return "asset";
   switch (field.control) {
     case "multiline_text":
     case "select":
@@ -119,6 +121,20 @@ export function feedProblems(manifest: {
         if (field.personal)
           problems.push(
             `${where} field "${field.key}" is an image and cannot be personal`,
+          );
+      }
+      if (field.pluginAsset) {
+        if (field.control !== "text" || field.image)
+          problems.push(
+            `${where} field "${field.key}" names a plugin asset and must be a text field without an image`,
+          );
+        if ((field.override ?? "upstream") !== "upstream")
+          problems.push(
+            `${where} field "${field.key}" names a plugin asset; plugin assets are always upstream`,
+          );
+        if (field.personal)
+          problems.push(
+            `${where} field "${field.key}" names a plugin asset and cannot be personal`,
           );
       }
       if (

@@ -34,6 +34,9 @@ const (
 	// MaxFeedValueLength bounds one text value, the Player's bound for one
 	// projected value.
 	MaxFeedValueLength = 4096
+	// UntrustedValidity bounds validUntil of an untrusted feed or Player
+	// state: an offline Player stops showing withdrawn input after it.
+	UntrustedValidity = 72 * time.Hour
 )
 
 // Feed dataset scopes.
@@ -95,6 +98,10 @@ type Feed struct {
 	// with no publication for twice this time is stale in Content Health.
 	ExpectedRefreshSeconds int         `json:"expectedRefreshSeconds"`
 	Fields                 []FeedField `json:"fields"`
+	// Untrusted marks a feed that can hold moderated input. The host limits
+	// validUntil to UntrustedValidity after each publication, so the plugin
+	// publishes again at least that often.
+	Untrusted bool `json:"untrusted,omitempty"`
 }
 
 // FeedField is one record field: a configuration schema field with an
@@ -107,6 +114,9 @@ type FeedField struct {
 	// through the named connection declaration and projects a private
 	// plugin asset.
 	Image *FeedImage `json:"image,omitempty"`
+	// PluginAsset makes a text field name a private plugin asset of this
+	// plugin by its ID, for example one that moderation.promote@1 created.
+	PluginAsset bool `json:"pluginAsset,omitempty"`
 }
 
 // FeedImage names the connection declaration a remote image comes through.
@@ -124,11 +134,15 @@ func (f FeedField) OverridePolicy() string {
 
 // DocumentType is the Player Data Document type of the field.
 func (f FeedField) DocumentType() string {
-	if f.Image != nil {
+	if f.NamesAsset() {
 		return "asset"
 	}
 	return feedControls[f.Control]
 }
+
+// NamesAsset reports whether the field projects a private plugin asset: an
+// imported image or a plugin_asset reference.
+func (f FeedField) NamesAsset() bool { return f.Image != nil || f.PluginAsset }
 
 // Ref is "<feed id>@<version>".
 func (f Feed) Ref() string { return fmt.Sprintf("%s@%d", f.ID, f.Version) }
@@ -230,6 +244,16 @@ func (m Manifest) validateFeeds() error {
 					return fmt.Errorf("%s field %q is an image; images are always upstream", where, field.Key)
 				case field.Personal != nil:
 					return fmt.Errorf("%s field %q is an image and cannot be personal", where, field.Key)
+				}
+			}
+			if field.PluginAsset {
+				switch {
+				case field.Control != "text" || field.Image != nil:
+					return fmt.Errorf("%s field %q names a plugin asset and must be a text field without an image", where, field.Key)
+				case field.OverridePolicy() != OverrideUpstream:
+					return fmt.Errorf("%s field %q names a plugin asset; plugin assets are always upstream", where, field.Key)
+				case field.Personal != nil:
+					return fmt.Errorf("%s field %q names a plugin asset and cannot be personal", where, field.Key)
 				}
 			}
 			if (field.Control == "text" || field.Control == "multiline_text") && (field.MaxLength == 0 || field.MaxLength > MaxFeedValueLength) {

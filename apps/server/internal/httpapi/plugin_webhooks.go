@@ -162,3 +162,24 @@ func (s *server) revokePluginWebhookToken(w http.ResponseWriter, r *http.Request
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"data": token})
 }
+
+func (s *server) enablePublicPluginWebhook(w http.ResponseWriter, r *http.Request) {
+	s.setPublicPluginWebhook(w, r, true)
+}
+
+func (s *server) disablePublicPluginWebhook(w http.ResponseWriter, r *http.Request) {
+	s.setPublicPluginWebhook(w, r, false)
+}
+
+func (s *server) setPublicPluginWebhook(w http.ResponseWriter, r *http.Request, enabled bool) {
+	userID, ok := s.actingUser(w, r)
+	if !ok {
+		return
+	}
+	state, err := s.plugins.SetPublicWebhook(r.Context(), chi.URLParam(r, "pluginId"), chi.URLParam(r, "webhookId"), enabled, userID)
+	if err != nil {
+		s.writePluginError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": state})
+}

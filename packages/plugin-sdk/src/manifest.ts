@@ -437,6 +437,18 @@ const playerContribution = z
             .regex(pluginIdPattern)
             .describe("Player state type, unique across every plugin."),
           version: z.int().min(1).max(1000),
+          untrusted: z
+            .boolean()
+            .optional()
+            .describe(
+              "The state can hold moderated input. The host limits its validUntil to 72 hours after each projection.",
+            ),
+          sensitive: z
+            .boolean()
+            .optional()
+            .describe(
+              "The state can hold personal data. The host sends it only to a Player that reports plugin.state.sensitive@1.",
+            ),
         }),
       )
       .min(1)
@@ -715,6 +727,12 @@ const feedField = z.strictObject({
     .optional(),
   override: z.enum(OVERRIDE_POLICIES).optional(),
   image: z.strictObject({ connection: z.string() }).optional(),
+  pluginAsset: z
+    .boolean()
+    .optional()
+    .describe(
+      "A text field that names a private plugin asset of this plugin by its ID.",
+    ),
 });
 
 const feedDeclaration = z.strictObject({
@@ -732,6 +750,12 @@ const feedDeclaration = z.strictObject({
     .min(MIN_FEED_REFRESH_SECONDS)
     .max(MAX_FEED_REFRESH_SECONDS),
   fields: z.array(feedField).min(1).max(MAX_FEED_FIELDS),
+  untrusted: z
+    .boolean()
+    .optional()
+    .describe(
+      "The feed can hold moderated input. The host limits validUntil to 72 hours after each publication.",
+    ),
 });
 
 const publishedEvent = z.strictObject({
@@ -772,7 +796,7 @@ const webhookDeclaration = z.strictObject({
   authentication: z
     .enum(WEBHOOK_AUTHENTICATIONS)
     .describe(
-      "token, signature, or fetch-back. The public mode needs moderation and is not part of this release.",
+      "token, signature, fetch-back, or public. A public webhook takes anonymous input into a moderation queue after an Owner enables it.",
     ),
   ackStatus: z
     .union([z.literal(200), z.literal(202)])
@@ -825,6 +849,12 @@ const webhookDeclaration = z.strictObject({
     })
     .optional(),
   forwardHeaders: z.array(webhookHeader).max(MAX_WEBHOOK_HEADERS).optional(),
+  queue: z
+    .string()
+    .optional()
+    .describe(
+      "The moderation queue of a public webhook. The request body is a JSON object of the queue's field values.",
+    ),
 });
 
 const providerText = {
@@ -956,7 +986,10 @@ const accessDeclaration = z
       }
     }
     const byName = new Map(
-      (access.capabilities ?? []).map((capability) => [capability.name, capability]),
+      (access.capabilities ?? []).map((capability) => [
+        capability.name,
+        capability,
+      ]),
     );
     const visiting = new Set<string>();
     const visited = new Set<string>();
@@ -1005,7 +1038,11 @@ const accessDeclaration = z
             code: "custom",
             message: `kiosk page ${page.id} offers ${name}, which requires a core capability; a kiosk holds none`,
           });
-        else if ((declared.requires ?? []).some((required) => !page.capabilities.includes(required)))
+        else if (
+          (declared.requires ?? []).some(
+            (required) => !page.capabilities.includes(required),
+          )
+        )
           context.addIssue({
             code: "custom",
             message: `kiosk page ${page.id} offers ${name} without its required capabilities`,
@@ -1072,6 +1109,53 @@ const linkDeclaration = z
         message: `links.${link.id} declares an origin twice`,
       });
   });
+
+export const MAX_MODERATION_QUEUES = 8;
+export const MAX_PERSONAL_RETENTION_DAYS = 3650;
+export const MAX_MODERATION_FIELDS = 16;
+export const MAX_MODERATION_PENDING_RETENTION_DAYS = 30;
+export const MAX_MODERATION_MAX_PENDING = 10000;
+
+const moderationQueue = z.strictObject({
+  id: z
+    .string()
+    .regex(/^[a-z][a-z0-9_]{0,31}$/)
+    .describe("Identifier that moderation.submit@1 names. It never changes."),
+  title: text(80),
+  description: z.string().max(280).optional(),
+  fields: z
+    .array(configFieldSchema("plugin"))
+    .min(1)
+    .max(MAX_MODERATION_FIELDS)
+    .describe(
+      "The item fields. A field that holds personal data declares personal.",
+    ),
+  reviewer: z
+    .string()
+    .regex(/^[a-z][a-z0-9_]{0,31}$/)
+    .describe(
+      "Short name of a capability this plugin declares. A person who holds it decides and takes down items.",
+    ),
+  pendingRetentionDays: z
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_MODERATION_PENDING_RETENTION_DAYS)
+    .describe("How long an item waits for a decision before it expires."),
+  maxPending: z
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_MODERATION_MAX_PENDING)
+    .optional()
+    .describe("The most pending items. The default is 1,000."),
+  media: z
+    .strictObject({ connection: z.string() })
+    .optional()
+    .describe(
+      "Items carry at most 4 images, which the host fetches through this connection declaration.",
+    ),
+});
 
 /** The role capability key of a plugin capability. */
 export function pluginCapabilityKey(pluginId: string, name: string): string {
@@ -1152,7 +1236,7 @@ const v3Members = {
     .max(MAX_WEBHOOKS)
     .optional()
     .describe(
-      "Inbound endpoints the host owns at /api/v1/hooks/{pluginId}/{webhookId}. The plugin receives each accepted request in HandleWebhook.",
+      "Inbound endpoints the host owns at /api/v1/hooks/{pluginId}/{webhookId}. The plugin receives each accepted request in HandleWebhook; a public webhook's requests go to moderation instead.",
     ),
   providers: providersDeclaration
     .optional()
@@ -1171,6 +1255,40 @@ const v3Members = {
     .describe(
       "Public link kinds. links.create@1 returns a short code that the host answers at /api/v1/links/{code} with a redirect to the stored https target.",
     ),
+  moderation: z
+    .array(moderationQueue)
+    .max(MAX_MODERATION_QUEUES)
+    .optional()
+    .describe(
+      "Host-owned review queues of untrusted input. A person with the queue's reviewer capability approves or rejects each item before the plugin uses it.",
+    ),
+  personalData: z
+    .strictObject({
+      subject: z
+        .strictObject({
+          label: z.string().min(1).max(80),
+          key: z
+            .string()
+            .min(1)
+            .describe(
+              "Key of a personal field of a moderation queue or feed. The host matches stored values of it.",
+            ),
+        })
+        .optional()
+        .describe(
+          "How one person is found, so that an Owner can export or erase their data.",
+        ),
+      retentionDays: z
+        .int()
+        .min(1)
+        .max(MAX_PERSONAL_RETENTION_DAYS)
+        .optional()
+        .describe(
+          "Retention of the personal data in the plugin's own tables. The host calls PurgeExpired daily.",
+        ),
+    })
+    .optional()
+    .describe("Personal data rights: retention, export, and erasure."),
 };
 
 export const pluginManifestV2Schema = z
@@ -1225,6 +1343,7 @@ export function parsePluginManifest(value: unknown): PluginManifest {
 
 export type PluginManifestV2 = Extract<PluginManifest, { apiVersion: 2 }>;
 export type PluginManifestV3 = Extract<PluginManifest, { apiVersion: 3 }>;
+type PluginManifestInputV3 = Extract<PluginManifestInput, { apiVersion: 3 }>;
 export type InstanceKind = PluginManifestV3["instances"][number];
 export type ConnectionDeclaration = PluginManifestV3["connections"][number];
 export type FeedManifestDeclaration = PluginManifestV3["feeds"][number];
@@ -1232,6 +1351,34 @@ export type EventsManifestDeclaration = NonNullable<PluginManifestV3["events"]>;
 export type WebhookManifestDeclaration = NonNullable<
   PluginManifestV3["webhooks"]
 >[number];
+
+/** Problems of the personal data declaration, as the Go SDK checks them. */
+export function personalDataProblems(
+  manifest: Pick<
+    PluginManifestInputV3,
+    "personalData" | "moderation" | "feeds"
+  >,
+): string[] {
+  const declaration = manifest.personalData;
+  if (!declaration) return [];
+  if (!declaration.subject)
+    return declaration.retentionDays
+      ? []
+      : ["personalData declares neither a subject nor a retention period"];
+  const key = declaration.subject.key;
+  const fields: { key: string; personal?: unknown }[] = [
+    ...(manifest.moderation ?? []).flatMap(
+      (queue) => queue.fields as { key: string; personal?: unknown }[],
+    ),
+    ...(manifest.feeds ?? []).flatMap((feed) => feed.fields),
+  ];
+  const personal = fields.some((field) => field.key === key && field.personal);
+  if (!personal && !declaration.retentionDays)
+    return [
+      `personalData.subject.key "${key}" is not a personal field of a moderation queue or feed, and the plugin keeps no personal data of its own`,
+    ];
+  return [];
+}
 
 /** Problems of one API 3 field list beyond the shared schema rules. */
 export function pluginFieldProblems(
@@ -1305,6 +1452,41 @@ export function manifestV3Problems(
     );
   if (declared.has("links.stats") && (manifest.links ?? []).length === 0)
     problems.push("links.stats@1 needs a declared link kind");
+  const queueIDs = new Set<string>();
+  const capabilityNames = new Set(
+    (manifest.access?.capabilities ?? []).map((capability) => capability.name),
+  );
+  const connectionIDs = new Set(
+    (manifest.connections ?? []).map((connection) => connection.id),
+  );
+  for (const queue of manifest.moderation ?? []) {
+    const where = `moderation.${queue.id}`;
+    if (queueIDs.has(queue.id))
+      problems.push(`moderation: ${queue.id} is declared twice`);
+    queueIDs.add(queue.id);
+    if (!capabilityNames.has(queue.reviewer))
+      problems.push(
+        `${where} reviewer "${queue.reviewer}" is not a capability this plugin declares`,
+      );
+    if (queue.media && !connectionIDs.has(queue.media.connection))
+      problems.push(
+        `${where} fetches media through connection "${queue.media.connection}", which the manifest does not declare`,
+      );
+    problems.push(...pluginFieldProblems(where, queue.fields as ConfigField[]));
+  }
+  if (
+    (manifest.moderation ?? []).length > 0 !==
+    declared.has("moderation.submit")
+  )
+    problems.push(
+      "a plugin that declares moderation queues declares moderation.submit@1, and only such a plugin does",
+    );
+  if (
+    declared.has("moderation.promote") &&
+    !(manifest.moderation ?? []).some((queue) => queue.media)
+  )
+    problems.push("moderation.promote@1 needs a moderation queue with media");
+  problems.push(...personalDataProblems(manifest));
   for (const page of manifest.access?.kiosks ?? []) {
     if (!manifest.studio?.entrypoint)
       problems.push(

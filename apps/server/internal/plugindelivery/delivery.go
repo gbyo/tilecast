@@ -72,8 +72,8 @@ const (
 	// MaxAttempts is the number of failed attempts that parks an item.
 	MaxAttempts = 8
 	// PendingRetention is how long an undelivered event or webhook request
-	// waits after it became due before the host expires it. A timer does not
-	// expire.
+	// waits after it became due before the host expires it. A timer and a
+	// moderation takedown do not expire.
 	PendingRetention = 7 * 24 * time.Hour
 	// ParkedRetention is how long a parked item waits for an Owner.
 	ParkedRetention = 14 * 24 * time.Hour

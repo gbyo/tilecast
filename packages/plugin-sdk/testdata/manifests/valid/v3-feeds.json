@@ -139,8 +139,16 @@
           "key": "posted",
           "label": "Posted",
           "control": "datetime"
+        },
+        {
+          "key": "photo",
+          "label": "Photo",
+          "control": "text",
+          "maxLength": 36,
+          "pluginAsset": true
         }
-      ]
+      ],
+      "untrusted": true
     }
   ]
 }

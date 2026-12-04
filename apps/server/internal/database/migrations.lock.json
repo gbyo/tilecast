@@ -933,12 +933,24 @@
     "version": 159,
     "file": "00159_plugin_links.sql",
     "owner": "core",
-    "sha256": "40dd718218731868d4eb51a398fa258fbf0672f56752341b9f3b36a664db1546"
+    "sha256": "84c8d4380c32cc2129cafae36622ccb74df93aa28ac6653b07b31de3d64723fd"
   },
   {
     "version": 160,
     "file": "00160_plugin_kiosks.sql",
     "owner": "core",
     "sha256": "a81880fa9c941061922e4a428d24800f19a8d7739bb2920f9f3eaf61b2f746be"
+  },
+  {
+    "version": 161,
+    "file": "00161_plugin_asset_grants.sql",
+    "owner": "core",
+    "sha256": "6240e34bff4bae170d305c33dd31f2193f80e4f7b191f7d1bec8be08712d7acd"
+  },
+  {
+    "version": 162,
+    "file": "00162_plugin_moderation.sql",
+    "owner": "core",
+    "sha256": "50c57fdaa2de4e5a91922979c4ef314f328b747837b52fef27eb3a5c11f21c31"
   }
 ]

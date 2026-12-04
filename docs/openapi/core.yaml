@@ -6222,7 +6222,9 @@ paths:
         The inbound endpoint of a webhook that a Plugin Manifest API 3 plugin declares. It takes no
         session and no CSRF token. The host authenticates the request in the declared mode: a tch_
         webhook token in the Authorization header, a signature it verifies with the plugin's organization
-        signing secret, or the event ID of a fetch-back request. The raw body is at most 64 KiB, and the
+        signing secret, or the event ID of a fetch-back request. A public webhook takes no
+        authentication: it answers 404 until an Owner enables it, takes a JSON object of the fields of its
+        moderation queue, and submits it to that queue instead of queueing it for the plugin. The raw body is at most 64 KiB, and the
         host stops reading at one byte more. The host answers a declared echo-query handshake (before
         authentication) or echo-json handshake (after a valid signature) with the value as text/plain,
         and runs no plugin code. Otherwise it stores a replay receipt and queues the request in one
@@ -6255,7 +6257,8 @@ paths:
           description: The request was queued durably, or it repeated an accepted delivery. No body.
         "400":
           description: >-
-            invalid_body, invalid_handshake, invalid_event_id, delivery_id_missing, or header_too_large
+            invalid_body, invalid_handshake, invalid_event_id, delivery_id_missing, header_too_large, or
+            invalid_submission
         "401":
           {
             description: "unauthenticated — the same answer for every authentication failure",
@@ -6269,12 +6272,13 @@ paths:
           { description: "body_too_large — the body is larger than 64 KiB" }
         "429":
           {
-            description: "rate_limited — too many requests from this address; see Retry-After",
+            description: "rate_limited — too many requests from this address, or too many public submissions in total; see Retry-After",
           }
         "503":
           description: >-
             webhook_unavailable — the signing secret is not set or cannot be used, the webhook has 500
-            undelivered requests, or the Server cannot queue now; see Retry-After
+            undelivered requests, the moderation queue of a public webhook is full, or the Server cannot
+            queue now; see Retry-After
   /api/v1/kiosks:
     get:
       operationId: listKiosks
@@ -6501,6 +6505,246 @@ paths:
           {
             description: "plugin_not_found — the plugin is unknown or is not on Plugin Manifest API 3",
           }
+  /api/v1/plugins/{pluginId}/moderation:
+    get:
+      operationId: listPluginModerationQueues
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.use. The moderation queues a Plugin Manifest API 3 plugin declares, with their
+        pending counts, the takedowns whose hook has not yet succeeded, and whether the caller holds the
+        queue's reviewer capability.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+      responses:
+        "200":
+          description: Queues
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      { $ref: "#/components/schemas/PluginModerationQueue" }
+        "404": { description: "plugin_not_found" }
+  /api/v1/plugins/{pluginId}/moderation/{queueId}/items:
+    get:
+      operationId: listPluginModerationItems
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.use and the queue's reviewer capability. At most 50 items in one state: pending
+        items oldest first, other states newest decision first. Field values and images are gone 7 days
+        after the decision.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/ModerationQueueID" }
+        - in: query
+          name: state
+          schema:
+            {
+              type: string,
+              enum:
+                [pending, approved, rejected, expired, withdrawn, taken_down],
+            }
+        - in: query
+          name: after
+          description: The item ID of the last item of the previous page.
+          schema: { type: string, maxLength: 80 }
+      responses:
+        "200":
+          description: Items
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/PluginModerationItem" }
+        "403":
+          {
+            description: "insufficient_role — the caller does not hold the reviewer capability",
+          }
+        "404": { description: "plugin_not_found or moderation_queue_not_found" }
+  /api/v1/plugins/{pluginId}/moderation/{queueId}/items/{itemId}/media/{position}:
+    get:
+      operationId: getPluginModerationItemMedia
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.use and the queue's reviewer capability. One imported image of an item while the
+        host keeps the item's content. The response is never cached.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/ModerationQueueID" }
+        - { $ref: "#/components/parameters/ModerationItemID" }
+        - in: path
+          name: position
+          required: true
+          schema: { type: integer, minimum: 0, maximum: 3 }
+      responses:
+        "200":
+          description: Image
+          content:
+            image/*:
+              schema: { type: string, format: binary }
+        "403": { description: "insufficient_role" }
+        "404": { description: "moderation_item_not_found" }
+  /api/v1/plugins/{pluginId}/moderation/{queueId}/decisions:
+    post:
+      operationId: decidePluginModerationItems
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also
+        require CSRF. Approves or rejects at most 50 pending items. Each decision runs the plugin's hook
+        as the caller and is recorded only when the hook succeeds; a result with a code was not recorded.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/ModerationQueueID" }
+        - { $ref: "#/components/parameters/CSRFToken" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [decisions]
+              properties:
+                decisions:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [itemId, decision]
+                    properties:
+                      itemId: { type: string, minLength: 1, maxLength: 80 }
+                      decision: { type: string, enum: [approved, rejected] }
+                      note: { type: string, maxLength: 500 }
+      responses:
+        "200":
+          description: Results, in request order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      { $ref: "#/components/schemas/PluginModerationResult" }
+        "400": { description: "invalid_moderation_request" }
+        "403": { description: "insufficient_role" }
+        "409":
+          {
+            description: "moderation_unavailable — the plugin has no moderation hook",
+          }
+  /api/v1/plugins/{pluginId}/moderation/{queueId}/items/{itemId}/takedown:
+    post:
+      operationId: takeDownPluginModerationItem
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also
+        require CSRF. Takes down an approved item. The host revokes each plugin asset promoted from it,
+        puts its digest on the purge list of each screen that received it, and runs the plugin's hook
+        until it succeeds.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/ModerationQueueID" }
+        - { $ref: "#/components/parameters/ModerationItemID" }
+        - { $ref: "#/components/parameters/CSRFToken" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                note: { type: string, maxLength: 500 }
+      responses:
+        "200":
+          description: Taken down
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/PluginModerationResult" }
+        "403": { description: "insufficient_role" }
+        "404": { description: "moderation_item_not_found" }
+        "409": { description: "moderation_item_not_approved" }
+  /api/v1/plugins/{pluginId}/personal-data/export:
+    post:
+      operationId: exportPluginPersonalData
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.privacy.manage, which only an Owner holds, and the admin scope. Cookie requests
+        also require CSRF. Returns what the host and the plugin hold for one subject of the plugin's
+        personal data declaration. The audit event records counts, never the subject.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/CSRFToken" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PluginPersonalDataRequest" }
+      responses:
+        "200":
+          description: The subject's personal data
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    { $ref: "#/components/schemas/PluginPersonalDataExport" }
+        "400": { description: "invalid_personal_data_request" }
+        "403": { description: "insufficient_role" }
+        "404": { description: "plugin_not_found" }
+        "409": { description: "personal_data_unsupported" }
+        "502": { description: "personal_data_hook_failed" }
+  /api/v1/plugins/{pluginId}/personal-data/erase:
+    post:
+      operationId: erasePluginPersonalData
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.privacy.manage, which only an Owner holds, and the admin scope. Cookie requests
+        also require CSRF. Erases one subject's personal data. A matching moderation item loses its content
+        and a pending one is withdrawn. A matching feed record loses its personal values until the upstream
+        changes them. The plugin erases its own data. When the plugin's hook fails, nothing changes.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/CSRFToken" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PluginPersonalDataRequest" }
+      responses:
+        "200":
+          description: What was erased
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    { $ref: "#/components/schemas/PluginPersonalDataErased" }
+        "400": { description: "invalid_personal_data_request" }
+        "403": { description: "insufficient_role" }
+        "404": { description: "plugin_not_found" }
+        "409": { description: "personal_data_unsupported" }
+        "502": { description: "personal_data_hook_failed" }
   /api/v1/plugins/{pluginId}/links/{code}:
     delete:
       operationId: deletePluginLink
@@ -6621,6 +6865,57 @@ paths:
           {
             description: "plugin_not_found — the plugin is unknown or is not on Plugin Manifest API 3",
           }
+  /api/v1/plugins/{pluginId}/webhooks/{webhookId}/public:
+    put:
+      operationId: enablePublicPluginWebhook
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.public.manage, which only an Owner holds, and the admin scope. Cookie requests
+        also require CSRF. Enables a public webhook. Its endpoint then takes anonymous submissions into the
+        webhook's moderation queue, within the host's limits for each address and in total.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/PluginWebhookID" }
+        - { $ref: "#/components/parameters/CSRFToken" }
+      responses:
+        "200":
+          description: The webhook
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/PluginWebhookState" }
+        "403": { description: "insufficient_role" }
+        "404": { description: "plugin_not_found or plugin_webhook_not_found" }
+        "409":
+          { description: "plugin_webhook_not_public or plugin_not_installed" }
+    delete:
+      operationId: disablePublicPluginWebhook
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.public.manage, which only an Owner holds, and the admin scope. Cookie requests
+        also require CSRF. Disables a public webhook. Its endpoint answers 404 again; submitted items stay
+        in moderation.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/PluginWebhookID" }
+        - { $ref: "#/components/parameters/CSRFToken" }
+      responses:
+        "200":
+          description: The webhook
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/PluginWebhookState" }
+        "403": { description: "insufficient_role" }
+        "404": { description: "plugin_not_found or plugin_webhook_not_found" }
+        "409":
+          { description: "plugin_webhook_not_public or plugin_not_installed" }
   /api/v1/plugins/{pluginId}/webhooks/{webhookId}/tokens:
     post:
       operationId: createPluginWebhookToken
@@ -13243,6 +13538,16 @@ components:
       required: true
       schema: { type: string, pattern: "^[a-z][a-z0-9_]{0,79}$" }
       description: Registry identifier such as countdown_bar.
+    ModerationQueueID:
+      in: path
+      name: queueId
+      required: true
+      schema: { type: string, pattern: "^[a-z][a-z0-9_]{0,31}$" }
+    ModerationItemID:
+      in: path
+      name: itemId
+      required: true
+      schema: { type: string, minLength: 1, maxLength: 80 }
     PluginWebhookID:
       in: path
       name: webhookId
@@ -17402,7 +17707,10 @@ components:
         title: { type: string }
         description: { type: string }
         authentication:
-          { type: string, x-extensible-enum: [token, signature, fetch-back] }
+          {
+            type: string,
+            x-extensible-enum: [token, signature, fetch-back, public],
+          }
         scheme:
           {
             type: string,
@@ -17419,6 +17727,11 @@ components:
           {
             type: boolean,
             description: "A SaaS provider sends the requests, so the Server needs a public HTTPS address.",
+          }
+        queue:
+          {
+            type: string,
+            description: "The moderation queue of a public webhook.",
           }
         signingSecretKey:
           {
@@ -17564,6 +17877,132 @@ components:
           items: { type: string }
         csrfToken: { type: string }
         expiresAt: { type: string, format: date-time }
+    PluginModerationQueue:
+      type: object
+      required:
+        [
+          id,
+          title,
+          reviewer,
+          pending,
+          maxPending,
+          takedownsPending,
+          fields,
+          hasMedia,
+          canReview,
+        ]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        reviewer:
+          {
+            type: string,
+            description: The short name of the plugin capability that reviews the queue.,
+          }
+        pending: { type: integer }
+        maxPending: { type: integer }
+        takedownsPending: { type: integer }
+        fields:
+          type: array
+          items:
+            {
+              type: object,
+              additionalProperties: true,
+              description: A config-schema field.,
+            }
+        hasMedia: { type: boolean }
+        canReview: { type: boolean }
+    PluginModerationItem:
+      type: object
+      required:
+        [
+          itemId,
+          state,
+          media,
+          submittedAt,
+          expiresAt,
+          contentPurged,
+          takedownPending,
+        ]
+      properties:
+        itemId: { type: string }
+        state:
+          {
+            type: string,
+            enum: [pending, approved, rejected, expired, withdrawn, taken_down],
+          }
+        source: { type: string }
+        instanceId: { type: string, format: uuid }
+        fields: { type: object, additionalProperties: true }
+        media:
+          type: array
+          items:
+            type: object
+            required: [position, status]
+            properties:
+              position: { type: integer }
+              status: { type: string, enum: [importing, ready, failed] }
+              failure: { type: string }
+        submittedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        decidedAt: { type: string, format: date-time }
+        decidedBy: { type: string, format: uuid }
+        note: { type: string }
+        contentPurged: { type: boolean }
+        takedownPending: { type: boolean }
+    PluginPersonalDataRequest:
+      type: object
+      additionalProperties: false
+      required: [subject]
+      properties:
+        subject: { type: string, minLength: 1, maxLength: 254 }
+    PluginPersonalDataExport:
+      type: object
+      required: [moderation, feeds]
+      properties:
+        moderation:
+          type: array
+          items:
+            type: object
+            required: [queue, itemId, state, submittedAt, fields]
+            properties:
+              queue: { type: string }
+              itemId: { type: string }
+              state: { type: string }
+              submittedAt: { type: string, format: date-time }
+              fields: { type: object, additionalProperties: true }
+        feeds:
+          type: array
+          items:
+            type: object
+            required: [feed, recordId, values]
+            properties:
+              feed: { type: string }
+              recordId: { type: string }
+              values: { type: object, additionalProperties: true }
+        plugin:
+          type: object
+          additionalProperties: true
+          description: The plugin's own data for the subject, when it keeps any.
+    PluginPersonalDataErased:
+      type: object
+      required: [moderation, feeds, plugin]
+      properties:
+        moderation: { type: integer, minimum: 0 }
+        feeds: { type: integer, minimum: 0 }
+        plugin: { type: integer, minimum: 0 }
+    PluginModerationResult:
+      type: object
+      required: [itemId, state]
+      properties:
+        itemId: { type: string }
+        state: { type: string }
+        code:
+          {
+            type: string,
+            enum: [item_not_pending, item_not_found, hook_failed],
+          }
     PluginLinks:
       type: object
       additionalProperties: false
@@ -17655,7 +18094,10 @@ components:
         title: { type: string }
         description: { type: string }
         authentication:
-          { type: string, x-extensible-enum: [token, signature, fetch-back] }
+          {
+            type: string,
+            x-extensible-enum: [token, signature, fetch-back, public],
+          }
         scheme:
           {
             type: string,
@@ -17713,7 +18155,20 @@ components:
               header_too_large,
               body_too_large,
               handshake_value_too_large,
+              public_disabled,
+              invalid_submission,
             ]
+        queue:
+          {
+            type: string,
+            description: "The moderation queue of a public webhook.",
+          }
+        publicEnabledAt:
+          {
+            type: string,
+            format: date-time,
+            description: "When an Owner enabled a public webhook. Absent while it is disabled.",
+          }
         tokens:
           type: array
           description: The tokens of a token webhook, on the Webhooks list only. Never a secret.
@@ -22672,7 +23127,7 @@ components:
         schemaVersion:
           type: integer
           enum: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
-          description: The Server selects a version from the Player's reported presentation capabilities. New versions do not change responses for older Players. Version 21 adds Plugin API v2 plugin_state entries and is sent only to a Player that reports plugin.host at version 2.
+          description: The Server selects a version from the Player's reported presentation capabilities. New versions do not change responses for older Players. Version 21 adds Plugin API v2 plugin_state entries and is sent only to a Player that reports plugin.host at version 2. Version 21 may carry the additive purge list, sent only to a Player that also reports manifest.purge at version 1.
         manifestVersion: { type: integer, format: int64, minimum: 1 }
         screenId: { type: string, format: uuid }
         generatedAt: { type: string, format: date-time }
@@ -22731,6 +23186,15 @@ components:
               - { $ref: "#/components/schemas/ManifestBuiltinPlugin" }
               - { $ref: "#/components/schemas/ManifestPluginState" }
               - { $ref: "#/components/schemas/ManifestExternalPlugin" }
+        purge:
+          type: array
+          maxItems: 256
+          uniqueItems: true
+          description: >-
+            Additive key of schema version 21. SHA-256 digests of private plugin assets withdrawn from this screen
+            in the last seven days, newest first. The Player deletes each cached object with one of
+            these digests unless this manifest names it, and never uses it as an offline fallback.
+          items: { type: string, pattern: "^[0-9a-f]{64}$" }
         presentationOverride:
           {
             oneOf:

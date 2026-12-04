@@ -136,6 +136,16 @@
       "type": "integer",
       "minimum": 1,
       "maximum": 3600
+    },
+    "purge": {
+      "type": "array",
+      "maxItems": 256,
+      "uniqueItems": true,
+      "description": "SHA-256 digests (lowercase hex) of withdrawn private plugin assets this screen received in the last seven days, newest first. The Player deletes each cached object with one of these digests unless this manifest names the same digest, and never uses it as an offline fallback.",
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
     }
   },
   "$defs": {

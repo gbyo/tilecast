@@ -1,6 +1,7 @@
 package plugins
 
 import (
+	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
 	"testing"
 	"time"
 
@@ -65,6 +66,24 @@ func TestHostProjectsPluginAPI2StateBesideVersion1(t *testing.T) {
 		states, err = service.PlayerStateForScreen(env.ctx, env.screenID, map[string]int{"plugin.host": 2})
 		if err != nil || len(states) != 0 {
 			t.Fatalf("state reached a Player without player.clock: %v %v", states, err)
+		}
+
+		// Sensitive state reaches only a Player that keeps it in memory.
+		visitor := uuid.New()
+		v2.Put(samplev2.Beacon{ID: visitor, Label: "J. D.", Visitor: true})
+		states, err = service.PlayerStateForScreen(env.ctx, env.screenID, reported)
+		if err != nil || len(states) != 1 || states[0].ID != beacon {
+			t.Fatalf("sensitive state reached a Player without %s: %+v %v", plugin.PlayerSensitiveStateCapability, states, err)
+		}
+		memoryOnly := map[string]int{"plugin.host": 2, "player.clock": 1, plugin.PlayerSensitiveStateCapability: 1}
+		states, err = service.PlayerStateForScreen(env.ctx, env.screenID, memoryOnly)
+		if err != nil || len(states) != 2 {
+			t.Fatalf("states for a memory-only Player = %+v, %v", states, err)
+		}
+		for _, entry := range states {
+			if entry.Sensitive != (entry.ID == visitor) {
+				t.Fatalf("sensitive marker = %+v", entry)
+			}
 		}
 
 		// An undeclared or unbounded projection fails loudly.

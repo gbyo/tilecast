@@ -12,6 +12,7 @@ export const knownAuthentications = [
   "token",
   "signature",
   "fetch-back",
+  "public",
 ] as const;
 export const knownSchemes = [
   "standard-webhooks",
@@ -43,5 +44,10 @@ export const knownRefusals = [
   "header_too_large",
   "body_too_large",
   "handshake_value_too_large",
+  "public_disabled",
+  "invalid_submission",
 ] as const;
+
+/** The Owner-reserved capability that enables a public webhook. */
+export const publicCapability = "plugins.public.manage";
 export const knownSecretStates = ["set", "not_set", "needs_value"] as const;

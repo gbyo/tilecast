@@ -91,6 +91,8 @@ roles in a predictable way. No account can edit a built-in role.
 | `integrations.manage`       | yes   | -             | -      | -           | -      |
 | `player.releases`           | yes   | -             | -      | -           | -      |
 | `plugins.deliveries.manage` | yes   | -             | -      | -           | -      |
+| `plugins.privacy.manage`    | yes   | -             | -      | -           | -      |
+| `plugins.public.manage`     | yes   | -             | -      | -           | -      |
 
 The matrix is generated from `apps/dashboard/src/test/builtin-capabilities.json`.
 A Go test fails when that fixture differs from the Server definition.
@@ -106,12 +108,18 @@ screen when they are used. A custom role that had `screen.manage` before these
 capabilities existed does not receive them. An Owner or an account with
 `roles.manage` adds them to a custom role.
 
-Four capabilities are Owner-reserved: `system.backups`, `integrations.manage`,
-`player.releases`, and `plugins.deliveries.manage`. Only the built-in Owner role
-holds them. A custom role cannot include them. `plugins.deliveries.manage`
-retries or discards a parked plugin delivery
+Six capabilities are Owner-reserved: `system.backups`, `integrations.manage`,
+`player.releases`, `plugins.deliveries.manage`, `plugins.privacy.manage`, and
+`plugins.public.manage`.
+Only the built-in Owner role holds them. A custom role cannot include them.
+`plugins.deliveries.manage` retries or discards a parked plugin delivery
 ([plugin delivery](plugin-delivery.md)): a retry runs plugin code again, and a
-discard loses the work for good.
+discard loses the work for good. `plugins.privacy.manage` exports or erases
+the personal data of one person in a plugin
+([plugin personal data](plugin-api-v3.md#personal-data)).
+`plugins.public.manage` enables or disables a public plugin webhook, which
+takes anonymous input into moderation
+([plugin webhooks](plugin-webhooks.md#public-webhooks)).
 
 ## Custom roles
 

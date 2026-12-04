@@ -204,6 +204,9 @@ export async function reconcileSelection(
           }),
       );
       memory.generation = generation;
+      // The committed activation pins what it names; the rest of the purge
+      // list leaves the cache before the lock is released.
+      await store.purge(manifest.purge ?? []);
       return { activation };
     } finally {
       await release();

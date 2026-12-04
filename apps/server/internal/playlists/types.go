@@ -240,6 +240,10 @@ type Manifest struct {
 	Layout               *ManifestLayout    `json:"layout,omitempty"`
 	DirectFallbackLayout *ManifestLayout    `json:"directFallbackLayout,omitempty"`
 	Layouts              []ManifestLayout   `json:"layouts"`
+	// Purge lists the SHA-256 digests of withdrawn private plugin assets
+	// that this screen received, newest first. Only a Player that reports
+	// manifest.purge receives it, in schema version 22.
+	Purge []string `json:"purge,omitempty"`
 }
 type ManifestBranding struct {
 	LogoAssetID   *uuid.UUID `json:"logoAssetId,omitempty"`

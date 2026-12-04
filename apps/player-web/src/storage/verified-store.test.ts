@@ -130,6 +130,26 @@ describe("verified browser content store", () => {
     expect(h.bytes.size).toBe(2);
   });
 
+  it("purges listed objects that no activation pins", async () => {
+    const h = harness(100);
+    const withdrawn = claim("withdrawn"),
+      named = claim("named");
+    await h.store.prepare(withdrawn, async () => new Response("withdrawn"));
+    await h.store.prepare(named, async () => new Response("named"));
+    h.metadata.get(named.digest)!.pins = ["active:slot"];
+    const purged = await h.store.purge([
+      withdrawn.digest,
+      named.digest,
+      "0".repeat(64),
+      "not a digest",
+    ]);
+    expect(purged).toBe(1);
+    expect(h.metadata.has(withdrawn.digest)).toBe(false);
+    expect(h.bytes.has(withdrawn.digest)).toBe(false);
+    expect(await h.store.verified(withdrawn)).toBeUndefined();
+    expect(h.metadata.has(named.digest)).toBe(true);
+  });
+
   it("releases preparation pins left by an ended page so the cache can evict", async () => {
     const h = harness(10);
     const abandoned = claim("aaaa"),

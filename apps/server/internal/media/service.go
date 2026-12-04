@@ -1298,15 +1298,29 @@ func (s *Service) DeleteAsset(ctx context.Context, id, userID uuid.UUID) error {
 	return tx.Commit(ctx)
 }
 
+// Delivery serves a variant of a Media library asset. It never serves a
+// private plugin asset; PlayerDelivery does, to the screen it is granted to.
 func (s *Service) Delivery(ctx context.Context, assetID, variantID uuid.UUID) (Delivery, error) {
+	return s.delivery(ctx, assetID, variantID, uuid.Nil)
+}
+
+// PlayerDelivery serves a variant to an authenticated Player. A private
+// plugin asset is served only while the Player's screen holds a current
+// grant for it, which a feed record or Player state of the screen's manifest
+// gives, and the asset is not revoked
+// (docs/plugin-feeds.md#private-plugin-assets).
+func (s *Service) PlayerDelivery(ctx context.Context, screenID, assetID, variantID uuid.UUID) (Delivery, error) {
+	return s.delivery(ctx, assetID, variantID, screenID)
+}
+
+func (s *Service) delivery(ctx context.Context, assetID, variantID, screenID uuid.UUID) (Delivery, error) {
 	var d Delivery
 	d.AssetID = assetID
 	d.VariantID = variantID
 	var key string
-	// A private plugin asset is deliverable to a Player only while a current
-	// feed record names it (docs/plugin-feeds.md#remote-images).
 	err := s.db.QueryRow(ctx, `SELECT v.storage_key,v.mime_type,v.file_size,encode(v.sha256,'hex') FROM asset_variants v JOIN assets a ON a.id=v.asset_id WHERE a.id=$1 AND v.id=$2 AND a.deleted_at IS NULL AND a.processing_status='ready' AND v.deleted_at IS NULL AND v.player_compatible=TRUE
-		AND (a.origin<>'form_attachment' OR EXISTS (SELECT 1 FROM plugin_feed_assets f WHERE f.asset_id=a.id))`, assetID, variantID).Scan(&key, &d.MIMEType, &d.Size, &d.HashHex)
+		AND (a.origin<>'form_attachment' OR EXISTS (SELECT 1 FROM plugin_asset_screen_grants g JOIN plugin_feed_blobs b ON b.asset_id=g.asset_id
+			WHERE g.asset_id=a.id AND g.screen_id=$3 AND g.withdrawn_at IS NULL AND b.revoked_at IS NULL))`, assetID, variantID, screenID).Scan(&key, &d.MIMEType, &d.Size, &d.HashHex)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Delivery{}, ErrVariantUnavailable
 	}

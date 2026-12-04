@@ -575,7 +575,8 @@
       "feedRecords": "Records",
       "status": "অবস্থা",
       "webhooks": "ওয়েবহুক",
-      "links": "লিংক"
+      "links": "লিংক",
+      "moderation": "মডারেশন"
     },
     "connections": {
       "title": "Connections",
@@ -851,6 +852,17 @@
         "retriedToast": "The item will run again.",
         "discardedToast": "The item was discarded."
       },
+      "personal": {
+        "title": "ব্যক্তিগত ডেটা",
+        "description": "এই প্লাগইন ও Tilecast একজন ব্যক্তির যে ডেটা রাখে তা রপ্তানি বা মুছে ফেলুন। শুধু মালিক এটি দেখেন।",
+        "subjectHint": "মানটি ঠিক যেভাবে জমা দেওয়া হয়েছিল সেভাবে লিখুন।",
+        "export": "রপ্তানি করুন",
+        "erase": "মুছে ফেলুন",
+        "eraseTitle": "এই ব্যক্তির ডেটা মুছে ফেলবেন?",
+        "eraseBody": "মিলে যাওয়া জমাগুলোর বিষয়বস্তু মুছে যায়, অপেক্ষমাণগুলো প্রত্যাহার হয়, এবং ফিড রেকর্ড থেকে ব্যক্তিগত মান মুছে যায়। প্লাগইন নিজের ডেটা নিজেই মুছে ফেলে। এটি পূর্বাবস্থায় ফেরানো যায় না।",
+        "erasedToast_one": "{{count}}টি রেকর্ড মুছে ফেলা হয়েছে।",
+        "erasedToast_other": "{{count}}টি রেকর্ড মুছে ফেলা হয়েছে।"
+      },
       "kinds": {
         "timer": "Timer",
         "event": "ঘটনা",
@@ -942,7 +954,8 @@
       "authentication": {
         "token": "Token",
         "signature": "Signed",
-        "fetch-back": "Fetch back"
+        "fetch-back": "Fetch back",
+        "public": "পাবলিক"
       },
       "schemes": {
         "standard-webhooks": "Standard Webhooks signature",
@@ -976,7 +989,9 @@
         "queue_full": "too many requests wait for the plugin",
         "header_too_large": "a header was too long",
         "body_too_large": "the body was larger than 64 KiB",
-        "handshake_value_too_large": "the check value was missing or too long"
+        "handshake_value_too_large": "the check value was missing or too long",
+        "public_disabled": "ওয়েবহুক চালু নেই",
+        "invalid_submission": "জমাটি ফর্মের সঙ্গে মেলেনি"
       },
       "secretStates": {
         "set": "Set",
@@ -1002,6 +1017,19 @@
         "lastUsed": "last used {{when}}",
         "neverUsed": "never used"
       },
+      "public": {
+        "on": "চালু",
+        "off": "বন্ধ",
+        "enabled": "ঠিকানা জানা যে কেউ জমা দিতে পারেন। প্রতিটি জমা {{queue}}-এ অপেক্ষা করে যতক্ষণ না একজন পর্যালোচক অনুমোদন করেন।",
+        "disabled": "মালিক চালু না করা পর্যন্ত ঠিকানাটি “পাওয়া যায়নি” উত্তর দেয়।",
+        "ownerOnly": "শুধু মালিক পাবলিক জমা চালু বা বন্ধ করতে পারেন।",
+        "enable": "চালু করুন",
+        "disable": "বন্ধ করুন",
+        "enableTitle": "পাবলিক জমা চালু করবেন?",
+        "enableBody": "ঠিকানা জানা যে কেউ সাইন ইন ছাড়াই জমা দিতে পারেন। জমাগুলো {{queue}}-এ অপেক্ষা করে যতক্ষণ না একজন পর্যালোচক অনুমোদন করেন, এবং Tilecast কতগুলো আসবে তা সীমিত করে।",
+        "enabledToast": "পাবলিক জমা চালু আছে।",
+        "disabledToast": "পাবলিক জমা বন্ধ আছে।"
+      },
       "status": {
         "title": "ওয়েবহুক",
         "description": "Whether each inbound address can work here.",
@@ -1017,7 +1045,8 @@
         "publicHttps": "needs a public HTTPS address",
         "localAllowed": "works from your network",
         "handshake": "{{handshake}}",
-        "secret": "You enter the provider's signing secret in the plugin's settings. The plugin never reads it."
+        "secret": "You enter the provider's signing secret in the plugin's settings. The plugin never reads it.",
+        "public": "মালিক চালু করার পর যে কেউ এই ঠিকানায় জমা দিতে পারেন। প্লাগইন ব্যবহার করার আগে প্রতিটি জমা একজন পর্যালোচকের অপেক্ষায় থাকে।"
       }
     },
     "providers": {
@@ -1105,6 +1134,57 @@
         "removeTitle": "{{origin}} সরাবেন?",
         "removeBody": "এই সাইটের বর্তমান লিংক সঙ্গে সঙ্গে কাজ বন্ধ করবে।"
       }
+    },
+    "moderation": {
+      "title": "মডারেশন",
+      "open": "মডারেশন",
+      "description": "যাচাই না করা ইনপুট এখানে অপেক্ষা করে যতক্ষণ না কোনো পর্যালোচক তা অনুমোদন করেন। অনুমোদনের আগে কোনো স্ক্রিন কোনো আইটেম বা তার ছবি দেখায় না।",
+      "loadError": "মডারেশন সারি লোড করা যায়নি।",
+      "noReviewer": "আপনার ভূমিকায় এই সারির পর্যালোচনার সক্ষমতা নেই। কোনো Owner বা Administrator-কে এটি দিতে বলুন।",
+      "takedownsPending_one": "{{count}}টি সরানো আইটেম এখনও প্লাগইনের দ্বারা মুছে ফেলার অপেক্ষায় আছে। এর ছবিগুলো ইতিমধ্যে সব স্ক্রিন থেকে সরানো হয়েছে।",
+      "takedownsPending_other": "{{count}}টি সরানো আইটেম এখনও প্লাগইনের দ্বারা মুছে ফেলার অপেক্ষায় আছে। এগুলোর ছবি ইতিমধ্যে সব স্ক্রিন থেকে সরানো হয়েছে।",
+      "state": "দেখান",
+      "states": {
+        "pending": "অপেক্ষমাণ",
+        "approved": "অনুমোদিত",
+        "rejected": "প্রত্যাখ্যাত",
+        "taken_down": "সরানো",
+        "expired": "মেয়াদোত্তীর্ণ",
+        "withdrawn": "প্রত্যাহৃত"
+      },
+      "pendingCount_one": "সর্বোচ্চ {{limit}}টির মধ্যে {{count}}টি অপেক্ষমাণ",
+      "pendingCount_other": "সর্বোচ্চ {{limit}}টির মধ্যে {{count}}টি অপেক্ষমাণ",
+      "approveSelected_one": "{{count}}টি আইটেম অনুমোদন করুন",
+      "approveSelected_other": "{{count}}টি আইটেম অনুমোদন করুন",
+      "rejectSelected_one": "{{count}}টি আইটেম প্রত্যাখ্যান করুন",
+      "rejectSelected_other": "{{count}}টি আইটেম প্রত্যাখ্যান করুন",
+      "recorded_one": "{{count}}টি সিদ্ধান্ত রেকর্ড হয়েছে",
+      "recorded_other": "{{count}}টি সিদ্ধান্ত রেকর্ড হয়েছে",
+      "notRecorded_one": "{{count}}টি সিদ্ধান্ত রেকর্ড হয়নি",
+      "notRecorded_other": "{{count}}টি সিদ্ধান্ত রেকর্ড হয়নি",
+      "hookFailed": "প্লাগইন সিদ্ধান্তটি গ্রহণ করেনি। আইটেমটি এখনও অপেক্ষমাণ; আবার চেষ্টা করুন।",
+      "alreadyDecided": "আইটেমটির বিষয়ে আগেই সিদ্ধান্ত হয়েছে, অথবা এটি মেয়াদোত্তীর্ণ বা প্রত্যাহৃত হয়েছে।",
+      "takenDown": "আইটেম সরানো হয়েছে",
+      "takeDown": "সরান",
+      "takeDownTitle": "এই আইটেমটি সরাবেন?",
+      "takeDownBody": "এর ছবিগুলো সঙ্গে সঙ্গে সব স্ক্রিন থেকে সরে যায় এবং স্ক্রিনগুলো তাদের কপি মুছে ফেলে। এরপর প্লাগইন আইটেমটি মুছে ফেলে। এটি পূর্বাবস্থায় ফেরানো যায় না।",
+      "emptyTitle": "এখানে কিছু নেই",
+      "emptyDescription": "এই সারির কোনো আইটেম এই অবস্থায় নেই।",
+      "select": "{{item}} নির্বাচন করুন",
+      "takedownPending": "মুছে ফেলা বাকি",
+      "submitted": "{{when}} জমা দেওয়া হয়েছে",
+      "decided": "{{when}} সিদ্ধান্ত নেওয়া হয়েছে",
+      "contentPurged": "সিদ্ধান্তের 7 দিন পরে মান ও ছবিগুলো মুছে ফেলা হয়েছে।",
+      "personal": "ব্যক্তিগত",
+      "image": "ছবি {{position}}",
+      "imageFailed": "ছবিটি আনা যায়নি।",
+      "imageImporting": "ছবি আনা হচ্ছে…",
+      "note": "নোট (ঐচ্ছিক)",
+      "noteShown": "নোট: {{note}}",
+      "approve": "অনুমোদন করুন",
+      "reject": "প্রত্যাখ্যান করুন",
+      "yes": "হ্যাঁ",
+      "no": "না"
     }
   },
   "secrets": {

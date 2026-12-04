@@ -79,6 +79,11 @@ type PlayerState struct {
 	// Media lists verified media variants the state uses. Players download
 	// and verify them, and player.media@1 addresses only these.
 	Media []MediaRef
+	// PluginAssets lists private plugin assets of this plugin the state
+	// uses, for example ones that moderation.promote@1 created. The Server
+	// resolves each to a media variant of the entry, and drops one that was
+	// revoked or discarded. They count toward MaxPlayerStateMedia.
+	PluginAssets []uuid.UUID
 	// Fonts lists organization font library families the state uses. The
 	// Server resolves each ID to its faces (verified downloads) and a
 	// family that was removed is dropped, so the Player's player.fonts@1

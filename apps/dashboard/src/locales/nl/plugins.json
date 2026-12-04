@@ -575,7 +575,8 @@
       "feedRecords": "Records",
       "status": "Status",
       "webhooks": "Webhaken",
-      "links": "Links"
+      "links": "Links",
+      "moderation": "Moderatie"
     },
     "connections": {
       "title": "Connections",
@@ -851,6 +852,17 @@
         "retriedToast": "The item will run again.",
         "discardedToast": "The item was discarded."
       },
+      "personal": {
+        "title": "Persoonsgegevens",
+        "description": "Exporteer of wis wat deze plug-in en Tilecast over één persoon bewaren. Alleen een Eigenaar ziet dit.",
+        "subjectHint": "Voer de waarde precies in zoals die is ingediend.",
+        "export": "Exporteren",
+        "erase": "Wissen",
+        "eraseTitle": "Gegevens van deze persoon wissen?",
+        "eraseBody": "Overeenkomende inzendingen verliezen hun inhoud, openstaande worden ingetrokken en feedrecords verliezen hun persoonlijke waarden. De plug-in wist zijn eigen gegevens. Dit kan niet ongedaan worden gemaakt.",
+        "erasedToast_one": "{{count}} record is gewist.",
+        "erasedToast_other": "{{count}} records zijn gewist."
+      },
       "kinds": {
         "timer": "Timer",
         "event": "Evenement",
@@ -942,7 +954,8 @@
       "authentication": {
         "token": "Token",
         "signature": "Signed",
-        "fetch-back": "Fetch back"
+        "fetch-back": "Fetch back",
+        "public": "Openbaar"
       },
       "schemes": {
         "standard-webhooks": "Standard Webhooks signature",
@@ -976,7 +989,9 @@
         "queue_full": "too many requests wait for the plugin",
         "header_too_large": "a header was too long",
         "body_too_large": "the body was larger than 64 KiB",
-        "handshake_value_too_large": "the check value was missing or too long"
+        "handshake_value_too_large": "the check value was missing or too long",
+        "public_disabled": "de webhook is niet ingeschakeld",
+        "invalid_submission": "de inzending paste niet bij het formulier"
       },
       "secretStates": {
         "set": "Set",
@@ -1002,6 +1017,19 @@
         "lastUsed": "last used {{when}}",
         "neverUsed": "never used"
       },
+      "public": {
+        "on": "Aan",
+        "off": "Uit",
+        "enabled": "Iedereen met het adres kan inzenden. Elke inzending wacht in {{queue}} tot een beoordelaar die goedkeurt.",
+        "disabled": "Het adres antwoordt ‘niet gevonden’ tot een Eigenaar het inschakelt.",
+        "ownerOnly": "Alleen een Eigenaar kan openbare inzendingen in- of uitschakelen.",
+        "enable": "Inschakelen",
+        "disable": "Uitschakelen",
+        "enableTitle": "Openbare inzendingen inschakelen?",
+        "enableBody": "Iedereen met het adres kan inzenden zonder aan te melden. Inzendingen wachten in {{queue}} tot een beoordelaar ze goedkeurt, en Tilecast beperkt hoeveel er binnenkomen.",
+        "enabledToast": "Openbare inzendingen staan aan.",
+        "disabledToast": "Openbare inzendingen staan uit."
+      },
       "status": {
         "title": "Webhaken",
         "description": "Whether each inbound address can work here.",
@@ -1017,7 +1045,8 @@
         "publicHttps": "needs a public HTTPS address",
         "localAllowed": "works from your network",
         "handshake": "{{handshake}}",
-        "secret": "You enter the provider's signing secret in the plugin's settings. The plugin never reads it."
+        "secret": "You enter the provider's signing secret in the plugin's settings. The plugin never reads it.",
+        "public": "Iedereen kan naar dit adres inzenden nadat een Eigenaar het inschakelt. Elke inzending wacht op een beoordelaar voordat de plug-in die gebruikt."
       }
     },
     "providers": {
@@ -1105,6 +1134,57 @@
         "removeTitle": "{{origin}} verwijderen?",
         "removeBody": "Huidige links naar deze site werken direct niet meer."
       }
+    },
+    "moderation": {
+      "title": "Moderatie",
+      "open": "Moderatie",
+      "description": "Niet-gecontroleerde invoer wacht hier tot een beoordelaar die goedkeurt. Geen scherm toont een item of de afbeeldingen ervan vóór goedkeuring.",
+      "loadError": "De moderatiewachtrij kon niet worden geladen.",
+      "noReviewer": "Je rol heeft de beoordelaarsbevoegdheid van deze wachtrij niet. Vraag een Eigenaar of Beheerder om die toe te kennen.",
+      "takedownsPending_one": "{{count}} verwijderd item wacht nog tot de plugin het weghaalt. De afbeeldingen staan al op geen enkel scherm meer.",
+      "takedownsPending_other": "{{count}} verwijderde items wachten nog tot de plugin ze weghaalt. De afbeeldingen staan al op geen enkel scherm meer.",
+      "state": "Toon",
+      "states": {
+        "pending": "In afwachting",
+        "approved": "Goedgekeurd",
+        "rejected": "Afgewezen",
+        "taken_down": "Verwijderd",
+        "expired": "Verlopen",
+        "withdrawn": "Ingetrokken"
+      },
+      "pendingCount_one": "{{count}} in afwachting van maximaal {{limit}}",
+      "pendingCount_other": "{{count}} in afwachting van maximaal {{limit}}",
+      "approveSelected_one": "{{count}} item goedkeuren",
+      "approveSelected_other": "{{count}} items goedkeuren",
+      "rejectSelected_one": "{{count}} item afwijzen",
+      "rejectSelected_other": "{{count}} items afwijzen",
+      "recorded_one": "{{count}} beslissing vastgelegd",
+      "recorded_other": "{{count}} beslissingen vastgelegd",
+      "notRecorded_one": "{{count}} beslissing is niet vastgelegd",
+      "notRecorded_other": "{{count}} beslissingen zijn niet vastgelegd",
+      "hookFailed": "De plugin heeft de beslissing niet aanvaard. Het item blijft in afwachting; probeer het opnieuw.",
+      "alreadyDecided": "Over het item was al beslist, of het was verlopen of ingetrokken.",
+      "takenDown": "Item verwijderd",
+      "takeDown": "Verwijderen",
+      "takeDownTitle": "Dit item verwijderen?",
+      "takeDownBody": "De afbeeldingen verdwijnen meteen van alle schermen en de schermen wissen hun kopieën. Daarna haalt de plugin het item weg. Dit kan niet ongedaan worden gemaakt.",
+      "emptyTitle": "Niets hier",
+      "emptyDescription": "Geen item van deze wachtrij heeft deze status.",
+      "select": "{{item}} selecteren",
+      "takedownPending": "Verwijdering in behandeling",
+      "submitted": "Ingediend {{when}}",
+      "decided": "beslist {{when}}",
+      "contentPurged": "De waarden en afbeeldingen zijn 7 dagen na de beslissing gewist.",
+      "personal": "Persoonlijk",
+      "image": "Afbeelding {{position}}",
+      "imageFailed": "De afbeelding kon niet worden opgehaald.",
+      "imageImporting": "Afbeelding ophalen…",
+      "note": "Notitie (optioneel)",
+      "noteShown": "Notitie: {{note}}",
+      "approve": "Goedkeuren",
+      "reject": "Afwijzen",
+      "yes": "Ja",
+      "no": "Nee"
     }
   },
   "secrets": {

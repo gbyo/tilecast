@@ -333,4 +333,61 @@ describe("status page", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
   });
+
+  it("lets only an Owner erase one person's data, with the subject in the body", async () => {
+    const personal = {
+      ...manifest,
+      services: [],
+      personalData: { subject: { label: "Email address", key: "email" } },
+    } as unknown as PluginManifestV3;
+    expect(hasStatusPage(personal)).toBe(true);
+    const bodies: { path: string; body: unknown }[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: string, init?: RequestInit) => {
+        const path = input;
+        if (init?.method === "POST") {
+          bodies.push({ path, body: JSON.parse(init.body as string) });
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({ data: { moderation: 2, feeds: 1, plugin: 0 } }),
+            ),
+          );
+        }
+        const data = path.endsWith("/status")
+          ? {
+              ...status,
+              deliveries: { ...status.deliveries, parked: [], parkedCount: 0 },
+            }
+          : { items: [] };
+        return Promise.resolve(new Response(JSON.stringify({ data })));
+      }),
+    );
+    const view = renderPluginRoute(
+      <HostedStatusPage pluginId="room_sign" manifest={personal} />,
+      { path: "/plugins/room-sign/status", role: "owner" },
+    );
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText("Email address"), "a@b.org");
+    await user.click(screen.getByRole("button", { name: "Erase" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Erase" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("Email address")).toHaveValue(""),
+    );
+    expect(bodies).toEqual([
+      {
+        path: "/api/v1/plugins/room_sign/personal-data/erase",
+        body: { subject: "a@b.org" },
+      },
+    ]);
+    view.unmount();
+
+    renderPluginRoute(
+      <HostedStatusPage pluginId="room_sign" manifest={personal} />,
+      { path: "/plugins/room-sign/status", role: "administrator" },
+    );
+    expect(await screen.findByText("2 items expired")).toBeInTheDocument();
+    expect(screen.queryByText("Personal data")).toBeNull();
+  }, 15_000);
 });

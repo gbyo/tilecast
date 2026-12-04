@@ -19,6 +19,11 @@ export function webhooksClient(pluginId: string) {
         headers: { "Content-Type": "application/json", "X-CSRF-Token": token },
         body: JSON.stringify({ name }),
       }),
+    setPublic: (webhookId: string, enabled: boolean, token: string) =>
+      request<PluginWebhookState>(`${base}/${webhookId}/public`, {
+        method: enabled ? "PUT" : "DELETE",
+        headers: { "X-CSRF-Token": token },
+      }),
     revokeToken: (webhookId: string, tokenId: string, token: string) =>
       request<PluginWebhookToken>(`${base}/${webhookId}/tokens/${tokenId}`, {
         method: "DELETE",

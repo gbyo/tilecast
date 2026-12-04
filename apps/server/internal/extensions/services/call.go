@@ -58,8 +58,8 @@ const (
 // never impersonate a Studio user.
 type Actor struct {
 	KioskID uuid.UUID
-	UserID uuid.UUID
-	Role   string
+	UserID  uuid.UUID
+	Role    string
 	// Capabilities is the actor's live role authority, resolved by the host
 	// for the request that started the call.
 	Capabilities auth.CapabilitySet
@@ -82,6 +82,10 @@ type Call struct {
 	// plugin host sets it for an invocation that must stay local, such as
 	// a webhook verify hook.
 	DenyNetwork bool
+	// Moderation names the item a moderation hook is approving, as
+	// "<queue>/<item ID>", so moderation.promote@1 can promote its images
+	// before the host records the decision.
+	Moderation string
 }
 
 // Denial is a transport-level refusal: unknown operation, missing
@@ -411,6 +415,12 @@ func (d *Dispatcher) Call(ctx context.Context, call Call) (any, *Denial, *CallEr
 		return d.feedPublish(ctx, call)
 	case "feeds.publish@1/revision":
 		return d.feedRevision(ctx, call)
+	case "moderation.submit@1/submit":
+		return d.moderationSubmit(ctx, call)
+	case "moderation.submit@1/withdraw":
+		return d.moderationWithdraw(ctx, call)
+	case "moderation.promote@1/promote":
+		return d.moderationPromote(ctx, call)
 	case "links.create@1/create":
 		return d.linkCreate(ctx, call)
 	case "links.create@1/delete":

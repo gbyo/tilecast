@@ -322,6 +322,14 @@ impl AndroidServerLinkHost {
         for (name, version) in native_services {
             native.insert(name, serde_json::json!(version));
         }
+        // Core deletes purged objects at promotion. The list comes only with
+        // Plugin API v2 state, so it is reported with the plugin host.
+        if native.contains_key(player_core::PLAYER_PLUGIN_HOST_CAPABILITY) {
+            native.insert(
+                player_core::MANIFEST_PURGE_CAPABILITY.to_owned(),
+                serde_json::json!(player_core::MANIFEST_PURGE_VERSION),
+            );
+        }
         let schemas = advertised.presentation_schemas();
         let presentation_state =
             current.as_ref().and_then(|active| active.presentation.get("state")).and_then(serde_json::Value::as_str);
