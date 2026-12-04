@@ -86,7 +86,7 @@ in development. See [Tilecast Managed](tilecast-managed.md).
 
 Set `TILECAST_PUBLIC_URL` to the external URL and `TILECAST_COOKIE_SECURE=true`. Forward HTTP to `server:8080` on a private Docker network. Preserve WebSocket upgrade headers for the existing Player and Studio realtime connections.
 
-When Players stay on the local network and staff use the public URL, Players use the local address of the Server. The optional `TILECAST_LOCAL_PLAYER_URL` (an HTTP or HTTPS origin) lets `GET /install.sh?network=local` write that address into a Linux Player. It changes no cookie, CSRF, or passkey behavior. Tilecast Managed sets it from its network settings.
+When Players stay on the local network and staff use the public URL, Players use the local address of the Server. The optional `TILECAST_LOCAL_PLAYER_URL` (an HTTP or HTTPS origin) lets `GET /install-edge.sh?network=local` write that address into an Edge Player. The former Legacy endpoint remains for recovery only. It changes no cookie, CSRF, or passkey behavior. Tilecast Managed sets it from its network settings.
 
 This is also what makes passkeys possible. Browsers refuse WebAuthn outside a secure context and reject an IP address as a relying party identifier, so a plain-HTTP LAN installation can offer authenticator apps and recovery codes but not passkeys. `TILECAST_PUBLIC_URL` must be the address browsers actually use. When the proxy's external hostname differs from what the server sees, set `TILECAST_WEBAUTHN_RP_ID` (a bare hostname) and `TILECAST_WEBAUTHN_ORIGINS` (comma-separated, with scheme) together. The server logs the reason at startup whenever passkeys are disabled. See [multi-factor-authentication.md](multi-factor-authentication.md).
 

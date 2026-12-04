@@ -5,7 +5,7 @@ description: Choose the Tilecast Player for your display, install it, and approv
 
 import { CardGrid, LinkCard } from "@astrojs/starlight/components";
 
-Open **Screens** > **Fleet** in Studio and select **Add screen**. Choose the device connected to your display. For a dedicated Linux display, choose **Tilecast Edge**. Studio checks for cached signed Stable Edge releases and shows the Server-provided installer command. Desktop or Legacy Linux is an advanced alternative. For Android and Windows, Studio offers a direct download when a verified Stable package is cached on the server. If the Player already shows a pairing code, select **I have a pairing code**. Pairing gives the Player its own credential and adds it to your installation as a screen.
+Open **Screens** > **Fleet** in Studio and select **Add screen**. Choose the device connected to your display. For a dedicated Linux display, choose **Tilecast Edge**. Studio checks for cached signed Stable Edge releases and shows the Server-provided installer command. For Android and Windows, Studio offers a direct download when a verified Stable package is cached on the server. If the Player already shows a pairing code, select **I have a pairing code**. Pairing gives the Player its own credential and adds it to your installation as a screen.
 
 For Windows, choose x64 or ARM64 to match the PC. If no package is available, use the installation guide or, if you have access, **Manage player downloads**. Select **Retry** after the package is ready. Install and open the Player, then use the server address copy control if automatic discovery doesn't find your server.
 
@@ -36,12 +36,9 @@ Choose the guide for the display's platform. If you are not sure which platform 
     description="Experimental. Show signage in Chrome or Edge on a PC, Chromebox, or kiosk, without installing a native Player."
     href="../install-browser/"
   />
-  <LinkCard
-    title="Linux AppImage Player"
-    description="Maintained for existing installations, graphical desktops, and Display Group AirPlay."
-    href="../install-linux/"
-  />
 </CardGrid>
+
+For an existing retired Linux Player, see [Migrate to Tilecast Edge](../../edge/migrate/).
 
 [Apple TV support](../apple-tv/) explains why Tilecast Player doesn't run on Apple TV.
 

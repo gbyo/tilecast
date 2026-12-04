@@ -109,8 +109,8 @@ milestone ledger:
   the physical tests for display, media, remote web, Display Control, network,
   Span/synchronization, power/update behavior, and soak.
 - [Production-readiness decision checklist](tilecast-edge-readiness-checklist.md)
-  defines the criteria for making Edge the default Linux target and eventually
-  discontinuing Linux Legacy.
+  records the Edge readiness criteria and the maintainer decision to retire
+  Linux Legacy in 1.6 without expanding the qualification scope.
 - [Capability matrix](tilecast-edge-capabilities.md) describes what the current
   software implements and which paths still need hardware-class evidence.
 - [Edge adoption plan](tilecast-edge-adoption.md) defines the installation,

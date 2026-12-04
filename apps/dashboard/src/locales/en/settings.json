@@ -1364,7 +1364,7 @@
       "playerFamily": "Player family",
       "families": {
         "android": "Android",
-        "linux": "Linux Legacy",
+        "linux": "Linux Legacy (retired)",
         "edge": "Tilecast Edge",
         "windows": "Windows"
       },

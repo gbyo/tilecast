@@ -8,7 +8,7 @@ records code evidence, not documentation claims. Edge is now
 based on physical field evidence and the maintainer's confirmation of
 sustained school production use (2026-11-30). The rows below track
 individual capabilities and remaining controlled tests, not whether
-the entire Player is in preview. Each row uses one status:
+the entire Player is in preview. The [1.6 retirement decision](tilecast-edge-readiness-checklist.md#tilecast-16-legacy-retirement-decision) supersedes the previous lifecycle gate without qualifying additional hardware. Each row uses one status:
 
 - Implemented and verified: the code exists and tests prove it.
 - Needs physical qualification: the code exists and software tests pass.
@@ -18,7 +18,7 @@ the entire Player is in preview. Each row uses one status:
 - Partially implemented: the code covers part of the area.
 - Known defect: the code has a concrete fault. The record names the fix.
 - Intentionally unsupported: an accepted decision excludes it from Edge 1.
-- Missing and necessary: Edge needs it before legacy retirement.
+- Missing and necessary: Edge needs it for the affected use case.
 
 ## 1. Pairing, identity and credential lifecycle
 

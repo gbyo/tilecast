@@ -56,18 +56,17 @@ To retire a screen or change several at once, see [Screen archive](../screens/ar
 
 ## Which Player to use
 
-Choose the Android APK for Android TV, Google TV, or Fire TV, the signed MSIX for a Windows 10 or 11 PC (x64 or ARM64), or Tilecast Edge for a compatible dedicated Linux computer. The AppImage Player is the earlier Linux Player. Keep it for screens that already run it, computers that must retain a desktop session, or Display Group AirPlay.
+Choose the Android APK for Android TV, Google TV, or Fire TV, the signed MSIX for a Windows 10 or 11 PC (x64 or ARM64), or Tilecast Edge for a compatible dedicated Linux computer. The retired Linux AppImage Player is no longer an installation option.
 
-Tilecast Edge runs as a Linux service with a WPE WebKit renderer. The AppImage Player is in maintenance mode and continues to receive security, critical reliability, and compatibility fixes. Existing AppImage screens can continue to use it. See [Tilecast Edge](../edge/).
+Tilecast Edge runs as a Linux service with a WPE WebKit renderer. Existing AppImage screens can continue to connect during the transition. Plan a [migration to Edge](../edge/migrate/); see the [retirement and recovery guide](./install-linux/) for limitations.
 
-| Player  | Install format                    | Notes                                                                                                                 |
-| ------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Android | Signed APK, `tilecast-player.apk` | For Android TV, Google TV, and Fire TV devices that allow APK installation.                                           |
-| Edge    | Signed Linux release archive      | The Linux Player, for `x86_64` and `aarch64` computers. Included in every release.                                    |
-| Linux   | AppImage                          | The earlier Linux Player. The server-provided installer targets x86_64 Linux with a graphical X11 or Wayland session. |
-| Windows | Signed MSIX package               | Windows 10 and 11, x64 and ARM64. Included in every Stable release.                                                   |
+| Player  | Install format                    | Notes                                                                              |
+| ------- | --------------------------------- | ---------------------------------------------------------------------------------- |
+| Android | Signed APK, `tilecast-player.apk` | For Android TV, Google TV, and Fire TV devices that allow APK installation.        |
+| Edge    | Signed Linux release archive      | The Linux Player, for `x86_64` and `aarch64` computers. Included in every release. |
+| Windows | Signed MSIX package               | Windows 10 and 11, x64 and ARM64. Included in every Stable release.                |
 
-Find the Android APK on the [Tilecast releases page](https://github.com/gbyo/tilecast/releases). The Linux installer downloads a signed, verified release cached on your Tilecast Server. See [Install the Linux Player](./install-linux/) for the AppImage Player and [Tilecast Edge](../edge/) for Edge. Windows requirements are in [Install Tilecast Player on Windows](./install-windows/).
+Find the Android APK on the [Tilecast releases page](https://github.com/gbyo/tilecast/releases). For Linux, [install Tilecast Edge](../edge/install/) from a signed release cached on your Tilecast Server. Windows requirements are in [Install Tilecast Player on Windows](./install-windows/).
 
 ## Connect a display
 
@@ -83,4 +82,4 @@ If you replace a broken device, choose **Replace hardware for an existing screen
 
 Players store prepared content locally. A Player can continue to show cached content during a server or network interruption, but it cannot fetch a new assignment until it reconnects. Website and other remote content can also need its own network connection.
 
-Pairing does not prove that a TV will launch Tilecast after a power cut or return from sleep. Android reports its readiness to Studio on the screen's **Reliability** tab. Edge starts as a system service without a desktop session. The AppImage installer sets up a systemd user service, but a graphical session must still start on the host. Test the exact device model, firmware, and kiosk session before unattended use.
+Pairing does not prove that a TV will launch Tilecast after a power cut or return from sleep. Android reports its readiness to Studio on the screen's **Reliability** tab. Edge starts as a system service without a desktop session. Test the exact device model, firmware, and kiosk session before unattended use.

@@ -70,12 +70,12 @@ describe("Player display labels", () => {
         { platform: "linux", playerFamily: "electron-linux" },
         t,
       ),
-    ).toBe("Linux Player (Legacy)");
+    ).toBe("Linux Player (Legacy · retired)");
   });
 
   it("treats Linux Players without a reported family as legacy", () => {
     expect(screenPlayerLabel({ platform: "linux" }, t)).toBe(
-      "Linux Player (Legacy)",
+      "Linux Player (Legacy · retired)",
     );
   });
 });

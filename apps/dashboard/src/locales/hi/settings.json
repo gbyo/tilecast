@@ -1364,7 +1364,7 @@
       "playerFamily": "Player परिवार",
       "families": {
         "android": "एंड्रॉइड",
-        "linux": "लिनक्स विरासत",
+        "linux": "Linux Legacy (बंद)",
         "edge": "Tilecast एज",
         "windows": "खिड़कियाँ"
       },

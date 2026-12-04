@@ -505,13 +505,13 @@ required.
 
 ## Releases that shipped earlier
 
-| Release line          | Behavior                                                                                  |
-| --------------------- | ----------------------------------------------------------------------------------------- |
-| `player-v*` (Android) | Import as before. Their `versionCode` values (46 and lower) are below every unified code. |
-| `player-linux-v*`     | Import as before. The workflow `linux-player-release.yml` stays for that line only.       |
-| `edge-v0.*-preview.*` | Import as before. The legacy code rule applies to them.                                   |
-| `server-v*`           | None exists. The tag trigger is removed.                                                  |
-| `wpe-*` releases      | Replaced by GHCR. See [WPE WebKit prebuilds](#wpe-webkit-prebuilds).                      |
+| Release line          | Behavior                                                                                            |
+| --------------------- | --------------------------------------------------------------------------------------------------- |
+| `player-v*` (Android) | Import as before. Their `versionCode` values (46 and lower) are below every unified code.           |
+| `player-linux-v*`     | Import as before for recovery. Legacy Linux is retired; no new releases are published on this line. |
+| `edge-v0.*-preview.*` | Import as before. The legacy code rule applies to them.                                             |
+| `server-v*`           | None exists. The tag trigger is removed.                                                            |
+| `wpe-*` releases      | Replaced by GHCR. See [WPE WebKit prebuilds](#wpe-webkit-prebuilds).                                |
 
 The old tag triggers for `player-v*` and `server-v*` are removed. A new tag with
 those names does nothing. Download links to existing release assets continue to

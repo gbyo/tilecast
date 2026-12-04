@@ -629,7 +629,7 @@
       "remote": "Voor schermen op andere locaties. Ze maken verbinding via het openbare HTTPS-adres."
     },
     "connectAddress": "Serveradres",
-    "connectLinux": "Linux-player",
+    "connectLinux": "Tilecast Edge",
     "copy": "{{label}} kopiëren",
     "copied": "Gekopieerd",
     "copyFailed": "Kopiëren is mislukt. Selecteer de tekst en kopieer die.",

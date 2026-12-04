@@ -101,7 +101,7 @@ The Server receives its secrets as files:
 
 The Server also receives `TILECAST_LOCAL_PLAYER_URL` when the network
 settings publish a local Player address. It is not a secret. The Server
-uses it only to choose the address that `GET /install.sh?network=local`
+uses it only to choose the address that `GET /install-edge.sh?network=local`
 writes into a Player.
 
 PostgreSQL receives `POSTGRES_PASSWORD_FILE`. Each file has mode 0400 and the
