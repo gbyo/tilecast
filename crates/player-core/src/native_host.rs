@@ -16,6 +16,7 @@ use crate::plugin_events::{
     EventSource, MAX_PENDING_EVENTS, MAX_PENDING_EVENTS_PER_PLUGIN, PluginEvent, PluginEventError, valid_event_name,
 };
 use crate::plugin_host::{MAX_STATE_ENTRIES, is_plugin_state_entry, validate_plugin_state};
+use crate::plugin_reports::NativeReports;
 use serde_json::Value;
 use std::collections::{BTreeSet, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -136,12 +137,14 @@ impl NativeEvents {
     }
 }
 
-/// What a contribution receives when it activates: its granted services and
-/// its event handle.
+/// What a contribution receives when it activates: its granted services,
+/// its event handle, and its report handle when it requested
+/// `player.report@1` and the Player provides it.
 #[derive(Debug, Clone)]
 pub struct NativeContext {
     services: NativeServiceSet,
     events: NativeEvents,
+    reports: Option<NativeReports>,
 }
 
 impl NativeContext {
@@ -151,6 +154,10 @@ impl NativeContext {
 
     pub fn events(&self) -> &NativeEvents {
         &self.events
+    }
+
+    pub fn reports(&self) -> Option<&NativeReports> {
+        self.reports.as_ref()
     }
 }
 
@@ -276,7 +283,13 @@ impl NativePluginHost {
                 live: Arc::clone(&live),
                 queue: Arc::clone(&queue),
             };
-            let context = NativeContext { services: services.grant(&requested), events };
+            let reports = requested
+                .iter()
+                .any(|service| service.name == crate::PLAYER_REPORT_SERVICE)
+                .then(|| services.reports())
+                .flatten()
+                .map(|reports| NativeReports { plugin: descriptor.plugin, live: Arc::clone(&live), reports });
+            let context = NativeContext { services: services.grant(&requested), events, reports };
             hosted.push(Hosted {
                 contribution,
                 context,
@@ -686,6 +699,35 @@ mod tests {
 
     fn state() -> Value {
         entry("cast_receiver", "cast_receiver", 1, json!({}))
+    }
+
+    // `player.report@1` is Core's: a contribution that requests it gets a
+    // handle bound to its own plugin, valid only while it is active.
+    #[test]
+    fn a_contribution_that_requests_reports_gets_a_handle_for_its_plugin() {
+        let log = Log::default();
+        let (reports, mut rx) = crate::PluginReports::channel();
+        let mut host = NativePluginHost::new(
+            signal_services().with_reports(reports),
+            vec![fixture("reporter", &["player.report@1"], &log), fixture("quiet", &[], &log)],
+        )
+        .unwrap();
+        // Granted, but reported only by a host whose Runtime path is wired.
+        assert_eq!(host.capabilities(), vec![("player.reference.signal".to_owned(), 1)]);
+        let reporter = host.hosted[0].context.reports().cloned().expect("requested and provided");
+        assert!(host.hosted[1].context.reports().is_none(), "not requested");
+        assert_eq!(reporter.send(&json!({"a": 1})), Err(crate::PluginReportError::Inactive));
+        host.route(&[state()], now());
+        reporter.send(&json!({"a": 1})).unwrap();
+        assert_eq!(rx.try_recv().unwrap().plugin(), "cast_receiver");
+        host.shutdown();
+        assert_eq!(reporter.send(&json!({"a": 2})), Err(crate::PluginReportError::Inactive));
+
+        // A Player without the queue does not activate a contribution that
+        // requires it.
+        let without =
+            NativePluginHost::new(signal_services(), vec![fixture("reporter", &["player.report@1"], &log)]).unwrap();
+        assert!(without.hosted[0].context.reports().is_none());
     }
 
     // Registration, negotiation, and routing are generic: the host compares

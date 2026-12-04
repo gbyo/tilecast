@@ -85,6 +85,13 @@ export interface RuntimeCapabilitiesV1 {
    */
   readonly pluginEvents?: boolean;
   /**
+   * The host hands `player.report@1` reports to Player Core, which sends
+   * them to the Server part of the plugin, and provides
+   * `pluginReports.send`. Absent means unavailable: the runtime then never
+   * reports `player.report`.
+   */
+  readonly pluginReports?: boolean;
+  /**
    * Where a served frame's sandbox comes from. `attribute` sets the
    * iframe sandbox attribute; `response` navigates bare and takes the
    * sandbox from the response `sandbox` directive, for hosts whose
@@ -725,6 +732,16 @@ export interface PluginEventMessageV1 {
   payload: Record<string, unknown>;
 }
 
+/**
+ * One `player.report@1` report from the Runtime to its host. Player Core
+ * validates the plugin and the bounds again.
+ */
+export interface PluginReportMessageV1 {
+  type: "plugin-report";
+  plugin: string;
+  report: Record<string, unknown>;
+}
+
 export type HostMessageV1 =
   | PluginEventMessageV1
   | RemoteWebMessage
@@ -843,6 +860,14 @@ export interface TilecastRuntimeHostV1 {
     emit(message: PluginEventMessageV1): boolean;
   };
 
+  /**
+   * Present when `capabilities.pluginReports`. Queues one report for Player
+   * Core. Returns false when the host refuses it.
+   */
+  readonly pluginReports?: {
+    send(message: PluginReportMessageV1): boolean;
+  };
+
   /** Present when `capabilities.setup`. */
   readonly setup?: {
     submitServerUrl(url: string): Promise<SetupResultV1>;
@@ -950,6 +975,13 @@ export function hostContractProblem(value: unknown): string | null {
     const events = host["pluginEvents"] as Record<string, unknown> | undefined;
     if (!events || typeof events["emit"] !== "function") {
       return "capability pluginEvents is advertised without pluginEvents.emit()";
+    }
+  }
+  if (capabilities["pluginReports"]) {
+    const reports = host["pluginReports"] as
+      Record<string, unknown> | undefined;
+    if (!reports || typeof reports["send"] !== "function") {
+      return "capability pluginReports is advertised without pluginReports.send()";
     }
   }
   if (host["media"] !== undefined) {

@@ -72,6 +72,16 @@ func WriteError(w http.ResponseWriter, r *http.Request, err error, logger *slog.
 		writeErrorCode(w, http.StatusConflict, "personal_data_unsupported", "This plugin declares no personal data subject.")
 	case errors.Is(err, ErrPersonalDataHook):
 		writeErrorCode(w, http.StatusBadGateway, "personal_data_hook_failed", "The plugin could not handle the request. Nothing was changed.")
+	case errors.Is(err, ErrPlayerReportInvalid):
+		writeErrorCode(w, http.StatusBadRequest, "invalid_player_report", ErrPlayerReportInvalid.Error()+".")
+	case errors.Is(err, ErrPlayerReportNotHeld):
+		writeErrorCode(w, http.StatusNotFound, "player_report_not_accepted", "This screen cannot report for this plugin.")
+	case errors.Is(err, ErrPlayerReportLimited):
+		w.Header().Set("Retry-After", "60")
+		writeErrorCode(w, http.StatusTooManyRequests, "rate_limited", "Too many reports. Try again later.")
+	case errors.Is(err, ErrPlayerReportFull):
+		w.Header().Set("Retry-After", "60")
+		writeErrorCode(w, http.StatusServiceUnavailable, "player_report_queue_full", "The plugin has too many undelivered reports. Try again later.")
 	case errors.Is(err, ErrLinkNotFound):
 		writeErrorCode(w, http.StatusNotFound, "plugin_link_not_found", "The link was not found.")
 	case errors.Is(err, ErrLinkUnapproved):

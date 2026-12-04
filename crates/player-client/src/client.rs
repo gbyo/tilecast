@@ -786,6 +786,23 @@ impl AuthenticatedServer {
         Ok(crate::player_api::TelemetryOutcome::Accepted)
     }
 
+    /// `POST /player/plugins/{plugin}/reports`: one `player.report@1`
+    /// report. `body` is the encoded JSON object, already within its bounds.
+    /// The plugin identifier is a validated plugin ID, so it is safe in the
+    /// path.
+    pub async fn post_plugin_report(&self, plugin: &str, body: Vec<u8>) -> Result<(), ServerError> {
+        let path = format!("/api/v1/player/plugins/{plugin}/reports");
+        let response = self
+            .send(
+                self.request(reqwest::Method::POST, &path)
+                    .header(reqwest::header::CONTENT_TYPE, "application/json")
+                    .body(body),
+            )
+            .await?;
+        let _: serde_json::Value = decode(response, MAX_SMALL_JSON_BYTES).await?;
+        Ok(())
+    }
+
     /// `GET /player/live-stream-session`: whether Studio holds a Watch Live
     /// lease. An inactive, expired, malformed, or incomplete session fails
     /// closed to no streaming rather than affecting playback.

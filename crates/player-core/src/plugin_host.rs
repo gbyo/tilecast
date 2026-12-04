@@ -23,6 +23,7 @@ pub const MANIFEST_PURGE_VERSION: u32 = 1;
 /// replays the file. A runtime service that needs host help, such as
 /// `player.events`, is reported only by a host that provides that help.
 pub const SHARED_RUNTIME_PLAYER_SERVICES: &[(&str, u32)] = &[
+    ("player.audio.cue", 1),
     ("player.clock", 1),
     ("player.fonts", 1),
     ("player.media", 1),

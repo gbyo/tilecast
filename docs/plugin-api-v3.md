@@ -829,4 +829,8 @@ events, the delivery queue, `blob.fetch@1`, `storage.blob@1`, stream or socket
 connections, the Player purge list, moderation, or installed-plugin parity
 for these services; later phases add them. Phase 4 adds plugin capabilities,
 staff pages, kiosks, public links, moderation, the purge list, `public`
-webhooks, and personal data rights.
+webhooks, and personal data rights. Phase 5 adds `player.report@1`, `player.audio.cue@1`, and
+`player.serial@1` on Edge. See
+[Player reports, audio cues, and serial devices](plugin-player-reports.md).
+Phase 5 adds no fast path for plugin values: the measurement in that
+document shows that plugin-only revisions reach the screens in time.

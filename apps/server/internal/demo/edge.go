@@ -50,6 +50,7 @@ var edgeRuntimeCapabilities = map[string]int{
 	"plugin.external-runtime":     1,
 	"media-streaming":             1,
 	"plugin.host":                 2,
+	"player.audio.cue":            1,
 	"player.clock":                1,
 	"player.fonts":                1,
 	"player.media":                1,

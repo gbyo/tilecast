@@ -1,0 +1,31 @@
+{
+  "apiVersion": 3,
+  "id": "scoreboard_gateway",
+  "definitionVersion": 1,
+  "name": "Scoreboard Gateway",
+  "description": "A native contribution reads a console and reports; the Runtime part calls the score.",
+  "category": "Hardware",
+  "icon": "radio",
+  "maintainers": ["@gbyo"],
+  "instanceNoun": { "singular": "gateway", "plural": "gateways" },
+  "server": { "entrypoint": "./plugin.go" },
+  "player": {
+    "state": [{ "type": "scoreboard_gateway", "version": 1 }],
+    "runtime": {
+      "entrypoint": "./runtime/index.ts",
+      "services": {
+        "required": ["player.report@1"],
+        "optional": ["player.audio.cue@1"]
+      }
+    },
+    "native": [
+      {
+        "id": "console",
+        "services": {
+          "required": ["player.serial@1", "player.report@1"],
+          "optional": []
+        }
+      }
+    ]
+  }
+}

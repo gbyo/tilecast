@@ -1316,9 +1316,37 @@ export const pluginManifestSchema = z
       for (const message of manifestV3Problems(manifest)) {
         context.addIssue({ code: "custom", message });
       }
+    } else if (requestsPlayerService(manifest.player, "player.report")) {
+      context.addIssue({
+        code: "custom",
+        path: ["player"],
+        message: "player.report@1 needs Plugin Manifest API 3",
+      });
     }
   })
   .describe("Tilecast plugin manifest (tilecast.plugin.json).");
+
+/** Whether a Runtime or native Player contribution requests the service. */
+export function requestsPlayerService(
+  player:
+    | {
+        runtime?: { services?: { required?: string[]; optional?: string[] } };
+        native?: { services?: { required?: string[]; optional?: string[] } }[];
+      }
+    | undefined,
+  name: string,
+): boolean {
+  if (!player) return false;
+  const requests = [
+    player.runtime?.services,
+    ...(player.native ?? []).map((native) => native.services),
+  ];
+  return requests.some((services) =>
+    [...(services?.required ?? []), ...(services?.optional ?? [])].some(
+      (value) => parseServiceReference(value)?.name === name,
+    ),
+  );
+}
 
 export type PluginManifestInput = z.input<typeof pluginManifestSchema>;
 export type PluginManifest = z.output<typeof pluginManifestSchema>;

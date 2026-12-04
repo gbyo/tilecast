@@ -10587,6 +10587,37 @@ paths:
                   data:
                     { $ref: "#/components/schemas/PlayerCommandStateUpdate" }
         "409": { description: Command expired or cancelled }
+  /api/v1/player/plugins/{pluginId}/reports:
+    parameters:
+      - { $ref: "#/components/parameters/PluginID" }
+    post:
+      description: >-
+        Requires an authenticated player credential. Sends one player.report@1 report of the plugin to its Server part. The screen must hold the plugin's Player state. The body is the report: one JSON object of at most 2 KiB. A screen sends at most 60 reports of one plugin each minute. See docs/plugin-player-reports.md.
+      operationId: sendPlayerPluginReport
+      summary: Send a plugin report
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        "202":
+          description: Report queued for the plugin
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [queued]
+                    properties:
+                      queued: { type: boolean, const: true }
+        "400": { description: The body is not a JSON object within the limit }
+        "404": { description: The screen cannot report for this plugin }
+        "429": { description: Report rate limit exceeded }
+        "503": { description: The plugin has too many undelivered reports }
   /api/v1/settings:
     get:
       operationId: getSettings

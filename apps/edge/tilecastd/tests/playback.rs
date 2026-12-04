@@ -1570,6 +1570,9 @@ async fn assignment_prepares_activates_and_promotes_only_after_evidence() {
     // Events need a transport and no native service exists, so neither is reported.
     assert!(heartbeat["nativePresentationCapabilities"].get("player.events").is_none());
     assert!(heartbeat["nativePresentationCapabilities"].get("player.reference.signal").is_none());
+    assert_eq!(heartbeat["nativePresentationCapabilities"]["player.audio.cue"], 1);
+    // The WPE bridge carries no Runtime reports, so Edge does not report the service.
+    assert!(heartbeat["nativePresentationCapabilities"].get("player.report").is_none());
     assert_eq!(
         heartbeat["nativePresentationCapabilities"]["widget.external-runtime"],
         edge_protocol::frames::EXTERNAL_RUNTIME_FRAME_VERSION

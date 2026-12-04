@@ -19,6 +19,7 @@ pub struct EdgeConfig {
     pub cas: CasConfig,
     pub renderer: RendererConfig,
     pub display: DisplayConfig,
+    pub serial: SerialConfig,
     pub log: LogConfig,
     pub legacy: LegacyConfig,
     pub pairing: PairingConfig,
@@ -125,6 +126,23 @@ pub struct DisplayConfig {
 impl Default for DisplayConfig {
     fn default() -> Self {
         Self { cec_enabled: true, ddc_enabled: true, cec_adapter: None }
+    }
+}
+
+/// The serial device the `player.serial@1` plugin service reads and writes
+/// (docs/tilecast-edge.md §4.3). None is assigned by default.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields, default)]
+pub struct SerialConfig {
+    /// `ttyUSB0` … `ttyUSB255` or `ttyACM0` … `ttyACM255`.
+    pub device: Option<String>,
+    /// One of `edge_platform::serial::BAUD_RATES`. The port is raw 8N1.
+    pub baud: u32,
+}
+
+impl Default for SerialConfig {
+    fn default() -> Self {
+        Self { device: None, baud: 9_600 }
     }
 }
 
@@ -254,6 +272,14 @@ impl EdgeConfig {
         }
         if self.display.cec_adapter.is_some() && self.display.cec_adapter_number().is_none() {
             return Err("display.cec_adapter must name an adapter such as cec0".into());
+        }
+        if let Some(device) = self.serial.device.as_deref()
+            && !edge_platform::serial::valid_device_name(device)
+        {
+            return Err("serial.device must name a USB serial adapter such as ttyUSB0 or ttyACM0".into());
+        }
+        if !edge_platform::serial::BAUD_RATES.contains(&self.serial.baud) {
+            return Err("serial.baud must be one of 1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200".into());
         }
         if !(30..=3_600).contains(&self.renderer.stall_threshold_seconds) {
             return Err("renderer.stall_threshold_seconds must be between 30 and 3600".into());

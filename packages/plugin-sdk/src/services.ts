@@ -11,8 +11,12 @@
  * promise is a new service name, not a higher version.
  */
 
-/** Where a service is implemented, and so which contribution may ask for it. */
-export type PlayerServiceExecution = "runtime" | "native";
+/**
+ * Where a service is implemented, and so which contribution may ask for it.
+ * A `both` service is implemented by the Shared Runtime and by Player Core,
+ * so a contribution of either kind may ask for it.
+ */
+export type PlayerServiceExecution = "runtime" | "native" | "both";
 
 export interface PlayerServiceDefinition {
   readonly name: string;
@@ -32,6 +36,13 @@ export const PLAYER_PLUGIN_HOST_CAPABILITY = "plugin.host";
 export const PLAYER_PLUGIN_HOST_VERSION = 2;
 
 export const PLAYER_SERVICES = [
+  {
+    name: "player.audio.cue",
+    version: 1,
+    execution: "runtime",
+    description:
+      "Plays one sequence of 1 to 16 declared audio items that the Player holds, once, at a declared volume. One sequence plays at a time and at most 4 wait.",
+  },
   {
     name: "player.clock",
     version: 1,
@@ -83,6 +94,21 @@ export const PLAYER_SERVICES = [
       "Reference service that qualifies the native service model: one typed read of a counter the platform owns. No product Player provides it.",
   },
   {
+    name: "player.report",
+    version: 1,
+    execution: "both",
+    description:
+      "Sends one bounded report from a plugin's Player part to its Server part on the device credential.",
+    hostCapability: "pluginReports",
+  },
+  {
+    name: "player.serial",
+    version: 1,
+    execution: "native",
+    description:
+      "Reads and writes the one serial device that an Owner assigns to the screen.",
+  },
+  {
     name: "player.surface",
     version: 1,
     execution: "runtime",
@@ -120,7 +146,7 @@ export function sharedRuntimeServices(
 ): [string, number][] {
   return PLAYER_SERVICES.filter(
     (service: PlayerServiceDefinition) =>
-      service.execution === "runtime" &&
+      service.execution !== "native" &&
       (service.hostCapability === undefined ||
         hostCapabilities[service.hostCapability] === true),
   ).map((service) => [service.name, service.version]);
@@ -148,7 +174,7 @@ export function serviceReferenceProblem(
   if (reference.version > service.version) {
     return `${reference.name} has no version ${reference.version}; the newest is ${service.version}`;
   }
-  if (service.execution !== execution) {
+  if (service.execution !== "both" && service.execution !== execution) {
     return `${reference.name} is a ${service.execution} service; a ${execution} contribution cannot use it`;
   }
   return null;

@@ -259,12 +259,14 @@ is the generic Shared Runtime host for v2. It is not the surface host.
 Player Plugin Host
 ├── lifecycle and state routing
 ├── service registry
+│   ├── player.audio.cue@1             one audio sequence at a time
 │   ├── player.clock@1                 corrected time, plugin timers
 │   ├── player.events@1                bounded native and Runtime events
 │   ├── player.fonts@1                 declared organization font families
 │   ├── player.media@1                 declared, host-granted media
 │   ├── player.presentation.observe@1  read-only screen observation
 │   ├── player.presentation.provide@1  declared presentation providers
+│   ├── player.report@1                bounded reports to the Server part
 │   └── player.surface@1               the surface host (shared with package frames)
 └── future services
 ```
@@ -319,6 +321,7 @@ that reads the file.
 
 | Service                         | Execution | Contract                                                                                  |
 | ------------------------------- | --------- | ----------------------------------------------------------------------------------------- |
+| `player.audio.cue@1`            | runtime   | `cue({items, volume})`: 1 to 16 declared audio variants, played once, one at a time.      |
 | `player.clock@1`                | runtime   | `now`, `localNow`, `monotonicNow`, `after`, `every`. Timers end with the plugin.          |
 | `player.events@1`               | runtime   | `emit(name, version, payload)` and `on(name, version, listener)`. Declared events only.   |
 | `player.fonts@1`                | runtime   | `use(fontId)`. Only families that the plugin's current entries declare. Otherwise `null`. |
@@ -326,7 +329,13 @@ that reads the file.
 | `player.presentation.observe@1` | runtime   | `current()` and `subscribe()`: mode, item ID, kind, occurrence, and `audible`.            |
 | `player.presentation.provide@1` | runtime   | `provide(providerId, provider)`: a declared provider that the host starts and stops.      |
 | `player.surface@1`              | runtime   | `open(contributionId, render)`: persistent containers, claims, grants.                    |
+| `player.report@1`               | both      | `send(report)`: one JSON object of at most 2 KiB to the Server part of the plugin.        |
+| `player.serial@1`               | native    | `write` and `read` on the one serial device that the Edge configuration assigns.          |
 | `player.reference.signal@1`     | native    | `read()`. A reference service for tests. No product Player provides it.                   |
+
+A `both` service is available to the Shared Runtime part and to native
+contributions. See [Player reports](plugin-player-reports.md) for
+`player.report@1`, `player.audio.cue@1`, and `player.serial@1`.
 
 ### Versions
 

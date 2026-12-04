@@ -233,6 +233,7 @@ impl PresentationEngine {
         supervisor_config: SupervisorConfig,
         clock: edge_protocol::time::SharedClock,
         now_ms: i64,
+        native_services: player_core::NativeServices,
     ) -> Self {
         let configure = RendererConfigure {
             media_channel: MediaChannelDescriptor {
@@ -260,10 +261,11 @@ impl PresentationEngine {
             desktop_output_at: None,
             clock_offset_ms: 0,
             loopback_port: None,
-            // Edge provides no native plugin services yet, so a contribution
-            // that requires one stays unsupported.
+            // crate::plugin_services. The WPE bridge carries no Runtime
+            // report yet, so Edge does not report player.report to the
+            // Server; native contributions still report through Core.
             native_plugins: player_core::NativePluginFeed::registered(
-                player_core::NativeServices::new(),
+                native_services,
                 plugin_native_registry::contributions(),
             ),
             reported_stall: None,
@@ -1205,6 +1207,7 @@ mod tests {
             SupervisorConfig::default(),
             ManualClock::new(Timestamp::from_unix_millis(1_000).expect("test clock")),
             1_000,
+            player_core::NativeServices::new(),
         )
     }
 

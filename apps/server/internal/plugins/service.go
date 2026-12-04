@@ -81,6 +81,11 @@ type Service struct {
 	publicLimiterOnce    sync.Once
 	publicAddressLimiter *addressLimiter
 	publicTotalLimiter   *addressLimiter
+	// Player reports: the process-local limit for each plugin and screen,
+	// and recent positive answers of holdsPlayerState.
+	reportLimiterOnce sync.Once
+	reportLimiter     *addressLimiter
+	reportHolders     sync.Map
 	// outbound sends connection requests; it is built on first use unless
 	// WithOutbound supplied one.
 	outbound     *outbound.Engine

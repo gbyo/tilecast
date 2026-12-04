@@ -37,6 +37,7 @@ object RendererProfile {
     const val PLUGIN_HOST_CAPABILITY = "plugin.host"
     const val PLUGIN_HOST_VERSION = 2
     val SHARED_RUNTIME_PLAYER_SERVICES: Map<String, Int> = linkedMapOf(
+        "player.audio.cue" to 1,
         "player.clock" to 1,
         "player.fonts" to 1,
         "player.media" to 1,

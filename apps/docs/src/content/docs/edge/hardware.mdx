@@ -27,6 +27,18 @@ Edge reports a display change as confirmed only when the display reads it back. 
 
 Edge uses the same small root helper as the AppImage Player to set up the Presentation Network through NetworkManager. The main Edge service gets no general network-control access. The computer needs NetworkManager and a Wi-Fi adapter. See [Presentation Networks](../../administration/presentation-networks/).
 
+## Serial devices for plugins
+
+A plugin can read and write one USB serial device, such as a scoreboard console, through the `player.serial@1` service. You choose the device in `/etc/tilecast-edge/edge.toml`. A plugin can never choose it:
+
+```toml title="/etc/tilecast-edge/edge.toml"
+[serial]
+device = "ttyUSB0" # or ttyACM0
+baud = 9600        # 1200, 2400, 4800, 9600, 19200, 38400, 57600, or 115200
+```
+
+Restart `tilecast-edge.service` after you change it. Edge opens the device as raw 8N1 at that speed. No serial adapter has been qualified yet, so test yours with the plugin before you depend on it. The [engineering contract](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-edge.md#43-privileged-helpers) describes the device policy.
+
 ## Device permissions
 
-The Edge installer gives the `tilecast` account access to the CEC and I²C devices through a dedicated group and udev rule. Don't run `tilecastd` as root to work around a device permission problem.
+The Edge installer gives the Edge service access to the CEC, I²C, and USB serial devices through dedicated groups and a udev rule. Don't run `tilecastd` as root to work around a device permission problem.

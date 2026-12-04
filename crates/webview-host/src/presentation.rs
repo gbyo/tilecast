@@ -185,7 +185,12 @@ pub struct PresentationEngine {
 }
 
 impl PresentationEngine {
-    pub fn new(media: Arc<Mutex<MediaRegistry>>, supervisor_config: SupervisorConfig, now_ms: i64) -> Self {
+    pub fn new(
+        media: Arc<Mutex<MediaRegistry>>,
+        supervisor_config: SupervisorConfig,
+        now_ms: i64,
+        reports: player_core::PluginReports,
+    ) -> Self {
         Self {
             media,
             current: None,
@@ -203,10 +208,11 @@ impl PresentationEngine {
             clock_offset_ms: 0,
             remote: crate::remote_web::SurfaceTracker::new(),
             startup_clear: player_core::StartupWebsiteClear::default(),
-            // Windows provides no native plugin services yet, so a
-            // contribution that requires one stays unsupported.
+            // The only native service is Core's player.report@1, so a
+            // contribution that requires a platform service stays
+            // unsupported.
             native_plugins: player_core::NativePluginFeed::registered(
-                player_core::NativeServices::new(),
+                player_core::NativeServices::new().with_reports(reports),
                 plugin_native_registry::contributions(),
             ),
         }
@@ -1183,6 +1189,8 @@ fn host_capabilities() -> Value {
         // authorized against it.
         "pluginState": true,
         "variantMedia": true,
+        // player.report@1: the Runtime's reports reach the Core queue.
+        "pluginReports": true,
     })
 }
 
@@ -1556,11 +1564,18 @@ async fn handle_runtime_message(context: &DaemonContext, ui: &UiHandle, message:
     let Some(session) = session else {
         return;
     };
-    // Requests carry no activation and need no session beyond liveness.
-    if let bridge::RuntimeMessage::Request(request) = message {
-        handle_request(context, ui, request, now_ms).await;
-        return;
-    }
+    // Requests and reports carry no activation and need no session beyond
+    // liveness.
+    let message = match message {
+        bridge::RuntimeMessage::Request(request) => return handle_request(context, ui, request, now_ms).await,
+        bridge::RuntimeMessage::PluginReport { plugin, report } => {
+            if let Err(error) = context.plugin_reports.send(&plugin, &report) {
+                tracing::debug!(component = "plugins", event = "report_refused", reason = %error);
+            }
+            return;
+        }
+        message => message,
+    };
     let mut engine = lock(context);
     match message {
         bridge::RuntimeMessage::Ready(ready) => engine.renderer_ready(session, ready),
@@ -1580,7 +1595,7 @@ async fn handle_runtime_message(context: &DaemonContext, ui: &UiHandle, message:
         bridge::RuntimeMessage::PlaybackError(report) => {
             engine.item_error(session, &report);
         }
-        bridge::RuntimeMessage::Request(_) => {}
+        bridge::RuntimeMessage::Request(_) | bridge::RuntimeMessage::PluginReport { .. } => {}
     }
 }
 
@@ -1596,6 +1611,7 @@ mod tests {
         assert_eq!(capabilities["pluginState"], serde_json::json!(true));
         assert_eq!(capabilities["variantMedia"], serde_json::json!(true));
         assert!(capabilities.get("pluginEvents").is_none(), "no event transport is wired on this host");
+        assert_eq!(capabilities["pluginReports"], serde_json::json!(true));
         // Attribute sandboxing is the contract default; the host only
         // names it when the serving layer needs bare navigations.
         assert!(capabilities.get("externalFrameSandbox").is_none());
@@ -1603,7 +1619,12 @@ mod tests {
 
     fn test_engine() -> (PresentationEngine, tokio::sync::mpsc::Receiver<crate::ui::UiCommand>, uuid::Uuid) {
         let media = Arc::new(Mutex::new(MediaRegistry::new()));
-        let engine = PresentationEngine::new(Arc::clone(&media), SupervisorConfig::default(), 1_000);
+        let engine = PresentationEngine::new(
+            Arc::clone(&media),
+            SupervisorConfig::default(),
+            1_000,
+            player_core::PluginReports::channel().0,
+        );
         let (commands, commands_rx) = tokio::sync::mpsc::channel(32);
         let ui = UiHandle::new(commands, Arc::new(|| {}));
         let session = uuid::Uuid::new_v4();

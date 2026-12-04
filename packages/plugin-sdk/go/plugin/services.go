@@ -15,6 +15,9 @@ const (
 	ServiceRuntime ServiceExecution = "runtime"
 	// ServiceNative services are implemented by platform Player builds.
 	ServiceNative ServiceExecution = "native"
+	// ServiceBoth services are implemented by the Shared Player Runtime and
+	// by Player Core, so a contribution of either kind may request them.
+	ServiceBoth ServiceExecution = "both"
 )
 
 // PlayerService is one entry of the Player plugin service vocabulary. A
@@ -39,6 +42,8 @@ const (
 // PlayerServices mirrors packages/plugin-sdk/player-services.json; a test
 // replays the file so the mirror cannot drift.
 var PlayerServices = []PlayerService{
+	{Name: "player.audio.cue", Version: 1, Execution: ServiceRuntime,
+		Description: "Plays one sequence of 1 to 16 declared audio items that the Player holds, once, at a declared volume. One sequence plays at a time and at most 4 wait."},
 	{Name: "player.clock", Version: 1, Execution: ServiceRuntime,
 		Description: "Corrected server time, local and monotonic time, and plugin-owned timers."},
 	{Name: "player.events", Version: 1, Execution: ServiceRuntime,
@@ -54,6 +59,11 @@ var PlayerServices = []PlayerService{
 		Description: "Registers a declared presentation provider. The host activates it for an external presentation that names it, and owns its visibility, lifecycle, and fallback."},
 	{Name: "player.reference.signal", Version: 1, Execution: ServiceNative,
 		Description: "Reference service that qualifies the native service model: one typed read of a counter the platform owns. No product Player provides it."},
+	{Name: "player.report", Version: 1, Execution: ServiceBoth,
+		Description:    "Sends one bounded report from a plugin's Player part to its Server part on the device credential.",
+		HostCapability: "pluginReports"},
+	{Name: "player.serial", Version: 1, Execution: ServiceNative,
+		Description: "Reads and writes the one serial device that an Owner assigns to the screen."},
 	{Name: "player.surface", Version: 1, Execution: ServiceRuntime,
 		Description: "Host-owned strip, corner, and overlay containers with claim arbitration and content-stage geometry."},
 }
@@ -101,7 +111,7 @@ func ServiceReferenceProblem(reference ServiceReference, execution ServiceExecut
 	if reference.Version > service.Version {
 		return fmt.Sprintf("%s has no version %d; the newest is %d", reference.Name, reference.Version, service.Version)
 	}
-	if service.Execution != execution {
+	if service.Execution != ServiceBoth && service.Execution != execution {
 		return fmt.Sprintf("%s is a %s service; a %s contribution cannot use it", reference.Name, service.Execution, execution)
 	}
 	return ""

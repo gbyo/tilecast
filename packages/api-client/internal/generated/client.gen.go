@@ -7836,6 +7836,21 @@ func (e GetPlayerLiveStreamSessionParamsCaptureProfile) Valid() bool {
 	}
 }
 
+// Defines values for SendPlayerPluginReport202JSONResponseBodyDataQueued.
+const (
+	SendPlayerPluginReport202JSONResponseBodyDataQueuedTrue SendPlayerPluginReport202JSONResponseBodyDataQueued = true
+)
+
+// Valid indicates whether the value is a known member of the SendPlayerPluginReport202JSONResponseBodyDataQueued enum.
+func (e SendPlayerPluginReport202JSONResponseBodyDataQueued) Valid() bool {
+	switch e {
+	case SendPlayerPluginReport202JSONResponseBodyDataQueuedTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for IngestPlayerTelemetry202JSONResponseBodyDataAccepted.
 const (
 	IngestPlayerTelemetry202JSONResponseBodyDataAcceptedTrue IngestPlayerTelemetry202JSONResponseBodyDataAccepted = true
@@ -18189,6 +18204,12 @@ type PollPairingSessionParams struct {
 	Authorization string `json:"Authorization"`
 }
 
+// SendPlayerPluginReportJSONBody defines parameters for SendPlayerPluginReport.
+type SendPlayerPluginReportJSONBody map[string]interface{}
+
+// SendPlayerPluginReport202JSONResponseBodyDataQueued defines parameters for SendPlayerPluginReport.
+type SendPlayerPluginReport202JSONResponseBodyDataQueued bool
+
 // UploadPlayerPreviewMultipartBody defines parameters for UploadPlayerPreview.
 type UploadPlayerPreviewMultipartBody struct {
 	CapturedAt    *time.Time          `json:"capturedAt,omitempty"`
@@ -19720,6 +19741,9 @@ type PlayerLivenessJSONRequestBody = PlayerLivenessJSONBody
 
 // CreatePairingSessionJSONRequestBody defines body for CreatePairingSession for application/json ContentType.
 type CreatePairingSessionJSONRequestBody = PairingSessionCreateRequest
+
+// SendPlayerPluginReportJSONRequestBody defines body for SendPlayerPluginReport for application/json ContentType.
+type SendPlayerPluginReportJSONRequestBody SendPlayerPluginReportJSONBody
 
 // UploadPlayerPreviewMultipartRequestBody defines body for UploadPlayerPreview for multipart/form-data ContentType.
 type UploadPlayerPreviewMultipartRequestBody UploadPlayerPreviewMultipartBody
@@ -22993,6 +23017,24 @@ type ClientInterface interface {
 	//
 	// Poll a pairing session; the private poll secret authenticates this call. Never use the visible pairing code to poll.
 	PollPairingSession(ctx context.Context, id openapi_types.UUID, params *PollPairingSessionParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SendPlayerPluginReportWithBody Send a plugin report
+	//
+	// Requires an authenticated player credential. Sends one player.report@1 report of the plugin to its Server part. The screen must hold the plugin's Player state. The body is the report: one JSON object of at most 2 KiB. A screen sends at most 60 reports of one plugin each minute. See docs/plugin-player-reports.md.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/player/plugins/{pluginId}/reports (the `SendPlayerPluginReport` operationId).
+	SendPlayerPluginReportWithBody(ctx context.Context, pluginId PluginID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SendPlayerPluginReport Send a plugin report
+	//
+	// Requires an authenticated player credential. Sends one player.report@1 report of the plugin to its Server part. The screen must hold the plugin's Player state. The body is the report: one JSON object of at most 2 KiB. A screen sends at most 60 reports of one plugin each minute. See docs/plugin-player-reports.md.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/player/plugins/{pluginId}/reports (the `SendPlayerPluginReport` operationId).
+	SendPlayerPluginReport(ctx context.Context, pluginId PluginID, body SendPlayerPluginReportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetPlayerPresentationNetwork Fetch the assigned network provisioning material
 	//
@@ -30850,6 +30892,44 @@ func (c *Client) CreatePairingSession(ctx context.Context, body CreatePairingSes
 // Poll a pairing session; the private poll secret authenticates this call. Never use the visible pairing code to poll.
 func (c *Client) PollPairingSession(ctx context.Context, id openapi_types.UUID, params *PollPairingSessionParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPollPairingSessionRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SendPlayerPluginReportWithBody Send a plugin report
+//
+// Requires an authenticated player credential. Sends one player.report@1 report of the plugin to its Server part. The screen must hold the plugin's Player state. The body is the report: one JSON object of at most 2 KiB. A screen sends at most 60 reports of one plugin each minute. See docs/plugin-player-reports.md.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/player/plugins/{pluginId}/reports (the `SendPlayerPluginReport` operationId).
+func (c *Client) SendPlayerPluginReportWithBody(ctx context.Context, pluginId PluginID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSendPlayerPluginReportRequestWithBody(c.Server, pluginId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SendPlayerPluginReport Send a plugin report
+//
+// Requires an authenticated player credential. Sends one player.report@1 report of the plugin to its Server part. The screen must hold the plugin's Player state. The body is the report: one JSON object of at most 2 KiB. A screen sends at most 60 reports of one plugin each minute. See docs/plugin-player-reports.md.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/player/plugins/{pluginId}/reports (the `SendPlayerPluginReport` operationId).
+func (c *Client) SendPlayerPluginReport(ctx context.Context, pluginId PluginID, body SendPlayerPluginReportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSendPlayerPluginReportRequest(c.Server, pluginId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -50213,6 +50293,53 @@ func NewPollPairingSessionRequest(server string, id openapi_types.UUID, params *
 	return req, nil
 }
 
+// NewSendPlayerPluginReportRequest calls the generic SendPlayerPluginReport builder with application/json body
+func NewSendPlayerPluginReportRequest(server string, pluginId PluginID, body SendPlayerPluginReportJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSendPlayerPluginReportRequestWithBody(server, pluginId, "application/json", bodyReader)
+}
+
+// NewSendPlayerPluginReportRequestWithBody constructs an http.Request for the SendPlayerPluginReport method, with any body, and a specified content type
+func NewSendPlayerPluginReportRequestWithBody(server string, pluginId PluginID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/player/plugins/%s/reports", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetPlayerPresentationNetworkRequest constructs an http.Request for the GetPlayerPresentationNetwork method
 func NewGetPlayerPresentationNetworkRequest(server string) (*http.Request, error) {
 	var err error
@@ -65980,6 +66107,24 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	PollPairingSessionWithResponse(ctx context.Context, id openapi_types.UUID, params *PollPairingSessionParams, reqEditors ...RequestEditorFn) (*PollPairingSessionResponse, error)
 
+	// SendPlayerPluginReportWithBodyWithResponse Send a plugin report
+	//
+	// Requires an authenticated player credential. Sends one player.report@1 report of the plugin to its Server part. The screen must hold the plugin's Player state. The body is the report: one JSON object of at most 2 KiB. A screen sends at most 60 reports of one plugin each minute. See docs/plugin-player-reports.md.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/player/plugins/{pluginId}/reports (the `SendPlayerPluginReport` operationId).
+	SendPlayerPluginReportWithBodyWithResponse(ctx context.Context, pluginId PluginID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SendPlayerPluginReportResponse, error)
+
+	// SendPlayerPluginReportWithResponse Send a plugin report
+	//
+	// Requires an authenticated player credential. Sends one player.report@1 report of the plugin to its Server part. The screen must hold the plugin's Player state. The body is the report: one JSON object of at most 2 KiB. A screen sends at most 60 reports of one plugin each minute. See docs/plugin-player-reports.md.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/player/plugins/{pluginId}/reports (the `SendPlayerPluginReport` operationId).
+	SendPlayerPluginReportWithResponse(ctx context.Context, pluginId PluginID, body SendPlayerPluginReportJSONRequestBody, reqEditors ...RequestEditorFn) (*SendPlayerPluginReportResponse, error)
+
 	// GetPlayerPresentationNetworkWithResponse Fetch the assigned network provisioning material
 	//
 	// Device-authenticated only. The server derives the assignment from the authenticated screen and accepts no network ID. The response is marked Cache-Control: no-store and contains the plaintext credential only for the player to build its temporary NetworkManager profile.
@@ -80097,6 +80242,55 @@ func (r PollPairingSessionResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PollPairingSessionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SendPlayerPluginReportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data struct {
+			Queued SendPlayerPluginReport202JSONResponseBodyDataQueued `json:"queued"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r SendPlayerPluginReportResponse) GetJSON202() *struct {
+	Data struct {
+		Queued SendPlayerPluginReport202JSONResponseBodyDataQueued `json:"queued"`
+	} `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r SendPlayerPluginReportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SendPlayerPluginReportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SendPlayerPluginReportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SendPlayerPluginReportResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -97408,6 +97602,36 @@ func (c *ClientWithResponses) PollPairingSessionWithResponse(ctx context.Context
 	return ParsePollPairingSessionResponse(rsp)
 }
 
+// SendPlayerPluginReportWithBodyWithResponse Send a plugin report
+//
+// Requires an authenticated player credential. Sends one player.report@1 report of the plugin to its Server part. The screen must hold the plugin's Player state. The body is the report: one JSON object of at most 2 KiB. A screen sends at most 60 reports of one plugin each minute. See docs/plugin-player-reports.md.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/player/plugins/{pluginId}/reports (the `SendPlayerPluginReport` operationId).
+func (c *ClientWithResponses) SendPlayerPluginReportWithBodyWithResponse(ctx context.Context, pluginId PluginID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SendPlayerPluginReportResponse, error) {
+	rsp, err := c.SendPlayerPluginReportWithBody(ctx, pluginId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSendPlayerPluginReportResponse(rsp)
+}
+
+// SendPlayerPluginReportWithResponse Send a plugin report
+//
+// Requires an authenticated player credential. Sends one player.report@1 report of the plugin to its Server part. The screen must hold the plugin's Player state. The body is the report: one JSON object of at most 2 KiB. A screen sends at most 60 reports of one plugin each minute. See docs/plugin-player-reports.md.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/player/plugins/{pluginId}/reports (the `SendPlayerPluginReport` operationId).
+func (c *ClientWithResponses) SendPlayerPluginReportWithResponse(ctx context.Context, pluginId PluginID, body SendPlayerPluginReportJSONRequestBody, reqEditors ...RequestEditorFn) (*SendPlayerPluginReportResponse, error) {
+	rsp, err := c.SendPlayerPluginReport(ctx, pluginId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSendPlayerPluginReportResponse(rsp)
+}
+
 // GetPlayerPresentationNetworkWithResponse Fetch the assigned network provisioning material
 //
 // Device-authenticated only. The server derives the assignment from the authenticated screen and accepts no network ID. The response is marked Cache-Control: no-store and contains the plaintext credential only for the player to build its temporary NetworkManager profile.
@@ -110234,6 +110458,48 @@ func ParsePollPairingSessionResponse(rsp *http.Response) (*PollPairingSessionRes
 		response.JSON200 = &dest
 
 	case rsp.StatusCode == 401:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseSendPlayerPluginReportResponse parses an HTTP response from a SendPlayerPluginReportWithResponse call
+func ParseSendPlayerPluginReportResponse(rsp *http.Response) (*SendPlayerPluginReportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SendPlayerPluginReportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data struct {
+				Queued SendPlayerPluginReport202JSONResponseBodyDataQueued `json:"queued"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
 		break // No content-type
 
 	}

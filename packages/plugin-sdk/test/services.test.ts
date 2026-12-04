@@ -44,6 +44,9 @@ describe("Player service vocabulary", () => {
 
   it("refuses unknown, too-new, and wrong-execution references", () => {
     expect(serviceReferenceProblem("player.clock@1", "runtime")).toBeNull();
+    // A `both` service serves either kind of contribution.
+    expect(serviceReferenceProblem("player.report@1", "runtime")).toBeNull();
+    expect(serviceReferenceProblem("player.report@1", "native")).toBeNull();
     expect(serviceReferenceProblem("player.clock@2", "runtime")).toMatch(
       /no version 2/,
     );

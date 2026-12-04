@@ -233,7 +233,9 @@ impl AndroidHost {
         // reporting driver drains.
         let activity = drivers.activity();
         runtime.block_on(async {
-            renderer.lock().await.set_activity(activity);
+            let mut engine = renderer.lock().await;
+            engine.set_activity(activity);
+            engine.set_plugin_reports(drivers.plugin_reports());
         });
         Ok(Self {
             paths,

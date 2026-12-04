@@ -62,6 +62,10 @@ pub(crate) fn packaged_profile() -> player_core::PackagedRendererProfile {
                 // The host script sets pluginState, so the Runtime hosts
                 // Plugin API v2 contributions with its own services.
                 .chain(player_core::shared_runtime_plugin_capabilities().map(|(name, version)| (token(name), version)))
+                // player.report@1: the host script sets pluginReports and
+                // native contributions get Core's queue, so both parts of a
+                // plugin can report.
+                .chain(std::iter::once((token(player_core::PLAYER_REPORT_SERVICE), player_core::PLAYER_REPORT_VERSION)))
                 .collect(),
             crate::widget_capabilities::WIDGET_COMPONENTS
                 .iter()
@@ -604,6 +608,7 @@ mod tests {
         assert!(packaged_profile().check(&declarative(player_core::PLAYER_PLUGIN_HOST_CAPABILITY, 3)).is_err());
         // Events need a transport this host does not have.
         assert!(packaged_profile().check(&declarative("player.events", 1)).is_err());
+        packaged_profile().check(&declarative("player.report", 1)).expect("reports are wired both ways");
         let script = include_str!("runtime_host.js");
         assert!(!script.contains("pluginState"), "the capability comes from the native host table");
     }

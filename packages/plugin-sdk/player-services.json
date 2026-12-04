@@ -7,6 +7,12 @@
   },
   "services": [
     {
+      "name": "player.audio.cue",
+      "version": 1,
+      "execution": "runtime",
+      "description": "Plays one sequence of 1 to 16 declared audio items that the Player holds, once, at a declared volume. One sequence plays at a time and at most 4 wait."
+    },
+    {
       "name": "player.clock",
       "version": 1,
       "execution": "runtime",
@@ -48,6 +54,19 @@
       "version": 1,
       "execution": "native",
       "description": "Reference service that qualifies the native service model: one typed read of a counter the platform owns. No product Player provides it."
+    },
+    {
+      "name": "player.report",
+      "version": 1,
+      "execution": "both",
+      "description": "Sends one bounded report from a plugin's Player part to its Server part on the device credential.",
+      "hostCapability": "pluginReports"
+    },
+    {
+      "name": "player.serial",
+      "version": 1,
+      "execution": "native",
+      "description": "Reads and writes the one serial device that an Owner assigns to the screen."
     },
     {
       "name": "player.surface",

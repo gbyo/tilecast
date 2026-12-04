@@ -6,12 +6,14 @@
  * a Player runs.
  */
 import type { RuntimeClock } from "../clock/scheduler";
-import type { PluginsMessage } from "../host/contract";
+import type { PluginReportMessageV1, PluginsMessage } from "../host/contract";
+import { AudioCues, type CueAudio } from "./audio-cues";
 import { PlayerEvents, type PlayerEventsOptions } from "./events";
 import { RuntimeSurfaceHost } from "./host";
 import type { DiscoveredPlayerPlugin } from "./player-discovery";
 import { PlayerPluginHost } from "./player-host";
 import { PresentationProviders } from "./presentation-providers";
+import { reportService } from "./report-service";
 import {
   clockService,
   fontsService,
@@ -34,6 +36,10 @@ export interface PlayerPluginsOptions {
   pluginState: boolean;
   /** Present only when the host carries plugin events in both directions. */
   pluginEvents?: PlayerEventsOptions["send"] | undefined;
+  /** Present only when the host hands reports to Player Core. */
+  pluginReports?: ((message: PluginReportMessageV1) => boolean) | undefined;
+  /** Test seam for `player.audio.cue@1`. */
+  createAudio?: () => CueAudio;
   externalPluginFrames?: boolean;
   document?: Document;
 }
@@ -45,6 +51,7 @@ export class PlayerPlugins {
   readonly presentation = new PresentationObserver();
   readonly providers: PresentationProviders;
   readonly events: PlayerEvents | null;
+  readonly audio: AudioCues;
   private clockOffsetMs = 0;
 
   constructor(options: PlayerPluginsOptions) {
@@ -68,7 +75,13 @@ export class PlayerPlugins {
       diagnostic: options.diagnostic,
       ...(options.document ? { document: options.document } : {}),
     });
+    this.audio = new AudioCues({
+      resolve: options.mediaUrl,
+      ...(options.createAudio ? { createAudio: options.createAudio } : {}),
+    });
+    const sendReport = options.pluginReports;
     this.services = new PlayerServiceRegistry([
+      this.audio.provider(),
       clockService({
         clock: options.clock,
         clockOffsetMs: () => this.clockOffsetMs,
@@ -83,6 +96,14 @@ export class PlayerPlugins {
         animationScale: options.animationScale,
       }),
       ...(this.events ? [this.events.provider()] : []),
+      ...(sendReport
+        ? [
+            reportService({
+              send: sendReport,
+              monotonicNow: () => options.clock.monotonicNow(),
+            }),
+          ]
+        : []),
     ]);
     this.host = new PlayerPluginHost({
       clock: options.clock,
@@ -114,6 +135,7 @@ export class PlayerPlugins {
   setAwake(awake: boolean): void {
     this.surfaces.setAwake(awake);
     this.host.setAwake(awake);
+    this.audio.setAwake(awake);
   }
 
   stop(): void {

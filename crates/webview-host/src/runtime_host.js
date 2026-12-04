@@ -151,6 +151,19 @@
       };
     }
   }
+  if (capabilities && capabilities.pluginReports) {
+    // Player Core validates the plugin and the report, and sends it.
+    host.pluginReports = {
+      send: function (message) {
+        post({
+          kind: "plugin-report",
+          plugin: text(message.plugin, 80),
+          report: message.report,
+        });
+        return true;
+      },
+    };
+  }
   if (capabilities && capabilities.discovery) {
     host.discovery = {
       list: function () {

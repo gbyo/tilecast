@@ -109,6 +109,11 @@ pub enum RuntimeMessage {
     Evidence(EvidenceReport),
     PlaybackError(PlaybackErrorReport),
     Request(HostRequest),
+    /// `player.report@1`: Core validates the plugin and the report.
+    PluginReport {
+        plugin: String,
+        report: Value,
+    },
 }
 
 /// The evidence vocabulary the supervisor understands.
@@ -227,6 +232,11 @@ pub fn parse_runtime_message(encoded: &str) -> Option<RuntimeMessage> {
             }
             let zone_id = optional_text(object, "zoneId", 160)?;
             Some(RuntimeMessage::Evidence(EvidenceReport { activation, item_id, kind: kind.to_owned(), zone_id }))
+        }
+        "plugin-report" => {
+            let plugin = text(object.get("plugin")?, 80)?;
+            let report = object.get("report")?.clone();
+            Some(RuntimeMessage::PluginReport { plugin, report })
         }
         "playback-error" => {
             let activation = activation_ref(object.get("activation")?)?;
@@ -368,6 +378,12 @@ mod tests {
         )
         .expect("error");
         assert!(matches!(message, RuntimeMessage::PlaybackError(_)));
+        let report = parse_runtime_message(r#"{"kind":"plugin-report","plugin":"scoreboard","report":{"home":3}}"#);
+        assert_eq!(
+            report,
+            Some(RuntimeMessage::PluginReport { plugin: "scoreboard".into(), report: serde_json::json!({"home": 3}) })
+        );
+        assert!(parse_runtime_message(r#"{"kind":"plugin-report","report":{}}"#).is_none());
     }
 
     #[test]

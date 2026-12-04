@@ -47,6 +47,11 @@ func TestServiceReferences(t *testing.T) {
 	if problem := ServiceReferenceProblem(ServiceReference{"player.surface", 1}, ServiceNative); problem == "" {
 		t.Fatal("a native contribution requested a runtime service")
 	}
+	for _, execution := range []ServiceExecution{ServiceRuntime, ServiceNative} {
+		if problem := ServiceReferenceProblem(ServiceReference{"player.report", 1}, execution); problem != "" {
+			t.Fatalf("a %s contribution cannot request player.report: %s", execution, problem)
+		}
+	}
 	if !ServicesAvailable(map[string]int{"player.clock": 2}, []string{"player.clock@1"}) {
 		t.Fatal("a higher reported version must satisfy a lower request")
 	}

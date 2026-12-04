@@ -10,3 +10,8 @@ SUBSYSTEM=="cec", KERNEL=="cec[0-9]*", GROUP="tilecast-display", MODE="0660"
 # access goes to one group that only tilecastd's unit joins, not to the
 # desktop user.
 SUBSYSTEM=="i2c-dev", KERNEL=="i2c-[0-9]*", ATTRS{class}=="0x03*", GROUP="tilecast-display", MODE="0660"
+# player.serial@1 (docs/tilecast-edge.md §4.3): USB serial adapters go to
+# tilecast-serial, which only tilecast-edge.service joins. tilecastd opens
+# only the one device that the [serial] configuration assigns.
+SUBSYSTEM=="tty", KERNEL=="ttyUSB[0-9]*", GROUP="tilecast-serial", MODE="0660"
+SUBSYSTEM=="tty", KERNEL=="ttyACM[0-9]*", GROUP="tilecast-serial", MODE="0660"

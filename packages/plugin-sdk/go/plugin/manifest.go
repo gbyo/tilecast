@@ -401,6 +401,9 @@ func (m Manifest) Validate() error {
 	if m.APIVersion < 3 && (len(m.Services) > 0 || m.Settings != nil || len(m.Instances) > 0 || len(m.Connections) > 0 || len(m.Feeds) > 0 || m.Events != nil || len(m.Webhooks) > 0 || m.Providers != nil || m.Access != nil || len(m.Links) > 0 || len(m.Moderation) > 0 || m.PersonalData != nil) {
 		return fail("services, settings, instances, connections, feeds, events, webhooks, providers, access, links, moderation, and personalData are Plugin Manifest API 3 members")
 	}
+	if m.APIVersion < 3 && m.RequestsPlayerService(PlayerReportService) {
+		return fail("player.report@1 needs Plugin Manifest API 3")
+	}
 	switch m.APIVersion {
 	case 3:
 		if err := m.validateV3(); err != nil {

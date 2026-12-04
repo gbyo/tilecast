@@ -22,7 +22,9 @@ import { PlaybackController } from "./engine/controller";
 import { PlaybackDiagnostics } from "./engine/diagnostics";
 import { playerDiscovery } from "./plugins/discovery";
 import { RuntimeSurfaceHost } from "./plugins/host";
+import { AudioCues } from "./plugins/audio-cues";
 import { PlayerEvents } from "./plugins/events";
+import { reportService } from "./plugins/report-service";
 import { PlayerPluginHost } from "./plugins/player-host";
 import { PresentationProviders } from "./plugins/presentation-providers";
 import {
@@ -177,7 +179,11 @@ function run(
       : capabilities.variantMedia === true
         ? `tcmedia://variant/${assetId}/${variantId}`
         : pluginMedia.resolve(assetId, variantId);
+  const audioCues = new AudioCues({
+    resolve: playerMediaUrl,
+  });
   const playerServices = new PlayerServiceRegistry([
+    audioCues.provider(),
     clockService({ clock, clockOffsetMs: () => pluginClockOffset.value }),
     fontsService({ resolve: playerMediaUrl }),
     mediaService({ resolve: playerMediaUrl }),
@@ -185,6 +191,14 @@ function run(
     providers.provider(),
     surfaceService({ surfaces, reducedMotion, animationScale }),
     ...(pluginEvents ? [pluginEvents.provider()] : []),
+    ...(capabilities.pluginReports === true && host.pluginReports
+      ? [
+          reportService({
+            send: (message) => host.pluginReports!.send(message),
+            monotonicNow: () => clock.monotonicNow(),
+          }),
+        ]
+      : []),
   ]);
   const playerPlugins = new PlayerPluginHost({
     clock,
@@ -265,6 +279,7 @@ function run(
         );
         surfaces.setAwake(message.presentation.state !== "sleep");
         playerPlugins.setAwake(message.presentation.state !== "sleep");
+        audioCues.setAwake(message.presentation.state !== "sleep");
         controller.present(message);
         break;
       case "plugins":

@@ -69,6 +69,10 @@ pub struct DaemonContext {
     pub server_relationship: Option<ServerRelationship>,
     pub pairing_coordinator: Option<PairingCoordinator>,
     pub activity: ActivityHandle,
+    /// `player.report@1`: the Core queue, and its receiving end until
+    /// `run` starts the sender.
+    pub plugin_reports: player_core::PluginReports,
+    pub plugin_report_queue: std::sync::Mutex<Option<tokio::sync::mpsc::Receiver<player_core::PluginReport>>>,
     pub pairing: std::sync::Mutex<PairingView>,
     /// Wakes the server link early (pairing, commands, shutdown paths).
     pub server_wake: tokio::sync::Notify,
@@ -242,12 +246,14 @@ pub async fn build(
     };
 
     let (activity, activity_signals) = ActivityHandle::channel();
+    let (plugin_reports, plugin_report_queue) = player_core::PluginReports::channel();
     let (command_server, _) = tokio::sync::watch::channel(None);
     let (sync_done, _) = tokio::sync::watch::channel((0, false));
     let mut presentation = crate::presentation::PresentationEngine::new(
         std::sync::Arc::new(std::sync::Mutex::new(crate::media::MediaRegistry::new())),
         player_core::SupervisorConfig::default(),
         now.unix_millis(),
+        plugin_reports.clone(),
     );
     presentation.set_activity(activity.clone());
     let space = host.space.clone();
@@ -265,6 +271,8 @@ pub async fn build(
         server_relationship,
         pairing_coordinator,
         activity,
+        plugin_reports,
+        plugin_report_queue: std::sync::Mutex::new(Some(plugin_report_queue)),
         pairing: std::sync::Mutex::new(PairingView::default()),
         server_wake: tokio::sync::Notify::new(),
         manifest_wake: tokio::sync::Notify::new(),
@@ -332,6 +340,15 @@ pub async fn run(context: Arc<DaemonContext>, activity_signals: tokio::sync::mps
     tasks.spawn(async move { updates.run(update_context).await });
     tasks.spawn(crate::activity::run(context.clone(), activity_signals));
     tasks.spawn(crate::telemetry::run(context.clone()));
+    let queue = context.plugin_report_queue.lock().unwrap_or_else(|poison| poison.into_inner()).take();
+    if let Some(queue) = queue {
+        tasks.spawn(player_core::run_plugin_reports(
+            context.plugin_reports.clone(),
+            queue,
+            context.command_server.subscribe(),
+            shutdown.clone(),
+        ));
+    }
     shutdown.cancelled().await;
     // A task that ignores shutdown must not hang the process.
     let _ =

@@ -64,15 +64,40 @@ If your code throws, the host disposes your plugin and keeps everything else run
 
 | Service                         | Use it for                                                                    |
 | ------------------------------- | ----------------------------------------------------------------------------- |
+| `player.audio.cue@1`            | Play a short sequence of audio your state declares, such as a chime.          |
 | `player.clock@1`                | Corrected server time and timers.                                             |
 | `player.events@1`               | Events between your native part and your Shared Runtime part.                 |
 | `player.fonts@1`                | Organization font families your state declares. Anything else returns `null`. |
 | `player.media@1`                | Addresses for media your state declares. Anything else returns `null`.        |
 | `player.presentation.observe@1` | What's on screen: the current item, its kind, and whether it may play sound.  |
 | `player.presentation.provide@1` | A provider that supplies presentation behavior when the host asks for it.     |
+| `player.report@1`               | Send a small report from the screen to your plugin's Server part.             |
 | `player.surface@1`              | Strips, corners, and overlays, with push or overlay geometry.                 |
 
 Ask only for what you use. A missing **required** service means the Player won't run your plugin; a missing **optional** service is `null`, and `servicesChanged` tells you if it appears later.
+
+## Report to your Server part
+
+A screen that reads a local device, such as a scoreboard console, can send what it reads to your plugin's Server part. Request `player.report@1` in a Plugin Manifest API 3 plugin and implement `HandlePlayerReport` on the Server side:
+
+```ts
+const reports = context.services["player.report@1"];
+reports.send({ home: 3, away: 1 }); // false when the report was refused
+```
+
+A report is one JSON object of at most 2 KiB. Each plugin can send 60 reports a minute from each screen. The Server accepts a report only from a screen that currently shows your plugin's state, and hands it to `HandlePlayerReport` through the same retrying delivery queue as events. Reports are sent at most once from the Player and aren't stored there, so write anything that matters as plugin state on the Server. The Server part then republishes state to every other screen. See the [Player reports contract](https://github.com/gbyo/tilecast/blob/main/docs/plugin-player-reports.md) for the exact limits.
+
+## Play audio cues
+
+`player.audio.cue@1` plays a sequence of 1 to 16 audio items once, such as a chime followed by "now serving 42". Every item must be media that your plugin's current state declares, so the Player already holds it:
+
+```ts
+const cue = context.services["player.audio.cue@1"];
+const result = cue?.cue({ items: [chime, nowServing, number42], volume: 0.8 });
+if (result?.accepted) result.ended.then((end) => console.log(end)); // "played", "failed", "dropped", or "stopped"
+```
+
+One sequence plays at a time on a screen, and each plugin can have 4 waiting; a fifth drops your oldest waiting one. The Player refuses a cue while the screen is asleep. Always show the same information as text while a cue plays, because audio must never be the only signal.
 
 ## Draw with surfaces
 

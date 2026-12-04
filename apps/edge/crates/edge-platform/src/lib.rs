@@ -36,6 +36,7 @@ pub mod fs;
 pub mod paths;
 pub mod peer;
 pub mod providers;
+pub mod serial;
 pub mod systemd;
 
 /// Edge product identity, independent of Rust library package versions.

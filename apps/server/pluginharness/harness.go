@@ -348,7 +348,7 @@ func (h *Harness) PlayerState(screenID uuid.UUID) []plugin.PlayerStateEntry {
 	h.t.Helper()
 	reported := map[string]int{plugin.PlayerPluginHostCapability: plugin.PlayerPluginHostVersion}
 	for _, service := range plugin.PlayerServices {
-		if service.Execution == plugin.ServiceRuntime {
+		if service.Execution != plugin.ServiceNative {
 			reported[service.Name] = service.Version
 		}
 	}

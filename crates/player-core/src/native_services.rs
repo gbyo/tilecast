@@ -36,6 +36,11 @@ fn handle<K: NativeServiceKind>(api: Arc<K::Api>) -> Handle {
 #[derive(Clone, Default)]
 pub struct NativeServices {
     entries: BTreeMap<&'static str, (u32, Handle)>,
+    /// Core's own `player.report@1` queue. It is granted like a service but
+    /// not reported: the Shared Runtime part of a plugin can request the
+    /// same service, so a host reports it only where its Runtime path is
+    /// wired too.
+    reports: Option<crate::PluginReports>,
 }
 
 impl std::fmt::Debug for NativeServices {
@@ -55,6 +60,19 @@ impl NativeServices {
     pub fn provide<K: NativeServiceKind>(mut self, api: Arc<K::Api>) -> Self {
         self.entries.insert(K::NAME, (K::VERSION, handle::<K>(api)));
         self
+    }
+
+    /// Offer `player.report@1`: native contributions that request it send
+    /// reports into this queue. Core implements it; the platform only runs
+    /// `run_plugin_reports` and routes the Runtime's report messages.
+    #[must_use]
+    pub fn with_reports(mut self, reports: crate::PluginReports) -> Self {
+        self.reports = Some(reports);
+        self
+    }
+
+    pub(crate) fn reports(&self) -> Option<crate::PluginReports> {
+        self.reports.clone()
     }
 
     /// `(name, highest version)` for each service, in name order. This is
@@ -77,8 +95,12 @@ impl NativeServices {
     }
 
     pub(crate) fn has(&self, reference: &str) -> bool {
-        crate::ServiceRef::parse(reference)
-            .is_some_and(|wanted| self.entries.get(wanted.name.as_str()).is_some_and(|(v, _)| *v >= wanted.version))
+        crate::ServiceRef::parse(reference).is_some_and(|wanted| {
+            self.entries.get(wanted.name.as_str()).is_some_and(|(v, _)| *v >= wanted.version)
+                || (wanted.name == crate::PLAYER_REPORT_SERVICE
+                    && wanted.version <= crate::PLAYER_REPORT_VERSION
+                    && self.reports.is_some())
+        })
     }
 }
 
@@ -129,6 +151,45 @@ impl NativeServiceKind for ReferenceSignalService {
     const NAME: &'static str = "player.reference.signal";
     const VERSION: u32 = 1;
     type Api = dyn ReferenceSignal;
+}
+
+// ------------------------------------------------------------ serial device
+
+/// The most bytes one `player.serial@1` read or write moves.
+pub const MAX_SERIAL_TRANSFER: usize = 4 * 1024;
+/// The longest a read waits for data.
+pub const MAX_SERIAL_READ_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum SerialError {
+    #[error("the serial device is not available")]
+    Unavailable,
+    #[error("the transfer is outside its limit")]
+    TooLarge,
+    #[error("the serial device failed")]
+    Io,
+}
+
+/// The one serial device that is assigned to the screen, already open in
+/// raw mode at its configured speed. A contribution never names a device
+/// path: the platform owns which device it is and who may open it.
+pub trait SerialPort: Send + Sync {
+    /// Writes all of `data`, at most [`MAX_SERIAL_TRANSFER`] bytes.
+    fn write(&self, data: &[u8]) -> Result<(), SerialError>;
+    /// Reads at most `max` bytes (at most [`MAX_SERIAL_TRANSFER`]) that
+    /// arrive within `wait` (at most [`MAX_SERIAL_READ_WAIT`]). An empty
+    /// answer means nothing arrived.
+    fn read(&self, max: usize, wait: std::time::Duration) -> Result<Vec<u8>, SerialError>;
+}
+
+/// `player.serial@1`.
+#[derive(Debug, Clone, Copy)]
+pub struct SerialService;
+
+impl NativeServiceKind for SerialService {
+    const NAME: &'static str = "player.serial";
+    const VERSION: u32 = 1;
+    type Api = dyn SerialPort;
 }
 
 #[cfg(test)]
@@ -199,6 +260,20 @@ mod tests {
             .find(|service| service["name"] == ReferenceSignalService::NAME)
             .expect("vocabulary entry");
         assert_eq!(entry["version"], ReferenceSignalService::VERSION);
+        assert_eq!(entry["execution"], "native");
+    }
+
+    #[test]
+    fn the_serial_marker_matches_the_canonical_vocabulary() {
+        let canonical: Value =
+            serde_json::from_str(include_str!("../../../packages/plugin-sdk/player-services.json")).unwrap();
+        let entry = canonical["services"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|service| service["name"] == SerialService::NAME)
+            .expect("vocabulary entry");
+        assert_eq!(entry["version"], SerialService::VERSION);
         assert_eq!(entry["execution"], "native");
     }
 }

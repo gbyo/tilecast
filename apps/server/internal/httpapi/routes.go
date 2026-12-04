@@ -139,6 +139,7 @@ func (s *server) routes() chi.Router {
 		api.With(s.requireDevice).Get("/player/updates/{releaseId}/artifact", s.playerUpdateArtifact)
 		api.With(s.requireDevice).Head("/player/updates/{releaseId}/artifact", s.playerUpdateArtifact)
 		api.With(s.requireDevice).Post("/player/update-deployments/{deploymentId}/status", s.playerUpdateStatus)
+		api.With(s.requireDevice).Post("/player/plugins/{pluginId}/reports", s.playerPluginReport)
 		api.With(s.operationsRateLimit, s.requireReleasePublisher, s.blockDuringBackup).Post("/player-releases/upload", s.uploadPlayerRelease)
 
 		// Integration tokens are a third authentication boundary, next to the

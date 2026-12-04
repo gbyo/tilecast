@@ -1155,8 +1155,9 @@ impl PresentationEngine {
             last_activation_at: None,
             unsupported_runtime: false,
             host_fault: None,
-            // Android provides no native plugin services yet, so a
-            // contribution that requires one stays unsupported.
+            // No native plugin services until the host gives the report
+            // queue (set_plugin_reports), so a contribution that requires
+            // one stays unsupported.
             native_plugins: player_core::NativePluginFeed::registered(
                 player_core::NativeServices::new(),
                 plugin_native_registry::contributions(),
@@ -1205,6 +1206,17 @@ impl PresentationEngine {
 
     pub fn set_activity(&mut self, activity: player_core::ActivityHandle) {
         self.activity = Some(activity);
+    }
+
+    /// Offer Core's `player.report@1` to native contributions. The Android
+    /// Runtime bridge carries no report yet, so Android does not report
+    /// player.report to the Server. Call it before the first activation.
+    pub fn set_plugin_reports(&mut self, reports: player_core::PluginReports) {
+        self.native_plugins.shutdown();
+        self.native_plugins = player_core::NativePluginFeed::registered(
+            player_core::NativeServices::new().with_reports(reports),
+            plugin_native_registry::contributions(),
+        );
     }
 
     /// Whether the live renderer provides every requirement, as the

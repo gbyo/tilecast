@@ -283,6 +283,8 @@ pub struct Daemon {
     /// Loopback transport for opaque external Widget frame media.
     media_http: Option<LoopbackMedia>,
     activity_signals: tokio::sync::mpsc::Receiver<crate::activity::Signal>,
+    /// `player.report@1`: the Core queue of native contributions' reports.
+    plugin_reports: (player_core::PluginReports, tokio::sync::mpsc::Receiver<player_core::PluginReport>),
 }
 
 impl std::fmt::Debug for Daemon {
@@ -325,6 +327,7 @@ impl Daemon {
         };
         let media_registry = Arc::new(std::sync::Mutex::new(MediaRegistry::new()));
         let (activity, activity_signals) = crate::activity::Handle::channel();
+        let plugin_reports = player_core::PluginReports::channel();
         let mut presentation = PresentationEngine::new(
             &media_channel::socket_path(&paths.runtime_dir),
             media_registry.clone(),
@@ -332,6 +335,7 @@ impl Daemon {
             supervisor,
             clock.clone(),
             now.unix_millis(),
+            crate::plugin_services::native_services(&config.serial, plugin_reports.0.clone()),
         );
         // The root-owned selector is private. Require independent display
         // evidence even if the daemon cannot determine why it is unreadable.
@@ -592,7 +596,7 @@ impl Daemon {
         if let Some(ref server) = media_http {
             context.presentation.lock().await.set_loopback_port(server.port());
         }
-        Ok(Self { context, ipc, media, media_http, activity_signals })
+        Ok(Self { context, ipc, media, media_http, activity_signals, plugin_reports })
     }
 
     pub fn context(&self) -> &Arc<DaemonContext> {
@@ -638,6 +642,13 @@ impl Daemon {
         tasks.spawn(crate::commands::run(Arc::clone(&context)));
         tasks.spawn(crate::pairing::run(Arc::clone(&context)));
         tasks.spawn(crate::activity::run(Arc::clone(&context), self.activity_signals));
+        let (reports, report_queue) = self.plugin_reports;
+        tasks.spawn(player_core::run_plugin_reports(
+            reports,
+            report_queue,
+            context.command_server.subscribe(),
+            shutdown.clone(),
+        ));
         tasks.spawn(crate::telemetry::run(Arc::clone(&context)));
         tasks.spawn(crate::preview::run(Arc::clone(&context)));
         tasks.spawn(crate::live_stream::run(Arc::clone(&context)));

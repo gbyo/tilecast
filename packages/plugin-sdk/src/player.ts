@@ -223,6 +223,73 @@ export interface PlayerEventsService {
   ): (() => void) | null;
 }
 
+/** The largest encoded report `player.report@1` sends. */
+export const PLAYER_REPORT_MAX_BYTES = 2 * 1024;
+
+/**
+ * `player.report@1`: one bounded report from this plugin's Player part to
+ * its Server part, which receives it in `HandlePlayerReport`. Player Core
+ * sends it on the device credential. Delivery is at most once on the
+ * Player: a report that cannot be sent is lost, so a report is a fact the
+ * Server part can lose, never the only copy of state.
+ */
+export interface PlayerReportService {
+  /**
+   * Queue one report: a JSON object of at most `PLAYER_REPORT_MAX_BYTES`
+   * once encoded. Returns false when the host refuses it: outside its
+   * bounds, or too many unsent reports.
+   */
+  send(report: Record<string, unknown>): boolean;
+}
+
+/** The most items one `player.audio.cue@1` sequence holds. */
+export const PLAYER_AUDIO_CUE_MAX_ITEMS = 16;
+/** Sequences that wait for each plugin while one plays. */
+export const PLAYER_AUDIO_CUE_MAX_WAITING = 4;
+
+/** One sequence for `player.audio.cue@1`. */
+export interface PlayerAudioCue {
+  /**
+   * 1 to 16 audio variants, played one after the other without a gap.
+   * Each must be media that one of the plugin's current state entries
+   * declares: a plugin asset or the value of a `media_asset` setting.
+   */
+  readonly items: readonly PlayerMediaRef[];
+  /** From 0 to 1. */
+  readonly volume: number;
+}
+
+/** Why `player.audio.cue@1` refused a sequence. */
+export type PlayerAudioCueRefusal =
+  /** An item is not media of a current state entry the Player holds. */
+  | "audio_item_missing"
+  /** The screen is asleep. */
+  | "asleep"
+  /** The sequence is outside its bounds. */
+  | "invalid";
+
+/** How a sequence ended. `dropped` means a newer sequence replaced it while it waited. */
+export type PlayerAudioCueEnd = "played" | "failed" | "dropped" | "stopped";
+
+export type PlayerAudioCueResult =
+  | { readonly accepted: true; readonly ended: Promise<PlayerAudioCueEnd> }
+  | { readonly accepted: false; readonly code: PlayerAudioCueRefusal };
+
+/**
+ * `player.audio.cue@1`: a chime, or a spoken call made of recorded phrase
+ * and number items. One sequence plays at a time on a screen. A surface of
+ * the plugin must show the same information as text while it plays: audio
+ * is never the only signal.
+ */
+export interface PlayerAudioCueService {
+  /**
+   * Play the sequence once, after the sequences that wait before it. When
+   * `PLAYER_AUDIO_CUE_MAX_WAITING` sequences of this plugin already wait,
+   * the oldest of them ends as `dropped`.
+   */
+  cue(sequence: PlayerAudioCue): PlayerAudioCueResult;
+}
+
 /**
  * One external presentation the host gave to a provider. The host owns the
  * container, its geometry, its visibility, and its removal.
@@ -280,12 +347,14 @@ export interface PresentationProvideService {
 
 /** Every service this SDK version knows, by `name@version` reference. */
 export interface PlayerServiceMap {
+  "player.audio.cue@1": PlayerAudioCueService;
   "player.clock@1": PlayerClockService;
   "player.events@1": PlayerEventsService;
   "player.fonts@1": PlayerFontsService;
   "player.media@1": PlayerMediaService;
   "player.presentation.observe@1": PresentationObserveService;
   "player.presentation.provide@1": PresentationProvideService;
+  "player.report@1": PlayerReportService;
   "player.surface@1": PlayerSurfaceService;
 }
 

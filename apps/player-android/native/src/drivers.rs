@@ -116,6 +116,9 @@ struct ReportingDriver {
     timezone: String,
     activity: player_core::ActivityHandle,
     activity_rx: Mutex<Option<mpsc::Receiver<player_core::ActivitySignal>>>,
+    /// `player.report@1`: native contributions' reports, sent by Core.
+    plugin_reports: player_core::PluginReports,
+    plugin_report_rx: Mutex<Option<mpsc::Receiver<player_core::PluginReport>>>,
     telemetry: AndroidTelemetryHost,
     signals: Arc<LinkSignals>,
     report_wake: Arc<Notify>,
@@ -151,6 +154,7 @@ impl Drivers {
             link.resume.clone(),
         );
         let (activity, activity_rx) = activity_channel();
+        let (plugin_reports, plugin_report_rx) = player_core::PluginReports::channel();
         let clock: player_types::time::SharedClock = Arc::new(crate::host::SystemClock);
         let started_at = clock.now();
         let timezone = player_timezone(&link.meta);
@@ -223,6 +227,8 @@ impl Drivers {
                 timezone,
                 activity,
                 activity_rx: Mutex::new(Some(activity_rx)),
+                plugin_reports,
+                plugin_report_rx: Mutex::new(Some(plugin_report_rx)),
                 telemetry,
                 signals: signals.clone(),
                 report_wake: Arc::new(Notify::new()),
@@ -353,6 +359,17 @@ impl Drivers {
                 });
                 self.reporting.handles.lock().unwrap_or_else(|error| error.into_inner()).push(activity);
             }
+            if let Some(queue) =
+                self.reporting.plugin_report_rx.lock().unwrap_or_else(|error| error.into_inner()).take()
+            {
+                let reports = runtime.spawn(player_core::run_plugin_reports(
+                    self.reporting.plugin_reports.clone(),
+                    queue,
+                    self.reporting.signals.command_server.subscribe(),
+                    self.reporting.shutdown.clone(),
+                ));
+                self.reporting.handles.lock().unwrap_or_else(|error| error.into_inner()).push(reports);
+            }
             let core = self.reporting.core.clone();
             let telemetry = self.reporting.telemetry.clone();
             let shutdown = self.reporting.shutdown.clone();
@@ -443,6 +460,11 @@ impl Drivers {
     /// through. The reporting driver drains the same channel.
     pub fn activity(&self) -> player_core::ActivityHandle {
         self.reporting.activity.clone()
+    }
+
+    /// The `player.report@1` queue native contributions report into.
+    pub fn plugin_reports(&self) -> player_core::PluginReports {
+        self.reporting.plugin_reports.clone()
     }
 
     /// Cancels every driver and waits for their tasks to finish. Runs

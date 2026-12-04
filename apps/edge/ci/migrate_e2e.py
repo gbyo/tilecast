@@ -747,10 +747,12 @@ def check_hardware_packaging():
                    "tilecast-edge.service")
     assert "SupplementaryGroups=tilecast-display" in shown and "DevicePolicy=closed" in shown, shown
     assert "char-cec rw" in shown and "char-i2c rw" in shown, shown
+    assert "char-ttyUSB rw" in shown and "char-ttyACM rw" in shown, shown
     renderer_mount = output("systemctl", "show", "--property=TemporaryFileSystem", "tilecast-renderer.service")
     assert "/run/tilecast:ro,mode=0000" in renderer_mount, renderer_mount
     groups = output("id", "-nG", "tilecast").split()
     assert "tilecast-display" not in groups, "the account itself never joins tilecast-display"
+    assert "tilecast-serial" not in groups, "the account itself never joins tilecast-serial"
     assert os.path.exists("/usr/lib/udev/rules.d/70-tilecast-display.rules")
     assert os.path.exists("/usr/lib/modules-load.d/tilecast-edge.conf")
     assert os.path.exists("/var/lib/systemd/linger/tilecast"), "tilecast lingers so its session starts at boot"
@@ -818,7 +820,7 @@ def check_web_helper_packaging():
     assert web.pw_dir == "/var/lib/tilecast-web", web.pw_dir
     web_groups = output("id", "-nG", "tilecast-web").split()
     assert sorted(web_groups) == ["audio", "render", "tilecast-web"], web_groups
-    for forbidden in ("tilecast", "tilecast-display", "tilecast-network", "video", "input"):
+    for forbidden in ("tilecast", "tilecast-display", "tilecast-serial", "tilecast-network", "video", "input"):
         assert forbidden not in web_groups, (forbidden, web_groups)
     renderer_groups = output("systemctl", "show", "--property=SupplementaryGroups",
                              "tilecast-renderer.service")

@@ -60,6 +60,9 @@ func (t deliveryTarget) Accepts(kind, source string) bool {
 		_, ok := t.hosted.plugin.(plugin.ModerationHandler)
 		_, declared := t.hosted.manifest.ModerationQueueByID(source)
 		return ok && declared
+	case deliveryKindPlayerReport:
+		_, ok := t.hosted.plugin.(plugin.PlayerReportHandler)
+		return ok && t.hosted.manifest.RequestsPlayerService(plugin.PlayerReportService)
 	}
 	return false
 }
@@ -105,6 +108,8 @@ func (t deliveryTarget) Deliver(ctx context.Context, delivery plugindelivery.Del
 		return handler.HandleWebhook(ctx, webhook)
 	case deliveryKindModeration:
 		return t.service.deliverTakedown(ctx, t.hosted, delivery)
+	case deliveryKindPlayerReport:
+		return t.deliverPlayerReport(ctx, delivery)
 	}
 	return errNotAccepted
 }

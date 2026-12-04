@@ -6031,6 +6031,29 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/player/plugins/{pluginId}/reports": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send a plugin report
+     * @description Requires an authenticated player credential. Sends one player.report@1 report of the plugin to its Server part. The screen must hold the plugin's Player state. The body is the report: one JSON object of at most 2 KiB. A screen sends at most 60 reports of one plugin each minute. See docs/plugin-player-reports.md.
+     */
+    post: operations["sendPlayerPluginReport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/settings": {
     parameters: {
       query?: never;
@@ -34031,6 +34054,68 @@ export interface operations {
       };
       /** @description Command expired or cancelled */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  sendPlayerPluginReport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          [key: string]: unknown;
+        };
+      };
+    };
+    responses: {
+      /** @description Report queued for the plugin */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              /** @constant */
+              queued: true;
+            };
+          };
+        };
+      };
+      /** @description The body is not a JSON object within the limit */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The screen cannot report for this plugin */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Report rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The plugin has too many undelivered reports */
+      503: {
         headers: {
           [name: string]: unknown;
         };

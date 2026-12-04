@@ -24,6 +24,7 @@ mod playback_health;
 mod plugin_events;
 mod plugin_host;
 mod plugin_refresh;
+mod plugin_reports;
 mod preview;
 mod renderer_commands;
 mod renderer_coordinator;
@@ -84,7 +85,8 @@ pub use native_host::{
     NativeRegistrationError, ServiceRef,
 };
 pub use native_services::{
-    NativeServiceKind, NativeServiceSet, NativeServices, ReferenceSignal, ReferenceSignalService,
+    MAX_SERIAL_READ_WAIT, MAX_SERIAL_TRANSFER, NativeServiceKind, NativeServiceSet, NativeServices, ReferenceSignal,
+    ReferenceSignalService, SerialError, SerialPort, SerialService,
 };
 pub use network_assignment::{
     Assignment as NetworkAssignment, ProvisioningDecision as NetworkProvisioningDecision,
@@ -116,6 +118,10 @@ pub use plugin_host::{
     plugin_state_media, shared_runtime_plugin_capabilities,
 };
 pub use plugin_refresh::{is_plugin_only_revision, manifest_without_plugin_revision};
+pub use plugin_reports::{
+    MAX_REPORT_BYTES, MAX_UNSENT_REPORTS, NativeReports, PLAYER_REPORT_SERVICE, PLAYER_REPORT_VERSION,
+    PLUGIN_REPORT_MESSAGE_TYPE, PluginReport, PluginReportError, PluginReports, run_plugin_reports,
+};
 pub use preview::{
     PREVIEW_FIRST_SUSPENSION, PREVIEW_MAX_HEIGHT, PREVIEW_MAX_SUSPENSION, PREVIEW_MAX_WIDTH, PreviewApi, PreviewHealth,
     PreviewHost, drive_preview,

@@ -85,7 +85,7 @@ pub(crate) fn valid_event_name(name: &str) -> bool {
         && name.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
 }
 
-fn valid_plugin(name: &str) -> bool {
+pub(crate) fn valid_plugin(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 80
         && name.as_bytes()[0].is_ascii_lowercase()

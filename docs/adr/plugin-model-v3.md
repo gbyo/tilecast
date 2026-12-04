@@ -1,7 +1,9 @@
 # ADR: Plugin Model V3
 
-Status: accepted. Phases 0 through 4 and the legacy migration are
-implemented for bundled plugins. Phases 5 through 7 are not.
+Status: accepted. Phases 0 through 5 and the legacy migration are
+implemented for bundled plugins. Phases 6 and 7 are not. Phase 5 assigns the
+serial device in the Edge configuration, not in Studio, and adds no fast
+path. See [Player reports](../plugin-player-reports.md).
 Each phase below changes the related contracts in the same
 change as its implementation.
 
