@@ -70,6 +70,64 @@ class RepositoryTest(unittest.TestCase):
         _, targets, snapshot, timestamp = repo.read_state(self.state, self.anchor, fresh=True)
         self.assertEqual((targets.signed.version, snapshot.signed.version, timestamp.signed.version), (1, 1, 1))
 
+    @unittest.skipUnless(shutil.which("git"), "git required for publication test")
+    def test_publication_and_renewal_push_without_rewriting_history(self):
+        remote = self.dir / "remote.git"
+        writer = self.dir / "writer"
+        stale = self.dir / "stale"
+        dispatch = self.dir / "dispatch.log"
+
+        def git(*args, cwd=None):
+            return subprocess.check_output(["git", *map(str, args)], cwd=cwd, text=True).strip()
+
+        git("init", "--bare", "--initial-branch=managed-tuf", remote)
+        git("config", "receive.denyNonFastForwards", "true", cwd=remote)
+        git("config", "receive.denyDeletes", "true", cwd=remote)
+        git("clone", remote, writer)
+        shutil.copytree(self.state / "metadata", writer / "metadata")
+        git("add", "metadata", cwd=writer)
+        git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-m", "Root", cwd=writer)
+        git("push", "origin", "HEAD:refs/heads/managed-tuf", cwd=writer)
+        initial = git("rev-parse", "HEAD", cwd=writer)
+        git("clone", remote, stale)
+
+        bin_dir = self.dir / "bin"
+        bin_dir.mkdir()
+        gh = bin_dir / "gh"
+        gh.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$TUF_TEST_DISPATCH_LOG"\n')
+        gh.chmod(0o700)
+        env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
+               "TUF_TEST_DISPATCH_LOG": str(dispatch)}
+
+        def push(checkout, success=True):
+            result = subprocess.run(["bash", str(repo.ROOT_DIR / "deploy/managed/tuf/push.sh"),
+                                     str(self.state), str(checkout)], env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
+
+        self.initial()
+        push(writer)
+        first = git("rev-parse", "managed-tuf", cwd=remote)
+        self.assertEqual(git("rev-parse", f"{first}^", cwd=remote), initial)
+        self.assertEqual(dispatch.read_text().splitlines(), ["workflow run docs-pages.yml --ref main"])
+
+        stamp_path = self.state / "metadata/timestamp.json"
+        stamp = Metadata.from_file(str(stamp_path))
+        stamp.signed.expires = datetime.now(UTC) + timedelta(days=1)
+        stamp.sign(repo.signer(repo.root_chain(self.state, self.anchor), "timestamp", self.online))
+        stamp.to_file(str(stamp_path))
+        self.publish(candidate=False)
+        push(writer)
+        renewed = git("rev-parse", "managed-tuf", cwd=remote)
+        self.assertEqual(git("rev-parse", f"{renewed}^", cwd=remote), first)
+        self.assertEqual(git("show", "managed-tuf:metadata/1.root.json", cwd=remote), self.anchor.read_text().strip())
+        # The stale root-only checkout has a different parent even when it
+        # attempts to push the same renewed metadata.
+        push(stale, success=False)
+        self.assertEqual(git("rev-parse", "managed-tuf", cwd=remote), renewed)
+        self.assertEqual(len(dispatch.read_text().splitlines()), 2)
+        push(writer)
+        self.assertEqual(len(dispatch.read_text().splitlines()), 2)
+
     def test_post_quantum_metadata_and_client_limits(self):
         self.initial()
         root, targets, snapshot, stamp = repo.read_state(self.state, self.anchor, fresh=True)
