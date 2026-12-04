@@ -201,7 +201,9 @@ is the contract.
   approval; snapshot and timestamp share a separate automatic key. The
   static metadata branch lives in the main repository and is published
   alongside docs by the existing Pages workflow. Reference python-tuf and
-  securesystemslib sign the metadata. No paid service or GitHub App is
+  securesystemslib sign the metadata with ML-DSA-65 (TUF TAP 21). The first
+  production anchor uses five keys of this scheme. This preserves custody
+  and recovery without additional keys or services. No paid service or GitHub App is
   required. This consciously trades offline release authorization for
   simpler operations before the first production root; compromise of
   an approved signing workflow can authorize metadata, and the root
@@ -332,12 +334,11 @@ The engineering contract is
   change on, `server-release.yml` also pushes a Sigstore build provenance
   attestation. No published image has one yet, so no published release
   verifies until the next coordinated release.
-- The TUF repository, its keys, and its host name do not exist. The root
-  key ceremony is a maintainer decision and must happen before any host
-  can install a verified release.
+- The production TUF root is initialized. Hosts need a signed release
+  inventory before they can install a verified release.
 - `release.yml` builds, attests, and verifies the packages and the
-  installer. `deploy/managed/readiness.json` keeps them optional until a
-  maintainer moves it to the `release` stage. See
+  installer. `deploy/managed/readiness.json` is at the `release` stage,
+  so the files are required. See
   [`release-process.md`](../release-process.md#tilecast-managed-packages).
 - The Lima harness in `scripts/qualification/managed` runs the install,
   network, update, and trust scenarios on Debian 12, Debian 13, Ubuntu 22.04,

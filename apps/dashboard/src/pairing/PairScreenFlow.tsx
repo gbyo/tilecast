@@ -4,6 +4,8 @@ import { CircleCheck, QrCode } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
+import { hasCapability } from "../auth/capabilities";
+import { GuidanceNotice } from "../guidance/GuidanceNotice";
 import { useMyAccess } from "../content/mediaPermissions";
 import { api } from "../api/client";
 import type { PairingRequest, Screen } from "../api/types";
@@ -261,6 +263,7 @@ function PairingSuccessStage({
   onClose: () => void;
 }) {
   const { t } = useTranslation("screens");
+  const auth = useAuth();
   return (
     <div className="space-y-4">
       <div className="flex items-start gap-3">
@@ -275,6 +278,10 @@ function PairingSuccessStage({
           <p className="text-sm text-muted-foreground">{t("success.body")}</p>
         </div>
       </div>
+      {!screen.nowPlayingName &&
+        hasCapability(auth.status, "screen.assign") && (
+          <GuidanceNotice id="pairNext" />
+        )}
       <div className="flex flex-wrap items-center justify-end gap-2">
         <Button type="button" variant="outline" onClick={onClose}>
           {t("success.done")}

@@ -111,12 +111,23 @@ jobs:
             fi
           done
 
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: apps/server/go.mod
+          cache-dependency-path: apps/server/go.sum
+
+      - name: Build the policy-aware release signer
+        run: |
+          set -euo pipefail
+          (cd apps/server && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/tilecast-release-verify.exe" ./cmd/tilecast-release-verify)
+
       - name: Materialize ephemeral signing files
         env:
           UPDATE_PRIVATE_KEY: ${{ secrets.TILECAST_UPDATE_MANIFEST_PRIVATE_KEY_PEM }}
           UPDATE_PUBLIC_KEY: ${{ secrets.TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_PEM }}
           MSIX_PFX: ${{ secrets.TILECAST_MSIX_PFX_BASE64 }}
           MSIX_PUBLISHER: ${{ secrets.TILECAST_MSIX_PUBLISHER }}
+          ML_DSA_PRIVATE_KEY: ${{ secrets.TILECAST_PLAYER_RELEASE_ML_DSA_PRIVATE_KEY_PEM }}
         run: |
           set -euo pipefail
           # Git Bash on Windows cannot set POSIX modes; the runner temp
@@ -125,6 +136,9 @@ jobs:
           printf '%s' "$UPDATE_PRIVATE_KEY" > "$RUNNER_TEMP/tilecast-signing/update-private.pem"
           printf '%s' "$UPDATE_PUBLIC_KEY" > "$RUNNER_TEMP/tilecast-signing/update-public.pem"
           printf '%s' "$MSIX_PFX" | base64 -d > "$RUNNER_TEMP/tilecast-signing/signing.pfx"
+          if [[ -n $ML_DSA_PRIVATE_KEY ]]; then
+            printf '%s' "$ML_DSA_PRIVATE_KEY" > "$RUNNER_TEMP/tilecast-signing/ml-dsa-private.pem"
+          fi
           chmod 600 "$RUNNER_TEMP/tilecast-signing/"*
           # The public key the screens trust must be the one in the repository.
           test "$(openssl pkey -pubin -in "$RUNNER_TEMP/tilecast-signing/update-public.pem" -outform DER | base64 -w0)" = \
@@ -169,14 +183,11 @@ jobs:
         run: |
           set -euo pipefail
           envelope="$RUNNER_TEMP/windows-release/tilecast-windows-update-${{ matrix.arch }}.json"
-          openssl pkeyutl -sign -rawin -inkey "$RUNNER_TEMP/tilecast-signing/update-private.pem" -in "$envelope" |
-            openssl base64 -A > "$envelope.sig"
-          # openssl.exe cannot open a bash process substitution, so the decoded
-          # signature goes to a file in the signing directory, which is removed
-          # at the end of the job and is never uploaded.
-          openssl base64 -d -A -in "$envelope.sig" > "$RUNNER_TEMP/tilecast-signing/envelope.sig.bin"
-          openssl pkeyutl -verify -rawin -pubin -inkey "$RUNNER_TEMP/tilecast-signing/update-public.pem" -in "$envelope" \
-            -sigfile "$RUNNER_TEMP/tilecast-signing/envelope.sig.bin"
+          export TILECAST_RELEASE_VERIFIER="$RUNNER_TEMP/tilecast-release-verify.exe"
+          export TILECAST_UPDATE_MANIFEST_PRIVATE_KEY="$RUNNER_TEMP/tilecast-signing/update-private.pem"
+          export TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_FILE="$RUNNER_TEMP/tilecast-signing/update-public.pem"
+          export TILECAST_PLAYER_RELEASE_ML_DSA_PRIVATE_KEY="$RUNNER_TEMP/tilecast-signing/ml-dsa-private.pem"
+          bash scripts/release/sign-player-release.sh "$envelope"
 
       - name: The release reports the stamped version
         if: inputs.release_version != ''

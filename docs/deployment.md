@@ -86,11 +86,54 @@ in development. See [Tilecast Managed](tilecast-managed.md).
 
 Set `TILECAST_PUBLIC_URL` to the external URL and `TILECAST_COOKIE_SECURE=true`. Forward HTTP to `server:8080` on a private Docker network. Preserve WebSocket upgrade headers for the existing Player and Studio realtime connections.
 
-When Players stay on the local network and staff use the public URL, Players use the local address of the Server. The optional `TILECAST_LOCAL_PLAYER_URL` (an HTTP or HTTPS origin) lets `GET /install.sh?network=local` write that address into a Linux Player. It changes no cookie, CSRF, or passkey behavior. Tilecast Managed sets it from its network settings.
+When Players stay on the local network and staff use the public URL, Players use the local address of the Server. The optional `TILECAST_LOCAL_PLAYER_URL` (an HTTP or HTTPS origin) lets `GET /install-edge.sh?network=local` write that address into an Edge Player. The former Legacy endpoint remains for recovery only. It changes no cookie, CSRF, or passkey behavior. Tilecast Managed sets it from its network settings.
 
 This is also what makes passkeys possible. Browsers refuse WebAuthn outside a secure context and reject an IP address as a relying party identifier, so a plain-HTTP LAN installation can offer authenticator apps and recovery codes but not passkeys. `TILECAST_PUBLIC_URL` must be the address browsers actually use. When the proxy's external hostname differs from what the server sees, set `TILECAST_WEBAUTHN_RP_ID` (a bare hostname) and `TILECAST_WEBAUTHN_ORIGINS` (comma-separated, with scheme) together. The server logs the reason at startup whenever passkeys are disabled. See [multi-factor-authentication.md](multi-factor-authentication.md).
 
 Behind a proxy, every sender shares the proxy's address, and the address limits of inbound plugin webhooks would count them together. Set `TILECAST_TRUSTED_PROXIES` to the proxy addresses or CIDR ranges, such as the Docker network of the proxy. The Server then counts a webhook request under the client address that a listed proxy reports in `X-Forwarded-For`. It reads that header from no other peer, and it uses the setting for no other limit. See [plugin-webhooks.md](plugin-webhooks.md).
+
+### TLS key agreement
+
+Edge, Windows, Android, and macOS use the shared native Player TLS client for
+HTTPS and secure WebSockets. It prefers TLS 1.3 with `X25519MLKEM768` from
+[RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html). The hybrid group
+combines X25519 with ML-KEM-768 to protect recorded traffic against future
+quantum decryption. Certificate signatures can still use classical algorithms.
+The Player accepts classical TLS 1.3 and TLS 1.2 peers and verifies the
+certificate and host name for each TLS connection. A configured HTTPS address
+does not fall back to HTTP. Explicit local HTTP carries traffic in the clear.
+
+TLS protects the connection from the client to the point that terminates it.
+This includes API and authentication traffic, media uploads and downloads,
+commands, previews, Watch Live, and updates that use that connection. Managed
+HTTPS terminates TLS at [Caddy](tilecast-managed.md#managed-https) and uses
+private HTTP from Caddy to the Server. For an external reverse proxy, check the
+proxy version and configuration. Check each TLS connection independently if
+the proxy also uses HTTPS to reach its upstream.
+
+| Connection                                   | Key agreement depends on                                                                                                                                                                                                                                                                                                                                                                                                 |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Studio and Browser Player                    | The browser and the endpoint. Tilecast JavaScript uses the browser's TLS implementation.                                                                                                                                                                                                                                                                                                                                 |
+| Legacy Electron Player                       | Electron's Node.js stack for the Player WebSocket and Electron or Chromium networking for browser and media requests.                                                                                                                                                                                                                                                                                                    |
+| iOS and iPadOS Studio                        | Apple's TLS stack for `URLSession` and the system WebKit for Studio. Apple enables the hybrid group by default for `URLSession` starting in iOS and iPadOS 26. [Apple TLS security](https://support.apple.com/guide/security/tls-security-sec100a75d12/web)                                                                                                                                                              |
+| Player Websites and direct third-party media | The renderer or platform media stack and the destination. The shared client covers media delivered by the Tilecast Server. It does not set TLS policy for third-party content. Local presentation protocols such as AirPlay have their own transport.                                                                                                                                                                    |
+| Server, CLI, and Supervisor outbound TLS     | Go defaults for HTTPS and SMTP with TLS. These defaults include `X25519MLKEM768` on the Tilecast Go toolchain. The peer must also support the group. This applies to HTTPS webhooks, remote data sources, package and update downloads, and registry requests. HTTP or SMTP without TLS carries traffic in the clear. [Go TLS defaults](https://go.dev/doc/go1.24#crypto/tls)                                            |
+| Offsite backups                              | Restic and the S3 endpoint set the HTTPS behavior. For SFTP, OpenSSH and the SSH server select the SSH key exchange. The Supervisor keeps its host key check.                                                                                                                                                                                                                                                            |
+| Cloudflare Tunnel                            | The client to Cloudflare edge and `cloudflared` to Cloudflare are distinct connections. The tunnel supports hybrid key agreement over QUIC. Check the connection mode in use. The documented local route uses HTTP from `cloudflared` to Tilecast. [Cloudflare Tunnel parameters](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/run-parameters/#post-quantum) |
+
+Use OpenSSL 3.5 or later to check the TLS endpoint. Include the public host
+name for certificate verification and SNI. Add `-CAfile path/to/ca.pem` if
+the installation uses a private CA. Check the `Negotiated TLS1.3 group` line
+for `X25519MLKEM768`.
+
+```sh
+openssl s_client -brief -connect signage.example.org:443 -servername signage.example.org \
+  -verify_hostname signage.example.org -verify_return_error -tls1_3 </dev/null
+```
+
+This tests the endpoint with OpenSSL. To verify a specific Player or browser,
+inspect that connection's negotiated group in the TLS endpoint's diagnostics
+or in its TLS 1.3 ServerHello. The expected group code is `4588` (`0x11ec`).
 
 ## Cloudflare Tunnel
 
@@ -246,4 +289,4 @@ Automated NWS monitoring is configured in Studio under Plugins → Emergency Ale
 
 Database URLs, bind addresses, storage roots, executable paths, worker limits, logging, tunnel tokens, signing keys, and hard security limits remain deployment configuration. Studio shows only safe configured/healthy status and cannot read or edit secret values. Runtime settings may narrow but never exceed these hard limits.
 
-Player updates use `TILECAST_UPDATE_MANIFEST_PUBLIC_KEY` (base64 raw Ed25519 public key), `TILECAST_UPDATE_ROOT` (default `/data/updates`), `TILECAST_UPDATE_MAX_APK_BYTES` (default 512 MiB), and `TILECAST_UPDATE_RETENTION_DAYS` (default 90). Set `TILECAST_GITHUB_CLIENT_ID` to the public client ID of a device-flow-enabled GitHub OAuth App to let an Owner connect GitHub from Studio. `TILECAST_GITHUB_TOKEN` remains an optional environment-managed alternative for higher API limits and takes precedence over Studio authorization. GitHub synchronization itself is optional because Owners can upload signed release bundles directly. `TILECAST_RELEASE_PUBLISH_TOKEN` optionally enables the narrowly scoped CI release-upload endpoint. Tokens are not returned by diagnostics. Never install an OAuth client secret, update-manifest private key, or Android keystore on Tilecast Server. Preserve `/data/updates` through the existing `/data` volume because it contains verified APKs and any locally authorized GitHub credential.
+Player updates use `TILECAST_UPDATE_MANIFEST_PUBLIC_KEY` (base64 raw Ed25519 public key), `TILECAST_UPDATE_ROOT` (default `/data/updates`), `TILECAST_UPDATE_MAX_APK_BYTES` (default 512 MiB), and `TILECAST_UPDATE_RETENTION_DAYS` (default 90). Custom Player builds can supply `TILECAST_PLAYER_RELEASE_ML_DSA_POLICY` through the Container `.env` file while the official policy is empty; see [Release verification](release-process.md#ml-dsa-65-qualification). Set `TILECAST_GITHUB_CLIENT_ID` to the public client ID of a device-flow-enabled GitHub OAuth App to let an Owner connect GitHub from Studio. `TILECAST_GITHUB_TOKEN` remains an optional environment-managed alternative for higher API limits and takes precedence over Studio authorization. GitHub synchronization itself is optional because Owners can upload signed release bundles directly. `TILECAST_RELEASE_PUBLISH_TOKEN` optionally enables the narrowly scoped CI release-upload endpoint. Tokens are not returned by diagnostics. Never install an OAuth client secret, update-manifest private key, or Android keystore on Tilecast Server. Preserve `/data/updates` through the existing `/data` volume because it contains verified APKs and any locally authorized GitHub credential.

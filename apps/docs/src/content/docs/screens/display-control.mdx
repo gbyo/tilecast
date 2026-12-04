@@ -18,7 +18,7 @@ import { Steps } from "@astrojs/starlight/components";
 
 </Steps>
 
-The current stable Electron Linux Player uses HDMI-CEC for power and input and DDC/CI for brightness and volume through its existing providers. That Player needs `cec-ctl` for HDMI-CEC or `ddcutil` for DDC/CI, access to the connected device, and a compatible display or adapter.
+The retired Electron Linux Player uses HDMI-CEC for power and input and DDC/CI for brightness and volume through its existing providers. That Player needs `cec-ctl` for HDMI-CEC or `ddcutil` for DDC/CI, access to the connected device, and a compatible display or adapter.
 
 [Tilecast Edge](../../edge/hardware/#display-control) talks to Linux CEC and I²C/DDC devices directly instead of using those command-line providers, and can also control DDC/CI mute when the display supports it. Whether it works depends on the TV or monitor, so keep `cec-ctl` and `ddcutil` on AppImage Player installations that need them.
 

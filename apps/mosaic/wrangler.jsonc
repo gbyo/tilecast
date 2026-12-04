@@ -5,6 +5,7 @@
   "name": "tilecast-mosaic",
   "main": "src/index.ts",
   "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["webcrypto_modern_algorithms"],
   "workers_dev": true,
   // The maintainer page serves the shared design token stylesheets as text.
   "rules": [{ "type": "Text", "globs": ["**/*.css"], "fallthrough": true }],
@@ -52,6 +53,7 @@
   "env": {
     "staging": {
       "name": "tilecast-mosaic-staging",
+      "compatibility_flags": ["webcrypto_modern_algorithms"],
       "workers_dev": false,
       "routes": [
         { "pattern": "mosaic-staging.tilecast.org", "custom_domain": true },
@@ -94,6 +96,7 @@
     },
     "production": {
       "name": "tilecast-mosaic",
+      "compatibility_flags": ["webcrypto_modern_algorithms"],
       "workers_dev": false,
       "routes": [{ "pattern": "mosaic.tilecast.org", "custom_domain": true }],
       "observability": { "enabled": false },

@@ -22,8 +22,8 @@ import (
 	"github.com/theupdateframework/go-tuf/v2/metadata"
 )
 
-// tufOnCIRepository writes a repository in the layout that tuf-on-ci
-// publishes (deploy/managed/tuf/README.md): ECDSA P-256 keys, which
+// tufOnCIRepository writes a repository in the earlier tuf-on-ci layout:
+// ECDSA P-256 keys, which
 // hardware keys and the cloud KMS provide, the tuf-on-ci custom fields,
 // consistent snapshots, versioned metadata, hash-prefixed targets, and the
 // release targets in the delegated role "releases". tuf-on-ci signs only

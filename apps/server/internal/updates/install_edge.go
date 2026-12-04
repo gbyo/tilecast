@@ -74,7 +74,7 @@ func (s *Service) readInstallableEdge(row pgx.Row) (InstallableEdgeRelease, erro
 	}
 	// Check the signed envelope against the cache record. The cache already
 	// verified the archive bytes when it admitted the artifact.
-	manifest, err := ParseAndVerifyManifest(release.Envelope, []byte(release.Signature), s.key)
+	manifest, err := s.VerifyManifest(release.Envelope, []byte(release.Signature))
 	if err != nil || manifest.NormalizedFamily() != FamilyEdge || manifest.Channel != "stable" ||
 		manifest.Architecture() != release.Architecture || manifest.VersionName != release.VersionName ||
 		manifest.VersionCode != release.VersionCode || manifest.ArtifactSize() != release.SizeBytes ||

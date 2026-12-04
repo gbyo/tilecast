@@ -30,6 +30,7 @@ import {
   applyLanguagePreference,
   isLanguagePreference,
 } from "@/i18n";
+import { ContextualGuidance } from "../guidance/ContextualGuidance";
 import { OperationsDashboard } from "./OperationsDashboard";
 import { EnrollmentWizard } from "./EnrollmentWizard";
 import { ResumeOnboarding } from "./ResumeOnboarding";
@@ -237,6 +238,7 @@ function StudioChrome({
           >
             <RouteErrorBoundary key={location.pathname}>
               <RouteAccessGate>
+                {!editorRoute && <ContextualGuidance />}
                 <Outlet />
               </RouteAccessGate>
             </RouteErrorBoundary>

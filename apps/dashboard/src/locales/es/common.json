@@ -61,5 +61,100 @@
     "title": "Modo de demostración",
     "description": "Esta instalación contiene datos de ejemplo y puede restablecerse automáticamente.",
     "badge": "Demo"
+  },
+  "guidance": {
+    "title": "Recomendaciones",
+    "learn": "Más información",
+    "review": "Revisar",
+    "dismiss": "Descartar {{title}}",
+    "legacy": {
+      "title": "Revisar reproductores Linux antiguos",
+      "body": "Reproductores Linux antiguos: {{count}}. Comprueba la compatibilidad con Tilecast Edge antes de migrar."
+    },
+    "updates": {
+      "title": "Actualizar reproductores",
+      "body": "Actualizaciones disponibles: {{count}}. Revisa las versiones compatibles antes de instalarlas."
+    },
+    "backups": {
+      "title": "Revisar copias de seguridad",
+      "body": "Comprueba la programación y que haya una copia reciente."
+    },
+    "https": {
+      "title": "Usar HTTPS",
+      "body": "Studio usa una conexión sin cifrar. Usa HTTPS antes de exponer el servidor fuera de una LAN de confianza."
+    },
+    "unassigned": {
+      "title": "Asignar contenido a pantallas",
+      "body": "Pantallas sin contenido asignado: {{count}}. Elige qué deben reproducir."
+    },
+    "groups": {
+      "title": "Gestionar pantallas juntas",
+      "body": "Pantallas con contenido del mismo nombre: {{count}}. Considera un grupo si deben mostrar lo mismo."
+    },
+    "playback": {
+      "title": "Investigar fallos de reproducción",
+      "body": "Pantallas afectadas: {{count}}. Revisa los incidentes activos para encontrar la causa."
+    },
+    "pairLinux": {
+      "title": "Elegir el reproductor Linux adecuado",
+      "body": "El antiguo reproductor AppImage se está retirando. Si lo estás emparejando, considera Tilecast Edge para una pantalla dedicada compatible. Conserva el antiguo para el escritorio u otras funciones no compatibles."
+    },
+    "pairBrowser": {
+      "title": "Limitaciones del reproductor web",
+      "body": "Depende de la sesión del navegador y tiene menos controles que un reproductor nativo. Considera uno nativo para pantallas sin supervisión."
+    },
+    "pairNext": {
+      "title": "Mostrar contenido",
+      "body": "Abre la pantalla para elegir una lista o diseño predeterminado."
+    },
+    "fallback": {
+      "title": "Configurar contenido de respaldo",
+      "body": "Cuando no haya un horario activo, asigna una lista o diseño predeterminado para evitar una pantalla en blanco."
+    },
+    "tipGroups": {
+      "title": "Gestionar pantallas juntas",
+      "body": "Usa un grupo para asignar contenido a varias pantallas a la vez."
+    },
+    "tipSchedules": {
+      "title": "Repetir un horario",
+      "body": "Usa un horario semanal para mostrar contenido a la misma hora en días seleccionados."
+    },
+    "tipData": {
+      "title": "Mantener el contenido actualizado",
+      "body": "Conecta una fuente de datos para actualizar widgets sin editar presentaciones manualmente."
+    },
+    "tipPlugins": {
+      "title": "Ampliar Tilecast",
+      "body": "Los complementos añaden fuentes de datos y herramientas. Revisa sus permisos antes de instalarlos."
+    },
+    "tipLayouts": {
+      "title": "Organizar contenido en zonas",
+      "body": "Usa diseños para mostrar varios contenidos en una pantalla."
+    },
+    "tipPower": {
+      "title": "Controlar la alimentación de pantallas",
+      "body": "Configura horas activas para apagar pantallas compatibles cuando no se necesiten."
+    },
+    "tipRoles": {
+      "title": "Dar el acceso adecuado",
+      "body": "Usa roles y acceso a pantallas para limitar lo que cada usuario puede ver o cambiar."
+    },
+    "tipAlerts": {
+      "title": "Preparar alertas de emergencia",
+      "body": "Configura y prueba las alertas antes de necesitarlas."
+    },
+    "release": {
+      "title": "Novedades de Tilecast 1.6",
+      "body": "Explora las mejoras de actualizaciones, migración a Edge y gestión de la instalación.",
+      "action": "Leer las notas de la versión"
+    },
+    "compatibility": {
+      "title": "Comprobar la compatibilidad",
+      "body": "La decodificación de vídeo y algunas funciones dependen del hardware. Prueba el contenido en Tilecast Edge antes de desplegarlo."
+    },
+    "browserContent": {
+      "title": "Limitaciones del contenido web",
+      "body": "El reproductor web no admite sitios web ni YouTube. Revisa la presentación publicada antes de asignarla."
+    }
   }
 }

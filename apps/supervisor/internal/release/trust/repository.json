@@ -1,4 +1,4 @@
 {
-  "metadataUrl": "",
-  "targetsUrl": ""
+  "metadataUrl": "https://tilecast.org/managed-tuf/metadata/",
+  "targetsUrl": "https://tilecast.org/managed-tuf/targets/"
 }

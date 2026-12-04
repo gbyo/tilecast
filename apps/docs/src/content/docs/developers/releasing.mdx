@@ -80,6 +80,8 @@ A tag never moves backwards. A hotfix to an older Stable line moves `stable` but
 
 Release builds need the update signing keys, the Android keystore, and the Windows signing certificate as repository secrets. A missing secret fails that platform's build with its name. The public key you supply must equal the key committed in `apps/edge/release/tilecast-update-key.pem`. The [release process](https://github.com/gbyo/tilecast/blob/main/docs/release-process.md) lists each secret.
 
+Managed uses separate ML-DSA-65 keys for TUF release metadata: three offline recovery keys and two protected GitHub environment secrets. See the [Managed signing and recovery guide](https://github.com/gbyo/tilecast/blob/main/deploy/managed/tuf/README.md) before activating its production trust anchor.
+
 ## WebKit prebuilds
 
 Edge releases need a private WPE WebKit build that takes about two hours to compile. A separate workflow builds it once for each set of inputs and publishes it to GitHub Packages as `ghcr.io/gbyo/tilecast-wpe`. Release builds pull it, check it, and fall back to a cached copy or a full compile when it isn't there. The prebuild is an OCI artifact, not a runnable image.

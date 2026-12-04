@@ -57,7 +57,7 @@ Tilecast Container runs the Server on operator-managed infrastructure. The Tilec
 
 Presentation Model owns pure presentation decisions, Player Runtime renders and executes presentations, and Rust Player Core owns shared native orchestration, including pairing, local content activation, offline scheduling, and recovery. Native hosts provide operating-system integration and renderer adapters.
 
-Tilecast Edge is the recommended Player for compatible dedicated Linux screens. Its Wayland desktop profile is experimental. The Legacy Electron Player remains supported for compatibility while migration and retirement requirements are met. Android and Windows use shared Player Core and Runtime; macOS is in development. Browser Player uses the shared presentation packages with its own browser session and offline model. Its optional Companion extension adds capabilities without becoming a general extension package host.
+Tilecast Edge is the recommended Player for compatible dedicated Linux screens. Its Wayland desktop profile is experimental. The Legacy Electron Player is retired. Its compatibility and migration code remains. Android and Windows use shared Player Core and Runtime; macOS is in development. Browser Player uses the shared presentation packages with its own browser session and offline model. Its optional Companion extension adds capabilities without becoming a general extension package host.
 
 Platform implementation does not establish release or hardware support. See the [engineering architecture reference](https://github.com/gbyo/tilecast/blob/main/docs/architecture.md) and each platform's qualification record.
 
@@ -70,6 +70,7 @@ Widgets render content, Data Sources supply structured data, and plugins extend 
 These engineering documents live with the code and are the contracts for each area. This site doesn't repeat them.
 
 - [Architecture reference](https://github.com/gbyo/tilecast/blob/main/docs/architecture.md) describes the server and application boundaries.
+- [Cryptographic inventory](https://github.com/gbyo/tilecast/blob/main/docs/cryptographic-inventory.md) tracks trust anchors and the status of post-quantum migrations.
 - [Choose where Player code belongs](../player-ownership/) explains which part of a Player owns a change.
 - [Tilecast Edge architecture](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-edge.md) and its [current implementation record](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-edge-next.md) describe the Linux Player and link to current qualification evidence.
 - [Tilecast Managed](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-managed.md) describes the Supervisor and host lifecycle.

@@ -26,10 +26,18 @@ Tilecast never migrates a screen on its own. Updating Tilecast Server doesn't mo
 - Take a current [server backup](../../administration/backups/).
 - Ask a Studio administrator to cache a verified Stable Edge release for the computer's architecture under **Settings → Player Updates**.
 
+## Guidance in Studio
+
+Studio can suggest checking Edge when you pair a Linux Player. A pairing request
+does not identify the Player family, so this is a conditional recommendation.
+Once a legacy Player has reported in, Studio can identify it and show a
+migration recommendation on Overview and on the screen itself. Pairing and
+playback continue to work; the recommendation does not start a migration.
+
 ## Migrate from your Tilecast Server
 
 To find AppImage screens, open **Screens → Fleet**, then choose
-**Filters → Platform → Linux Player (Legacy)**. Edge has its own filter.
+**Filters → Platform → Linux Player (Legacy · retired)**. Edge has its own filter.
 The results include only screens you have access to. The older **Linux**
 filter still includes all screens that report Linux.
 
@@ -88,7 +96,7 @@ before starting migration.
 
 ## Advanced: migrate while retaining Wayland (experimental)
 
-Use this only on a pilot computer with a signed release that explicitly lists desktop migration. Dedicated Edge remains the recommended migration path. Leave unqualified desktop and X11 screens on Legacy.
+Use this only on a pilot computer with a signed release that explicitly lists desktop migration. Dedicated Edge remains the recommended migration path. Do not migrate an unqualified desktop or X11 screen until you have a compatible replacement path. Legacy is retired, even when its existing installation is left running.
 
 Choose the existing Legacy account and an active, unlocked local Wayland account (they may be the same). The Legacy account must already have lingering enabled so rollback can reach its user manager even if the graphical session disappears. Check with `loginctl show-user KIOSK -p Linger`; for a custom Legacy installation, arrange and test its existing user-service recovery before proceeding.
 

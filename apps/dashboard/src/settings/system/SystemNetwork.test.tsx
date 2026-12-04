@@ -273,9 +273,7 @@ describe("SystemNetwork", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("http://127.0.0.1:8080")).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "curl -fsSL http://192.168.1.10:8080/install.sh | sudo bash",
-      ),
+      screen.getByText(/Do not run a script downloaded over HTTP/),
     ).toBeInTheDocument();
   });
 
@@ -335,13 +333,13 @@ describe("SystemNetwork", () => {
     setup();
     expect(
       await screen.findByText(
-        "curl -fsSL 'http://192.168.1.10:8080/install.sh?network=local' | sudo bash",
+        "curl --disable --globoff --proto '=https' -fsS 'https://signage.example.org/install-edge.sh?network=local' | sudo bash",
       ),
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("tab", { name: "Elsewhere" }));
     expect(
       await screen.findByText(
-        "curl -fsSL https://signage.example.org/install.sh | sudo bash",
+        "curl --disable --globoff --proto '=https' -fsS 'https://signage.example.org/install-edge.sh' | sudo bash",
       ),
     ).toBeInTheDocument();
   });
