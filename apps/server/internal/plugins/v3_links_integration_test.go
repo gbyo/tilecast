@@ -89,7 +89,7 @@ func TestPublicLinks(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(stats) != 1 || stats[0].Total != 4 || len(stats[0].Hours) != 2 || stats[0].Hours[0].Scans != 3 {
+		if len(stats.Items) != 1 || stats.Items[0].Total != 4 || len(stats.Items[0].Hours) != 2 || stats.Items[0].Hours[0].Scans != 3 {
 			t.Fatalf("stats = %+v", stats)
 		}
 		if _, err := service.LinkStats(env.ctx, samplelinks.ID, plugin.LinkStatsQuery{From: clock.Now().Add(-401 * 24 * time.Hour), To: clock.Now()}); !errors.Is(err, ErrLinkInvalid) {

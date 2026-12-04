@@ -66,7 +66,7 @@ func (d *Dispatcher) linkStats(ctx context.Context, call Call) (any, *Denial, *C
 	if err != nil {
 		return nil, nil, linkFailure(err)
 	}
-	return map[string]any{"items": items}, nil, nil
+	return items, nil, nil
 }
 
 func linkFailure(err error) *CallError {

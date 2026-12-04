@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { MonitorSmartphone, Plus } from "lucide-react";
 import { useAuth } from "../auth/AuthProvider";
@@ -50,7 +50,6 @@ export function KiosksPage() {
   const [adding, setAdding] = useState(false);
   const [enrollment, setEnrollment] = useState<KioskEnrollment | null>(null);
   const pages = overview.data?.pages ?? [];
-  const kiosks = overview.data?.kiosks ?? [];
   const enrollUrl =
     overview.data?.enrollUrl || `${window.location.origin}/kiosk/enroll`;
 
@@ -91,42 +90,59 @@ export function KiosksPage() {
           }}
         />
       )}
-      {overview.isPending ? (
-        <div className="grid gap-2" aria-busy="true">
-          <Skeleton className="h-16" />
-          <Skeleton className="h-16" />
-        </div>
-      ) : overview.isError ? (
-        <Alert variant="destructive" role="alert">
-          <AlertTitle>{t("kiosks.loadFailed")}</AlertTitle>
-          <AlertDescription>{apiErrorMessage(overview.error)}</AlertDescription>
-        </Alert>
-      ) : kiosks.length === 0 ? (
-        <Empty className="border">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <MonitorSmartphone />
-            </EmptyMedia>
-            <EmptyTitle>{t("kiosks.emptyTitle")}</EmptyTitle>
-            <EmptyDescription>
-              {pages.length > 0
-                ? t("kiosks.emptyDescription")
-                : t("kiosks.noPages")}
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <ItemGroup className="gap-2">
-          {kiosks.map((kiosk) => (
-            <KioskRow
-              key={kiosk.id}
-              kiosk={kiosk}
-              onEnrollment={setEnrollment}
-            />
-          ))}
-        </ItemGroup>
-      )}
+      <KioskList overview={overview} onEnrollment={setEnrollment} />
     </main>
+  );
+}
+
+function KioskList({
+  overview,
+  onEnrollment,
+}: {
+  overview: UseQueryResult<Awaited<ReturnType<typeof kiosksClient.list>>>;
+  onEnrollment: (enrollment: KioskEnrollment) => void;
+}) {
+  const { t } = useTranslation("plugins");
+  if (overview.isPending) {
+    return (
+      <div className="grid gap-2" aria-busy="true">
+        <Skeleton className="h-16" />
+        <Skeleton className="h-16" />
+      </div>
+    );
+  }
+  if (overview.isError) {
+    return (
+      <Alert variant="destructive" role="alert">
+        <AlertTitle>{t("kiosks.loadFailed")}</AlertTitle>
+        <AlertDescription>{apiErrorMessage(overview.error)}</AlertDescription>
+      </Alert>
+    );
+  }
+  const { kiosks, pages } = overview.data;
+  if (kiosks.length === 0) {
+    return (
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <MonitorSmartphone />
+          </EmptyMedia>
+          <EmptyTitle>{t("kiosks.emptyTitle")}</EmptyTitle>
+          <EmptyDescription>
+            {pages.length > 0
+              ? t("kiosks.emptyDescription")
+              : t("kiosks.noPages")}
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
+  }
+  return (
+    <ItemGroup className="gap-2">
+      {kiosks.map((kiosk) => (
+        <KioskRow key={kiosk.id} kiosk={kiosk} onEnrollment={onEnrollment} />
+      ))}
+    </ItemGroup>
   );
 }
 

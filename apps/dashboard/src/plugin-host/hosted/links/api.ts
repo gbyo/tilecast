@@ -14,7 +14,12 @@ export type PluginApprovedLinkOrigin =
 export function linksClient(pluginId: string) {
   const base = `/plugins/${pluginId}`;
   return {
-    list: () => request<PluginLinks>(`${base}/links`),
+    list: (kind?: string, cursor?: string) => {
+      const query = new URLSearchParams();
+      if (kind) query.set("kind", kind);
+      if (cursor) query.set("cursor", cursor);
+      return request<PluginLinks>(`${base}/links${query.size ? `?${query}` : ""}`);
+    },
     remove: (code: string, token: string) =>
       request<void>(`${base}/links/${code}`, {
         method: "DELETE",
