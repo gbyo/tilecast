@@ -1,13 +1,12 @@
 /**
  * Everything the Shared Runtime runs for plugins, composed once: the surface
- * host (v1 plugins, external surfaces, and `player.surface@1`), the Player
+ * host (external surfaces and `player.surface@1`), the Player
  * service registry, and the Player Plugin Host. `main.ts` and the plugin
  * integration tests build the same composition, so the tests exercise what
  * a Player runs.
  */
 import type { RuntimeClock } from "../clock/scheduler";
 import type { PluginsMessage } from "../host/contract";
-import type { DiscoveredRuntimePlugin } from "./discovery";
 import { PlayerEvents, type PlayerEventsOptions } from "./events";
 import { RuntimeSurfaceHost } from "./host";
 import type { DiscoveredPlayerPlugin } from "./player-discovery";
@@ -24,7 +23,6 @@ import { PlayerServiceRegistry } from "./services";
 
 export interface PlayerPluginsOptions {
   clock: RuntimeClock;
-  runtimePlugins: readonly DiscoveredRuntimePlugin[];
   playerPlugins: readonly DiscoveredPlayerPlugin[];
   animationScale: number;
   reducedMotion(): boolean;
@@ -62,7 +60,6 @@ export class PlayerPlugins {
       : null;
     this.surfaces = new RuntimeSurfaceHost({
       clock: options.clock,
-      plugins: options.runtimePlugins,
       animationScale: options.animationScale,
       reducedMotion: options.reducedMotion,
       externalPluginFrames: options.externalPluginFrames === true,
