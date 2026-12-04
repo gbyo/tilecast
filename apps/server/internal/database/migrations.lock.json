@@ -868,5 +868,11 @@
     "file": "00145_plugin_connections.sql",
     "owner": "core",
     "sha256": "cd71efc051d67286ed77851461447f8fdc16b4884786cb297c48af00365e7b76"
+  },
+  {
+    "version": 146,
+    "file": "00146_plugin_oauth_connections.sql",
+    "owner": "core",
+    "sha256": "66383a6d0b72fd1394926731e055f563df7aa4d170b9b7d21c9f587b054ec7ca"
   }
 ]

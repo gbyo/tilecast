@@ -24,4 +24,14 @@ describe("authReturnTo", () => {
       }),
     ).toBe("/screens/screen-1?tab=activity#event-42");
   });
+
+  it("drops a plugin OAuth callback fragment so the code stays out of the login URL", () => {
+    expect(
+      authReturnTo({
+        pathname: "/plugins/example/connections/c1",
+        search: "",
+        hash: "#oauth=state%3Dabc%26code%3Dsecret",
+      }),
+    ).toBe("/plugins/example/connections/c1");
+  });
 });

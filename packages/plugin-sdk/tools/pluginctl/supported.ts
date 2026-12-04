@@ -224,14 +224,22 @@ function checkResponses(
     return;
   }
   // The authenticated Player socket is the only HTTP upgrade operation in
-  // the contract. Every ordinary operation must still document a 2xx success.
+  // the contract, and the plugin connection OAuth callback is the only
+  // browser redirect: an OAuth provider sends the browser there, and it
+  // answers 303 to a fixed Studio page. Every ordinary operation must still
+  // document a 2xx success.
   const allowsProtocolUpgrade =
     method === "get" && path === "/api/v1/player/socket";
+  const allowsRedirect =
+    method === "get" &&
+    path === "/api/v1/plugins/{pluginId}/connections/{connectionId}/callback";
   const success = responses.items.find((pair) => {
     const code = scalar(pair.key);
     return (
       code !== null &&
-      (code.startsWith("2") || (allowsProtocolUpgrade && code === "101"))
+      (code.startsWith("2") ||
+        (allowsProtocolUpgrade && code === "101") ||
+        (allowsRedirect && code === "303"))
     );
   });
   if (success === undefined) {
@@ -398,6 +406,9 @@ function checkReferences(doc: Document, problems: Problem[]): void {
   const root = doc.contents;
   if (root !== null) collectLocalRefs(root, refs);
   const seen = new Set<string>();
+  // Convert once: converting per reference made this check grow with the
+  // product of the reference count and the document size.
+  const converted = doc.toJS({ mapAsMap: false });
   for (const ref of refs) {
     if (seen.has(ref)) continue;
     seen.add(ref);
@@ -405,7 +416,7 @@ function checkReferences(doc: Document, problems: Problem[]): void {
       .slice(2)
       .split("/")
       .map((part) => part.replace(/~1/g, "/").replace(/~0/g, "~"));
-    let node: unknown = doc.toJS({ mapAsMap: false });
+    let node: unknown = converted;
     let ok = true;
     for (const part of parts) {
       if (typeof node !== "object" || node === null || !(part in node)) {
