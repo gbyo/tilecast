@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/client";
 import type {
@@ -145,6 +145,14 @@ export function useDeployUpdateModel({
 }) {
   const { t } = useTranslation(["settings", "common"]);
   const csrf = useAuth().status?.csrfToken ?? "";
+  const client = useQueryClient();
+  const prepare = useMutation({
+    mutationFn: (id: string) => api.cachePlayerRelease(id, csrf),
+    onSuccess: () => {
+      toast.add({ title: t("updates.console.prepareRequested"), type: "success" });
+      return client.invalidateQueries({ queryKey: ["player-releases"] });
+    },
+  });
   const initialChoice = initialDeployChoice(
     releases,
     screens,
@@ -350,6 +358,7 @@ export function useDeployUpdateModel({
     targetsReady: targetsAreReady,
     rolloutReady: rolloutIsReady,
     deploy,
+    prepare,
     chooseRelease,
     chooseFamily,
     chooseVersion,

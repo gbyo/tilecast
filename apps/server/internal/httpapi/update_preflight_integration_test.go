@@ -160,6 +160,37 @@ func TestExpiredCanaryPausesHeldTargets(t *testing.T) {
 	}
 }
 
+func TestExpiredPausedCanaryRejectsLateReportsAndCanRetry(t *testing.T) {
+	f := newEdgeFixture(t)
+	release := f.edgeRelease(t, "x86_64")
+	canary := f.screen(t, "Paused canary", "linux", "edge", "x86_64", 1000)
+	held := f.screen(t, "Held cohort", "linux", "edge", "x86_64", 1000)
+	deployment, _ := f.deploy(t, release, canary, held)
+	if _, err := f.pool.Exec(f.ctx, `UPDATE update_deployments SET status='paused',rollout_mode='canary',rollout_phase='paused',canary_size=1,paused_at=now()-interval '1 day' WHERE id=$1`, deployment); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(f.ctx, `UPDATE screen_update_states SET is_canary=(screen_id=$2),state=CASE WHEN screen_id=$2 THEN 'installing' ELSE 'held' END WHERE deployment_id=$1`, deployment, canary); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(f.ctx, `UPDATE player_commands SET created_at=now()-interval '8 days',expires_at=now()-interval '1 day' WHERE screen_id=$2 AND payload->>'deploymentId'=$1`, deployment.String(), canary); err != nil {
+		t.Fatal(err)
+	}
+	f.server.reconcileUpdateDeployments(f.ctx)
+	if f.state(t, deployment, canary) != "failed" || f.state(t, deployment, held) != "held" {
+		t.Fatal("expired paused canary was not failed or held cohort changed")
+	}
+	if code := f.report(t, deployment, canary, `{"state":"installing"}`); code != http.StatusConflict {
+		t.Fatalf("late report status=%d", code)
+	}
+	request := requestWithTestPrincipal(httptest.NewRequest(http.MethodPost, "/retry", nil), auth.Session{User: auth.User{ID: f.user, Role: "owner"}})
+	request = withURLParam(withURLParam(request, "id", deployment.String()), "screenId", canary.String())
+	response := httptest.NewRecorder()
+	f.server.retryUpdateScreen(response, request)
+	if response.Code != http.StatusAccepted || f.state(t, deployment, canary) != "pending" {
+		t.Fatalf("retry status=%d body=%s", response.Code, response.Body)
+	}
+}
+
 func TestMaintenanceWindowCommandExpiresAfterScheduledAttemptWindow(t *testing.T) {
 	f := newEdgeFixture(t)
 	release := f.edgeRelease(t, "x86_64")

@@ -135,6 +135,10 @@ export function DeployReleaseStage({
   onFamilyChange,
   onVersionChange,
   onReleaseChange,
+  canPrepare,
+  preparePending,
+  prepareError,
+  onPrepare,
 }: {
   family: UpdateFamilyTab;
   familyScreens: Screen[];
@@ -145,6 +149,10 @@ export function DeployReleaseStage({
   onFamilyChange: (value: UpdateFamilyTab) => void;
   onVersionChange: (value: string) => void;
   onReleaseChange: (value: string) => void;
+  canPrepare: boolean;
+  preparePending: boolean;
+  prepareError: unknown;
+  onPrepare: (id: string) => void;
 }) {
   const { t } = useTranslation(["settings", "common"]);
   const locale = useFormatLocale();
@@ -217,6 +225,17 @@ export function DeployReleaseStage({
                 >
                   {readiness.detail}
                 </p>
+              )}
+              {canPrepare && release.source === "github" && readiness.cacheable && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={preparePending}
+                  onClick={() => onPrepare(release.id)}
+                >
+                  {t("updates.console.prepareBuildAction")}
+                </Button>
               )}
               {preparing && (
                 <div className="grid gap-1">
@@ -350,6 +369,11 @@ export function DeployReleaseStage({
           {buildCard(releaseGroup[0], false)}
         </FieldSet>
       ) : null}
+      {prepareError != null && (
+        <Alert variant="destructive">
+          <AlertDescription>{apiErrorMessage(prepareError)}</AlertDescription>
+        </Alert>
+      )}
     </div>
   );
 }

@@ -18,6 +18,7 @@ export function DeployUpdateSheet({
   groups,
   initialFamily,
   preselected,
+  canPrepare = false,
   onClose,
   onCreated,
 }: {
@@ -26,6 +27,7 @@ export function DeployUpdateSheet({
   groups: ScreenGroup[];
   initialFamily: UpdateFamilyTab;
   preselected?: string;
+  canPrepare?: boolean;
   onClose: () => void;
   onCreated: (id: string) => void;
 }) {
@@ -76,6 +78,10 @@ export function DeployUpdateSheet({
           onFamilyChange={model.chooseFamily}
           onVersionChange={model.chooseVersion}
           onReleaseChange={model.chooseRelease}
+          canPrepare={canPrepare}
+          preparePending={model.prepare.isPending}
+          prepareError={model.prepare.error}
+          onPrepare={(id) => model.prepare.mutate(id)}
         />
       )}
       {model.stage === 2 && (

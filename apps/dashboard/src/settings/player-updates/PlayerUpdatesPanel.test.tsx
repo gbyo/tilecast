@@ -310,6 +310,7 @@ describe("Player Updates workspace", () => {
       await screen.findByRole("button", { name: "View rollout" }),
     );
     expect(await screen.findByText("Not enough storage.")).toBeInTheDocument();
+    expect(screen.queryByText("Lobby")).not.toBeInTheDocument();
     expect(
       within(screen.getByRole("dialog")).getByText("Tilecast Edge · x86_64"),
     ).toBeInTheDocument();

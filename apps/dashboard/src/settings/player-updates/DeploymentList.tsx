@@ -27,9 +27,10 @@ import {
   TableRow,
 } from "../../components/ui/table";
 import { DeploymentMeter } from "./UpdateDeploymentDetail";
-import { deploymentHeadline } from "../playerUpdateStates";
+import { deploymentHeadline, type ScreenFilter } from "../playerUpdateStates";
 import {
   familyLabel,
+  deploymentNeedsAttention,
   deploymentStatus,
   modeLabel,
   relativeTime,
@@ -41,7 +42,7 @@ export function DeploymentList({
   onOpen,
 }: {
   items: UpdateDeployment[];
-  onOpen: (item: UpdateDeployment) => void;
+  onOpen: (item: UpdateDeployment, focus?: ScreenFilter) => void;
 }) {
   const { t } = useTranslation(["settings", "common"]);
   const sorted = sortDeployments(items);
@@ -49,22 +50,26 @@ export function DeploymentList({
     (item) => item.status === "active" || item.status === "paused",
   );
   const activeIds = new Set(active.map((item) => item.id));
+  const sections = [
+    { label: t("updates.console.needsAttention"), items: active.filter(deploymentNeedsAttention) },
+    { label: t("updates.console.inProgress"), items: active.filter((item) => !deploymentNeedsAttention(item)) },
+  ];
   const history = sorted
     .filter((item) => !activeIds.has(item.id))
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 
   return (
     <div className="grid gap-8">
-      {!!active.length && (
-        <section
-          className="grid gap-3"
-          aria-label={t("updates.console.activeDeployments")}
-        >
-          <h2 className="text-base font-semibold">
-            {t("updates.console.activeDeployments")}
-          </h2>
+      {!active.length && (
+        <p className="text-sm text-muted-foreground">
+          {t("updates.console.noActiveDeployments")}
+        </p>
+      )}
+      {sections.filter((section) => section.items.length > 0).map((section) => (
+        <section key={section.label} className="grid gap-3" aria-label={section.label}>
+          <h2 className="text-base font-semibold">{section.label}</h2>
           <div className="grid gap-4 xl:grid-cols-2">
-            {active.map((item) => (
+            {section.items.map((item) => (
               <Card key={item.id}>
                 <CardHeader>
                   <CardTitle className="flex flex-wrap items-center gap-2 text-lg">
@@ -93,7 +98,14 @@ export function DeploymentList({
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => onOpen(item)}
+                      onClick={() =>
+                        onOpen(
+                          item,
+                          item.failedCount + (item.incompatibleCount ?? 0) + item.waitingForUserCount > 0
+                            ? "attention"
+                            : "all",
+                        )
+                      }
                     >
                       {t("updates.console.viewRollout")}
                       <ChevronRight aria-hidden="true" />
@@ -126,7 +138,7 @@ export function DeploymentList({
             ))}
           </div>
         </section>
-      )}
+      ))}
 
       <section
         className="grid gap-3"

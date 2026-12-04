@@ -75,7 +75,7 @@ describe("guided deployment", () => {
       "0.26.0-beta.6",
     );
     expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
-    await userEvent.click(screen.getByRole("radio", { name: /x86_64/ }));
+    await userEvent.click(screen.getByText("Intel / AMD 64-bit"));
     await goTargets();
     await selectEligible();
     expect(screen.getByText("2 screens selected")).toBeInTheDocument();

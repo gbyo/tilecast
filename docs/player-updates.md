@@ -232,9 +232,8 @@ operation from the deployment workflow. Preparation continues independently of
 the dialog; Studio polls the release catalog every second while a build is
 downloading and shows actual bytes against the signed artifact size. An operator
 may close the dialog and return later. If the dialog remains open, **Continue**
-becomes available when the selected build becomes verified and cached. Owners and Administrators
-may prepare a build because both roles may create update deployments; release
-source configuration, direct upload and cache cleanup remain Owner operations.
+becomes available when the selected build becomes verified and cached. Accounts with the Player release management permission may prepare a build;
+operators without it can deploy builds that have already been prepared.
 
 Studio uses a slower interval when no build is downloading.
 If the download times out, the server records a cache failure.
@@ -329,18 +328,16 @@ Players never contact GitHub for deployment.
 
 The default **Deployments** view is an operator queue rather than one mixed
 chronological list. Live work that needs intervention appears first under
-**Needs attention** as compact action rows. Healthy live work is separate under
-**In progress**, and terminal work appears in **Recent deployments**. Section
-badges state screen counts rather than mixing deployment counts with target
-counts. If no rollout is live, Studio shows an explicit all-clear instead of
+**Needs attention**. Healthy live work is separate under **In progress**, and
+terminal work appears in **Recent deployments**. Rollout cards show target counts. If no rollout is live, Studio shows an explicit all-clear instead of
 dropping directly into history.
 
 The Deployments tab carries a fleet-wide attention badge even while the operator is
 browsing Release catalog. A family-scoped view also surfaces attention in other
 Player types with a direct switch action. Selecting an attention row opens the rollout detail
-already filtered to affected screens. Deployment and history surfaces use the
-same operator-facing architecture labels as the deployment workflow while
-preserving the exact architecture identifier.
+already filtered to affected screens when there are screen-level issues. A paused
+rollout without affected screen rows opens on **All**. Deployment and history
+surfaces retain the exact architecture identifier.
 
 **View rollout** reads `GET /api/v1/update-deployments/{id}`.
 The detail shows mode, phase, canary size, times, and any safe pause reason.

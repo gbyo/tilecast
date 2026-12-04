@@ -61,7 +61,7 @@ import { ReleaseSourceDialog } from "./ReleaseSourceDialog";
 import { ReleaseUploadDialog } from "./ReleaseUploadDialog";
 import { LoadingRows, UpdateDeploymentDetail } from "./UpdateDeploymentDetail";
 import { deploymentNeedsAttention, families, familyLabel } from "./model";
-import { screenUpdateMeaning } from "../playerUpdateStates";
+import { screenUpdateMeaning, type ScreenFilter } from "../playerUpdateStates";
 import { hasCapability } from "../../auth/capabilities";
 
 export function PlayerUpdatesPanel(props: {
@@ -96,6 +96,7 @@ function PlayerUpdatesWorkspace({
   const [source, setSource] = useState(false);
   const [upload, setUpload] = useState(false);
   const [deploymentId, setDeploymentId] = useState<string>();
+  const [deploymentFocus, setDeploymentFocus] = useState<ScreenFilter>("all");
   const openNative = useOpenNativePresentation();
   const releases = useQuery({
     queryKey: ["player-releases"],
@@ -171,15 +172,16 @@ function PlayerUpdatesWorkspace({
       ).length,
     ]),
   ) as Record<UpdateFamilyTab, number>;
-  async function showDeployment(id: string, name: string) {
+  async function showDeployment(id: string, name: string, focus: ScreenFilter = "all") {
     if (
       await openNative({
-        path: presentationPath("update-deployment", id),
+        path: `${presentationPath("update-deployment", id)}${focus === "attention" ? "?focus=attention" : ""}`,
         title: name,
         size: "full",
       })
     )
       return;
+    setDeploymentFocus(focus);
     setDeploymentId(id);
   }
   const inventoryError = screens.error ?? groups.error;
@@ -240,8 +242,8 @@ function PlayerUpdatesWorkspace({
         onViewChange={changeView}
         onRetryDeployments={() => void deployments.refetch()}
         onRetryReleases={() => void releases.refetch()}
-        onOpenDeployment={(item) =>
-          void showDeployment(item.id, item.versionName)
+        onOpenDeployment={(item, focus) =>
+          void showDeployment(item.id, item.versionName, focus)
         }
         onDeploy={(id) => setDraft({ releaseId: id })}
         onConfigure={() => setSource(true)}
@@ -251,6 +253,7 @@ function PlayerUpdatesWorkspace({
         source={source}
         upload={upload}
         deploymentId={deploymentId}
+        deploymentFocus={deploymentFocus}
         family={family}
         owner={owner}
         manageable={manageable}
@@ -448,7 +451,7 @@ function PlayerUpdatesTabs({
   onViewChange: (value: string) => void;
   onRetryDeployments: () => void;
   onRetryReleases: () => void;
-  onOpenDeployment: (item: UpdateDeployment) => void;
+  onOpenDeployment: (item: UpdateDeployment, focus?: ScreenFilter) => void;
   onDeploy: (id: string) => void;
   onConfigure: () => void;
 }) {
@@ -583,6 +586,7 @@ function PlayerUpdateOverlays({
   source,
   upload,
   deploymentId,
+  deploymentFocus,
   family,
   owner,
   manageable,
@@ -601,6 +605,7 @@ function PlayerUpdateOverlays({
   source: boolean;
   upload: boolean;
   deploymentId?: string;
+  deploymentFocus: ScreenFilter;
   family: UpdateFamilyTab;
   owner: boolean;
   manageable: boolean;
@@ -624,6 +629,7 @@ function PlayerUpdateOverlays({
           groups={groups}
           preselected={draft.releaseId}
           initialFamily={family}
+          canPrepare={owner}
           onClose={onCloseDraft}
           onCreated={onCreated}
         />
@@ -645,6 +651,7 @@ function PlayerUpdateOverlays({
         <UpdateDeploymentDetail
           key={deploymentId}
           deploymentId={deploymentId}
+          initialFilter={deploymentFocus}
           screens={screens}
           manageable={manageable}
           open
