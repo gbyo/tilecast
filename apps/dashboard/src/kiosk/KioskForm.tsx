@@ -74,16 +74,8 @@ export function KioskForm({
   const [capabilities, setCapabilities] = useState<string[]>(
     () => page?.capabilities.map((capability) => capability.name) ?? [],
   );
-  const selectedCapabilities = new Set(capabilities);
   const [instanceId, setInstanceId] = useState("");
   const [days, setDays] = useState<number>(365);
-
-  const kind = page ? instanceCollection(page) : undefined;
-  const instances = useQuery({
-    queryKey: ["kiosk-instances", page?.pluginId, kind?.path],
-    queryFn: () => hostedClient(kind!.basePath, kind!.path).list(),
-    enabled: kind !== undefined,
-  });
 
   const choosePage = (value: string) => {
     setSelected(value);
@@ -92,31 +84,6 @@ export function KioskForm({
       next?.capabilities.map((capability) => capability.name) ?? [],
     );
     setInstanceId("");
-  };
-
-  const toggle = (capability: string, on: boolean) => {
-    if (!page) return;
-    const byName = new Map(page.capabilities.map((item) => [item.name, item]));
-    const next = new Set(capabilities);
-    if (on) {
-      // A capability brings the capabilities it needs.
-      const add = (item: string) => {
-        if (next.has(item)) return;
-        next.add(item);
-        for (const required of byName.get(item)?.requires ?? []) add(required);
-      };
-      add(capability);
-    } else {
-      // Removing one removes those that need it.
-      const remove = (item: string) => {
-        next.delete(item);
-        for (const other of page.capabilities)
-          if (next.has(other.name) && other.requires?.includes(item))
-            remove(other.name);
-      };
-      remove(capability);
-    }
-    setCapabilities([...next]);
   };
 
   const create = useMutation({
@@ -193,64 +160,18 @@ export function KioskForm({
             )}
           </Field>
           {page?.instanceKind && (
-            <Field>
-              <FieldLabel htmlFor="kiosk-instance">
-                {kind?.noun ?? t("kiosks.form.instance")}
-              </FieldLabel>
-              <NativeSelect
-                id="kiosk-instance"
-                className="w-full"
-                value={instanceId}
-                disabled={!instances.data}
-                onChange={(event) => setInstanceId(event.target.value)}
-              >
-                <NativeSelectOption value="">
-                  {t("kiosks.form.chooseInstance")}
-                </NativeSelectOption>
-                {instances.data?.items.map((instance) => (
-                  <NativeSelectOption key={instance.id} value={instance.id}>
-                    {instance.name}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-              <FieldDescription>
-                {kind === undefined || instances.isError
-                  ? t("kiosks.form.instancesUnavailable")
-                  : t("kiosks.form.instanceHint")}
-              </FieldDescription>
-            </Field>
+            <KioskInstanceField
+              page={page}
+              instanceId={instanceId}
+              setInstanceId={setInstanceId}
+            />
           )}
           {page && (
-            <FieldSet className="grid gap-2">
-              <FieldLegend variant="label" className="mb-0">
-                {t("kiosks.form.capabilities")}
-              </FieldLegend>
-              <FieldDescription>
-                {t("kiosks.form.capabilitiesHint")}
-              </FieldDescription>
-              {page.capabilities.map((capability) => {
-                const id = `kiosk-capability-${capability.name}`;
-                return (
-                  <Field key={capability.name} orientation="horizontal">
-                    <Checkbox
-                      id={id}
-                      checked={selectedCapabilities.has(capability.name)}
-                      onCheckedChange={(checked) =>
-                        toggle(capability.name, checked === true)
-                      }
-                    />
-                    <div className="grid gap-0.5">
-                      <FieldLabel htmlFor={id} className="font-normal">
-                        {capability.title}
-                      </FieldLabel>
-                      <FieldDescription>
-                        {capability.description}
-                      </FieldDescription>
-                    </div>
-                  </Field>
-                );
-              })}
-            </FieldSet>
+            <KioskCapabilityFields
+              page={page}
+              capabilities={capabilities}
+              setCapabilities={setCapabilities}
+            />
           )}
           <Field>
             <FieldLabel htmlFor="kiosk-lifetime">
@@ -287,5 +208,121 @@ export function KioskForm({
         </CardFooter>
       </form>
     </Card>
+  );
+}
+
+function KioskInstanceField({
+  page,
+  instanceId,
+  setInstanceId,
+}: {
+  page: KioskPageOption;
+  instanceId: string;
+  setInstanceId: (value: string) => void;
+}) {
+  const { t } = useTranslation("plugins");
+  const kind = instanceCollection(page);
+  const instances = useQuery({
+    queryKey: ["kiosk-instances", page.pluginId, kind?.path],
+    queryFn: () => hostedClient(kind!.basePath, kind!.path).list(),
+    enabled: kind !== undefined,
+  });
+
+  return (
+    <Field>
+      <FieldLabel htmlFor="kiosk-instance">
+        {kind?.noun ?? t("kiosks.form.instance")}
+      </FieldLabel>
+      <NativeSelect
+        id="kiosk-instance"
+        className="w-full"
+        value={instanceId}
+        disabled={!instances.data}
+        onChange={(event) => setInstanceId(event.target.value)}
+      >
+        <NativeSelectOption value="">
+          {t("kiosks.form.chooseInstance")}
+        </NativeSelectOption>
+        {instances.data?.items.map((instance) => (
+          <NativeSelectOption key={instance.id} value={instance.id}>
+            {instance.name}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+      <FieldDescription>
+        {kind === undefined || instances.isError
+          ? t("kiosks.form.instancesUnavailable")
+          : t("kiosks.form.instanceHint")}
+      </FieldDescription>
+    </Field>
+  );
+}
+
+function KioskCapabilityFields({
+  page,
+  capabilities,
+  setCapabilities,
+}: {
+  page: KioskPageOption;
+  capabilities: string[];
+  setCapabilities: (value: string[]) => void;
+}) {
+  const { t } = useTranslation("plugins");
+  const selectedCapabilities = new Set(capabilities);
+  const toggle = (capability: string, on: boolean) => {
+    const byName = new Map(page.capabilities.map((item) => [item.name, item]));
+    const next = new Set(capabilities);
+    if (on) {
+      // A capability brings the capabilities it needs.
+      const add = (item: string) => {
+        if (next.has(item)) return;
+        next.add(item);
+        for (const required of byName.get(item)?.requires ?? []) add(required);
+      };
+      add(capability);
+    } else {
+      // Removing one removes those that need it.
+      const remove = (item: string) => {
+        next.delete(item);
+        for (const other of page.capabilities)
+          if (next.has(other.name) && other.requires?.includes(item))
+            remove(other.name);
+      };
+      remove(capability);
+    }
+    setCapabilities([...next]);
+  };
+
+  return (
+    <FieldSet className="grid gap-2">
+      <FieldLegend variant="label" className="mb-0">
+        {t("kiosks.form.capabilities")}
+      </FieldLegend>
+      <FieldDescription>
+        {t("kiosks.form.capabilitiesHint")}
+      </FieldDescription>
+      {page.capabilities.map((capability) => {
+        const id = `kiosk-capability-${capability.name}`;
+        return (
+          <Field key={capability.name} orientation="horizontal">
+            <Checkbox
+              id={id}
+              checked={selectedCapabilities.has(capability.name)}
+              onCheckedChange={(checked) =>
+                toggle(capability.name, checked === true)
+              }
+            />
+            <div className="grid gap-0.5">
+              <FieldLabel htmlFor={id} className="font-normal">
+                {capability.title}
+              </FieldLabel>
+              <FieldDescription>
+                {capability.description}
+              </FieldDescription>
+            </div>
+          </Field>
+        );
+      })}
+    </FieldSet>
   );
 }
