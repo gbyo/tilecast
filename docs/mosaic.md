@@ -121,7 +121,12 @@ Reliability and performance reporting includes bounded counts of Activity
 failure events, failure codes and recovery stall reasons, grouped by last
 known Player family. These distinguish frozen video, missing first render,
 silent layout zones, unresponsive renderers and recovery escalation. These
-counts describe observations, not unique process crashes. Historical events
+counts describe observations, not unique process crashes. Edge WPE, Android
+WebView and Windows WebView2 additionally report host-observed process
+failures as a separate Activity event. Known causes include crashes, memory
+limit or out-of-memory exits, termination, launch failure and
+unresponsiveness, according to each host's available evidence. Android
+system kills are not assumed to be out-of-memory. Historical events
 do not carry the producing release, so their version is reported as other.
 
 Only fixed registry vocabulary values are transmitted. Unknown nonempty

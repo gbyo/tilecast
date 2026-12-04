@@ -1595,6 +1595,22 @@ impl PresentationEngine {
         true
     }
 
+    /// Reports a host-observed WebView process exit, not a page message.
+    pub fn renderer_process_failed(&self, generation: i64, code: &str) -> bool {
+        if self.live_connection(generation).is_none()
+            || !matches!(code, "renderer_process_crashed" | "renderer_process_terminated")
+        {
+            return false;
+        }
+        let event = player_core::ActivityEvent::new("renderer.process_failed", "reliability").with(|event| {
+            event.severity = Some("error".into());
+            event.result = Some("failed".into());
+            event.failure_code = Some(code.into());
+        });
+        self.signal(player_core::ActivitySignal::Event(Box::new(event)));
+        true
+    }
+
     /// A WebView instance disconnected. Reports from its generation
     /// stop here from now on.
     pub fn renderer_disconnected(&mut self, generation: i64) {
@@ -3002,6 +3018,26 @@ mod tests {
         let snapshot = test.snapshot.lock().expect("lock").clone();
         assert!(snapshot.connected && snapshot.ready);
         assert_eq!(snapshot.state, "waiting_for_progress");
+    }
+
+    #[tokio::test]
+    async fn process_failures_are_classified_and_bound_to_the_live_renderer() {
+        let mut test = scratch().await;
+        assert!(test.engine.renderer_connected(1, now(BASE_MS)));
+        assert!(!test.engine.renderer_process_failed(2, "renderer_process_crashed"));
+        assert!(!test.engine.renderer_process_failed(1, "private-content"));
+        assert!(test.activity_rx.try_recv().is_err());
+        assert!(test.engine.renderer_process_failed(1, "renderer_process_crashed"));
+        match test.activity_rx.try_recv().expect("process failure") {
+            player_core::ActivitySignal::Event(event) => {
+                assert_eq!(event.event_type, "renderer.process_failed");
+                assert_eq!(event.failure_code.as_deref(), Some("renderer_process_crashed"));
+                assert!(event.failure_message.is_none());
+            }
+            other => panic!("unexpected signal: {other:?}"),
+        }
+        test.engine.renderer_disconnected(1);
+        assert!(!test.engine.renderer_process_failed(1, "renderer_process_terminated"));
     }
 
     #[tokio::test]

@@ -422,7 +422,19 @@ on_web_process_terminated (WebKitWebView *view, WebKitWebProcessTerminationReaso
   /* The dead process's last buffer is not what the display will show. */
   tc_preview_clear_presented_buffer (host);
   tc_remote_web_reset (host);
-  tc_protocol_send_health (host, "degraded", "web_process_terminated");
+  const char *failure_code = "renderer_process_unknown";
+  switch (reason) {
+  case WEBKIT_WEB_PROCESS_CRASHED:
+    failure_code = "renderer_process_crashed";
+    break;
+  case WEBKIT_WEB_PROCESS_EXCEEDED_MEMORY_LIMIT:
+    failure_code = "renderer_process_oom";
+    break;
+  case WEBKIT_WEB_PROCESS_TERMINATED_BY_API:
+    failure_code = "renderer_process_terminated";
+    break;
+  }
+  tc_protocol_send_health (host, "degraded", failure_code);
   tc_view_reload_runtime (host);
 }
 

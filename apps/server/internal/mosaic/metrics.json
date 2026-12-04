@@ -356,7 +356,8 @@
       "connection.lost",
       "heartbeat.gap_detected",
       "content.failed",
-      "presentation.failed"
+      "presentation.failed",
+      "renderer.process_failed"
     ],
     "diagnosticFailureCode": [
       "renderer_failure",
@@ -368,6 +369,14 @@
       "restart_renderer_process",
       "cache_pressure",
       "heartbeat_gap",
+      "renderer_process_crashed",
+      "renderer_process_terminated",
+      "renderer_process_oom",
+      "renderer_process_launch_failed",
+      "renderer_process_unresponsive",
+      "renderer_process_profile_deleted",
+      "renderer_process_unexpected",
+      "renderer_process_unknown",
       "other"
     ],
     "diagnosticStallReason": [
