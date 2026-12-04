@@ -287,6 +287,8 @@ func checkV3Declarations(p Plugin, m Manifest) error {
 	_, projectsState := p.(PlayerStateProjector)
 	_, projectsInstances := p.(InstanceProjector)
 	_, validates := p.(InstanceValidator)
+	_, validatesSettings := p.(SettingsValidator)
+	declaresSettings := m.Settings != nil && (len(m.Settings.Organization) > 0 || len(m.Settings.Screen) > 0)
 	_, consumes := p.(ServiceConsumer)
 	_, handlesEvents := p.(EventHandler)
 	subscribes := m.Events != nil && len(m.Events.Subscribes) > 0
@@ -321,6 +323,8 @@ func checkV3Declarations(p Plugin, m Manifest) error {
 		return fmt.Errorf("implements InstanceDemoSeeder without declaring instances")
 	case validates && len(m.Instances) == 0:
 		return fmt.Errorf("implements InstanceValidator without declaring instances")
+	case validatesSettings && !declaresSettings:
+		return fmt.Errorf("implements SettingsValidator without declaring settings")
 	case consumes && len(m.Services) == 0:
 		return fmt.Errorf("implements ServiceConsumer without declaring services")
 	case !consumes && len(m.Services) > 0:
