@@ -912,7 +912,6 @@ layout.
 organization-colored focus rings, unlabeled icon actions, fabricated metrics,
 or a subtle TV focus state that disappears at viewing distance.
 
-
 ## Contextual Studio guidance
 
 Use a shared Alert for a pairing advisory or a contextual tip. Do not put a
