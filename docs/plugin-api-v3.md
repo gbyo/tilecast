@@ -562,6 +562,47 @@ Plugin Manifest API 3 adds one rule to Forms: its Go code must not open its
 own network connections. `pluginctl check` applies this rule, and Forms opens
 none.
 
+## Plugin capabilities
+
+A plugin declares plugin capabilities in `access.capabilities`. Each one has a
+`name`, a `title`, a `description`, and optional `requires`. See
+[Access control](access-control.md#plugin-capabilities) for the role rules.
+
+```json
+{
+  "access": {
+    "capabilities": [
+      {
+        "name": "call",
+        "title": "Call the next number",
+        "description": "Advance the queue from the counter."
+      },
+      {
+        "name": "reset",
+        "title": "Reset the queue",
+        "description": "Start the queue again from one.",
+        "requires": ["call"]
+      }
+    ]
+  }
+}
+```
+
+- A name matches `^[a-z][a-z0-9_]{0,31}$`. A plugin declares at most 32
+  capabilities. The key `plugin.<plugin id>.<name>` has at most 128
+  characters.
+- `requires` holds short names of capabilities of the same plugin, or full
+  core keys such as `screen.read`. A key of another plugin is refused. A
+  cycle is refused.
+- A route declares `plugin.AccessCapability("call")` or
+  `plugin.AccessCapability("screen.read")`. `CheckDeclarations` refuses a
+  name that the manifest does not declare.
+- The install review lists the capabilities, and the custom roles that still
+  hold a capability of the plugin from an earlier installation.
+- The test harness serves a capability route as Owner or Administrator with
+  every plugin capability, and `ServeWithCapabilities` serves it as a custom
+  role.
+
 ## Not in this phase
 
 Phase 1 does not add OAuth, feeds, `storage.kv@1`, timers, webhooks, events,
@@ -576,4 +617,5 @@ adds host connections, `http.fetch@1`, OAuth 2.0 connections, `storage.kv@1`,
 durable timers, feeds, and `instances.read@1`. Phase 2 does not add webhooks,
 events, the delivery queue, `blob.fetch@1`, `storage.blob@1`, stream or socket
 connections, the Player purge list, moderation, or installed-plugin parity
-for these services; later phases add them.
+for these services; later phases add them. Phase 4 adds plugin capabilities
+and staff pages.

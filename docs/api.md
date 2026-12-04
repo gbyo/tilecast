@@ -517,8 +517,8 @@ Publication verifies that every referenced Playlist/Layout is still the root rev
 
 ### Roles and content access
 
-- `GET /api/v1/roles` lists the built-in and custom roles. Each role includes its `capabilities`, its active `userCount`, whether the caller may `edit` it, and whether the caller may `assign` it.
-- `GET /api/v1/roles/capabilities` returns the closed capability vocabulary with the group, requirements, and delegation flags of each entry.
+- `GET /api/v1/roles` lists the built-in and custom roles. Each role includes its `capabilities`, the `inactiveCapabilities` that it holds for a plugin that is not installed, its active `userCount`, whether the caller may `edit` it, and whether the caller may `assign` it.
+- `GET /api/v1/roles/capabilities` returns the closed capability vocabulary with the group, requirements, and delegation flags of each entry. Plugin capabilities follow in the group `plugin`, with `plugin`, `pluginName`, `title`, `description`, and `active`. An inactive plugin capability is never `grantable`.
 - `POST /api/v1/roles`, `PATCH /api/v1/roles/{key}`, and `DELETE /api/v1/roles/{key}` manage custom roles. They need `roles.manage`. A custom role key starts with `custom.`. The Server answers `403 role_delegation` when the caller would grant a capability it does not hold or a capability that administers access, `403 role_protected` for a built-in role, `409 role_in_use` when an account holds the role, and `409 role_name_taken` for a duplicate name.
 - `GET /api/v1/users/{id}/content-access` and `PUT /api/v1/users/{id}/content-access` read and replace an account's content access (`libraryMode`, `tagMode`, `folderIds`, `tagIds`). They need `users.manage`. The Owner cannot be restricted, and nobody can change their own content access. A grant outside the caller's own reach answers `403 content_access_delegation`.
 - `GET /api/v1/me/access` returns the signed-in account's role, effective capabilities, content modes, and writable folder IDs.

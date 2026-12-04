@@ -32,6 +32,7 @@ Choose the access level that matches the endpoint:
 - `AccessViewer` is for enrolled read-only `GET` and `HEAD` requests.
 - `AccessManager` requires Owner or Administrator and CSRF on mutations.
 - `AccessSession` requires an enrolled session and leaves resource-specific authorization to the plugin.
+- `AccessCapability("name")` requires a plugin capability that the manifest declares in `access.capabilities`, or a core capability such as `AccessCapability("screen.read")`. Owner and Administrator hold every plugin capability; custom roles hold the ones an operator grants. See the [access control contract](https://github.com/gbyo/tilecast/blob/main/docs/access-control.md#plugin-capabilities).
 
 Use `plugin.PrincipalFrom` for the signed-in user and `plugin.DecodeJSON` for strict JSON requests.
 

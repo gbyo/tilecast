@@ -1,7 +1,8 @@
 # ADR: Plugin capabilities and plugin sessions
 
-Status: proposed. [ADR: Plugin Model V3](plugin-model-v3.md) depends on this
-record. The implementation must update `docs/access-control.md`,
+Status: accepted. Part 1, plugin capabilities, and staff pages are
+implemented. Kiosks and participant sessions are not.
+[ADR: Plugin Model V3](plugin-model-v3.md) depends on this record. The implementation must update `docs/access-control.md`,
 `docs/plugin-api-v2.md` or its successor, `docs/api.md`, and the public
 access-control pages in the same change.
 
