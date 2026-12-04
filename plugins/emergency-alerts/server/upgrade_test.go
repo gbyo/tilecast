@@ -18,7 +18,7 @@ import (
 )
 
 // The last schema of Emergency Alerts on Plugin API 1.
-const legacySchema = 154
+const legacySchema = 156
 
 type legacyInstallation struct {
 	lobby, gym, group, playlist, managed uuid.UUID

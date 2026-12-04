@@ -52,6 +52,30 @@ Runtime-provided viewport. Status `pending` means no physical run yet.
 | 14  | Renderer-process crash  | Kill a remote renderer process.                         | Surfaces fail with codes. The Runtime recovers.         | pending | pending |
 | 15  | Final-output capture    | Capture Preview and Watch Live during Website playback. | The capture shows Runtime plus remote views.            | pending | pending |
 
+### Watch Live encoder and capture qualification
+
+Run this regression test on an unlocked Windows desktop:
+
+```sh
+cargo test --locked -p tilecast-windows --all-features windows_capture_stills_and_live_resize -- --ignored
+```
+
+The test opens a window, captures still JPEGs at the Preview and MJPEG
+budgets, and checks that a persistent capture grows with the window.
+This test does not replace item 15.
+
+For each architecture, record the encoder name, profile, decoded output,
+and playback performance:
+
+| Check             | Procedure                                                                                        | Evidence                                                                | x64     | ARM64   |
+| ----------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- | ------- | ------- |
+| Hardware H.264    | Use a PC with a hardware MFT. Start Watch Live at `h264-720p15`.                                 | A decoded stream shows the full Player window at 15 FPS.                | pending | pending |
+| Software H.264    | Use a PC without a qualifying hardware MFT. Start Watch Live at `h264-540p15` and `h264-540p10`. | Both profiles decode. No 720p profile is offered by software.           | pending | pending |
+| Resize            | Change display size during Watch Live.                                                           | The stream shows the entire window after resize.                        | pending | pending |
+| MJPEG and Preview | Use an MJPEG-only viewer, then request Preview while playing a Website.                          | Both show the composed output.                                          | pending | pending |
+| Protection        | Enter setup, pairing, safe mode, or an empty stage during Watch Live.                            | No protected frames reach Studio. The stream resumes only when allowed. | pending | pending |
+| Lease end         | Close Watch Live or let its lease expire.                                                        | The encoder and capture session stop. Playback continues.               | pending | pending |
+
 ## Rendering architecture decisions
 
 DirectComposition stays out. The host uses ordinary child WebViews

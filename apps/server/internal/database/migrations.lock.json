@@ -900,18 +900,6 @@
     "sha256": "9fa05b98b387ec5ba0850bfcf0906f50bb80fe17bb66e473a96ca44748f662a4"
   },
   {
-    "version": 152,
-    "file": "00152_plugin_providers.sql",
-    "owner": "core",
-    "sha256": "717ee7e2773d03479e572b2e72f4e7882835c566462e394facc01b1dc3ab47a8"
-  },
-  {
-    "version": 153,
-    "file": "00153_notification_occurred_at.sql",
-    "owner": "core",
-    "sha256": "cb4c3d4497e3017e4544b0cd1fecfd4e4e5627c01bca5fe5c4fb94f5b749732a"
-  },
-  {
     "version": 154,
     "file": "00154_countdown_bar_generic_instances.sql",
     "owner": "countdown_bar",
@@ -919,7 +907,19 @@
   },
   {
     "version": 155,
-    "file": "00155_emergency_alerts_api3.sql",
+    "file": "00155_plugin_providers.sql",
+    "owner": "core",
+    "sha256": "717ee7e2773d03479e572b2e72f4e7882835c566462e394facc01b1dc3ab47a8"
+  },
+  {
+    "version": 156,
+    "file": "00156_notification_occurred_at.sql",
+    "owner": "core",
+    "sha256": "cb4c3d4497e3017e4544b0cd1fecfd4e4e5627c01bca5fe5c4fb94f5b749732a"
+  },
+  {
+    "version": 157,
+    "file": "00157_emergency_alerts_api3.sql",
     "owner": "emergency_alerts",
     "sha256": "751b92093299aed639f3ae8d8fd68528873ba1010030b23494dd690b715f6677"
   }
