@@ -530,8 +530,9 @@ activation records, and its audit history. These facts changed:
   alerts clears.
 - The Player contribution uses `definePlayerPlugin` with `player.clock@1` and
   `player.surface@1`. `player.v1ManifestTypes` keeps the `alert_ticker` entry
-  for Players without the Plugin API 2 host. When two rules show a bar on one
-  screen, the stronger NWS severity wins after priority.
+  for all Players during rolling upgrades, including older Players with the
+  Plugin API 2 host but without this ticker runtime. When two rules show a bar
+  on one screen, the stronger NWS severity wins after priority.
 - Update sends `expectedRevision`, delete answers `204`, and a rule that sets
   `priority` is refused. The OpenAPI compatibility exemptions list each change.
 

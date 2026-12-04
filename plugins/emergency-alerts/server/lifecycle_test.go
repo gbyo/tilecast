@@ -312,3 +312,63 @@ func TestRuleChangesApplyAtOnce(t *testing.T) {
 		t.Fatal("the lobby still shows an alert")
 	}
 }
+
+// A rule disabled or deleted while an NWS request is outstanding must not
+// start a Takeover after its change event has been delivered.
+func TestRuleChangeDuringPoll(t *testing.T) {
+	for _, action := range []string{"disable", "delete"} {
+		t.Run(action, func(t *testing.T) {
+			e := newEnv(t)
+			e.install()
+			lobby := e.h.Screen("Lobby")
+			playlist := e.h.ReadyPlaylist("Alert playlist")
+			e.monitor("OH")
+			rule := e.rule("Tornado rule", "screens", []uuid.UUID{lobby}, playlistRule(playlist))
+			e.settle()
+			e.nws.set(feature("alert-late", "Tornado Warning", "Extreme", "Take shelter now", e.clock.Now().Add(time.Hour)))
+			entered, release := make(chan struct{}), make(chan struct{})
+			e.nws.mu.Lock()
+			e.nws.entered, e.nws.release = entered, release
+			e.nws.mu.Unlock()
+			released := false
+			defer func() {
+				if !released {
+					close(release)
+				}
+			}()
+			finished := make(chan int, 1)
+			go func() {
+				finished <- e.h.Serve("owner", http.MethodPost, "/alerts/nws/poll", "").Status
+			}()
+			select {
+			case <-entered:
+			case <-time.After(5 * time.Second):
+				t.Fatal("poll never reached NWS")
+			}
+			if action == "disable" {
+				fields := playlistRule(playlist)
+				fields["enabled"] = false
+				e.updateRule(rule, "Tornado rule", "screens", []uuid.UUID{lobby}, fields)
+			} else if r := e.h.Serve("owner", http.MethodDelete, rulesPath+"/"+rule.String(), ""); r.Status != http.StatusNoContent {
+				t.Fatalf("delete rule = %d %v", r.Status, r.Body)
+			}
+			e.h.Deliver()
+			close(release)
+			released = true
+			select {
+			case status := <-finished:
+				if status != http.StatusOK {
+					t.Fatalf("poll status = %d", status)
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatal("poll never completed")
+			}
+			if n := e.queryInt(`SELECT count(*) FROM alert_activations WHERE rule_id=$1 AND cleared_at IS NULL`, rule); n != 0 {
+				t.Fatalf("stale rule started %d activations", n)
+			}
+			if n := e.queryInt(`SELECT count(*) FROM takeovers WHERE class='emergency' AND status='active'`); n != 0 {
+				t.Fatalf("stale rule started %d emergency takeovers", n)
+			}
+		})
+	}
+}

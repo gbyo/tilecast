@@ -34,6 +34,8 @@ type fakeNWS struct {
 	forecast string
 	status   int
 	requests []*http.Request
+	entered  chan struct{}
+	release  chan struct{}
 }
 
 func (f *fakeNWS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -47,6 +49,15 @@ func (f *fakeNWS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "/zones/forecast":
 		body = f.forecast
 	case "/alerts/active":
+		if f.entered != nil {
+			close(f.entered)
+			select {
+			case <-f.release:
+			case <-r.Context().Done():
+				return
+			}
+			f.entered = nil
+		}
 		if f.status != 0 {
 			http.Error(w, "upstream unavailable", f.status)
 			return

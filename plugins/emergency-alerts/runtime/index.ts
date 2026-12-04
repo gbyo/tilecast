@@ -9,8 +9,9 @@
  * re-resolves once a second, so a Player on cached state takes it down at
  * the alert's expiry on its own.
  *
- * Players that host Plugin API v2 send `plugin_state`; other Players send
- * the v1 `alert_ticker` entry. Both arrive here as the same state.
+ * The Server sends the legacy `alert_ticker` entry even to Players that
+ * host Plugin API v2, so Server-first upgrades keep older tickers working.
+ * This runtime accepts either wire format as the same state.
  */
 import { definePlayerPlugin } from "@tilecast/plugin-sdk/player";
 import {

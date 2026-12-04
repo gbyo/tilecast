@@ -198,3 +198,36 @@ func TestUpgradeFromPluginAPI1(t *testing.T) {
 		t.Fatalf("health = %s", health)
 	}
 }
+
+// A disabled legacy monitor may still have a live activation. Migration
+// must schedule expiry cleanup without requiring another settings save.
+func TestUpgradeDisabledMonitorClearsExpiredAlert(t *testing.T) {
+	var seeded legacyInstallation
+	nws := &fakeNWS{alerts: `{"features":[]}`}
+	network := pluginharness.NewFakeNetwork(t, "api.weather.gov")
+	network.Serve("api.weather.gov", nws)
+	clock := pluginharness.NewClock(time.Now().UTC().Truncate(time.Second))
+	p := emergencyalerts.New().(*server.Plugin)
+	p.Now = clock.Now
+	seed := func(ctx context.Context, pool *pgxpool.Pool) (uuid.UUID, uuid.UUID) {
+		org, owner := seedLegacy(t, &seeded)(ctx, pool)
+		if _, err := pool.Exec(ctx, `UPDATE alert_monitor SET enabled=FALSE WHERE singleton`); err != nil {
+			t.Fatal(err)
+		}
+		return org, owner
+	}
+	h := pluginharness.New(t, p, pluginharness.Network(network), pluginharness.Clock(clock),
+		pluginharness.UpgradeFrom(legacySchema, seed))
+	e := &env{t: t, h: h, plugin: p, nws: nws, clock: clock}
+	if n := e.queryInt(`SELECT count(*) FROM plugin_deliveries WHERE plugin_id='emergency_alerts' AND kind='timer' AND source='poll' AND state='pending'`); n != 1 {
+		t.Fatalf("pending expiry cleanup timers = %d", n)
+	}
+	clock.Advance(3 * time.Hour)
+	h.RunTimers()
+	if n := e.queryInt(`SELECT count(*) FROM alert_activations WHERE alert_id='alert-old' AND cleared_at IS NULL`); n != 0 {
+		t.Fatal("expired activation remained active")
+	}
+	if nws.count() != 0 {
+		t.Fatal("disabled monitor contacted NWS")
+	}
+}
