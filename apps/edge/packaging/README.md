@@ -57,15 +57,29 @@ checks and calls the migrator. The migrator uses the same `edge-release`
 archive verifier as the update helper. The procedure below also works when
 the Server cannot provide a release.
 
-A release is a directory tree with `tilecast-edge-release.json` (every file with its size, SHA-256 and mode) and `tilecast-edge-release.json.sig` (an Ed25519 signature with the Tilecast update key, the same key that signs Linux Player updates). For a release archive, first verify the detached signature on the matching `tilecast-edge-update-<arch>.json` envelope with the command below and the independently trusted release key. Compare the archive's byte count and SHA-256 with `artifactSizeBytes` and `artifactSha256` in that signed envelope. Then unpack the verified archive as an ordinary user in an empty private directory.
+A release is a directory tree with `tilecast-edge-release.json` (every file with its size, SHA-256 and mode) and `tilecast-edge-release.json.sig` (a detached signature under the pinned Player release policy: historical Ed25519 or ML-DSA-65 after the bridge). For a release archive, first verify the detached signature on the matching `tilecast-edge-update-<arch>.json` envelope with the command below and the independently trusted release key. Compare the archive's byte count and SHA-256 with `artifactSizeBytes` and `artifactSha256` in that signed envelope. Then unpack the verified archive as an ordinary user in an empty private directory.
 
-The first installation cannot verify the migrator with itself, so verify the manifest first with OpenSSL and the published public key, [`apps/edge/release/tilecast-update-key.pem`](../release/tilecast-update-key.pem) (the same key as the server's `DefaultUpdateManifestPublicKey`):
+The first installation cannot verify the migrator with itself. For a release at or below the pinned bridge version, verify the manifest first with OpenSSL and the published public key, [`apps/edge/release/tilecast-update-key.pem`](../release/tilecast-update-key.pem) (the same key as the server's `DefaultUpdateManifestPublicKey`):
 
 ```sh
 openssl pkeyutl -verify -rawin -pubin -inkey tilecast-update-key.pem \
   -in tilecast-edge-release.json \
   -sigfile <(openssl base64 -d -A -in tilecast-edge-release.json.sig)
 ```
+
+For a release above the pinned cutoff, use `tilecast-release-verify` built
+from a separately trusted Tilecast checkout containing the official policy
+(or the independently authenticated custom policy). Do not run a verifier
+from the archive being verified:
+
+```sh
+tilecast-release-verify --manifest tilecast-edge-release.json \
+  --signature tilecast-edge-release.json.sig --public-key tilecast-update-key.pem
+```
+
+Use the same verifier with the update envelope before unpacking the archive.
+The Server's Debian 13 bootstrap verifies the envelope using system OpenSSL
+and its pinned ML-DSA-65 policy, then checks the archive hash and length.
 
 Compare the output of `sha256sum bin/tilecast-edge-migrate` with the
 `sha256` in the signed manifest's entry for that exact path. Stop if the

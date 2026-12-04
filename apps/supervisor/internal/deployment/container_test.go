@@ -26,6 +26,17 @@ func TestContainerComposeIsTheCanonicalFile(t *testing.T) {
 	}
 }
 
+func TestContainerComposeForwardsCustomPlayerReleasePolicy(t *testing.T) {
+	const name = "TILECAST_PLAYER_RELEASE_ML_DSA_POLICY"
+	const policy = "ML-DSA-65:2800099:fixture-public-key"
+	for _, value := range []string{"", policy} {
+		project := loadContainerCompose(t, types.Mapping{name: value})
+		if got := project.Services["server"].Environment[name]; got == nil || *got != value {
+			t.Fatalf("Server %s = %v, want %q", name, got, value)
+		}
+	}
+}
+
 func exportEnvironment(t *testing.T, export ContainerExport) types.Mapping {
 	t.Helper()
 	if len(export.Blockers) > 0 {

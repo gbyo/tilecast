@@ -1,5 +1,22 @@
 # Mosaic operations
 
+## ML-DSA-65 rollout
+
+Deploy and qualify the collector before releasing a Server that sends
+ML-DSA-65. Keep `webcrypto_modern_algorithms` enabled in all Worker
+environments. Legacy Servers continue to send Ed25519 reports to this
+collector. After a Server rotates its identity, recover the collector with
+ML-DSA-65 support and the current D1 key bindings.
+
+The pinned local workerd verified Go-generated signatures. On macOS ARM64,
+20 batches of 1000 verifications measured 0.27 ms median and 0.32 ms p95 per
+verification, using batch averages and including header parsing, body hashing,
+and key import. Rotation needs two verifications. The Worker dry run reported
+40.95 KiB compressed. Compare actual staging CPU and errors with the
+[Workers Free limits](https://developers.cloudflare.com/workers/platform/limits/)
+before activation. Local measurements exclude D1 request work and production
+runtime overhead.
+
 This document gives the procedures to deploy, monitor, recover, and shut down
 the Mosaic collector in `apps/mosaic/`. The contract is in
 [Mosaic](mosaic.md). The cost model is in

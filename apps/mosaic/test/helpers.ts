@@ -18,21 +18,25 @@ export type Installation = {
   id: string;
   publicKey: string;
   privateKey: CryptoKey;
+  algorithm?: "ML-DSA-65";
 };
 
-export async function newInstallation(): Promise<Installation> {
-  const pair = (await crypto.subtle.generateKey({ name: "Ed25519" }, true, [
+export async function newInstallation(
+  algorithm?: "ML-DSA-65",
+): Promise<Installation> {
+  const pair = (await crypto.subtle.generateKey(algorithm ?? "Ed25519", true, [
     "sign",
     "verify",
   ])) as CryptoKeyPair;
   const raw = (await crypto.subtle.exportKey(
-    "raw",
+    algorithm ? "raw-public" : "raw",
     pair.publicKey,
   )) as ArrayBuffer;
   return {
     id: randomId(),
     publicKey: encode(raw),
     privateKey: pair.privateKey,
+    algorithm,
   };
 }
 
@@ -47,11 +51,14 @@ export async function signedHeaders(
   const hex = Array.from(digest, (byte) =>
     byte.toString(16).padStart(2, "0"),
   ).join("");
+  const prefix = installation.algorithm
+    ? `mosaic-v2\n${installation.id}`
+    : "mosaic-v1";
   const message = new TextEncoder().encode(
-    `mosaic-v1\nPOST\n${options.signPath ?? path}\n${timestamp}\n${hex}`,
+    `${prefix}\nPOST\n${options.signPath ?? path}\n${timestamp}\n${hex}`,
   );
   const signature = await crypto.subtle.sign(
-    { name: "Ed25519" },
+    installation.algorithm ?? "Ed25519",
     installation.privateKey,
     message,
   );
@@ -65,6 +72,9 @@ export async function signedHeaders(
     "Mosaic-Key": installation.publicKey,
     "Mosaic-Timestamp": String(timestamp),
     "Mosaic-Signature": encode(signature),
+    ...(installation.algorithm
+      ? { "Mosaic-Algorithm": installation.algorithm }
+      : {}),
   };
 }
 

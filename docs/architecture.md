@@ -2,6 +2,8 @@
 
 Tilecast is a self-hosted modular monolith with one organization per installation. The Server compiles into one Go binary. It serves the versioned REST API, applies embedded SQL migrations at startup, and serves the compiled Studio application. PostgreSQL is the source of truth. This document describes the current architecture. The linked domain documents define the exact contracts.
 
+The [cryptographic inventory](cryptographic-inventory.md) records trust anchors, compatibility paths, and migration gates.
+
 ## Repository layout
 
 ```text

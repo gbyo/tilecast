@@ -133,6 +133,7 @@ type BackupConfig struct {
 type UpdatesConfig struct {
 	Root             string
 	TrustedPublicKey string
+	MLDSAPolicy      string
 	GitHubToken      string
 	GitHubClientID   string
 	PublishToken     string
@@ -376,6 +377,7 @@ func Load() (Config, error) {
 	cfg.Updates = UpdatesConfig{
 		Root:             get("TILECAST_UPDATE_ROOT", "/data/updates"),
 		TrustedPublicKey: get("TILECAST_UPDATE_MANIFEST_PUBLIC_KEY", DefaultUpdateManifestPublicKey),
+		MLDSAPolicy:      os.Getenv("TILECAST_PLAYER_RELEASE_ML_DSA_POLICY"),
 		GitHubToken:      cfg.Updates.GitHubToken,
 		GitHubClientID:   os.Getenv("TILECAST_GITHUB_CLIENT_ID"),
 		PublishToken:     cfg.Updates.PublishToken,

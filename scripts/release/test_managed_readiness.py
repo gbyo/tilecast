@@ -25,6 +25,17 @@ def production_roles():
     return roles
 
 
+def production_root(roles=None):
+    # Structural fixture for the launch gate; actual signature verification
+    # is exercised by the reference publisher and Supervisor client tests.
+    roles = roles if roles is not None else production_roles()
+    keys = {keyid: {"keytype": mr.TUF_KEY_TYPE, "scheme": mr.TUF_SCHEME,
+                    "keyval": {"public": f"fixture-{keyid}"}}
+            for role in roles.values() for keyid in role["keyids"]}
+    return {"signed": {"_type": "root", "consistent_snapshot": True, "roles": roles,
+                        "keys": keys}, "signatures": [{"sig": "x"}]}
+
+
 class Model(unittest.TestCase):
     def test_the_committed_model_is_valid(self):
         model = mr.load()
@@ -119,15 +130,31 @@ class Trust(unittest.TestCase):
             mr.load_tuf_roles(path)
 
     def test_a_production_topology_passes(self):
-        roles = production_roles()
-        self.write({"signed": {"_type": "root", "consistent_snapshot": True, "roles": roles}, "signatures": [{"sig": "x"}]},
+        self.write(production_root(),
                    {"metadataUrl": "https://tilecast.org/managed-tuf/metadata/", "targetsUrl": "https://tilecast.org/managed-tuf/targets/"})
         self.assertEqual(mr.trust_problems(self.root), [])
+
+    def test_classical_or_wrong_parameter_set_is_refused(self):
+        for keytype, scheme in (("ed25519", "ed25519"), ("ml-dsa", "ml-dsa-44/1"),
+                                ("ml-dsa", "ml-dsa-65/2")):
+            with self.subTest(scheme=scheme):
+                root = production_root()
+                key = next(iter(root["signed"]["keys"].values()))
+                key.update(keytype=keytype, scheme=scheme)
+                self.write(root, mr.load_tuf_roles()["repository"])
+                self.assertIn("ML-DSA-65 TAP 21", " ".join(mr.trust_problems(self.root)))
+
+    def test_duplicate_public_keys_are_refused(self):
+        root = production_root()
+        keys = list(root["signed"]["keys"].values())
+        keys[1]["keyval"] = keys[0]["keyval"]
+        self.write(root, mr.load_tuf_roles()["repository"])
+        self.assertIn("five distinct public keys", " ".join(mr.trust_problems(self.root)))
 
     def test_an_online_key_cannot_also_be_a_root_key(self):
         roles = production_roles()
         roles["root"]["keyids"][0] = roles["snapshot"]["keyids"][0]
-        self.write({"signed": {"_type": "root", "consistent_snapshot": True, "roles": roles}, "signatures": [{"sig": "x"}]},
+        self.write(production_root(roles),
                    {"metadataUrl": "https://tilecast.org/managed-tuf/metadata/", "targetsUrl": "https://tilecast.org/managed-tuf/targets/"})
         self.assertIn("must be separate", " ".join(mr.trust_problems(self.root)))
 
@@ -149,7 +176,7 @@ class Gates(unittest.TestCase):
         os.makedirs(self.trust)
         roles = production_roles()
         with open(os.path.join(self.trust, "root.json"), "w") as handle:
-            json.dump({"signed": {"_type": "root", "consistent_snapshot": True, "roles": roles}, "signatures": [{}]}, handle)
+            json.dump(production_root(roles), handle)
         with open(os.path.join(self.trust, "repository.json"), "w") as handle:
             json.dump({"metadataUrl": "https://tilecast.org/managed-tuf/metadata/", "targetsUrl": "https://tilecast.org/managed-tuf/targets/"}, handle)
         self.model = mr.load()
@@ -268,7 +295,9 @@ class Gates(unittest.TestCase):
         self.assertFalse(gates["artifacts"]["passed"])
 
     def test_the_empty_production_anchor_fails_the_trust_gate(self):
-        report = mr.check(self.model, self.release, self.evidence)
+        with open(os.path.join(self.trust, "root.json"), "w") as handle:
+            handle.write("")
+        report = mr.check(self.model, self.release, self.evidence, self.trust)
         self.assertFalse({g["id"]: g for g in report["gates"]}["trust"]["passed"])
 
 

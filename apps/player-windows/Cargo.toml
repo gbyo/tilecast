@@ -13,6 +13,7 @@ player-cas.workspace = true
 player-client.workspace = true
 player-state.workspace = true
 player-types.workspace = true
+player-release.workspace = true
 webview-host.workspace = true
 anyhow.workspace = true
 async-trait.workspace = true
