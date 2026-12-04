@@ -18,13 +18,13 @@ CREATE TABLE plugin_links (
 
 -- Retire links before the foreign key clears their instance association.
 -- +goose StatementBegin
-CREATE FUNCTION retire_instance_plugin_links() RETURNS trigger LANGUAGE plpgsql AS $
+CREATE FUNCTION retire_instance_plugin_links() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     UPDATE plugin_links SET deleted_at = now()
         WHERE instance_id = OLD.id AND deleted_at IS NULL;
     RETURN OLD;
 END;
-$;
+$$;
 -- +goose StatementEnd
 CREATE TRIGGER retire_instance_plugin_links_before_delete
     BEFORE DELETE ON plugin_instances FOR EACH ROW
