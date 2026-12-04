@@ -136,3 +136,18 @@ it("carries the generic capability report when the caller sends one", () => {
     heartbeatPayload({ ...base, capabilities: {} }).playerCapabilities,
   ).toEqual({});
 });
+
+it("reports manifest.purge only with the Plugin API v2 host", () => {
+  const payload = heartbeatPayload({
+    screenWidth: 1,
+    screenHeight: 1,
+    hostVersion: "0.1.0",
+    uptimeSeconds: 1,
+    playing: false,
+    support: {
+      ...support,
+      declarativeCapabilities: { "content.text": 1, "plugin.host": 2 },
+    },
+  });
+  expect(payload.nativePresentationCapabilities["manifest.purge"]).toBe(1);
+});

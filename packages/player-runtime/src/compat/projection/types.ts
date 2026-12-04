@@ -313,6 +313,12 @@ export interface Manifest {
   syncGroup?: { id: string; playbackEpoch?: string } | null;
   canvas?: ManifestCanvas | null;
   viewport?: ManifestViewport | null;
+  /**
+   * SHA-256 digests of withdrawn private plugin assets, an additive key of
+   * schema 21 sent only to a Player that reports manifest.purge. The host
+   * deletes each cached object on it that no active presentation pins.
+   */
+  purge?: string[];
 }
 
 // ---------------------------------------------------------------------------
