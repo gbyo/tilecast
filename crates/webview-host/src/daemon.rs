@@ -105,7 +105,7 @@ pub struct DaemonContext {
     /// What the renderer shows: the offline driver, the presentation task,
     /// and command handlers share it. Every method is synchronous, so the
     /// lock is never held across an await.
-    pub presentation: std::sync::Mutex<crate::presentation::PresentationEngine>,
+    pub presentation: Arc<std::sync::Mutex<crate::presentation::PresentationEngine>>,
     /// Runs without a window: the presentation task parks and pairing stays
     /// on stdout (`tilecast-windows run --headless`).
     pub headless: AtomicBool,
@@ -283,7 +283,7 @@ pub async fn build(
         sync_done,
         status_due: AtomicBool::new(false),
         player_config: std::sync::RwLock::new(None),
-        presentation: std::sync::Mutex::new(presentation),
+        presentation: Arc::new(std::sync::Mutex::new(presentation)),
         headless: AtomicBool::new(false),
         remote_web_available: AtomicBool::new(false),
         main_window: Arc::new(AtomicUsize::new(0)),

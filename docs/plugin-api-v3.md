@@ -507,7 +507,7 @@ activation records, and its audit history. These facts changed:
   `connection`, `areas`, `zones`, and `pollIntervalSeconds`. The `PUT
 /alerts/nws/monitor` route is removed. Studio and clients write
   `/alerts/nws/settings/organization` with `expectedRevision`.
-- The rules are instances of the kind `rule`. Migration `00155` copies each
+- The rules are instances of the kind `rule`. Migration `00157` copies each
   rule into `plugin_instances` with the same ID, so live activations, managed
   Data Sources, Widgets, and playlists, and audit history point at the same
   rule. A host instance targets screens or groups. A legacy rule with both
