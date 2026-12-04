@@ -2163,13 +2163,15 @@
     "categories": {
       "legend": "Te delen informatie",
       "requiresInstallation": "Vereist installatiestatistieken.",
+      "reliabilityDisabledTitle": "Crashrapportage is uitgeschakeld",
+      "reliabilityDisabledBody": "Tilecast ontvangt geen automatische crash- en betrouwbaarheidsrapporten van deze installatie, waardoor het moeilijker kan zijn om crashes te diagnosticeren en problemen op te lossen. Lokale diagnostiek blijft werken.",
       "installation": {
         "title": "Installatiestatistieken",
         "description": "Softwareversies, aantallen schermen en platforms."
       },
       "reliability": {
         "title": "Betrouwbaarheid en prestaties",
-        "description": "Afspeelstabiliteit, hardwarecompatibiliteit en resultaten van updates."
+        "description": "Afspeelstabiliteit, hardwarecompatibiliteit, resultaten van updates en gecategoriseerde crash- en foutstatistieken."
       },
       "features": {
         "title": "Gebruik van functies",

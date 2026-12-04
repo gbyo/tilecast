@@ -2142,13 +2142,15 @@
     "categories": {
       "legend": "要共享的信息",
       "requiresInstallation": "需要启用安装统计。",
+      "reliabilityDisabledTitle": "崩溃报告已关闭",
+      "reliabilityDisabledBody": "Tilecast 将不会收到此安装的自动崩溃和可靠性报告，这可能增加诊断崩溃和解决问题的难度。本地诊断仍可正常使用。",
       "installation": {
         "title": "安装统计",
         "description": "软件版本、屏幕数量和平台。"
       },
       "reliability": {
         "title": "可靠性与性能",
-        "description": "播放稳定性、硬件兼容性和更新结果。"
+        "description": "播放稳定性、硬件兼容性、更新结果以及按类别汇总的崩溃和故障统计数据。"
       },
       "features": {
         "title": "功能使用情况",

@@ -231,6 +231,7 @@ export function MosaicPanel() {
         value={current}
         onChange={setDraft}
         disabled={policyLocked || busy || status.consent === "pending"}
+        showReliabilityNotice={!policyLocked && status.consent !== "pending"}
       />
       {dirty ? (
         <div className="flex flex-wrap gap-2">

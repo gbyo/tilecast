@@ -199,6 +199,31 @@ describe("Mosaic consent prompt", () => {
     });
   });
 
+  it("explains disabling crash reporting without blocking the choice", async () => {
+    const user = userEvent.setup();
+    const calls = stubServer(status());
+    renderWithClient(<MosaicPrompt suppressed={false} />);
+    const dialog = await screen.findByRole("dialog");
+    const reliability = within(dialog).getByRole("checkbox", {
+      name: "Reliability and performance",
+    });
+    const notice = "Crash reporting is disabled";
+    expect(within(dialog).queryByText(notice)).toBeNull();
+    await user.click(reliability);
+    expect(within(dialog).getByText(notice)).toBeTruthy();
+    expect(calls.some((call) => call.method === "PUT")).toBe(false);
+    await user.click(reliability);
+    expect(within(dialog).queryByText(notice)).toBeNull();
+    await user.click(reliability);
+    await user.click(
+      within(dialog).getByRole("button", { name: "Share selected data" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(calls.find((call) => call.method === "PUT")?.body).toMatchObject({
+      categories: { installation: true, reliability: false, features: true },
+    });
+  });
+
   it("saves every category off on Don't share", async () => {
     const user = userEvent.setup();
     const calls = stubServer(status());
@@ -334,6 +359,7 @@ describe("Mosaic settings panel", () => {
       await screen.findByText("Mosaic is waiting for a choice"),
     ).toBeTruthy();
     expect(screen.getByText("No choice yet")).toBeTruthy();
+    expect(screen.queryByText("Crash reporting is disabled")).toBeNull();
     expect(
       screen.getByRole("button", { name: "Review and choose" }),
     ).toBeTruthy();
@@ -363,6 +389,7 @@ describe("Mosaic settings panel", () => {
     );
     renderWithClient(<MosaicPanel />);
     expect(await screen.findByText("Sharing")).toBeTruthy();
+    expect(screen.getByText("Crash reporting is disabled")).toBeTruthy();
     expect(screen.getByText("About once a day")).toBeTruthy();
     expect(screen.getByText("https://mosaic.tilecast.org")).toBeTruthy();
     expect(
