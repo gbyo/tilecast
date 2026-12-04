@@ -880,5 +880,11 @@
     "file": "00147_plugin_kv_and_timers.sql",
     "owner": "core",
     "sha256": "c9f0e10e28d5d298a01efd1599e9953673920e54e2708c107637025febfb6ef3"
+  },
+  {
+    "version": 148,
+    "file": "00148_plugin_feeds.sql",
+    "owner": "core",
+    "sha256": "0f2ab315fe7d012224ae3ca59dfb3c9c4eab9ef847f2a2be100448cb77fd6dcb"
   }
 ]

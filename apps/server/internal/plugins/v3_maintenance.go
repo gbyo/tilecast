@@ -25,16 +25,25 @@ const (
 )
 
 // RunMaintenance runs the host's API 3 loops until ctx ends. Timer
-// delivery has a loop of its own: plugin callbacks can take up to
-// timerCallTimeout each and must never hold back schedule boundaries.
+// delivery and feed image imports each have a loop of their own: plugin
+// callbacks and image fetches can take many seconds, and must never hold
+// back schedule boundaries or each other.
 func (s *Service) RunMaintenance(ctx context.Context) {
-	var timers sync.WaitGroup
-	timers.Add(1)
-	go func() {
-		defer timers.Done()
-		s.runTimerLoop(ctx)
-	}()
-	defer timers.Wait()
+	var loops sync.WaitGroup
+	for _, loop := range []struct {
+		failure string
+		run     func(context.Context) (int, error)
+	}{
+		{"plugin timer pass failed", s.RunDueTimers},
+		{"plugin feed image pass failed", s.RunFeedImageImports},
+	} {
+		loops.Add(1)
+		go func() {
+			defer loops.Done()
+			s.runWorkLoop(ctx, loop.failure, loop.run)
+		}()
+	}
+	defer loops.Wait()
 	schedule := time.NewTicker(scheduleTick)
 	retention := time.NewTicker(retentionTick)
 	defer schedule.Stop()
@@ -52,7 +61,9 @@ func (s *Service) RunMaintenance(ctx context.Context) {
 	}
 }
 
-func (s *Service) runTimerLoop(ctx context.Context) {
+// runWorkLoop runs one kind of durable work every timerTick while
+// background jobs are allowed.
+func (s *Service) runWorkLoop(ctx context.Context, failure string, run func(context.Context) (int, error)) {
 	ticker := time.NewTicker(timerTick)
 	defer ticker.Stop()
 	for {
@@ -63,8 +74,8 @@ func (s *Service) runTimerLoop(ctx context.Context) {
 			if s.backgroundJobs != nil && !s.backgroundJobs.Allowed() {
 				continue
 			}
-			if _, err := s.RunDueTimers(ctx); err != nil && ctx.Err() == nil {
-				s.logger.Warn("plugin timer pass failed", "error", err)
+			if _, err := run(ctx); err != nil && ctx.Err() == nil {
+				s.logger.Warn(failure, "error", err)
 			}
 		}
 	}
@@ -79,6 +90,9 @@ func (s *Service) maintain(ctx context.Context, retention bool) {
 	}
 	if _, err := s.ExpireOAuthAttempts(ctx); err != nil && ctx.Err() == nil {
 		s.logger.Warn("plugin oauth attempt sweep failed", "error", err)
+	}
+	if _, err := s.CollectFeedAssets(ctx); err != nil && ctx.Err() == nil {
+		s.logger.Warn("plugin feed image collection failed", "error", err)
 	}
 	if retention {
 		if _, err := s.PurgePersonalData(ctx); err != nil && ctx.Err() == nil {
@@ -185,7 +199,8 @@ func (s *Service) PurgePersonalData(ctx context.Context) (int, error) {
 			}
 		}
 	}
-	return removed, nil
+	count, err := s.purgeFeedPersonalData(ctx, now)
+	return removed + count, err
 }
 
 // SQL identifiers and expressions are literals chosen by PurgePersonalData.

@@ -541,6 +541,17 @@ func (s *Service) PreviewDataSourceByID(ctx context.Context, id uuid.UUID, previ
 			return payload, nil
 		}
 	}
+	if s.projectsTypedPayload(raw.Provider) {
+		projected, projectErr := s.PlayerTypedDataSourceConfiguration(ctx, raw.ID, raw.Provider, raw.Configuration)
+		if projectErr != nil {
+			return nil, projectErr
+		}
+		var payload TypedDatasetPayload
+		if err := json.Unmarshal(projected, &payload); err != nil {
+			return nil, err
+		}
+		return payload, nil
+	}
 	return s.StructuredPreview(ctx, raw.Provider, raw.Configuration, previewDate)
 }
 
@@ -910,6 +921,13 @@ func (s *Service) dataSourceBindingUsage(ctx context.Context, id uuid.UUID) ([]D
 
 // DeleteDataSource removes a Data Source, refusing when a Widget or Layout binding uses it.
 func (s *Service) DeleteDataSource(ctx context.Context, id, user uuid.UUID) error {
+	// A plugin feed's Data Source lives as long as its dataset: the plugin
+	// publishes into it, and it goes with its instance or the plugin.
+	if existing, err := s.rawDataSource(ctx, id); err == nil {
+		if feed, ok := s.pluginFeed(existing.Provider); ok {
+			return &ConfigurationError{Err: errors.New(feed.ExternalMessage("delete"))}
+		}
+	}
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return err
