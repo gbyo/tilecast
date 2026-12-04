@@ -192,7 +192,9 @@
     "installDescription": "Installez {{name}} pour commencer à l'utiliser. {{description}}",
     "lockedDescription": "{{description}} Un propriétaire ou un administrateur peut l'installer.",
     "installAction": "Installer {{name}}",
-    "backToPlugins": "Retour aux plugins"
+    "backToPlugins": "Retour aux plugins",
+    "notAllowedTitle": "Vous ne pouvez pas ouvrir cette page",
+    "notAllowedDescription": "Votre rôle n’inclut pas la capacité dont cette page a besoin. Demandez à un Propriétaire ou à un Administrateur de l’ajouter à votre rôle."
   },
   "shared": {
     "scope": {
@@ -1101,5 +1103,13 @@
     "confirm": "I exported and stored the keys",
     "unreadableTitle": "Some plugin secrets need a new value",
     "unreadableBody": "{{count}} stored secret(s) cannot be read on this server, for example after a restore without the original keys. Enter them again where they are set."
+  },
+  "accessCapabilities": {
+    "review": {
+      "title": "Capacités de rôle",
+      "description": "Le Propriétaire et l’Administrateur détiennent chacune d’elles tant que le plugin est installé. Vous pouvez les accorder à des rôles personnalisés sur la page Rôles.",
+      "holders": "Réinstaller ce plugin rétablit ces autorisations :",
+      "holder": "{{role}} : {{capabilities}}"
+    }
   }
 }

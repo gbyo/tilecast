@@ -14,18 +14,50 @@ export const capabilityGroupOrder: readonly CapabilityGroup[] = [
   "activity",
   "plugins",
   "administration",
+  "plugin",
 ];
 
-/** The catalog grouped for display, keeping the server's order inside each. */
+/** One group of the role editor: a core area, or one plugin. */
+export type CapabilityCatalogGroup = {
+  id: string;
+  group: CapabilityGroup;
+  /** Set for a plugin's capabilities. */
+  plugin?: { id: string; name: string };
+  items: CapabilityDefinition[];
+};
+
+/**
+ * The catalog grouped for display, keeping the server's order inside each.
+ * Plugin capabilities come last, one group for each plugin.
+ */
 export function groupCatalog(
   catalog: readonly CapabilityDefinition[],
-): { group: CapabilityGroup; items: CapabilityDefinition[] }[] {
-  return capabilityGroupOrder
+): CapabilityCatalogGroup[] {
+  const core = capabilityGroupOrder
+    .filter((group) => group !== "plugin")
     .map((group) => ({
+      id: group,
       group,
       items: catalog.filter((definition) => definition.group === group),
-    }))
-    .filter((entry) => entry.items.length > 0);
+    }));
+  const plugins = new Map<string, CapabilityCatalogGroup>();
+  for (const definition of catalog) {
+    if (definition.group !== "plugin" || !definition.plugin) continue;
+    const entry = plugins.get(definition.plugin) ?? {
+      id: `plugin:${definition.plugin}`,
+      group: "plugin" as const,
+      plugin: {
+        id: definition.plugin,
+        name: definition.pluginName || definition.plugin,
+      },
+      items: [],
+    };
+    entry.items.push(definition);
+    plugins.set(definition.plugin, entry);
+  }
+  return [...core, ...plugins.values()].filter(
+    (entry) => entry.items.length > 0,
+  );
 }
 
 /**
@@ -135,6 +167,8 @@ export function capabilityGroupOf(key: string): CapabilityGroup {
       return "activity";
     case "plugins":
       return "plugins";
+    case "plugin":
+      return "plugin";
     default:
       return "administration";
   }

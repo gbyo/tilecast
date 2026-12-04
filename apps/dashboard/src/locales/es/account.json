@@ -266,7 +266,8 @@
       "schedules": "Programaciones",
       "activity": "Actividad",
       "plugins": "Complementos",
-      "administration": "Administración"
+      "administration": "Administración",
+      "plugin": "Capacidades de complementos"
     },
     "capabilities": {
       "media_read": {
@@ -512,7 +513,9 @@
       "ownerOnly": "Solo un propietario puede conceder esto.",
       "notYours": "Tu propio rol no incluye esto.",
       "createAction": "Crear rol",
-      "copyName": "Copia de {{name}}"
+      "copyName": "Copia de {{name}}",
+      "pluginInactive": "Inactiva: el complemento no está instalado.",
+      "pluginGroup": "Complemento: {{name}}"
     }
   },
   "contentAccess": {

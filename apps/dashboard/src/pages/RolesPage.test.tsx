@@ -47,6 +47,7 @@ const role = (key: string, extra: Partial<Role> = {}): Role => ({
   description: "",
   builtin: true,
   capabilities: builtinCapabilities(key),
+  inactiveCapabilities: [],
   userCount: 1,
   createdAt: "2026-01-01T00:00:00Z",
   updatedAt: "2026-01-01T00:00:00Z",
@@ -175,6 +176,50 @@ describe("Roles", () => {
     expect(manageUsers).toHaveAttribute("aria-disabled", "true");
     expect(
       within(dialog).getByText("Only an Owner can grant this."),
+    ).toBeInTheDocument();
+  });
+
+  it("groups plugin capabilities by plugin and locks an inactive one the role still holds", async () => {
+    const queueCall = definition("plugin.queue.call", "plugin", {
+      plugin: "queue",
+      pluginName: "Now Serving",
+      title: "Call the next number",
+      description: "Advance the queue from the counter.",
+    });
+    const oldRun = definition("plugin.old.run", "plugin", {
+      plugin: "old",
+      pluginName: "Old Plugin",
+      title: "Run the old plugin",
+      description: "Old.",
+      active: false,
+      grantable: false,
+    });
+    vi.spyOn(api, "capabilityCatalog").mockResolvedValue([
+      ...catalog,
+      queueCall,
+      oldRun,
+    ]);
+    vi.spyOn(api, "roles").mockResolvedValue([
+      role("owner"),
+      { ...classroom, inactiveCapabilities: ["plugin.old.run"] },
+    ]);
+    renderPage();
+    const custom = (await screen.findByText("Classroom Media")).closest(
+      '[data-slot="item"]',
+    ) as HTMLElement;
+    await userEvent.click(within(custom).getByRole("button", { name: "Edit" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Plugin: Now Serving")).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("checkbox", { name: /Call the next number/ }),
+    ).not.toBeChecked();
+    const inactive = within(dialog).getByRole("checkbox", {
+      name: /Run the old plugin/,
+    });
+    expect(inactive).toBeChecked();
+    expect(inactive).toHaveAttribute("aria-disabled", "true");
+    expect(
+      within(dialog).getByText("Inactive: the plugin is not installed."),
     ).toBeInTheDocument();
   });
 

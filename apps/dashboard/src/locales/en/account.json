@@ -265,7 +265,8 @@
       "schedules": "Schedules",
       "activity": "Activity",
       "plugins": "Plugins",
-      "administration": "Administration"
+      "administration": "Administration",
+      "plugin": "Plugin capabilities"
     },
     "capabilities": {
       "media_read": {
@@ -508,7 +509,9 @@
       "ownerOnly": "Only an Owner can grant this.",
       "notYours": "Your own role does not include this.",
       "createAction": "Create role",
-      "copyName": "{{name}} copy"
+      "copyName": "{{name}} copy",
+      "pluginInactive": "Inactive: the plugin is not installed.",
+      "pluginGroup": "Plugin: {{name}}"
     }
   },
   "contentAccess": {

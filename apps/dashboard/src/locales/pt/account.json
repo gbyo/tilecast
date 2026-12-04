@@ -266,7 +266,8 @@
       "schedules": "Horários",
       "activity": "Atividade",
       "plugins": "Plug-ins",
-      "administration": "Administração"
+      "administration": "Administração",
+      "plugin": "Capacidades de plug-ins"
     },
     "capabilities": {
       "media_read": {
@@ -512,7 +513,9 @@
       "ownerOnly": "Somente um Proprietário pode conceder isso.",
       "notYours": "Seu próprio papel não inclui isso.",
       "createAction": "Criar função",
-      "copyName": "Cópia {{name}}"
+      "copyName": "Cópia {{name}}",
+      "pluginInactive": "Inativa: o plug-in não está instalado.",
+      "pluginGroup": "Plug-in: {{name}}"
     }
   },
   "contentAccess": {

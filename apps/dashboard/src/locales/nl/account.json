@@ -265,7 +265,8 @@
       "schedules": "Schema's",
       "activity": "Activiteit",
       "plugins": "Plug-ins",
-      "administration": "Administratie"
+      "administration": "Administratie",
+      "plugin": "Plug-inbevoegdheden"
     },
     "capabilities": {
       "media_read": {
@@ -508,7 +509,9 @@
       "ownerOnly": "Alleen een Eigenaar kan dit verlenen.",
       "notYours": "Je eigen rol omvat dit niet.",
       "createAction": "Rol creëren",
-      "copyName": "{{name}}-kopie"
+      "copyName": "{{name}}-kopie",
+      "pluginInactive": "Inactief: de plug-in is niet geïnstalleerd.",
+      "pluginGroup": "Plug-in: {{name}}"
     }
   },
   "contentAccess": {

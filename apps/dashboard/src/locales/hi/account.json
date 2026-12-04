@@ -265,7 +265,8 @@
       "schedules": "अनुसूचियाँ",
       "activity": "गतिविधि",
       "plugins": "प्लगइन्स",
-      "administration": "प्रशासन"
+      "administration": "प्रशासन",
+      "plugin": "प्लगइन क्षमताएँ"
     },
     "capabilities": {
       "media_read": {
@@ -508,7 +509,9 @@
       "ownerOnly": "केवल एक स्वामी ही इसे प्रदान कर सकता है।",
       "notYours": "आपकी अपनी भूमिका में यह शामिल नहीं है.",
       "createAction": "भूमिका बनाएँ",
-      "copyName": "{{name}} प्रतिलिपि"
+      "copyName": "{{name}} प्रतिलिपि",
+      "pluginInactive": "निष्क्रिय: प्लगइन इंस्टॉल नहीं है.",
+      "pluginGroup": "प्लगइन: {{name}}"
     }
   },
   "contentAccess": {

@@ -189,7 +189,9 @@
     "installDescription": "ব্যবহার শুরু করতে {{name}} ইনস্টল করুন। {{description}}",
     "lockedDescription": "{{description}} একজন মালিক বা প্রশাসক এটি ইনস্টল করতে পারেন।",
     "installAction": "{{name}} ইনস্টল করুন",
-    "backToPlugins": "প্লাগইনে ফিরুন"
+    "backToPlugins": "প্লাগইনে ফিরুন",
+    "notAllowedTitle": "আপনি এই পৃষ্ঠাটি খুলতে পারবেন না",
+    "notAllowedDescription": "এই পৃষ্ঠার জন্য প্রয়োজনীয় সক্ষমতা আপনার ভূমিকায় নেই। কোনো মালিক বা প্রশাসককে এটি আপনার ভূমিকায় যোগ করতে বলুন।"
   },
   "shared": {
     "scope": {
@@ -1081,5 +1083,13 @@
     "confirm": "I exported and stored the keys",
     "unreadableTitle": "Some plugin secrets need a new value",
     "unreadableBody": "{{count}} stored secret(s) cannot be read on this server, for example after a restore without the original keys. Enter them again where they are set."
+  },
+  "accessCapabilities": {
+    "review": {
+      "title": "ভূমিকার সক্ষমতা",
+      "description": "প্লাগইন ইনস্টল থাকা অবস্থায় মালিক ও প্রশাসকের কাছে এর প্রতিটি থাকে। ভূমিকা পৃষ্ঠায় আপনি এগুলো কাস্টম ভূমিকাকে দিতে পারেন।",
+      "holders": "এই প্লাগইন আবার ইনস্টল করলে এই অনুমতিগুলো ফিরে আসে:",
+      "holder": "{{role}}: {{capabilities}}"
+    }
   }
 }
