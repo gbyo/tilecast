@@ -29,6 +29,7 @@ import {
 import serverServices from "../server-services.json" with { type: "json" };
 import {
   connectionProblems,
+  parseCanonicalOrigin,
   MAX_OAUTH_ENDPOINT_LENGTH,
   MAX_OAUTH_PARAMETER_VALUE,
   MAX_OAUTH_PARAMETERS,
@@ -1030,9 +1031,12 @@ const linkDeclaration = z
           .string()
           .max(MAX_ORIGIN_LENGTH)
           .regex(
-            /^https:\/\/[a-z0-9.-]+(:[0-9]{1,5})?$/,
+            /^https:\/\/(?:[a-z0-9.-]+|\[[0-9a-f:.]+\])(:[0-9]{1,5})?$/,
             "must be a canonical https origin",
-          ),
+          )
+          .refine((raw) => parseCanonicalOrigin(raw)?.scheme === "https", {
+            message: "must be a canonical https origin",
+          }),
       )
       .min(1)
       .max(MAX_LINK_ORIGINS)

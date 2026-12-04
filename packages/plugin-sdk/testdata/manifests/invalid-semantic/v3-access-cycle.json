@@ -1,0 +1,54 @@
+{
+  "apiVersion": 3,
+  "id": "kiosk_keypad",
+  "definitionVersion": 1,
+  "name": "Minimal",
+  "description": "The smallest manifest the API accepts.",
+  "category": "Workflow",
+  "icon": "puzzle",
+  "maintainers": [
+    "@gbyo"
+  ],
+  "instanceNoun": {
+    "singular": "item",
+    "plural": "items"
+  },
+  "access": {
+    "capabilities": [
+      {
+        "name": "call",
+        "title": "Call the next number",
+        "description": "Advance the queue.",
+        "requires": [
+          "reset"
+        ]
+      },
+      {
+        "name": "reset",
+        "title": "Reset the queue",
+        "description": "Start again.",
+        "requires": [
+          "call"
+        ]
+      }
+    ],
+    "kiosks": [
+      {
+        "id": "keypad",
+        "title": "Counter keypad",
+        "route": "/now-serving/keypad",
+        "capabilities": [
+          "call",
+          "reset"
+        ]
+      }
+    ]
+  },
+  "studio": {
+    "route": "/plugins/kiosk-keypad",
+    "entrypoint": "./studio/index.tsx",
+    "additionalRoutes": [
+      "/now-serving/keypad"
+    ]
+  }
+}

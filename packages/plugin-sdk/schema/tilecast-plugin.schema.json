@@ -1704,7 +1704,7 @@
                 "items": {
                   "type": "string",
                   "maxLength": 300,
-                  "pattern": "^https:\\/\\/[a-z0-9.-]+(:[0-9]{1,5})?$"
+                  "pattern": "^https:\\/\\/(?:[a-z0-9.-]+|\\[[0-9a-f:.]+\\])(:[0-9]{1,5})?$"
                 }
               },
               "operator": {

@@ -49,7 +49,7 @@ export function KioskShell() {
   if (session.error instanceof ApiError && session.error.status === 401)
     return <Navigate to="/kiosk/enroll" replace />;
   if (!session.data) return <Unavailable />;
-  return <KioskPage key={session.data.csrfToken} view={session.data} />;
+  return <KioskPage key={`${session.data.id}:${session.data.csrfToken}`} view={session.data} />;
 }
 
 /** The children of the plugin's standalone route for this kiosk page. */

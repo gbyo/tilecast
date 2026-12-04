@@ -158,12 +158,13 @@ func (s *Service) CreateLink(ctx context.Context, pluginID string, input plugin.
 			return nil, err
 		}
 		if input.InstanceID != nil {
-			var owned bool
-			if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM plugin_instances WHERE id=$1 AND plugin_id=$2)`, *input.InstanceID, pluginID).Scan(&owned); err != nil {
-				return nil, err
-			}
-			if !owned {
+			var owned uuid.UUID
+			err := tx.QueryRow(ctx, `SELECT id FROM plugin_instances WHERE id=$1 AND plugin_id=$2 FOR KEY SHARE`, *input.InstanceID, pluginID).Scan(&owned)
+			if errors.Is(err, pgx.ErrNoRows) {
 				return nil, linkInvalid("the instance is not an instance of this plugin")
+			}
+			if err != nil {
+				return nil, err
 			}
 		}
 		if input.ScreenID != nil {
