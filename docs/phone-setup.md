@@ -283,6 +283,15 @@ the IPC method `setup.resume_phone_setup`.
 The relay sees client IP addresses and the time of each setup. It does not see
 the server address or the installation ID.
 
+The Player's WSS connection can use hybrid TLS key agreement. This protects
+that connection. The version 1 envelope uses classical P-256 key agreement
+and has no protection against future quantum decryption of recorded
+envelopes. To add this protection, define a new envelope version after the
+[hybrid HPKE specification](https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/)
+is final and maintained Rust and browser JavaScript implementations support
+the same suite. Check those implementations against shared vectors and test
+the QR delivery flow and envelope size limit before enabling the new version.
+
 ## Operation
 
 The relay is a Cloudflare Worker with one SQLite Durable Object class. Static

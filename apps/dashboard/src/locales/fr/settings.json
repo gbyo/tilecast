@@ -1367,7 +1367,7 @@
       "playerFamily": "Famille Player",
       "families": {
         "android": "Android",
-        "linux": "Héritage Linux",
+        "linux": "Linux Legacy (retiré)",
         "edge": "Bord Tilecast",
         "windows": "Fenêtres"
       },

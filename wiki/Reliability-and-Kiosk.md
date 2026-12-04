@@ -4,7 +4,7 @@ The unattended-screen configuration is platform-specific.
 
 On Android, Tilecast separates the requested policy from confirmed device capabilities. A Studio policy does not prove that the device supports it.
 
-On Linux, reliability requires a graphical session and a systemd service. Tilecast does not create the graphical session.
+For new Linux screens, follow the [Edge installation guide](https://tilecast.org/edge/install/). The Legacy AppImage instructions below are retained only for recovery of existing retired installations.
 
 Both platforms share the recovery supervisor, safe mode, active hours, and the physical-testing discipline described near the end of this page.
 
@@ -94,7 +94,7 @@ The first use creates a 4–12 digit PIN. Only a salted password hash is stored.
 
 Maintenance provides fixed actions for Android network and settings pages, Accessibility Settings, unknown-app installation permission, safe-mode recovery, Tilecast restart, and return to playback. It is not a shell or arbitrary app launcher.
 
-## Linux kiosk and autostart
+## Linux kiosk and autostart (retired Legacy recovery only)
 
 A production Linux screen needs two separate pieces:
 
@@ -162,7 +162,7 @@ Studio warns when the service is missing, present but not enabled, or enabled ag
 
 If the device has no systemd user manager, the command reports `autostart_unsupported`. It does not change the device.
 
-The command gives the same result when the Player does not use a managed AppImage. In these conditions, install the service manually.
+The command gives the same result when the Player does not use a managed AppImage. These service instructions apply only to repairing an existing Legacy installation.
 
 Setting up autostart also protects remote updates: an update replaces the AppImage and exits, expecting the service to start the new version. A Linux screen without autostart goes dark on its next update until someone visits it.
 

@@ -528,6 +528,16 @@ test("the release version corpus selects every implementation of the ordering", 
   assert.equal(importer.server, true);
   assert.equal(importer.ci, true);
 });
+test("release signature fixtures and trust policy select both verifiers", () => {
+  for (const path of [
+    "packages/player-contracts/fixtures/release-ml-dsa-65.json",
+    "apps/server/internal/releasesignature/player-release-policy.txt",
+  ]) {
+    const result = affected([path]);
+    for (const area of ["server", "player_core", "edge_rust", "windows", "ci"])
+      assert.equal(result[area], true, `${path}: ${area}`);
+  }
+});
 test("player contract sources select every native consumer and their drift gate", () => {
   for (const path of [
     "packages/manifest-schema/presentation-capabilities.json",

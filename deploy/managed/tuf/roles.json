@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "status": "prepared",
+  "status": "active",
   "repository": {
     "name": "gbyo/tilecast",
     "branch": "managed-tuf",
@@ -10,7 +10,7 @@
   },
   "onlineSigning": {
     "method": "file",
-    "algorithm": "ed25519",
+    "algorithm": "ml-dsa-65/1",
     "githubEnvironment": "tuf-online",
     "environmentSecret": "TUF_ONLINE_PRIVATE_KEY"
   },
@@ -46,7 +46,7 @@
   },
   "releaseSigning": {
     "method": "file",
-    "algorithm": "ed25519",
+    "algorithm": "ml-dsa-65/1",
     "githubEnvironment": "tuf-release",
     "environmentSecret": "TUF_RELEASE_PRIVATE_KEY"
   }

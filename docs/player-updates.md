@@ -1,8 +1,10 @@
 # GitHub Player updates
 
-Tilecast distributes Android APK and Linux AppImage Player builds, Tilecast
-Edge release archives, and Windows Player MSIX packages, through signed
-published releases at `gbyo/tilecast`. No Google Play, Amazon Developer,
+Tilecast distributes Android APKs, Tilecast Edge release archives, and
+Windows Player MSIX packages through signed published releases at
+`gbyo/tilecast`. The Linux AppImage Player is retired starting with Tilecast
+1.6. Historical signed AppImage releases remain importable for recovery of
+existing installations. No Google Play, Amazon Developer,
 or paid Android developer account is required. Unknown-app installation remains
 an optional, one-time local Android permission. On Android 12 and newer, eligible
 signed self-updates request Android's supported unattended-update mode. Older
@@ -56,7 +58,9 @@ release names the envelope `tilecast-windows-update.json` and its signature
 The schema-1 JSON identifies `tilecast-player`, its platform, version code/name,
 stable or beta channel, artifact name/size/SHA-256, and release notes. Android
 also carries application ID `org.tilecast.player`, minimum SDK 23, and signing
-certificate SHA-256. The signature is base64 Ed25519 over the exact JSON bytes.
+certificate SHA-256. Historical releases carry a base64 Ed25519 signature over
+the exact JSON bytes. With a pinned [ML-DSA-65 release policy](release-process.md#ml-dsa-65-qualification),
+releases above the bridge version require ML-DSA-65 instead.
 Official Tilecast Server builds include the public release-verification key.
 `TILECAST_UPDATE_MANIFEST_PUBLIC_KEY` may override it for custom Player builds;
 the private key is never installed on Tilecast Server.

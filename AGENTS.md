@@ -50,7 +50,7 @@ Read [`docs/player-core.md`](docs/player-core.md) before shared native Player ch
 - **Player Core** (`crates/player-core`) owns portable native policy: pairing, Server communication, commands, capture coordination, manifest/offline activation, telemetry, Activity, recovery, and other shared behavior as defined by the extraction contract. Pure types, state, CAS, and Server client behavior live in their respective shared crates.
 - **Platforms** own OS integration, process lifecycle, storage and credentials, renderer hosting, hardware providers, network facilities, distribution, and update installation. Runtime payload presentation data stays opaque to Core.
 - **Browser Player** uses its own browser host and session model while consuming shared presentation contracts; read [`docs/browser-player.md`](docs/browser-player.md). It is experimental, not automatically qualified for every browser.
-- **Linux Edge** has binding process, privilege, sandbox, offline, and update guarantees in [`docs/tilecast-edge.md`](docs/tilecast-edge.md) and [`apps/edge/AGENTS.md`](apps/edge/AGENTS.md). Legacy Electron exists for migration and compatibility; do not introduce a second presentation implementation.
+- **Linux Edge** has binding process, privilege, sandbox, offline, and update guarantees in [`docs/tilecast-edge.md`](docs/tilecast-edge.md) and [`apps/edge/AGENTS.md`](apps/edge/AGENTS.md). Retired Legacy Electron exists for migration and compatibility; do not introduce a second presentation implementation.
 - **Android** uses a Kotlin/Compose host and a Rust Player Core adapter; read [`docs/android-development.md`](docs/android-development.md). **Windows** uses the shared native architecture; read [`docs/tilecast-windows.md`](docs/tilecast-windows.md). **macOS** is in development on the same architecture; read [`docs/tilecast-macos.md`](docs/tilecast-macos.md). Windows and macOS share their Core composition in `crates/webview-host`, which calls no OS API; each platform supplies the narrow seams in `webview_host::host`. **iOS/iPadOS** hosts Studio rather than duplicating its application features; read [`docs/ios-app.md`](docs/ios-app.md).
 
 Do not depend on Edge crates or Edge wire framing from shared Player crates. Keep independent platform behavior consistent through natural-owner contracts and conformance fixtures, not copied implementations. Preserve shipped SQLite migration bytes and all Edge security, offline, crash, update, and renderer-isolation guarantees. Host adapters provide time and random IDs; pure shared values do not perform I/O. Run `python3 scripts/ci/check-player-architecture.py` when changing the shared architecture.
@@ -68,7 +68,8 @@ workflow, a version rule, or a release script.
   one. The platform workflows (`edge-release.yml`, `windows-player-release.yml`,
   `player-release.yml`, `server-release.yml`) are building blocks: they build and
   upload Actions artifacts and never create a GitHub release. The legacy Electron
-  Linux Player keeps `linux-player-release.yml` for its own line.
+  Linux Player is retired; historical releases remain immutable and no new
+  releases are published on its former separate line.
 - The update version code is one rule, `(core code) * 100 + slot` from 0.26.0 on,
   implemented in the Go server, Edge, `crates/webview-host` (the Windows and
   macOS Players) and the release scripts.

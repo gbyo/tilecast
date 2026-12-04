@@ -22,7 +22,8 @@ import {
 import { ConfigurationList } from "./ConfigurationList";
 import { CopyBlock, NetworkWizard } from "./network/NetworkWizard";
 import { PendingChange } from "./network/PendingChange";
-import { NETWORK_PATH, linuxInstallCommand } from "./network/model";
+import { NETWORK_PATH } from "./network/model";
+import { edgeInstallCommand } from "../../lib/edgeInstallCommand";
 import {
   ConnectionNotice,
   FactList,
@@ -413,7 +414,7 @@ function LastResult({ result }: { result: ManagedNetworkTransaction }) {
 
 /** Addresses and installer commands for local and remote screens. */
 function ConnectScreens({ view }: { view: ManagedNetworkView }) {
-  const { t } = useTranslation("system");
+  const { t } = useTranslation(["system", "screens"]);
   const origins = view.playerOrigins;
   const first = origins[0];
   if (!first) return null;
@@ -433,38 +434,65 @@ function ConnectScreens({ view }: { view: ManagedNetworkView }) {
             ))}
           </TabsList>
         ) : null}
-        {origins.map((origin) => (
-          <TabsContent
-            key={origin.kind}
-            value={origin.kind}
-            className="grid gap-3 pt-2"
-          >
-            <p className="text-sm text-muted-foreground">
-              {t(`network.connectDescriptions.${origin.kind}`)}
-            </p>
-            <div className="grid gap-1">
-              <span className="text-xs font-medium">
-                {t("network.connectAddress")}
-              </span>
-              <CopyBlock
-                value={origin.url}
-                label={t("network.connectAddress")}
-              />
-            </div>
-            <div className="grid gap-1">
-              <span className="text-xs font-medium">
-                {t("network.connectLinux")}
-              </span>
-              <CopyBlock
-                value={linuxInstallCommand(
-                  origin.url,
-                  mixed && origin.kind === "local",
+        {origins.map((origin) => {
+          const local = mixed && origin.kind === "local";
+          const remote = origins.find(
+            (candidate) => candidate.kind === "remote",
+          );
+          // Fetch the bootstrap over authenticated HTTPS even for local HTTP
+          // Players. The configured local origin is embedded by the Server.
+          const command = edgeInstallCommand(
+            local && remote ? remote.url : origin.url,
+            { local },
+          );
+          return (
+            <TabsContent
+              key={origin.kind}
+              value={origin.kind}
+              className="grid gap-3 pt-2"
+            >
+              <p className="text-sm text-muted-foreground">
+                {t(`network.connectDescriptions.${origin.kind}`)}
+              </p>
+              <div className="grid gap-1">
+                <span className="text-xs font-medium">
+                  {t("network.connectAddress")}
+                </span>
+                <CopyBlock
+                  value={origin.url}
+                  label={t("network.connectAddress")}
+                />
+              </div>
+              <div className="grid gap-1">
+                <span className="text-xs font-medium">
+                  {t("network.connectLinux")}
+                </span>
+                {command ? (
+                  <CopyBlock
+                    value={command}
+                    label={t("network.connectLinux")}
+                  />
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    {t("screens:edgeInstall.inspectHttp")}
+                  </p>
                 )}
-                label={t("network.connectLinux")}
-              />
-            </div>
-          </TabsContent>
-        ))}
+                <a
+                  href="https://tilecast.org/edge/install/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className={buttonVariants({
+                    variant: "link",
+                    className: "w-fit",
+                  })}
+                >
+                  {t("screens:setup.installationGuide")}{" "}
+                  <ExternalLink aria-hidden="true" />
+                </a>
+              </div>
+            </TabsContent>
+          );
+        })}
       </Tabs>
     </SystemSection>
   );

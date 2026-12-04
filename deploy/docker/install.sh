@@ -18,6 +18,8 @@ Usage: bash tilecast-install.sh [options]
   --port PORT       Host port (default: HTTP URL port, or 8080 for HTTPS).
   --directory PATH  New installation directory (default: $HOME/tilecast).
   --version TAG     stable (default) or a published X.Y.Z version.
+  --digest DIGEST   With --version X.Y.Z, pin that release's verified Server
+                    image digest (sha256: followed by 64 hex digits).
   --help            Show this help.
 
 Requires a local Docker daemon, Docker Compose v2 with --wait and
@@ -114,17 +116,18 @@ acquire_installer_lock() {
 }
 
 main() {
-  local url='' port='' directory="${HOME:-}/tilecast" version=stable
+  local url='' port='' directory="${HOME:-}/tilecast" version=stable digest=''
   while (($#)); do
     case "$1" in
       --help|-h) usage; return 0 ;;
-      --url|--port|--directory|--version)
+      --url|--port|--directory|--version|--digest)
         [[ $# -ge 2 && -n $2 && $2 != --* ]] || fail "Missing value for $1."
         case "$1" in
           --url) url=$2 ;;
           --port) port=$2 ;;
           --directory) directory=$2 ;;
           --version) version=$2 ;;
+          --digest) digest=$2 ;;
         esac
         shift 2 ;;
       *) fail "Unknown option $1. Run with --help." ;;
@@ -134,6 +137,13 @@ main() {
   [[ -n ${HOME:-} || $directory != /tilecast ]] || fail 'Set HOME or supply --directory.'
   [[ $version == stable || $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
     fail 'Choose stable or a published numeric version (X.Y.Z).'
+  if [[ -n $digest ]]; then
+    # Docker pulls a tag@digest reference by digest. The tag keeps the
+    # selected release readable and matches the Supervisor's Container export.
+    [[ $version != stable ]] || fail 'Use --digest with the --version X.Y.Z release that it was verified for.'
+    [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || fail 'Use sha256: followed by 64 lowercase hex digits.'
+    version="$version@$digest"
+  fi
   [[ -n $directory && $directory != *$'\n'* && $directory != *$'\r'* ]] ||
     fail 'Choose a valid installation directory.'
   [[ $directory == /* ]] || directory="$PWD/$directory"

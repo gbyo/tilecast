@@ -723,6 +723,31 @@ fn migration_12_keeps_cas_rows_and_admits_widget_frames() {
         .expect("v12 admits widget frames");
 }
 
+#[test]
+fn migration_15_keeps_pending_update_signatures_and_admits_mldsa() {
+    let (_dir, path) = temp_db();
+    let connection = rusqlite::Connection::open(path).unwrap();
+    let migrations: Vec<_> =
+        player_state::MIGRATIONS.iter().map(|m| Migration { version: m.version, name: m.name, sql: m.sql }).collect();
+    migrate_with(&connection, &migrations[..14]).unwrap();
+    connection
+        .execute(
+            "INSERT INTO update_jobs (deployment_id, release_id, command_id, expected_version_code,
+         expected_artifact_sha256, installation_mode, state, envelope_signature, created_at_ms, updated_at_ms)
+         VALUES (?1, ?1, ?1, 1, ?2, 'install_now', 'downloaded', CAST('old' AS BLOB), 1, 1)",
+            ["d".repeat(36), "a".repeat(64)],
+        )
+        .unwrap();
+    migrate_with(&connection, &migrations).unwrap();
+    let (state, signature): (String, Vec<u8>) = connection
+        .query_row("SELECT state, envelope_signature FROM update_jobs", [], |r| Ok((r.get(0)?, r.get(1)?)))
+        .unwrap();
+    assert_eq!(state, "downloaded");
+    assert_eq!(signature, b"old");
+    connection.execute("UPDATE update_jobs SET envelope_signature = zeroblob(4422)", []).unwrap();
+    assert!(connection.execute("UPDATE update_jobs SET envelope_signature = zeroblob(4609)", []).is_err());
+}
+
 /// v13 to v14 adds the AirPlay session row without touching other tables;
 /// the row keeps one session, never shows its secrets in `Debug`, and a stop
 /// that began cannot be undone by a late update for the same session.
@@ -741,7 +766,7 @@ fn external_presentation_row_lifecycle() {
     let owned: Vec<Migration> =
         player_state::MIGRATIONS.iter().map(|m| Migration { version: m.version, name: m.name, sql: m.sql }).collect();
     migrate_with(&connection, &owned).expect("migrate to latest");
-    assert_eq!(player_state::schema_version(&connection).expect("version"), 14);
+    assert_eq!(player_state::schema_version(&connection).expect("version"), player_state::latest_schema_version());
     assert_eq!(external_presentation::get(&connection).expect("get"), None);
 
     let session = ExternalPresentation {

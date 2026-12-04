@@ -57,6 +57,8 @@ jobs:
           ref: managed-tuf
           fetch-depth: 0
           path: tuf-state
+          # Only this writer checkout needs Git credentials for push.sh.
+          persist-credentials: true
       - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
         with:
           python-version: "3.12"

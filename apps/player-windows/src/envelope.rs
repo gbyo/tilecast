@@ -89,25 +89,19 @@ pub fn trusted_key() -> Result<[u8; 32], EnvelopeError> {
         .ok_or(EnvelopeError::BadKey)
 }
 
-/// Verifies the base64 detached Ed25519 signature over the exact envelope
-/// bytes, then parses and validates them. Only signed bytes are parsed.
+/// Parses the bounded envelope and verifies it before trusting its fields.
 /// The architecture is not compared with this machine's; see
 /// [`VerifiedEnvelope::check_host`].
 pub fn verify_envelope(bytes: &[u8], signature: &[u8], key: &[u8; 32]) -> Result<VerifiedEnvelope, EnvelopeError> {
     if bytes.len() > MAX_ENVELOPE_BYTES {
         return Err(EnvelopeError::TooLarge);
     }
-    if signature.len() > 1024 {
-        return Err(EnvelopeError::MissingSignature);
-    }
-    let signature = base64::engine::general_purpose::STANDARD
-        .decode(String::from_utf8_lossy(signature).trim())
-        .map_err(|_| EnvelopeError::MissingSignature)?;
-    ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, key)
-        .verify(bytes, &signature)
-        .map_err(|_| EnvelopeError::BadSignature)?;
     let envelope: UpdateEnvelope =
         serde_json::from_slice(bytes).map_err(|_| EnvelopeError::Invalid("not an update envelope"))?;
+    player_release::verify(bytes, signature, envelope.version_code, key).map_err(|error| match error {
+        player_release::SignatureError::Malformed => EnvelopeError::MissingSignature,
+        _ => EnvelopeError::BadSignature,
+    })?;
     validate(&envelope)?;
     let artifact = player_types::Sha256Digest::parse(&envelope.artifact_sha256)
         .map_err(|_| EnvelopeError::Invalid("invalid digest"))?;

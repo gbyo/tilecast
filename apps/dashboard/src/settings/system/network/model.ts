@@ -282,15 +282,6 @@ map $http_upgrade $connection_upgrade {
   }
 }
 
-/** The command that installs a Linux Player against an origin. */
-export function linuxInstallCommand(origin: string, local: boolean) {
-  // The local installer writes the local address into the Player. The
-  // URL is quoted because a shell expands "?".
-  if (local)
-    return `curl -fsSL '${origin}/install.sh?network=local' | sudo bash`;
-  return `curl -fsSL ${origin}/install.sh | sudo bash`;
-}
-
 const labelPattern = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 
 /** The same host name rule the Supervisor applies to a public name. */

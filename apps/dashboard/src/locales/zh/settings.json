@@ -1363,7 +1363,7 @@
       "playerFamily": "Player家族",
       "families": {
         "android": "安卓",
-        "linux": "Linux 遗产",
+        "linux": "Linux Legacy（已停止维护）",
         "edge": "Tilecast 边缘",
         "windows": "窗户"
       },

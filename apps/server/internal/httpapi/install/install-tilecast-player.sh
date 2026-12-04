@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -eu
 
-# Tilecast Player provisioning for Debian-family Linux signage boxes.
+# Retired Linux Legacy Player recovery for existing Debian-family installations.
 #
 # Served by the Tilecast server, which substitutes its own address below, so a
 # signage box only ever talks to the server an operator already trusts. Nothing
@@ -10,8 +10,8 @@ set -eu
 #
 #   curl -fsSL https://tilecast.example.org/install.sh | sudo bash
 #
-# The run is idempotent. Re-running it upgrades the AppImage in place, repairs
-# the service, and re-checks AirPlay support.
+# Recovery is idempotent for existing installations. Fresh installations are
+# refused; use Tilecast Edge for new Linux screens.
 
 readonly SERVER_URL="__TILECAST_SERVER_URL__"
 readonly INSTALL_NETWORK="__TILECAST_INSTALL_NETWORK__"
@@ -19,15 +19,13 @@ readonly INSTALL_NETWORK="__TILECAST_INSTALL_NETWORK__"
 WITH_AIRPLAY=1
 WITH_PRESENTATION_NETWORK=1
 KIOSK_USER=""
-CREATE_USER=0
 
 usage() {
   cat <<'USAGE'
-Usage: install-tilecast-player.sh [options]
+Usage: install-tilecast-player.sh [options] (existing Legacy installation only)
 
   --user NAME        Kiosk account to install for. Defaults to the account that
                      invoked sudo, or "tilecast" when run as root directly.
-  --create-user      Create the kiosk account if it does not exist.
   --without-airplay  Skip AirPlay dependency provisioning.
   --without-presentation-network
                      Skip the Presentation Network helper, which lets a supported
@@ -45,8 +43,8 @@ while [ "$#" -gt 0 ]; do
       shift 2
       ;;
     --create-user)
-      CREATE_USER=1
-      shift
+      echo "Legacy Linux is retired; this script cannot create a new kiosk account. Use https://tilecast.org/edge/install/." >&2
+      exit 2
       ;;
     --without-airplay)
       WITH_AIRPLAY=0
@@ -69,7 +67,7 @@ while [ "$#" -gt 0 ]; do
 done
 
 if [ "$(id -u)" -ne 0 ]; then
-  echo "Run this installer as root: curl -fsSL ${SERVER_URL}/install.sh | sudo bash" >&2
+  echo "Run Legacy recovery as root: curl -fsSL ${SERVER_URL}/install.sh | sudo bash" >&2
   exit 1
 fi
 
@@ -89,12 +87,8 @@ if [ -z "${KIOSK_USER}" ]; then
   KIOSK_USER="${SUDO_USER:-tilecast}"
 fi
 if ! id "${KIOSK_USER}" >/dev/null 2>&1; then
-  if [ "${CREATE_USER}" -ne 1 ]; then
-    echo "User ${KIOSK_USER} does not exist. Pass --user NAME for an existing account, or --create-user." >&2
-    exit 1
-  fi
-  useradd --create-home --shell /bin/bash "${KIOSK_USER}"
-  echo "Created kiosk account ${KIOSK_USER}."
+  echo "Legacy Linux is retired; no existing kiosk account named ${KIOSK_USER}. Use https://tilecast.org/edge/install/." >&2
+  exit 1
 fi
 if [ "${KIOSK_USER}" = "root" ]; then
   echo "Install for an unprivileged kiosk account, not root. Pass --user NAME." >&2
@@ -107,7 +101,15 @@ if [ -z "${KIOSK_HOME}" ] || [ ! -d "${KIOSK_HOME}" ]; then
   exit 1
 fi
 
-echo "Installing Tilecast Player for ${KIOSK_USER} from ${SERVER_URL}"
+# Only repair a recognized existing managed Legacy installation. Keep the
+# endpoint, historical release cache and migration path available for recovery.
+if [ ! -f "${KIOSK_HOME}/tilecast/tilecast-player.AppImage" ] && [ ! -f "${KIOSK_HOME}/.config/systemd/user/tilecast-player.service" ]; then
+  echo "Legacy Linux is retired; new installations use Tilecast Edge: https://tilecast.org/edge/install/" >&2
+  exit 1
+fi
+echo "Legacy Linux is retired and receives no new releases. Recovery only; plan migration to Tilecast Edge." >&2
+
+echo "Recovering Legacy Linux Player for ${KIOSK_USER} from ${SERVER_URL}"
 
 # ---------------------------------------------------------------- AppImage
 
@@ -116,8 +118,8 @@ if [ -z "${release_json}" ]; then
   cat >&2 <<EOF
 ${SERVER_URL} has no cached Linux player release to install.
 
-In Studio, open Settings -> Player releases, then download the newest Linux
-release so this server can serve it. Re-run this installer afterwards.
+In Studio, open Settings -> Player updates and select Linux Legacy (retired).
+Cache a historical verified release for recovery, then re-run this script.
 EOF
   exit 1
 fi

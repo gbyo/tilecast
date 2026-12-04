@@ -4,6 +4,9 @@ on:
     paths:
       - "deploy/managed/tuf/**"
       - "apps/supervisor/internal/release/**"
+      - "apps/supervisor/go.mod"
+      - "apps/supervisor/go.sum"
+      - "apps/supervisor/cmd/tilecast-tuf-check/**"
       - "scripts/release/**"
       - ".github/workflows/managed-tuf-*.yml"
       - ".github/workflows/docs-pages.yml"
@@ -12,6 +15,9 @@ on:
     paths:
       - "deploy/managed/tuf/**"
       - "apps/supervisor/internal/release/**"
+      - "apps/supervisor/go.mod"
+      - "apps/supervisor/go.sum"
+      - "apps/supervisor/cmd/tilecast-tuf-check/**"
       - "scripts/release/**"
       - ".github/workflows/managed-tuf-*.yml"
   workflow_dispatch:

@@ -69,9 +69,10 @@ pub async fn handle<H: UpdateHost>(
             (response, None)
         }
         HelperRequest::Stage { artifact_sha256, envelope, signature } => {
-            let (Some(envelope), Some(signature)) =
-                (decode(&envelope, edge_release::envelope::MAX_ENVELOPE_BYTES), decode(&signature, 1024))
-            else {
+            let (Some(envelope), Some(signature)) = (
+                decode(&envelope, edge_release::envelope::MAX_ENVELOPE_BYTES),
+                decode(&signature, edge_release::manifest::MAX_SIGNATURE_BYTES as usize),
+            ) else {
                 return (HelperResponse::refused("invalid_request"), None);
             };
             match updater.stage(&artifact_sha256, &envelope, &signature).await {

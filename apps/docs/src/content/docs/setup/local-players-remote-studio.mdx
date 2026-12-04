@@ -47,32 +47,13 @@ On Tilecast Container this is a manual setup without a dedicated feature. Try it
 | Local Players         | Connect over your local network. An Internet outage doesn't cut them off from the server.                                                                                                                                   |
 | Studio                | Open it at the HTTPS hostname, from inside or outside the site. The sign-in cookie is marked secure, so browsers don't keep it from a plain-HTTP address. Studio itself needs the Internet; only the Players are protected. |
 | LAN discovery         | If you enable mDNS, the server advertises `TILECAST_PUBLIC_URL`, which is the tunnel hostname. A Player that picks it from the list uses that hostname. Keep discovery off and type the local address.                      |
-| Linux installer       | The install script writes `TILECAST_PUBLIC_URL` into the Player, whichever address you download it from. See the next section.                                                                                              |
+| Linux installer       | Use the signed Edge installer. Select the configured local Player address on Managed, or enter the local address when pairing on Container.                                                                                 |
 | Pairing approval link | The QR code on a Player opens the approval page on `TILECAST_PUBLIC_URL`. A person who scans it needs Internet access. Anyone can instead enter the code in **Screens** > **Fleet** > **Add screen**.                       |
 | Remote Players        | Players at other sites use the HTTPS hostname, as described in the [Cloudflare Tunnel guide](../cloudflare-tunnel/).                                                                                                        |
 
-## Point a Linux Player at the local address
+## Install a Linux Player
 
-The installer sets the Player's server address to the public URL. To use the local address instead, override it in the Player's user service on the kiosk account.
-
-```sh title="On the Linux Player, as the kiosk user"
-systemctl --user edit tilecast-player
-```
-
-In the editor, add these lines with your server's local address, then save.
-
-```ini
-[Service]
-Environment=TILECAST_SERVER_URL=http://192.0.2.10:8080
-```
-
-Restart the Player.
-
-```sh title="Restart the Player"
-systemctl --user restart tilecast-player
-```
-
-Use [Install Tilecast Player on Linux](../../players/install-linux/) for the rest of the install.
+Use [Install Tilecast Edge](../../edge/install/) and the appropriate local route. The former AppImage installer is retained only for recovery of [existing Legacy installations](../../players/install-linux/).
 
 ## If you change the public URL later
 

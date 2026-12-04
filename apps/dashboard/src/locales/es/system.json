@@ -630,7 +630,7 @@
       "remote": "Para pantallas de otros centros. Se conectan a través de la dirección HTTPS pública."
     },
     "connectAddress": "Dirección del servidor",
-    "connectLinux": "Reproductor para Linux",
+    "connectLinux": "Tilecast Edge",
     "copy": "Copiar {{label}}",
     "copied": "Copiado",
     "copyFailed": "No se pudo copiar. Selecciona el texto y cópialo.",

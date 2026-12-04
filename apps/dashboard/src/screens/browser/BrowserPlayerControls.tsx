@@ -23,6 +23,7 @@ import {
   CardTitle,
   CardContent,
 } from "../../components/ui/card";
+import { PlayerCompatibilityHelp } from "../../guidance/PlayerCompatibilityHelp";
 import { Alert, AlertDescription } from "../../components/ui/alert";
 import {
   PairingDetailsForm,
@@ -175,6 +176,7 @@ export function BrowserPlayerSetup({
       <Alert>
         <AlertDescription>{t("browser.experimentalNote")}</AlertDescription>
       </Alert>
+      <PlayerCompatibilityHelp profile="browser" />
       {location.protocol !== "https:" && (
         <Alert>
           <AlertDescription>{t("browser.httpsRequired")}</AlertDescription>
