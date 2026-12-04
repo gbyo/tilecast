@@ -36,7 +36,7 @@ Player ──(existing telemetry, Activity)──▶ Tilecast Server ──(1 si
    contact Mosaic.
 2. The Server builds one report from records that it already keeps. The report
    contains only fields that the metric registry describes.
-3. The Server signs the report with a Mosaic-only Ed25519 key and sends it over
+3. The Server signs the report with a Mosaic-only ML-DSA-65 key and sends it over
    HTTPS to `https://mosaic.tilecast.org/v1/reports`.
 4. The collector verifies the signature, validates the report against the same
    registry, and stores one snapshot row and at most one reliability window row
@@ -164,16 +164,20 @@ value must be an HTTPS origin or a loopback HTTP origin.
 When an administrator first enables reporting, the Server generates:
 
 - a 128-bit random installation identifier, encoded as 22 base64url characters, and
-- an Ed25519 key, from Go `crypto/ed25519` and `crypto/rand`.
+- a 32-byte signing seed from Go `crypto/rand`.
 
 Neither value comes from the Tilecast installation ID, a Player ID, a machine
 ID, a hostname, hardware, an account, or an address. The Server stores the key
 seed in `mosaic_state.signing_key`. No API response, settings export, preview,
 or log contains the seed.
+The Server uses HKDF-SHA-256 to derive the ML-DSA-65 seed for this purpose.
+An upgraded Server can restore the same public key from a backup made before
+rotation. Restore those backups into a Server that supports ML-DSA-65.
 
 ### Request signature
 
-Each request carries four headers:
+The Server signs reports and deletions with ML-DSA-65. The collector also
+accepts these legacy headers from older Servers:
 
 | Header                | Value                                             |
 | --------------------- | ------------------------------------------------- |
@@ -190,7 +194,28 @@ mosaic-v1\n<METHOD>\n<PATH>\n<UNIX_SECONDS>\n<lowercase hex SHA-256 of the body>
 
 The collector uses trust on first use. The first key that reports an
 identifier registers that identifier. The collector then refuses any other key
-for it with `409 identity_conflict`. The Server then generates a new identity.
+for it with `409 identity_conflict`. When a report or deletion reaches a
+record that still holds the Ed25519 key, the upgraded Server tries key
+rotation and retries the original request with ML-DSA-65. It never sends
+reports or deletions signed with Ed25519. A conflict where neither key matches
+uses the existing identity conflict handling.
+
+The collector also accepts ML-DSA-65 with `Mosaic-Algorithm: ML-DSA-65`.
+The public key and signature are unpadded base64url encodings of the raw
+FIPS 204 values. They have 2603 and 4412 characters, respectively. The
+signed prefix is `mosaic-v2\n<installation identifier>` in place of `mosaic-v1`.
+The other signed fields stay in the same order.
+
+To rotate a retained identity, send `POST /v1/rotate-key` with the
+`installationId` and `publicKey` JSON fields. Sign these exact bytes with the
+registered Ed25519 key in the usual headers for this path. Put the new
+ML-DSA-65 signature of the same request and timestamp in `Mosaic-New-Signature`.
+The collector changes the stored key only if it still matches the old key.
+The snapshot, first-seen date, and reliability windows stay with the same
+identifier. A retry that proves possession of the installed ML-DSA key
+returns success. Report and deletion requests for retained rotated identities
+must verify with that key. An expired record follows the existing retention
+policy. A retired identity cannot rotate or register again while retained.
 
 The collector refuses a timestamp more than 600 seconds from its clock with
 `401 clock_skew`. Because the signature covers the method, the path, and the
@@ -438,7 +463,7 @@ the database.
 1. Rate limit by client address (30 requests a minute).
 2. Body size limit, before the body is read in full.
 3. Header format and timestamp.
-4. Ed25519 signature.
+4. Ed25519 and ML-DSA-65 signatures and retention of the same identity through rotation.
 5. JSON parse and registry validation.
 6. Rate limit by installation (4 a minute), and for a new identifier, a registration limit by client address (5 a minute).
 7. Kill switch and daily capacity.

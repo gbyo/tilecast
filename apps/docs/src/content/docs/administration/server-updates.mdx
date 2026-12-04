@@ -42,7 +42,7 @@ This one-time transition is the last update that touches the Git checkout. Confi
 
 <Steps>
 
-1. Set `TILECAST_VERSION` in your deployment's `.env` to the release you want to install, for example `0.26.0`.
+1. Set `TILECAST_VERSION` in your deployment's `.env` to the release you want to install, for example `0.26.0`. If the value pins a digest, such as `1.6.0@sha256:…`, [verify the new release's image](../../installation/#pin-a-verified-server-image) and replace the whole value with the new version and its verified digest.
 
 2. Pull the new image and recreate the services without deleting their volumes.
 

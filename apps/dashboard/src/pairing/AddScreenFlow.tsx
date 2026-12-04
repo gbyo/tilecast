@@ -15,12 +15,6 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCapabilities } from "../auth/capabilities";
 import { api } from "../api/client";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "../components/ui/accordion";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Badge } from "../components/ui/badge";
 import { Button, buttonVariants } from "../components/ui/button";
@@ -341,8 +335,7 @@ function InstallActions({
   );
 }
 
-/** Edge is the dedicated-display path. Legacy is a deliberate compatibility
- * choice, not another equally prominent Linux card or automatic fallback. */
+/** Edge is the Linux installation path. Existing Legacy screens migrate separately. */
 function EdgeSetup({
   onBack,
   onPair,
@@ -359,38 +352,14 @@ function EdgeSetup({
         <AlertDescription>{t("setup.edgeNotice")}</AlertDescription>
       </Alert>
       <EdgeInstallInstructions standalone />
-      <Accordion>
-        <AccordionItem value="legacy">
-          <AccordionTrigger>{t("setup.otherLinux")}</AccordionTrigger>
-          <AccordionContent className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              {t("setup.legacyDescription")}
-            </p>
-            <a
-              href="https://tilecast.org/players/install-linux/"
-              target="_blank"
-              rel="noreferrer"
-              className={buttonVariants({
-                variant: "outline",
-                className: "w-fit",
-              })}
-            >
-              {t("setup.legacyGuide")} <ExternalLink aria-hidden="true" />
-            </a>
-            <a
-              href="https://tilecast.org/edge/migrate/"
-              target="_blank"
-              rel="noreferrer"
-              className={buttonVariants({
-                variant: "link",
-                className: "w-fit",
-              })}
-            >
-              {t("setup.migrateGuide")} <ExternalLink aria-hidden="true" />
-            </a>
-          </AccordionContent>
-        </AccordionItem>
-      </Accordion>
+      <a
+        href="https://tilecast.org/edge/migrate/"
+        target="_blank"
+        rel="noreferrer"
+        className={buttonVariants({ variant: "link", className: "w-fit" })}
+      >
+        {t("setup.migrateGuide")} <ExternalLink aria-hidden="true" />
+      </a>
       <InstallActions onBack={onBack} onPair={onPair} />
     </div>
   );

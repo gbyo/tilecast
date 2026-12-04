@@ -5,7 +5,7 @@ description: Start a temporary AirPlay session on supported Linux Players.
 
 AirPlay Present turns one or more supported Linux Players into temporary AirPlay receivers. Android Players do not support AirPlay Present.
 
-On [Tilecast Edge](../../edge/), single-screen AirPlay is a Beta feature while physical hardware qualification continues. It is off by default. Open the Edge screen's **Settings** in Studio and enable **AirPlay · Beta** before starting a session. Display Group sessions still need AppImage Players.
+On [Tilecast Edge](../../edge/), single-screen AirPlay is a Beta feature while physical hardware qualification continues. It is off by default. Open the Edge screen's **Settings** in Studio and enable **AirPlay · Beta** before starting a session. Display Group AirPlay has no Edge replacement. This remains available only on existing retired AppImage installations; do not install Legacy to obtain it.
 
 import { Steps } from "@astrojs/starlight/components";
 
@@ -14,7 +14,7 @@ import { Steps } from "@astrojs/starlight/components";
 - Sign in as an **Owner** or **Administrator**.
 - Make sure each target Linux Player is online, enabled, and reports AirPlay-ready capabilities in Studio.
 - For a Display Group session, every member must be ready. Tilecast selects one member as the AirPlay gateway; the group can contain up to 64 displays.
-- The Linux host needs the AirPlay receiver, GStreamer, an H.264 decoder, and local Bonjour/mDNS support. The [Linux installation guide](../../players/install-linux/) describes optional AirPlay setup.
+- The Linux host needs the AirPlay receiver, GStreamer, an H.264 decoder, and local Bonjour/mDNS support. See [Edge hardware integrations](../../edge/hardware/) for current Linux setup.
 
 The AirPlay sender must be able to discover and reach the gateway on the local network. If it cannot reach the Player over Ethernet, assign a [Presentation Network](../../administration/presentation-networks/) to an eligible Linux gateway.
 

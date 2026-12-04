@@ -2,7 +2,10 @@ package httpapi
 
 import (
 	"bytes"
+	"crypto/mldsa"
+	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -13,6 +16,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
 	"github.com/tilecast/tilecast/apps/server/internal/authz"
+	"github.com/tilecast/tilecast/apps/server/internal/updates"
 )
 
 func (f *edgeFixture) preview(t *testing.T, input updateSelection, role string) (updatePreview, int) {
@@ -309,5 +313,94 @@ func TestUpdateRecommendationsAndroidStagedRollouts(t *testing.T) {
 			}
 			t.Fatalf("missing screen recommendation: %s", response.Body)
 		})
+	}
+}
+
+func TestUpdateRecommendationsAndPreviewRequireSigningBridge(t *testing.T) {
+	f := newEdgeFixture(t)
+	cfg := updates.Config{Root: t.TempDir(), MaxAPKBytes: 10 << 20}
+	service, err := updates.NewService(f.pool, nil, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Use the official cutoff if one has been provisioned. Before the
+	// ceremony, create a disposable policy without touching production keys.
+	bridgeCode := service.RequiredNativeBridge(updates.FamilyEdge, 2100000000)
+	if bridgeCode == 0 {
+		bridgeCode, _ = updates.VersionCode("0.28.0")
+		key, err := mldsa.GenerateKey(mldsa.MLDSA65())
+		if err != nil {
+			t.Fatal(err)
+		}
+		cfg.MLDSAPolicy = fmt.Sprintf("ML-DSA-65:%d:%s", bridgeCode, base64.StdEncoding.EncodeToString(key.PublicKey().Bytes()))
+		service, err = updates.NewService(f.pool, nil, cfg)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	f.server.updates = service
+
+	screen := f.screen(t, "Pre-bridge", "linux", "edge", "x86_64", bridgeCode-1)
+	if _, err := f.pool.Exec(f.ctx, `INSERT INTO device_credentials(id,screen_id,public_id,secret_hash) VALUES($1,$2,$3,$4)`, uuid.New(), screen, uuid.NewString(), make([]byte, 32)); err != nil {
+		t.Fatal(err)
+	}
+	release := f.edgeRelease(t, "x86_64")
+	if _, err := f.pool.Exec(f.ctx, `UPDATE player_releases SET version_code=$2 WHERE id=$1`, release, bridgeCode+1); err != nil {
+		t.Fatal(err)
+	}
+	recommendation := func() updateRecommendation {
+		t.Helper()
+		request := requestWithTestPrincipal(httptest.NewRequest(http.MethodGet, "/api/v1/update-deployments/recommendations", nil), auth.Session{User: auth.User{ID: f.user, Role: "owner"}})
+		response := httptest.NewRecorder()
+		f.server.listUpdateRecommendations(response, request)
+		var result struct {
+			Data struct{ Items []updateRecommendation }
+		}
+		if response.Code != 200 || json.Unmarshal(response.Body.Bytes(), &result) != nil {
+			t.Fatalf("recommendations status=%d body=%s", response.Code, response.Body)
+		}
+		for _, item := range result.Data.Items {
+			if item.ScreenID == screen {
+				return item
+			}
+		}
+		t.Fatal("missing recommendation for screen")
+		return updateRecommendation{}
+	}
+	preview, status := f.preview(t, updateSelection{ReleaseID: release, ScreenIDs: []uuid.UUID{screen}}, "owner")
+	if status != 200 || preview.BlockedCount != 1 {
+		t.Fatalf("new release preview without bridge: %d %+v", status, preview)
+	}
+	if got := recommendation(); got.Status != "unavailable" || got.ReleaseID != nil {
+		t.Fatalf("offered newer release without bridge: %+v", got)
+	}
+
+	bridge := f.edgeRelease(t, "x86_64")
+	if _, err := f.pool.Exec(f.ctx, `UPDATE player_releases SET version_code=$2 WHERE id=$1`, bridge, bridgeCode); err != nil {
+		t.Fatal(err)
+	}
+	if got := recommendation(); got.Status != "available" || got.ReleaseID == nil || *got.ReleaseID != bridge {
+		t.Fatalf("did not recommend the verified bridge: %+v", got)
+	}
+	preview, status = f.preview(t, updateSelection{ReleaseID: bridge, ScreenIDs: []uuid.UUID{screen}}, "owner")
+	if status != 200 || preview.EligibleCount != 1 {
+		t.Fatalf("recommended bridge was not eligible: %d %+v", status, preview)
+	}
+	if _, count := f.deploy(t, bridge, screen); count != 1 {
+		t.Fatalf("bridge deployment did not target the screen: %d", count)
+	}
+	// Simulate the confirmed bridge with no active deployment.
+	if _, err := f.pool.Exec(f.ctx, `UPDATE screen_player_status SET player_version_code=$1 WHERE screen_id=$2`, bridgeCode, screen); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(f.ctx, `UPDATE update_deployments SET status='completed' WHERE release_id=$1`, bridge); err != nil {
+		t.Fatal(err)
+	}
+	if got := recommendation(); got.Status != "available" || got.ReleaseID == nil || *got.ReleaseID != release {
+		t.Fatalf("did not recommend the PQ release after the bridge: %+v", got)
+	}
+	preview, status = f.preview(t, updateSelection{ReleaseID: release, ScreenIDs: []uuid.UUID{screen}}, "owner")
+	if status != 200 || preview.EligibleCount != 1 {
+		t.Fatalf("recommended PQ release was not eligible: %d %+v", status, preview)
 	}
 }

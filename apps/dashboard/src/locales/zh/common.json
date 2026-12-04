@@ -59,5 +59,100 @@
     "title": "演示模式",
     "description": "此安装包含示例数据，可能会自动重置。",
     "badge": "演示"
+  },
+  "guidance": {
+    "title": "建议",
+    "learn": "了解详情",
+    "review": "查看",
+    "dismiss": "关闭 {{title}}",
+    "legacy": {
+      "title": "检查旧版 Linux 播放器",
+      "body": "旧版 Linux 播放器数量：{{count}}。迁移前请检查 Tilecast Edge 是否适用。"
+    },
+    "updates": {
+      "title": "更新播放器",
+      "body": "可用的播放器更新数量：{{count}}。部署前请检查兼容版本。"
+    },
+    "backups": {
+      "title": "检查备份",
+      "body": "检查备份计划并确保有近期备份。"
+    },
+    "https": {
+      "title": "使用 HTTPS",
+      "body": "Studio 正在使用未加密的连接。将服务器开放至可信局域网之外前，请使用 HTTPS。"
+    },
+    "unassigned": {
+      "title": "为屏幕分配内容",
+      "body": "未分配内容的屏幕数量：{{count}}。选择要播放的内容。"
+    },
+    "groups": {
+      "title": "统一管理屏幕",
+      "body": "分配同名内容的屏幕数量：{{count}}。如果应显示相同内容，可考虑使用显示组。"
+    },
+    "playback": {
+      "title": "调查播放故障",
+      "body": "受影响屏幕数量：{{count}}。查看活动播放事件以查明原因。"
+    },
+    "pairLinux": {
+      "title": "选择合适的 Linux 播放器",
+      "body": "旧版 AppImage 播放器正在退出支持。如果正在配对旧版播放器，请考虑为兼容的专用屏幕使用 Tilecast Edge。桌面会话或不支持的功能仍可使用旧版。"
+    },
+    "pairBrowser": {
+      "title": "浏览器播放器的限制",
+      "body": "浏览器播放器依赖浏览器会话，设备控制功能少于原生播放器。无人值守的屏幕可考虑使用原生播放器。"
+    },
+    "pairNext": {
+      "title": "在屏幕上播放内容",
+      "body": "打开屏幕并选择默认播放列表或布局。"
+    },
+    "fallback": {
+      "title": "设置备用内容",
+      "body": "没有活动计划时，设置默认播放列表或布局可避免空白屏幕。"
+    },
+    "tipGroups": {
+      "title": "统一管理屏幕",
+      "body": "使用显示组一次为多个屏幕分配内容。"
+    },
+    "tipSchedules": {
+      "title": "重复播放计划",
+      "body": "使用每周计划，在所选日期的相同时间显示内容。"
+    },
+    "tipData": {
+      "title": "保持内容更新",
+      "body": "连接数据源，无需手动编辑演示即可更新小组件。"
+    },
+    "tipPlugins": {
+      "title": "扩展 Tilecast",
+      "body": "插件可添加数据源和管理工具。安装前请检查权限。"
+    },
+    "tipLayouts": {
+      "title": "分区排列内容",
+      "body": "使用布局在同一屏幕上显示多项内容。"
+    },
+    "tipPower": {
+      "title": "管理屏幕电源",
+      "body": "设置活动时段，在不需要时关闭兼容屏幕。"
+    },
+    "tipRoles": {
+      "title": "授予适当权限",
+      "body": "通过角色和屏幕访问权限限制每个用户可查看或更改的内容。"
+    },
+    "tipAlerts": {
+      "title": "准备紧急警报",
+      "body": "在需要发送之前配置并测试警报。"
+    },
+    "release": {
+      "title": "Tilecast 1.6 新功能",
+      "body": "了解播放器更新、Edge 迁移和安装管理方面的改进。",
+      "action": "阅读发行说明"
+    },
+    "compatibility": {
+      "title": "检查播放器兼容性",
+      "body": "视频解码及部分演示功能取决于硬件。部署前请在 Tilecast Edge 上测试实际内容。"
+    },
+    "browserContent": {
+      "title": "浏览器播放器内容限制",
+      "body": "浏览器播放器不支持网站或 YouTube。分配前请检查已发布的演示。"
+    }
   }
 }

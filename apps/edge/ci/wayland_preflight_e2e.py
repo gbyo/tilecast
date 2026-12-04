@@ -97,11 +97,12 @@ def wait_migrator_idle():
 def check_migration(public, state, display_pid):
     """Exercise real import, rollback after evidence loss, then acceptance."""
     m.setup_server_and_legacy(public, reuse_server=True)
-    arguments = (m.MIGRATE, "migrate", "--kiosk", m.KIOSK, "--desktop", USER, "--settle-seconds", "120")
+    arguments = (m.MIGRATE, "migrate", "--kiosk", m.KIOSK, "--desktop", USER)
+    rollback_arguments = (*arguments, "--settle-seconds", "120")
     before = m.legacy_digests()
     state.touch()
     try:
-        result = m.run(*arguments, check=False, capture_output=True, text=True, timeout=300)
+        result = m.run(*rollback_arguments, check=False, capture_output=True, text=True, timeout=300)
         assert result.returncode != 0 and m.attempt()["phase"] == "refused", result.stdout
         assert "desktop_session_locked" in m.attempt()["reason"], m.attempt()
         assert m.legacy_state() == ("enabled", "active")
@@ -109,7 +110,7 @@ def check_migration(public, state, display_pid):
     finally:
         state.unlink()
     wait_migrator_idle()
-    process = subprocess.Popen(arguments, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    process = subprocess.Popen(rollback_arguments, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     def settling_or_exited():
         if process.poll() is not None:
             return True
@@ -135,7 +136,9 @@ def check_migration(public, state, display_pid):
             process.wait()
         state.unlink(missing_ok=True)
     wait_migrator_idle()
-    result = m.run(*arguments, check=False, capture_output=True, text=True, timeout=300)
+    # Allow the production settlement budget for acceptance, as in migrate_e2e.
+    # Renderer startup and Server reconciliation precede the 60 s stable window.
+    result = m.run(*arguments, "--settle-seconds", "600", check=False, capture_output=True, text=True, timeout=900)
     assert result.returncode == 0 and m.attempt()["phase"] == "accepted", result.stdout + result.stderr
     attempt = m.attempt()
     assert attempt["backend"] == "wayland" and not attempt["displayUnits"], attempt

@@ -847,13 +847,19 @@
   },
   {
     "version": 143,
-    "file": "00143_plugin_settings_instances_secrets.sql",
+    "file": "00143_update_provider_trust_policy.sql",
+    "owner": "core",
+    "sha256": "4ede7e6e52b707475da15731a97dc99898d628877ece0d3883ec5562b91b0969"
+  },
+  {
+    "version": 144,
+    "file": "00144_plugin_settings_instances_secrets.sql",
     "owner": "core",
     "sha256": "972a29e185c3913793f263309f2a22db4907acf1a88d4b2d38b09b4d6c002ed7"
   },
   {
-    "version": 144,
-    "file": "00144_countdown_bar_generic_instances.sql",
+    "version": 145,
+    "file": "00145_countdown_bar_generic_instances.sql",
     "owner": "countdown_bar",
     "sha256": "3264e92e99ee5e40e145bef26de8ab07984cbc3d8885f6ea071f6749d73dabca"
   },

@@ -326,7 +326,15 @@
           "apps/browser-companion/**",
           "deploy/**"
         ],
-        "keep": [".github/workflows/edge-release.yml"]
+        "keep": [
+          ".github/workflows/edge-release.yml",
+          "apps/server/go.mod",
+          "apps/server/go.sum",
+          "apps/server/cmd/tilecast-release-verify/**",
+          "apps/server/internal/releasesignature/**",
+          "apps/server/internal/updates/**",
+          "scripts/release/sign-player-release.sh"
+        ]
       },
       "windows": {
         "exclude": [
@@ -343,7 +351,13 @@
         ],
         "keep": [
           ".github/workflows/windows-player-release.yml",
-          "apps/edge/release/tilecast-update-key.pem"
+          "apps/edge/release/tilecast-update-key.pem",
+          "apps/server/go.mod",
+          "apps/server/go.sum",
+          "apps/server/cmd/tilecast-release-verify/**",
+          "apps/server/internal/releasesignature/**",
+          "apps/server/internal/updates/**",
+          "scripts/release/sign-player-release.sh"
         ]
       },
       "android": {
@@ -362,7 +376,13 @@
         ],
         "keep": [
           ".github/workflows/player-release.yml",
-          "apps/edge/release/tilecast-update-key.pem"
+          "apps/edge/release/tilecast-update-key.pem",
+          "apps/server/go.mod",
+          "apps/server/go.sum",
+          "apps/server/cmd/tilecast-release-verify/**",
+          "apps/server/internal/releasesignature/**",
+          "apps/server/internal/updates/**",
+          "scripts/release/sign-player-release.sh"
         ]
       },
       "managed": {

@@ -630,7 +630,7 @@
       "remote": "Pour les écrans d’autres sites. Ils se connectent par l’adresse HTTPS publique."
     },
     "connectAddress": "Adresse du serveur",
-    "connectLinux": "Lecteur Linux",
+    "connectLinux": "Tilecast Edge",
     "copy": "Copier {{label}}",
     "copied": "Copié",
     "copyFailed": "Copie impossible. Sélectionnez le texte et copiez-le.",

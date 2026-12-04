@@ -8,6 +8,7 @@ import {
   randomId,
   report,
   send,
+  signedHeaders,
   today,
 } from "./helpers";
 
@@ -38,6 +39,54 @@ beforeEach(async () => {
 });
 
 describe("report ingestion", () => {
+  it("rotates a retained identity once, with proof from both keys", async () => {
+    const previous = await newInstallation();
+    const next = { ...(await newInstallation("ML-DSA-65")), id: previous.id };
+    const other = { ...(await newInstallation("ML-DSA-65")), id: previous.id };
+    const document = report(previous);
+    expect((await send(previous, "/v1/reports", document)).status).toBe(202);
+
+    const path = "/v1/rotate-key";
+    const rotation = JSON.stringify({
+      installationId: previous.id,
+      publicKey: next.publicKey,
+    });
+    const bytes = new TextEncoder().encode(rotation);
+    const timestamp = Math.floor(Date.now() / 1000);
+    const headers = await signedHeaders(previous, path, bytes, { timestamp });
+    const signatures = await Promise.all(
+      [next, other].map(
+        async (identity) =>
+          (await signedHeaders(identity, path, bytes, { timestamp }))[
+            "Mosaic-Signature"
+          ] ?? "",
+      ),
+    );
+    const rotate = (proof: string) =>
+      exports.default.fetch(`${ORIGIN}${path}`, {
+        method: "POST",
+        headers: { ...headers, "Mosaic-New-Signature": proof },
+        body: rotation,
+      });
+    expect((await rotate(signatures[1]!)).status).toBe(401);
+    expect((await rotate(signatures[0]!)).status).toBe(200);
+    expect((await rotate(signatures[0]!)).status).toBe(200);
+    expect((await send(next, "/v1/reports", document)).status).toBe(200);
+    const usage = await env.DB.prepare(
+      "SELECT accepted, registered FROM usage",
+    ).first();
+    expect(usage).toEqual({ accepted: 1, registered: 1 });
+    expect(await count("windows")).toBe(1);
+
+    expect(
+      (await send(previous, "/v1/delete", { installationId: previous.id }))
+        .status,
+    ).toBe(401);
+    expect(
+      (await send(next, "/v1/delete", { installationId: next.id })).status,
+    ).toBe(200);
+  });
+
   it("accepts a signed, valid report and stores one snapshot and one window", async () => {
     const installation = await newInstallation();
     const response = await send(

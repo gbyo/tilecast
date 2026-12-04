@@ -61,6 +61,8 @@ class ReadinessError(Exception):
 # published URLs are what a production anchor must carry.
 TUF_ROLES = os.path.join(ROOT, "deploy", "managed", "tuf", "roles.json")
 TOP_LEVEL_ROLES = ("root", "targets", "snapshot", "timestamp")
+TUF_KEY_TYPE = "ml-dsa"
+TUF_SCHEME = "ml-dsa-65/1"
 
 
 def load_tuf_roles(path=TUF_ROLES):
@@ -86,7 +88,7 @@ def load_tuf_roles(path=TUF_ROLES):
         ("onlineSigning", "tuf-online", "TUF_ONLINE_PRIVATE_KEY"),
         ("releaseSigning", "tuf-release", "TUF_RELEASE_PRIVATE_KEY"),
     ):
-        if config.get(setting) != {"method": "file", "algorithm": "ed25519",
+        if config.get(setting) != {"method": "file", "algorithm": TUF_SCHEME,
                                   "githubEnvironment": environment, "environmentSecret": secret}:
             problems.append(f"{setting}: use the dedicated CI signing key")
     repository = config.get("repository", {})
@@ -218,6 +220,8 @@ def trust_problems(trust_dir=TRUST):
     if not signed.get("consistent_snapshot"):
         problems.append("root.json must enable consistent snapshots")
     roles = signed.get("roles", {})
+    if set(roles) != set(TOP_LEVEL_ROLES):
+        problems.append("root.json must contain exactly the four top-level roles")
     role_keys = {}
     for role, (keys, threshold) in TRUST_TOPOLOGY.items():
         entry = roles.get(role) or {}
@@ -230,6 +234,16 @@ def trust_problems(trust_dir=TRUST):
     if (role_keys["root"] & role_keys["targets"] or
             (role_keys["root"] | role_keys["targets"]) & (role_keys["snapshot"] | role_keys["timestamp"])):
         problems.append("root, targets and online keys must be separate")
+    keys = signed.get("keys", {})
+    if set(keys) != set().union(*role_keys.values()):
+        problems.append("root.json must contain exactly the keys authorized for its roles")
+    public_keys = []
+    for key in keys.values():
+        if (key.get("keytype"), key.get("scheme")) != (TUF_KEY_TYPE, TUF_SCHEME):
+            problems.append("root.json requires ML-DSA-65 TAP 21 keys")
+        public_keys.append(key.get("keyval", {}).get("public"))
+    if len(public_keys) != 5 or not all(isinstance(key, str) and key for key in public_keys) or len(set(public_keys)) != 5:
+        problems.append("root.json needs five distinct public keys")
     published = load_tuf_roles()["repository"]
     for field in ("metadataUrl", "targetsUrl"):
         url = repository.get(field, "") if isinstance(repository, dict) else ""
