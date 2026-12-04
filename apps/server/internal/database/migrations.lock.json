@@ -916,5 +916,11 @@
     "file": "00154_countdown_bar_generic_instances.sql",
     "owner": "countdown_bar",
     "sha256": "3264e92e99ee5e40e145bef26de8ab07984cbc3d8885f6ea071f6749d73dabca"
+  },
+  {
+    "version": 155,
+    "file": "00155_emergency_alerts_api3.sql",
+    "owner": "emergency_alerts",
+    "sha256": "751b92093299aed639f3ae8d8fd68528873ba1010030b23494dd690b715f6677"
   }
 ]
