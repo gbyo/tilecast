@@ -424,7 +424,7 @@ entry.
 
 ## 13. Extension sources
 
-Plugin API v1 is frozen; new bundled plugins use [Plugin API v2](plugin-api-v2.md). `defineWidget()`,
+Plugin API v1 is retired; new bundled plugins use [Plugin Manifest API 3](plugin-api-v3.md). `defineWidget()`,
 `tilecast.widget.json`, and `WidgetMount` are the Widget contribution
 boundary regardless of where a Widget comes from.
 

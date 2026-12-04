@@ -1,25 +1,28 @@
-# Tilecast Plugin API v1
+# Tilecast Plugin API
 
-This document is the architecture decision record and the engineering contract
-for first-party Tilecast plugins. [plugins.md](plugins.md) describes the
+This document is the architecture decision record and the shared engineering
+contract for first-party Tilecast plugins. [plugins.md](plugins.md) describes the
 behavior of each built-in plugin. This document describes how a plugin is
 built, discovered, and hosted.
 
 Status: accepted. The foundation is implemented and the built-in plugins
 have moved to the new structure; see [Migration status](#migration-status).
-This document describes the frozen Plugin API v1 contract.
 
-[Plugin Manifest API 3](plugin-api-v3.md) is the contract for new plugins that store
-instances or settings. It is supported beside v1 and v2. This document stays
-the contract for the frozen v1 plugins.
+Plugin API v1 is retired. The Go SDK, the Zod schema, and `pluginctl` refuse a
+manifest with `apiVersion` 1. Two generations are supported:
 
-[Plugin API v2](plugin-api-v2.md) is supported beside v1. It describes a
-plugin by independent Server, Studio, and Player contributions, and Player
-behavior by versioned services. A surface is one of those services. Countdown
-Bar and Emergency Alerts use [Plugin Manifest API 3](plugin-api-v3.md). Forms stays on v1. The Server contract, Studio host, migrations,
-OpenAPI, documentation, and conformance sections below apply to both
-versions. The `runtime` member, `capabilities.playerManifest`, and the
-[Player runtime](#player-runtime) section apply to v1 only.
+- [Plugin API v2](plugin-api-v2.md) describes a plugin by independent
+  Server, Studio, and Player contributions, and Player behavior by versioned
+  services.
+- [Plugin Manifest API 3](plugin-api-v3.md) adds host-owned settings,
+  instances, connections, and the other hosted members. Countdown Bar,
+  Emergency Alerts, Forms, Room Sign, and Square Menu Board use it.
+
+This document keeps the contract that both generations share: the source
+layout, the shared manifest members, the Server contract, migrations, OpenAPI,
+the Studio host, the surface host, documentation, and conformance. The Player
+manifest entries of Plugin API 1 stay supported for Players without the
+Plugin API 2 host. A plugin declares them in `player.v1ManifestTypes`.
 
 ## Context
 
@@ -43,7 +46,7 @@ directory below `plugins/`. Other changes are generated files only.
   truth. The portable JSON Schema (Draft 2020-12) is generated from it. The Go
   SDK parses the same file.
 - Plugins are compiled into the Tilecast release. They are trusted
-  first-party code. Plugin API v1 is an architectural boundary, not a sandbox.
+  first-party code. The Plugin API is an architectural boundary, not a sandbox.
 - Plugins depend on the plugin SDK. They do not depend on Tilecast Server
   internals. The Go toolchain and `pluginctl` enforce this rule.
 - The host asks each plugin through small optional contribution interfaces.
@@ -71,7 +74,7 @@ plugins/
     migrations/               optional Goose SQL files
     api/openapi.yaml          OpenAPI fragment for the plugin routes
     studio/index.tsx          defineStudioPlugin(...)
-    runtime/index.ts          defineRuntimePlugin(...) for the shared Player runtime
+    runtime/index.ts          definePlayerPlugin(...) for the shared Player runtime
     runtime/*.css             runtime stylesheets, scoped to .tc-<name>
     widgets/<widget>/         optional bundled Widgets (see below)
     data-sources/<source>/  optional bundled declarative Data Sources (see below)
@@ -118,7 +121,7 @@ conformance; see [Data Source modules](data-source-modules.md)),
 attributed to the parent manifest id. Only the trusted declarative
 adapters (`manual_object`, `manual_records`, `http_records`) have a
 binding; executable providers stay on `plugin.DataSourceProvider`, which
-Plugin API v1 does not widen. Scaffold one with
+this contract does not widen. Scaffold one with
 `npm run data-sources:new -- <name> --adapter <adapter> --plugin <plugin>`.
 A module ships its manifest and `fixtures/` only; there is no code to
 fence in. `plugins:check` validates each nested manifest against the
@@ -132,7 +135,7 @@ The schema is `packages/plugin-sdk/src/manifest.ts`. The main fields are:
 
 | Field                     | Purpose                                                                                                                                                   |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apiVersion`              | Version of the Tilecast Plugin API. This release supports `1`.                                                                                            |
+| `apiVersion`              | Version of the Tilecast Plugin API. This release supports `2` and `3`. Version `1` is retired.                                                            |
 | `id`                      | Stable identifier, stored in `plugin_installations`. It never changes.                                                                                    |
 | `definitionVersion`       | Version of the plugin's persisted and Player-facing definition.                                                                                           |
 | `name`, `description`     | Catalog text.                                                                                                                                             |
@@ -148,15 +151,13 @@ The schema is `packages/plugin-sdk/src/manifest.ts`. The main fields are:
 | `api.openapi`             | The OpenAPI fragment that describes those routes.                                                                                                         |
 | `studio.route`            | The Studio route. It must be `/plugins/<name>`.                                                                                                           |
 | `studio.additionalRoutes` | Absolute Studio routes outside `/plugins/<name>` the plugin owns, such as a portal or inbox. Each must mount through the definition's `standaloneRoutes`. |
-| `runtime.manifestTypes`   | Player manifest entry types the plugin projects and renders.                                                                                              |
-| `runtime.surfaces`        | Runtime surface slots the plugin draws in.                                                                                                                |
-| `runtime.tier`            | Arbitration tier of the plugin's surfaces.                                                                                                                |
+| `player`                  | The Player contribution. See [Plugin API v2](plugin-api-v2.md#manifest).                                                                                  |
 | `docs.pages`              | Public docs pages, their slugs, and their sidebar group.                                                                                                  |
 | `docs.reference`          | The engineering reference, published as the catalog documentation link.                                                                                   |
 
 The entry points are fixed. `server.entrypoint` must be `./plugin.go`,
-`studio.entrypoint` must be `./studio/index.tsx`, and `runtime.entrypoint`
-must be `./runtime/index.ts`. The builds find plugin code at these paths: the
+`studio.entrypoint` must be `./studio/index.tsx`, and
+`player.runtime.entrypoint` must be `./runtime/index.ts`. The builds find plugin code at these paths: the
 Go registry generator reads `plugin.go`, and Studio and the Player runtime use
 Vite `import.meta.glob`. Thus a manifest cannot name a file that the build does
 not find. The Zod schema, the Go parser, and `pluginctl check` apply this rule.
@@ -165,11 +166,10 @@ declare.
 
 `capabilities` has these members:
 
-| Capability          | Required when the plugin                              |
-| ------------------- | ----------------------------------------------------- |
-| `playerManifest`    | projects Player manifest entries                      |
-| `backgroundWorkers` | implements `WorkerProvider`                           |
-| `network`           | contacts a host from Tilecast Server (hostnames only) |
+| Capability          | Required when the plugin                                                                                  |
+| ------------------- | --------------------------------------------------------------------------------------------------------- |
+| `backgroundWorkers` | implements `WorkerProvider`                                                                               |
+| `network`           | contacts a host from Tilecast Server (hostnames only). Plugin Manifest API 3 declares connections instead |
 
 `plugin.CheckDeclarations` compares the implemented interfaces with these
 declarations. The host refuses to start a plugin that fails the check.
@@ -517,79 +517,80 @@ its generic plugin icon. A plugin never writes Swift.
 
 ## Player runtime
 
-The contract is `@tilecast/plugin-sdk/runtime`
-(`packages/plugin-sdk/src/runtime.ts`). The host that implements it is
-`packages/player-runtime/src/plugins`. Electron and WPE load the same runtime.
+A plugin's Player behavior is its Player contribution. The
+[Plugin API v2](plugin-api-v2.md) document is its contract:
+`runtime/index.ts` default-exports `definePlayerPlugin(...)`, and the Player
+Plugin Host activates it when the Player has its required services. Electron,
+WPE, Windows, and Android load the same runtime.
 
-A plugin owns what it draws. The runtime host owns everything around it.
+The surface host (`packages/player-runtime/src/plugins/host.ts`) runs the
+visual part. It serves the `player.surface@1` service and the frames of
+installed packages. A plugin owns what it draws. The surface host owns
+everything around it.
 
 | The host owns                                                         | The plugin owns                                 |
 | --------------------------------------------------------------------- | ----------------------------------------------- |
-| Discovery and the check against the manifest                          | How it reads its manifest entries               |
+| Discovery and the check against the manifest                          | How it reads its Player state                   |
 | Claim validation and arbitration (tier, then priority, then ID)       | Which of its own instances it claims a slot for |
-| One long-lived container for each declared surface                    | Its elements inside those containers            |
+| One long-lived container for each declared slot                       | Its elements inside those containers            |
 | Slot geometry: strip height, push and overlay insets, the corner lift | Its own layout inside the container             |
 | The corrected clock, its timers, reduced motion, and frozen frames    | Its behavior and animation on those clocks      |
-| Evaluation scheduling, sleep and wake, disposal                       | The text that the conformance probe reports     |
+| Sleep and wake, disposal                                              | The text that the conformance probe reports     |
 
 ### Discovery
 
 The runtime build finds `plugins/*/tilecast.plugin.json` and
 `plugins/*/runtime/index.ts` with `import.meta.glob`. It loads no code at run
-time. `runtime/index.ts` default-exports `defineRuntimePlugin({ id, tier,
-manifestTypes, surfaces, create })`. The ID, the tier, the manifest types, and
-the surfaces must be the same as the manifest's `id`, `runtime.tier`,
-`runtime.manifestTypes`, and `runtime.surfaces`. The host leaves out a
-definition that does not agree, with a diagnostic. It does not stop the
-Player. The runtime tests fail on any discovery diagnostic, so a mismatch
-cannot get into a release.
+time. The definition's ID and services must be the same as the manifest's.
+The host leaves out a definition that does not agree, with a diagnostic. It
+does not stop the Player. The runtime tests fail on any discovery
+diagnostic, so a mismatch cannot get into a release.
 
 ### Tiers and claims
 
-A plugin declares one tier in `runtime.tier`:
+Each visual contribution in `player.runtime.surfaces` declares one tier:
 
 | Tier        | For                                  | Example          |
 | ----------- | ------------------------------------ | ---------------- |
 | `emergency` | Safety messages that must be visible | Emergency Alerts |
 | `scheduled` | Planned, time-bound messages         | Countdown Bar    |
 
-On each evaluation, the host calls `update` with the entries of the plugin's
-manifest types. The plugin returns its claims: at most one for each slot,
+A contribution pushes its claims with `claim()`: at most one for each slot,
 with a `priority` and, for a strip, `heightPx` and `displayMode`. A claim
 cannot name a tier. The plugin selects among its own instances before it
-claims. The host compares plugins, not instances.
+claims. The host compares contributions, not instances.
 
 The host refuses a claim, with a diagnostic, when:
 
-- the slot is not in the plugin's `runtime.surfaces`, or the plugin already
-  claimed the slot,
+- the slot is not one of the contribution's declared slots, or the
+  contribution already claimed the slot,
 - the claim names a tier,
 - the priority is not a finite number between -1,000,000 and 1,000,000,
 - a strip height is not a finite number above 0 and at most 540 CSS pixels,
   or the display mode is not `overlay` or `push`,
 - a corner or overlay claim has a strip field.
 
-A refused claim loses. A plugin that throws in `create`, `mount`, `update`,
-`render`, or a timer callback loses its slots. Playback continues.
+A refused claim loses. A plugin that throws loses its slots. Playback
+continues.
 
 For each slot independently, the host selects the strongest tier, then the
-highest priority, then the lowest plugin ID. A configured priority cannot
-lift a plugin above a stronger tier.
+highest priority, then the lowest identity. The identity of a contribution
+is `<plugin>/<contribution>`. A configured priority cannot lift a
+contribution above a stronger tier.
 
 ### Surfaces and geometry
 
 The slots are `strip.top`, `strip.bottom`, `corner.top-left`,
 `corner.top-right`, `corner.bottom-left`, `corner.bottom-right`, and
-`overlay`. The host creates one container for each slot that a plugin
-declares and calls `mount` once for each. The plugin builds its elements
-there and keeps them. A plugin that loses a slot hides its elements; the host
-does not remove them. Thus media is not decoded again and animations do not
-restart.
+`overlay`. The host creates one container for each declared slot. The plugin
+builds its elements there and keeps them. A plugin that loses a slot hides
+its elements; the host does not remove them. Thus media is not decoded again
+and animations do not restart.
 
 The host alone changes geometry:
 
 - A strip container is a full-width band at the top or bottom, as tall as
-  its plugin's claim.
+  the winning claim.
 - A `push` strip that holds its slot insets the content stage by its height
   (`--tc-stage-top`, `--tc-stage-bottom`). An `overlay` strip does not.
 - Corner containers stop clear of the strips that are held: the corner lift
@@ -598,38 +599,25 @@ The host alone changes geometry:
 
 A plugin never changes the content stage.
 
-### Evaluation and time
+### Time
 
-A manifest change, sleep, and wake evaluate at once. The host tick (about
-one second) and `invalidate()` ask for an evaluation, and requests are
-coalesced into one pass. An `invalidate()` during an evaluation schedules
-exactly one more pass. The host never calls `update` again from inside
-`update`. A plugin that invalidates during every pass waits for the next tick
-after a few passes, with a diagnostic.
-
-A pass calls `update` for every plugin, validates the claims, arbitrates the
-slots, applies the geometry, and then calls `render` with each plugin's grant.
-
-A plugin keeps time with `context.clock`: `now()` is the corrected server
+A plugin keeps time with `player.clock@1`: `now()` is the corrected server
 time, `after` and `every` are timers that belong to the plugin. The host
 cancels them when it disposes the plugin. Conformance runs freeze the wall
-clock, advance it manually, and set `animationScale` to 0.
-`context.reducedMotion()` is true for a frozen run and when the platform asks
-for reduced motion. `context.awake()` is false outside active hours; a plugin
-stops work that it does not need while asleep.
-
-`@tilecast/plugin-sdk/runtime/testing` gives a plugin's own tests a context
-with a manual clock.
+clock, advance it manually, and set `animationScale` to 0. The surface
+service reports reduced motion for a frozen run and when the platform asks
+for it. `createTestPlayer` from `@tilecast/plugin-sdk/player/testing` gives a
+plugin's own tests a manual clock.
 
 ### Microphone
 
-There is no microphone surface in Plugin API v1. The runtime contract has no
-`context.microphone`, no manifest declares a hardware capability, and the
-retired Noise Meter's measurement code (runtime services, native capture, and
-the Linux player's noise history) is removed. Compatibility shims that remain:
-old cached Player manifest entries for `brand_bug` and `noise_meter` are
-ignored, and legacy `noiseMeter` heartbeat fields are accepted and ignored by
-the server. They do not make Noise Meter an available plugin.
+There is no microphone surface. No manifest declares a hardware capability,
+and the retired Noise Meter's measurement code (runtime services, native
+capture, and the Linux player's noise history) is removed. Compatibility
+shims that remain: old cached Player manifest entries for `brand_bug` and
+`noise_meter` are ignored, and legacy `noiseMeter` heartbeat fields are
+accepted and ignored by the server. They do not make Noise Meter an available
+plugin.
 
 ### Stylesheets
 
@@ -643,10 +631,10 @@ refuses other selectors and global rules such as `@import` and `@font-face`.
 
 ### Runtime entrypoint
 
-Every plugin that declares surfaces renders from its own
-`runtime/index.ts`, declared as `runtime.entrypoint` in its manifest and
-checked by discovery against the same contract. There are no transitional
-runtime adapters: nothing central lists plugins or renders for them.
+Every plugin with a Player contribution runs from its own
+`runtime/index.ts`, declared as `player.runtime.entrypoint` in its manifest
+and checked by discovery. There are no transitional runtime adapters:
+nothing central lists plugins or renders for them.
 
 ## Documentation
 
@@ -689,10 +677,10 @@ the real host services. It is the only Tilecast Server package that plugin
 code can import, and only in `_test.go` files. This is the same arrangement
 as a test harness that a host application publishes for its extensions.
 
-`packages/plugin-sdk/go/plugintest/sampleplugin` is a test-only plugin that
-implements a representative subset of the v1 surface: manifest and bundle,
-initialization, status, removal guard, routes, manifest projection, and one
-background worker. No core code knows it. The host tests load it to prove
+`packages/plugin-sdk/go/plugintest/sampleplugin` is a test-only Plugin API v2
+plugin that implements a representative subset of the shared contract:
+manifest and bundle, initialization, status, removal guard, routes, Player
+state with Plugin API 1 entries, and one background worker. No core code knows it. The host tests load it to prove
 the generic paths work without a special case. `npm run plugins:new`
 scaffolds a first-party plugin that already passes `plugins:check` and the
 Go conformance suite.
@@ -748,9 +736,9 @@ its user documentation, and its tests.
 The cross-cutting plan for plugin-bundled Widgets and Data Sources, extension
 provenance, independently distributed packages, and future sandboxed execution
 is [Tilecast content extension model](content-extension-model.md). It does not
-reopen Plugin API v1.
+reopen the bundled plugin contract.
 
-Plugin API v1 does not load third-party code. The contract keeps a path open:
+The bundled plugin contract does not load third-party code. The contract keeps a path open:
 
 - The manifest is data. It names entry points inside the plugin directory,
   capabilities, and API version. A future loader can check the manifest
@@ -790,6 +778,9 @@ Plugin API v1 does not load third-party code. The contract keeps a path open:
 | 8         | Multi-zone authoring shipped under its Layout contract           | Done   |
 | 9         | Proof of play shipped under its Activity contract                | Done   |
 | 10        | Countdown Bar moves to Plugin API v2                             | Done   |
+| 11        | Countdown Bar moves to Plugin Manifest API 3                     | Done   |
+| 12        | Emergency Alerts and Forms move to Plugin Manifest API 3         | Done   |
+| 13        | Retire Plugin API v1                                             | Done   |
 
 Countdown Bar has moved completely, including its Player renderer. Brand Bug
 and Noise Meter are retired: their old installation rows and data remain, but
@@ -806,6 +797,13 @@ metadata. Even the sidebar Approvals entry is a Forms contribution
 (`secondaryNavigation`), not shell logic: no generic core file names a
 plugin.
 
+Emergency Alerts and Forms moved to Plugin Manifest API 3 in milestone 12.
+Forms keeps its own tables, routes, and projection worker; see
+[Plugin Manifest API 3](plugin-api-v3.md#forms-on-plugin-manifest-api-3).
+Then Plugin API v1 was retired. The surface host keeps a surface-only
+definition for its own tests, and the Player keeps the Plugin API 1 manifest
+entries that `player.v1ManifestTypes` declares.
+
 Multi-zone Layouts and proof of play now exist under their respective
 architecture and Activity contracts. They do not require special cases in
-the frozen Plugin API v1.
+the plugin contract.

@@ -1,6 +1,7 @@
 # ADR: Plugin Model V3
 
-Status: accepted. Phases 0 through 3V are implemented; phases 4 through 7 are not.
+Status: accepted. Phases 0 through 3V and the legacy migration are
+implemented; phases 4 through 7 are not.
 Each phase below changes the related contracts in the same
 change as its implementation.
 
@@ -86,8 +87,14 @@ Remaining limitations, none of which blocks phase 4:
   the proxies in `TILECAST_TRUSTED_PROXIES`. Without it, webhook quotas count
   the address of the connection.
 
-Later phases are not implemented. The current contracts are [Plugin API v1](../plugin-api.md),
-[Plugin API v2](../plugin-api-v2.md), [Extension packages](../packages.md),
+The legacy migration is implemented. Emergency Alerts and Forms use Plugin
+Manifest API 3, and Plugin API v1 authoring is retired: the Server, the SDK,
+and `pluginctl` refuse a v1 manifest. The Player keeps the Plugin API 1
+manifest entries that `player.v1ManifestTypes` declares, for Players without
+`plugin.host@2`. See [Plugin Manifest API 3](../plugin-api-v3.md).
+
+Later phases are not implemented. The current contracts are
+[Plugin API](../plugin-api.md), [Plugin API v2](../plugin-api-v2.md), [Extension packages](../packages.md),
 [External package service capabilities](../package-services.md), and
 [External Player plugins](../external-player-plugins.md).
 
@@ -101,7 +108,7 @@ Companion records:
 
 | Term                              | Meaning                                                                         |
 | --------------------------------- | ------------------------------------------------------------------------------- |
-| Plugin API v1, Plugin API v2      | The current bundled plugin contracts.                                           |
+| Plugin API v1, Plugin API v2      | The bundled plugin contracts before this record. Plugin API v1 is retired.      |
 | Plugin Manifest API 3             | The contract that this record proposes: `tilecast.plugin.json`, `apiVersion` 3. |
 | Extension Package Manifest 1 to 4 | The distribution container: `tilecast.package.json`, `apiVersion` 1 to 4.       |
 | Player frame ABI 2                | The current "External Plugin API 2". This record renames it.                    |

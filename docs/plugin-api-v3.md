@@ -1,21 +1,21 @@
 # Tilecast Plugin Manifest API 3
 
 Status: accepted for phase 1 of [ADR: Plugin Model V3](adr/plugin-model-v3.md),
-with the host connections of phase 2. Countdown Bar and Emergency Alerts use
-Plugin Manifest API 3. Forms stays on [Plugin API v1](plugin-api.md). Later phases of the ADR add more members to
-this contract. This document does not describe a member that no phase has
+with the host connections of phase 2. Every bundled plugin uses Plugin
+Manifest API 3. Plugin API v1 is retired. Later phases of the ADR add more
+members to this contract. This document does not describe a member that no phase has
 implemented.
 
-## Three supported generations
+## Supported generations
 
-| Generation                        | `apiVersion` | Used by                                      |
-| --------------------------------- | ------------ | -------------------------------------------- |
-| Plugin API v1                     | 1            | Forms                                        |
-| [Plugin API v2](plugin-api-v2.md) | 2            | No bundled plugin                            |
-| Plugin Manifest API 3             | 3            | Countdown Bar, Emergency Alerts, new plugins |
+| Generation                        | `apiVersion` | Used by                                                                           |
+| --------------------------------- | ------------ | --------------------------------------------------------------------------------- |
+| Plugin API v1                     | 1            | Retired. A v1 manifest is refused.                                                |
+| [Plugin API v2](plugin-api-v2.md) | 2            | No bundled plugin                                                                 |
+| Plugin Manifest API 3             | 3            | Countdown Bar, Emergency Alerts, Forms, Room Sign, Square Menu Board, new plugins |
 
-All three load from `plugins/<name>/` and use the same Server contribution
-interfaces, Studio host, migrations, and generated files. Version 1 is frozen.
+Both supported generations load from `plugins/<name>/` and use the same Server
+contribution interfaces, Studio host, migrations, and generated files.
 Version 2 is supported without change. Version 3 is additive. A version 3
 manifest keeps every shared member of version 2, including the `player`
 contribution.
@@ -542,6 +542,25 @@ split, the settings and connection, the live bar, the pending poll timer, and a
 poll that raises a Takeover for both halves of the split rule. The other tests
 in that directory cover outages, overlapping alerts, restarts through the
 durable timer, removal, sync groups, and operator Takeovers during an alert.
+
+## Forms on Plugin Manifest API 3
+
+Forms declares `apiVersion` 3 and no settings, instances, or connections.
+Its domain data stays in its own tables: forms are Data Sources, and
+submissions, attachments, workflow states, approvals, views, grants, and
+history are `form_*` rows. The host stores none of them, because a form is not
+an ordinary instance. Its routes, OpenAPI fragment, Studio pages, portal,
+inbox, and Data Source provider are unchanged. No migration runs, so form IDs,
+submission IDs, and audit history stay the same.
+
+Forms keeps its projection worker (`WorkerProvider`). The worker is not a
+Plugin API 1 member. It wakes forms at their next time boundary and retries
+every 15 seconds. A durable timer would park after its last attempt and stop
+the projection until an Owner retries it, so the move keeps the worker.
+
+Plugin Manifest API 3 adds one rule to Forms: its Go code must not open its
+own network connections. `pluginctl check` applies this rule, and Forms opens
+none.
 
 ## Not in this phase
 

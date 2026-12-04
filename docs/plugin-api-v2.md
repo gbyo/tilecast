@@ -2,9 +2,8 @@
 
 Status: accepted. The foundation is implemented. Countdown Bar moved to
 [Plugin Manifest API 3](plugin-api-v3.md), which keeps the Player contribution
-that this document describes. Emergency Alerts also moved to Plugin Manifest
-API 3 and uses the Player contribution of this document. Forms stays on
-[Plugin API v1](plugin-api.md). Version 2 stays supported.
+that this document describes. Emergency Alerts and Forms also moved to Plugin
+Manifest API 3. Plugin API v1 is retired. Version 2 stays supported.
 
 The decision record is
 [ADR: Plugin Model V2](adr/plugin-model-v2.md).
@@ -36,17 +35,17 @@ mechanism. A new plugin picks the ones that it needs.
 State is the only concept that the Server sends. The others run inside one
 Player. An event never replaces state, and state never carries an event.
 
-## Two supported generations
+## Supported generations
 
-| Generation    | Used by                    | Player behavior                                                                        |
-| ------------- | -------------------------- | -------------------------------------------------------------------------------------- |
-| Plugin API v1 | Forms (no Player part)     | Surface-only. The surface host polls `update` about once a second.                     |
-| Plugin API v2 | Countdown Bar, Emergency Alerts, new plugins | Event-driven. A plugin asks for versioned services. A surface is one optional service. |
+| Generation            | Used by                                                              | Player behavior                                                                        |
+| --------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Plugin API v2         | No bundled plugin; test plugins                                      | Event-driven. A plugin asks for versioned services. A surface is one optional service. |
+| Plugin Manifest API 3 | Countdown Bar, Emergency Alerts, Forms, Room Sign, Square Menu Board | The same Player contribution as v2.                                                    |
 
 Both generations load from `plugins/<name>/`. Both use the same Server
 contribution interfaces, the same Studio host, the same migrations, and the
-same generated files. Plugin API v1 is frozen. Its manifests, runtime
-contract, and wire entries do not change.
+same generated files. Plugin API v1 is retired: a v1 manifest is refused. Its
+Player manifest entries stay supported through `player.v1ManifestTypes`.
 
 ## Contributions
 
@@ -58,14 +57,14 @@ A v2 plugin has three independent contributions.
 | Studio       | `studio`                                      | No                       |
 | Player       | `player`                                      | No                       |
 
-The Server contribution keeps the v1 interfaces: `Initializer`, `Migrator`,
+The Server contribution keeps the shared interfaces of [plugin-api.md](plugin-api.md): `Initializer`, `Migrator`,
 `StatusReporter`, `RemovalGuard`, `RouteProvider`, `WorkerProvider`,
 `DataSourceProvider`, `DemoSeeder`, and `AutomationProvider`. Every bundled
 plugin has `plugin.go`, because it is the plugin's identity in the Server
 catalog. A plugin without Server behavior implements no interface beyond
 `Manifest`.
 
-The Studio contribution is the v1 Studio host without change. A plugin can have
+The Studio contribution is the shared Studio host without change. A plugin can have
 a large Studio surface and no Player contribution.
 
 The Player contribution has two optional execution parts:
@@ -86,7 +85,7 @@ parsers in agreement:
 - `invalid-semantic/` runs through Zod and Go. These are cross-field rules
   that a JSON Schema cannot state.
 
-A v2 manifest has the v1 identity, catalog, Server, Studio, and docs members.
+A v2 manifest has the shared identity, catalog, Server, Studio, and docs members.
 It has these differences:
 
 - `apiVersion` is `2`.
@@ -169,7 +168,6 @@ ProjectPlayerState(ctx context.Context, screenID uuid.UUID) ([]plugin.PlayerStat
   Without state, no Player activates the contribution.
 - A v2 plugin implements the v1 `ManifestProjector` only when it declares
   `player.v1ManifestTypes`.
-- A v1 plugin must not implement `PlayerStateProjector`.
 
 `plugin.EncodePlayerState` validates each value and wraps it in a
 `plugin_state` entry. The Server host and `plugintest` use the same function.
@@ -267,7 +265,7 @@ Player Plugin Host
 │   ├── player.media@1                 declared, host-granted media
 │   ├── player.presentation.observe@1  read-only screen observation
 │   ├── player.presentation.provide@1  declared presentation providers
-│   └── player.surface@1               the surface host (shared with v1)
+│   └── player.surface@1               the surface host (shared with package frames)
 └── future services
 ```
 
@@ -301,12 +299,12 @@ Rules:
 A throw in `activate`, in a hook, or in a callback that a service makes
 (a timer, a grant, a listener) disposes only that plugin. The host releases
 its service bindings: timers, listeners, claims, and containers. The plugin
-stays failed until the Runtime document reloads. Other plugins, v1 plugins,
+stays failed until the Runtime document reloads. Other plugins, package frames,
 and playback continue.
 
 ### Discovery
 
-The Runtime build reads the same `import.meta.glob` results as v1. A v2
+The Runtime build reads `plugins/*/runtime/index.ts` with `import.meta.glob`. A
 manifest pairs with a `definePlayerPlugin` module. The definition repeats
 the plugin ID and the required and optional services. Discovery leaves out a
 definition that does not agree with its manifest. The Runtime tests fail on
@@ -351,14 +349,14 @@ The SDK types make required services non-null and optional services nullable.
 
 `player.surface@1` uses the existing surface host
 (`packages/player-runtime/src/plugins/host.ts`). A v2 contribution joins the
-same arbitration as v1 plugins and external surfaces:
+same arbitration as the frames of installed packages:
 
 - one persistent container for each declared slot, kept until the plugin is
   disposed;
 - strip, corner, and overlay geometry, push and overlay insets, and the
   corner lift;
 - arbitration by declared tier, then claimed priority, then identity;
-- claim validation with the v1 rules;
+- claim validation with the rules in [plugin-api.md](plugin-api.md#tiers-and-claims);
 - reduced motion and the conformance animation scale.
 
 A v2 contribution pushes its claims with `claim()`. It is not polled. The
@@ -687,13 +685,13 @@ automated evidence for each host is:
 | Replay after a Runtime reload           | bridge `lastPlugins`              | `host.ts`               | `runtime_host.js` `lastPlugins`    | `HostChannel` `lastPlugins`                   |
 | Plugin and playback failure isolation   | `player-host.test.ts`, Core       | same                    | same                               | same                                          |
 | Sleep and wake                          | Core feed, Runtime `awakeChanged` | Runtime `awakeChanged`  | Core feed, Runtime `awakeChanged`  | Core feed, Runtime `awakeChanged`             |
-| V1 plugins are unaffected               | v1 Runtime suites                 | same                    | same                               | same                                          |
+| Plugin API 1 entries still render       | Runtime integration suites        | same                    | same                               | same                                          |
 
 `packages/player-runtime/src/host/plugin-state-support.test.ts` reads each host
 source for the contract points above. A host cannot set `pluginState` without
 the replay path, and no host source may set `pluginEvents`. The shared
 conformance fixture `plugin-state` runs the same sequence on Electron, WPE,
-WebView2, and Android: v2 state beside a v1 plugin, a plugin-only update, and a
+WebView2, and Android: v2 state beside Plugin API 1 entries, a plugin-only update, and a
 clear. It must restart nothing.
 
 Sleep and wake follow the presentation. A sleep presentation carries no plugin
@@ -719,7 +717,6 @@ A future external API can use the same service vocabulary:
 - `npm run plugins:new -- <id>` scaffolds Plugin API v2. Options:
   - `--no-studio` for a Server-only plugin;
   - `--player` with `--services`, `--optional`, and `--surface id:slots:tier`;
-  - `--plugin-api 1` for the frozen v1 shape.
 - A plugin without `--player` gets no Player files.
 - A scaffolded Player plugin requests only the services that it names.
 - `npm run plugins:check` validates v2 manifests, the runtime entrypoint in
@@ -732,10 +729,10 @@ A future external API can use the same service vocabulary:
 | --------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | Server and Studio only, no Player                   | `valid/v2-server-studio.json`, `declarations_v2_test.go`, `pluginctl.test.ts`       |
 | Player plugin without a surface                     | `player-host.test.ts`: plugin that draws nothing                                    |
-| Surface service, push geometry, arbitration with v1 | `player-host.test.ts`: v2 contribution against Countdown Bar and Emergency Alerts   |
+| Surface service, push geometry, arbitration         | `player-host.test.ts`: v2 contribution against Countdown Bar and Emergency Alerts   |
 | Required service missing                            | `player-host.test.ts`; Server `player_state_integration_test.go`                    |
 | Optional service missing                            | `player-host.test.ts`                                                               |
-| v1 plugins unchanged                                | the existing `host.test.ts`, `integration.test.ts`, `external.test.ts`              |
+| Surface host arbitration and package frames         | `host.test.ts`, `integration.test.ts`, `external.test.ts`                           |
 | Plugin-only state does not restart playback         | `plugin_refresh.rs`, `player_state_integration_test.go`, `player-host.test.ts`      |
 | One failing plugin cannot break another or playback | `player-host.test.ts`; `plugin_host.rs`                                             |
 | Native registration is generic                      | `native_host.rs` fixture contributions; `pluginctl.test.ts` registry generation     |
