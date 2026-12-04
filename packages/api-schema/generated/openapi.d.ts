@@ -3465,6 +3465,91 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/plugins/{pluginId}/moderation": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Requires plugins.use. The moderation queues a Plugin Manifest API 3 plugin declares, with their pending counts, the takedowns whose hook has not yet succeeded, and whether the caller holds the queue's reviewer capability. */
+    get: operations["listPluginModerationQueues"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/moderation/{queueId}/items": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Requires plugins.use and the queue's reviewer capability. At most 50 items in one state: pending items oldest first, other states newest decision first. Field values and images are gone 7 days after the decision. */
+    get: operations["listPluginModerationItems"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/moderation/{queueId}/items/{itemId}/media/{position}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Requires plugins.use and the queue's reviewer capability. One imported image of an item while the host keeps the item's content. The response is never cached. */
+    get: operations["getPluginModerationItemMedia"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/moderation/{queueId}/decisions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also require CSRF. Approves or rejects at most 50 pending items. Each decision runs the plugin's hook as the caller and is recorded only when the hook succeeds; a result with a code was not recorded. */
+    post: operations["decidePluginModerationItems"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/moderation/{queueId}/items/{itemId}/takedown": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also require CSRF. Takes down an approved item. The host revokes each plugin asset promoted from it, puts its digest on the purge list of each screen that received it, and runs the plugin's hook until it succeeds. */
+    post: operations["takeDownPluginModerationItem"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/plugins/{pluginId}/links/{code}": {
     parameters: {
       query?: never;
@@ -10586,6 +10671,61 @@ export interface components {
       /** Format: date-time */
       expiresAt: string;
     };
+    PluginModerationQueue: {
+      id: string;
+      title: string;
+      description?: string;
+      /** @description The short name of the plugin capability that reviews the queue. */
+      reviewer: string;
+      pending: number;
+      maxPending: number;
+      takedownsPending: number;
+      fields: {
+        [key: string]: unknown;
+      }[];
+      hasMedia: boolean;
+      canReview: boolean;
+    };
+    PluginModerationItem: {
+      itemId: string;
+      /** @enum {string} */
+      state:
+        | "pending"
+        | "approved"
+        | "rejected"
+        | "expired"
+        | "withdrawn"
+        | "taken_down";
+      source?: string;
+      /** Format: uuid */
+      instanceId?: string;
+      fields?: {
+        [key: string]: unknown;
+      };
+      media: {
+        position: number;
+        /** @enum {string} */
+        status: "importing" | "ready" | "failed";
+        failure?: string;
+      }[];
+      /** Format: date-time */
+      submittedAt: string;
+      /** Format: date-time */
+      expiresAt: string;
+      /** Format: date-time */
+      decidedAt?: string;
+      /** Format: uuid */
+      decidedBy?: string;
+      note?: string;
+      contentPurged: boolean;
+      takedownPending: boolean;
+    };
+    PluginModerationResult: {
+      itemId: string;
+      state: string;
+      /** @enum {string} */
+      code?: "item_not_pending" | "item_not_found" | "hook_failed";
+    };
     PluginLinks: {
       /** @description False when the installation has no public URL; link addresses are then empty. */
       publicAddress: boolean;
@@ -16261,6 +16401,8 @@ export interface components {
   parameters: {
     /** @description Registry identifier such as countdown_bar. */
     PluginID: string;
+    ModerationQueueID: string;
+    ModerationItemID: string;
     /** @description The webhook ID a plugin declares. */
     PluginWebhookID: string;
     PluginDeliveryID: string;
@@ -26580,6 +26722,246 @@ export interface operations {
       };
       /** @description plugin_not_found — the plugin is unknown or is not on Plugin Manifest API 3 */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listPluginModerationQueues: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Queues */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginModerationQueue"][];
+          };
+        };
+      };
+      /** @description plugin_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listPluginModerationItems: {
+    parameters: {
+      query?: {
+        state?:
+          | "pending"
+          | "approved"
+          | "rejected"
+          | "expired"
+          | "withdrawn"
+          | "taken_down";
+        /** @description The item ID of the last item of the previous page. */
+        after?: string;
+      };
+      header?: never;
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        queueId: components["parameters"]["ModerationQueueID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Items */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginModerationItem"][];
+          };
+        };
+      };
+      /** @description insufficient_role — the caller does not hold the reviewer capability */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found or moderation_queue_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getPluginModerationItemMedia: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        queueId: components["parameters"]["ModerationQueueID"];
+        itemId: components["parameters"]["ModerationItemID"];
+        position: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Image */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "image/*": string;
+        };
+      };
+      /** @description insufficient_role */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description moderation_item_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  decidePluginModerationItems: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        queueId: components["parameters"]["ModerationQueueID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          decisions: {
+            itemId: string;
+            /** @enum {string} */
+            decision: "approved" | "rejected";
+            note?: string;
+          }[];
+        };
+      };
+    };
+    responses: {
+      /** @description Results, in request order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginModerationResult"][];
+          };
+        };
+      };
+      /** @description invalid_moderation_request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description insufficient_role */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description moderation_unavailable — the plugin has no moderation hook */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  takeDownPluginModerationItem: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        queueId: components["parameters"]["ModerationQueueID"];
+        itemId: components["parameters"]["ModerationItemID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          note?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Taken down */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginModerationResult"];
+          };
+        };
+      };
+      /** @description insufficient_role */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description moderation_item_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description moderation_item_not_approved */
+      409: {
         headers: {
           [name: string]: unknown;
         };

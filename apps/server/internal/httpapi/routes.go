@@ -246,6 +246,13 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Post("/kiosks/{kioskId}/enrollment", s.renewKioskEnrollment)
 			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Delete("/kiosks/{kioskId}", s.revokeKiosk)
 			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugins/{pluginId}/links", s.listPluginLinks)
+			// Moderation: each item route also checks the queue's reviewer
+			// capability, a plugin capability of the same plugin.
+			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugins/{pluginId}/moderation", s.listModerationQueues)
+			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugins/{pluginId}/moderation/{queueId}/items", s.listModerationItems)
+			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugins/{pluginId}/moderation/{queueId}/items/{itemId}/media/{position}", s.moderationItemMedia)
+			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireCSRF, s.requireScope("write")).Post("/plugins/{pluginId}/moderation/{queueId}/decisions", s.decideModerationItems)
+			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireCSRF, s.requireScope("write")).Post("/plugins/{pluginId}/moderation/{queueId}/items/{itemId}/takedown", s.takeDownModerationItem)
 			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Delete("/plugins/{pluginId}/links/{code}", s.deletePluginLink)
 			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Post("/plugins/{pluginId}/link-kinds/{kind}/origins", s.approvePluginLinkOrigin)
 			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Delete("/plugins/{pluginId}/link-kinds/{kind}/origins", s.revokePluginLinkOrigin)

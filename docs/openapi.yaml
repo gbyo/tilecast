@@ -6082,6 +6082,171 @@ paths:
           {
             description: "plugin_not_found — the plugin is unknown or is not on Plugin Manifest API 3",
           }
+  /api/v1/plugins/{pluginId}/moderation:
+    get:
+      operationId: listPluginModerationQueues
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.use. The moderation queues a Plugin Manifest API 3 plugin declares, with their pending counts, the takedowns whose hook has not yet succeeded, and whether the caller holds the queue's reviewer capability.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+      responses:
+        "200":
+          description: Queues
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      { $ref: "#/components/schemas/PluginModerationQueue" }
+        "404": { description: "plugin_not_found" }
+  /api/v1/plugins/{pluginId}/moderation/{queueId}/items:
+    get:
+      operationId: listPluginModerationItems
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.use and the queue's reviewer capability. At most 50 items in one state: pending items oldest first, other states newest decision first. Field values and images are gone 7 days after the decision.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/ModerationQueueID" }
+        - in: query
+          name: state
+          schema:
+            {
+              type: string,
+              enum:
+                [pending, approved, rejected, expired, withdrawn, taken_down],
+            }
+        - in: query
+          name: after
+          description: The item ID of the last item of the previous page.
+          schema: { type: string, maxLength: 80 }
+      responses:
+        "200":
+          description: Items
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/PluginModerationItem" }
+        "403":
+          {
+            description: "insufficient_role — the caller does not hold the reviewer capability",
+          }
+        "404": { description: "plugin_not_found or moderation_queue_not_found" }
+  /api/v1/plugins/{pluginId}/moderation/{queueId}/items/{itemId}/media/{position}:
+    get:
+      operationId: getPluginModerationItemMedia
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.use and the queue's reviewer capability. One imported image of an item while the host keeps the item's content. The response is never cached.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/ModerationQueueID" }
+        - { $ref: "#/components/parameters/ModerationItemID" }
+        - in: path
+          name: position
+          required: true
+          schema: { type: integer, minimum: 0, maximum: 3 }
+      responses:
+        "200":
+          description: Image
+          content:
+            image/*:
+              schema: { type: string, format: binary }
+        "403": { description: "insufficient_role" }
+        "404": { description: "moderation_item_not_found" }
+  /api/v1/plugins/{pluginId}/moderation/{queueId}/decisions:
+    post:
+      operationId: decidePluginModerationItems
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also require CSRF. Approves or rejects at most 50 pending items. Each decision runs the plugin's hook as the caller and is recorded only when the hook succeeds; a result with a code was not recorded.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/ModerationQueueID" }
+        - { $ref: "#/components/parameters/CSRFToken" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [decisions]
+              properties:
+                decisions:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [itemId, decision]
+                    properties:
+                      itemId: { type: string, minLength: 1, maxLength: 80 }
+                      decision: { type: string, enum: [approved, rejected] }
+                      note: { type: string, maxLength: 500 }
+      responses:
+        "200":
+          description: Results, in request order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      { $ref: "#/components/schemas/PluginModerationResult" }
+        "400": { description: "invalid_moderation_request" }
+        "403": { description: "insufficient_role" }
+        "409":
+          {
+            description: "moderation_unavailable — the plugin has no moderation hook",
+          }
+  /api/v1/plugins/{pluginId}/moderation/{queueId}/items/{itemId}/takedown:
+    post:
+      operationId: takeDownPluginModerationItem
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also require CSRF. Takes down an approved item. The host revokes each plugin asset promoted from it, puts its digest on the purge list of each screen that received it, and runs the plugin's hook until it succeeds.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/ModerationQueueID" }
+        - { $ref: "#/components/parameters/ModerationItemID" }
+        - { $ref: "#/components/parameters/CSRFToken" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                note: { type: string, maxLength: 500 }
+      responses:
+        "200":
+          description: Taken down
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/PluginModerationResult" }
+        "403": { description: "insufficient_role" }
+        "404": { description: "moderation_item_not_found" }
+        "409": { description: "moderation_item_not_approved" }
   /api/v1/plugins/{pluginId}/links/{code}:
     delete:
       operationId: deletePluginLink
@@ -13695,6 +13860,16 @@ components:
       required: true
       schema: { type: string, pattern: "^[a-z][a-z0-9_]{0,79}$" }
       description: Registry identifier such as countdown_bar.
+    ModerationQueueID:
+      in: path
+      name: queueId
+      required: true
+      schema: { type: string, pattern: "^[a-z][a-z0-9_]{0,31}$" }
+    ModerationItemID:
+      in: path
+      name: itemId
+      required: true
+      schema: { type: string, minLength: 1, maxLength: 80 }
     PluginWebhookID:
       in: path
       name: webhookId
@@ -17944,6 +18119,91 @@ components:
           items: { type: string }
         csrfToken: { type: string }
         expiresAt: { type: string, format: date-time }
+    PluginModerationQueue:
+      type: object
+      required:
+        [
+          id,
+          title,
+          reviewer,
+          pending,
+          maxPending,
+          takedownsPending,
+          fields,
+          hasMedia,
+          canReview,
+        ]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        reviewer:
+          {
+            type: string,
+            description: The short name of the plugin capability that reviews the queue.,
+          }
+        pending: { type: integer }
+        maxPending: { type: integer }
+        takedownsPending: { type: integer }
+        fields:
+          type: array
+          items:
+            {
+              type: object,
+              additionalProperties: true,
+              description: A config-schema field.,
+            }
+        hasMedia: { type: boolean }
+        canReview: { type: boolean }
+    PluginModerationItem:
+      type: object
+      required:
+        [
+          itemId,
+          state,
+          media,
+          submittedAt,
+          expiresAt,
+          contentPurged,
+          takedownPending,
+        ]
+      properties:
+        itemId: { type: string }
+        state:
+          {
+            type: string,
+            enum: [pending, approved, rejected, expired, withdrawn, taken_down],
+          }
+        source: { type: string }
+        instanceId: { type: string, format: uuid }
+        fields: { type: object, additionalProperties: true }
+        media:
+          type: array
+          items:
+            type: object
+            required: [position, status]
+            properties:
+              position: { type: integer }
+              status: { type: string, enum: [importing, ready, failed] }
+              failure: { type: string }
+        submittedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        decidedAt: { type: string, format: date-time }
+        decidedBy: { type: string, format: uuid }
+        note: { type: string }
+        contentPurged: { type: boolean }
+        takedownPending: { type: boolean }
+    PluginModerationResult:
+      type: object
+      required: [itemId, state]
+      properties:
+        itemId: { type: string }
+        state: { type: string }
+        code:
+          {
+            type: string,
+            enum: [item_not_pending, item_not_found, hook_failed],
+          }
     PluginLinks:
       type: object
       additionalProperties: false

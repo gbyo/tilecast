@@ -1727,6 +1727,67 @@
             "required": ["id", "title", "counting", "maxLifetimeDays"],
             "additionalProperties": false
           }
+        },
+        "moderation": {
+          "description": "Host-owned review queues of untrusted input. A person with the queue's reviewer capability approves or rejects each item before the plugin uses it.",
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,31}$",
+                "description": "Identifier that moderation.submit@1 names. It never changes."
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "pattern": "\\S"
+              },
+              "description": { "type": "string", "maxLength": 280 },
+              "fields": {
+                "minItems": 1,
+                "maxItems": 16,
+                "type": "array",
+                "items": { "$ref": "#/$defs/__schema3" },
+                "description": "The item fields. A field that holds personal data declares personal."
+              },
+              "reviewer": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,31}$",
+                "description": "Short name of a capability this plugin declares. A person who holds it decides and takes down items."
+              },
+              "pendingRetentionDays": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30,
+                "description": "How long an item waits for a decision before it expires."
+              },
+              "maxPending": {
+                "description": "The most pending items. The default is 1,000.",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000
+              },
+              "media": {
+                "description": "Items carry at most 4 images, which the host fetches through this connection declaration.",
+                "type": "object",
+                "properties": { "connection": { "type": "string" } },
+                "required": ["connection"],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "fields",
+              "reviewer",
+              "pendingRetentionDays"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
@@ -1949,6 +2010,116 @@
         "itemFields": {
           "type": "array",
           "items": { "$ref": "#/$defs/__schema2" }
+        },
+        "ui": {
+          "type": "object",
+          "propertyNames": { "type": "string" },
+          "additionalProperties": { "$ref": "#/$defs/__schema1" }
+        },
+        "personal": {
+          "type": "object",
+          "properties": {
+            "retentionDays": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3650
+            }
+          },
+          "required": ["retentionDays"],
+          "additionalProperties": false
+        },
+        "connections": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["key", "label", "control"],
+      "additionalProperties": false
+    },
+    "__schema3": {
+      "type": "object",
+      "properties": {
+        "key": { "type": "string" },
+        "label": { "type": "string" },
+        "labelKey": { "type": "string" },
+        "description": { "type": "string" },
+        "descriptionKey": { "type": "string" },
+        "control": {
+          "type": "string",
+          "enum": [
+            "text",
+            "multiline_text",
+            "number",
+            "integer",
+            "boolean",
+            "select",
+            "color",
+            "date",
+            "datetime",
+            "local_datetime",
+            "time",
+            "timezone",
+            "currency_code",
+            "url",
+            "data_source",
+            "data_source_field",
+            "media_asset",
+            "repeating_group",
+            "string_list",
+            "font",
+            "weekdays",
+            "secret",
+            "connection",
+            "playlist"
+          ]
+        },
+        "required": { "type": "boolean" },
+        "default": { "$ref": "#/$defs/__schema1" },
+        "minimum": { "type": "number" },
+        "maximum": { "type": "number" },
+        "minLength": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "maxLength": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": { "type": "string" },
+              "label": { "type": "string" },
+              "labelKey": { "type": "string" }
+            },
+            "required": ["value", "label"],
+            "additionalProperties": false
+          }
+        },
+        "acceptedDataSourceKinds": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "requiredFields": {
+          "type": "object",
+          "propertyNames": { "type": "string" },
+          "additionalProperties": { "type": "string" }
+        },
+        "dataSourceFieldTypes": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "dataSourceKey": { "type": "string" },
+        "mediaTypes": { "type": "array", "items": { "type": "string" } },
+        "maximumItems": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "itemFields": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/__schema3" }
         },
         "ui": {
           "type": "object",

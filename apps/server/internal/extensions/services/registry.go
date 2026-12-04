@@ -503,6 +503,36 @@ var capabilities = []Capability{
 		},
 	},
 	{
+		// Bundled only. The host owns the review state. An item waits for a
+		// person with the queue's reviewer capability; no Player receives
+		// its content or media before approval.
+		ID:          "moderation.submit",
+		Version:     1,
+		Name:        "Moderation submission",
+		Description: "Submit untrusted input to one of this plugin's moderation queues, or withdraw a pending item.",
+		Category:    CategoryManage,
+		Contexts:    []string{ContextStudio, ContextBackground, ContextSystem},
+		Callers:     []string{CallerBundled},
+		Operations: []Operation{
+			{Name: "moderation.submit@1/submit", CapabilityID: "moderation.submit", CapabilityVersion: 1, Title: "Submit item", Description: "Add one item of at most 16 KiB and 4 images to a queue. A repeated item ID changes nothing; a full queue refuses the item.", Mutating: true, Contexts: []string{ContextStudio, ContextBackground, ContextSystem}},
+			{Name: "moderation.submit@1/withdraw", CapabilityID: "moderation.submit", CapabilityVersion: 1, Title: "Withdraw item", Description: "Withdraw one pending item of this plugin.", Mutating: true, Contexts: []string{ContextStudio, ContextBackground, ContextSystem}},
+		},
+	},
+	{
+		// Bundled only. Promotion turns an image of an approved item into a
+		// private plugin asset that a feed or plugin state can name.
+		ID:          "moderation.promote",
+		Version:     1,
+		Name:        "Moderated media",
+		Description: "Turn an image of an approved moderation item into a private plugin asset.",
+		Category:    CategoryManage,
+		Contexts:    []string{ContextStudio, ContextBackground, ContextSystem},
+		Callers:     []string{CallerBundled},
+		Operations: []Operation{
+			{Name: "moderation.promote@1/promote", CapabilityID: "moderation.promote", CapabilityVersion: 1, Title: "Promote image", Description: "Return the plugin asset of one image of an approved item, or of the item the moderation hook is approving.", Mutating: true, Contexts: []string{ContextStudio, ContextBackground, ContextSystem}},
+		},
+	},
+	{
 		// Bundled only. The publisher is the calling plugin; the host adds
 		// its identity to the event name and queues one delivery for each
 		// installed subscriber in one transaction.

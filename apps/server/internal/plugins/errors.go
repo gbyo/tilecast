@@ -56,6 +56,14 @@ func WriteError(w http.ResponseWriter, r *http.Request, err error, logger *slog.
 		writeErrorCode(w, http.StatusNotFound, "kiosk_not_found", "The kiosk was not found or is already revoked.")
 	case errors.Is(err, ErrKioskInvalid):
 		writeErrorCode(w, http.StatusBadRequest, "invalid_kiosk", err.Error())
+	case errors.Is(err, ErrModerationNotFound):
+		writeErrorCode(w, http.StatusNotFound, "moderation_item_not_found", "The moderation item was not found.")
+	case errors.Is(err, ErrModerationNotApproved):
+		writeErrorCode(w, http.StatusConflict, "moderation_item_not_approved", "Only an approved item can be taken down.")
+	case errors.Is(err, ErrModerationNoHook):
+		writeErrorCode(w, http.StatusConflict, "moderation_unavailable", "This plugin cannot receive moderation decisions.")
+	case errors.Is(err, ErrModerationInvalid):
+		writeErrorCode(w, http.StatusBadRequest, "invalid_moderation_request", err.Error())
 	case errors.Is(err, ErrLinkNotFound):
 		writeErrorCode(w, http.StatusNotFound, "plugin_link_not_found", "The link was not found.")
 	case errors.Is(err, ErrLinkUnapproved):

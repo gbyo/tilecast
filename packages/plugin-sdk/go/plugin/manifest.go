@@ -77,6 +77,9 @@ type Manifest struct {
 	// Links are the public link kinds the plugin creates with
 	// links.create@1. Plugin Manifest API 3 only.
 	Links []LinkDeclaration `json:"links,omitempty"`
+	// Moderation declares the host-owned review queues of untrusted input.
+	// Plugin Manifest API 3 only.
+	Moderation []ModerationQueue `json:"moderation,omitempty"`
 }
 
 type InstanceNoun struct {
@@ -379,8 +382,8 @@ func (m Manifest) Validate() error {
 			return fail("%v", err)
 		}
 	}
-	if m.APIVersion < 3 && (len(m.Services) > 0 || m.Settings != nil || len(m.Instances) > 0 || len(m.Connections) > 0 || len(m.Feeds) > 0 || m.Events != nil || len(m.Webhooks) > 0 || m.Providers != nil || m.Access != nil || len(m.Links) > 0) {
-		return fail("services, settings, instances, connections, feeds, events, webhooks, providers, access, and links are Plugin Manifest API 3 members")
+	if m.APIVersion < 3 && (len(m.Services) > 0 || m.Settings != nil || len(m.Instances) > 0 || len(m.Connections) > 0 || len(m.Feeds) > 0 || m.Events != nil || len(m.Webhooks) > 0 || m.Providers != nil || m.Access != nil || len(m.Links) > 0 || len(m.Moderation) > 0) {
+		return fail("services, settings, instances, connections, feeds, events, webhooks, providers, access, links, and moderation are Plugin Manifest API 3 members")
 	}
 	switch m.APIVersion {
 	case 3:

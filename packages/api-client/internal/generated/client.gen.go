@@ -5100,6 +5100,78 @@ func (e PluginLinkKindCounting) Valid() bool {
 	}
 }
 
+// Defines values for PluginModerationItemMediaStatus.
+const (
+	PluginModerationItemMediaStatusFailed    PluginModerationItemMediaStatus = "failed"
+	PluginModerationItemMediaStatusImporting PluginModerationItemMediaStatus = "importing"
+	PluginModerationItemMediaStatusReady     PluginModerationItemMediaStatus = "ready"
+)
+
+// Valid indicates whether the value is a known member of the PluginModerationItemMediaStatus enum.
+func (e PluginModerationItemMediaStatus) Valid() bool {
+	switch e {
+	case PluginModerationItemMediaStatusFailed:
+		return true
+	case PluginModerationItemMediaStatusImporting:
+		return true
+	case PluginModerationItemMediaStatusReady:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PluginModerationItemState.
+const (
+	PluginModerationItemStateApproved  PluginModerationItemState = "approved"
+	PluginModerationItemStateExpired   PluginModerationItemState = "expired"
+	PluginModerationItemStatePending   PluginModerationItemState = "pending"
+	PluginModerationItemStateRejected  PluginModerationItemState = "rejected"
+	PluginModerationItemStateTakenDown PluginModerationItemState = "taken_down"
+	PluginModerationItemStateWithdrawn PluginModerationItemState = "withdrawn"
+)
+
+// Valid indicates whether the value is a known member of the PluginModerationItemState enum.
+func (e PluginModerationItemState) Valid() bool {
+	switch e {
+	case PluginModerationItemStateApproved:
+		return true
+	case PluginModerationItemStateExpired:
+		return true
+	case PluginModerationItemStatePending:
+		return true
+	case PluginModerationItemStateRejected:
+		return true
+	case PluginModerationItemStateTakenDown:
+		return true
+	case PluginModerationItemStateWithdrawn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PluginModerationResultCode.
+const (
+	HookFailed     PluginModerationResultCode = "hook_failed"
+	ItemNotFound   PluginModerationResultCode = "item_not_found"
+	ItemNotPending PluginModerationResultCode = "item_not_pending"
+)
+
+// Valid indicates whether the value is a known member of the PluginModerationResultCode enum.
+func (e PluginModerationResultCode) Valid() bool {
+	switch e {
+	case HookFailed:
+		return true
+	case ItemNotFound:
+		return true
+	case ItemNotPending:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PluginRequirementKind.
 const (
 	PluginRequirementKindHardware PluginRequirementKind = "hardware"
@@ -7791,6 +7863,54 @@ func (e CreatePlaylistJSONBodySourceType) Valid() bool {
 	case CreatePlaylistJSONBodySourceTypeStatic:
 		return true
 	case CreatePlaylistJSONBodySourceTypeTag:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DecidePluginModerationItemsJSONBodyDecisionsDecision.
+const (
+	DecidePluginModerationItemsJSONBodyDecisionsDecisionApproved DecidePluginModerationItemsJSONBodyDecisionsDecision = "approved"
+	DecidePluginModerationItemsJSONBodyDecisionsDecisionRejected DecidePluginModerationItemsJSONBodyDecisionsDecision = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the DecidePluginModerationItemsJSONBodyDecisionsDecision enum.
+func (e DecidePluginModerationItemsJSONBodyDecisionsDecision) Valid() bool {
+	switch e {
+	case DecidePluginModerationItemsJSONBodyDecisionsDecisionApproved:
+		return true
+	case DecidePluginModerationItemsJSONBodyDecisionsDecisionRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListPluginModerationItemsParamsState.
+const (
+	ListPluginModerationItemsParamsStateApproved  ListPluginModerationItemsParamsState = "approved"
+	ListPluginModerationItemsParamsStateExpired   ListPluginModerationItemsParamsState = "expired"
+	ListPluginModerationItemsParamsStatePending   ListPluginModerationItemsParamsState = "pending"
+	ListPluginModerationItemsParamsStateRejected  ListPluginModerationItemsParamsState = "rejected"
+	ListPluginModerationItemsParamsStateTakenDown ListPluginModerationItemsParamsState = "taken_down"
+	ListPluginModerationItemsParamsStateWithdrawn ListPluginModerationItemsParamsState = "withdrawn"
+)
+
+// Valid indicates whether the value is a known member of the ListPluginModerationItemsParamsState enum.
+func (e ListPluginModerationItemsParamsState) Valid() bool {
+	switch e {
+	case ListPluginModerationItemsParamsStateApproved:
+		return true
+	case ListPluginModerationItemsParamsStateExpired:
+		return true
+	case ListPluginModerationItemsParamsStatePending:
+		return true
+	case ListPluginModerationItemsParamsStateRejected:
+		return true
+	case ListPluginModerationItemsParamsStateTakenDown:
+		return true
+	case ListPluginModerationItemsParamsStateWithdrawn:
 		return true
 	default:
 		return false
@@ -14053,6 +14173,59 @@ type PluginMarketplaceStatus struct {
 	Stale         bool       `json:"stale"`
 }
 
+// PluginModerationItem defines model for PluginModerationItem.
+type PluginModerationItem struct {
+	ContentPurged bool                    `json:"contentPurged"`
+	DecidedAt     *time.Time              `json:"decidedAt,omitempty"`
+	DecidedBy     *openapi_types.UUID     `json:"decidedBy,omitempty"`
+	ExpiresAt     time.Time               `json:"expiresAt"`
+	Fields        *map[string]interface{} `json:"fields,omitempty"`
+	InstanceId    *openapi_types.UUID     `json:"instanceId,omitempty"`
+	ItemId        string                  `json:"itemId"`
+	Media         []struct {
+		Failure  *string                         `json:"failure,omitempty"`
+		Position int                             `json:"position"`
+		Status   PluginModerationItemMediaStatus `json:"status"`
+	} `json:"media"`
+	Note            *string                   `json:"note,omitempty"`
+	Source          *string                   `json:"source,omitempty"`
+	State           PluginModerationItemState `json:"state"`
+	SubmittedAt     time.Time                 `json:"submittedAt"`
+	TakedownPending bool                      `json:"takedownPending"`
+}
+
+// PluginModerationItemMediaStatus defines model for PluginModerationItem.Media.Status.
+type PluginModerationItemMediaStatus string
+
+// PluginModerationItemState defines model for PluginModerationItem.State.
+type PluginModerationItemState string
+
+// PluginModerationQueue defines model for PluginModerationQueue.
+type PluginModerationQueue struct {
+	CanReview   bool                     `json:"canReview"`
+	Description *string                  `json:"description,omitempty"`
+	Fields      []map[string]interface{} `json:"fields"`
+	HasMedia    bool                     `json:"hasMedia"`
+	Id          string                   `json:"id"`
+	MaxPending  int                      `json:"maxPending"`
+	Pending     int                      `json:"pending"`
+
+	// Reviewer The short name of the plugin capability that reviews the queue.
+	Reviewer         string `json:"reviewer"`
+	TakedownsPending int    `json:"takedownsPending"`
+	Title            string `json:"title"`
+}
+
+// PluginModerationResult defines model for PluginModerationResult.
+type PluginModerationResult struct {
+	Code   *PluginModerationResultCode `json:"code,omitempty"`
+	ItemId string                      `json:"itemId"`
+	State  string                      `json:"state"`
+}
+
+// PluginModerationResultCode defines model for PluginModerationResult.Code.
+type PluginModerationResultCode string
+
 // PluginParkedDelivery defines model for PluginParkedDelivery.
 type PluginParkedDelivery struct {
 	Attempts  int       `json:"attempts"`
@@ -16796,6 +16969,12 @@ type CSRFToken = string
 // MaintenanceAction defines model for MaintenanceAction.
 type MaintenanceAction string
 
+// ModerationItemID defines model for ModerationItemID.
+type ModerationItemID = string
+
+// ModerationQueueID defines model for ModerationQueueID.
+type ModerationQueueID = string
+
 // PackageID defines model for PackageID.
 type PackageID = string
 
@@ -18315,6 +18494,46 @@ type DeletePluginLinkParams struct {
 	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
 }
 
+// DecidePluginModerationItemsJSONBody defines parameters for DecidePluginModerationItems.
+type DecidePluginModerationItemsJSONBody struct {
+	Decisions []struct {
+		Decision DecidePluginModerationItemsJSONBodyDecisionsDecision `json:"decision"`
+		ItemId   string                                               `json:"itemId"`
+		Note     *string                                              `json:"note,omitempty"`
+	} `json:"decisions"`
+}
+
+// DecidePluginModerationItemsParams defines parameters for DecidePluginModerationItems.
+type DecidePluginModerationItemsParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// DecidePluginModerationItemsJSONBodyDecisionsDecision defines parameters for DecidePluginModerationItems.
+type DecidePluginModerationItemsJSONBodyDecisionsDecision string
+
+// ListPluginModerationItemsParams defines parameters for ListPluginModerationItems.
+type ListPluginModerationItemsParams struct {
+	State *ListPluginModerationItemsParamsState `form:"state,omitempty" json:"state,omitempty"`
+
+	// After The item ID of the last item of the previous page.
+	After *string `form:"after,omitempty" json:"after,omitempty"`
+}
+
+// ListPluginModerationItemsParamsState defines parameters for ListPluginModerationItems.
+type ListPluginModerationItemsParamsState string
+
+// TakeDownPluginModerationItemJSONBody defines parameters for TakeDownPluginModerationItem.
+type TakeDownPluginModerationItemJSONBody struct {
+	Note *string `json:"note,omitempty"`
+}
+
+// TakeDownPluginModerationItemParams defines parameters for TakeDownPluginModerationItem.
+type TakeDownPluginModerationItemParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
 // CreatePluginWebhookTokenJSONBody defines parameters for CreatePluginWebhookToken.
 type CreatePluginWebhookTokenJSONBody struct {
 	Name string `json:"name"`
@@ -19505,6 +19724,12 @@ type SetPluginFeedOverrideJSONRequestBody SetPluginFeedOverrideJSONBody
 
 // ApprovePluginLinkOriginJSONRequestBody defines body for ApprovePluginLinkOrigin for application/json ContentType.
 type ApprovePluginLinkOriginJSONRequestBody ApprovePluginLinkOriginJSONBody
+
+// DecidePluginModerationItemsJSONRequestBody defines body for DecidePluginModerationItems for application/json ContentType.
+type DecidePluginModerationItemsJSONRequestBody DecidePluginModerationItemsJSONBody
+
+// TakeDownPluginModerationItemJSONRequestBody defines body for TakeDownPluginModerationItem for application/json ContentType.
+type TakeDownPluginModerationItemJSONRequestBody TakeDownPluginModerationItemJSONBody
 
 // CreatePluginWebhookTokenJSONRequestBody defines body for CreatePluginWebhookToken for application/json ContentType.
 type CreatePluginWebhookTokenJSONRequestBody CreatePluginWebhookTokenJSONBody
@@ -23251,6 +23476,45 @@ type ClientInterface interface {
 	//
 	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Deletes a current link; its code then answers the 404 page. Its counters stay until retention removes them.
 	DeletePluginLink(ctx context.Context, pluginId PluginID, code string, params *DeletePluginLinkParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListPluginModerationQueues performs a GET /api/v1/plugins/{pluginId}/moderation (the `ListPluginModerationQueues` operationId) request.
+	//
+	// Requires plugins.use. The moderation queues a Plugin Manifest API 3 plugin declares, with their pending counts, the takedowns whose hook has not yet succeeded, and whether the caller holds the queue's reviewer capability.
+	ListPluginModerationQueues(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DecidePluginModerationItemsWithBody performs a POST /api/v1/plugins/{pluginId}/moderation/{queueId}/decisions (the `DecidePluginModerationItems` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also require CSRF. Approves or rejects at most 50 pending items. Each decision runs the plugin's hook as the caller and is recorded only when the hook succeeds; a result with a code was not recorded.
+	DecidePluginModerationItemsWithBody(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, params *DecidePluginModerationItemsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DecidePluginModerationItems performs a POST /api/v1/plugins/{pluginId}/moderation/{queueId}/decisions (the `DecidePluginModerationItems` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also require CSRF. Approves or rejects at most 50 pending items. Each decision runs the plugin's hook as the caller and is recorded only when the hook succeeds; a result with a code was not recorded.
+	DecidePluginModerationItems(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, params *DecidePluginModerationItemsParams, body DecidePluginModerationItemsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListPluginModerationItems performs a GET /api/v1/plugins/{pluginId}/moderation/{queueId}/items (the `ListPluginModerationItems` operationId) request.
+	//
+	// Requires plugins.use and the queue's reviewer capability. At most 50 items in one state: pending items oldest first, other states newest decision first. Field values and images are gone 7 days after the decision.
+	ListPluginModerationItems(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, params *ListPluginModerationItemsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetPluginModerationItemMedia performs a GET /api/v1/plugins/{pluginId}/moderation/{queueId}/items/{itemId}/media/{position} (the `GetPluginModerationItemMedia` operationId) request.
+	//
+	// Requires plugins.use and the queue's reviewer capability. One imported image of an item while the host keeps the item's content. The response is never cached.
+	GetPluginModerationItemMedia(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, itemId ModerationItemID, position int, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TakeDownPluginModerationItemWithBody performs a POST /api/v1/plugins/{pluginId}/moderation/{queueId}/items/{itemId}/takedown (the `TakeDownPluginModerationItem` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also require CSRF. Takes down an approved item. The host revokes each plugin asset promoted from it, puts its digest on the purge list of each screen that received it, and runs the plugin's hook until it succeeds.
+	TakeDownPluginModerationItemWithBody(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, itemId ModerationItemID, params *TakeDownPluginModerationItemParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TakeDownPluginModerationItem performs a POST /api/v1/plugins/{pluginId}/moderation/{queueId}/items/{itemId}/takedown (the `TakeDownPluginModerationItem` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also require CSRF. Takes down an approved item. The host revokes each plugin asset promoted from it, puts its digest on the purge list of each screen that received it, and runs the plugin's hook until it succeeds.
+	TakeDownPluginModerationItem(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, itemId ModerationItemID, params *TakeDownPluginModerationItemParams, body TakeDownPluginModerationItemJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetPluginStatus performs a GET /api/v1/plugins/{pluginId}/status (the `GetPluginStatus` operationId) request.
 	//
@@ -32025,6 +32289,115 @@ func (c *Client) ListPluginLinks(ctx context.Context, pluginId PluginID, reqEdit
 // Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Deletes a current link; its code then answers the 404 page. Its counters stay until retention removes them.
 func (c *Client) DeletePluginLink(ctx context.Context, pluginId PluginID, code string, params *DeletePluginLinkParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDeletePluginLinkRequest(c.Server, pluginId, code, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListPluginModerationQueues performs a GET /api/v1/plugins/{pluginId}/moderation (the `ListPluginModerationQueues` operationId) request.
+//
+// Requires plugins.use. The moderation queues a Plugin Manifest API 3 plugin declares, with their pending counts, the takedowns whose hook has not yet succeeded, and whether the caller holds the queue's reviewer capability.
+func (c *Client) ListPluginModerationQueues(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListPluginModerationQueuesRequest(c.Server, pluginId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DecidePluginModerationItemsWithBody performs a POST /api/v1/plugins/{pluginId}/moderation/{queueId}/decisions (the `DecidePluginModerationItems` operationId) request,
+// with any type of body and a specified content type.
+//
+// Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also require CSRF. Approves or rejects at most 50 pending items. Each decision runs the plugin's hook as the caller and is recorded only when the hook succeeds; a result with a code was not recorded.
+func (c *Client) DecidePluginModerationItemsWithBody(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, params *DecidePluginModerationItemsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDecidePluginModerationItemsRequestWithBody(c.Server, pluginId, queueId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DecidePluginModerationItems performs a POST /api/v1/plugins/{pluginId}/moderation/{queueId}/decisions (the `DecidePluginModerationItems` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also require CSRF. Approves or rejects at most 50 pending items. Each decision runs the plugin's hook as the caller and is recorded only when the hook succeeds; a result with a code was not recorded.
+func (c *Client) DecidePluginModerationItems(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, params *DecidePluginModerationItemsParams, body DecidePluginModerationItemsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDecidePluginModerationItemsRequest(c.Server, pluginId, queueId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListPluginModerationItems performs a GET /api/v1/plugins/{pluginId}/moderation/{queueId}/items (the `ListPluginModerationItems` operationId) request.
+//
+// Requires plugins.use and the queue's reviewer capability. At most 50 items in one state: pending items oldest first, other states newest decision first. Field values and images are gone 7 days after the decision.
+func (c *Client) ListPluginModerationItems(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, params *ListPluginModerationItemsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListPluginModerationItemsRequest(c.Server, pluginId, queueId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetPluginModerationItemMedia performs a GET /api/v1/plugins/{pluginId}/moderation/{queueId}/items/{itemId}/media/{position} (the `GetPluginModerationItemMedia` operationId) request.
+//
+// Requires plugins.use and the queue's reviewer capability. One imported image of an item while the host keeps the item's content. The response is never cached.
+func (c *Client) GetPluginModerationItemMedia(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, itemId ModerationItemID, position int, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetPluginModerationItemMediaRequest(c.Server, pluginId, queueId, itemId, position)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// TakeDownPluginModerationItemWithBody performs a POST /api/v1/plugins/{pluginId}/moderation/{queueId}/items/{itemId}/takedown (the `TakeDownPluginModerationItem` operationId) request,
+// with any type of body and a specified content type.
+//
+// Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also require CSRF. Takes down an approved item. The host revokes each plugin asset promoted from it, puts its digest on the purge list of each screen that received it, and runs the plugin's hook until it succeeds.
+func (c *Client) TakeDownPluginModerationItemWithBody(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, itemId ModerationItemID, params *TakeDownPluginModerationItemParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTakeDownPluginModerationItemRequestWithBody(c.Server, pluginId, queueId, itemId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// TakeDownPluginModerationItem performs a POST /api/v1/plugins/{pluginId}/moderation/{queueId}/items/{itemId}/takedown (the `TakeDownPluginModerationItem` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also require CSRF. Takes down an approved item. The host revokes each plugin asset promoted from it, puts its digest on the purge list of each screen that received it, and runs the plugin's hook until it succeeds.
+func (c *Client) TakeDownPluginModerationItem(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, itemId ModerationItemID, params *TakeDownPluginModerationItemParams, body TakeDownPluginModerationItemJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTakeDownPluginModerationItemRequest(c.Server, pluginId, queueId, itemId, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -53255,6 +53628,320 @@ func NewDeletePluginLinkRequest(server string, pluginId PluginID, code string, p
 	return req, nil
 }
 
+// NewListPluginModerationQueuesRequest constructs an http.Request for the ListPluginModerationQueues method
+func NewListPluginModerationQueuesRequest(server string, pluginId PluginID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/moderation", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDecidePluginModerationItemsRequest calls the generic DecidePluginModerationItems builder with application/json body
+func NewDecidePluginModerationItemsRequest(server string, pluginId PluginID, queueId ModerationQueueID, params *DecidePluginModerationItemsParams, body DecidePluginModerationItemsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewDecidePluginModerationItemsRequestWithBody(server, pluginId, queueId, params, "application/json", bodyReader)
+}
+
+// NewDecidePluginModerationItemsRequestWithBody constructs an http.Request for the DecidePluginModerationItems method, with any body, and a specified content type
+func NewDecidePluginModerationItemsRequestWithBody(server string, pluginId PluginID, queueId ModerationQueueID, params *DecidePluginModerationItemsParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "queueId", queueId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/moderation/%s/decisions", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewListPluginModerationItemsRequest constructs an http.Request for the ListPluginModerationItems method
+func NewListPluginModerationItemsRequest(server string, pluginId PluginID, queueId ModerationQueueID, params *ListPluginModerationItemsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "queueId", queueId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/moderation/%s/items", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.State != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "state", *params.State, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.After != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "after", *params.After, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetPluginModerationItemMediaRequest constructs an http.Request for the GetPluginModerationItemMedia method
+func NewGetPluginModerationItemMediaRequest(server string, pluginId PluginID, queueId ModerationQueueID, itemId ModerationItemID, position int) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "queueId", queueId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithOptions("simple", false, "itemId", itemId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam3 string
+
+	pathParam3, err = runtime.StyleParamWithOptions("simple", false, "position", position, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/moderation/%s/items/%s/media/%s", pathParam0, pathParam1, pathParam2, pathParam3)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewTakeDownPluginModerationItemRequest calls the generic TakeDownPluginModerationItem builder with application/json body
+func NewTakeDownPluginModerationItemRequest(server string, pluginId PluginID, queueId ModerationQueueID, itemId ModerationItemID, params *TakeDownPluginModerationItemParams, body TakeDownPluginModerationItemJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewTakeDownPluginModerationItemRequestWithBody(server, pluginId, queueId, itemId, params, "application/json", bodyReader)
+}
+
+// NewTakeDownPluginModerationItemRequestWithBody constructs an http.Request for the TakeDownPluginModerationItem method, with any body, and a specified content type
+func NewTakeDownPluginModerationItemRequestWithBody(server string, pluginId PluginID, queueId ModerationQueueID, itemId ModerationItemID, params *TakeDownPluginModerationItemParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "queueId", queueId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithOptions("simple", false, "itemId", itemId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/moderation/%s/items/%s/takedown", pathParam0, pathParam1, pathParam2)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
 // NewGetPluginStatusRequest constructs an http.Request for the GetPluginStatus method
 func NewGetPluginStatusRequest(server string, pluginId PluginID) (*http.Request, error) {
 	var err error
@@ -65520,6 +66207,55 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	DeletePluginLinkWithResponse(ctx context.Context, pluginId PluginID, code string, params *DeletePluginLinkParams, reqEditors ...RequestEditorFn) (*DeletePluginLinkResponse, error)
+
+	// ListPluginModerationQueuesWithResponse performs a GET /api/v1/plugins/{pluginId}/moderation (the `ListPluginModerationQueues` operationId) request.
+	//
+	// Requires plugins.use. The moderation queues a Plugin Manifest API 3 plugin declares, with their pending counts, the takedowns whose hook has not yet succeeded, and whether the caller holds the queue's reviewer capability.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListPluginModerationQueuesWithResponse(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*ListPluginModerationQueuesResponse, error)
+
+	// DecidePluginModerationItemsWithBodyWithResponse performs a POST /api/v1/plugins/{pluginId}/moderation/{queueId}/decisions (the `DecidePluginModerationItems` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also require CSRF. Approves or rejects at most 50 pending items. Each decision runs the plugin's hook as the caller and is recorded only when the hook succeeds; a result with a code was not recorded.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	DecidePluginModerationItemsWithBodyWithResponse(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, params *DecidePluginModerationItemsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DecidePluginModerationItemsResponse, error)
+
+	// DecidePluginModerationItemsWithResponse performs a POST /api/v1/plugins/{pluginId}/moderation/{queueId}/decisions (the `DecidePluginModerationItems` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also require CSRF. Approves or rejects at most 50 pending items. Each decision runs the plugin's hook as the caller and is recorded only when the hook succeeds; a result with a code was not recorded.
+	DecidePluginModerationItemsWithResponse(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, params *DecidePluginModerationItemsParams, body DecidePluginModerationItemsJSONRequestBody, reqEditors ...RequestEditorFn) (*DecidePluginModerationItemsResponse, error)
+
+	// ListPluginModerationItemsWithResponse performs a GET /api/v1/plugins/{pluginId}/moderation/{queueId}/items (the `ListPluginModerationItems` operationId) request.
+	//
+	// Requires plugins.use and the queue's reviewer capability. At most 50 items in one state: pending items oldest first, other states newest decision first. Field values and images are gone 7 days after the decision.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListPluginModerationItemsWithResponse(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, params *ListPluginModerationItemsParams, reqEditors ...RequestEditorFn) (*ListPluginModerationItemsResponse, error)
+
+	// GetPluginModerationItemMediaWithResponse performs a GET /api/v1/plugins/{pluginId}/moderation/{queueId}/items/{itemId}/media/{position} (the `GetPluginModerationItemMedia` operationId) request.
+	//
+	// Requires plugins.use and the queue's reviewer capability. One imported image of an item while the host keeps the item's content. The response is never cached.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetPluginModerationItemMediaWithResponse(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, itemId ModerationItemID, position int, reqEditors ...RequestEditorFn) (*GetPluginModerationItemMediaResponse, error)
+
+	// TakeDownPluginModerationItemWithBodyWithResponse performs a POST /api/v1/plugins/{pluginId}/moderation/{queueId}/items/{itemId}/takedown (the `TakeDownPluginModerationItem` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also require CSRF. Takes down an approved item. The host revokes each plugin asset promoted from it, puts its digest on the purge list of each screen that received it, and runs the plugin's hook until it succeeds.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	TakeDownPluginModerationItemWithBodyWithResponse(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, itemId ModerationItemID, params *TakeDownPluginModerationItemParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TakeDownPluginModerationItemResponse, error)
+
+	// TakeDownPluginModerationItemWithResponse performs a POST /api/v1/plugins/{pluginId}/moderation/{queueId}/items/{itemId}/takedown (the `TakeDownPluginModerationItem` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also require CSRF. Takes down an approved item. The host revokes each plugin asset promoted from it, puts its digest on the purge list of each screen that received it, and runs the plugin's hook until it succeeds.
+	TakeDownPluginModerationItemWithResponse(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, itemId ModerationItemID, params *TakeDownPluginModerationItemParams, body TakeDownPluginModerationItemJSONRequestBody, reqEditors ...RequestEditorFn) (*TakeDownPluginModerationItemResponse, error)
 
 	// GetPluginStatusWithResponse performs a GET /api/v1/plugins/{pluginId}/status (the `GetPluginStatus` operationId) request.
 	//
@@ -82114,6 +82850,220 @@ func (r DeletePluginLinkResponse) ContentType() string {
 	return ""
 }
 
+type ListPluginModerationQueuesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data []PluginModerationQueue `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListPluginModerationQueuesResponse) GetJSON200() *struct {
+	Data []PluginModerationQueue `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListPluginModerationQueuesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListPluginModerationQueuesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListPluginModerationQueuesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListPluginModerationQueuesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DecidePluginModerationItemsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data []PluginModerationResult `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DecidePluginModerationItemsResponse) GetJSON200() *struct {
+	Data []PluginModerationResult `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r DecidePluginModerationItemsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DecidePluginModerationItemsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DecidePluginModerationItemsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DecidePluginModerationItemsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListPluginModerationItemsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data []PluginModerationItem `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListPluginModerationItemsResponse) GetJSON200() *struct {
+	Data []PluginModerationItem `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListPluginModerationItemsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListPluginModerationItemsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListPluginModerationItemsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListPluginModerationItemsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetPluginModerationItemMediaResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r GetPluginModerationItemMediaResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetPluginModerationItemMediaResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetPluginModerationItemMediaResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetPluginModerationItemMediaResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type TakeDownPluginModerationItemResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data PluginModerationResult `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r TakeDownPluginModerationItemResponse) GetJSON200() *struct {
+	Data PluginModerationResult `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r TakeDownPluginModerationItemResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r TakeDownPluginModerationItemResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TakeDownPluginModerationItemResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r TakeDownPluginModerationItemResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetPluginStatusResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -97058,6 +98008,97 @@ func (c *ClientWithResponses) DeletePluginLinkWithResponse(ctx context.Context, 
 	return ParseDeletePluginLinkResponse(rsp)
 }
 
+// ListPluginModerationQueuesWithResponse performs a GET /api/v1/plugins/{pluginId}/moderation (the `ListPluginModerationQueues` operationId) request.
+//
+// Requires plugins.use. The moderation queues a Plugin Manifest API 3 plugin declares, with their pending counts, the takedowns whose hook has not yet succeeded, and whether the caller holds the queue's reviewer capability.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListPluginModerationQueuesWithResponse(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*ListPluginModerationQueuesResponse, error) {
+	rsp, err := c.ListPluginModerationQueues(ctx, pluginId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListPluginModerationQueuesResponse(rsp)
+}
+
+// DecidePluginModerationItemsWithBodyWithResponse performs a POST /api/v1/plugins/{pluginId}/moderation/{queueId}/decisions (the `DecidePluginModerationItems` operationId) request,
+// with any type of body and a specified content type.
+//
+// Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also require CSRF. Approves or rejects at most 50 pending items. Each decision runs the plugin's hook as the caller and is recorded only when the hook succeeds; a result with a code was not recorded.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) DecidePluginModerationItemsWithBodyWithResponse(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, params *DecidePluginModerationItemsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DecidePluginModerationItemsResponse, error) {
+	rsp, err := c.DecidePluginModerationItemsWithBody(ctx, pluginId, queueId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDecidePluginModerationItemsResponse(rsp)
+}
+
+// DecidePluginModerationItemsWithResponse performs a POST /api/v1/plugins/{pluginId}/moderation/{queueId}/decisions (the `DecidePluginModerationItems` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also require CSRF. Approves or rejects at most 50 pending items. Each decision runs the plugin's hook as the caller and is recorded only when the hook succeeds; a result with a code was not recorded.
+func (c *ClientWithResponses) DecidePluginModerationItemsWithResponse(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, params *DecidePluginModerationItemsParams, body DecidePluginModerationItemsJSONRequestBody, reqEditors ...RequestEditorFn) (*DecidePluginModerationItemsResponse, error) {
+	rsp, err := c.DecidePluginModerationItems(ctx, pluginId, queueId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDecidePluginModerationItemsResponse(rsp)
+}
+
+// ListPluginModerationItemsWithResponse performs a GET /api/v1/plugins/{pluginId}/moderation/{queueId}/items (the `ListPluginModerationItems` operationId) request.
+//
+// Requires plugins.use and the queue's reviewer capability. At most 50 items in one state: pending items oldest first, other states newest decision first. Field values and images are gone 7 days after the decision.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListPluginModerationItemsWithResponse(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, params *ListPluginModerationItemsParams, reqEditors ...RequestEditorFn) (*ListPluginModerationItemsResponse, error) {
+	rsp, err := c.ListPluginModerationItems(ctx, pluginId, queueId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListPluginModerationItemsResponse(rsp)
+}
+
+// GetPluginModerationItemMediaWithResponse performs a GET /api/v1/plugins/{pluginId}/moderation/{queueId}/items/{itemId}/media/{position} (the `GetPluginModerationItemMedia` operationId) request.
+//
+// Requires plugins.use and the queue's reviewer capability. One imported image of an item while the host keeps the item's content. The response is never cached.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetPluginModerationItemMediaWithResponse(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, itemId ModerationItemID, position int, reqEditors ...RequestEditorFn) (*GetPluginModerationItemMediaResponse, error) {
+	rsp, err := c.GetPluginModerationItemMedia(ctx, pluginId, queueId, itemId, position, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetPluginModerationItemMediaResponse(rsp)
+}
+
+// TakeDownPluginModerationItemWithBodyWithResponse performs a POST /api/v1/plugins/{pluginId}/moderation/{queueId}/items/{itemId}/takedown (the `TakeDownPluginModerationItem` operationId) request,
+// with any type of body and a specified content type.
+//
+// Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also require CSRF. Takes down an approved item. The host revokes each plugin asset promoted from it, puts its digest on the purge list of each screen that received it, and runs the plugin's hook until it succeeds.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) TakeDownPluginModerationItemWithBodyWithResponse(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, itemId ModerationItemID, params *TakeDownPluginModerationItemParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TakeDownPluginModerationItemResponse, error) {
+	rsp, err := c.TakeDownPluginModerationItemWithBody(ctx, pluginId, queueId, itemId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTakeDownPluginModerationItemResponse(rsp)
+}
+
+// TakeDownPluginModerationItemWithResponse performs a POST /api/v1/plugins/{pluginId}/moderation/{queueId}/items/{itemId}/takedown (the `TakeDownPluginModerationItem` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also require CSRF. Takes down an approved item. The host revokes each plugin asset promoted from it, puts its digest on the purge list of each screen that received it, and runs the plugin's hook until it succeeds.
+func (c *ClientWithResponses) TakeDownPluginModerationItemWithResponse(ctx context.Context, pluginId PluginID, queueId ModerationQueueID, itemId ModerationItemID, params *TakeDownPluginModerationItemParams, body TakeDownPluginModerationItemJSONRequestBody, reqEditors ...RequestEditorFn) (*TakeDownPluginModerationItemResponse, error) {
+	rsp, err := c.TakeDownPluginModerationItem(ctx, pluginId, queueId, itemId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTakeDownPluginModerationItemResponse(rsp)
+}
+
 // GetPluginStatusWithResponse performs a GET /api/v1/plugins/{pluginId}/status (the `GetPluginStatus` operationId) request.
 //
 // Requires plugins.use. The operational status of a Plugin Manifest API 3 plugin: its delivery queue (pending, running, and parked deliveries, expired deliveries, and the last stable failure code). The status never holds a payload, a secret, or an error text. See docs/plugin-delivery.md.
@@ -110786,6 +111827,161 @@ func ParseDeletePluginLinkResponse(rsp *http.Response) (*DeletePluginLinkRespons
 	response := &DeletePluginLinkResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseListPluginModerationQueuesResponse parses an HTTP response from a ListPluginModerationQueuesWithResponse call
+func ParseListPluginModerationQueuesResponse(rsp *http.Response) (*ListPluginModerationQueuesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListPluginModerationQueuesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []PluginModerationQueue `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseDecidePluginModerationItemsResponse parses an HTTP response from a DecidePluginModerationItemsWithResponse call
+func ParseDecidePluginModerationItemsResponse(rsp *http.Response) (*DecidePluginModerationItemsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DecidePluginModerationItemsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []PluginModerationResult `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseListPluginModerationItemsResponse parses an HTTP response from a ListPluginModerationItemsWithResponse call
+func ParseListPluginModerationItemsResponse(rsp *http.Response) (*ListPluginModerationItemsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListPluginModerationItemsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []PluginModerationItem `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetPluginModerationItemMediaResponse parses an HTTP response from a GetPluginModerationItemMediaWithResponse call
+func ParseGetPluginModerationItemMediaResponse(rsp *http.Response) (*GetPluginModerationItemMediaResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetPluginModerationItemMediaResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseTakeDownPluginModerationItemResponse parses an HTTP response from a TakeDownPluginModerationItemWithResponse call
+func ParseTakeDownPluginModerationItemResponse(rsp *http.Response) (*TakeDownPluginModerationItemResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TakeDownPluginModerationItemResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data PluginModerationResult `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
 	}
 
 	return response, nil

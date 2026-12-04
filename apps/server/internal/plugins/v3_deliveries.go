@@ -56,6 +56,10 @@ func (t deliveryTarget) Accepts(kind, source string) bool {
 		_, ok := t.hosted.plugin.(plugin.WebhookHandler)
 		_, declared := t.hosted.manifest.WebhookByID(source)
 		return ok && declared
+	case deliveryKindModeration:
+		_, ok := t.hosted.plugin.(plugin.ModerationHandler)
+		_, declared := t.hosted.manifest.ModerationQueueByID(source)
+		return ok && declared
 	}
 	return false
 }
@@ -99,6 +103,8 @@ func (t deliveryTarget) Deliver(ctx context.Context, delivery plugindelivery.Del
 			return err
 		}
 		return handler.HandleWebhook(ctx, webhook)
+	case deliveryKindModeration:
+		return t.service.deliverTakedown(ctx, t.hosted, delivery)
 	}
 	return errNotAccepted
 }

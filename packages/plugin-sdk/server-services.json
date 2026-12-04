@@ -462,6 +462,70 @@
       ]
     },
     {
+      "id": "moderation.promote",
+      "version": 1,
+      "name": "Moderated media",
+      "description": "Turn an image of an approved moderation item into a private plugin asset.",
+      "category": "manage",
+      "contexts": [
+        "studio",
+        "background",
+        "system"
+      ],
+      "operations": [
+        {
+          "name": "moderation.promote@1/promote",
+          "title": "Promote image",
+          "mutating": true,
+          "contexts": [
+            "studio",
+            "background",
+            "system"
+          ],
+          "maxInputBytes": 32768,
+          "maxOutputBytes": 65536
+        }
+      ]
+    },
+    {
+      "id": "moderation.submit",
+      "version": 1,
+      "name": "Moderation submission",
+      "description": "Submit untrusted input to one of this plugin's moderation queues, or withdraw a pending item.",
+      "category": "manage",
+      "contexts": [
+        "studio",
+        "background",
+        "system"
+      ],
+      "operations": [
+        {
+          "name": "moderation.submit@1/submit",
+          "title": "Submit item",
+          "mutating": true,
+          "contexts": [
+            "studio",
+            "background",
+            "system"
+          ],
+          "maxInputBytes": 32768,
+          "maxOutputBytes": 65536
+        },
+        {
+          "name": "moderation.submit@1/withdraw",
+          "title": "Withdraw item",
+          "mutating": true,
+          "contexts": [
+            "studio",
+            "background",
+            "system"
+          ],
+          "maxInputBytes": 32768,
+          "maxOutputBytes": 65536
+        }
+      ]
+    },
+    {
       "id": "organization.read",
       "version": 1,
       "name": "Organization details",

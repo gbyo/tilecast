@@ -1073,6 +1073,52 @@ const linkDeclaration = z
       });
   });
 
+export const MAX_MODERATION_QUEUES = 8;
+export const MAX_MODERATION_FIELDS = 16;
+export const MAX_MODERATION_PENDING_RETENTION_DAYS = 30;
+export const MAX_MODERATION_MAX_PENDING = 10000;
+
+const moderationQueue = z.strictObject({
+  id: z
+    .string()
+    .regex(/^[a-z][a-z0-9_]{0,31}$/)
+    .describe("Identifier that moderation.submit@1 names. It never changes."),
+  title: text(80),
+  description: z.string().max(280).optional(),
+  fields: z
+    .array(configFieldSchema("plugin"))
+    .min(1)
+    .max(MAX_MODERATION_FIELDS)
+    .describe(
+      "The item fields. A field that holds personal data declares personal.",
+    ),
+  reviewer: z
+    .string()
+    .regex(/^[a-z][a-z0-9_]{0,31}$/)
+    .describe(
+      "Short name of a capability this plugin declares. A person who holds it decides and takes down items.",
+    ),
+  pendingRetentionDays: z
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_MODERATION_PENDING_RETENTION_DAYS)
+    .describe("How long an item waits for a decision before it expires."),
+  maxPending: z
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_MODERATION_MAX_PENDING)
+    .optional()
+    .describe("The most pending items. The default is 1,000."),
+  media: z
+    .strictObject({ connection: z.string() })
+    .optional()
+    .describe(
+      "Items carry at most 4 images, which the host fetches through this connection declaration.",
+    ),
+});
+
 /** The role capability key of a plugin capability. */
 export function pluginCapabilityKey(pluginId: string, name: string): string {
   return `plugin.${pluginId}.${name}`;
@@ -1170,6 +1216,13 @@ const v3Members = {
     .optional()
     .describe(
       "Public link kinds. links.create@1 returns a short code that the host answers at /api/v1/links/{code} with a redirect to the stored https target.",
+    ),
+  moderation: z
+    .array(moderationQueue)
+    .max(MAX_MODERATION_QUEUES)
+    .optional()
+    .describe(
+      "Host-owned review queues of untrusted input. A person with the queue's reviewer capability approves or rejects each item before the plugin uses it.",
     ),
 };
 
@@ -1305,6 +1358,39 @@ export function manifestV3Problems(
     );
   if (declared.has("links.stats") && (manifest.links ?? []).length === 0)
     problems.push("links.stats@1 needs a declared link kind");
+  const queueIDs = new Set<string>();
+  const capabilityNames = new Set(
+    (manifest.access?.capabilities ?? []).map((capability) => capability.name),
+  );
+  const connectionIDs = new Set(
+    (manifest.connections ?? []).map((connection) => connection.id),
+  );
+  for (const queue of manifest.moderation ?? []) {
+    const where = `moderation.${queue.id}`;
+    if (queueIDs.has(queue.id))
+      problems.push(`moderation: ${queue.id} is declared twice`);
+    queueIDs.add(queue.id);
+    if (!capabilityNames.has(queue.reviewer))
+      problems.push(
+        `${where} reviewer "${queue.reviewer}" is not a capability this plugin declares`,
+      );
+    if (queue.media && !connectionIDs.has(queue.media.connection))
+      problems.push(
+        `${where} fetches media through connection "${queue.media.connection}", which the manifest does not declare`,
+      );
+    problems.push(
+      ...pluginFieldProblems(where, queue.fields as ConfigField[]),
+    );
+  }
+  if ((manifest.moderation ?? []).length > 0 !== declared.has("moderation.submit"))
+    problems.push(
+      "a plugin that declares moderation queues declares moderation.submit@1, and only such a plugin does",
+    );
+  if (
+    declared.has("moderation.promote") &&
+    !(manifest.moderation ?? []).some((queue) => queue.media)
+  )
+    problems.push("moderation.promote@1 needs a moderation queue with media");
   for (const page of manifest.access?.kiosks ?? []) {
     if (!manifest.studio?.entrypoint)
       problems.push(

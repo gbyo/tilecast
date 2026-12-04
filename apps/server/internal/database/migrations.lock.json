@@ -946,5 +946,11 @@
     "file": "00161_plugin_asset_grants.sql",
     "owner": "core",
     "sha256": "6240e34bff4bae170d305c33dd31f2193f80e4f7b191f7d1bec8be08712d7acd"
+  },
+  {
+    "version": 162,
+    "file": "00162_plugin_moderation.sql",
+    "owner": "core",
+    "sha256": "c6546100ba28e3eb3247ff1a1453e4700bb17ec19098f4570e019a9f72f78a76"
   }
 ]

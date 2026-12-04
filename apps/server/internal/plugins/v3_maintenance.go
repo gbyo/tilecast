@@ -32,7 +32,7 @@ const (
 // hold back schedule boundaries or each other.
 func (s *Service) RunMaintenance(ctx context.Context) {
 	var loops sync.WaitGroup
-	loops.Add(2)
+	loops.Add(3)
 	go func() {
 		defer loops.Done()
 		s.RunDeliveryLoop(ctx)
@@ -40,6 +40,10 @@ func (s *Service) RunMaintenance(ctx context.Context) {
 	go func() {
 		defer loops.Done()
 		s.runWorkLoop(ctx, "plugin feed image pass failed", s.RunFeedImageImports)
+	}()
+	go func() {
+		defer loops.Done()
+		s.runWorkLoop(ctx, "plugin moderation image pass failed", s.RunModerationImports)
 	}()
 	defer loops.Wait()
 	schedule := time.NewTicker(scheduleTick)
@@ -95,12 +99,18 @@ func (s *Service) maintain(ctx context.Context, retention bool) {
 	if _, err := s.SweepWebhooks(ctx); err != nil && ctx.Err() == nil {
 		s.logger.Warn("plugin webhook sweep failed", "error", err)
 	}
+	if _, err := s.MaintainModeration(ctx); err != nil && ctx.Err() == nil {
+		s.logger.Warn("plugin moderation pass failed", "error", err)
+	}
 	if retention {
 		if _, err := s.PurgePersonalData(ctx); err != nil && ctx.Err() == nil {
 			s.logger.Warn("plugin personal data retention pass failed", "error", err)
 		}
 		if _, err := s.PurgeLinkHistory(ctx); err != nil && ctx.Err() == nil {
 			s.logger.Warn("plugin link history retention pass failed", "error", err)
+		}
+		if _, err := s.PurgeModerationContent(ctx); err != nil && ctx.Err() == nil {
+			s.logger.Warn("plugin moderation retention pass failed", "error", err)
 		}
 		if _, err := s.PurgeWithdrawnGrants(ctx); err != nil && ctx.Err() == nil {
 			s.logger.Warn("plugin asset grant retention pass failed", "error", err)

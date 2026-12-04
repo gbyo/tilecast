@@ -396,6 +396,12 @@ func (s *Service) failFeedImage(ctx context.Context, job imageJob, code string, 
 	})
 }
 
+// pluginAssetReferenced is true for a plugin_feed_blobs row b that a
+// current feed record or a moderation item that still keeps its images
+// names.
+const pluginAssetReferenced = `(EXISTS (SELECT 1 FROM plugin_feed_assets f WHERE f.asset_id=b.asset_id)
+	OR EXISTS (SELECT 1 FROM plugin_moderation_media m WHERE m.asset_id=b.asset_id))`
+
 // CollectFeedAssets runs the discard rule: an image that no current record
 // names is orphaned; 24 hours later the host soft-deletes the private asset
 // through the media lifecycle. A record that names it again first cancels
@@ -406,11 +412,11 @@ func (s *Service) CollectFeedAssets(ctx context.Context) (int, error) {
 	}
 	now := s.clock.Now().UTC()
 	if _, err := s.db.Exec(ctx, `UPDATE plugin_feed_blobs b SET orphaned_at=$1 WHERE orphaned_at IS NULL
-		AND NOT EXISTS (SELECT 1 FROM plugin_feed_assets f WHERE f.asset_id=b.asset_id)`, now); err != nil {
+		AND NOT `+pluginAssetReferenced, now); err != nil {
 		return 0, err
 	}
 	if _, err := s.db.Exec(ctx, `UPDATE plugin_feed_blobs b SET orphaned_at=NULL WHERE orphaned_at IS NOT NULL
-		AND EXISTS (SELECT 1 FROM plugin_feed_assets f WHERE f.asset_id=b.asset_id)`); err != nil {
+		AND `+pluginAssetReferenced); err != nil {
 		return 0, err
 	}
 	rows, err := s.db.Query(ctx, `SELECT plugin_id,asset_id FROM plugin_feed_blobs WHERE orphaned_at<=$1`, now.Add(-feedAssetGrace))
@@ -453,7 +459,7 @@ func (s *Service) discardFeedAsset(ctx context.Context, pluginID string, asset u
 		}
 		var orphaned bool
 		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM plugin_feed_blobs b WHERE asset_id=$1 AND orphaned_at<=$2
-			AND NOT EXISTS (SELECT 1 FROM plugin_feed_assets f WHERE f.asset_id=b.asset_id))`, asset, cutoff).Scan(&orphaned); err != nil {
+			AND NOT `+pluginAssetReferenced+`)`, asset, cutoff).Scan(&orphaned); err != nil {
 			return err
 		}
 		if !orphaned {
