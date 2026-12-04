@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -15,16 +16,25 @@ import (
 	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
 )
 
-// Host maintenance for Plugin Manifest API 3 storage: schedule boundaries
-// and personal-data retention.
+// Host maintenance for Plugin Manifest API 3 storage: schedule boundaries,
+// durable timers, expired OAuth attempts, and personal-data retention.
 
 const (
 	scheduleTick  = 30 * time.Second
 	retentionTick = 6 * time.Hour
 )
 
-// RunMaintenance runs the host's API 3 loops until ctx ends.
+// RunMaintenance runs the host's API 3 loops until ctx ends. Timer
+// delivery has a loop of its own: plugin callbacks can take up to
+// timerCallTimeout each and must never hold back schedule boundaries.
 func (s *Service) RunMaintenance(ctx context.Context) {
+	var timers sync.WaitGroup
+	timers.Add(1)
+	go func() {
+		defer timers.Done()
+		s.runTimerLoop(ctx)
+	}()
+	defer timers.Wait()
 	schedule := time.NewTicker(scheduleTick)
 	retention := time.NewTicker(retentionTick)
 	defer schedule.Stop()
@@ -38,6 +48,24 @@ func (s *Service) RunMaintenance(ctx context.Context) {
 			s.maintain(ctx, false)
 		case <-retention.C:
 			s.maintain(ctx, true)
+		}
+	}
+}
+
+func (s *Service) runTimerLoop(ctx context.Context) {
+	ticker := time.NewTicker(timerTick)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if s.backgroundJobs != nil && !s.backgroundJobs.Allowed() {
+				continue
+			}
+			if _, err := s.RunDueTimers(ctx); err != nil && ctx.Err() == nil {
+				s.logger.Warn("plugin timer pass failed", "error", err)
+			}
 		}
 	}
 }

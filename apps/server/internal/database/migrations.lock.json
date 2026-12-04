@@ -874,5 +874,11 @@
     "file": "00146_plugin_oauth_connections.sql",
     "owner": "core",
     "sha256": "66383a6d0b72fd1394926731e055f563df7aa4d170b9b7d21c9f587b054ec7ca"
+  },
+  {
+    "version": 147,
+    "file": "00147_plugin_kv_and_timers.sql",
+    "owner": "core",
+    "sha256": "c9f0e10e28d5d298a01efd1599e9953673920e54e2708c107637025febfb6ef3"
   }
 ]
