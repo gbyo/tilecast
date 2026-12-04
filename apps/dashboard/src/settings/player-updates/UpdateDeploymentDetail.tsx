@@ -362,7 +362,11 @@ function DeploymentScreenRows({ state }: { state: UpdateDeploymentState }) {
                   </div>
                 )}
               </ItemContent>
-              {state.manageable && state.active && item.state === "failed" && (
+              {state.manageable &&
+                item.state === "failed" &&
+                (deployment.status === "active" ||
+                  deployment.status === "completed" ||
+                  (deployment.status === "paused" && item.isCanary)) && (
                 <ItemActions>
                   <Button
                     variant="outline"

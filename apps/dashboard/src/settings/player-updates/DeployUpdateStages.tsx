@@ -177,7 +177,10 @@ export function DeployReleaseStage({
               />
             )}
             <FieldContent>
-              <FieldLabel className="flex flex-wrap items-center gap-2">
+              <FieldLabel
+                htmlFor={selectable ? `release-build-${release.id}` : undefined}
+                className="flex flex-wrap items-center gap-2"
+              >
                 <span id={`release-build-${release.id}-name`}>
                   {architectureLabel(release.architecture, t)}
                 </span>
