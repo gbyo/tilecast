@@ -828,4 +828,5 @@ durable timers, feeds, and `instances.read@1`. Phase 2 does not add webhooks,
 events, the delivery queue, `blob.fetch@1`, `storage.blob@1`, stream or socket
 connections, the Player purge list, moderation, or installed-plugin parity
 for these services; later phases add them. Phase 4 adds plugin capabilities,
-staff pages, kiosks, and public links.
+staff pages, kiosks, public links, moderation, the purge list, `public`
+webhooks, and personal data rights.

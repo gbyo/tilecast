@@ -954,7 +954,8 @@
       "authentication": {
         "token": "Token",
         "signature": "Signed",
-        "fetch-back": "Fetch back"
+        "fetch-back": "Fetch back",
+        "public": "Public"
       },
       "schemes": {
         "standard-webhooks": "Standard Webhooks signature",
@@ -988,7 +989,9 @@
         "queue_full": "too many requests wait for the plugin",
         "header_too_large": "a header was too long",
         "body_too_large": "the body was larger than 64 KiB",
-        "handshake_value_too_large": "the check value was missing or too long"
+        "handshake_value_too_large": "the check value was missing or too long",
+        "public_disabled": "the webhook is not enabled",
+        "invalid_submission": "the submission did not match the form"
       },
       "secretStates": {
         "set": "Set",
@@ -1014,6 +1017,19 @@
         "lastUsed": "last used {{when}}",
         "neverUsed": "never used"
       },
+      "public": {
+        "on": "On",
+        "off": "Off",
+        "enabled": "Anyone with the address can submit. Each submission waits in {{queue}} until a reviewer approves it.",
+        "disabled": "The address answers “not found” until an Owner enables it.",
+        "ownerOnly": "Only an Owner can enable or disable public submissions.",
+        "enable": "Enable",
+        "disable": "Disable",
+        "enableTitle": "Enable public submissions?",
+        "enableBody": "Anyone with the address can submit without signing in. Submissions wait in {{queue}} until a reviewer approves them, and Tilecast limits how many arrive.",
+        "enabledToast": "Public submissions are on.",
+        "disabledToast": "Public submissions are off."
+      },
       "status": {
         "title": "Webhooks",
         "description": "Whether each inbound address can work here.",
@@ -1029,7 +1045,8 @@
         "publicHttps": "needs a public HTTPS address",
         "localAllowed": "works from your network",
         "handshake": "{{handshake}}",
-        "secret": "You enter the provider's signing secret in the plugin's settings. The plugin never reads it."
+        "secret": "You enter the provider's signing secret in the plugin's settings. The plugin never reads it.",
+        "public": "Anyone can submit to this address after an Owner enables it. Each submission waits for a reviewer before the plugin uses it."
       }
     },
     "providers": {

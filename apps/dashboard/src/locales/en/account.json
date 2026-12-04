@@ -468,6 +468,10 @@
       "plugins_privacy_manage": {
         "label": "Plugin personal data",
         "description": "Export or erase the personal data of one person in a plugin."
+      },
+      "plugins_public_manage": {
+        "label": "Public plugin input",
+        "description": "Enable or disable a public plugin webhook, which takes anonymous submissions into moderation."
       }
     },
     "summary": {

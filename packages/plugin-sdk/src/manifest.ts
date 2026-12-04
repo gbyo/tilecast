@@ -796,7 +796,7 @@ const webhookDeclaration = z.strictObject({
   authentication: z
     .enum(WEBHOOK_AUTHENTICATIONS)
     .describe(
-      "token, signature, or fetch-back. The public mode needs moderation and is not part of this release.",
+      "token, signature, fetch-back, or public. A public webhook takes anonymous input into a moderation queue after an Owner enables it.",
     ),
   ackStatus: z
     .union([z.literal(200), z.literal(202)])
@@ -849,6 +849,12 @@ const webhookDeclaration = z.strictObject({
     })
     .optional(),
   forwardHeaders: z.array(webhookHeader).max(MAX_WEBHOOK_HEADERS).optional(),
+  queue: z
+    .string()
+    .optional()
+    .describe(
+      "The moderation queue of a public webhook. The request body is a JSON object of the queue's field values.",
+    ),
 });
 
 const providerText = {
@@ -1230,7 +1236,7 @@ const v3Members = {
     .max(MAX_WEBHOOKS)
     .optional()
     .describe(
-      "Inbound endpoints the host owns at /api/v1/hooks/{pluginId}/{webhookId}. The plugin receives each accepted request in HandleWebhook.",
+      "Inbound endpoints the host owns at /api/v1/hooks/{pluginId}/{webhookId}. The plugin receives each accepted request in HandleWebhook; a public webhook's requests go to moderation instead.",
     ),
   providers: providersDeclaration
     .optional()

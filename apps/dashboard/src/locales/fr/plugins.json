@@ -973,7 +973,8 @@
       "authentication": {
         "token": "Token",
         "signature": "Signed",
-        "fetch-back": "Fetch back"
+        "fetch-back": "Fetch back",
+        "public": "Public"
       },
       "schemes": {
         "standard-webhooks": "Standard Webhooks signature",
@@ -1007,7 +1008,9 @@
         "queue_full": "too many requests wait for the plugin",
         "header_too_large": "a header was too long",
         "body_too_large": "the body was larger than 64 KiB",
-        "handshake_value_too_large": "the check value was missing or too long"
+        "handshake_value_too_large": "the check value was missing or too long",
+        "public_disabled": "le webhook n'est pas activé",
+        "invalid_submission": "la soumission ne correspondait pas au formulaire"
       },
       "secretStates": {
         "set": "Set",
@@ -1033,6 +1036,19 @@
         "lastUsed": "last used {{when}}",
         "neverUsed": "never used"
       },
+      "public": {
+        "on": "Activé",
+        "off": "Désactivé",
+        "enabled": "Toute personne ayant l'adresse peut soumettre. Chaque soumission attend dans {{queue}} jusqu'à ce qu'un relecteur l'approuve.",
+        "disabled": "L'adresse répond « introuvable » jusqu'à ce qu'un Propriétaire l'active.",
+        "ownerOnly": "Seul un Propriétaire peut activer ou désactiver les soumissions publiques.",
+        "enable": "Activer",
+        "disable": "Désactiver",
+        "enableTitle": "Activer les soumissions publiques ?",
+        "enableBody": "Toute personne ayant l'adresse peut soumettre sans se connecter. Les soumissions attendent dans {{queue}} jusqu'à ce qu'un relecteur les approuve, et Tilecast limite leur nombre.",
+        "enabledToast": "Les soumissions publiques sont activées.",
+        "disabledToast": "Les soumissions publiques sont désactivées."
+      },
       "status": {
         "title": "Webhooks",
         "description": "Whether each inbound address can work here.",
@@ -1048,7 +1064,8 @@
         "publicHttps": "needs a public HTTPS address",
         "localAllowed": "works from your network",
         "handshake": "{{handshake}}",
-        "secret": "You enter the provider's signing secret in the plugin's settings. The plugin never reads it."
+        "secret": "You enter the provider's signing secret in the plugin's settings. The plugin never reads it.",
+        "public": "Toute personne peut soumettre à cette adresse une fois qu'un Propriétaire l'active. Chaque soumission attend un relecteur avant que le plugin l'utilise."
       }
     },
     "providers": {

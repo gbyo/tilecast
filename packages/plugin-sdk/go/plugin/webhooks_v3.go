@@ -18,15 +18,23 @@ import (
 // the declared acknowledgement status. HandleWebhook runs later, in the
 // system context. A plugin never registers a public HTTP route of its own.
 
-// Webhook authentication modes. Phase 3 refuses the public mode: public
-// input needs moderation, which is phase 4.
+// Webhook authentication modes.
 const (
 	WebhookAuthToken     = "token"
 	WebhookAuthSignature = "signature"
 	WebhookAuthFetchBack = "fetch-back"
-	// WebhookAuthPublic is named only so that a declaration of it gets an
-	// explicit refusal.
+	// WebhookAuthPublic takes anonymous input. An Owner enables it, the
+	// host limits it for each address and in total, and the host submits
+	// each request to the declared moderation queue. The plugin never
+	// receives the request: it receives the reviewer's decision.
 	WebhookAuthPublic = "public"
+)
+
+// Public webhook limits. A request over a limit receives 429.
+const (
+	PublicWebhookAddressLimit = 10
+	PublicWebhookTotalLimit   = 120
+	PublicWebhookWindow       = time.Minute
 )
 
 // Signature schemes of a signature webhook.
@@ -164,6 +172,9 @@ type WebhookDeclaration struct {
 	// ForwardHeaders are the request headers the plugin receives. No other
 	// header is kept.
 	ForwardHeaders []string `json:"forwardHeaders,omitempty"`
+	// Queue is the moderation queue of a public webhook. The request body
+	// is a JSON object of the queue's field values.
+	Queue string `json:"queue,omitempty"`
 }
 
 // WebhookHandshake is an endpoint check the host answers itself.
@@ -293,6 +304,9 @@ func (m Manifest) validateWebhooks() error {
 		if err := webhook.validate(secrets); err != nil {
 			return err
 		}
+		if _, ok := m.ModerationQueueByID(webhook.Queue); webhook.Queue != "" && !ok {
+			return fmt.Errorf("webhook %q submits to moderation queue %q, which the manifest does not declare", webhook.ID, webhook.Queue)
+		}
 		if webhook.Authentication == WebhookAuthSignature && webhook.Signature.Scheme != SignatureVerify &&
 			(m.Studio == nil || m.APIBasePath() == "") {
 			return fmt.Errorf("webhook %q needs a studio route and api.basePaths to set its signing secret", webhook.ID)
@@ -340,6 +354,9 @@ func (w WebhookDeclaration) validate(secrets map[string]bool) error {
 	if w.AckStatus != 0 && w.AckStatus != WebhookAck200 && w.AckStatus != WebhookAck202 {
 		return fmt.Errorf("%s ackStatus must be 200 or 202", where)
 	}
+	if w.Queue != "" && w.Authentication != WebhookAuthPublic {
+		return fmt.Errorf("%s names a moderation queue; only a public webhook does", where)
+	}
 	switch w.Authentication {
 	case WebhookAuthToken:
 		if w.Signature != nil || w.FetchBack != nil {
@@ -374,7 +391,12 @@ func (w WebhookDeclaration) validate(secrets map[string]bool) error {
 			return fmt.Errorf("%s fetchBack.pattern: %v", where, err)
 		}
 	case WebhookAuthPublic:
-		return fmt.Errorf("%s uses public authentication; public webhooks need moderation, which this release does not have", where)
+		if w.Signature != nil || w.FetchBack != nil || w.DeliveryID != nil || w.Handshake != nil || len(w.ForwardHeaders) > 0 {
+			return fmt.Errorf("%s uses public authentication; it takes only a moderation queue", where)
+		}
+		if w.Queue == "" {
+			return fmt.Errorf("%s uses public authentication and needs a moderation queue", where)
+		}
 	default:
 		return fmt.Errorf("%s has unknown authentication %q", where, w.Authentication)
 	}

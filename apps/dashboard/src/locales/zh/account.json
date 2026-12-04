@@ -467,6 +467,10 @@
       "plugins_privacy_manage": {
         "label": "插件个人数据",
         "description": "导出或删除插件中某一个人的个人数据。"
+      },
+      "plugins_public_manage": {
+        "label": "插件公开输入",
+        "description": "启用或停用插件公开 Webhook，它会将匿名提交送入审核。"
       }
     },
     "summary": {

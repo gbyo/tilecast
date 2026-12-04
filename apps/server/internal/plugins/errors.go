@@ -44,6 +44,8 @@ func WriteError(w http.ResponseWriter, r *http.Request, err error, logger *slog.
 		writeErrorCode(w, http.StatusBadRequest, "invalid_plugin_configuration", err.Error())
 	case errors.Is(err, ErrWebhookNotFound):
 		writeErrorCode(w, http.StatusNotFound, "plugin_webhook_not_found", "The plugin does not declare this webhook.")
+	case errors.Is(err, ErrWebhookNotPublic):
+		writeErrorCode(w, http.StatusConflict, "plugin_webhook_not_public", "This webhook does not take public input.")
 	case errors.Is(err, ErrWebhookNotToken):
 		writeErrorCode(w, http.StatusConflict, "plugin_webhook_not_token", "This webhook does not use tokens.")
 	case errors.Is(err, ErrWebhookTokenNotFound):

@@ -1408,7 +1408,7 @@
           "additionalProperties": false
         },
         "webhooks": {
-          "description": "Inbound endpoints the host owns at /api/v1/hooks/{pluginId}/{webhookId}. The plugin receives each accepted request in HandleWebhook.",
+          "description": "Inbound endpoints the host owns at /api/v1/hooks/{pluginId}/{webhookId}. The plugin receives each accepted request in HandleWebhook; a public webhook's requests go to moderation instead.",
           "maxItems": 8,
           "type": "array",
           "items": {
@@ -1423,8 +1423,8 @@
               "description": { "type": "string", "maxLength": 280 },
               "authentication": {
                 "type": "string",
-                "enum": ["token", "signature", "fetch-back"],
-                "description": "token, signature, or fetch-back. The public mode needs moderation and is not part of this release."
+                "enum": ["token", "signature", "fetch-back", "public"],
+                "description": "token, signature, fetch-back, or public. A public webhook takes anonymous input into a moderation queue after an Owner enables it."
               },
               "ackStatus": {
                 "description": "The status of an accepted or repeated delivery, after the host queued it durably. Default 202.",
@@ -1532,6 +1532,10 @@
                   "type": "string",
                   "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,63}$"
                 }
+              },
+              "queue": {
+                "description": "The moderation queue of a public webhook. The request body is a JSON object of the queue's field values.",
+                "type": "string"
               }
             },
             "required": ["id", "title", "authentication"],

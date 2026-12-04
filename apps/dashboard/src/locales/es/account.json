@@ -469,6 +469,10 @@
       "plugins_privacy_manage": {
         "label": "Datos personales de complementos",
         "description": "Exporta o borra los datos personales de una persona en un complemento."
+      },
+      "plugins_public_manage": {
+        "label": "Entrada pública de complementos",
+        "description": "Activa o desactiva un webhook público de complemento, que lleva envíos anónimos a moderación."
       }
     },
     "summary": {

@@ -3320,7 +3320,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description The inbound endpoint of a webhook that a Plugin Manifest API 3 plugin declares. It takes no session and no CSRF token. The host authenticates the request in the declared mode: a tch_ webhook token in the Authorization header, a signature it verifies with the plugin's organization signing secret, or the event ID of a fetch-back request. The raw body is at most 64 KiB, and the host stops reading at one byte more. The host answers a declared echo-query handshake (before authentication) or echo-json handshake (after a valid signature) with the value as text/plain, and runs no plugin code. Otherwise it stores a replay receipt and queues the request in one transaction, and only after that commits answers the declared acknowledgement status, 200 or 202, with no body. A repeated delivery ID answers the same status and queues nothing. Every authentication failure answers the same 401. The endpoint address used for a url.body signature is built from TILECAST_PUBLIC_URL, never from Host or forwarding headers. Other methods answer 405. See docs/plugin-webhooks.md. */
+    /** @description The inbound endpoint of a webhook that a Plugin Manifest API 3 plugin declares. It takes no session and no CSRF token. The host authenticates the request in the declared mode: a tch_ webhook token in the Authorization header, a signature it verifies with the plugin's organization signing secret, or the event ID of a fetch-back request. A public webhook takes no authentication: it answers 404 until an Owner enables it, takes a JSON object of the fields of its moderation queue, and submits it to that queue instead of queueing it for the plugin. The raw body is at most 64 KiB, and the host stops reading at one byte more. The host answers a declared echo-query handshake (before authentication) or echo-json handshake (after a valid signature) with the value as text/plain, and runs no plugin code. Otherwise it stores a replay receipt and queues the request in one transaction, and only after that commits answers the declared acknowledgement status, 200 or 202, with no body. A repeated delivery ID answers the same status and queues nothing. Every authentication failure answers the same 401. The endpoint address used for a url.body signature is built from TILECAST_PUBLIC_URL, never from Host or forwarding headers. Other methods answer 405. See docs/plugin-webhooks.md. */
     post: operations["receivePluginWebhook"];
     delete?: never;
     options?: never;
@@ -3631,6 +3631,24 @@ export interface paths {
     put?: never;
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/webhooks/{webhookId}/public": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** @description Requires plugins.public.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Enables a public webhook. Its endpoint then takes anonymous submissions into the webhook's moderation queue, within the host's limits for each address and in total. */
+    put: operations["enablePublicPluginWebhook"];
+    post?: never;
+    /** @description Requires plugins.public.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Disables a public webhook. Its endpoint answers 404 again; submitted items stay in moderation. */
+    delete: operations["disablePublicPluginWebhook"];
     options?: never;
     head?: never;
     patch?: never;
@@ -10600,6 +10618,8 @@ export interface components {
       path: string;
       /** @description A SaaS provider sends the requests, so the Server needs a public HTTPS address. */
       requiresPublicHttps: boolean;
+      /** @description The moderation queue of a public webhook. */
+      queue?: string;
       /** @description The organization secret setting the operator fills in. */
       signingSecretKey?: string;
     };
@@ -10867,6 +10887,13 @@ export interface components {
       lastRefusedAt?: string;
       /** @description The stable code of the latest refused request. Never a detail of the request. */
       lastRefusal?: string;
+      /** @description The moderation queue of a public webhook. */
+      queue?: string;
+      /**
+       * Format: date-time
+       * @description When an Owner enabled a public webhook. Absent while it is disabled.
+       */
+      publicEnabledAt?: string;
       /** @description The tokens of a token webhook, on the Webhooks list only. Never a secret. */
       tokens?: components["schemas"]["PluginWebhookToken"][];
     };
@@ -26443,7 +26470,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description invalid_body, invalid_handshake, invalid_event_id, delivery_id_missing, or header_too_large */
+      /** @description invalid_body, invalid_handshake, invalid_event_id, delivery_id_missing, header_too_large, or invalid_submission */
       400: {
         headers: {
           [name: string]: unknown;
@@ -26478,14 +26505,14 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description rate_limited — too many requests from this address; see Retry-After */
+      /** @description rate_limited — too many requests from this address, or too many public submissions in total; see Retry-After */
       429: {
         headers: {
           [name: string]: unknown;
         };
         content?: never;
       };
-      /** @description webhook_unavailable — the signing secret is not set or cannot be used, the webhook has 500 undelivered requests, or the Server cannot queue now; see Retry-After */
+      /** @description webhook_unavailable — the signing secret is not set or cannot be used, the webhook has 500 undelivered requests, the moderation queue of a public webhook is full, or the Server cannot queue now; see Retry-After */
       503: {
         headers: {
           [name: string]: unknown;
@@ -27326,6 +27353,108 @@ export interface operations {
       };
       /** @description plugin_not_found — the plugin is unknown or is not on Plugin Manifest API 3 */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  enablePublicPluginWebhook: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        /** @description The webhook ID a plugin declares. */
+        webhookId: components["parameters"]["PluginWebhookID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The webhook */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginWebhookState"];
+          };
+        };
+      };
+      /** @description insufficient_role */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found or plugin_webhook_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_webhook_not_public or plugin_not_installed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  disablePublicPluginWebhook: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        /** @description The webhook ID a plugin declares. */
+        webhookId: components["parameters"]["PluginWebhookID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The webhook */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginWebhookState"];
+          };
+        };
+      };
+      /** @description insufficient_role */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found or plugin_webhook_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_webhook_not_public or plugin_not_installed */
+      409: {
         headers: {
           [name: string]: unknown;
         };

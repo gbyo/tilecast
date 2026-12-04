@@ -66,6 +66,9 @@ const manifest = `{
       ]
     }
   ],
+  "webhooks": [
+    { "id": "submit", "title": "Public submissions", "authentication": "public", "queue": "photos" }
+  ],
   "personalData": { "subject": { "label": "Email address", "key": "email" }, "retentionDays": 30 }
 }`
 

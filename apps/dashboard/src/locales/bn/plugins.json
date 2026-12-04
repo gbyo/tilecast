@@ -954,7 +954,8 @@
       "authentication": {
         "token": "Token",
         "signature": "Signed",
-        "fetch-back": "Fetch back"
+        "fetch-back": "Fetch back",
+        "public": "পাবলিক"
       },
       "schemes": {
         "standard-webhooks": "Standard Webhooks signature",
@@ -988,7 +989,9 @@
         "queue_full": "too many requests wait for the plugin",
         "header_too_large": "a header was too long",
         "body_too_large": "the body was larger than 64 KiB",
-        "handshake_value_too_large": "the check value was missing or too long"
+        "handshake_value_too_large": "the check value was missing or too long",
+        "public_disabled": "ওয়েবহুক চালু নেই",
+        "invalid_submission": "জমাটি ফর্মের সঙ্গে মেলেনি"
       },
       "secretStates": {
         "set": "Set",
@@ -1014,6 +1017,19 @@
         "lastUsed": "last used {{when}}",
         "neverUsed": "never used"
       },
+      "public": {
+        "on": "চালু",
+        "off": "বন্ধ",
+        "enabled": "ঠিকানা জানা যে কেউ জমা দিতে পারেন। প্রতিটি জমা {{queue}}-এ অপেক্ষা করে যতক্ষণ না একজন পর্যালোচক অনুমোদন করেন।",
+        "disabled": "মালিক চালু না করা পর্যন্ত ঠিকানাটি “পাওয়া যায়নি” উত্তর দেয়।",
+        "ownerOnly": "শুধু মালিক পাবলিক জমা চালু বা বন্ধ করতে পারেন।",
+        "enable": "চালু করুন",
+        "disable": "বন্ধ করুন",
+        "enableTitle": "পাবলিক জমা চালু করবেন?",
+        "enableBody": "ঠিকানা জানা যে কেউ সাইন ইন ছাড়াই জমা দিতে পারেন। জমাগুলো {{queue}}-এ অপেক্ষা করে যতক্ষণ না একজন পর্যালোচক অনুমোদন করেন, এবং Tilecast কতগুলো আসবে তা সীমিত করে।",
+        "enabledToast": "পাবলিক জমা চালু আছে।",
+        "disabledToast": "পাবলিক জমা বন্ধ আছে।"
+      },
       "status": {
         "title": "ওয়েবহুক",
         "description": "Whether each inbound address can work here.",
@@ -1029,7 +1045,8 @@
         "publicHttps": "needs a public HTTPS address",
         "localAllowed": "works from your network",
         "handshake": "{{handshake}}",
-        "secret": "You enter the provider's signing secret in the plugin's settings. The plugin never reads it."
+        "secret": "You enter the provider's signing secret in the plugin's settings. The plugin never reads it.",
+        "public": "মালিক চালু করার পর যে কেউ এই ঠিকানায় জমা দিতে পারেন। প্লাগইন ব্যবহার করার আগে প্রতিটি জমা একজন পর্যালোচকের অপেক্ষায় থাকে।"
       }
     },
     "providers": {

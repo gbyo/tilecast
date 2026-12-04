@@ -72,7 +72,13 @@ CREATE TABLE plugin_moderation_promotions (
 );
 CREATE INDEX plugin_moderation_promotions_asset_idx ON plugin_moderation_promotions (asset_id);
 
+-- An Owner enables a public webhook. Until then the host refuses its
+-- requests. Removing the plugin deletes the status row, so a new installation
+-- starts disabled.
+ALTER TABLE plugin_webhook_status ADD COLUMN public_enabled_at TIMESTAMPTZ;
+
 -- +goose Down
+ALTER TABLE plugin_webhook_status DROP COLUMN public_enabled_at;
 DROP TABLE plugin_moderation_promotions;
 DROP TABLE plugin_moderation_imports;
 DROP TABLE plugin_moderation_media;

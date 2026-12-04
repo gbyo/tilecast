@@ -469,6 +469,10 @@
       "plugins_privacy_manage": {
         "label": "Données personnelles des extensions",
         "description": "Exporter ou effacer les données personnelles d’une personne dans une extension."
+      },
+      "plugins_public_manage": {
+        "label": "Saisie publique des plugins",
+        "description": "Activer ou désactiver un webhook public de plugin, qui envoie des soumissions anonymes en modération."
       }
     },
     "summary": {

@@ -954,7 +954,8 @@
       "authentication": {
         "token": "Token",
         "signature": "Signed",
-        "fetch-back": "Fetch back"
+        "fetch-back": "Fetch back",
+        "public": "सार्वजनिक"
       },
       "schemes": {
         "standard-webhooks": "Standard Webhooks signature",
@@ -988,7 +989,9 @@
         "queue_full": "too many requests wait for the plugin",
         "header_too_large": "a header was too long",
         "body_too_large": "the body was larger than 64 KiB",
-        "handshake_value_too_large": "the check value was missing or too long"
+        "handshake_value_too_large": "the check value was missing or too long",
+        "public_disabled": "वेबहुक चालू नहीं है",
+        "invalid_submission": "प्रविष्टि फ़ॉर्म से मेल नहीं खाती थी"
       },
       "secretStates": {
         "set": "Set",
@@ -1014,6 +1017,19 @@
         "lastUsed": "last used {{when}}",
         "neverUsed": "never used"
       },
+      "public": {
+        "on": "चालू",
+        "off": "बंद",
+        "enabled": "पता जानने वाला कोई भी व्यक्ति भेज सकता है। हर प्रविष्टि {{queue}} में तब तक रुकती है जब तक समीक्षक उसे स्वीकृत न करे।",
+        "disabled": "जब तक स्वामी इसे चालू न करे, यह पता “नहीं मिला” लौटाता है।",
+        "ownerOnly": "केवल स्वामी सार्वजनिक प्रविष्टियाँ चालू या बंद कर सकता है।",
+        "enable": "चालू करें",
+        "disable": "बंद करें",
+        "enableTitle": "सार्वजनिक प्रविष्टियाँ चालू करें?",
+        "enableBody": "पता जानने वाला कोई भी व्यक्ति साइन इन किए बिना भेज सकता है। प्रविष्टियाँ {{queue}} में तब तक रुकती हैं जब तक समीक्षक उन्हें स्वीकृत न करे, और Tilecast उनकी संख्या सीमित करता है।",
+        "enabledToast": "सार्वजनिक प्रविष्टियाँ चालू हैं।",
+        "disabledToast": "सार्वजनिक प्रविष्टियाँ बंद हैं।"
+      },
       "status": {
         "title": "वेबहुक",
         "description": "Whether each inbound address can work here.",
@@ -1029,7 +1045,8 @@
         "publicHttps": "needs a public HTTPS address",
         "localAllowed": "works from your network",
         "handshake": "{{handshake}}",
-        "secret": "You enter the provider's signing secret in the plugin's settings. The plugin never reads it."
+        "secret": "You enter the provider's signing secret in the plugin's settings. The plugin never reads it.",
+        "public": "स्वामी के चालू करने के बाद कोई भी इस पते पर भेज सकता है। प्लगइन के उपयोग से पहले हर प्रविष्टि समीक्षक की प्रतीक्षा करती है।"
       }
     },
     "providers": {

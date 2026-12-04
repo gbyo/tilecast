@@ -954,7 +954,8 @@
       "authentication": {
         "token": "Token",
         "signature": "Signed",
-        "fetch-back": "Fetch back"
+        "fetch-back": "Fetch back",
+        "public": "Openbaar"
       },
       "schemes": {
         "standard-webhooks": "Standard Webhooks signature",
@@ -988,7 +989,9 @@
         "queue_full": "too many requests wait for the plugin",
         "header_too_large": "a header was too long",
         "body_too_large": "the body was larger than 64 KiB",
-        "handshake_value_too_large": "the check value was missing or too long"
+        "handshake_value_too_large": "the check value was missing or too long",
+        "public_disabled": "de webhook is niet ingeschakeld",
+        "invalid_submission": "de inzending paste niet bij het formulier"
       },
       "secretStates": {
         "set": "Set",
@@ -1014,6 +1017,19 @@
         "lastUsed": "last used {{when}}",
         "neverUsed": "never used"
       },
+      "public": {
+        "on": "Aan",
+        "off": "Uit",
+        "enabled": "Iedereen met het adres kan inzenden. Elke inzending wacht in {{queue}} tot een beoordelaar die goedkeurt.",
+        "disabled": "Het adres antwoordt ‘niet gevonden’ tot een Eigenaar het inschakelt.",
+        "ownerOnly": "Alleen een Eigenaar kan openbare inzendingen in- of uitschakelen.",
+        "enable": "Inschakelen",
+        "disable": "Uitschakelen",
+        "enableTitle": "Openbare inzendingen inschakelen?",
+        "enableBody": "Iedereen met het adres kan inzenden zonder aan te melden. Inzendingen wachten in {{queue}} tot een beoordelaar ze goedkeurt, en Tilecast beperkt hoeveel er binnenkomen.",
+        "enabledToast": "Openbare inzendingen staan aan.",
+        "disabledToast": "Openbare inzendingen staan uit."
+      },
       "status": {
         "title": "Webhaken",
         "description": "Whether each inbound address can work here.",
@@ -1029,7 +1045,8 @@
         "publicHttps": "needs a public HTTPS address",
         "localAllowed": "works from your network",
         "handshake": "{{handshake}}",
-        "secret": "You enter the provider's signing secret in the plugin's settings. The plugin never reads it."
+        "secret": "You enter the provider's signing secret in the plugin's settings. The plugin never reads it.",
+        "public": "Iedereen kan naar dit adres inzenden nadat een Eigenaar het inschakelt. Elke inzending wacht op een beoordelaar voordat de plug-in die gebruikt."
       }
     },
     "providers": {

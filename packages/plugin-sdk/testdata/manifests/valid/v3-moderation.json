@@ -63,5 +63,13 @@
       "label": "Email address",
       "key": "email"
     }
-  }
+  },
+  "webhooks": [
+    {
+      "id": "submit",
+      "title": "Public photo submissions",
+      "authentication": "public",
+      "queue": "photos"
+    }
+  ]
 }

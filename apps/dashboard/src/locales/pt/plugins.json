@@ -973,7 +973,8 @@
       "authentication": {
         "token": "Token",
         "signature": "Signed",
-        "fetch-back": "Fetch back"
+        "fetch-back": "Fetch back",
+        "public": "Público"
       },
       "schemes": {
         "standard-webhooks": "Standard Webhooks signature",
@@ -1007,7 +1008,9 @@
         "queue_full": "too many requests wait for the plugin",
         "header_too_large": "a header was too long",
         "body_too_large": "the body was larger than 64 KiB",
-        "handshake_value_too_large": "the check value was missing or too long"
+        "handshake_value_too_large": "the check value was missing or too long",
+        "public_disabled": "o webhook não está ativado",
+        "invalid_submission": "o envio não correspondia ao formulário"
       },
       "secretStates": {
         "set": "Set",
@@ -1033,6 +1036,19 @@
         "lastUsed": "last used {{when}}",
         "neverUsed": "never used"
       },
+      "public": {
+        "on": "Ativado",
+        "off": "Desativado",
+        "enabled": "Qualquer pessoa com o endereço pode enviar. Cada envio espera em {{queue}} até um revisor aprová-lo.",
+        "disabled": "O endereço responde “não encontrado” até um Proprietário ativá-lo.",
+        "ownerOnly": "Só um Proprietário pode ativar ou desativar os envios públicos.",
+        "enable": "Ativar",
+        "disable": "Desativar",
+        "enableTitle": "Ativar envios públicos?",
+        "enableBody": "Qualquer pessoa com o endereço pode enviar sem entrar. Os envios esperam em {{queue}} até um revisor aprová-los, e o Tilecast limita quantos chegam.",
+        "enabledToast": "Os envios públicos estão ativados.",
+        "disabledToast": "Os envios públicos estão desativados."
+      },
       "status": {
         "title": "Webhooks",
         "description": "Whether each inbound address can work here.",
@@ -1048,7 +1064,8 @@
         "publicHttps": "needs a public HTTPS address",
         "localAllowed": "works from your network",
         "handshake": "{{handshake}}",
-        "secret": "You enter the provider's signing secret in the plugin's settings. The plugin never reads it."
+        "secret": "You enter the provider's signing secret in the plugin's settings. The plugin never reads it.",
+        "public": "Qualquer pessoa pode enviar para este endereço depois que um Proprietário o ativa. Cada envio espera um revisor antes que o plugin o use."
       }
     },
     "providers": {

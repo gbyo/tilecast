@@ -297,9 +297,11 @@ func checkV3Declarations(p Plugin, m Manifest) error {
 	_, reportsChannels := p.(NotificationChannelStatus)
 	_, checksContent := p.(ContentChecker)
 	channels, checks := len(m.NotificationChannels()) > 0, len(m.ContentChecks()) > 0
-	verifyScheme := false
+	verifyScheme, deliveredWebhooks := false, false
 	for _, webhook := range m.Webhooks {
 		verifyScheme = verifyScheme || (webhook.Signature != nil && webhook.Signature.Scheme == SignatureVerify)
+		// A public webhook's requests go to moderation, not to the plugin.
+		deliveredWebhooks = deliveredWebhooks || webhook.Authentication != WebhookAuthPublic
 	}
 	_, handlesTimers := p.(TimerHandler)
 	schedulesTimers := slices.Contains(m.Services, "timers.schedule@1")
@@ -343,10 +345,10 @@ func checkV3Declarations(p Plugin, m Manifest) error {
 		return fmt.Errorf("subscribes to events but does not implement EventHandler")
 	case handlesEvents && !subscribes:
 		return fmt.Errorf("implements EventHandler without subscribing to an event")
-	case len(m.Webhooks) > 0 && !handlesWebhooks:
+	case deliveredWebhooks && !handlesWebhooks:
 		return fmt.Errorf("declares webhooks but does not implement WebhookHandler")
-	case handlesWebhooks && len(m.Webhooks) == 0:
-		return fmt.Errorf("implements WebhookHandler without declaring a webhook")
+	case handlesWebhooks && !deliveredWebhooks:
+		return fmt.Errorf("implements WebhookHandler without declaring a webhook that is not public")
 	case verifyScheme && !verifiesWebhooks:
 		return fmt.Errorf("declares a webhook with signature scheme verify but does not implement WebhookVerifier")
 	case verifiesWebhooks && !verifyScheme:

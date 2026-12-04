@@ -468,6 +468,10 @@
       "plugins_privacy_manage": {
         "label": "Persoonsgegevens van plug-ins",
         "description": "De persoonsgegevens van één persoon in een plug-in exporteren of wissen."
+      },
+      "plugins_public_manage": {
+        "label": "Openbare plug-in-invoer",
+        "description": "Een openbare plug-in-webhook in- of uitschakelen, die anonieme inzendingen naar moderatie stuurt."
       }
     },
     "summary": {

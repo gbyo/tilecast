@@ -14502,6 +14502,9 @@ type PluginWebhookReview struct {
 	// Path The endpoint below the Server's public address, /api/v1/hooks/<plugin>/<webhook>.
 	Path string `json:"path"`
 
+	// Queue The moderation queue of a public webhook.
+	Queue *string `json:"queue,omitempty"`
+
 	// RequiresPublicHttps A SaaS provider sends the requests, so the Server needs a public HTTPS address.
 	RequiresPublicHttps bool    `json:"requiresPublicHttps"`
 	Scheme              *string `json:"scheme,omitempty"`
@@ -14533,6 +14536,12 @@ type PluginWebhookState struct {
 	LastRefusal   *string    `json:"lastRefusal,omitempty"`
 	LastRefusedAt *time.Time `json:"lastRefusedAt,omitempty"`
 	Pending       int        `json:"pending"`
+
+	// PublicEnabledAt When an Owner enabled a public webhook. Absent while it is disabled.
+	PublicEnabledAt *time.Time `json:"publicEnabledAt,omitempty"`
+
+	// Queue The moderation queue of a public webhook.
+	Queue *string `json:"queue,omitempty"`
 
 	// Reachability available (the public address is HTTPS; the Server cannot prove that it is reachable from outside), public_https_required (a SaaS provider needs a public HTTPS address), local_network (a token webhook on a plain HTTP address), or public_url_missing.
 	Reachability        string  `json:"reachability"`
@@ -18584,6 +18593,18 @@ type ExportPluginPersonalDataParams struct {
 	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
 }
 
+// DisablePublicPluginWebhookParams defines parameters for DisablePublicPluginWebhook.
+type DisablePublicPluginWebhookParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// EnablePublicPluginWebhookParams defines parameters for EnablePublicPluginWebhook.
+type EnablePublicPluginWebhookParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
 // CreatePluginWebhookTokenJSONBody defines parameters for CreatePluginWebhookToken.
 type CreatePluginWebhookTokenJSONBody struct {
 	Name string `json:"name"`
@@ -22042,7 +22063,7 @@ type ClientInterface interface {
 	// ReceivePluginWebhookWithBody performs a POST /api/v1/hooks/{pluginId}/{webhookId} (the `ReceivePluginWebhook` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// The inbound endpoint of a webhook that a Plugin Manifest API 3 plugin declares. It takes no session and no CSRF token. The host authenticates the request in the declared mode: a tch_ webhook token in the Authorization header, a signature it verifies with the plugin's organization signing secret, or the event ID of a fetch-back request. The raw body is at most 64 KiB, and the host stops reading at one byte more. The host answers a declared echo-query handshake (before authentication) or echo-json handshake (after a valid signature) with the value as text/plain, and runs no plugin code. Otherwise it stores a replay receipt and queues the request in one transaction, and only after that commits answers the declared acknowledgement status, 200 or 202, with no body. A repeated delivery ID answers the same status and queues nothing. Every authentication failure answers the same 401. The endpoint address used for a url.body signature is built from TILECAST_PUBLIC_URL, never from Host or forwarding headers. Other methods answer 405. See docs/plugin-webhooks.md.
+	// The inbound endpoint of a webhook that a Plugin Manifest API 3 plugin declares. It takes no session and no CSRF token. The host authenticates the request in the declared mode: a tch_ webhook token in the Authorization header, a signature it verifies with the plugin's organization signing secret, or the event ID of a fetch-back request. A public webhook takes no authentication: it answers 404 until an Owner enables it, takes a JSON object of the fields of its moderation queue, and submits it to that queue instead of queueing it for the plugin. The raw body is at most 64 KiB, and the host stops reading at one byte more. The host answers a declared echo-query handshake (before authentication) or echo-json handshake (after a valid signature) with the value as text/plain, and runs no plugin code. Otherwise it stores a replay receipt and queues the request in one transaction, and only after that commits answers the declared acknowledgement status, 200 or 202, with no body. A repeated delivery ID answers the same status and queues nothing. Every authentication failure answers the same 401. The endpoint address used for a url.body signature is built from TILECAST_PUBLIC_URL, never from Host or forwarding headers. Other methods answer 405. See docs/plugin-webhooks.md.
 	ReceivePluginWebhookWithBody(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// InstallableUxPlayArtifact performs a GET /api/v1/install/airplay/uxplay (the `InstallableUxPlayArtifact` operationId) request.
@@ -23605,6 +23626,16 @@ type ClientInterface interface {
 	//
 	// Requires plugins.use. The webhooks a Plugin Manifest API 3 plugin declares, with the exact endpoint address, its reachability, the state of the signing secret, the latest accepted, repeated, and refused requests, and, for a token webhook, its tokens without secrets.
 	ListPluginWebhooks(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DisablePublicPluginWebhook performs a DELETE /api/v1/plugins/{pluginId}/webhooks/{webhookId}/public (the `DisablePublicPluginWebhook` operationId) request.
+	//
+	// Requires plugins.public.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Disables a public webhook. Its endpoint answers 404 again; submitted items stay in moderation.
+	DisablePublicPluginWebhook(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, params *DisablePublicPluginWebhookParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// EnablePublicPluginWebhook performs a PUT /api/v1/plugins/{pluginId}/webhooks/{webhookId}/public (the `EnablePublicPluginWebhook` operationId) request.
+	//
+	// Requires plugins.public.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Enables a public webhook. Its endpoint then takes anonymous submissions into the webhook's moderation queue, within the host's limits for each address and in total.
+	EnablePublicPluginWebhook(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, params *EnablePublicPluginWebhookParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreatePluginWebhookTokenWithBody performs a POST /api/v1/plugins/{pluginId}/webhooks/{webhookId}/tokens (the `CreatePluginWebhookToken` operationId) request,
 	// with any type of body and a specified content type.
@@ -28268,7 +28299,7 @@ func (c *Client) CreateForm(ctx context.Context, body CreateFormJSONRequestBody,
 // ReceivePluginWebhookWithBody performs a POST /api/v1/hooks/{pluginId}/{webhookId} (the `ReceivePluginWebhook` operationId) request,
 // with any type of body and a specified content type.
 //
-// The inbound endpoint of a webhook that a Plugin Manifest API 3 plugin declares. It takes no session and no CSRF token. The host authenticates the request in the declared mode: a tch_ webhook token in the Authorization header, a signature it verifies with the plugin's organization signing secret, or the event ID of a fetch-back request. The raw body is at most 64 KiB, and the host stops reading at one byte more. The host answers a declared echo-query handshake (before authentication) or echo-json handshake (after a valid signature) with the value as text/plain, and runs no plugin code. Otherwise it stores a replay receipt and queues the request in one transaction, and only after that commits answers the declared acknowledgement status, 200 or 202, with no body. A repeated delivery ID answers the same status and queues nothing. Every authentication failure answers the same 401. The endpoint address used for a url.body signature is built from TILECAST_PUBLIC_URL, never from Host or forwarding headers. Other methods answer 405. See docs/plugin-webhooks.md.
+// The inbound endpoint of a webhook that a Plugin Manifest API 3 plugin declares. It takes no session and no CSRF token. The host authenticates the request in the declared mode: a tch_ webhook token in the Authorization header, a signature it verifies with the plugin's organization signing secret, or the event ID of a fetch-back request. A public webhook takes no authentication: it answers 404 until an Owner enables it, takes a JSON object of the fields of its moderation queue, and submits it to that queue instead of queueing it for the plugin. The raw body is at most 64 KiB, and the host stops reading at one byte more. The host answers a declared echo-query handshake (before authentication) or echo-json handshake (after a valid signature) with the value as text/plain, and runs no plugin code. Otherwise it stores a replay receipt and queues the request in one transaction, and only after that commits answers the declared acknowledgement status, 200 or 202, with no body. A repeated delivery ID answers the same status and queues nothing. Every authentication failure answers the same 401. The endpoint address used for a url.body signature is built from TILECAST_PUBLIC_URL, never from Host or forwarding headers. Other methods answer 405. See docs/plugin-webhooks.md.
 func (c *Client) ReceivePluginWebhookWithBody(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewReceivePluginWebhookRequestWithBody(c.Server, pluginId, webhookId, contentType, body)
 	if err != nil {
@@ -32572,6 +32603,36 @@ func (c *Client) GetPluginStatus(ctx context.Context, pluginId PluginID, reqEdit
 // Requires plugins.use. The webhooks a Plugin Manifest API 3 plugin declares, with the exact endpoint address, its reachability, the state of the signing secret, the latest accepted, repeated, and refused requests, and, for a token webhook, its tokens without secrets.
 func (c *Client) ListPluginWebhooks(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListPluginWebhooksRequest(c.Server, pluginId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DisablePublicPluginWebhook performs a DELETE /api/v1/plugins/{pluginId}/webhooks/{webhookId}/public (the `DisablePublicPluginWebhook` operationId) request.
+//
+// Requires plugins.public.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Disables a public webhook. Its endpoint answers 404 again; submitted items stay in moderation.
+func (c *Client) DisablePublicPluginWebhook(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, params *DisablePublicPluginWebhookParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDisablePublicPluginWebhookRequest(c.Server, pluginId, webhookId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// EnablePublicPluginWebhook performs a PUT /api/v1/plugins/{pluginId}/webhooks/{webhookId}/public (the `EnablePublicPluginWebhook` operationId) request.
+//
+// Requires plugins.public.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Enables a public webhook. Its endpoint then takes anonymous submissions into the webhook's moderation queue, within the host's limits for each address and in total.
+func (c *Client) EnablePublicPluginWebhook(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, params *EnablePublicPluginWebhookParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewEnablePublicPluginWebhookRequest(c.Server, pluginId, webhookId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -54317,6 +54378,118 @@ func NewListPluginWebhooksRequest(server string, pluginId PluginID) (*http.Reque
 	return req, nil
 }
 
+// NewDisablePublicPluginWebhookRequest constructs an http.Request for the DisablePublicPluginWebhook method
+func NewDisablePublicPluginWebhookRequest(server string, pluginId PluginID, webhookId PluginWebhookID, params *DisablePublicPluginWebhookParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "webhookId", webhookId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/webhooks/%s/public", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewEnablePublicPluginWebhookRequest constructs an http.Request for the EnablePublicPluginWebhook method
+func NewEnablePublicPluginWebhookRequest(server string, pluginId PluginID, webhookId PluginWebhookID, params *EnablePublicPluginWebhookParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "webhookId", webhookId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/webhooks/%s/public", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
 // NewCreatePluginWebhookTokenRequest calls the generic CreatePluginWebhookToken builder with application/json body
 func NewCreatePluginWebhookTokenRequest(server string, pluginId PluginID, webhookId PluginWebhookID, params *CreatePluginWebhookTokenParams, body CreatePluginWebhookTokenJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -64638,7 +64811,7 @@ type ClientWithResponsesInterface interface {
 	// ReceivePluginWebhookWithBodyWithResponse performs a POST /api/v1/hooks/{pluginId}/{webhookId} (the `ReceivePluginWebhook` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// The inbound endpoint of a webhook that a Plugin Manifest API 3 plugin declares. It takes no session and no CSRF token. The host authenticates the request in the declared mode: a tch_ webhook token in the Authorization header, a signature it verifies with the plugin's organization signing secret, or the event ID of a fetch-back request. The raw body is at most 64 KiB, and the host stops reading at one byte more. The host answers a declared echo-query handshake (before authentication) or echo-json handshake (after a valid signature) with the value as text/plain, and runs no plugin code. Otherwise it stores a replay receipt and queues the request in one transaction, and only after that commits answers the declared acknowledgement status, 200 or 202, with no body. A repeated delivery ID answers the same status and queues nothing. Every authentication failure answers the same 401. The endpoint address used for a url.body signature is built from TILECAST_PUBLIC_URL, never from Host or forwarding headers. Other methods answer 405. See docs/plugin-webhooks.md.
+	// The inbound endpoint of a webhook that a Plugin Manifest API 3 plugin declares. It takes no session and no CSRF token. The host authenticates the request in the declared mode: a tch_ webhook token in the Authorization header, a signature it verifies with the plugin's organization signing secret, or the event ID of a fetch-back request. A public webhook takes no authentication: it answers 404 until an Owner enables it, takes a JSON object of the fields of its moderation queue, and submits it to that queue instead of queueing it for the plugin. The raw body is at most 64 KiB, and the host stops reading at one byte more. The host answers a declared echo-query handshake (before authentication) or echo-json handshake (after a valid signature) with the value as text/plain, and runs no plugin code. Otherwise it stores a replay receipt and queues the request in one transaction, and only after that commits answers the declared acknowledgement status, 200 or 202, with no body. A repeated delivery ID answers the same status and queues nothing. Every authentication failure answers the same 401. The endpoint address used for a url.body signature is built from TILECAST_PUBLIC_URL, never from Host or forwarding headers. Other methods answer 405. See docs/plugin-webhooks.md.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	ReceivePluginWebhookWithBodyWithResponse(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReceivePluginWebhookResponse, error)
@@ -66605,6 +66778,20 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	ListPluginWebhooksWithResponse(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*ListPluginWebhooksResponse, error)
+
+	// DisablePublicPluginWebhookWithResponse performs a DELETE /api/v1/plugins/{pluginId}/webhooks/{webhookId}/public (the `DisablePublicPluginWebhook` operationId) request.
+	//
+	// Requires plugins.public.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Disables a public webhook. Its endpoint answers 404 again; submitted items stay in moderation.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	DisablePublicPluginWebhookWithResponse(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, params *DisablePublicPluginWebhookParams, reqEditors ...RequestEditorFn) (*DisablePublicPluginWebhookResponse, error)
+
+	// EnablePublicPluginWebhookWithResponse performs a PUT /api/v1/plugins/{pluginId}/webhooks/{webhookId}/public (the `EnablePublicPluginWebhook` operationId) request.
+	//
+	// Requires plugins.public.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Enables a public webhook. Its endpoint then takes anonymous submissions into the webhook's moderation queue, within the host's limits for each address and in total.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	EnablePublicPluginWebhookWithResponse(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, params *EnablePublicPluginWebhookParams, reqEditors ...RequestEditorFn) (*EnablePublicPluginWebhookResponse, error)
 
 	// CreatePluginWebhookTokenWithBodyWithResponse performs a POST /api/v1/plugins/{pluginId}/webhooks/{webhookId}/tokens (the `CreatePluginWebhookToken` operationId) request,
 	// with any type of body and a specified content type.
@@ -83579,6 +83766,96 @@ func (r ListPluginWebhooksResponse) ContentType() string {
 	return ""
 }
 
+type DisablePublicPluginWebhookResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data PluginWebhookState `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DisablePublicPluginWebhookResponse) GetJSON200() *struct {
+	Data PluginWebhookState `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r DisablePublicPluginWebhookResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DisablePublicPluginWebhookResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DisablePublicPluginWebhookResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DisablePublicPluginWebhookResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type EnablePublicPluginWebhookResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data PluginWebhookState `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r EnablePublicPluginWebhookResponse) GetJSON200() *struct {
+	Data PluginWebhookState `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r EnablePublicPluginWebhookResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r EnablePublicPluginWebhookResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r EnablePublicPluginWebhookResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r EnablePublicPluginWebhookResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type CreatePluginWebhookTokenResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -94984,7 +95261,7 @@ func (c *ClientWithResponses) CreateFormWithResponse(ctx context.Context, body C
 // ReceivePluginWebhookWithBodyWithResponse performs a POST /api/v1/hooks/{pluginId}/{webhookId} (the `ReceivePluginWebhook` operationId) request,
 // with any type of body and a specified content type.
 //
-// The inbound endpoint of a webhook that a Plugin Manifest API 3 plugin declares. It takes no session and no CSRF token. The host authenticates the request in the declared mode: a tch_ webhook token in the Authorization header, a signature it verifies with the plugin's organization signing secret, or the event ID of a fetch-back request. The raw body is at most 64 KiB, and the host stops reading at one byte more. The host answers a declared echo-query handshake (before authentication) or echo-json handshake (after a valid signature) with the value as text/plain, and runs no plugin code. Otherwise it stores a replay receipt and queues the request in one transaction, and only after that commits answers the declared acknowledgement status, 200 or 202, with no body. A repeated delivery ID answers the same status and queues nothing. Every authentication failure answers the same 401. The endpoint address used for a url.body signature is built from TILECAST_PUBLIC_URL, never from Host or forwarding headers. Other methods answer 405. See docs/plugin-webhooks.md.
+// The inbound endpoint of a webhook that a Plugin Manifest API 3 plugin declares. It takes no session and no CSRF token. The host authenticates the request in the declared mode: a tch_ webhook token in the Authorization header, a signature it verifies with the plugin's organization signing secret, or the event ID of a fetch-back request. A public webhook takes no authentication: it answers 404 until an Owner enables it, takes a JSON object of the fields of its moderation queue, and submits it to that queue instead of queueing it for the plugin. The raw body is at most 64 KiB, and the host stops reading at one byte more. The host answers a declared echo-query handshake (before authentication) or echo-json handshake (after a valid signature) with the value as text/plain, and runs no plugin code. Otherwise it stores a replay receipt and queues the request in one transaction, and only after that commits answers the declared acknowledgement status, 200 or 202, with no body. A repeated delivery ID answers the same status and queues nothing. Every authentication failure answers the same 401. The endpoint address used for a url.body signature is built from TILECAST_PUBLIC_URL, never from Host or forwarding headers. Other methods answer 405. See docs/plugin-webhooks.md.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) ReceivePluginWebhookWithBodyWithResponse(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReceivePluginWebhookResponse, error) {
@@ -98600,6 +98877,32 @@ func (c *ClientWithResponses) ListPluginWebhooksWithResponse(ctx context.Context
 		return nil, err
 	}
 	return ParseListPluginWebhooksResponse(rsp)
+}
+
+// DisablePublicPluginWebhookWithResponse performs a DELETE /api/v1/plugins/{pluginId}/webhooks/{webhookId}/public (the `DisablePublicPluginWebhook` operationId) request.
+//
+// Requires plugins.public.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Disables a public webhook. Its endpoint answers 404 again; submitted items stay in moderation.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) DisablePublicPluginWebhookWithResponse(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, params *DisablePublicPluginWebhookParams, reqEditors ...RequestEditorFn) (*DisablePublicPluginWebhookResponse, error) {
+	rsp, err := c.DisablePublicPluginWebhook(ctx, pluginId, webhookId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDisablePublicPluginWebhookResponse(rsp)
+}
+
+// EnablePublicPluginWebhookWithResponse performs a PUT /api/v1/plugins/{pluginId}/webhooks/{webhookId}/public (the `EnablePublicPluginWebhook` operationId) request.
+//
+// Requires plugins.public.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Enables a public webhook. Its endpoint then takes anonymous submissions into the webhook's moderation queue, within the host's limits for each address and in total.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) EnablePublicPluginWebhookWithResponse(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, params *EnablePublicPluginWebhookParams, reqEditors ...RequestEditorFn) (*EnablePublicPluginWebhookResponse, error) {
+	rsp, err := c.EnablePublicPluginWebhook(ctx, pluginId, webhookId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseEnablePublicPluginWebhookResponse(rsp)
 }
 
 // CreatePluginWebhookTokenWithBodyWithResponse performs a POST /api/v1/plugins/{pluginId}/webhooks/{webhookId}/tokens (the `CreatePluginWebhookToken` operationId) request,
@@ -112605,6 +112908,80 @@ func ParseListPluginWebhooksResponse(rsp *http.Response) (*ListPluginWebhooksRes
 		response.JSON200 = &dest
 
 	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseDisablePublicPluginWebhookResponse parses an HTTP response from a DisablePublicPluginWebhookWithResponse call
+func ParseDisablePublicPluginWebhookResponse(rsp *http.Response) (*DisablePublicPluginWebhookResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DisablePublicPluginWebhookResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data PluginWebhookState `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseEnablePublicPluginWebhookResponse parses an HTTP response from a EnablePublicPluginWebhookWithResponse call
+func ParseEnablePublicPluginWebhookResponse(rsp *http.Response) (*EnablePublicPluginWebhookResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &EnablePublicPluginWebhookResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data PluginWebhookState `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
 		break // No content-type
 
 	}

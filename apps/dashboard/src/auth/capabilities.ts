@@ -61,6 +61,7 @@ export const capabilityKeys = [
   "player.releases",
   "plugins.deliveries.manage",
   "plugins.privacy.manage",
+  "plugins.public.manage",
 ] as const;
 
 export type Capability = (typeof capabilityKeys)[number];

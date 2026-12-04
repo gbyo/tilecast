@@ -76,6 +76,11 @@ type Service struct {
 	verifyTimeout      time.Duration
 	webhookLimiterOnce sync.Once
 	fetchBackLimiter   *addressLimiter
+	// publicLimiterOnce creates the process-local limits of public
+	// webhooks: for each address, and in total for each webhook.
+	publicLimiterOnce    sync.Once
+	publicAddressLimiter *addressLimiter
+	publicTotalLimiter   *addressLimiter
 	// outbound sends connection requests; it is built on first use unless
 	// WithOutbound supplied one.
 	outbound     *outbound.Engine

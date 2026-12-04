@@ -935,7 +935,8 @@
       "authentication": {
         "token": "Token",
         "signature": "Signed",
-        "fetch-back": "Fetch back"
+        "fetch-back": "Fetch back",
+        "public": "公开"
       },
       "schemes": {
         "standard-webhooks": "Standard Webhooks signature",
@@ -969,7 +970,9 @@
         "queue_full": "too many requests wait for the plugin",
         "header_too_large": "a header was too long",
         "body_too_large": "the body was larger than 64 KiB",
-        "handshake_value_too_large": "the check value was missing or too long"
+        "handshake_value_too_large": "the check value was missing or too long",
+        "public_disabled": "该 Webhook 未启用",
+        "invalid_submission": "提交内容与表单不符"
       },
       "secretStates": {
         "set": "Set",
@@ -995,6 +998,19 @@
         "lastUsed": "last used {{when}}",
         "neverUsed": "never used"
       },
+      "public": {
+        "on": "开",
+        "off": "关",
+        "enabled": "任何拥有该地址的人都可以提交。每条提交都会在“{{queue}}”中等待，直到审核者批准。",
+        "disabled": "在所有者启用之前，该地址会返回“未找到”。",
+        "ownerOnly": "只有所有者可以启用或停用公开提交。",
+        "enable": "启用",
+        "disable": "停用",
+        "enableTitle": "启用公开提交？",
+        "enableBody": "任何拥有该地址的人无需登录即可提交。提交会在“{{queue}}”中等待，直到审核者批准，Tilecast 会限制提交数量。",
+        "enabledToast": "公开提交已开启。",
+        "disabledToast": "公开提交已关闭。"
+      },
       "status": {
         "title": "网络钩子",
         "description": "Whether each inbound address can work here.",
@@ -1010,7 +1026,8 @@
         "publicHttps": "needs a public HTTPS address",
         "localAllowed": "works from your network",
         "handshake": "{{handshake}}",
-        "secret": "You enter the provider's signing secret in the plugin's settings. The plugin never reads it."
+        "secret": "You enter the provider's signing secret in the plugin's settings. The plugin never reads it.",
+        "public": "所有者启用后，任何人都可以向此地址提交。每条提交都需等待审核者处理，插件才会使用。"
       }
     },
     "providers": {

@@ -241,6 +241,9 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugins/{pluginId}/webhooks", s.listPluginWebhooks)
 			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Post("/plugins/{pluginId}/webhooks/{webhookId}/tokens", s.createPluginWebhookToken)
 			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Delete("/plugins/{pluginId}/webhooks/{webhookId}/tokens/{tokenId}", s.revokePluginWebhookToken)
+			// A public webhook takes anonymous input: only an Owner enables it.
+			dashboard.With(s.requireCapability(auth.CapPluginPublicManage), s.requireCSRF, s.requireScope("admin")).Put("/plugins/{pluginId}/webhooks/{webhookId}/public", s.enablePublicPluginWebhook)
+			dashboard.With(s.requireCapability(auth.CapPluginPublicManage), s.requireCSRF, s.requireScope("admin")).Delete("/plugins/{pluginId}/webhooks/{webhookId}/public", s.disablePublicPluginWebhook)
 			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireScope("admin")).Get("/kiosks", s.listKiosks)
 			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Post("/kiosks", s.createKiosk)
 			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Post("/kiosks/{kioskId}/enrollment", s.renewKioskEnrollment)

@@ -874,6 +874,7 @@
         "eraseTitle": "¿Borrar los datos de esta persona?",
         "eraseBody": "Los envíos que coinciden pierden su contenido, los pendientes se retiran y los registros de fuentes pierden sus valores personales. El complemento borra sus propios datos. No se puede deshacer.",
         "erasedToast_one": "Se borró {{count}} registro.",
+        "erasedToast_many": "Se borraron {{count}} registros.",
         "erasedToast_other": "Se borraron {{count}} registros."
       },
       "kinds": {
@@ -972,7 +973,8 @@
       "authentication": {
         "token": "Token",
         "signature": "Firmado",
-        "fetch-back": "Consulta posterior"
+        "fetch-back": "Consulta posterior",
+        "public": "Público"
       },
       "schemes": {
         "standard-webhooks": "Firma Standard Webhooks",
@@ -1006,7 +1008,9 @@
         "queue_full": "demasiadas solicitudes esperan al plugin",
         "header_too_large": "un encabezado era demasiado largo",
         "body_too_large": "el cuerpo superaba 64 KiB",
-        "handshake_value_too_large": "el valor de comprobación faltaba o era demasiado largo"
+        "handshake_value_too_large": "el valor de comprobación faltaba o era demasiado largo",
+        "public_disabled": "el webhook no está activado",
+        "invalid_submission": "el envío no coincidía con el formulario"
       },
       "secretStates": {
         "set": "Configurado",
@@ -1032,6 +1036,19 @@
         "lastUsed": "último uso {{when}}",
         "neverUsed": "nunca usado"
       },
+      "public": {
+        "on": "Activado",
+        "off": "Desactivado",
+        "enabled": "Cualquiera con la dirección puede enviar. Cada envío espera en {{queue}} hasta que un revisor lo aprueba.",
+        "disabled": "La dirección responde «no encontrado» hasta que un Propietario la activa.",
+        "ownerOnly": "Solo un Propietario puede activar o desactivar los envíos públicos.",
+        "enable": "Activar",
+        "disable": "Desactivar",
+        "enableTitle": "¿Activar los envíos públicos?",
+        "enableBody": "Cualquiera con la dirección puede enviar sin iniciar sesión. Los envíos esperan en {{queue}} hasta que un revisor los aprueba, y Tilecast limita cuántos llegan.",
+        "enabledToast": "Los envíos públicos están activados.",
+        "disabledToast": "Los envíos públicos están desactivados."
+      },
       "status": {
         "title": "Webhooks",
         "description": "Si cada dirección de entrada puede funcionar aquí.",
@@ -1047,7 +1064,8 @@
         "publicHttps": "necesita una dirección pública HTTPS",
         "localAllowed": "funciona desde su red",
         "handshake": "{{handshake}}",
-        "secret": "Usted introduce el secreto de firma del proveedor en la configuración del plugin. El plugin nunca lo lee."
+        "secret": "Usted introduce el secreto de firma del proveedor en la configuración del plugin. El plugin nunca lo lee.",
+        "public": "Cualquiera puede enviar a esta dirección cuando un Propietario la activa. Cada envío espera a un revisor antes de que el complemento lo use."
       }
     },
     "providers": {
