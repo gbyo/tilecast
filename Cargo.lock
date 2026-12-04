@@ -510,6 +510,7 @@ dependencies = [
  "edge-platform",
  "edge-protocol",
  "edge-release",
+ "player-release",
  "ring",
  "rustix",
  "ruzstd",
@@ -1594,6 +1595,7 @@ dependencies = [
  "http-body-util",
  "hyper",
  "hyper-util",
+ "player-release",
  "player-types",
  "rcgen",
  "reqwest",
@@ -1639,6 +1641,15 @@ dependencies = [
  "tokio-util",
  "tracing",
  "uuid",
+]
+
+[[package]]
+name = "player-release"
+version = "0.1.0"
+dependencies = [
+ "aws-lc-rs",
+ "base64 0.23.1",
+ "serde_json",
 ]
 
 [[package]]
@@ -2517,6 +2528,7 @@ dependencies = [
  "player-cas",
  "player-client",
  "player-core",
+ "player-release",
  "player-state",
  "player-types",
  "ring",

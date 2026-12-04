@@ -5,6 +5,7 @@ members = [
     "crates/player-state",
     "crates/player-cas",
     "crates/player-client",
+    "crates/player-release",
     "crates/player-core",
     "crates/webview-host",
     "apps/edge/crates/edge-protocol",
@@ -53,6 +54,7 @@ player-types = { path = "crates/player-types" }
 player-state = { path = "crates/player-state" }
 player-cas = { path = "crates/player-cas" }
 player-client = { path = "crates/player-client" }
+player-release = { path = "crates/player-release" }
 player-core = { path = "crates/player-core" }
 # The WebView host shared by the Windows and macOS Players: composition over
 # the shared crates, never a dependency of them.
@@ -68,6 +70,7 @@ edge-ipc = { path = "apps/edge/crates/edge-ipc" }
 edge-release = { path = "apps/edge/crates/edge-release" }
 
 anyhow = "1"
+aws-lc-rs = { version = "1.19", default-features = false, features = ["aws-lc-sys"] }
 jiff = "1.0"
 ring = "0.17"
 async-trait = "0.1"

@@ -11,6 +11,7 @@ rust-version.workspace = true
 async-trait.workspace = true
 base64.workspace = true
 player-types.workspace = true
+player-release.workspace = true
 futures-util.workspace = true
 reqwest.workspace = true
 ring.workspace = true
