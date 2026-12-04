@@ -45,8 +45,10 @@ type Plugin struct {
 	maxDuration time.Duration
 	userAgent   string
 	// polling serializes polls: the timer and the manual poll route.
-	polling    sync.Mutex
-	automation []byte
+	polling sync.Mutex
+	// reconciling serializes activation writes and rule-change cleanup.
+	reconciling sync.Mutex
+	automation  []byte
 	// Now is the clock. Tests replace it.
 	Now func() time.Time
 }
@@ -267,6 +269,8 @@ func (p *Plugin) HandleEvent(ctx context.Context, event plugin.Event) error {
 	if err := event.Decode(&change); err != nil || change.Kind != Kind {
 		return err
 	}
+	p.reconciling.Lock()
+	defer p.reconciling.Unlock()
 	if change.Change == "deleted" {
 		return p.clearRuleActivations(ctx, change.InstanceID, "", "rule_deleted")
 	}

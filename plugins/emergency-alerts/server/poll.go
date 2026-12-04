@@ -90,7 +90,10 @@ func (p *Plugin) pollWith(ctx context.Context, settings Settings) error {
 		return err
 	}
 	now := p.Now().UTC()
-	if err := p.clearExpired(ctx, now); err != nil {
+	p.reconciling.Lock()
+	err = p.clearExpired(ctx, now)
+	p.reconciling.Unlock()
+	if err != nil {
 		return err
 	}
 	if !settings.Enabled {
@@ -132,6 +135,14 @@ func (p *Plugin) pollWith(ctx context.Context, settings Settings) error {
 				collection.Features = append(collection.Features, feature)
 			}
 		}
+	}
+	// Events may run during the network request. Serialize only reconciliation
+	// and read the current rules after the response, not the earlier snapshot.
+	p.reconciling.Lock()
+	defer p.reconciling.Unlock()
+	rules, err = p.enabledRules(ctx, services)
+	if err != nil {
+		return err
 	}
 	seen := map[string]bool{}
 	matched := 0
@@ -191,6 +202,9 @@ func (p *Plugin) enabledRules(ctx context.Context, services *plugin.Services) ([
 		}
 		if err != nil {
 			return nil, err
+		}
+		if !instance.Enabled {
+			continue
 		}
 		var rule Rule
 		if err := instance.Decode(&rule); err != nil {
@@ -369,10 +383,17 @@ func (p *Plugin) applyAlert(ctx context.Context, alertID string, rule activeRule
 	host := p.facilities()
 	ticker := rule.rule.ticker()
 	expires := alertExpiry(alert, now, rule.rule.MaximumDurationMinutes)
-	target, exists, err := p.ruleTarget(ctx, rule.id)
-	if err != nil || !exists {
+	instance, err := p.client().ReadInstance(ctx, Kind, rule.id)
+	if errors.Is(err, plugin.ErrInstanceNotFound) {
+		return nil
+	}
+	if err != nil {
 		return err
 	}
+	if !instance.Enabled || instance.Target == nil {
+		return nil
+	}
+	target := *instance.Target
 	var existing *uuid.UUID
 	var shown displayedAlert
 	err = host.DB.QueryRow(ctx, `SELECT takeover_id,event,headline,area_description,instruction,severity,expires_at FROM alert_activations

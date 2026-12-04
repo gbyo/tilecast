@@ -43,13 +43,8 @@ export function HostedPlaylistField({
   const playlist = useQuery(playlistQueries.detail(current));
   const missing = current !== "" && playlist.isError;
   const id = `playlist-field-${field.key}`;
-  const name = current
-    ? playlist.isLoading
-      ? t("hosted.playlistField.loading")
-      : missing
-        ? t("hosted.playlistField.missing")
-        : (playlist.data?.name ?? "")
-    : t("hosted.playlistField.none");
+  const nameKey = playlistNameKey(current, playlist.isLoading, missing);
+  const name = nameKey ? t(nameKey) : (playlist.data?.name ?? "");
   return (
     <Field data-invalid={error || missing ? true : undefined}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -86,10 +81,11 @@ export function HostedPlaylistField({
         ) : null}
       </div>
       {description ? <FieldDescription>{description}</FieldDescription> : null}
-      {error ? <FieldError>{error}</FieldError> : null}
-      {!error && missing ? (
-        <FieldError>{t("hosted.playlistField.missingHint")}</FieldError>
-      ) : null}
+      <PlaylistFieldError
+        error={
+          error ?? (missing ? t("hosted.playlistField.missingHint") : undefined)
+        }
+      />
       {open ? (
         <PlaylistPicker
           open={open}
@@ -107,4 +103,15 @@ export function HostedPlaylistField({
       ) : null}
     </Field>
   );
+}
+
+function playlistNameKey(current: string, loading: boolean, missing: boolean) {
+  if (!current) return "hosted.playlistField.none";
+  if (loading) return "hosted.playlistField.loading";
+  if (missing) return "hosted.playlistField.missing";
+  return null;
+}
+
+function PlaylistFieldError({ error }: { error?: string | undefined }) {
+  return error ? <FieldError>{error}</FieldError> : null;
 }

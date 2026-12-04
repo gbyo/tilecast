@@ -454,8 +454,8 @@ func (s *Service) ManifestForScreen(ctx context.Context, screenID uuid.UUID) ([]
 }
 
 // ManifestForPluginHost projects v1 entries for a Player that reports the
-// Plugin API v2 host. A v2 plugin's v1 compatibility entries are left out:
-// that Player receives the same data as plugin_state.
+// Plugin API v2 host. A v2 plugin's v1 compatibility entries are left out
+// except Emergency Alerts, whose older bundled renderer still needs them.
 func (s *Service) ManifestForPluginHost(ctx context.Context, screenID uuid.UUID) ([]ManifestPlugin, error) {
 	return s.manifestForScreen(ctx, screenID, true)
 }
@@ -468,7 +468,7 @@ func (s *Service) manifestForScreen(ctx context.Context, screenID uuid.UUID, plu
 	out := []ManifestPlugin{}
 	for _, hosted := range s.hosted {
 		id := hosted.manifest.ID
-		if !installed[id] || (pluginHost && hosted.manifest.APIVersion >= 2) {
+		if !installed[id] || (pluginHost && hosted.manifest.APIVersion >= 2 && id != "emergency_alerts") {
 			continue
 		}
 		var items []ManifestPlugin
@@ -510,6 +510,11 @@ func (s *Service) PlayerStateForScreen(ctx context.Context, screenID uuid.UUID, 
 		projector, projectsState := hosted.plugin.(plugin.PlayerStateProjector)
 		_, projectsInstances := hosted.plugin.(plugin.InstanceProjector)
 		if (!projectsState && !projectsInstances) || !installed[hosted.manifest.ID] || hosted.manifest.Player == nil {
+			continue
+		}
+		// Keep the ticker on its legacy wire format during rolling upgrades.
+		// Both generations of its bundled renderer accept that entry.
+		if hosted.manifest.ID == "emergency_alerts" {
 			continue
 		}
 		player := hosted.manifest.Player
