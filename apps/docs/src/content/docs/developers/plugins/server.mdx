@@ -174,6 +174,20 @@ Tilecast calls it **at least once**, in order for each webhook, with no signed-i
 
 For a provider no declaration fits, use the `verify` scheme and implement `VerifyWebhook`. It gets one second and can't call `http.fetch@1`. See [Plugin webhooks](https://github.com/gbyo/tilecast/blob/main/docs/plugin-webhooks.md) for every rule and limit.
 
+## Make public links for QR codes (Plugin Manifest API 3)
+
+Declare link kinds in the manifest's `links` member and the `links.create@1` service. A kind lists the `https` origins its links may send people to, or sets `"operator": true` so an Owner or Administrator approves each site on the plugin's Links page. It also sets `counting` (`total`, or `screen` for one code per screen) and `maxLifetimeDays` (at most 400).
+
+```go
+link, err := p.services.CreateLink(ctx, plugin.LinkCreate{
+    Kind:   "signup",
+    Target: "https://forms.example.org/volunteer",
+})
+// link.URL is what the QR code contains: <public URL>/api/v1/links/<code>.
+```
+
+Asking again with the same kind, target, instance, and screen returns the same code, so you can call `CreateLink` each time you project a screen. Tilecast answers the address itself with a redirect to the stored target: no plugin code runs, no cookie is set, and the target can't be changed by the request. `LinkStats` (`links.stats@1`) returns hourly scans. A scan is one request from one device in 10 minutes, not a viewer. See [Public links](https://github.com/gbyo/tilecast/blob/main/docs/plugin-api-v3.md#public-links).
+
 ## Provide a notification channel or a Content Health check (Plugin Manifest API 3)
 
 Fill a core provider slot in the manifest's `providers` member. A **notification channel** (`providers.notifications.channels`) implements:

@@ -577,7 +577,8 @@
       "feeds": "Feeds",
       "feedRecords": "Records",
       "status": "Estado",
-      "webhooks": "Webhooks"
+      "webhooks": "Webhooks",
+      "links": "Links"
     },
     "connections": {
       "title": "Connections",
@@ -1084,6 +1085,45 @@
       "missingHint": "A playlist escolhida foi excluída. Escolha outra playlist.",
       "pickerTitle": "Escolher {{label}}",
       "confirm": "Usar playlist"
+    },
+    "links": {
+      "title": "Links públicos",
+      "open": "Links públicos",
+      "description": "Endereços curtos contidos nos códigos QR das telas. O Tilecast conta cada leitura e envia o telefone para a página guardada.",
+      "loadError": "Não foi possível carregar os links públicos.",
+      "noPublicUrl": "TILECAST_PUBLIC_URL não tem um endereço utilizável, então os links não têm endereço. Telefones fora desta rede não conseguem abri-los.",
+      "scanMeaning": "Uma leitura é um pedido de um link a partir de um aparelho em 10 minutos. Não é a contagem de pessoas que viram a tela.",
+      "countingTotal": "Uma contagem por link",
+      "countingScreen": "Contado por tela",
+      "lifetime_one": "Um link fica aberto por no máximo {{count}} dia.",
+      "lifetime_other": "Um link fica aberto por no máximo {{count}} dias.",
+      "fixedOrigins": "Os links levam apenas a estes sites",
+      "current": "Links atuais",
+      "empty": "O plugin ainda não criou links deste tipo.",
+      "ended_one": "{{count}} link encerrado, {{scans}} leituras no total.",
+      "ended_other": "{{count}} links encerrados, {{scans}} leituras no total.",
+      "unknownScreen": "Uma tela",
+      "scans_one": "{{count}} leitura",
+      "scans_other": "{{count}} leituras",
+      "expires": "termina em {{when}}",
+      "address": "Endereço do código QR",
+      "delete": "Excluir link",
+      "deleteTitle": "Excluir este link?",
+      "deleteBody": "Os códigos QR com este endereço deixam de funcionar imediatamente. As contagens ficam até expirarem.",
+      "deleted": "Link excluído",
+      "manageOnly": "Somente quem pode gerenciar plugins pode alterar os sites aprovados.",
+      "origins": {
+        "title": "Sites aprovados",
+        "empty": "Nenhum site foi aprovado. O plugin não pode criar links deste tipo até você aprovar um.",
+        "add": "Site a aprovar",
+        "hint": "Um endereço https sem caminho, como https://example.org.",
+        "approve": "Aprovar",
+        "approved": "Site aprovado",
+        "remove": "Remover",
+        "removed": "Site removido",
+        "removeTitle": "Remover {{origin}}?",
+        "removeBody": "Os links atuais para este site deixam de funcionar imediatamente."
+      }
     }
   },
   "secrets": {

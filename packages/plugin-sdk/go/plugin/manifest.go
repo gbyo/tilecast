@@ -74,6 +74,9 @@ type Manifest struct {
 	// Access declares plugin capabilities that roles can hold. Plugin
 	// Manifest API 3 only.
 	Access *AccessDeclaration `json:"access,omitempty"`
+	// Links are the public link kinds the plugin creates with
+	// links.create@1. Plugin Manifest API 3 only.
+	Links []LinkDeclaration `json:"links,omitempty"`
 }
 
 type InstanceNoun struct {
@@ -376,8 +379,8 @@ func (m Manifest) Validate() error {
 			return fail("%v", err)
 		}
 	}
-	if m.APIVersion < 3 && (len(m.Services) > 0 || m.Settings != nil || len(m.Instances) > 0 || len(m.Connections) > 0 || len(m.Feeds) > 0 || m.Events != nil || len(m.Webhooks) > 0 || m.Providers != nil || m.Access != nil) {
-		return fail("services, settings, instances, connections, feeds, events, webhooks, providers, and access are Plugin Manifest API 3 members")
+	if m.APIVersion < 3 && (len(m.Services) > 0 || m.Settings != nil || len(m.Instances) > 0 || len(m.Connections) > 0 || len(m.Feeds) > 0 || m.Events != nil || len(m.Webhooks) > 0 || m.Providers != nil || m.Access != nil || len(m.Links) > 0) {
+		return fail("services, settings, instances, connections, feeds, events, webhooks, providers, access, and links are Plugin Manifest API 3 members")
 	}
 	switch m.APIVersion {
 	case 3:

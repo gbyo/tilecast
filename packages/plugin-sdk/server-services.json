@@ -398,6 +398,70 @@
       ]
     },
     {
+      "id": "links.create",
+      "version": 1,
+      "name": "Public links",
+      "description": "Create and delete this plugin's public links: short codes that send a scan to an approved https address.",
+      "category": "manage",
+      "contexts": [
+        "studio",
+        "background",
+        "system"
+      ],
+      "operations": [
+        {
+          "name": "links.create@1/create",
+          "title": "Create public link",
+          "mutating": true,
+          "contexts": [
+            "studio",
+            "background",
+            "system"
+          ],
+          "maxInputBytes": 32768,
+          "maxOutputBytes": 65536
+        },
+        {
+          "name": "links.create@1/delete",
+          "title": "Delete public link",
+          "mutating": true,
+          "contexts": [
+            "studio",
+            "background",
+            "system"
+          ],
+          "maxInputBytes": 32768,
+          "maxOutputBytes": 65536
+        }
+      ]
+    },
+    {
+      "id": "links.stats",
+      "version": 1,
+      "name": "Public link scans",
+      "description": "Read the hourly scan counts of this plugin's public links.",
+      "category": "read",
+      "contexts": [
+        "studio",
+        "background",
+        "system"
+      ],
+      "operations": [
+        {
+          "name": "links.stats@1/get",
+          "title": "Read link scans",
+          "mutating": false,
+          "contexts": [
+            "studio",
+            "background",
+            "system"
+          ],
+          "maxInputBytes": 32768,
+          "maxOutputBytes": 65536
+        }
+      ]
+    },
+    {
       "id": "organization.read",
       "version": 1,
       "name": "Organization details",

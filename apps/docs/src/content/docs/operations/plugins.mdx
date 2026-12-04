@@ -221,6 +221,28 @@ install it, with how each one is checked and whether it needs a public HTTPS
 address. Removing the plugin deletes its tokens and any requests it hasn't
 handled yet.
 
+### Public links and QR codes
+
+Some plugins show QR codes that send phones to a web page, such as a sign-up
+form. Open the installed plugin and select **Public links**. Each kind of link
+has its own card. Each card shows:
+
+- the sites its links may send people to. For some kinds you approve each
+  site yourself: type an `https` address with no path, such as
+  `https://example.org`, and select **Approve**. Removing a site stops its
+  current links at once;
+- each current link, with the address its QR code contains and a copy
+  button, its scans, and when it ends. **Delete link** stops a QR code at
+  once.
+
+A scan is one request from one phone in 10 minutes. It is not the number of
+people who saw the screen. Tilecast keeps scan counts for 400 days and keeps
+no address or browser details of the phones. An ended or deleted link shows
+a short "no longer available" page with your organization's name.
+
+Phones off your network can open a link only when `TILECAST_PUBLIC_URL` is an
+address they can reach. The page warns you when it is not set.
+
 ### Notification channels and content checks
 
 A plugin can provide a **notification channel** that delivers Tilecast's

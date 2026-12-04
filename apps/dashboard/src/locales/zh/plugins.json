@@ -569,7 +569,8 @@
       "feeds": "提供给",
       "feedRecords": "Records",
       "status": "状态",
-      "webhooks": "网络钩子"
+      "webhooks": "网络钩子",
+      "links": "链接"
     },
     "connections": {
       "title": "Connections",
@@ -1044,6 +1045,42 @@
       "missingHint": "所选播放列表已被删除。请选择其他播放列表。",
       "pickerTitle": "选择{{label}}",
       "confirm": "使用播放列表"
+    },
+    "links": {
+      "title": "公开链接",
+      "open": "公开链接",
+      "description": "屏幕上二维码包含的短地址。Tilecast 统计每次扫描，并把手机转到保存的页面。",
+      "loadError": "无法加载公开链接。",
+      "noPublicUrl": "TILECAST_PUBLIC_URL 没有可用地址，因此链接没有地址。此网络以外的手机无法打开它们。",
+      "scanMeaning": "一次扫描是指一台设备在 10 分钟内对一个链接的一次请求，不代表看到屏幕的人数。",
+      "countingTotal": "每个链接一个计数",
+      "countingScreen": "按屏幕计数",
+      "lifetime_other": "链接最多保持开放 {{count}} 天。",
+      "fixedOrigins": "链接只会转到这些网站",
+      "current": "当前链接",
+      "empty": "插件尚未创建此类链接。",
+      "ended_other": "{{count}} 个已结束的链接，共 {{scans}} 次扫描。",
+      "unknownScreen": "某个屏幕",
+      "scans_other": "{{count}} 次扫描",
+      "expires": "{{when}} 结束",
+      "address": "二维码地址",
+      "delete": "删除链接",
+      "deleteTitle": "删除此链接？",
+      "deleteBody": "包含此地址的二维码将立即失效。扫描计数会保留到过期。",
+      "deleted": "链接已删除",
+      "manageOnly": "只有可以管理插件的人才能更改已批准的网站。",
+      "origins": {
+        "title": "已批准的网站",
+        "empty": "尚未批准任何网站。批准之前，插件无法创建此类链接。",
+        "add": "要批准的网站",
+        "hint": "不带路径的 https 地址，例如 https://example.org。",
+        "approve": "批准",
+        "approved": "网站已批准",
+        "remove": "移除",
+        "removed": "网站已移除",
+        "removeTitle": "移除 {{origin}}？",
+        "removeBody": "指向此网站的当前链接将立即失效。"
+      }
     }
   },
   "secrets": {

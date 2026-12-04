@@ -1,0 +1,24 @@
+{
+  "apiVersion": 3,
+  "id": "public_links",
+  "definitionVersion": 1,
+  "name": "Minimal",
+  "description": "The smallest manifest the API accepts.",
+  "category": "Workflow",
+  "icon": "puzzle",
+  "maintainers": ["@gbyo"],
+  "instanceNoun": {
+    "singular": "item",
+    "plural": "items"
+  },
+  "services": ["links.create@1"],
+  "links": [
+    {
+      "id": "signup",
+      "title": "Sign-up page",
+      "origins": ["https://forms.example.org"],
+      "counting": "total",
+      "maxLifetimeDays": 401
+    }
+  ]
+}

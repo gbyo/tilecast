@@ -1636,6 +1636,56 @@
             }
           },
           "additionalProperties": false
+        },
+        "links": {
+          "description": "Public link kinds. links.create@1 returns a short code that the host answers at /api/v1/links/{code} with a redirect to the stored https target.",
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,31}$",
+                "description": "Identifier that links.create@1 names. It never changes."
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "pattern": "\\S"
+              },
+              "origins": {
+                "description": "The https origins a link of this kind may send people to.",
+                "minItems": 1,
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 300,
+                  "pattern": "^https:\\/\\/[a-z0-9.-]+(:[0-9]{1,5})?$"
+                }
+              },
+              "operator": {
+                "description": "An Owner or Administrator approves each target origin in Studio. Declare this or origins, not both.",
+                "type": "boolean",
+                "const": true
+              },
+              "counting": {
+                "type": "string",
+                "enum": ["total", "screen"],
+                "description": "total: one counter for each link. screen: a link names a screen, and each screen has its own link."
+              },
+              "maxLifetimeDays": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 400,
+                "description": "The longest a link of this kind stays open."
+              }
+            },
+            "required": ["id", "title", "counting", "maxLifetimeDays"],
+            "additionalProperties": false
+          }
         }
       },
       "required": [

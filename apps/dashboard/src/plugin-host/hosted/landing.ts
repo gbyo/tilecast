@@ -1,15 +1,22 @@
 import type { PluginManifestV3 } from "@tilecast/plugin-sdk/manifest";
+import { hasLinksPage } from "./links/model";
 import { hasStatusPage } from "./status/model";
 import { hasWebhooksPage } from "./webhooks/model";
 
 /** A page the host generates that a plugin's route can land on. */
 export type HostedLandingPage =
-  "instances" | "settings" | "connections" | "feeds" | "webhooks" | "status";
+  | "instances"
+  | "settings"
+  | "connections"
+  | "feeds"
+  | "webhooks"
+  | "links"
+  | "status";
 
 /**
  * The first meaningful generated page of a plugin, in a fixed order: its
- * instances, then organization settings, connections, feeds, webhooks, and
- * status. A plugin without instances lands on the first page it has, so it
+ * instances, then organization settings, connections, feeds, webhooks,
+ * public links, and status. A plugin without instances lands on the first page it has, so it
  * never needs an artificial instance to have a landing page. Null when the
  * host generates no page.
  */
@@ -21,6 +28,7 @@ export function hostedLandingPage(
   if ((manifest.connections ?? []).length > 0) return "connections";
   if ((manifest.feeds ?? []).length > 0) return "feeds";
   if (hasWebhooksPage(manifest)) return "webhooks";
+  if (hasLinksPage(manifest)) return "links";
   if (hasStatusPage(manifest)) return "status";
   return null;
 }

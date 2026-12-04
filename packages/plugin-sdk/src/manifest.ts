@@ -923,6 +923,57 @@ const accessDeclaration = z
     }
   });
 
+export const MAX_LINK_KINDS = 8;
+export const MAX_LINK_LIFETIME_DAYS = 400;
+export const MAX_LINK_ORIGINS = 8;
+
+const linkDeclaration = z
+  .strictObject({
+    id: z
+      .string()
+      .regex(/^[a-z][a-z0-9_]{0,31}$/)
+      .describe("Identifier that links.create@1 names. It never changes."),
+    title: text(80),
+    origins: z
+      .array(
+        z
+          .string()
+          .max(MAX_ORIGIN_LENGTH)
+          .regex(/^https:\/\/[a-z0-9.-]+(:[0-9]{1,5})?$/, "must be a canonical https origin"),
+      )
+      .min(1)
+      .max(MAX_LINK_ORIGINS)
+      .optional()
+      .describe("The https origins a link of this kind may send people to."),
+    operator: z
+      .literal(true)
+      .optional()
+      .describe(
+        "An Owner or Administrator approves each target origin in Studio. Declare this or origins, not both.",
+      ),
+    counting: z
+      .enum(["total", "screen"])
+      .describe("total: one counter for each link. screen: a link names a screen, and each screen has its own link."),
+    maxLifetimeDays: z
+      .number()
+      .int()
+      .min(1)
+      .max(MAX_LINK_LIFETIME_DAYS)
+      .describe("The longest a link of this kind stays open."),
+  })
+  .superRefine((link, context) => {
+    if ((link.operator === true) === (link.origins !== undefined))
+      context.addIssue({
+        code: "custom",
+        message: `links.${link.id} declares fixed origins or operator, exactly one`,
+      });
+    if (new Set(link.origins ?? []).size !== (link.origins ?? []).length)
+      context.addIssue({
+        code: "custom",
+        message: `links.${link.id} declares an origin twice`,
+      });
+  });
+
 /** The role capability key of a plugin capability. */
 export function pluginCapabilityKey(pluginId: string, name: string): string {
   return `plugin.${pluginId}.${name}`;
@@ -1013,6 +1064,13 @@ const v3Members = {
     .optional()
     .describe(
       "Plugin capabilities that roles can hold. Owner and Administrator hold every one; custom roles hold those an operator grants.",
+    ),
+  links: z
+    .array(linkDeclaration)
+    .max(MAX_LINK_KINDS)
+    .optional()
+    .describe(
+      "Public link kinds. links.create@1 returns a short code that the host answers at /api/v1/links/{code} with a redirect to the stored https target.",
     ),
 };
 
@@ -1136,6 +1194,18 @@ export function manifestV3Problems(
         `service ${value} is not a Server service a bundled plugin can call`,
       );
   }
+  const linkIDs = new Set<string>();
+  for (const link of manifest.links ?? []) {
+    if (linkIDs.has(link.id))
+      problems.push(`links: ${link.id} is declared twice`);
+    linkIDs.add(link.id);
+  }
+  if ((manifest.links ?? []).length > 0 !== declared.has("links.create"))
+    problems.push(
+      "a plugin that declares links declares links.create@1, and only such a plugin does",
+    );
+  if (declared.has("links.stats") && (manifest.links ?? []).length === 0)
+    problems.push("links.stats@1 needs a declared link kind");
   problems.push(
     ...pluginFieldProblems(
       "settings.organization",

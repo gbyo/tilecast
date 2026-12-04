@@ -156,6 +156,9 @@ type server struct {
 	codeLimiter           *rateLimiter
 	operationsLimiter     *rateLimiter
 	webhookLimiter        *rateLimiter
+	linkAddressLimiter    *rateLimiter
+	linkCodeLimiter       *rateLimiter
+	linkScans             *rateLimiter
 	trustedProxies        []netip.Prefix
 	operations            OperationsConfig
 	settings              *settings.Service
@@ -243,6 +246,9 @@ func New(deps Dependencies) *API {
 		codeLimiter:           newRateLimiter(30, 10*time.Minute),
 		operationsLimiter:     newRateLimiter(60, time.Minute),
 		webhookLimiter:        newRateLimiter(webhookAddressLimit, webhookAddressWindow),
+		linkAddressLimiter:    newRateLimiter(linkAddressLimit, time.Minute),
+		linkCodeLimiter:       newRateLimiter(linkCodeLimit, time.Minute),
+		linkScans:             newRateLimiter(1, linkScanWindow),
 		// Provisioning is unauthenticated by necessity — the box has no
 		// credential until it pairs — so it gets its own budget, generous
 		// enough for a cart of machines behind one NAT.

@@ -603,6 +603,67 @@ A plugin declares plugin capabilities in `access.capabilities`. Each one has a
   every plugin capability, and `ServeWithCapabilities` serves it as a custom
   role.
 
+## Public links
+
+A plugin declares public link kinds in `links`, and declares the
+`links.create@1` service. A QR code on a screen holds the address of a link.
+The host counts each scan and sends the phone to the stored target.
+
+```json
+{
+  "services": ["links.create@1", "links.stats@1"],
+  "links": [
+    {
+      "id": "signup",
+      "title": "Sign-up page",
+      "origins": ["https://forms.example.org"],
+      "counting": "total",
+      "maxLifetimeDays": 30
+    },
+    {
+      "id": "partner",
+      "title": "Partner page",
+      "operator": true,
+      "counting": "screen",
+      "maxLifetimeDays": 400
+    }
+  ]
+}
+```
+
+- A kind declares fixed canonical `https` origins, or `"operator": true`. An
+  operator kind can make links only to the origins that an Owner or
+  Administrator approves on the generated Links page. Removing an approval
+  deletes the current links to that origin.
+- `counting` is `total` or `screen`. A `screen` link names one screen, and
+  each screen has its own code.
+- `maxLifetimeDays` is from 1 to 400. A link expires at the time that
+  `links.create@1` receives, and at most this many days later.
+- A plugin declares at most 8 kinds.
+
+`links.create@1/create` takes a kind, an `https` target on an allowed
+origin, an optional instance of the plugin, a screen for a `screen` kind,
+and an optional expiry. It returns a 10-character Base62 code and the
+address `<TILECAST_PUBLIC_URL>/api/v1/links/{code}`. The address is empty
+when the installation has no public URL. The same kind, target, instance,
+and screen return the same code while the link is current.
+`links.create@1/delete` deletes a code. `links.stats@1/get` returns the
+hourly scans of the plugin's links in a period of at most 400 days.
+
+`GET /api/v1/links/{code}` takes no credential and runs no plugin code. The
+host answers `303` to the stored target, with `Referrer-Policy: no-referrer`
+and `Cache-Control: no-store`, and sets no cookie. An unknown, expired, or
+deleted code, and a code of a removed plugin, receives a `404` page that
+names only the installation. The host applies a limit of 60 requests a minute
+for each client address and 600 for each code.
+
+The host adds one scan for each client address, code, and 10 minutes. It
+keeps the address in memory only, and it stores no address, user agent, or
+referrer. A scan is not a view, and Studio does not show scans as viewers.
+The maintenance pass deletes counters after 400 days, and deletes a link 400
+days after it ended. Removal keeps the counters. Tilecast has no explicit
+purge of one plugin's data yet.
+
 ## Not in this phase
 
 Phase 1 does not add OAuth, feeds, `storage.kv@1`, timers, webhooks, events,
@@ -617,5 +678,5 @@ adds host connections, `http.fetch@1`, OAuth 2.0 connections, `storage.kv@1`,
 durable timers, feeds, and `instances.read@1`. Phase 2 does not add webhooks,
 events, the delivery queue, `blob.fetch@1`, `storage.blob@1`, stream or socket
 connections, the Player purge list, moderation, or installed-plugin parity
-for these services; later phases add them. Phase 4 adds plugin capabilities
-and staff pages.
+for these services; later phases add them. Phase 4 adds plugin capabilities,
+staff pages, and public links.

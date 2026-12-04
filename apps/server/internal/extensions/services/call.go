@@ -406,6 +406,12 @@ func (d *Dispatcher) Call(ctx context.Context, call Call) (any, *Denial, *CallEr
 		return d.feedPublish(ctx, call)
 	case "feeds.publish@1/revision":
 		return d.feedRevision(ctx, call)
+	case "links.create@1/create":
+		return d.linkCreate(ctx, call)
+	case "links.create@1/delete":
+		return d.linkDelete(ctx, call)
+	case "links.stats@1/get":
+		return d.linkStats(ctx, call)
 	case "instances.read@1/get":
 		return d.instanceRead(ctx, call)
 	case "instances.read@1/list":

@@ -6275,6 +6275,160 @@ paths:
           description: >-
             webhook_unavailable — the signing secret is not set or cannot be used, the webhook has 500
             undelivered requests, or the Server cannot queue now; see Retry-After
+  /api/v1/links/{code}:
+    get:
+      operationId: openPluginLink
+      description: >-
+        The public address of a plugin link (Plugin Manifest API 3). It takes no credential, sets no
+        cookie, and runs no plugin code. A current code answers 303 to the https target the host stored
+        with it, with Referrer-Policy no-referrer and Cache-Control no-store. The host counts one scan
+        for each client address, code, and 10 minutes, and keeps the address in memory only. An
+        unknown, expired, or deleted code, or a code of a removed plugin, answers an HTML page that names
+        only the installation.
+      security: []
+      parameters:
+        - {
+            in: path,
+            name: code,
+            required: true,
+            schema: { type: string, pattern: "^[0-9A-Za-z]{10}$" },
+          }
+      responses:
+        "303":
+          description: The stored target
+          headers:
+            Location: { schema: { type: string, format: uri } }
+            Referrer-Policy: { schema: { type: string, enum: [no-referrer] } }
+            Cache-Control: { schema: { type: string, enum: [no-store] } }
+        "404":
+          description: The link is not available. An HTML page that names the installation.
+          content:
+            text/html:
+              schema: { type: string }
+        "429":
+          {
+            description: "Too many requests from this address or for this code; see Retry-After",
+          }
+        "503": { description: The Server cannot read the link now. }
+  /api/v1/plugins/{pluginId}/links:
+    get:
+      operationId: listPluginLinks
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.use. The public link kinds a Plugin Manifest API 3 plugin declares, the origins an
+        operator approved, and each kind's links, current first, with their retained scan totals. A scan
+        is a counted request, not a viewer. publicAddress is false when the installation has no public
+        URL, so phones off the local network cannot open a link.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+      responses:
+        "200":
+          description: Links
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/PluginLinks" }
+        "404":
+          {
+            description: "plugin_not_found — the plugin is unknown or is not on Plugin Manifest API 3",
+          }
+  /api/v1/plugins/{pluginId}/links/{code}:
+    delete:
+      operationId: deletePluginLink
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Deletes a current
+        link; its code then answers the 404 page. Its counters stay until retention removes them.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - {
+            in: path,
+            name: code,
+            required: true,
+            schema: { type: string, pattern: "^[0-9A-Za-z]{10}$" },
+          }
+        - { $ref: "#/components/parameters/CSRFToken" }
+      responses:
+        "204": { description: Deleted }
+        "404": { description: "plugin_not_found or plugin_link_not_found" }
+  /api/v1/plugins/{pluginId}/link-kinds/{kind}/origins:
+    post:
+      operationId: approvePluginLinkOrigin
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Approves an https
+        origin for a link kind that declares operator origins. Links of the kind may then send people to
+        addresses on it.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - {
+            in: path,
+            name: kind,
+            required: true,
+            schema: { type: string, pattern: "^[a-z][a-z0-9_]{0,31}$" },
+          }
+        - { $ref: "#/components/parameters/CSRFToken" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [origin]
+              properties:
+                origin: { type: string, maxLength: 300 }
+      responses:
+        "200":
+          description: The approved origin, in canonical form
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    { $ref: "#/components/schemas/PluginApprovedLinkOrigin" }
+        "400":
+          {
+            description: "invalid_plugin_link — the kind or the origin is not valid",
+          }
+        "404": { description: plugin_not_found }
+        "409":
+          {
+            description: "plugin_link_fixed_origins — the kind declares fixed origins",
+          }
+    delete:
+      operationId: revokePluginLinkOrigin
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Removes an approved
+        origin and deletes the current links of the kind whose target is on it.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - {
+            in: path,
+            name: kind,
+            required: true,
+            schema: { type: string, pattern: "^[a-z][a-z0-9_]{0,31}$" },
+          }
+        - {
+            in: query,
+            name: origin,
+            required: true,
+            schema: { type: string, maxLength: 300 },
+          }
+        - { $ref: "#/components/parameters/CSRFToken" }
+      responses:
+        "204": { description: Removed }
+        "404":
+          {
+            description: "plugin_not_found or plugin_link_not_found — the origin is not approved",
+          }
+        "409": { description: plugin_link_fixed_origins }
   /api/v1/plugins/{pluginId}/webhooks:
     get:
       operationId: listPluginWebhooks
@@ -17107,6 +17261,77 @@ components:
         createdBy: { type: string, format: uuid }
         lastUsedAt: { type: string, format: date-time }
         revokedAt: { type: string, format: date-time }
+    PluginLinks:
+      type: object
+      additionalProperties: false
+      required: [publicAddress, kinds]
+      properties:
+        publicAddress:
+          type: boolean
+          description: False when the installation has no public URL; link addresses are then empty.
+        kinds:
+          type: array
+          items: { $ref: "#/components/schemas/PluginLinkKind" }
+    PluginLinkKind:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          title,
+          counting,
+          maxLifetimeDays,
+          operator,
+          origins,
+          approvedOrigins,
+          links,
+        ]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        counting: { type: string, enum: [total, screen] }
+        maxLifetimeDays: { type: integer, minimum: 1, maximum: 400 }
+        operator:
+          type: boolean
+          description: True when an operator approves the target origins.
+        origins:
+          type: array
+          description: The fixed https origins the kind declares; empty for an operator kind.
+          items: { type: string }
+        approvedOrigins:
+          type: array
+          items: { $ref: "#/components/schemas/PluginApprovedLinkOrigin" }
+        links:
+          type: array
+          items: { $ref: "#/components/schemas/PluginLink" }
+    PluginApprovedLinkOrigin:
+      type: object
+      additionalProperties: false
+      required: [origin, approvedAt]
+      properties:
+        origin: { type: string }
+        approvedBy: { type: string, format: uuid }
+        approvedAt: { type: string, format: date-time }
+    PluginLink:
+      type: object
+      additionalProperties: false
+      required: [code, kind, target, expiresAt, url, createdAt, scans]
+      properties:
+        code: { type: string, pattern: "^[0-9A-Za-z]{10}$" }
+        kind: { type: string }
+        target: { type: string, format: uri }
+        instanceId: { type: string, format: uuid }
+        screenId: { type: string, format: uuid }
+        expiresAt: { type: string, format: date-time }
+        url:
+          type: string
+          description: The public address a QR code contains; empty when the installation has no public URL.
+        createdAt: { type: string, format: date-time }
+        deletedAt: { type: string, format: date-time }
+        scans:
+          type: integer
+          format: int64
+          description: Counted requests in the retained hours. A scan is not a viewer.
     PluginWebhookState:
       type: object
       required:

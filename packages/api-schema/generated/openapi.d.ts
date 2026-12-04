@@ -3328,6 +3328,75 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/links/{code}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description The public address of a plugin link (Plugin Manifest API 3). It takes no credential, sets no cookie, and runs no plugin code. A current code answers 303 to the https target the host stored with it, with Referrer-Policy no-referrer and Cache-Control no-store. The host counts one scan for each client address, code, and 10 minutes, and keeps the address in memory only. An unknown, expired, or deleted code, or a code of a removed plugin, answers an HTML page that names only the installation. */
+    get: operations["openPluginLink"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/links": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Requires plugins.use. The public link kinds a Plugin Manifest API 3 plugin declares, the origins an operator approved, and each kind's links, current first, with their retained scan totals. A scan is a counted request, not a viewer. publicAddress is false when the installation has no public URL, so phones off the local network cannot open a link. */
+    get: operations["listPluginLinks"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/links/{code}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** @description Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Deletes a current link; its code then answers the 404 page. Its counters stay until retention removes them. */
+    delete: operations["deletePluginLink"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/link-kinds/{kind}/origins": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Approves an https origin for a link kind that declares operator origins. Links of the kind may then send people to addresses on it. */
+    post: operations["approvePluginLinkOrigin"];
+    /** @description Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Removes an approved origin and deletes the current links of the kind whose target is on it. */
+    delete: operations["revokePluginLinkOrigin"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/plugins/{pluginId}/webhooks": {
     parameters: {
       query?: never;
@@ -10325,6 +10394,54 @@ export interface components {
       lastUsedAt?: string;
       /** Format: date-time */
       revokedAt?: string;
+    };
+    PluginLinks: {
+      /** @description False when the installation has no public URL; link addresses are then empty. */
+      publicAddress: boolean;
+      kinds: components["schemas"]["PluginLinkKind"][];
+    };
+    PluginLinkKind: {
+      id: string;
+      title: string;
+      /** @enum {string} */
+      counting: "total" | "screen";
+      maxLifetimeDays: number;
+      /** @description True when an operator approves the target origins. */
+      operator: boolean;
+      /** @description The fixed https origins the kind declares; empty for an operator kind. */
+      origins: string[];
+      approvedOrigins: components["schemas"]["PluginApprovedLinkOrigin"][];
+      links: components["schemas"]["PluginLink"][];
+    };
+    PluginApprovedLinkOrigin: {
+      origin: string;
+      /** Format: uuid */
+      approvedBy?: string;
+      /** Format: date-time */
+      approvedAt: string;
+    };
+    PluginLink: {
+      code: string;
+      kind: string;
+      /** Format: uri */
+      target: string;
+      /** Format: uuid */
+      instanceId?: string;
+      /** Format: uuid */
+      screenId?: string;
+      /** Format: date-time */
+      expiresAt: string;
+      /** @description The public address a QR code contains; empty when the installation has no public URL. */
+      url: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      deletedAt?: string;
+      /**
+       * Format: int64
+       * @description Counted requests in the retained hours. A scan is not a viewer.
+       */
+      scans: number;
     };
     PluginWebhookState: {
       id: string;
@@ -25969,6 +26086,213 @@ export interface operations {
       };
       /** @description webhook_unavailable — the signing secret is not set or cannot be used, the webhook has 500 undelivered requests, or the Server cannot queue now; see Retry-After */
       503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  openPluginLink: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        code: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The stored target */
+      303: {
+        headers: {
+          Location?: string;
+          "Referrer-Policy"?: "no-referrer";
+          "Cache-Control"?: "no-store";
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The link is not available. An HTML page that names the installation. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/html": string;
+        };
+      };
+      /** @description Too many requests from this address or for this code; see Retry-After */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The Server cannot read the link now. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listPluginLinks: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Links */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginLinks"];
+          };
+        };
+      };
+      /** @description plugin_not_found — the plugin is unknown or is not on Plugin Manifest API 3 */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  deletePluginLink: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        code: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found or plugin_link_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  approvePluginLinkOrigin: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        kind: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          origin: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The approved origin, in canonical form */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginApprovedLinkOrigin"];
+          };
+        };
+      };
+      /** @description invalid_plugin_link — the kind or the origin is not valid */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_link_fixed_origins — the kind declares fixed origins */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  revokePluginLinkOrigin: {
+    parameters: {
+      query: {
+        origin: string;
+      };
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        kind: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Removed */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found or plugin_link_not_found — the origin is not approved */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_link_fixed_origins */
+      409: {
         headers: {
           [name: string]: unknown;
         };

@@ -577,7 +577,8 @@
       "feeds": "Flux",
       "feedRecords": "Records",
       "status": "Statut",
-      "webhooks": "Webhooks"
+      "webhooks": "Webhooks",
+      "links": "Liens"
     },
     "connections": {
       "title": "Connections",
@@ -1084,6 +1085,45 @@
       "missingHint": "La playlist choisie a été supprimée. Choisissez une autre playlist.",
       "pickerTitle": "Choisir : {{label}}",
       "confirm": "Utiliser la playlist"
+    },
+    "links": {
+      "title": "Liens publics",
+      "open": "Liens publics",
+      "description": "Adresses courtes contenues dans les codes QR des écrans. Tilecast compte chaque scan et envoie le téléphone vers la page enregistrée.",
+      "loadError": "Impossible de charger les liens publics.",
+      "noPublicUrl": "TILECAST_PUBLIC_URL n'a pas d'adresse utilisable, les liens n'ont donc pas d'adresse. Les téléphones hors de ce réseau ne peuvent pas les ouvrir.",
+      "scanMeaning": "Un scan est une requête pour un lien depuis un appareil en 10 minutes. Ce n'est pas le nombre de personnes qui ont vu l'écran.",
+      "countingTotal": "Un compteur par lien",
+      "countingScreen": "Compté par écran",
+      "lifetime_one": "Un lien reste ouvert {{count}} jour au plus.",
+      "lifetime_other": "Un lien reste ouvert {{count}} jours au plus.",
+      "fixedOrigins": "Les liens ne mènent qu'à ces sites",
+      "current": "Liens actuels",
+      "empty": "Le plugin n'a encore créé aucun lien de ce type.",
+      "ended_one": "{{count}} lien terminé, {{scans}} scans au total.",
+      "ended_other": "{{count}} liens terminés, {{scans}} scans au total.",
+      "unknownScreen": "Un écran",
+      "scans_one": "{{count}} scan",
+      "scans_other": "{{count}} scans",
+      "expires": "se termine le {{when}}",
+      "address": "Adresse du code QR",
+      "delete": "Supprimer le lien",
+      "deleteTitle": "Supprimer ce lien ?",
+      "deleteBody": "Les codes QR contenant cette adresse cessent de fonctionner immédiatement. Ses compteurs sont conservés jusqu'à leur expiration.",
+      "deleted": "Lien supprimé",
+      "manageOnly": "Seules les personnes qui peuvent gérer les plugins peuvent modifier les sites approuvés.",
+      "origins": {
+        "title": "Sites approuvés",
+        "empty": "Aucun site n'est approuvé. Le plugin ne peut pas créer de liens de ce type tant que vous n'en approuvez pas un.",
+        "add": "Site à approuver",
+        "hint": "Une adresse https sans chemin, par exemple https://example.org.",
+        "approve": "Approuver",
+        "approved": "Site approuvé",
+        "remove": "Retirer",
+        "removed": "Site retiré",
+        "removeTitle": "Retirer {{origin}} ?",
+        "removeBody": "Les liens actuels vers ce site cessent de fonctionner immédiatement."
+      }
     }
   },
   "secrets": {
