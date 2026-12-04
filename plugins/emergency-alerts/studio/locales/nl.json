@@ -3,6 +3,8 @@
   "title": "Noodwaarschuwingen",
   "description": "Bekijk officiële NWS-weerwaarschuwingen en neem automatisch de bijbehorende schermen over, en herstel vervolgens de normale weergave wanneer de waarschuwing verdwijnt.",
   "readOnlyNotice": "Om wijzigingen aan te brengen is eigenaar- of beheerderstoegang vereist.",
+  "leaveTitle": "Vertrekken zonder op te slaan?",
+  "leaveBody": "De monitorinstellingen bevatten niet-opgeslagen wijzigingen.",
   "prepare": {
     "title": "Automatische noodinhoud voorbereiden",
     "description": "Tilecast kan rechtstreeks op basis van live NWS-gegevens een waarschuwing op volledig scherm genereren. Een aangepaste afspeellijst blijft optioneel voor organisaties met eigen antwoordinhoud. Deze plug-in configureert automatische reacties; een handmatige overname is de afzonderlijke actie 'Dit nu weergeven' op schermen, en de standaardinstellingen staan ​​in Instellingen.",
@@ -55,6 +57,7 @@
     "checkNow": "Controleer nu",
     "connectionTitle": "Verbinden met de National Weather Service",
     "connectionBody": "De bewaking bereikt api.weather.gov via een verbinding. Er is geen account nodig: voeg de verbinding één keer toe en zet daarna de bewaking aan.",
+    "reloadSettings": "Opgeslagen instellingen opnieuw laden",
     "connectionAction": "Verbinding toevoegen"
   },
   "rules": {

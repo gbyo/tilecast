@@ -3,6 +3,8 @@
   "title": "Alertes d'urgence",
   "description": "Regardez les alertes météo officielles NWS et prenez automatiquement en charge les écrans correspondants, puis rétablissez la lecture normale lorsque l'alerte disparaît.",
   "readOnlyNotice": "Un accès propriétaire ou administrateur est requis pour apporter des modifications.",
+  "leaveTitle": "Quitter sans enregistrer ?",
+  "leaveBody": "Les paramètres du moniteur comportent des modifications non enregistrées.",
   "prepare": {
     "title": "Préparer du contenu d'urgence automatique",
     "description": "Tilecast peut générer une alerte plein écran directement à partir des données NWS en direct. Une liste de lecture personnalisée reste facultative pour les organisations disposant de leur propre contenu de réponse. Ce plugin configure les réponses automatiques ; une prise de contrôle manuelle est l'action distincte « afficher ceci maintenant » sur les écrans, et ses valeurs par défaut se trouvent dans les paramètres.",
@@ -55,6 +57,7 @@
     "checkNow": "Vérifiez maintenant",
     "connectionTitle": "Se connecter au National Weather Service",
     "connectionBody": "La surveillance joint api.weather.gov par une connexion. Aucun compte n’est nécessaire : ajoutez la connexion une fois, puis activez la surveillance.",
+    "reloadSettings": "Recharger les paramètres enregistrés",
     "connectionAction": "Ajouter la connexion"
   },
   "rules": {

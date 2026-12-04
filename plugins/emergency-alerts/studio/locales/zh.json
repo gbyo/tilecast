@@ -3,6 +3,8 @@
   "title": "紧急警报",
   "description": "监视美国国家气象局（NWS）官方天气警报，自动接管匹配的屏幕，并在警报解除后恢复正常播放。",
   "readOnlyNotice": "更改设置需要所有者或管理员权限。",
+  "leaveTitle": "不保存就离开？",
+  "leaveBody": "监视设置有未保存的更改。",
   "prepare": {
     "title": "准备自动紧急内容",
     "description": "Tilecast 可以直接根据实时 NWS 数据生成全屏警报。拥有自定义响应内容的组织也可以选择使用自定义播放列表。此插件配置自动响应；手动接管是屏幕上的独立“立即显示”操作，其默认设置位于设置中。",
@@ -55,6 +57,7 @@
     "checkNow": "立即检查",
     "connectionTitle": "连接美国国家气象局",
     "connectionBody": "监控通过连接访问 api.weather.gov。无需账户：添加一次连接，然后开启监控。",
+    "reloadSettings": "重新加载已保存的设置",
     "connectionAction": "添加连接"
   },
   "rules": {

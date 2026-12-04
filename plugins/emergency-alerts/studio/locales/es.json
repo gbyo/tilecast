@@ -3,6 +3,8 @@
   "title": "Alertas de emergencia",
   "description": "Vigila las alertas meteorológicas oficiales del NWS y toma el control de las pantallas correspondientes de forma automática; luego restaura la reproducción normal cuando la alerta termina.",
   "readOnlyNotice": "Se requiere acceso de propietario o administrador para hacer cambios.",
+  "leaveTitle": "¿Salir sin guardar?",
+  "leaveBody": "La configuración del monitor tiene cambios sin guardar.",
   "prepare": {
     "title": "Prepara el contenido automático de emergencia",
     "description": "Tilecast puede generar una alerta de pantalla completa directamente con los datos en vivo del NWS. Una lista de reproducción personalizada sigue siendo opcional para las organizaciones con su propio contenido de respuesta. Este complemento configura respuestas automáticas; la toma de control manual es la acción separada «mostrar esto ahora» en Pantallas, y sus valores predeterminados están en Ajustes.",
@@ -55,6 +57,7 @@
     "checkNow": "Consulta ahora",
     "connectionTitle": "Conectar con el Servicio Meteorológico Nacional",
     "connectionBody": "La supervisión llega a api.weather.gov a través de una conexión. No necesita cuenta: agregue la conexión una vez y luego active la supervisión.",
+    "reloadSettings": "Volver a cargar los ajustes guardados",
     "connectionAction": "Agregar la conexión"
   },
   "rules": {

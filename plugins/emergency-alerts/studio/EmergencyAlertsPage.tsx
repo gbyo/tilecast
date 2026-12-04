@@ -7,12 +7,17 @@ import {
   PluginPage,
   apiErrorMessage,
   useFormatLocale,
+  useNavigationWarning,
   usePluginTranslation,
   useStudioSession,
   type PluginT,
 } from "@tilecast/studio";
 import { api } from "./api";
-import type { NWSAlertRule, NWSAlertSettings } from "./types";
+import type {
+  NWSAlertRule,
+  NWSAlertSettings,
+  NWSAlertSettingsDocument,
+} from "./types";
 import en from "./locales/en.json";
 import { Alert, AlertDescription, AlertTitle } from "@tilecast/studio/ui/alert";
 import { Badge } from "@tilecast/studio/ui/badge";
@@ -129,7 +134,7 @@ const severityKeys = {
 
 const queryKeys = {
   overview: ["nws-alerts", "overview"],
-  settings: ["nws-alerts", "settings"],
+  settings: ["plugin-settings", "emergency_alerts"],
   rules: ["nws-alerts", "rules"],
   connections: ["nws-alerts", "connections"],
 } as const;
@@ -170,23 +175,40 @@ export function EmergencyAlertsPage() {
   const [selectedArea, setSelectedArea] = useState("");
   const [selectedZone, setSelectedZone] = useState("");
   const [pollInterval, setPollInterval] = useState(120);
-  const [initialized, setInitialized] = useState(false);
+  const [baseline, setBaseline] = useState<NWSAlertSettingsDocument>();
+  const [conflict, setConflict] = useState(false);
+  const dirty =
+    baseline !== undefined &&
+    (enabled !== (baseline.values.enabled ?? false) ||
+      JSON.stringify(areas) !== JSON.stringify(baseline.values.areas ?? []) ||
+      JSON.stringify(zones) !== JSON.stringify(baseline.values.zones ?? []) ||
+      pollInterval !== (baseline.values.pollIntervalSeconds ?? 120));
+  const navigationDialog = useNavigationWarning({
+    dirty: editable && dirty,
+    title: t("leaveTitle"),
+    body: t("leaveBody"),
+  });
   const zoneOptions = useQuery({
     queryKey: ["nws-zones", selectedArea],
     queryFn: () => api.zones(selectedArea),
     enabled: selectedArea !== "",
     staleTime: 24 * 60 * 60_000,
   });
-  useEffect(() => {
-    if (!settings.data || initialized) return;
-    const values = settings.data.values;
+  const hydrate = (document: NWSAlertSettingsDocument) => {
+    const values = document.values;
     setEnabled(values.enabled ?? false);
     setAreas(values.areas ?? []);
     setZones(values.zones ?? []);
     setSelectedArea(values.areas?.[0] ?? values.zones?.[0]?.slice(0, 2) ?? "");
+    setSelectedZone("");
     setPollInterval(values.pollIntervalSeconds ?? 120);
-    setInitialized(true);
-  }, [settings.data, initialized]);
+    setBaseline(document);
+    setConflict(false);
+  };
+  useEffect(() => {
+    if (!settings.data || dirty || settings.data === baseline) return;
+    hydrate(settings.data);
+  }, [settings.data, baseline, dirty]);
 
   // The settings keep the chosen connection. An installation with one NWS
   // connection uses it without asking.
@@ -194,7 +216,7 @@ export function EmergencyAlertsPage() {
     (item) => item.definition === "nws",
   );
   const connection =
-    settings.data?.values.connection ??
+    baseline?.values.connection ??
     (nwsConnections.length === 1 ? nwsConnections[0]!.id : undefined);
   const needsConnection = connections.isSuccess && !connection;
 
@@ -215,16 +237,18 @@ export function EmergencyAlertsPage() {
       if (connection) values.connection = connection;
       return api.saveSettings(
         values,
-        settings.data?.revision ?? 0,
+        baseline?.revision ?? 0,
         session.csrfToken,
       );
     },
-    onSuccess: refresh,
-    // A stale revision means someone else saved first: show theirs.
+    onSuccess: (next) => {
+      queryClient.setQueryData(queryKeys.settings, next);
+      hydrate(next);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.overview });
+    },
     onError: (error) => {
       if (error instanceof ApiError && error.status === 409) {
-        setInitialized(false);
-        void refresh();
+        setConflict(true);
       }
     },
   });
@@ -241,6 +265,7 @@ export function EmergencyAlertsPage() {
       title={t("title")}
       description={t("description")}
     >
+      {navigationDialog}
       <Card>
         <CardHeader>
           <CardTitle>
@@ -486,6 +511,23 @@ export function EmergencyAlertsPage() {
             <Alert variant="destructive">
               <AlertDescription>
                 {errorText(saveMonitor.error ?? poll.error)}
+                {conflict && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      void settings.refetch().then((next) => {
+                        if (next.isSuccess) {
+                          hydrate(next.data);
+                          saveMonitor.reset();
+                        }
+                      });
+                    }}
+                  >
+                    {t("monitor.reloadSettings")}
+                  </Button>
+                )}
               </AlertDescription>
             </Alert>
           )}
@@ -530,7 +572,7 @@ export function EmergencyAlertsPage() {
             type="button"
             // Saving before the stored settings load would submit component
             // defaults and replace the saved monitor.
-            disabled={!editable || !initialized || saveMonitor.isPending}
+            disabled={!editable || !baseline || conflict || saveMonitor.isPending}
             onClick={() => saveMonitor.mutate()}
           >
             {saveMonitor.isPending && (
