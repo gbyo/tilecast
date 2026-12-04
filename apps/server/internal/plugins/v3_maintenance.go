@@ -22,27 +22,25 @@ import (
 const (
 	scheduleTick  = 30 * time.Second
 	retentionTick = 6 * time.Hour
+	imageTick     = 5 * time.Second
 )
 
-// RunMaintenance runs the host's API 3 loops until ctx ends. Timer
-// delivery and feed image imports each have a loop of their own: plugin
-// callbacks and image fetches can take many seconds, and must never hold
-// back schedule boundaries or each other.
+// RunMaintenance runs the host's API 3 loops until ctx ends, and returns
+// only after every loop and the callbacks they started have ended. The
+// delivery engine and feed image imports each have a loop of their own:
+// plugin callbacks and image fetches can take many seconds, and must never
+// hold back schedule boundaries or each other.
 func (s *Service) RunMaintenance(ctx context.Context) {
 	var loops sync.WaitGroup
-	for _, loop := range []struct {
-		failure string
-		run     func(context.Context) (int, error)
-	}{
-		{"plugin timer pass failed", s.RunDueTimers},
-		{"plugin feed image pass failed", s.RunFeedImageImports},
-	} {
-		loops.Add(1)
-		go func() {
-			defer loops.Done()
-			s.runWorkLoop(ctx, loop.failure, loop.run)
-		}()
-	}
+	loops.Add(2)
+	go func() {
+		defer loops.Done()
+		s.RunDeliveryLoop(ctx)
+	}()
+	go func() {
+		defer loops.Done()
+		s.runWorkLoop(ctx, "plugin feed image pass failed", s.RunFeedImageImports)
+	}()
 	defer loops.Wait()
 	schedule := time.NewTicker(scheduleTick)
 	retention := time.NewTicker(retentionTick)
@@ -61,10 +59,10 @@ func (s *Service) RunMaintenance(ctx context.Context) {
 	}
 }
 
-// runWorkLoop runs one kind of durable work every timerTick while
+// runWorkLoop runs one kind of durable work every imageTick while
 // background jobs are allowed.
 func (s *Service) runWorkLoop(ctx context.Context, failure string, run func(context.Context) (int, error)) {
-	ticker := time.NewTicker(timerTick)
+	ticker := time.NewTicker(imageTick)
 	defer ticker.Stop()
 	for {
 		select {

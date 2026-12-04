@@ -886,5 +886,11 @@
     "file": "00148_plugin_feeds.sql",
     "owner": "core",
     "sha256": "0f2ab315fe7d012224ae3ca59dfb3c9c4eab9ef847f2a2be100448cb77fd6dcb"
+  },
+  {
+    "version": 149,
+    "file": "00149_plugin_deliveries.sql",
+    "owner": "core",
+    "sha256": "fb0d682634a92682a0b899a21fe29ee4186ed803b1d671c719402de3e34e339a"
   }
 ]

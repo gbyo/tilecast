@@ -97,9 +97,7 @@ finishes, and its completion changes nothing.
 ### Hook
 
 A plugin that declares `timers.schedule@1` implements
-`HandleTimer(ctx, plugin.Timer) error`. `plugin.CheckDeclarations` refuses a
-plugin that declares the service without the hook, or the hook without the
-service, so a timer can never wait for a handler that does not exist. The host calls it in the `system`
+`HandleTimer(ctx, plugin.Timer) error`. The host calls it in the `system`
 context with no operator, for at most 30 seconds. A `plugin.Timer` has the
 generation ID, the key, the payload, the due time, and the attempt number.
 
@@ -107,67 +105,63 @@ Delivery is at least once. A callback can run again for the same timer after
 a crash, a timeout, or an error. A handler must be idempotent: for example,
 it compares a cursor in `storage.kv@1` with `compareAndSet` before it acts.
 
+### Delivery
+
+A timer is one item of kind `timer` in the plugin delivery queue. The
+[plugin delivery](plugin-delivery.md) document is the contract for claims,
+leases, order, retries, parking, and retention. For timers:
+
+- The timer key is the source and the subject of the item. Each key is its
+  own subject, so different keys run in parallel up to the bound of the
+  plugin.
+- A pending timer never expires. An overdue timer runs when the Server is
+  back, and `dueAt` of the delivery says when it was due. A recurring timer
+  that schedules its next run only when it runs needs this, and a plugin that
+  is not sure should schedule the next run first.
+- After 8 failed attempts the host parks the timer. The Status page of the
+  plugin shows it, and an Owner retries or discards it. Scheduling the key
+  again also replaces a parked timer.
+
 ### Generations
 
-A timer row is one generation with its own ID. Scheduling a key deletes the
-old row and inserts a new row with a new ID. Completion and retry name the row
-ID and the claim token, never the plugin and the key. A callback of generation
-A that finishes after the plugin scheduled generation B of the same key
-therefore cannot delete or move B.
+A timer is one generation with its own ID. Scheduling a key cancels the
+current generation and adds a new one with a new ID. Completion and retry
+name the item ID and the claim token, never the plugin and the key.
 
-### Claims and leases
+- A generation that waits is deleted.
+- A generation whose callback runs now becomes `cancelled`. It keeps the
+  subject of its key until its callback ends, so the new generation never
+  runs at the same time. Its result then changes nothing: success, failure,
+  and the end of its lease delete only the cancelled item. The host never
+  runs it again.
 
-`apps/server/internal/durable` is the claim and lease mechanism. Phase 3 can
-use it for other durable work.
-
-1. A worker claims one due row with `FOR UPDATE SKIP LOCKED` when it is
-   ready to run its callback. A claim sets a random claim token, a lease of
-   2 minutes, and adds one to `attempts`. The lease is longer than the
-   30-second callback limit, so it holds for the full callback. Two workers
-   never claim the same row while a lease holds.
-2. The worker runs the callback outside the claiming transaction.
-3. Success deletes the row with the same ID and token.
-4. A failure sets the next due time with the same ID and token. The delay is
-   5 seconds after the first failure and doubles to at most 1 hour. After 10
-   attempts the host deletes the timer and logs it.
-5. A worker that stops leaves the claim. When the lease ends, another worker
-   claims the row again and the attempt number goes up. A late completion of
-   the old claim changes nothing.
-
-Failure codes on the row are `handler_error`, `handler_timeout`, and
-`handler_panic`. A callback never sees another plugin's timers.
-
-A loop of its own runs due timers every 5 seconds, apart from the loop of
-schedule boundaries, so slow callbacks cannot delay a screen update. In one
-pass the plugins take turns, one timer each, for at most 20 rounds, so the
-slow callbacks of one plugin cannot hold back the timers of another. A pass
-reports every database failure, a failed completion included. Tests call
-`RunDueTimers` with a stepped clock.
+A callback that has started can still complete its side effects. A plugin
+that must not act twice checks its own state, for example with
+`compareAndSet`.
 
 ### Removal and reinstall
 
-- A removed plugin gets no callbacks. Its timers stay and are inert. Each
-  callback holds a shared lock on the installation row from before its claim
-  until its completion. A removal waits for a callback that runs, and no
-  callback starts after a removal.
-- After a reinstall, the timers fire at their times. A timer that became due
-  while the plugin was removed fires once, soon after the reinstall.
+- Removal deletes the timers of the plugin with the rest of its delivery
+  queue. A plugin that is not installed cannot schedule a timer.
 - Each timer records the manifest `definitionVersion` when it is scheduled. A
   timer fires only under the same definition version. The host deletes a
   timer of another definition version and logs it, so an old definition can
   never fire in a new one. A release that changes `definitionVersion` must
   schedule again the timers that it needs.
+- Migration `00144` moves the timers of installed plugins from
+  `plugin_timers` to `plugin_deliveries` with their IDs, keys, payloads, due
+  times, and attempts. It drops the timers of plugins that are not installed.
 
 ## Threat model
 
-| Threat                                              | Control                                                                                                 |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| A plugin reads or writes another plugin's values    | The host binds the namespace; no input names one.                                                       |
-| Concurrent writers pass the quota together          | One advisory lock for each namespace before the quota sum.                                              |
-| A compare-and-set races another write or a delete   | The comparison and the write are one transaction under the same lock, and a delete takes that lock too. |
-| A late callback deletes a newer timer               | Completion names the generation ID and the claim token.                                                 |
-| Two Server processes run one timer at the same time | `FOR UPDATE SKIP LOCKED` and a lease.                                                                   |
-| A failing callback spins                            | Bounded exponential backoff and at most 10 attempts.                                                    |
-| A removed plugin runs code                          | A claim needs the installation row, and removal waits for a running callback.                           |
-| An old definition fires in a new one                | Each timer carries its `definitionVersion`.                                                             |
-| A callback acts as an operator                      | The `system` context, with no actor.                                                                    |
+| Threat                                              | Control                                                                        |
+| --------------------------------------------------- | ------------------------------------------------------------------------------ |
+| A plugin reads or writes another plugin's values    | The host binds the namespace; no input names one.                              |
+| Concurrent writers pass the quota together          | One advisory lock for each namespace before the quota sum.                     |
+| A compare-and-set races another write               | The comparison and the write are one transaction under the same lock.          |
+| A late callback deletes a newer timer               | Completion names the generation ID and the claim token.                        |
+| Two Server processes run one timer at the same time | A plugin advisory lock for each claim, one item for each subject, and a lease. |
+| A failing callback spins                            | Bounded exponential backoff; the eighth failure parks the timer.               |
+| A removed plugin runs code                          | Removal deletes the queue; claims need an installed plugin.                    |
+| An old definition fires in a new one                | Each timer carries its `definitionVersion`.                                    |
+| A callback acts as an operator                      | The `system` context, with no actor.                                           |

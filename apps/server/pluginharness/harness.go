@@ -168,7 +168,7 @@ func New(t *testing.T, p plugin.Plugin, opts ...Option) *Harness {
 	if chosen.upgradeFrom > 0 {
 		h.OrgID, h.OwnerID = seededOrg, seededOwner
 	} else {
-		if _, err = pool.Exec(ctx, `TRUNCATE organization_settings,users,plugin_installations,plugin_secret_deks,plugin_kv,plugin_timers CASCADE`); err != nil {
+		if _, err = pool.Exec(ctx, `TRUNCATE organization_settings,users,plugin_installations,plugin_secret_deks,plugin_kv,plugin_deliveries,plugin_delivery_status CASCADE`); err != nil {
 			t.Fatal(err)
 		}
 		h.exec(`INSERT INTO organization_settings(singleton,organization_name,id) VALUES(TRUE,'Plugin Harness',$1)`, h.OrgID)

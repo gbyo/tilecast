@@ -133,11 +133,16 @@ func (p *Plugin) HandleTimer(ctx context.Context, timer plugin.Timer) error {
 }
 
 func (p *Plugin) tick(ctx context.Context, services *plugin.Services) error {
+	// The next tick is scheduled first: a failure below must not end the
+	// chain, which only a saved room would start again.
+	now := p.Now()
+	if _, err := services.ScheduleTimer(ctx, tickKey, now.Add(tickInterval), nil); err != nil {
+		return err
+	}
 	rooms, err := services.ListInstances(ctx, Kind)
 	if err != nil {
 		return err
 	}
-	now := p.Now()
 	current := make([]uuid.UUID, 0, len(rooms))
 	for index, room := range rooms {
 		current = append(current, room.ID)
@@ -154,11 +159,7 @@ func (p *Plugin) tick(ctx context.Context, services *plugin.Services) error {
 			return err
 		}
 	}
-	if err := forgetDeletedRooms(ctx, services, current); err != nil {
-		return err
-	}
-	_, err = services.ScheduleTimer(ctx, tickKey, now.Add(tickInterval), nil)
-	return err
+	return forgetDeletedRooms(ctx, services, current)
 }
 
 // forgetDeletedRooms deletes the stored meetings of rooms the previous tick

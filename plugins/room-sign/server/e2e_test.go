@@ -140,10 +140,10 @@ func TestRoomSignEndToEnd(t *testing.T) {
 	}
 	room := created.Data()["id"].(string)
 	// The save asked for an early tick; the tick schedules the room's sync,
-	// which is due at once and runs in the same pass.
+	// which the next delivery pass runs.
 	clock.Advance(3 * time.Second)
-	if ran := h.RunTimers(); ran != 2 {
-		t.Fatalf("tick and sync ran %d timers", ran)
+	if h.RunTimers() != 1 || h.RunTimers() != 1 {
+		t.Fatal("tick and sync did not run")
 	}
 	records := feedRecords(t, h)
 	if records["planning"].title != "Planning" || records["review"].title != "Budget review" || len(records) != 2 {
