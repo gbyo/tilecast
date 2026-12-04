@@ -73,6 +73,21 @@ func New(bundle plugin.Bundle, automation []byte) *Plugin {
 	return &Plugin{Bundle: bundle, automation: automation, Now: time.Now, maxDuration: 24 * time.Hour}
 }
 
+// HostedAuditAlias keeps the audit action names used before the API 3
+// migration. The host records the event with the authenticated actor.
+func (p *Plugin) HostedAuditAlias(action, kind string) (plugin.HostedAuditAlias, bool) {
+	switch {
+	case action == "plugin.settings.updated" && kind == "organization":
+		return plugin.HostedAuditAlias{Action: "nws_monitor.updated", ResourceType: "nws_alert_monitor", ResourceID: "singleton"}, true
+	case (action == "plugin.instance.created" || action == "plugin.instance.updated") && kind == Kind:
+		return plugin.HostedAuditAlias{Action: "nws_alert_rule.saved", ResourceType: "nws_alert_rule"}, true
+	case action == "plugin.instance.deleted" && kind == Kind:
+		return plugin.HostedAuditAlias{Action: "nws_alert_rule.deleted", ResourceType: "nws_alert_rule"}, true
+	default:
+		return plugin.HostedAuditAlias{}, false
+	}
+}
+
 // Automation returns the automation document pluginctl generates from the
 // manifest's instance kind.
 func (p *Plugin) Automation() []byte { return p.automation }

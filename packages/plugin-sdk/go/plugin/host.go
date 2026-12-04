@@ -81,6 +81,21 @@ type AuditEvent struct {
 	Metadata     map[string]any
 }
 
+// HostedAuditAlias lets a migrated bundled plugin preserve its historic
+// audit vocabulary for host-owned writes. Empty ResourceID keeps the host ID.
+// The host retains the actor, changed-key metadata and transaction boundary.
+type HostedAuditAlias struct {
+	Action       string
+	ResourceType string
+	ResourceID   string
+}
+
+// HostedAuditAliaser is optional and only applies to bundled plugins.
+// kind is the instance kind or settings scope.
+type HostedAuditAliaser interface {
+	HostedAuditAlias(action, kind string) (HostedAuditAlias, bool)
+}
+
 // AfterCommit publishes change notifications. Call it only after the
 // transaction that produced it has committed.
 type AfterCommit func()

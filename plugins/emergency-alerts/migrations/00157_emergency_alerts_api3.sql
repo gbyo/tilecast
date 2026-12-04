@@ -106,14 +106,15 @@ INSERT INTO plugin_connection_references (connection_id, plugin_id, owner_type, 
 SELECT connection_id, 'emergency_alerts', 'settings', settings_id, settings_id, 'connection', 'Emergency Alerts settings'
 FROM emergency_alerts_upgrade;
 
--- A monitor that was polling keeps polling: its first durable poll timer is
--- due now, and each poll schedules the next one.
+-- A monitor that was polling or still has live activations needs its
+-- first durable poll timer now, even when monitoring is disabled.
 INSERT INTO plugin_deliveries (id, plugin_id, definition_version, installed_at, kind, source, subject, payload,
                                due_at, next_attempt_at)
 SELECT gen_random_uuid(), 'emergency_alerts', 1, p.installed_at, 'timer', 'poll', 'timer:poll', ''::bytea, now(), now()
 FROM plugin_installations p
-JOIN alert_monitor m ON m.singleton AND m.enabled
+JOIN alert_monitor m ON m.singleton
 WHERE p.plugin_id = 'emergency_alerts'
+  AND (m.enabled OR EXISTS (SELECT 1 FROM alert_activations WHERE cleared_at IS NULL))
 ON CONFLICT DO NOTHING;
 
 -- +goose StatementEnd

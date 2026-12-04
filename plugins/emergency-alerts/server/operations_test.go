@@ -48,6 +48,9 @@ func TestRoutes(t *testing.T) {
 		t.Fatalf("viewer settings = %d", r.Status)
 	}
 	e.monitor("OH")
+	if e.h.AuditCount("nws_monitor.updated", "singleton") != 1 {
+		t.Fatal("monitor settings update lost its legacy audit action")
+	}
 	e.settle()
 
 	// The poll identifies Tilecast to the NWS and asks only for actual
@@ -122,6 +125,9 @@ func TestRoutes(t *testing.T) {
 	id := e.rule("Ticker", "screens", []uuid.UUID{lobby}, map[string]any{
 		"responseMode": "ticker", "presentationMode": "playlist", "playlistId": playlist.String(),
 	})
+	if e.h.AuditCount("nws_alert_rule.saved", id.String()) != 1 {
+		t.Fatal("rule creation lost its legacy audit action")
+	}
 	if r := e.h.Serve("owner", http.MethodPut, rulesPath+"/"+id.String(), ruleDocument("Ticker", "screens", []uuid.UUID{lobby}, tickerRule())); r.Status != http.StatusPreconditionRequired {
 		t.Fatalf("update without a revision = %d", r.Status)
 	}
@@ -130,6 +136,9 @@ func TestRoutes(t *testing.T) {
 	}
 	if r := e.h.Serve("owner", http.MethodDelete, rulesPath+"/"+id.String(), ""); r.Status != http.StatusNoContent {
 		t.Fatalf("delete = %d %v", r.Status, r.Body)
+	}
+	if e.h.AuditCount("nws_alert_rule.deleted", id.String()) != 1 {
+		t.Fatal("rule deletion lost its legacy audit action")
 	}
 }
 
