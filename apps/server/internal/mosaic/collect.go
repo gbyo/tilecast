@@ -443,7 +443,8 @@ func (c *collector) reliability(ctx context.Context, report *Report, window Wind
 			eventRows.Close()
 			return err
 		}
-		item := playbackRow(screenID, playerFamily(reported, platform), c.normalizeVersion(version))
+		// Release-linked Activity counts are an expansion of policy 2.
+		item := playbackRow(screenID, playerFamily(reported, platform), c.activityReportVersion(report, version))
 		addCount(item.values, "events", eventType, total)
 	}
 	eventRows.Close()
@@ -523,7 +524,7 @@ func (c *collector) failureDiagnostics(ctx context.Context, report *Report, wind
 			return err
 		}
 		family := playerFamily(reported, platform)
-		version = c.normalizeVersion(version)
+		version = c.activityReportVersion(report, version)
 		key := family + "\x00" + version
 		item := items[key]
 		if item == nil {
@@ -547,6 +548,15 @@ func (c *collector) failureDiagnostics(ctx context.Context, report *Report, wind
 		report.set("reliability.failureDiagnostics", rowsDocument([]string{"family", "version"}, result))
 	}
 	return nil
+}
+
+// Policy 2 and earlier permit Activity counts by family, not producing release.
+// Keep the existing unversioned wire format until the new policy is accepted.
+func (c *collector) activityReportVersion(report *Report, version string) string {
+	if report.policy < 3 {
+		return OtherValue
+	}
+	return c.normalizeVersion(version)
 }
 
 // Reserve one overflow row per family. Keep the named releases with the most

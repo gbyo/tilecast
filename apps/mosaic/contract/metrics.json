@@ -2,7 +2,7 @@
   "$comment": "Mosaic metric registry. This file is the outbound allowlist for Tilecast Server and the inbound schema for the Mosaic collector. A field that is not listed here can never be sent or accepted. Change it only through the review process in docs/mosaic.md.",
   "registryVersion": 1,
   "schema": 1,
-  "policy": 2,
+  "policy": 3,
   "limits": {
     "maxReportBytes": 32768,
     "targetReportBytes": 5120
@@ -925,7 +925,8 @@
         {
           "name": "version",
           "type": "version",
-          "allowOther": true
+          "allowOther": true,
+          "namedVersionPolicy": 3
         }
       ],
       "measures": [
@@ -953,7 +954,7 @@
       "source": "player_activity_events (event_type, failure_code, metadata.stallReason and validated observation-time Player release)",
       "unit": "events",
       "aggregation": "sum per (family, version); each count map is a separate breakdown of the same observations",
-      "availability": "Only events in the consented observation window. Historical events without a valid producing release use other. Rows beyond the limit merge into (family, other). No rows means no matching observations.",
+      "availability": "Only events in the consented observation window. Policy 2 permits only version other. Policy 3 permits named releases; historical events without a valid producing release use other. Rows beyond the limit merge into (family, other). No rows means no matching observations.",
       "retention": "window",
       "public": false,
       "introduced": {

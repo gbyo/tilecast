@@ -109,17 +109,19 @@ administrator accepted in `mosaic_state.policy_version`.
 
 - The Server leaves out each metric whose `introduced.policy` is greater than the accepted version.
 - The collector refuses a report that contains such a metric.
+- A version dimension with `namedVersionPolicy` permits only `other` until the administrator accepts that policy. The collector refuses named versions before that policy.
 - When the registry policy is greater than the accepted version and reporting is on, the API sets `reviewRequired`. Studio then asks an administrator to review the change.
 - A declined installation is not asked again.
 
 A material change to the collected data or to its purpose must increase
 `policy`.
 
-### Failure diagnostics (policy 2)
+### Failure diagnostics (policies 2 and 3)
 
 Reliability and performance reporting includes bounded counts of Activity
-failure events, failure codes and recovery stall reasons, grouped by producing
-Player family and release when known. These distinguish frozen video, missing first render,
+failure events, failure codes and recovery stall reasons, grouped by Player
+family (policy 2). Policy 3 also permits grouping by the producing release
+when known, including Activity event counts in playback rows. These distinguish frozen video, missing first render,
 silent layout zones, unresponsive renderers and recovery escalation. These
 counts describe observations, not unique process crashes. Edge WPE, Android
 WebView and Windows WebView2 additionally report host-observed process
@@ -127,7 +129,8 @@ failures as a separate Activity event. Known causes include crashes, memory
 limit or out-of-memory exits, termination, launch failure and
 unresponsiveness, according to each host's available evidence. Android
 system kills are not assumed to be out-of-memory. Players store release metadata
-when they record events, before upload. Historical events without this metadata
+when they record events, before upload. Until acceptance of policy 3, the Server
+sends Activity counts with version `other`. Historical events without this metadata
 and excess release rows use version `other` (Unknown version). The Server does
 not infer a release from a later heartbeat.
 
@@ -138,7 +141,7 @@ event times are never transmitted. The new metric is maintainer-only and is
 excluded from public statistics. Accepting the expanded policy restarts the
 reliability observation window so no newly eligible historical observations
 are shared before acceptance. The existing report preview displays the new
-metric when available. Deploy the updated collector before policy-2 Servers.
+metric when available. Deploy the updated collector before policy-3 Servers.
 
 ### Prompt and concurrency
 
@@ -429,7 +432,7 @@ Source, bundled plugin, or Player capability is missing from them.
 A new or changed metric must follow this procedure:
 
 1. Add or change the metric in `apps/mosaic/contract/metrics.json` with every documentation field.
-2. If the change adds data or changes its purpose, increase `policy` and set `introduced.policy` to the new value.
+2. If the change adds data or changes its purpose, increase `policy`. Set `introduced.policy` for new metrics, or `namedVersionPolicy` for new release attribution in a version dimension.
 3. Copy the file to `apps/server/internal/mosaic/metrics.json`.
 4. Add the collection in `apps/server/internal/mosaic/collect.go`.
 5. Get a review from a maintainer who did not write the change. The reviewer checks the privacy rules in this document.
@@ -594,7 +597,7 @@ returns `503 maintainer_disabled`.
 
 The interface shows:
 
-- release health: comparison of each family's latest observed release (or selected release) against the preceding observed release in the same channel, and daily playback trends,
+- release health: comparison of each family's latest release with observed playback (or selected release with playback) against the preceding release with playback in the same channel, and trends by aggregation date,
 - release regressions: playback health, renderer crashes and jank for each Player family and version; renderer failure event counts,
 - update outcomes for each family, target version and channel, with the failure stage,
 - hardware and renderer state for each family,
@@ -608,15 +611,22 @@ Filters: date range (at most 31 days), Player family, version. The interface
 returns project-level aggregates only. A configuration change must come from
 the interface's own origin with a JSON body.
 
-Release health compares the last seven UTC days of the selected range. Both
-releases must have at least 100 observed playback hours, three observed days
-and the configured minimum daily row contributor count on at least one day.
+Release health compares the selected range of aggregation dates (UTC). An
+aggregation bucket contains complete report windows. The collector assigns a
+window to its last UTC day or, for late windows, to the arrival day. A bucket
+can include playback from before the selected dates. Both releases must have
+at least 100 observed playback hours across two buckets with playback and the
+configured minimum row contributor count in at least one such bucket.
+Select a longer date range for slower reporting intervals.
 A warning appears if the renderer crash rate doubles with at least five excess
 crashes, or if the healthy share decreases by at least one percentage point.
 These are screening rules, not statistical proof or automatic release gates.
-Daily row contributors can include event-only reports and are not distinct
-installations across the full range. Missing observations and unknown versions
-do not enter comparisons. The maintainer endpoint calculates the comparisons
+Row contributors can include event-only reports and are not distinct
+installations across the full range. Crash counts from telemetry buckets with
+zero observed hours contribute to the pooled rates, but not to the playback
+bucket minimum or release selection. The individual bucket has no rate.
+Activity-only rows and unknown versions do not enter comparisons.
+The maintainer endpoint calculates the comparisons
 from existing daily aggregates. It does not collect extra metrics or retain
 individual records.
 

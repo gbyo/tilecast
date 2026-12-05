@@ -896,6 +896,35 @@ func TestPlaybackReleaseBreakdownPreservesLegacyRemainder(t *testing.T) {
 			t.Fatalf("%s release counts: %v", metric, found)
 		}
 	}
+	// Upgraded Servers must continue to report under the previously accepted
+	// policy without linking Activity codes or counts to a release.
+	legacy := newReport(registry, 2, "AAAAAAAAAAAAAAAAAAAAAA", "BBBBBBBBBBBBBBBBBBBBBB", window, []string{CategoryInstallation, CategoryReliability})
+	if err := c.reliability(bg, legacy, window, false); err != nil {
+		t.Fatal(err)
+	}
+	for _, metric := range []string{"playback", "failureDiagnostics"} {
+		var failures int64
+		for _, raw := range legacy.Document()["reliability"].(map[string]any)[metric].([]any) {
+			item := raw.(map[string]any)
+			if item["family"] != "edge" {
+				continue
+			}
+			if events, ok := item["events"].(map[string]any); ok {
+				if item["version"] != OtherValue {
+					t.Fatalf("policy 2 %s leaked a named Activity release: %v", metric, item)
+				}
+				if count, ok := events["renderer.failure"].(int64); ok {
+					failures += count
+				}
+			}
+		}
+		if failures != 4 {
+			t.Fatalf("policy 2 %s lost family-only failures: %d", metric, failures)
+		}
+	}
+	if _, err := legacy.Encode(); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := updated.Encode(); err != nil {
 		t.Fatal(err)
 	}
@@ -903,4 +932,32 @@ func TestPlaybackReleaseBreakdownPreservesLegacyRemainder(t *testing.T) {
 		t.Fatal(err)
 	}
 
+}
+
+func TestReleaseLinkedDiagnosticsRequirePolicyReview(t *testing.T) {
+	pool := testPool(t)
+	service := newTestService(t, pool, "")
+	choice := Categories{Installation: true, Reliability: true}
+	share(t, service, choice)
+	if _, err := pool.Exec(bg, `UPDATE mosaic_state SET policy_version=2, reliability_enabled_at=now()-interval '3 days'`); err != nil {
+		t.Fatal(err)
+	}
+	upgraded := newTestService(t, pool, "")
+	now := time.Now().UTC().Truncate(time.Second)
+	upgraded.now = func() time.Time { return now }
+	status := mustStatus(t, upgraded)
+	if !status.ReviewRequired || status.PolicyVersion != 2 || status.CurrentPolicyVersion != 3 || status.Consent != "enabled" {
+		t.Fatalf("upgrade did not request review: %+v", status)
+	}
+	status = share(t, upgraded, choice)
+	if status.ReviewRequired || status.PolicyVersion != 3 {
+		t.Fatalf("policy review not accepted: %+v", status)
+	}
+	var enabledAt time.Time
+	if err := pool.QueryRow(bg, `SELECT reliability_enabled_at FROM mosaic_state WHERE singleton`).Scan(&enabledAt); err != nil {
+		t.Fatal(err)
+	}
+	if !enabledAt.Equal(now) {
+		t.Fatalf("newly eligible observations predate consent: %v, want %v", enabledAt, now)
+	}
 }

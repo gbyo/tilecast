@@ -2,9 +2,8 @@ import type { Aggregate } from "./aggregate";
 
 // Conservative screening rules, not statistical confidence bounds.
 const MIN_HOURS = 100;
-const MIN_DAYS = 3;
+const MIN_PLAYBACK_BUCKETS = 2;
 const MIN_EXTRA_CRASHES = 5;
-const LOOKBACK_DAYS = 7;
 
 type Observation = {
   day: string;
@@ -41,13 +40,17 @@ function summarize(points: Observation[]) {
   const seconds = points.reduce((sum, p) => sum + p.observedSeconds, 0);
   const healthy = points.reduce((sum, p) => sum + p.healthySeconds, 0);
   const crashes = points.reduce((sum, p) => sum + p.rendererCrashes, 0);
+  const playback = points.filter((p) => p.observedSeconds > 0);
   return {
     observedHours: seconds / 3600,
     healthyShare: seconds > 0 ? healthy / seconds : null,
     crashesPer1000Hours: seconds > 0 ? (crashes * 3_600_000) / seconds : null,
     crashes,
-    days: points.length,
-    peakDailyContributors: Math.max(0, ...points.map((p) => p.installations)),
+    playbackBuckets: new Set(playback.map((p) => p.day)).size,
+    peakPlaybackBucketContributors: Math.max(
+      0,
+      ...playback.map((p) => p.installations),
+    ),
   };
 }
 
@@ -56,8 +59,8 @@ type Totals = ReturnType<typeof summarize>;
 function enough(totals: Totals, minContributors: number): boolean {
   return (
     totals.observedHours >= MIN_HOURS &&
-    totals.days >= MIN_DAYS &&
-    totals.peakDailyContributors >= minContributors
+    totals.playbackBuckets >= MIN_PLAYBACK_BUCKETS &&
+    totals.peakPlaybackBucketContributors >= minContributors
   );
 }
 
@@ -73,6 +76,7 @@ export function releaseHealth(
 ) {
   const points: Observation[] = [];
   for (const { day, aggregate } of daily) {
+    if (day < selectedFrom || day > to) continue;
     const metric = aggregate.metrics["reliability.playback"];
     if (metric?.kind !== "rows") continue;
     for (const row of Object.values(metric.rows)) {
@@ -88,7 +92,7 @@ export function releaseHealth(
       const { observed, healthy, rendererCrashes } = row.measures;
       if (
         typeof observed !== "number" ||
-        observed <= 0 ||
+        observed < 0 ||
         typeof healthy !== "number" ||
         healthy < 0 ||
         healthy > observed ||
@@ -107,15 +111,11 @@ export function releaseHealth(
       });
     }
   }
-  const lookback = new Date(
-    Date.parse(to + "T00:00:00Z") - (LOOKBACK_DAYS - 1) * 86_400_000,
-  )
-    .toISOString()
-    .slice(0, 10);
-  const from = selectedFrom > lookback ? selectedFrom : lookback;
-  const recent = points.filter((p) => p.day >= from);
+  // A bucket can contain multi-day windows or late reports. Use the full
+  // selected aggregation range so slower cadences can contribute, without
+  // claiming we know which calendar days contained actual playback.
   const groups = new Map<string, Observation[]>();
-  for (const p of recent) {
+  for (const p of points) {
     const key = `${p.family}/${p.version.includes("-beta.") ? "beta" : "stable"}`;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key)!.push(p);
@@ -124,9 +124,12 @@ export function releaseHealth(
   const comparisons = [...groups.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .flatMap(([, group]) => {
-      const versions = [...new Set(group.map((p) => p.version))].sort(
-        compareVersions,
-      );
+      const versions = [
+        ...new Set(
+          group.filter((p) => p.observedSeconds > 0).map((p) => p.version),
+        ),
+      ].sort(compareVersions);
+      if (versions.length === 0) return [];
       const version = versionFilter || versions.at(-1)!;
       const index = versions.indexOf(version);
       if (index < 0) return [];
@@ -181,14 +184,15 @@ export function releaseHealth(
       day: p.day,
       family: p.family,
       version: p.version,
+      installations: p.installations,
       ...summarize([p]),
     }));
   return {
-    from,
+    from: selectedFrom,
     to,
     minContributors,
     minHours: MIN_HOURS,
-    minDays: MIN_DAYS,
+    minPlaybackBuckets: MIN_PLAYBACK_BUCKETS,
     comparisons,
     trend,
   };

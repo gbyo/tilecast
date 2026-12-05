@@ -93,6 +93,34 @@ func TestRegistryDocumentsEveryMetric(t *testing.T) {
 	}
 }
 
+func TestNamedFailureDiagnosticsRequireNewPolicy(t *testing.T) {
+	registry := DefaultRegistry()
+	for _, tc := range []struct {
+		policy  int
+		version string
+		valid   bool
+	}{
+		{1, "other", false},
+		{2, "other", true},
+		{2, "1.6.0", false},
+		{3, "other", true},
+		{3, "1.6.0", true},
+	} {
+		report := validReport()
+		report["policy"] = float64(tc.policy)
+		report["categories"] = []any{"installation", "reliability"}
+		report["reliability"] = map[string]any{
+			"failureDiagnostics": []any{map[string]any{
+				"family": "edge", "version": tc.version,
+				"events": map[string]any{"renderer.failure": float64(1)},
+			}},
+		}
+		if err := registry.Validate(report); (err == nil) != tc.valid {
+			t.Errorf("policy %d version %s: %v (want valid=%v)", tc.policy, tc.version, err, tc.valid)
+		}
+	}
+}
+
 func validReport() map[string]any {
 	return map[string]any{
 		"schema": float64(1), "policy": float64(1),
