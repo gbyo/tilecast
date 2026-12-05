@@ -97,6 +97,8 @@ Stable and Beta builds report their version and channel there too. Development b
 docker compose --env-file deploy/docker/.env -f deploy/docker/compose.yml -f deploy/docker/compose.dev.yml up -d --build
 ```
 
+Building Studio from source needs more memory than running Tilecast Server. Its build uses a 4 GiB Node.js heap limit by default. If the build runs out of JavaScript heap memory and your machine has more memory available, set `TILECAST_DASHBOARD_HEAP_MB` to a higher limit in MiB before you run the command. This does not change memory use when Tilecast Server is running.
+
 ## Player versions are separate
 
 Updating Tilecast Server does not update Android, Windows, or Edge Players, even though they ship in the same release.
