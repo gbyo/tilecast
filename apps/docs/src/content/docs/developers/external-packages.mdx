@@ -25,7 +25,7 @@ scripts/build.sh
 
 `scripts/build.sh` builds the guest, then runs the package SDK's `tilecast-package validate` and `tilecast-package pack`. Validation uses the same parser as Tilecast Server and checks that every file the manifest names is inside the package. Packing writes the OCI image layout to `build/oci` and prints its digest.
 
-The build is reproducible. The same sources, pinned toolchain, and lockfile give the same digest on any machine, so a reviewer can rebuild your release and compare.
+For reproducible release artifacts, build on the same host as the release workflow (Linux x86-64) with the same sources, pinned toolchain, and lockfile. A reviewer can rebuild your release on that host and compare the digest.
 
 ## Test against the real host
 
