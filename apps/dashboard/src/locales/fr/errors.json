@@ -75,6 +75,8 @@
     "owner_recovery_required": "Vos clés d’accès cessent de fonctionner à la nouvelle adresse et vous n’avez pas d’autre second facteur. Ajoutez d’abord une application d’authentification ou créez des codes de récupération.",
     "passkeys_acknowledgement_required": "Les clés d’accès créées pour l’adresse actuelle cessent de fonctionner à la nouvelle. Confirmez-le pour continuer.",
     "local_player_url_unavailable": "Cette installation n’a pas d’adresse locale pour les lecteurs.",
-    "preflight_failed": "Les vérifications ont trouvé un problème. Consultez-les et réessayez."
+    "preflight_failed": "Les vérifications ont trouvé un problème. Consultez-les et réessayez.",
+    "content_not_approved": "Ce contenu n’a pas été approuvé dans sa révision actuelle. Approuvez-le d’abord dans la Révision du contenu.",
+    "playlist_managed": "Un paquet d’extension gère cette liste de lecture. Modifiez-la par le paquet. Vous pouvez toujours l’attribuer et l’approuver dans la Révision du contenu."
   }
 }

@@ -3600,6 +3600,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/package-playlists": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Requires the screen.assign and playlist.read capabilities with the read scope. Lists the playlists that installed extension packages created through managed-presentations.manage@1, one for each package at most. The playlist list hides these playlists. Assign one with the screen or Display Group playlist-assignment routes, which apply screen access, the content review gate, and readiness. A package whose first job has not created its playlist yet, and a removed package, are not listed. */
+    get: operations["listPackagePlaylists"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/packages": {
     parameters: {
       query?: never;
@@ -3709,6 +3726,27 @@ export interface paths {
     /** @description Declared background jobs for one installed package with the scheduler cursor: next run, last outcome, and consecutive failures. Readable by any signed-in account. Unknown packages answer package_not_installed 404. */
     get: operations["packageJobs"];
     put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/packages/{packageId}/settings/organization": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Store package identifier such as countdown_bar. */
+        packageId: components["parameters"]["PackageID"];
+      };
+      cookie?: never;
+    };
+    /** @description Requires plugins.use with the read scope. Reads the organization settings of an installed package with manifest version 5. A secret field reports its state only, never its value. A scope never written answers its defaults at revision 0. */
+    get: operations["getPackageSettings"];
+    /** @description Requires plugins.manage with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Replaces the organization settings when expectedRevision is current. Secret values are write-only: the host stores them encrypted and injects them into the package's connection requests. Package code never reads one. */
+    put: operations["updatePackageSettings"];
     post?: never;
     delete?: never;
     options?: never;
@@ -6544,7 +6582,7 @@ export interface paths {
     get?: never;
     /**
      * Save Mosaic preferences
-     * @description Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+     * @description Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Starting or resuming reporting requires explicit acknowledgement of the current reporting policy. An ordinary save without reviewedPolicyVersion preserves an enabled installation's accepted policy. Requires the system.manage capability, the admin scope and the CSRF token.
      */
     put: operations["putMosaicPreferences"];
     post?: never;
@@ -8758,6 +8796,9 @@ export interface components {
       lastNote?: string;
       /** Format: date-time */
       lastReviewedAt?: string;
+      /** @description The installed extension package that manages this playlist. Absent for library content. A managed playlist has no draft; the package changes it, and data refreshes keep its revision. */
+      packageId?: string;
+      packageName?: string;
     };
     /** @description Legacy current-revision queue. New Studio actions use content submissions; this compatibility route still reports the server-side assignment gate. */
     ContentReviewQueue: {
@@ -9017,6 +9058,8 @@ export interface components {
       /** @enum {string} */
       decision: "share" | "decline";
       categories: components["schemas"]["MosaicCategories"];
+      /** @description The policy version reviewed in the consent dialog. Omit on ordinary category saves and when stopping reporting. */
+      reviewedPolicyVersion?: number;
     };
     MosaicStatus: {
       /** @enum {string} */
@@ -10579,6 +10622,15 @@ export interface components {
       /** Format: date-time */
       addedAt: string;
     };
+    /** @description The managed playlist of one installed extension package. Operators assign it; only the package changes it, and package removal deletes it. */
+    PackagePlaylist: {
+      /** Format: uuid */
+      playlistId: string;
+      name: string;
+      packageId: string;
+      packageName: string;
+      packageVersion: string;
+    };
     /** @description One installed extension package with its contributions and, for custom packages, the repository binding. */
     InstalledPackage: {
       packageId: string;
@@ -10605,6 +10657,7 @@ export interface components {
         module: string;
       };
       capabilities?: components["schemas"]["PackageCapabilities"];
+      settings?: components["schemas"]["PackageSettings"];
       source?: components["schemas"]["PackageSourceBinding"];
     };
     /** @description One declared package background job with the scheduler cursor. */
@@ -10655,6 +10708,7 @@ export interface components {
         module: string;
       };
       capabilities?: components["schemas"]["PackageCapabilities"];
+      settings?: components["schemas"]["PackageSettings"];
       /** @description Pinned artifact digest as sha256 colon hex. */
       digest: string;
       registry: string;
@@ -10708,6 +10762,48 @@ export interface components {
       };
       /** @description Requested Tilecast service grants with registry-resolved display metadata. */
       services?: components["schemas"]["ServiceGrantReview"][];
+      /** @description Host-owned connections of a manifest version 5 package. The package sends http.fetch@1 requests only to these HTTPS hosts, with these methods and no request body; the host injects the secrets of the package settings. */
+      connections?: components["schemas"]["PackageConnectionReview"][];
+    };
+    PackageConnectionReview: {
+      id: string;
+      title: string;
+      description?: string;
+      hosts: string[];
+      methods: ("GET" | "HEAD")[];
+      maxResponseBytes: number;
+      timeoutSeconds: number;
+    };
+    /** @description Organization settings fields of a manifest version 5 package, in the package profile of the shared configuration schema (packages/config-schema). */
+    PackageSettings: {
+      organization: {
+        [key: string]: unknown;
+      }[];
+    };
+    PackageSettingsDocument: {
+      /** @enum {string} */
+      scope: "organization";
+      values: {
+        [key: string]: unknown;
+      };
+      /** @description The state of each secret field. A value is never returned. */
+      secrets: {
+        [key: string]: string;
+      };
+      revision: number;
+      /** Format: date-time */
+      updatedAt?: string;
+    };
+    PackageSettingsWrite: {
+      values: {
+        [key: string]: unknown;
+      };
+      /** @description New secret values by field key. Write-only. */
+      secrets?: {
+        [key: string]: string;
+      };
+      clearSecrets?: string[];
+      expectedRevision: number;
     };
     /** @description One requested Server service grant with registry-resolved display metadata. Contexts say where it may run: studio calls act for the signed-in operator; background and system calls run without one, under the installation-wide view this grant approves. */
     ServiceGrantReview: {
@@ -15940,6 +16036,8 @@ export interface components {
   parameters: {
     /** @description Registry identifier such as countdown_bar. */
     PluginID: string;
+    /** @description The plugin ID of a Plugin Manifest API 3 plugin, such as sample_connections, or the package ID (at most 128 characters) of an installed package with manifest version 5, such as example.repository-status. */
+    ConnectionOwnerID: string;
     /** @description The webhook ID a plugin declares. */
     PluginWebhookID: string;
     PluginDeliveryID: string;
@@ -18406,6 +18504,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   listPlaylistRevisions: {
@@ -18481,6 +18586,13 @@ export interface operations {
       };
       /** @description Insufficient role */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package. */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -25253,8 +25365,8 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
-        /** @description Registry identifier such as countdown_bar. */
-        pluginId: components["parameters"]["PluginID"];
+        /** @description The plugin ID of a Plugin Manifest API 3 plugin, such as sample_connections, or the package ID (at most 128 characters) of an installed package with manifest version 5, such as example.repository-status. */
+        pluginId: components["parameters"]["ConnectionOwnerID"];
       };
       cookie?: never;
     };
@@ -25298,8 +25410,8 @@ export interface operations {
         "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
       };
       path: {
-        /** @description Registry identifier such as countdown_bar. */
-        pluginId: components["parameters"]["PluginID"];
+        /** @description The plugin ID of a Plugin Manifest API 3 plugin, such as sample_connections, or the package ID (at most 128 characters) of an installed package with manifest version 5, such as example.repository-status. */
+        pluginId: components["parameters"]["ConnectionOwnerID"];
       };
       cookie?: never;
     };
@@ -25355,8 +25467,8 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
-        /** @description Registry identifier such as countdown_bar. */
-        pluginId: components["parameters"]["PluginID"];
+        /** @description The plugin ID of a Plugin Manifest API 3 plugin, such as sample_connections, or the package ID (at most 128 characters) of an installed package with manifest version 5, such as example.repository-status. */
+        pluginId: components["parameters"]["ConnectionOwnerID"];
         /** @description A connection record of the plugin. */
         connectionId: components["parameters"]["PluginConnectionID"];
       };
@@ -25392,8 +25504,8 @@ export interface operations {
         "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
       };
       path: {
-        /** @description Registry identifier such as countdown_bar. */
-        pluginId: components["parameters"]["PluginID"];
+        /** @description The plugin ID of a Plugin Manifest API 3 plugin, such as sample_connections, or the package ID (at most 128 characters) of an installed package with manifest version 5, such as example.repository-status. */
+        pluginId: components["parameters"]["ConnectionOwnerID"];
         /** @description A connection record of the plugin. */
         connectionId: components["parameters"]["PluginConnectionID"];
       };
@@ -25461,8 +25573,8 @@ export interface operations {
         "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
       };
       path: {
-        /** @description Registry identifier such as countdown_bar. */
-        pluginId: components["parameters"]["PluginID"];
+        /** @description The plugin ID of a Plugin Manifest API 3 plugin, such as sample_connections, or the package ID (at most 128 characters) of an installed package with manifest version 5, such as example.repository-status. */
+        pluginId: components["parameters"]["ConnectionOwnerID"];
         /** @description A connection record of the plugin. */
         connectionId: components["parameters"]["PluginConnectionID"];
       };
@@ -25510,8 +25622,8 @@ export interface operations {
         "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
       };
       path: {
-        /** @description Registry identifier such as countdown_bar. */
-        pluginId: components["parameters"]["PluginID"];
+        /** @description The plugin ID of a Plugin Manifest API 3 plugin, such as sample_connections, or the package ID (at most 128 characters) of an installed package with manifest version 5, such as example.repository-status. */
+        pluginId: components["parameters"]["ConnectionOwnerID"];
         /** @description A connection record of the plugin. */
         connectionId: components["parameters"]["PluginConnectionID"];
       };
@@ -26732,6 +26844,44 @@ export interface operations {
       };
     };
   };
+  listPackagePlaylists: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Assignable package playlists */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              items: components["schemas"]["PackagePlaylist"][];
+            };
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The screen.assign or playlist.read capability is required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   listPackages: {
     parameters: {
       query?: never;
@@ -27025,6 +27175,116 @@ export interface operations {
       };
       /** @description package_not_installed */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getPackageSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Store package identifier such as countdown_bar. */
+        packageId: components["parameters"]["PackageID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Package settings document */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PackageSettingsDocument"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found — the package is not installed or declares no settings */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  updatePackageSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Store package identifier such as countdown_bar. */
+        packageId: components["parameters"]["PackageID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PackageSettingsWrite"];
+      };
+    };
+    responses: {
+      /** @description Updated package settings document */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PackageSettingsDocument"];
+          };
+        };
+      };
+      /** @description invalid_plugin_configuration — a value does not satisfy its field */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability, scope, or CSRF token */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found — the package is not installed or declares no settings */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_settings_revision_conflict — expectedRevision is not current */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description expected_revision_required — the request has no expectedRevision */
+      428: {
         headers: {
           [name: string]: unknown;
         };
@@ -28349,7 +28609,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Playlist is in use by a screen or Display Group assignment, a schedule, a Layout, a draft, active, or cancelling takeover, or a running Quick Present */
+      /** @description Playlist is in use by a screen or Display Group assignment, a schedule, a Layout, a draft, active, or cancelling takeover, or a running Quick Present; or playlist_managed: an extension package manages this playlist, and package removal deletes it */
       409: {
         headers: {
           [name: string]: unknown;
@@ -28386,6 +28646,13 @@ export interface operations {
             data: components["schemas"]["Playlist"];
           };
         };
+      };
+      /** @description playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -28442,7 +28709,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description The draft moved since it was read; read it again */
+      /** @description The draft moved since it was read; read it again. Or playlist_managed: an extension package manages this playlist */
       409: {
         headers: {
           [name: string]: unknown;
@@ -28479,6 +28746,13 @@ export interface operations {
             data: components["schemas"]["Playlist"];
           };
         };
+      };
+      /** @description playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Invalid or unavailable asset */
       422: {
@@ -28518,6 +28792,13 @@ export interface operations {
           };
         };
       };
+      /** @description playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   bulkUpdatePlaylistItems: {
@@ -28549,7 +28830,7 @@ export interface operations {
           };
         };
       };
-      /** @description Tag-driven playlists do not support manual item updates */
+      /** @description Tag-driven playlists do not support manual item updates, or playlist_managed: an extension package manages this playlist */
       409: {
         headers: {
           [name: string]: unknown;
@@ -28594,6 +28875,13 @@ export interface operations {
           };
         };
       };
+      /** @description playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Invalid tag rule */
       422: {
         headers: {
@@ -28629,6 +28917,13 @@ export interface operations {
           };
         };
       };
+      /** @description playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   updatePlaylistItem: {
@@ -28660,6 +28955,13 @@ export interface operations {
             data: components["schemas"]["Playlist"];
           };
         };
+      };
+      /** @description playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -30983,7 +31285,7 @@ export interface operations {
           };
         };
       };
-      /** @description Active submission or working-draft conflict */
+      /** @description Active submission or working-draft conflict, or playlist_managed: an extension package manages this playlist, which has no draft. Approve its current revision with decideContentReview instead. */
       409: {
         headers: {
           [name: string]: unknown;
@@ -31284,6 +31586,13 @@ export interface operations {
           };
         };
       };
+      /** @description playlist_managed: an extension package manages this playlist. Change it only through the package. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Historical snapshot no longer validates */
       422: {
         headers: {
@@ -31331,7 +31640,7 @@ export interface operations {
           };
         };
       };
-      /** @description Review or concurrency conflict */
+      /** @description Review or concurrency conflict, or playlist_managed: an extension package manages this playlist. Change it only through the package. */
       409: {
         headers: {
           [name: string]: unknown;
@@ -35268,7 +35577,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Preferences changed since they were read, or Mosaic is disabled by deployment policy */
+      /** @description Preferences changed, the current policy needs review, or Mosaic is disabled by deployment policy */
       409: {
         headers: {
           [name: string]: unknown;

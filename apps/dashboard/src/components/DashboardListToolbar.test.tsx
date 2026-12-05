@@ -91,4 +91,23 @@ describe("DashboardListToolbar", () => {
     fireEvent.change(input, { target: { value: "lobby screen" } });
     expect(onValueChange).toHaveBeenCalledWith("lobby screen");
   });
+
+  it("caps its height so the row flex basis cannot stretch it in a column", () => {
+    const { container } = render(
+      <div className="flex flex-col">
+        <DashboardSearch
+          value=""
+          onValueChange={() => undefined}
+          label="Search playlists"
+          placeholder="Search playlists"
+          className="max-w-none"
+        />
+      </div>,
+    );
+
+    const group = container.querySelector('[data-slot="input-group"]');
+    expect(group?.classList.contains("basis-70")).toBe(true);
+    expect(group?.classList.contains("max-h-8")).toBe(true);
+    expect(group?.classList.contains("max-w-none")).toBe(true);
+  });
 });

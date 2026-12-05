@@ -1540,6 +1540,31 @@ export type PackageCapabilities = {
   storage?: boolean;
   studioUI?: { entry: string };
   services?: PackageServiceGrant[];
+  connections?: PackageConnectionReview[];
+};
+
+/**
+ * One connection a manifest version 5 package declares: fixed HTTPS hosts,
+ * the methods it may send, and its bounds. Tilecast adds the credentials
+ * from the package's settings; package code never reads them.
+ */
+export type PackageConnectionReview = {
+  id: string;
+  title: string;
+  description?: string;
+  hosts: string[];
+  methods: ("GET" | "HEAD")[];
+  maxResponseBytes: number;
+  timeoutSeconds: number;
+};
+
+/**
+ * The organization settings fields of a manifest version 5 package, in the
+ * package profile of `@tilecast/config-schema`. The Server validated them
+ * when the package was installed.
+ */
+export type PackageSettings = {
+  organization: Record<string, unknown>[];
 };
 
 /** One declared package background job with the scheduler cursor. */
@@ -1592,6 +1617,7 @@ export type InstalledPackage = {
   contributions: PackageContribution[];
   runtime?: PackageRuntime;
   capabilities?: PackageCapabilities;
+  settings?: PackageSettings;
   source?: PackageSourceBinding;
 };
 
@@ -1624,6 +1650,7 @@ export type GitHubInstallReview = {
   }[];
   runtime?: PackageRuntime;
   capabilities?: PackageCapabilities;
+  settings?: PackageSettings;
   digest: string;
   registry: string;
   releaseTag: string;
@@ -3129,6 +3156,9 @@ export type ContentReviewItem = {
   authorName?: string;
   lastNote?: string;
   lastReviewedAt?: string;
+  /** The installed extension package that manages this playlist. */
+  packageId?: string;
+  packageName?: string;
 };
 
 export type ContentReviewQueue = {

@@ -513,6 +513,7 @@
       "gatewayUpdated": "Gateway AirPlay atualizado.",
       "playlistsGroup": "Listas de reprodução",
       "layoutsGroup": "Layouts",
+      "packagePlaylistsGroup": "De pacotes de extensão",
       "fallbackSearch": "Pesquisar listas de reprodução e layouts…",
       "fallbackNoMatch": "Nenhuma apresentação correspondente",
       "fallbackHint": "Escolha “Sem apresentação alternativa” para remover a tarefa.",

@@ -75,24 +75,59 @@ used `internal/outbound`. Now the import is an adapter over the same engine:
 The engine refuses more addresses than the earlier dialer. It closes the DNS
 rebinding gap that the earlier dialer recorded.
 
+### Settings, secrets, and connections
+
+A version 5 package declares organization settings and connections. The
+consumer is the Repository Status sample
+(`packages/package-samples/repository-status`), which reads the GitHub REST
+API with an access token. The `http_fetch` import cannot serve it: the
+import sends no headers, so the guest would have to hold the token. Now:
+
+- `settings.read@1` and `http.fetch@1` serve packages and bundled plugins.
+  The dispatcher selects the owner from the caller identity. A package owner
+  is its package ID; a bundled owner is its plugin ID. No input names an
+  owner.
+- `internal/plugins` owns the records for both callers: `plugin_settings`,
+  `plugin_secrets`, `plugin_connections`, and
+  `plugin_connection_references`. Migration `00161` lets these tables hold
+  a dotted package ID. No stored data changes.
+- `plugins/package_hosts.go` maps the package declarations onto the same
+  host. A package has organization settings only. A package connection has
+  fixed HTTPS hosts on the default port, `GET` or `HEAD` only, a response
+  limit of at most 1 MiB, and a time limit of at most 10 seconds. The host
+  refuses a request outside these declarations before the request leaves
+  the Server.
+- A request header can name a secret setting. The host adds the value. The
+  guest reads only whether a secret is set. `secrets.read@1` stays
+  bundled-only.
+- A package call to `http.fetch@1` applies the package lifecycle fence in
+  its own transaction. An update, a rollback, or a removal stops a stale
+  guest before it sends a request.
+- Removal deletes the package settings, secrets, connections, and
+  references in the removal transaction. Update and rollback keep them.
+
+The settings and connection routes of Studio reuse the generated Plugin
+Manifest API 3 pages. See [Extension packages](packages.md#settings-and-connections).
+
 ## Compatibility matrix
 
-| Capability                                                                       | Callers               | Reason                                                                                                                                           |
-| -------------------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `organization.read@1`, `instance.read@1`, `screens.read@1`, `users.read-basic@1` | Shared                | One domain read for both callers.                                                                                                                |
-| `targets.resolve@1`, `targets.resolve@2`                                         | Shared                | One target resolver.                                                                                                                             |
-| `content.read@2`, `activity.read@1`                                              | Shared                | See [Plugin read services](plugin-read-services.md).                                                                                             |
-| `storage.kv@1`                                                                   | Shared                | Shared by this audit.                                                                                                                            |
-| `content.read@1`                                                                 | Package only (frozen) | Packages that hold it keep it. `content.read@2` is the successor.                                                                                |
-| `audit.write@1`                                                                  | Package only          | A bundled plugin writes audit events through its own host. The package service records package attribution.                                      |
-| `takeovers.manage@1`, `managed-presentations.manage@1`                           | Package only          | A bundled plugin calls the same domain services through its host. The package services record package attribution and package-owned rows.        |
-| `players.display-control@1`                                                      | Package only          | Deferred for bundled plugins. The bundled host has no display command service, and no bundled plugin needs one.                                  |
-| `plugin-runtime.state@1`                                                         | Package only          | Host-specific: it is the state contract of an external Player plugin. A bundled plugin projects Player state in process.                         |
-| `settings.read@1`, `instances.read@1`                                            | Bundled only          | Deferred. A package declares no settings or instances. Share them when a package needs declared settings.                                        |
-| `secrets.read@1`                                                                 | Bundled only          | Intentional. An untrusted guest never reads a raw secret.                                                                                        |
-| `http.fetch@1`                                                                   | Bundled only          | Deferred. It needs connections and secret references, which packages do not declare. The package `http_fetch` import shares the outbound engine. |
-| `timers.schedule@1`, `timers.cancel@1`                                           | Bundled only          | Deferred. A package has declared background jobs and no timer callback export.                                                                   |
-| `events.publish@1`, `feeds.publish@1`                                            | Bundled only          | Deferred. No package needs them yet.                                                                                                             |
+| Capability                                                                       | Callers               | Reason                                                                                                                                      |
+| -------------------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `organization.read@1`, `instance.read@1`, `screens.read@1`, `users.read-basic@1` | Shared                | One domain read for both callers.                                                                                                           |
+| `targets.resolve@1`, `targets.resolve@2`                                         | Shared                | One target resolver.                                                                                                                        |
+| `content.read@2`, `activity.read@1`                                              | Shared                | See [Plugin read services](plugin-read-services.md).                                                                                        |
+| `storage.kv@1`                                                                   | Shared                | Shared by this audit.                                                                                                                       |
+| `content.read@1`                                                                 | Package only (frozen) | Packages that hold it keep it. `content.read@2` is the successor.                                                                           |
+| `audit.write@1`                                                                  | Package only          | A bundled plugin writes audit events through its own host. The package service records package attribution.                                 |
+| `takeovers.manage@1`, `managed-presentations.manage@1`                           | Package only          | A bundled plugin calls the same domain services through its host. The package services record package attribution and package-owned rows.   |
+| `players.display-control@1`                                                      | Package only          | Deferred for bundled plugins. The bundled host has no display command service, and no bundled plugin needs one.                             |
+| `plugin-runtime.state@1`                                                         | Package only          | Host-specific: it is the state contract of an external Player plugin. A bundled plugin projects Player state in process.                    |
+| `settings.read@1`                                                                | Shared                | Shared for version 5 packages. A package has organization settings only.                                                                    |
+| `http.fetch@1`                                                                   | Shared                | Shared for version 5 packages, through host-owned connections. See [Settings, secrets, and connections](#settings-secrets-and-connections). |
+| `instances.read@1`                                                               | Bundled only          | Deferred. A package declares no instances. Share it when a package needs declared instances.                                                |
+| `secrets.read@1`                                                                 | Bundled only          | Intentional. An untrusted guest never reads a raw secret.                                                                                   |
+| `timers.schedule@1`, `timers.cancel@1`                                           | Bundled only          | Deferred. A package has declared background jobs and no timer callback export.                                                              |
+| `events.publish@1`, `feeds.publish@1`                                            | Bundled only          | Deferred. No package needs them yet.                                                                                                        |
 
 | Callback                                      | Callers      | Reason                                                             |
 | --------------------------------------------- | ------------ | ------------------------------------------------------------------ |
@@ -107,19 +142,29 @@ the same rules: an explicit grant, one owner, and a conformance test.
 
 ## Evidence
 
-| Property                                  | Test                                                                                                    |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| One answer for both callers               | `TestSharedStoragePackageMatchesBundledPlugins` (`internal/extensions/wasm`)                            |
-| One namespace for the service and imports | `TestSharedStoragePackageMatchesBundledPlugins`, `TestPostgresKVCompareAndDeleteKeepTheActivationFence` |
-| Explicit grant and caller identity        | `TestPackageKVUsesThePackageNamespace` (`internal/extensions/services`)                                 |
-| Comparison, deletion, and quota           | `TestMemoryKVCompareAndDelete`, `TestPostgresKVCompareAndDelete`                                        |
-| Activation epoch and reinstall            | `TestPostgresKVCompareAndDeleteKeepTheActivationFence`, `TestKVActivationAndReinstallFences`            |
-| Transport bounds                          | `TestPackageOperationsKeepTheDefaultWindow`                                                             |
-| Outbound policy for the package import    | `TestPackageFetchRefusesBeforeResolving`, `TestPackageFetchUsesTheOutboundEngine`                       |
-| One pool connection for a package call    | `TestPackageStorageServiceNeedsOneConnection` (`internal/extensions/wasm`)                              |
+| Property                                  | Test                                                                                                     |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| One answer for both callers               | `TestSharedStoragePackageMatchesBundledPlugins` (`internal/extensions/wasm`)                             |
+| One namespace for the service and imports | `TestSharedStoragePackageMatchesBundledPlugins`, `TestPostgresKVCompareAndDeleteKeepTheActivationFence`  |
+| Explicit grant and caller identity        | `TestPackageKVUsesThePackageNamespace` (`internal/extensions/services`)                                  |
+| Comparison, deletion, and quota           | `TestMemoryKVCompareAndDelete`, `TestPostgresKVCompareAndDelete`                                         |
+| Activation epoch and reinstall            | `TestPostgresKVCompareAndDeleteKeepTheActivationFence`, `TestKVActivationAndReinstallFences`             |
+| Transport bounds                          | `TestPackageOperationsKeepTheDefaultWindow`                                                              |
+| Outbound policy for the package import    | `TestPackageFetchRefusesBeforeResolving`, `TestPackageFetchUsesTheOutboundEngine`                        |
+| One pool connection for a package call    | `TestPackageStorageServiceNeedsOneConnection` (`internal/extensions/wasm`)                               |
+| Settings and connections of a package     | `TestPackageSettingsAndConnections` (`internal/plugins`)                                                 |
+| Secret injection and connection rules     | `TestPackageFetchInjectsTheSecretAndKeepsPackageRules` (`internal/plugins`)                              |
+| Removal deletes the host-owned records    | `TestPackageRemovalDeletesHostOwnedRecords` (`internal/plugins`)                                         |
+| Grants for both callers                   | `TestPackagesMayGrantSettingsAndFetch`, `TestBundledCallersAreExplicit` (`internal/extensions/services`) |
+| A real package from install to removal    | `TestRepositoryStatusPackageEndToEnd` (`internal/extensions/wasm`)                                       |
+
+The Repository Status package is the installed fixture for settings and
+connections. Its test installs it through the real verifier and installer,
+runs its job against a test GitHub endpoint, and then updates, rolls back,
+and removes it.
 
 The Shared Storage package (`packages/package-samples/shared-storage`) is the
-installed fixture. The test installs it through the layout verifier, the
+installed fixture for storage. The test installs it through the layout verifier, the
 content extractor, the runtime validator, and the installer, and runs its
 guest through the real host and dispatcher. Its `sequence.json` holds the
 steps that both callers run.

@@ -439,6 +439,12 @@
           "background": "Tareas en segundo plano",
           "system": "Llamadas del sistema"
         }
+      },
+      "connection": {
+        "title": "Conexión",
+        "body": "Envía solicitudes {{methods}} solo a:",
+        "limits": "Respuestas de hasta {{size}}, tiempo de espera de {{seconds}} s",
+        "credentials": "Tilecast añade las credenciales que introduce en la configuración de este paquete. El paquete nunca las lee."
       }
     },
     "requirements": {
@@ -523,6 +529,17 @@
       "rollbackBody": "Vuelve a la versión activa antes de la última actualización.",
       "confirmTitle": "¿Restaurar la versión anterior?",
       "confirmBody": "{{name}} vuelve a la versión que estaba activa antes de la última actualización. Si algún contenido aún usa algo que añadió la versión nueva, la restauración espera hasta que elimines ese contenido."
+    },
+    "configuration": {
+      "title": "Configuración",
+      "settings": "Ajustes",
+      "settingsBody": "Valores y tokens de acceso que lee el paquete. Tilecast los guarda; los tokens son de solo escritura.",
+      "openSettings": "Abrir ajustes",
+      "connections": "Conexiones",
+      "connectionsBody": "Los servicios a los que puede acceder el paquete. Tilecast añade las credenciales a cada solicitud.",
+      "openConnections": "Gestionar conexiones",
+      "back": "Volver a {{name}}",
+      "unavailable": "Este paquete no declara esta configuración."
     }
   },
   "hosted": {

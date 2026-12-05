@@ -26,6 +26,8 @@ members = [
     "packages/package-guest-sdk",
     "packages/package-samples/hello-services/guest",
     "packages/package-samples/shared-storage/guest",
+    "packages/package-samples/repository-status/guest",
+    "packages/package-template/guest",
     "packages/plugin-native-registry",
 ]
 default-members = [
@@ -115,7 +117,7 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["json", "env-filter", "fmt"] }
 uuid = { version = "1", features = ["serde"] }
 # Avahi over the system D-Bus for LAN discovery (docs/tilecast-edge.md §18.1 M5).
-zbus = { version = "5", default-features = false, features = ["tokio"] }
+zbus = { version = "6", default-features = false, features = ["tokio", "proxy"] }
 # Rust for Windows, for the Windows Player host only. Every unsafe Windows
 # call lives in apps/player-windows/src/win32.rs, the UI thread module, or
 # streams.rs, each with its justification.

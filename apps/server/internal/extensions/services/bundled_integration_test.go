@@ -134,8 +134,10 @@ func TestBundledAndPackageCallsGetTheSameDecisions(t *testing.T) {
 
 func TestCallersStayInTheirLanes(t *testing.T) {
 	b := newBundledFixture(t)
-	// A package cannot call a bundled-only service, even with a grant.
-	for _, operation := range []string{"secrets.read@1/get", "settings.read@1/get"} {
+	// A package cannot call a bundled-only service, even with a grant. A
+	// package never reads a secret value: the host injects it into a
+	// connection request.
+	for _, operation := range []string{"secrets.read@1/get"} {
 		capability := operation[:len(operation)-len("@1/get")]
 		result := b.call(t, Call{PackageID: "acme.display", Context: ContextBackground,
 			Grants: bundledGrants(capability), Operation: operation, Input: []byte(`{"scope":"organization","key":"apiToken"}`)})

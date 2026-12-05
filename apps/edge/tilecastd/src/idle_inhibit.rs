@@ -32,7 +32,7 @@ const CALL_TIMEOUT: Duration = Duration::from_secs(10);
     default_path = "/org/freedesktop/login1"
 )]
 trait Login {
-    fn inhibit(&self, what: &str, who: &str, why: &str, mode: &str) -> zbus::Result<zbus::zvariant::OwnedFd>;
+    fn inhibit(&self, what: &str, who: &str, why: &str, mode: &str) -> zbus::Result<zbus::OwnedFd>;
 }
 
 /// The lock's state, for the capability.
@@ -51,15 +51,16 @@ pub enum LockState {
 /// Why logind did not give the lock.
 pub fn classify(error: &zbus::Error) -> LockState {
     match error {
-        zbus::Error::MethodError(name, _, _) => match name.as_str() {
-            "org.freedesktop.DBus.Error.AccessDenied"
-            | "org.freedesktop.DBus.Error.InteractiveAuthorizationRequired" => LockState::Denied,
-            "org.freedesktop.DBus.Error.ServiceUnknown" | "org.freedesktop.DBus.Error.NameHasNoOwner" => {
-                LockState::LogindUnavailable
+        zbus::Error::FDO(error) => match error.as_ref() {
+            zbus::fdo::Error::AccessDenied(_) | zbus::fdo::Error::InteractiveAuthorizationRequired(_) => {
+                LockState::Denied
             }
+            zbus::fdo::Error::ServiceUnknown(_) | zbus::fdo::Error::NameHasNoOwner(_) => LockState::LogindUnavailable,
             _ => LockState::Failed,
         },
-        zbus::Error::InputOutput(_) | zbus::Error::Address(_) => LockState::LogindUnavailable,
+        zbus::Error::InputOutput(_) | zbus::Error::Address(_) | zbus::Error::Connection(_, _) => {
+            LockState::LogindUnavailable
+        }
         _ => LockState::Failed,
     }
 }
@@ -89,7 +90,7 @@ pub fn capability(state: LockState, now: Timestamp) -> Option<Capability> {
     Some(capability)
 }
 
-async fn take_lock() -> Result<zbus::zvariant::OwnedFd, LockState> {
+async fn take_lock() -> Result<zbus::OwnedFd, LockState> {
     let call = async {
         let connection = zbus::Connection::system().await?;
         LoginProxy::new(&connection)
@@ -121,7 +122,7 @@ fn wants_lock(dev_switch: Option<bool>, operator: bool, server: bool) -> bool {
 }
 
 pub async fn run(context: Arc<DaemonContext>) {
-    let mut lock: Option<zbus::zvariant::OwnedFd> = None;
+    let mut lock: Option<zbus::OwnedFd> = None;
     loop {
         let previous = *context.idle_lock.lock().unwrap_or_else(|poison| poison.into_inner());
         let state = match (wanted(&context), lock.is_some()) {
@@ -176,12 +177,17 @@ mod tests {
 
     #[test]
     fn logind_answers_become_typed_reasons() {
-        let denied = zbus::Error::MethodError(
-            zbus::names::OwnedErrorName::try_from("org.freedesktop.DBus.Error.AccessDenied").unwrap(),
-            None,
-            zbus::message::Message::method_call("/", "Ping").unwrap().build(&()).unwrap(),
-        );
-        assert_eq!(classify(&denied), LockState::Denied);
+        let call = zbus::Message::method_call("/", "Ping").build(&()).unwrap();
+        for (name, expected) in [
+            ("org.freedesktop.DBus.Error.AccessDenied", LockState::Denied),
+            ("org.freedesktop.DBus.Error.InteractiveAuthorizationRequired", LockState::Denied),
+            ("org.freedesktop.DBus.Error.ServiceUnknown", LockState::LogindUnavailable),
+            ("org.freedesktop.DBus.Error.NameHasNoOwner", LockState::LogindUnavailable),
+            ("org.freedesktop.DBus.Error.Failed", LockState::Failed),
+        ] {
+            let reply = zbus::Message::error(&call.header(), name).build(&"test error").unwrap();
+            assert_eq!(classify(&reply.into()), expected);
+        }
         let now = Timestamp::parse("2026-09-25T12:00:00Z").unwrap();
         for (state, expected, reason) in [
             (LockState::Held, CapabilityState::Available, None),

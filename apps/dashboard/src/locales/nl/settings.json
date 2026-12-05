@@ -2218,6 +2218,7 @@
     },
     "review": {
       "title": "Mosaic is gewijzigd",
+      "releaseAttribution": "Betrouwbaarheidsrapporten kunnen aantallen foutcodes en herstelredenen bevatten, gegroepeerd op de Player-versie die ze heeft veroorzaakt. Ruwe fouten en afzonderlijke gebeurtenissen worden niet gedeeld.",
       "body": "Nieuwere rapporten kunnen informatie bevatten die u nog niet hebt bekeken. Die wordt pas verstuurd nadat u ze hebt bekeken.",
       "action": "Wijzigingen bekijken"
     },

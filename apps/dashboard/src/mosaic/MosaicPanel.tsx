@@ -209,6 +209,7 @@ export function MosaicPanel() {
         status={status}
         open={dialogOpen}
         onOpenChange={setDialogOpen}
+        initialCategories={draft ?? undefined}
       />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="grid gap-1">
@@ -238,9 +239,13 @@ export function MosaicPanel() {
           <Button
             size="sm"
             disabled={busy}
-            onClick={() =>
-              save.mutate({ decision: "share", categories: current })
-            }
+            onClick={() => {
+              if (status.consent !== "enabled" && current.installation) {
+                setDialogOpen(true);
+              } else {
+                save.mutate({ decision: "share", categories: current });
+              }
+            }}
           >
             {t("mosaic.actions.save")}
           </Button>

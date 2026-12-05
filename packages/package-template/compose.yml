@@ -1,0 +1,11 @@
+# PostgreSQL for scripts/host-test.sh. The test creates and drops its own
+# databases, so the role must be able to create databases.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "127.0.0.1:5432:5432"

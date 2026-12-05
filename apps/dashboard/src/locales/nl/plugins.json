@@ -435,6 +435,12 @@
           "background": "Achtergrond banen",
           "system": "Systeemcallbacks"
         }
+      },
+      "connection": {
+        "title": "Verbinding",
+        "body": "Verstuurt alleen {{methods}}-verzoeken naar:",
+        "limits": "Antwoorden tot {{size}}, time-out van {{seconds}} s",
+        "credentials": "Tilecast voegt de inloggegevens toe die je in de instellingen van dit pakket invoert. Het pakket leest ze nooit."
       }
     },
     "requirements": {
@@ -519,6 +525,17 @@
       "rollbackBody": "Ga terug naar de versie die actief was vóór de laatste update.",
       "confirmTitle": "De vorige versie herstellen?",
       "confirmBody": "{{name}} gaat terug naar de versie die actief was vóór de laatste update. Als de inhoud nog steeds iets gebruikt dat door de nieuwere versie is toegevoegd, wacht het herstel totdat u die inhoud verwijdert."
+    },
+    "configuration": {
+      "title": "Configuratie",
+      "settings": "Instellingen",
+      "settingsBody": "Waarden en toegangstokens die het pakket leest. Tilecast bewaart ze; tokens blijven alleen-schrijven.",
+      "openSettings": "Instellingen openen",
+      "connections": "Verbindingen",
+      "connectionsBody": "De diensten die het pakket mag bereiken. Tilecast voegt de inloggegevens aan elk verzoek toe.",
+      "openConnections": "Verbindingen beheren",
+      "back": "Terug naar {{name}}",
+      "unavailable": "Dit pakket declareert deze configuratie niet."
     }
   },
   "hosted": {

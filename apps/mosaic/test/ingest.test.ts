@@ -291,6 +291,40 @@ describe("report ingestion", () => {
     expect(declared.status).toBe(413);
   });
 
+  it("accepts family-only policy 2 diagnostics but requires policy 3 for named releases", async () => {
+    const first = await newInstallation();
+    const named = {
+      family: "edge",
+      version: "1.6.0",
+      events: { "renderer.failure": 1 },
+      failureCodes: { renderer_failure: 1 },
+    };
+    const diagnosticsReport = (policy: number, version: string) => ({
+      ...report(first),
+      policy,
+      reliability: { failureDiagnostics: [{ ...named, version }] },
+    });
+    resetMeter();
+    expect(
+      (await send(first, "/v1/reports", diagnosticsReport(1, "other"))).status,
+    ).toBe(400);
+    expect(
+      (await send(first, "/v1/reports", diagnosticsReport(2, named.version)))
+        .status,
+    ).toBe(400);
+    expect(meter.rowsWritten).toBe(0);
+    expect(
+      (await send(first, "/v1/reports", diagnosticsReport(2, "other"))).status,
+    ).toBe(202);
+    const second = await newInstallation();
+    const upgraded = {
+      ...diagnosticsReport(3, named.version),
+      installationId: second.id,
+    };
+    expect((await send(second, "/v1/reports", upgraded)).status).toBe(202);
+    expect(await count("windows")).toBe(2);
+  });
+
   it("pauses ingestion with the kill switch and caps daily reports", async () => {
     const first = await newInstallation();
     await env.DB.prepare("UPDATE config SET ingestion_enabled = 0").run();

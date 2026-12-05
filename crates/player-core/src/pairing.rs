@@ -143,23 +143,50 @@ impl PairingCoordinator {
         user_agent: &str,
         host: &impl PairingHost,
     ) -> Result<(), PairingError> {
-        if expected.is_none() {
-            self.control.epoch.fetch_add(1, Ordering::AcqRel);
-            self.set_phone_active(false);
-        }
-        let epoch = self.control.epoch.load(Ordering::Acquire);
+        // Explicit local entry cancels any phone handoff already in flight.
+        // A phone handoff itself stays active until its session is created,
+        // so rejection can rotate the consumed rendezvous.
+        let (epoch, was_phone_active) = if expected.is_none() {
+            let epoch = self.control.epoch.fetch_add(1, Ordering::AcqRel).wrapping_add(1);
+            let was_active = self.control.phone_active.send_if_modified(|active| std::mem::replace(active, false));
+            (epoch, was_active)
+        } else {
+            (self.control.epoch.load(Ordering::Acquire), false)
+        };
         let _begin = self.control.begin_lock.lock().await;
         if self.cancelled_since(epoch) || (expected.is_some() && !self.phone_active()) {
             return Err(PairingError::Cancelled);
         }
-        self.may_pair().await?;
-        self.control.suppressed.store(false, Ordering::Release);
-        let client = ServerClient::new(url, user_agent)?;
-        let session = self.create_with_identity(&client, host, expected, Some(epoch)).await?;
-        self.set_phone_active(false);
-        tracing::info!(component = "pairing", event = "session_created", server = %client.base_url());
-        self.show_session(host, &session).await;
-        Ok(())
+        let result: Result<(), PairingError> = async {
+            self.may_pair().await?;
+            if self.cancelled_since(epoch) {
+                return Err(PairingError::Cancelled);
+            }
+            // An explicit repair attempt resumes automatic repair, even if
+            // this address is rejected. A failed phone handoff does not.
+            if expected.is_none() {
+                self.control.suppressed.store(false, Ordering::Release);
+            }
+            let client = ServerClient::new(url, user_agent)?;
+            let session = self.create_with_identity(&client, host, expected, Some(epoch)).await?;
+            self.set_phone_active(false);
+            self.control.suppressed.store(false, Ordering::Release);
+            tracing::info!(component = "pairing", event = "session_created", server = %client.base_url());
+            self.show_session(host, &session).await;
+            Ok(())
+        }
+        .await;
+        // Restore phone setup after a failed local attempt, but never over a
+        // newer attempt, a reset, or an existing saved pairing session.
+        if result.is_err()
+            && was_phone_active
+            && self.may_pair().await.is_ok()
+            && matches!(self.sessions.load(), Ok(None))
+            && !self.cancelled_since(epoch)
+        {
+            self.set_phone_active(true);
+        }
+        result
     }
 
     pub async fn reset(&self, host: &impl PairingHost) {

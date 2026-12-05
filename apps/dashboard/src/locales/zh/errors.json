@@ -75,6 +75,8 @@
     "owner_recovery_required": "您的通行密钥在新地址上将无法使用，且您没有其他第二验证因素。请先添加身份验证器应用或创建恢复码。",
     "passkeys_acknowledgement_required": "为当前地址创建的通行密钥在新地址上将无法使用。请确认后继续。",
     "local_player_url_unavailable": "此安装没有供播放器使用的本地地址。",
-    "preflight_failed": "检查发现了问题。请查看后重试。"
+    "preflight_failed": "检查发现了问题。请查看后重试。",
+    "content_not_approved": "此内容的当前版本尚未获得批准。请先在“内容审核”中批准它。",
+    "playlist_managed": "此播放列表由扩展包管理。请通过该扩展包进行更改。您仍可以分配它，并在“内容审核”中批准它。"
   }
 }

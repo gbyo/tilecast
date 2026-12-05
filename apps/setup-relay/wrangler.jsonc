@@ -5,6 +5,7 @@
   "compatibility_date": "2026-10-01",
   // Early-rollout deployment; see docs/phone-setup.md for rate limits and qualification.
   "workers_dev": false,
+  "preview_urls": false,
   "routes": [{ "pattern": "setup.tilecast.org", "custom_domain": true }],
   // The phone setup page, assembled by scripts/build.mjs. Asset requests
   // never reach the Worker.

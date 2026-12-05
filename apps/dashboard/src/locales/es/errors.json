@@ -75,6 +75,8 @@
     "owner_recovery_required": "Tus claves de acceso dejan de funcionar en la nueva dirección y no tienes otro segundo factor. Añade antes una aplicación de autenticación o crea códigos de recuperación.",
     "passkeys_acknowledgement_required": "Las claves de acceso creadas para la dirección actual dejan de funcionar en la nueva. Confírmalo para continuar.",
     "local_player_url_unavailable": "Esta instalación no tiene una dirección local para los reproductores.",
-    "preflight_failed": "Las comprobaciones encontraron un problema. Revísalas e inténtalo de nuevo."
+    "preflight_failed": "Las comprobaciones encontraron un problema. Revísalas e inténtalo de nuevo.",
+    "content_not_approved": "Este contenido no se ha aprobado en su revisión actual. Apruébalo primero en Revisión de contenido.",
+    "playlist_managed": "Un paquete de extensión administra esta lista de reproducción. Cámbiala desde el paquete. Aún puedes asignarla y aprobarla en Revisión de contenido."
   }
 }

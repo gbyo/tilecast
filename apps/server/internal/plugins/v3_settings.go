@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"slices"
 	"time"
 
@@ -23,9 +24,17 @@ import (
 // screen. The instance scope is the instance kind's field list and is
 // written through the instance API.
 
-func (s *Service) settingsFields(pluginID, scope string) (hostedPlugin, []configschema.Field, error) {
-	hosted, ok := s.hostedPlugin(pluginID)
-	if !ok || hosted.manifest.APIVersion < 3 || hosted.manifest.Settings == nil {
+func (s *Service) settingsFields(ctx context.Context, pluginID, scope string) (hostedPlugin, []configschema.Field, error) {
+	return s.settingsFieldsIn(ctx, s.db, pluginID, scope)
+}
+
+// settingsFieldsIn is settingsFields on a pool or an open transaction.
+func (s *Service) settingsFieldsIn(ctx context.Context, q queryer, pluginID, scope string) (hostedPlugin, []configschema.Field, error) {
+	hosted, err := s.declared(ctx, q, pluginID)
+	if err != nil {
+		return hostedPlugin{}, nil, err
+	}
+	if hosted.manifest.APIVersion < 3 || hosted.manifest.Settings == nil {
 		return hostedPlugin{}, nil, ErrPluginNotFound
 	}
 	var fields []configschema.Field
@@ -65,6 +74,43 @@ func (s *Service) authorizeScreenSettings(ctx context.Context, q authz.Querier, 
 	}
 }
 
+// activeValues keeps the values of the fields a manifest declares now.
+func activeValues(values map[string]any, fields []configschema.Field) map[string]any {
+	active := make(map[string]any, len(values))
+	for _, field := range fields {
+		if value, ok := values[field.Key]; ok {
+			active[field.Key] = value
+		}
+	}
+	return active
+}
+
+// retainRetiredValues adds the stored values of fields the manifest no
+// longer declares, so a rollback to the version that declared them finds
+// them again.
+func retainRetiredValues(written, stored map[string]any, fields []configschema.Field) map[string]any {
+	kept := make(map[string]any, len(written))
+	for key, value := range written {
+		kept[key] = value
+	}
+	declared := make(map[string]bool, len(fields))
+	for _, field := range fields {
+		declared[field.Key] = true
+	}
+	for key, value := range stored {
+		if _, ok := kept[key]; !ok && !declared[key] {
+			kept[key] = value
+		}
+	}
+	return kept
+}
+
+// packageChangedError answers a settings write that raced an update or
+// rollback of its package.
+func packageChangedError() error {
+	return &plugin.APIError{Status: 409, Code: "package_changed", Message: "The package changed while you were editing. Reload its settings and try again."}
+}
+
 func ownerFor(scope string, organizationID, screenID uuid.UUID) (string, uuid.UUID) {
 	if scope == scopeScreen {
 		return pluginsecrets.OwnerScreen, screenID
@@ -75,7 +121,7 @@ func ownerFor(scope string, organizationID, screenID uuid.UUID) (string, uuid.UU
 // GetSettings returns one settings document. A scope never written answers
 // its defaults at revision 0.
 func (s *Service) GetSettings(ctx context.Context, pluginID, scope string, screenID uuid.UUID) (SettingsDocument, error) {
-	_, fields, err := s.settingsFields(pluginID, scope)
+	_, fields, err := s.settingsFields(ctx, pluginID, scope)
 	if err != nil {
 		return SettingsDocument{}, err
 	}
@@ -98,6 +144,12 @@ func (s *Service) readSettings(ctx context.Context, q queryer, pluginID, scope s
 	document, err := readSettingsValues(ctx, q, pluginID, scope, screenID, fields)
 	if err != nil {
 		return SettingsDocument{}, err
+	}
+	if isPackageID(pluginID) {
+		// An update or rollback can retire a field. The stored value stays
+		// for a rollback, but no reader sees a key the active manifest does
+		// not declare: Studio would send it back and fail validation.
+		document.Values = activeValues(document.Values, fields)
 	}
 	if keys := configschema.SecretKeys(fields); len(keys) > 0 {
 		organizationID, err := organizationService{service: s}.ID(ctx)
@@ -156,7 +208,7 @@ func readSettingsValues(ctx context.Context, q queryer, pluginID, scope string, 
 // cleared through the secret store; their values never reach the document,
 // the audit event, or a log.
 func (s *Service) UpdateSettings(ctx context.Context, pluginID, scope string, screenID, userID uuid.UUID, write SettingsWrite) (SettingsDocument, error) {
-	hosted, fields, err := s.settingsFields(pluginID, scope)
+	hosted, fields, err := s.settingsFields(ctx, pluginID, scope)
 	if err != nil {
 		return SettingsDocument{}, err
 	}
@@ -219,6 +271,14 @@ func (s *Service) UpdateSettings(ctx context.Context, pluginID, scope string, sc
 		if err := s.lockInstallation(ctx, tx, pluginID); err != nil {
 			return nil, err
 		}
+		if isPackageID(pluginID) {
+			// An update or rollback that committed after the fields were read
+			// leaves the write validated against a retired schema.
+			_, current, err := s.settingsFieldsIn(ctx, tx, pluginID, scope)
+			if err != nil || !reflect.DeepEqual(current, fields) {
+				return nil, packageChangedError()
+			}
+		}
 		if scope == scopeScreen {
 			var exists bool
 			if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM screens WHERE id=$1 AND archived_at IS NULL)`, screenID).Scan(&exists); err != nil {
@@ -262,7 +322,11 @@ func (s *Service) UpdateSettings(ctx context.Context, pluginID, scope string, sc
 		if err := s.requiredSecretsSet(ctx, tx, pluginID, ownerType, ownerID, fields, secrets, write.ClearSecrets); err != nil {
 			return nil, err
 		}
-		encoded, err := json.Marshal(normalized)
+		document := normalized
+		if isPackageID(pluginID) {
+			document = retainRetiredValues(normalized, before, fields)
+		}
+		encoded, err := json.Marshal(document)
 		if err != nil {
 			return nil, err
 		}
@@ -375,8 +439,8 @@ func (s *Service) invalidateSettings(ctx context.Context, tx pgx.Tx, hosted host
 // ReadPluginSecret returns one of a plugin's secrets for secrets.read@1.
 // Owner is uuid.Nil for the organization scope.
 func (s *Service) ReadPluginSecret(ctx context.Context, pluginID, scope string, ownerID uuid.UUID, key string) (string, error) {
-	hosted, ok := s.hostedPlugin(pluginID)
-	if !ok || hosted.manifest.APIVersion < 3 || s.secrets == nil {
+	hosted, err := s.declared(ctx, s.db, pluginID)
+	if err != nil || hosted.manifest.APIVersion < 3 || s.secrets == nil {
 		return "", pluginsecrets.ErrUnavailable
 	}
 	var fields []configschema.Field
@@ -418,7 +482,7 @@ func (s *Service) ReadPluginSecret(ctx context.Context, pluginID, scope string, 
 // ReadPluginSettings returns a plugin's non-secret settings and secret
 // states for settings.read@1.
 func (s *Service) ReadPluginSettings(ctx context.Context, pluginID, scope string, screenID uuid.UUID) (SettingsDocument, error) {
-	_, fields, err := s.settingsFields(pluginID, scope)
+	_, fields, err := s.settingsFields(ctx, pluginID, scope)
 	if err != nil {
 		return SettingsDocument{}, err
 	}

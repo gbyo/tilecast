@@ -627,6 +627,52 @@ func (s *Service) Duplicate(ctx context.Context, id, userID uuid.UUID) (Playlist
 	return s.GetDraft(ctx, created.ID)
 }
 
+// UsesInTx counts the uses that keep a playlist from being deleted. Every
+// path that projects a playlist into a manifest counts: a screen or Display
+// Group assignment, a schedule, a Layout, a takeover that can still play,
+// and a running Quick Present override. Deleting a playlist with any of
+// them would make every receiving screen's manifest unbuildable.
+func UsesInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID) (int, error) {
+	var uses int
+	err := tx.QueryRow(ctx, `SELECT
+		(SELECT count(*) FROM screen_playlist_assignments WHERE playlist_id=$1)+
+		(SELECT count(*) FROM screen_group_playlist_assignments WHERE playlist_id=$1)+
+		(SELECT count(*) FROM schedules WHERE playlist_id=$1 AND deleted_at IS NULL)+
+		(SELECT count(*) FROM takeovers WHERE playlist_id=$1 AND status IN ('draft','active','cancelling'))+
+		(SELECT count(*) FROM presentation_overrides WHERE content_type='playlist' AND content_id=$1 AND stopped_at IS NULL AND (expires_at IS NULL OR expires_at>now()))+
+		(SELECT count(*) FROM layout_draft_dependencies WHERE dependency_type='playlist' AND dependency_id=$1)+
+		(SELECT count(*) FROM layout_revision_dependencies WHERE dependency_type='playlist' AND dependency_id=$1)`, id).Scan(&uses)
+	return uses, err
+}
+
+// lockAssignablePlaylist takes a share lock on a live playlist before an
+// assignment writes a row that names it. Playlist deletion and package
+// removal lock the same row FOR UPDATE before they count uses. If the
+// deletion commits first, this lock waits for it, reads the row again,
+// and finds it deleted, so the assignment answers ErrNotFound. If the
+// assignment holds the lock first, the deletion waits and then counts
+// the committed assignment.
+func lockAssignablePlaylist(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
+	var locked bool
+	err := tx.QueryRow(ctx, `SELECT TRUE FROM playlists WHERE id=$1 AND deleted_at IS NULL FOR SHARE`, id).Scan(&locked)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotFound
+	}
+	return err
+}
+
+// SystemManaged reports whether a live playlist belongs to the system, for
+// example the playlist an extension package created. Operators may read
+// and assign it, but only its owner changes or deletes it.
+func (s *Service) SystemManaged(ctx context.Context, id uuid.UUID) (bool, error) {
+	var managed bool
+	err := s.db.QueryRow(ctx, `SELECT system_managed FROM playlists WHERE id=$1 AND deleted_at IS NULL`, id).Scan(&managed)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	return managed, err
+}
+
 func (s *Service) Delete(ctx context.Context, id, userID uuid.UUID) error {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -637,19 +683,8 @@ func (s *Service) Delete(ctx context.Context, id, userID uuid.UUID) error {
 	if _, err = tx.Exec(ctx, `SELECT 1 FROM playlists WHERE id=$1 AND deleted_at IS NULL FOR UPDATE`, id); err != nil {
 		return err
 	}
-	// Every path that projects a playlist into a manifest counts as a use:
-	// a screen or Display Group assignment, a schedule, a Layout, a takeover
-	// that can still play, and a running Quick Present override. Deleting
-	// any of them would make every receiving screen's manifest unbuildable.
-	var assigned int
-	if err = tx.QueryRow(ctx, `SELECT
-		(SELECT count(*) FROM screen_playlist_assignments WHERE playlist_id=$1)+
-		(SELECT count(*) FROM screen_group_playlist_assignments WHERE playlist_id=$1)+
-		(SELECT count(*) FROM schedules WHERE playlist_id=$1 AND deleted_at IS NULL)+
-		(SELECT count(*) FROM takeovers WHERE playlist_id=$1 AND status IN ('draft','active','cancelling'))+
-		(SELECT count(*) FROM presentation_overrides WHERE content_type='playlist' AND content_id=$1 AND stopped_at IS NULL AND (expires_at IS NULL OR expires_at>now()))+
-		(SELECT count(*) FROM layout_draft_dependencies WHERE dependency_type='playlist' AND dependency_id=$1)+
-		(SELECT count(*) FROM layout_revision_dependencies WHERE dependency_type='playlist' AND dependency_id=$1)`, id).Scan(&assigned); err != nil {
+	assigned, err := UsesInTx(ctx, tx, id)
+	if err != nil {
 		return err
 	}
 	if assigned > 0 {
@@ -1250,6 +1285,11 @@ func (s *Service) AssignPresentation(ctx context.Context, screenID uuid.UUID, pl
 	if _, err = tx.Exec(ctx, `SELECT 1 FROM screens WHERE id=$1 FOR UPDATE`, screenID); err != nil {
 		return Assignment{}, err
 	}
+	if playlistID != nil {
+		if err = lockAssignablePlaylist(ctx, tx, *playlistID); err != nil {
+			return Assignment{}, err
+		}
+	}
 	// Review is checked here rather than in the HTTP layer so single
 	// assignment, bulk assignment, and anything added later all pass through
 	// it. The gate is nil unless the approval feature is wired in.
@@ -1267,17 +1307,14 @@ func (s *Service) AssignPresentation(ctx context.Context, screenID uuid.UUID, pl
 	if err = s.ValidatePresentationInTx(ctx, tx, contentType, *contentID, time.Now().UTC()); err != nil {
 		return Assignment{}, err
 	}
-	var exists bool
-	if playlistID != nil {
-		err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM playlists WHERE id=$1 AND deleted_at IS NULL)`, playlistID).Scan(&exists)
-	} else {
-		err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM layouts WHERE id=$1 AND deleted_at IS NULL AND published_revision_id IS NOT NULL)`, layoutID).Scan(&exists)
-	}
-	if err != nil {
-		return Assignment{}, err
-	}
-	if !exists {
-		return Assignment{}, ErrNotFound
+	if layoutID != nil {
+		var exists bool
+		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM layouts WHERE id=$1 AND deleted_at IS NULL AND published_revision_id IS NOT NULL)`, layoutID).Scan(&exists); err != nil {
+			return Assignment{}, err
+		}
+		if !exists {
+			return Assignment{}, ErrNotFound
+		}
 	}
 	var groupID *uuid.UUID
 	if err = tx.QueryRow(ctx, `SELECT m.screen_group_id FROM screens sc LEFT JOIN screen_group_memberships m ON m.screen_id=sc.id WHERE sc.id=$1`, screenID).Scan(&groupID); err != nil {
@@ -1408,6 +1445,11 @@ func (s *Service) AssignGroupPresentation(ctx context.Context, groupID uuid.UUID
 		return err
 	}
 	defer tx.Rollback(ctx)
+	if playlistID != nil {
+		if err = lockAssignablePlaylist(ctx, tx, *playlistID); err != nil {
+			return err
+		}
+	}
 	// A sync group assignment reaches every screen in the group, so it is an
 	// assignment path like any other and passes the same gate, in the same
 	// transaction.

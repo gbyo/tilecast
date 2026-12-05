@@ -416,14 +416,20 @@ mod tests {
     }
 
     /// Public identity and one pairing session, as a Tilecast Server serves them.
-    async fn server() -> String {
+    async fn server_with_creation_status(status: hyper::StatusCode) -> String {
         async fn handle(
             request: hyper::Request<hyper::body::Incoming>,
+            status: hyper::StatusCode,
         ) -> Result<hyper::Response<http_body_util::Full<bytes::Bytes>>, std::convert::Infallible> {
+            let mut response_status = hyper::StatusCode::OK;
             let body = match (request.method().as_str(), request.uri().path()) {
                 ("GET", "/api/v1/system/identity") => serde_json::json!({"data": {
                     "product": "tilecast", "installationId": installation().to_string(),
                     "organizationName": "Library", "apiVersion": "v1", "pairingEnabled": true}}),
+                ("POST", "/api/v1/player/pairing-sessions") if !status.is_success() => {
+                    response_status = status;
+                    serde_json::json!({"error": {"code": "rate_limited", "message": "Try again later."}})
+                }
                 ("POST", "/api/v1/player/pairing-sessions") => serde_json::json!({"data": {
                     "id": uuid::Uuid::from_u128(9), "code": "ABC123", "pollSecret": "p".repeat(43),
                     "expiresAt": "2027-01-15T08:10:00Z", "serverTime": "2027-01-15T08:00:00Z",
@@ -431,6 +437,7 @@ mod tests {
                 _ => serde_json::json!({"error": {"code": "not_found", "message": "Not found."}}),
             };
             Ok(hyper::Response::builder()
+                .status(response_status)
                 .header("content-type", "application/json")
                 .body(http_body_util::Full::new(bytes::Bytes::from(body.to_string())))
                 .unwrap())
@@ -440,13 +447,18 @@ mod tests {
         tokio::spawn(async move {
             loop {
                 let Ok((stream, _)) = listener.accept().await else { return };
+                let service = hyper::service::service_fn(move |request| handle(request, status));
                 tokio::spawn(
                     hyper::server::conn::http1::Builder::new()
-                        .serve_connection(hyper_util::rt::TokioIo::new(stream), hyper::service::service_fn(handle)),
+                        .serve_connection(hyper_util::rt::TokioIo::new(stream), service),
                 );
             }
         });
         format!("http://{address}")
+    }
+
+    async fn server() -> String {
+        server_with_creation_status(hyper::StatusCode::OK).await
     }
 
     /// Studio's half: seals `payload` for the key in a QR code URL.
@@ -581,6 +593,49 @@ mod tests {
         })
         .await;
         assert!(running.stores.session.lock().unwrap().is_none());
+    }
+
+    #[tokio::test]
+    async fn a_rate_limited_handoff_replaces_the_consumed_code_and_can_retry() {
+        let running = start();
+        let rate_limited = server_with_creation_status(hyper::StatusCode::TOO_MANY_REQUESTS).await;
+        let (first, _) = until(&running.host, ready_url).await;
+        let envelope = seal(&first, serde_json::json!({"serverUrl": rate_limited, "installationId": installation()}));
+        running.script.send(Ok(RelayOutcome::Envelope(envelope))).unwrap();
+        let (next, rejected) = until(&running.host, |host| ready_url(host).filter(|(url, _)| *url != first)).await;
+        assert!(rejected);
+        assert!(running.core.phone_active());
+        assert!(running.stores.session.lock().unwrap().is_none());
+
+        let server = server().await;
+        let envelope = seal(&next, serde_json::json!({"serverUrl": server, "installationId": installation()}));
+        running.script.send(Ok(RelayOutcome::Envelope(envelope))).unwrap();
+        until(&running.host, |host| {
+            matches!(host.statuses().last(), Some(PairingStatus::Waiting { .. })).then_some(())
+        })
+        .await;
+        assert!(!running.core.phone_active());
+        assert!(running.stores.session.lock().unwrap().is_some());
+    }
+
+    #[tokio::test]
+    async fn a_rate_limited_manual_address_keeps_phone_setup_available() {
+        let running = start();
+        let rate_limited = server_with_creation_status(hyper::StatusCode::TOO_MANY_REQUESTS).await;
+        let (first, _) = until(&running.host, ready_url).await;
+        assert!(running.core.begin(&rate_limited, "test", &*running.host).await.is_err());
+        assert!(running.core.phone_active());
+        assert!(running.stores.session.lock().unwrap().is_none());
+
+        let (url, _) = until(&running.host, |host| ready_url(host).filter(|(url, _)| *url != first)).await;
+        let server = server().await;
+        let envelope = seal(&url, serde_json::json!({"serverUrl": server, "installationId": installation()}));
+        running.script.send(Ok(RelayOutcome::Envelope(envelope))).unwrap();
+        until(&running.host, |host| {
+            matches!(host.statuses().last(), Some(PairingStatus::Waiting { .. })).then_some(())
+        })
+        .await;
+        assert!(!running.core.phone_active());
     }
 
     #[tokio::test]

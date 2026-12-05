@@ -39,6 +39,7 @@ import {
   type PluginDetailViewModel,
 } from "./detailView";
 import { OperationError } from "./OperationError";
+import { PackageConfiguration } from "./PackageConfiguration";
 import { PackageDangerZone, PackageManagement } from "./PackageManagement";
 import { PackageReviewDialog } from "./PackageReviewDialog";
 import { PluginDetailHero } from "./PluginDetailHero";
@@ -141,6 +142,7 @@ function PackageManageBlock({
           csrfToken={csrfToken}
         />
       )}
+      <PackageConfiguration installedPackage={installedPackage} />
       {showJobs && <PackageJobs packageId={view.packageId} />}
       {installedPackage.hasRollback && (
         <PackageManagement

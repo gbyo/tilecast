@@ -8,7 +8,7 @@ import { ActivityRecorder } from "../activity/recorder";
 
 /** A recorder over a real (fake) IndexedDB, with a clock the test advances. */
 export async function recorderHarness(
-  options: { slot?: string; limit?: number } = {},
+  options: { slot?: string; limit?: number; playerVersion?: string } = {},
 ) {
   const factory = new IDBFactory();
   const database = await openDatabase(factory);
@@ -35,6 +35,8 @@ export async function recorderHarness(
     uuid,
     "UTC",
     await outbox.nextSequence(),
+    undefined,
+    options.playerVersion,
   );
   return {
     factory,

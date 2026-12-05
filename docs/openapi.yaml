@@ -1463,6 +1463,10 @@ paths:
                   data: { $ref: "#/components/schemas/Playlist" }
         "401": { description: Dashboard authentication required }
         "403": { description: Insufficient role }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
   /api/v1/playlists/{id}/revisions:
     get:
       operationId: listPlaylistRevisions
@@ -1506,6 +1510,10 @@ paths:
         "400": { description: Revision invalid }
         "401": { description: Dashboard authentication required }
         "403": { description: Insufficient role }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
   /api/v1/screens/{id}/commands/{commandId}/cancel:
     post:
       operationId: cancelPlayerCommand
@@ -5457,7 +5465,7 @@ paths:
       security: [{ sessionCookie: [] }, { userBearer: [] }]
       description: Lists the connection records of a Plugin Manifest API 3 plugin that declares connections. Requires plugins.use. A record never holds a credential. Each record states whether it can be used now and why not.
       parameters:
-        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/ConnectionOwnerID" }
       responses:
         "200":
           description: Connection records
@@ -5488,7 +5496,7 @@ paths:
       security: [{ sessionCookie: [] }, { userBearer: [] }]
       description: Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a record for one declared connection. An operator connection needs its origin; a connection with fixed origins takes none. A new record has no consent.
       parameters:
-        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/ConnectionOwnerID" }
         - { $ref: "#/components/parameters/CSRFToken" }
       requestBody:
         required: true
@@ -5521,7 +5529,7 @@ paths:
       security: [{ sessionCookie: [] }, { userBearer: [] }]
       description: Reads one connection record. Requires plugins.use.
       parameters:
-        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/ConnectionOwnerID" }
         - { $ref: "#/components/parameters/PluginConnectionID" }
       responses:
         "200":
@@ -5539,7 +5547,7 @@ paths:
       security: [{ sessionCookie: [] }, { userBearer: [] }]
       description: Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Changes the name or the origin. expectedRevision is required. A changed origin clears every consent, because a consent never carries to another destination. Consents change only through the consents operation.
       parameters:
-        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/ConnectionOwnerID" }
         - { $ref: "#/components/parameters/PluginConnectionID" }
         - { $ref: "#/components/parameters/CSRFToken" }
       requestBody:
@@ -5570,7 +5578,7 @@ paths:
       security: [{ sessionCookie: [] }, { userBearer: [] }]
       description: Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Deletes a record that no setting or instance references. A connected oauth2 connection must be disconnected first.
       parameters:
-        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/ConnectionOwnerID" }
         - { $ref: "#/components/parameters/PluginConnectionID" }
         - { $ref: "#/components/parameters/CSRFToken" }
       responses:
@@ -5590,7 +5598,7 @@ paths:
       description: >-
         Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the three separate consents to the states in the request. A consent the declaration does not make possible is refused. Plain HTTP needs the private network consent, and a plaintext secret needs plain HTTP. A consent applies only to the declaration and the origin it was given for.
       parameters:
-        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/ConnectionOwnerID" }
         - { $ref: "#/components/parameters/PluginConnectionID" }
         - { $ref: "#/components/parameters/CSRFToken" }
       requestBody:
@@ -6319,6 +6327,33 @@ paths:
           description: repository_private, no_published_release, manifest_not_found, manifest_invalid, release_tag_unusable, no_published_package, package_unsigned, artifact_invalid, package_incompatible, or namespace_violation
         "502":
           description: upstream_unavailable — GitHub, the registry, or Sigstore is unreachable
+  /api/v1/package-playlists:
+    get:
+      operationId: listPackagePlaylists
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires the screen.assign and playlist.read capabilities with the read scope. Lists the playlists that installed extension packages created through managed-presentations.manage@1, one for each package at most. The playlist list hides these playlists. Assign one with the screen or Display Group playlist-assignment routes, which apply screen access, the content review gate, and readiness. A package whose first job has not created its playlist yet, and a removed package, are not listed.
+      responses:
+        "200":
+          description: Assignable package playlists
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: "#/components/schemas/PackagePlaylist" }
+        "401": { description: Dashboard authentication required }
+        "403":
+          {
+            description: The screen.assign or playlist.read capability is required,
+          }
   /api/v1/packages:
     get:
       operationId: listPackages
@@ -6483,6 +6518,67 @@ paths:
                     items: { $ref: "#/components/schemas/PackageJob" }
         "401": { description: Dashboard authentication required }
         "404": { description: package_not_installed }
+  /api/v1/packages/{packageId}/settings/organization:
+    parameters:
+      - { $ref: "#/components/parameters/PackageID" }
+    get:
+      operationId: getPackageSettings
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.use with the read scope. Reads the organization settings of an installed package with manifest version 5. A secret field reports its state only, never its value. A scope never written answers its defaults at revision 0.
+      responses:
+        "200":
+          description: Package settings document
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/PackageSettingsDocument" }
+        "401": { description: Dashboard authentication required }
+        "404":
+          {
+            description: "plugin_not_found — the package is not installed or declares no settings",
+          }
+    put:
+      operationId: updatePackageSettings
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.manage with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Replaces the organization settings when expectedRevision is current. Secret values are write-only: the host stores them encrypted and injects them into the package's connection requests. Package code never reads one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PackageSettingsWrite" }
+      responses:
+        "200":
+          description: Updated package settings document
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/PackageSettingsDocument" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: "Missing capability, scope, or CSRF token" }
+        "404":
+          {
+            description: "plugin_not_found — the package is not installed or declares no settings",
+          }
+        "400":
+          {
+            description: "invalid_plugin_configuration — a value does not satisfy its field",
+          }
+        "409":
+          {
+            description: "plugin_settings_revision_conflict — expectedRevision is not current",
+          }
+        "428":
+          {
+            description: "expected_revision_required — the request has no expectedRevision",
+          }
   /api/v1/packages/{packageId}/update-check:
     post:
       operationId: checkPackageUpdate
@@ -7294,6 +7390,10 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/Playlist" }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
     delete:
       operationId: deletePlaylist
       description: >-
@@ -7304,7 +7404,7 @@ paths:
           "204": { description: Playlist soft-deleted },
           "409":
             {
-              description: "Playlist is in use by a screen or Display Group assignment, a schedule, a Layout, a draft, active, or cancelling takeover, or a running Quick Present",
+              description: "Playlist is in use by a screen or Display Group assignment, a schedule, a Layout, a draft, active, or cancelling takeover, or a running Quick Present; or playlist_managed: an extension package manages this playlist, and package removal deletes it",
             },
         }
   /api/v1/playlists/{id}/publish:
@@ -7348,7 +7448,10 @@ paths:
                   data: { $ref: "#/components/schemas/ContentSubmission" }
         "401": { description: Dashboard authentication required }
         "403": { description: A content manager is required }
-        "409": { description: The draft moved since it was read; read it again }
+        "409":
+          {
+            description: "The draft moved since it was read; read it again. Or playlist_managed: an extension package manages this playlist",
+          }
   /api/v1/playlists/{id}/items:
     post:
       operationId: addPlaylistItem
@@ -7375,6 +7478,10 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/Playlist" }
         "422": { description: Invalid or unavailable asset }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
   /api/v1/playlists/{id}/items/order:
     put:
       operationId: reorderPlaylistItems
@@ -7398,6 +7505,10 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/Playlist" }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
   /api/v1/playlists/{id}/items/bulk:
     put:
       operationId: bulkUpdatePlaylistItems
@@ -7423,7 +7534,7 @@ paths:
                   data: { $ref: "#/components/schemas/Playlist" }
         "409":
           {
-            description: Tag-driven playlists do not support manual item updates,
+            description: "Tag-driven playlists do not support manual item updates, or playlist_managed: an extension package manages this playlist",
           }
         "422": { description: Invalid bulk update or item selection }
   /api/v1/playlists/{id}/tag-rule:
@@ -7450,6 +7561,10 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/Playlist" }
         "422": { description: Invalid tag rule }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
   /api/v1/playlists/{id}/items/{itemId}:
     parameters:
       - $ref: "#/components/parameters/ResourceID"
@@ -7479,6 +7594,10 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/Playlist" }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
     delete:
       operationId: deletePlaylistItem
       description: >-
@@ -7494,6 +7613,10 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/Playlist" }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
   /api/v1/screens/{id}/playback-agenda:
     parameters: [{ $ref: "#/components/parameters/ResourceID" }]
     get:
@@ -8993,7 +9116,10 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/ContentSubmission" }
-        "409": { description: Active submission or working-draft conflict }
+        "409":
+          {
+            description: "Active submission or working-draft conflict, or playlist_managed: an extension package manages this playlist, which has no draft. Approve its current revision with decideContentReview instead.",
+          }
         "422": { description: Snapshot/readiness validation failed }
   /api/v1/content-submissions/{id}/approve:
     parameters: [{ $ref: "#/components/parameters/ResourceID" }]
@@ -9202,6 +9328,10 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/EditorialSnapshot" }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Change it only through the package.",
+          }
         "422": { description: Historical snapshot no longer validates }
   /api/v1/content-history/{type}/{id}/publications/{publicationId}/rollback:
     parameters:
@@ -9244,7 +9374,10 @@ paths:
                     {
                       $ref: "#/components/schemas/ContentSubmissionPublication",
                     }
-        "409": { description: Review or concurrency conflict }
+        "409":
+          {
+            description: "Review or concurrency conflict, or playlist_managed: an extension package manages this playlist. Change it only through the package.",
+          }
   /api/v1/campaigns:
     get:
       operationId: listCampaigns
@@ -11573,7 +11706,7 @@ paths:
       operationId: putMosaicPreferences
       summary: Save Mosaic preferences
       description: >-
-        Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+        Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Starting or resuming reporting requires explicit acknowledgement of the current reporting policy. An ordinary save without reviewedPolicyVersion preserves an enabled installation's accepted policy. Requires the system.manage capability, the admin scope and the CSRF token.
       requestBody:
         required: true
         content:
@@ -11593,7 +11726,7 @@ paths:
         "401": { description: Dashboard authentication required }
         "403": { description: Missing capability or CSRF token }
         "409":
-          description: "Preferences changed since they were read, or Mosaic is disabled by deployment policy"
+          description: "Preferences changed, the current policy needs review, or Mosaic is disabled by deployment policy"
         "422": { description: Invalid decision or category combination }
   /api/v1/system/mosaic/prompt:
     post:
@@ -13408,6 +13541,17 @@ components:
       required: true
       schema: { type: string, pattern: "^[a-z][a-z0-9_]{0,79}$" }
       description: Registry identifier such as countdown_bar.
+    ConnectionOwnerID:
+      in: path
+      name: pluginId
+      required: true
+      schema:
+        {
+          type: string,
+          pattern: "^([a-z][a-z0-9_]{0,79}|[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+)$",
+        }
+      description: >-
+        The plugin ID of a Plugin Manifest API 3 plugin, such as sample_connections, or the package ID (at most 128 characters) of an installed package with manifest version 5, such as example.repository-status.
     PluginWebhookID:
       in: path
       name: webhookId
@@ -14954,6 +15098,11 @@ components:
         authorName: { type: string }
         lastNote: { type: string }
         lastReviewedAt: { type: string, format: date-time }
+        packageId:
+          type: string
+          description: >-
+            The installed extension package that manages this playlist. Absent for library content. A managed playlist has no draft; the package changes it, and data refreshes keep its revision.
+        packageName: { type: string }
     ContentReviewQueue:
       type: object
       additionalProperties: false
@@ -15365,6 +15514,10 @@ components:
         revision: { type: integer, minimum: 1 }
         decision: { type: string, enum: [share, decline] }
         categories: { $ref: "#/components/schemas/MosaicCategories" }
+        reviewedPolicyVersion:
+          type: integer
+          minimum: 1
+          description: The policy version reviewed in the consent dialog. Omit on ordinary category saves and when stopping reporting.
     MosaicStatus:
       type: object
       additionalProperties: false
@@ -17993,6 +18146,17 @@ components:
           }
         resolvedAt: { type: string, format: date-time }
         addedAt: { type: string, format: date-time }
+    PackagePlaylist:
+      type: object
+      required: [playlistId, name, packageId, packageName, packageVersion]
+      description: >-
+        The managed playlist of one installed extension package. Operators assign it; only the package changes it, and package removal deletes it.
+      properties:
+        playlistId: { type: string, format: uuid }
+        name: { type: string }
+        packageId: { type: string }
+        packageName: { type: string }
+        packageVersion: { type: string }
     InstalledPackage:
       type: object
       required:
@@ -18046,6 +18210,7 @@ components:
               }
         capabilities:
           $ref: "#/components/schemas/PackageCapabilities"
+        settings: { $ref: "#/components/schemas/PackageSettings" }
         source: { $ref: "#/components/schemas/PackageSourceBinding" }
     PackageJob:
       type: object
@@ -18143,6 +18308,7 @@ components:
               }
         capabilities:
           $ref: "#/components/schemas/PackageCapabilities"
+        settings: { $ref: "#/components/schemas/PackageSettings" }
         digest:
           {
             type: string,
@@ -18225,6 +18391,56 @@ components:
           type: array
           description: Requested Tilecast service grants with registry-resolved display metadata.
           items: { $ref: "#/components/schemas/ServiceGrantReview" }
+        connections:
+          type: array
+          description: >-
+            Host-owned connections of a manifest version 5 package. The package sends http.fetch@1 requests only to these HTTPS hosts, with these methods and no request body; the host injects the secrets of the package settings.
+          items: { $ref: "#/components/schemas/PackageConnectionReview" }
+    PackageConnectionReview:
+      type: object
+      required: [id, title, hosts, methods, maxResponseBytes, timeoutSeconds]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        hosts: { type: array, items: { type: string } }
+        methods: { type: array, items: { type: string, enum: [GET, HEAD] } }
+        maxResponseBytes: { type: integer, minimum: 1024, maximum: 1048576 }
+        timeoutSeconds: { type: integer, minimum: 1, maximum: 10 }
+    PackageSettings:
+      type: object
+      required: [organization]
+      description: >-
+        Organization settings fields of a manifest version 5 package, in the package profile of the shared configuration schema (packages/config-schema).
+      properties:
+        organization:
+          type: array
+          items: { type: object, additionalProperties: true }
+    PackageSettingsDocument:
+      type: object
+      required: [scope, values, secrets, revision]
+      properties:
+        scope: { type: string, enum: [organization] }
+        values: { type: object, additionalProperties: true }
+        secrets:
+          type: object
+          description: The state of each secret field. A value is never returned.
+          additionalProperties:
+            { type: string, x-extensible-enum: [set, not_set, needs_value] }
+        revision: { type: integer, minimum: 0 }
+        updatedAt: { type: string, format: date-time }
+    PackageSettingsWrite:
+      type: object
+      required: [values, expectedRevision]
+      additionalProperties: false
+      properties:
+        values: { type: object, additionalProperties: true }
+        secrets:
+          type: object
+          description: New secret values by field key. Write-only.
+          additionalProperties: { type: string }
+        clearSecrets: { type: array, items: { type: string } }
+        expectedRevision: { type: integer, minimum: 0 }
     ServiceGrantReview:
       type: object
       description: >-

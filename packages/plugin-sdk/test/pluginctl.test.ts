@@ -347,6 +347,7 @@ describe("pluginctl", () => {
 
   it("requires the directory to match the id and entry points to exist", async () => {
     scaffold(root, {
+      pluginApi: 2,
       id: "transit_alerts",
       category: "Display",
       maintainer: "@gbyo",
@@ -371,6 +372,7 @@ describe("pluginctl", () => {
 
   it("accepts only the conventional entry points, in both directions", async () => {
     scaffold(root, {
+      pluginApi: 2,
       id: "transit_alerts",
       category: "Display",
       maintainer: "@gbyo",
@@ -432,6 +434,7 @@ describe("pluginctl", () => {
 
   it("keeps plugins to the SDK and their own directory", async () => {
     scaffold(root, {
+      pluginApi: 2,
       id: "transit_alerts",
       category: "Display",
       maintainer: "@gbyo",
@@ -474,12 +477,14 @@ describe("pluginctl", () => {
 
   it("refuses overlapping API base paths and undescribed routes", async () => {
     scaffold(root, {
+      pluginApi: 2,
       id: "transit_alerts",
       category: "Display",
       maintainer: "@gbyo",
       api: true,
     });
     scaffold(root, {
+      pluginApi: 2,
       id: "transit_boards",
       category: "Display",
       maintainer: "@gbyo",
@@ -636,6 +641,7 @@ describe("pluginctl", () => {
 
   it("resolves a new plugin's automation with no central edits", async () => {
     scaffold(root, {
+      pluginApi: 2,
       id: "room_comfort",
       category: "Display",
       maintainer: "@gbyo",
@@ -759,6 +765,52 @@ operations:
         ),
       ) as Record<string, any>;
 
+    it("scaffolds Plugin Manifest API 3 by default", async () => {
+      const created = scaffold(root, {
+        id: "transit_alerts",
+        category: "Automation",
+        maintainer: "@gbyo",
+        api: false,
+      });
+      const manifest = manifestOf("transit-alerts");
+      expect(manifest.apiVersion).toBe(3);
+      expect(manifest.api).toEqual({ basePaths: ["/plugins/transit-alerts"] });
+      expect(manifest.services).toEqual([]);
+      expect(manifest).not.toHaveProperty("player");
+      // The host writes the routes and pages; the scaffold writes Go, the
+      // conformance test, and the documentation page only.
+      expect(created.sort()).toEqual([
+        "plugins/transit-alerts/docs/index.mdx",
+        "plugins/transit-alerts/plugin.go",
+        "plugins/transit-alerts/plugin_test.go",
+        "plugins/transit-alerts/tilecast.plugin.json",
+      ]);
+      expect(
+        readFileSync(
+          join(root, "plugins/transit-alerts/plugin_test.go"),
+          "utf8",
+        ),
+      ).toContain("plugintest.Conformance");
+      await generateInto(root);
+      expect(await problems(root)).toEqual([]);
+    });
+
+    it("adds an OpenAPI fragment only for routes of the plugin's own", async () => {
+      const created = scaffold(root, {
+        id: "transit_alerts",
+        category: "Automation",
+        maintainer: "@gbyo",
+        api: true,
+      });
+      expect(created).toContain("plugins/transit-alerts/api/openapi.yaml");
+      expect(manifestOf("transit-alerts").api).toEqual({
+        basePaths: ["/plugins/transit-alerts"],
+        openapi: "./api/openapi.yaml",
+      });
+      await generateInto(root);
+      expect(await problems(root)).toEqual([]);
+    });
+
     it("scaffolds a plugin whose routes, API, and pages the host generates", async () => {
       const created = scaffold(root, {
         id: "room_sign",
@@ -844,6 +896,8 @@ operations:
       const manifest = manifestOf("usage-report");
       expect(manifest.studio).toBeUndefined();
       expect(manifest.settings).toBeUndefined();
+      // Nothing to route, so no API member either.
+      expect(manifest.api).toBeUndefined();
       expect(manifest.instances).toEqual([]);
       await generateInto(root);
       expect(await problems(root)).toEqual([]);
@@ -865,6 +919,7 @@ operations:
     it("refuses --no-instances outside Plugin Manifest API 3 or with a Player contribution", () => {
       expect(() =>
         scaffold(root, {
+          pluginApi: 2,
           id: "usage_report",
           category: "Automation",
           maintainer: "@gbyo",
@@ -914,6 +969,7 @@ operations:
 
     it("does not apply the network rule to Plugin API v2 plugins", async () => {
       scaffold(root, {
+        pluginApi: 2,
         id: "legacy_poller",
         category: "Automation",
         maintainer: "@gbyo",
@@ -942,6 +998,7 @@ operations:
 
     it("scaffolds a Server-only plugin with no Studio or Player files", async () => {
       const created = scaffold(root, {
+        pluginApi: 2,
         id: "mqtt_bridge",
         category: "Automation",
         maintainer: "@gbyo",
@@ -960,6 +1017,7 @@ operations:
 
     it("scaffolds a Player plugin that requests only the services it names", async () => {
       const created = scaffold(root, {
+        pluginApi: 2,
         id: "service_notices",
         category: "Display",
         maintainer: "@gbyo",
@@ -1013,6 +1071,7 @@ operations:
     it("refuses a scaffold whose surfaces lack the surface service", () => {
       expect(() =>
         scaffold(root, {
+          pluginApi: 2,
           id: "bad_notices",
           category: "Display",
           maintainer: "@gbyo",
@@ -1027,6 +1086,7 @@ operations:
 
     it("matches native contributions to crates in both directions", async () => {
       scaffold(root, {
+        pluginApi: 2,
         id: "cast_receiver",
         category: "Hardware",
         maintainer: "@gbyo",
@@ -1087,6 +1147,7 @@ operations:
       function twoPlugins() {
         for (const id of ["zeta_input", "alpha_input"]) {
           scaffold(root, {
+            pluginApi: 2,
             id,
             category: "Hardware",
             maintainer: "@gbyo",

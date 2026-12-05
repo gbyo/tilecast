@@ -34,6 +34,9 @@ type hostedPlugin struct {
 	definition Definition
 	// presentation is the release-owned Store listing for this plugin.
 	presentation includedPresentation
+	// pkg is set for an installed extension package. Its settings and
+	// connection declarations come from the active installation.
+	pkg *packageHosted
 }
 
 // Option configures a Service.

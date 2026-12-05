@@ -2239,6 +2239,7 @@
     },
     "review": {
       "title": "Mosaic a changé",
+      "releaseAttribution": "Les rapports de fiabilité peuvent inclure le nombre de codes de défaillance et de motifs de récupération, regroupés par la version du Player qui les a produits. Les erreurs brutes et les événements individuels ne sont pas partagés.",
       "body": "Les nouveaux rapports peuvent contenir des informations que vous n'avez pas examinées. Elles ne sont envoyées qu'après votre examen.",
       "action": "Examiner les changements"
     },

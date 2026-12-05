@@ -75,6 +75,8 @@
     "owner_recovery_required": "Your passkeys stop working at the new address, and you have no other second factor. Add an authenticator app or create recovery codes first.",
     "passkeys_acknowledgement_required": "Passkeys created for the current address stop working at the new one. Acknowledge this to continue.",
     "local_player_url_unavailable": "This installation has no local Player address.",
-    "preflight_failed": "The checks found a problem. Review them and try again."
+    "preflight_failed": "The checks found a problem. Review them and try again.",
+    "content_not_approved": "This content has not been approved at its current revision. Approve it under Content review first.",
+    "playlist_managed": "This playlist is managed by an extension package. Change it through the package. You can still assign it, and approve it under Content review."
   }
 }

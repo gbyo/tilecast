@@ -513,6 +513,7 @@
       "gatewayUpdated": "Passerelle AirPlay mise à jour.",
       "playlistsGroup": "Listes de lecture",
       "layoutsGroup": "Mises en page",
+      "packagePlaylistsGroup": "Depuis les paquets d'extension",
       "fallbackSearch": "Rechercher des listes de lecture et des mises en page…",
       "fallbackNoMatch": "Aucune présentation correspondante",
       "fallbackHint": "Choisissez « Aucune présentation de secours » pour supprimer l'affectation.",

@@ -1,6 +1,6 @@
 # External package service capabilities
 
-Version 3 and 4 external packages call versioned Tilecast services through
+Version 3, 4, and 5 external packages call versioned Tilecast services through
 one host function, `tilecast.call_v1`. This document is the service
 contract: the inventory, the operation shapes, the transport, the
 contexts, and the guest SDK. The manifest side lives in [Extension
@@ -26,16 +26,30 @@ removal, and reinstall. `@screen0`, `@screen1`, `@screen2`, `@group`, and
 relative to the current host time. JSON assertions compare requested fields;
 target assertions check all three screens.
 
+### Any package through the public install path
+
+`TestPublicInstallPathAcceptsExternalPackageFixture` in
+`internal/extensions/pipeline` runs any package layout through the custom
+package install path: repository resolution, the latest release, the
+release-tag manifest cross-check, OCI resolution, the provenance gate, the
+compatibility gate, the install review, a fresh resolution at install, and
+removal. Only the network endpoints and the Sigstore check are test
+doubles. Set `TILECAST_EXTERNAL_PACKAGE_FIXTURE` to a layout that
+`tilecast-package pack` wrote. Without the variable, the test packs and
+runs the starter template (`packages/package-template`). The template's
+`scripts/host-test.sh` runs this test from a Tilecast checkout.
+
 ## Inventory
 
 The service registry (`internal/extensions/services`) owns the supported
 service identities and versions. It is the one Server service vocabulary. A
 bundled [Plugin Manifest API 3](plugin-api-v3.md#service-client) plugin calls the
 same operations through a generated, typed Go client in the plugin SDK. Each
-capability lists its callers: `package`, `bundled`, or both. `settings.read@1`,
-`secrets.read@1`, `http.fetch@1`, `timers.schedule@1`,
-`timers.cancel@1`, `feeds.publish@1`, and `instances.read@1` are for bundled
-plugins only. `storage.kv@1` serves packages and bundled plugins. See
+capability lists its callers: `package`, `bundled`, or both.
+`secrets.read@1`, `timers.schedule@1`, `timers.cancel@1`,
+`feeds.publish@1`, and `instances.read@1` are for bundled plugins only.
+`storage.kv@1`, `settings.read@1`, and `http.fetch@1` serve packages and
+bundled plugins. See [Settings and connections](#settings-and-connections). See
 [Plugin storage and timers](plugin-storage.md),
 [Plugin feeds](plugin-feeds.md), and
 [Installed plugin parity](plugin-installed-parity.md) for the reason of each
@@ -71,8 +85,15 @@ See [External Player plugins](external-player-plugins.md#targets).
 
 Manage services mutate through canonical domain services.
 `managed-presentations.manage@1` owns one data source, one widget, and
-one playlist per package: `ensure` creates or updates the set,
-`update-data` refreshes the payload, `get` reads the IDs. The guest
+one playlist per package: `ensure` creates the set or returns the
+existing set unchanged,
+`update-data` refreshes the payload, `get` reads the IDs. An operator
+assigns the managed playlist to screens and Display Groups and approves
+it under Content Review, but cannot change it. See [Managed playlist assignment](packages.md#managed-playlist-assignment). For a manual
+Data Source (`manual_records` or `manual_object`), the Server projects the
+written configuration into the typed payload that the Player reads. It
+replaces the `cachedPayload` of the guest. A changed `update-data` write
+gives each screen that plays the playlist a new manifest. The guest
 never names another package's rows. `takeovers.manage@1` activates and
 cancels takeovers under canonical takeover validation; it
 refuses paths a package cannot confirm, such as re-authentication. A
@@ -107,9 +128,12 @@ for example `screens.read@1/list`. Tokens cap at 128 bytes.
 Each operation has its own transport bounds in the registry
 (`Operation.Limits`). The default is 32 KiB of input and 64 KiB of answer.
 A bundled-only operation asks for more only when its domain needs it. A
-package operation uses the default, with one exception: `storage.kv@1` carries
-the 64 KiB value that the `kv_set` import already accepts. `http.fetch@1/request` holds a 1 MiB body and a 16 MiB body in
-base64; see [Plugin connections](plugin-connections.md#transport-limits).
+package operation uses the default, with two exceptions: `storage.kv@1` carries
+the 64 KiB value that the `kv_set` import already accepts, and
+`http.fetch@1/request` uses its own bounds. `http.fetch@1/request` holds a 1 MiB body and a 16 MiB body in
+base64; see [Plugin connections](plugin-connections.md#transport-limits). A
+package connection limits a response to 1 MiB, so a package answer is
+smaller.
 `storage.kv@1/set` and `get` hold one 64 KiB value in base64, and
 `compareAndSet` holds two; see
 [Plugin storage and timers](plugin-storage.md#transport-limits).
@@ -163,6 +187,39 @@ same-transaction audit and after-commit fan-out, so package writes
 obey the same rules as dashboard writes. No operation runs its own SQL
 against domain tables except dispatcher-owned package rows.
 
+## Settings and connections
+
+A version 5 package declares organization settings and connections in its
+manifest. See [Extension packages](packages.md#settings-and-connections).
+Tilecast stores the settings, the secrets, and the connection records in
+the same host records as a [Plugin Manifest API 3](plugin-api-v3.md)
+plugin. The package ID is the owner.
+
+`settings.read@1/get` answers the package's organization settings: the
+values, the state of each secret (`set` or `not_set`), and the revision. A
+package has no screen settings; a request for another scope is refused. A
+secret value is never in the answer.
+
+`http.fetch@1/request` sends one request through a connection record of the
+package. The guest names the record by its ID, usually the value of a
+`connection` setting, and a path or an absolute URL on a declared host. A
+header can name a secret setting with a prefix, for example `Authorization`
+with the prefix `Bearer `; the host adds the value. The host refuses these
+requests before it sends them:
+
+- a record of another package
+- a method that the connection does not declare, or a request body
+- a host, a port, or a scheme that the connection does not declare
+- a forbidden request header, such as `Host` or `Cookie`
+
+The shared outbound engine then sends the request. It checks every
+address, follows no redirect to an undeclared host, and applies the
+response and time limits of the connection. See
+[Plugin connections](plugin-connections.md#package-connections).
+
+Each call also checks the package lifecycle fence. A guest of an earlier
+activation cannot send a request after an update, a rollback, or a removal.
+
 ## Guest SDK and sample
 
 The reference guest SDK (`packages/package-guest-sdk`) owns the
@@ -180,6 +237,26 @@ that reads screens and writes one audit event. The server suite runs
 its committed module through the real host: validation,
 instantiation, the `run_job` entry, and all three `tilecast.call_v1`
 round trips.
+
+The SDK's `settings` module reads the organization settings, and its `http`
+module builds and sends `http.fetch@1` requests with secret headers. The
+Repository Status sample (`packages/package-samples/repository-status`)
+uses both: it reads three GitHub REST API resources for each selected
+repository with an access token that it never reads, keeps each answer with
+its ETag in `storage.kv@1`, and publishes a table through
+`managed-presentations.manage@1`. `TestRepositoryStatusPackageEndToEnd`
+installs it through the real verifier and installer, runs its job against a
+test GitHub endpoint, and then updates, rolls back, and removes it.
+
+The starter template (`packages/package-template`) is the smallest
+complete package to copy into a new repository. See its README.
+
+`scripts/package-samples/build.sh` builds every committed sample module and
+the template module on Linux x86-64, the CI build host. Use the pinned Rust
+toolchain and lockfile. The build gives identical bytes across checkout
+paths on this host. Other host triples can produce different module bytes.
+Use a Linux x86-64 VM or container on other hosts. CI fails when a committed
+module differs from its source.
 
 The Shared Storage package (`packages/package-samples/shared-storage`) is the
 installed parity fixture. The server suite installs it through the real

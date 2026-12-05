@@ -19,6 +19,12 @@ export type HostedPluginProps = {
   manifest: PluginManifestV3;
   /** The instance kind this page is for, by its path. Defaults to the first. */
   kindPath?: string;
+  /**
+   * Names the declaration the settings page edits. A package settings
+   * document is cached per package version, so a cached document of a
+   * version that declared other fields never seeds the form.
+   */
+  settingsVersion?: string;
 };
 
 export function kindRoute(manifest: PluginManifestV3, kind: HostedKind) {

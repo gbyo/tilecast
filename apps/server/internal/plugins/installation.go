@@ -66,6 +66,9 @@ type UnsupportedInstallation struct {
 // IsInstalled is the top-level runtime gate: the plugin must be known to this
 // release and recorded as installed. Feature data alone never activates it.
 func (s *Service) IsInstalled(ctx context.Context, id string) (bool, error) {
+	if isPackageID(id) {
+		return packageInstalled(ctx, s.db, id)
+	}
 	if _, known := s.lookup(id); !known {
 		return false, nil
 	}
@@ -109,6 +112,9 @@ func LockInstallation(ctx context.Context, tx pgx.Tx, id string) error {
 }
 
 func (s *Service) lockInstallation(ctx context.Context, tx pgx.Tx, id string) error {
+	if isPackageID(id) {
+		return lockPackageInstallation(ctx, tx, id)
+	}
 	if _, known := s.lookup(id); !known {
 		return ErrPluginNotFound
 	}

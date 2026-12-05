@@ -1,0 +1,68 @@
+---
+title: Package versions and capabilities
+description: Which manifest, descriptor, and frame version you need, and which Tilecast services an external package or a bundled plugin can use.
+---
+
+Use this page to choose the contract your extension is written against and to check what it can ask Tilecast for. Each table links to the engineering contract that is the source of truth.
+
+## Three version numbers you'll meet
+
+Tilecast extensions have three independent version numbers. Each one changes on its own schedule, so a newer number in one does not imply anything about the others.
+
+| Version                    | Where it lives                                                | What it describes                                                                                                                 | Current                                                                                  |
+| -------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Plugin Manifest API        | `tilecast.plugin.json` of a bundled plugin in `plugins/`      | First-party plugins compiled into Tilecast Server, Studio, and the Players                                                        | 3 (2 still supported)                                                                    |
+| Extension package manifest | `tilecast.package.json` of an independently published package | Identity, distribution, contributions, the WebAssembly runtime, service grants, settings, and connections of an installed package | 1 to 5                                                                                   |
+| External Player frame ABI  | Reported by each Player as a capability                       | How a Player runs a package's sandboxed frame                                                                                     | `plugin.external-runtime@1` for Plugin surfaces, `widget.external-runtime@2` for Widgets |
+
+An external Player plugin inside a package also has its own descriptor, `tilecast.plugin.json` at API 2. It is not the bundled Plugin Manifest API.
+
+## Package manifest versions
+
+Use the lowest version that has what you need. Each version keeps everything the earlier one has.
+
+| Version | Adds                                                                                                                                               |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1       | Widget, Data Source, and external Player plugin contributions                                                                                      |
+| 2       | A WebAssembly runtime module, background jobs, package storage, approved HTTPS hosts for the `http_fetch` import, and a sandboxed Studio interface |
+| 3       | Versioned Tilecast service grants through `call_v1`                                                                                                |
+| 4       | One realtime job that runs every 5 to 60 seconds                                                                                                   |
+| 5       | Organization settings that Studio edits, and connections that carry credentials Tilecast adds                                                      |
+
+See the [package manifest contract](https://github.com/gbyo/tilecast/blob/main/docs/packages.md#manifest) for every field and limit.
+
+## Service capability matrix
+
+Bundled plugins and installed packages call the same service registry. A package gets a service only through an explicit grant in `capabilities.services`, and Studio shows every grant in the install review.
+
+| Service                                                                          | Package  | Bundled plugin | Notes                                                                     |
+| -------------------------------------------------------------------------------- | -------- | -------------- | ------------------------------------------------------------------------- |
+| `organization.read@1`, `instance.read@1`, `screens.read@1`, `users.read-basic@1` | Yes (3+) | Yes            | Read-only facts                                                           |
+| `targets.resolve@1`, `targets.resolve@2`                                         | Yes (3+) | Yes            | Screen, group, and location selection                                     |
+| `content.read@2`, `activity.read@1`                                              | Yes (3+) | Yes            | Cursor pagination                                                         |
+| `content.read@1`                                                                 | Yes (3+) | No             | Frozen; use `content.read@2` for new work                                 |
+| `storage.kv@1`                                                                   | Yes (3+) | Yes            | Same namespace as the `kv_get` and `kv_set` imports                       |
+| `settings.read@1`                                                                | Yes (5)  | Yes            | A package has organization settings only                                  |
+| `http.fetch@1`                                                                   | Yes (5)  | Yes            | Through a declared connection; GET or HEAD only for a package             |
+| `managed-presentations.manage@1`                                                 | Yes (3+) | No             | One data source, Widget, and playlist per package                         |
+| `takeovers.manage@1`                                                             | Yes (3+) | No             | Automation-class Takeovers                                                |
+| `audit.write@1`                                                                  | Yes (3+) | No             | Actions under `package.` only                                             |
+| `players.display-control@1`                                                      | Yes (3+) | No             | Screens that report the matching Player capability                        |
+| `plugin-runtime.state@1`                                                         | Yes (3+) | No             | State for the package's own external Player plugin                        |
+| `secrets.read@1`                                                                 | Never    | Yes            | A package never reads a raw secret; Tilecast adds it to a request instead |
+| `instances.read@1`                                                               | No       | Yes            | A package declares no instances                                           |
+| `timers.schedule@1`, `timers.cancel@1`                                           | No       | Yes            | Packages use background jobs                                              |
+| `events.publish@1`, `feeds.publish@1`                                            | No       | Yes            | Not yet needed by a package                                               |
+
+The [installed parity matrix](https://github.com/gbyo/tilecast/blob/main/docs/plugin-installed-parity.md#compatibility-matrix) gives the reason for each difference, and the [service contract](https://github.com/gbyo/tilecast/blob/main/docs/package-services.md) lists every operation and its limits.
+
+## What runs on which Player
+
+A package's server code runs on Tilecast Server, so it works with every Player. What reaches a screen depends on how the package presents it.
+
+| Presentation                                          | Edge | Windows           | Android           | Browser |
+| ----------------------------------------------------- | ---- | ----------------- | ----------------- | ------- |
+| Managed presentation with a built-in Widget           | Yes  | Yes               | Yes               | Yes     |
+| External Plugin surface (`plugin.external-runtime@1`) | Yes  | Not yet qualified | Not yet qualified | No      |
+
+Windows and Android have the frame code for external Plugin surfaces but don't report the capability, so they receive no surface until their own qualification passes. External package Widgets (`widget.external-runtime@2`) have a separate security gate on WebView2 and Android WebView. See [External Player plugins](https://github.com/gbyo/tilecast/blob/main/docs/external-player-plugins.md#support-matrix) and the [Widget sandbox threat model](https://github.com/gbyo/tilecast/blob/main/docs/widget-sandbox-threat-model.md).

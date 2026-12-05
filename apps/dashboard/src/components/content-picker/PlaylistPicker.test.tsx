@@ -7,6 +7,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { api } from "../../api/client";
 import type { CompatibilityProfile } from "../../guidance/PlayerCompatibilityHelp";
 import type { LayoutSummary, Playlist } from "../../api/types";
+import type { PackagePlaylist } from "../../api/domains/playlists";
 import { i18n } from "../../i18n";
 import { PlaylistPicker } from "./PlaylistPicker";
 
@@ -64,6 +65,7 @@ function picker(
   onConfirm = vi.fn(),
   includeLayouts = false,
   compatibilityProfile?: CompatibilityProfile,
+  onConfirmPackagePlaylist?: (playlist: PackagePlaylist) => void,
 ) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -75,6 +77,7 @@ function picker(
         includeLayouts={includeLayouts}
         compatibilityProfile={compatibilityProfile}
         onConfirm={onConfirm}
+        onConfirmPackagePlaylist={onConfirmPackagePlaylist}
         onClose={vi.fn()}
       />
     </QueryClientProvider>,
@@ -385,5 +388,52 @@ describe("PlaylistPicker", () => {
     await user.click(screen.getByRole("button", { name: /Hero wall/ }));
     await user.click(screen.getByRole("button", { name: "Add playlist" }));
     expect(confirm).toHaveBeenCalledWith({ kind: "layout", layout: hero });
+  });
+
+  it("offers package playlists only to a caller that assigns them", async () => {
+    list();
+    const repository: PackagePlaylist = {
+      playlistId: "managed",
+      name: "Repository status",
+      packageId: "example.repository-status",
+      packageName: "Repository Status",
+      packageVersion: "1.0.0",
+    };
+    const packages = vi
+      .spyOn(api, "packagePlaylists")
+      .mockResolvedValue([repository]);
+    const confirm = vi.fn();
+    const confirmPackage = vi.fn();
+    picker(confirm, true, undefined, confirmPackage);
+    const user = userEvent.setup();
+
+    const group = await screen.findByRole("group", {
+      name: "From extension packages",
+    });
+    expect(group).toHaveTextContent("Package · Repository Status");
+    // The package name matches the search, not only the playlist name.
+    await user.type(screen.getByRole("searchbox"), "Repository Status");
+    const choice = await screen.findByRole("button", {
+      name: /Repository status/,
+    });
+    await user.click(choice);
+    expect(choice).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "Add playlist" }));
+    expect(confirmPackage).toHaveBeenCalledWith(repository);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(packages).toHaveBeenCalled();
+  });
+
+  it("does not list package playlists for Layout zones or schedules", async () => {
+    list();
+    const packages = vi.spyOn(api, "packagePlaylists").mockResolvedValue([]);
+    picker(vi.fn(), true);
+    expect(
+      await screen.findByRole("button", { name: /Lobby loop/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("group", { name: "From extension packages" }),
+    ).not.toBeInTheDocument();
+    expect(packages).not.toHaveBeenCalled();
   });
 });

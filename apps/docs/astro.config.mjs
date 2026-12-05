@@ -283,6 +283,10 @@ export default defineConfig({
               label: "External packages",
               slug: "developers/external-packages",
             },
+            {
+              label: "Package versions and capabilities",
+              slug: "developers/package-reference",
+            },
             { label: "iOS development", slug: "developers/ios-app" },
             { label: "Releasing Tilecast", slug: "developers/releasing" },
           ],
