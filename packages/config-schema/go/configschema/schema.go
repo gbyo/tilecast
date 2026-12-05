@@ -14,7 +14,7 @@ var connectionIDPattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
 // shape check for Widget definitions (apps/server/internal/contentdefs) and
 // for Plugin Manifest API 3 settings and instance schemas (the plugin SDK).
 func ValidateFields(fields []Field, profile Profile) error {
-	if profile != ProfileWidget && profile != ProfilePlugin && profile != ProfileEvent {
+	if profile != ProfileWidget && profile != ProfilePlugin && profile != ProfileEvent && profile != ProfilePackage {
 		return fmt.Errorf("unknown configuration profile %q", profile)
 	}
 	if err := validateLevel(fields, profile, 0); err != nil {

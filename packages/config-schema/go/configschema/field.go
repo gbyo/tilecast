@@ -26,6 +26,13 @@ const (
 	// secret, a connection, a personal field, a media or font reference, a
 	// Data Source binding, or a nested group.
 	ProfileEvent Profile = "event"
+	// ProfilePackage is the organization settings schema of an installed
+	// extension package (docs/packages.md#settings). It takes the scalar
+	// controls of the event profile and the two controls that keep a
+	// credential with the host: secret and connection. It refuses every
+	// content reference, nested group, and the personal marker, because an
+	// installed guest has no content authorization of its own.
+	ProfilePackage Profile = "package"
 )
 
 // eventControls are the controls of the event profile.
@@ -35,6 +42,15 @@ var eventControls = map[string]bool{
 	"datetime": true, "local_datetime": true, "time": true, "timezone": true,
 	"currency_code": true, "url": true, "string_list": true, "weekdays": true,
 }
+
+// packageControls are the controls of the package profile.
+var packageControls = func() map[string]bool {
+	out := map[string]bool{ControlSecret: true, ControlConnection: true}
+	for control := range eventControls {
+		out[control] = true
+	}
+	return out
+}()
 
 // Controls every profile accepts.
 var sharedControls = map[string]bool{
@@ -62,9 +78,13 @@ var pluginControls = map[string]bool{ControlSecret: true, ControlConnection: tru
 
 // Controls lists every control a profile accepts.
 func Controls(profile Profile) []string {
-	if profile == ProfileEvent {
-		out := make([]string, 0, len(eventControls))
-		for control := range eventControls {
+	if profile == ProfileEvent || profile == ProfilePackage {
+		controls := eventControls
+		if profile == ProfilePackage {
+			controls = packageControls
+		}
+		out := make([]string, 0, len(controls))
+		for control := range controls {
 			out = append(out, control)
 		}
 		return out
@@ -85,6 +105,9 @@ func Controls(profile Profile) []string {
 func Supported(profile Profile, control string) bool {
 	if profile == ProfileEvent {
 		return eventControls[control]
+	}
+	if profile == ProfilePackage {
+		return packageControls[control]
 	}
 	return sharedControls[control] || profile == ProfilePlugin && pluginControls[control]
 }

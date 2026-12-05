@@ -728,5 +728,98 @@
         ]
       }
     ]
+  },
+  {
+    "name": "package secret, connection, and scalar settings",
+    "profile": "package",
+    "valid": true,
+    "fields": [
+      {
+        "key": "github",
+        "label": "GitHub connection",
+        "control": "connection",
+        "required": true,
+        "connections": ["github"]
+      },
+      {
+        "key": "token",
+        "label": "Access token",
+        "control": "secret",
+        "maxLength": 512
+      },
+      {
+        "key": "repositories",
+        "label": "Repositories",
+        "control": "string_list",
+        "maximumItems": 12
+      },
+      {
+        "key": "branch",
+        "label": "Branch",
+        "control": "text",
+        "maxLength": 100,
+        "default": "main"
+      }
+    ]
+  },
+  {
+    "name": "package refuses a content reference",
+    "profile": "package",
+    "valid": false,
+    "fields": [
+      {
+        "key": "logo",
+        "label": "Logo",
+        "control": "media_asset",
+        "mediaTypes": ["image"]
+      }
+    ]
+  },
+  {
+    "name": "package refuses a playlist",
+    "profile": "package",
+    "valid": false,
+    "fields": [
+      {
+        "key": "fallback",
+        "label": "Fallback",
+        "control": "playlist"
+      }
+    ]
+  },
+  {
+    "name": "package refuses the personal marker",
+    "profile": "package",
+    "valid": false,
+    "fields": [
+      {
+        "key": "contact",
+        "label": "Contact",
+        "control": "text",
+        "personal": {
+          "retentionDays": 30
+        }
+      }
+    ]
+  },
+  {
+    "name": "package refuses a nested group",
+    "profile": "package",
+    "valid": false,
+    "fields": [
+      {
+        "key": "rows",
+        "label": "Rows",
+        "control": "repeating_group",
+        "maximumItems": 4,
+        "itemFields": [
+          {
+            "key": "name",
+            "label": "Name",
+            "control": "text"
+          }
+        ]
+      }
+    ]
   }
 ]
