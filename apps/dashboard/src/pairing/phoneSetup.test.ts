@@ -66,10 +66,9 @@ describe("phone setup", () => {
       location: { origin: payload.serverUrl },
       crypto: globalThis.crypto,
     });
-    const fetchMock = vi.fn(
-      async (_url: string, _init: RequestInit) =>
-        new Response(null, { status: 202 }),
-    );
+    const fetchMock = vi
+      .fn<(url: string, init: RequestInit) => Promise<Response>>()
+      .mockResolvedValue(new Response(null, { status: 202 }));
     vi.stubGlobal("fetch", fetchMock);
     try {
       expect(
@@ -87,9 +86,10 @@ describe("phone setup", () => {
         referrerPolicy: "no-referrer",
         headers: { Authorization: `Rendezvous ${setup.code}` },
       });
+      if (typeof init.body !== "string") throw new Error("Expected JSON body");
       expect(
         await open(
-          JSON.parse(String(init.body)) as { enc: string; ct: string },
+          JSON.parse(init.body) as { enc: string; ct: string },
           setup.code,
         ),
       ).toEqual(payload);
