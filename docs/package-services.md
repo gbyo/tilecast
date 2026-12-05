@@ -86,7 +86,11 @@ See [External Player plugins](external-player-plugins.md#targets).
 Manage services mutate through canonical domain services.
 `managed-presentations.manage@1` owns one data source, one widget, and
 one playlist per package: `ensure` creates or updates the set,
-`update-data` refreshes the payload, `get` reads the IDs. The guest
+`update-data` refreshes the payload, `get` reads the IDs. For a manual
+Data Source (`manual_records` or `manual_object`), the Server projects the
+written configuration into the typed payload that the Player reads. It
+replaces the `cachedPayload` of the guest. A changed `update-data` write
+gives each screen that plays the playlist a new manifest. The guest
 never names another package's rows. `takeovers.manage@1` activates and
 cancels takeovers under canonical takeover validation; it
 refuses paths a package cannot confirm, such as re-authentication. A

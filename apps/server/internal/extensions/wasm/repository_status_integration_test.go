@@ -16,12 +16,15 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/tilecast/tilecast/apps/server/internal/audit"
+	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/installer"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/packages"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/services"
 	"github.com/tilecast/tilecast/apps/server/internal/managedpresentations"
+	"github.com/tilecast/tilecast/apps/server/internal/media"
 	"github.com/tilecast/tilecast/apps/server/internal/outbound"
 	"github.com/tilecast/tilecast/apps/server/internal/outbound/outboundtest"
+	"github.com/tilecast/tilecast/apps/server/internal/playlists"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 	"github.com/tilecast/tilecast/apps/server/internal/pluginsecrets"
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
@@ -91,6 +94,20 @@ func repositoryStatusDir(t *testing.T) string {
 		t.Fatal("cannot locate the test file")
 	}
 	return filepath.Join(filepath.Dir(file), "..", "..", "..", "..", "..", "packages", "package-samples", "repository-status")
+}
+
+// packageCatalogs adds one installed package's Data Source to the release
+// catalog, as the Server's catalog provider does for an installed package.
+type packageCatalogs struct {
+	*contentdefs.Provider
+	source contentdefs.DataSourceDefinition
+}
+
+func (c packageCatalogs) DataSource(id string) (contentdefs.DataSourceDefinition, bool) {
+	if id == c.source.ID {
+		return c.source, true
+	}
+	return c.Provider.DataSource(id)
 }
 
 type statusRow struct {
@@ -176,7 +193,21 @@ func TestRepositoryStatusPackageEndToEnd(t *testing.T) {
 		plugins.WithOutbound(outbound.New(outbound.Options{Resolver: network.Resolver, Dialer: network.Dialer, RootCAs: network.Roots})),
 		plugins.WithManagedPresentations(managed))
 	store := NewPostgresKV(pool)
-	dispatcher := services.NewDispatcher(services.Dependencies{DB: pool, Plugins: host, PackageKV: store, Managed: managed, Shared: host.Shared()})
+	playlistService := playlists.NewService(pool, nil)
+	// The Server's catalog holds the package's Data Source definition while
+	// the package is installed; this harness supplies the same definition.
+	rawSource, err := os.ReadFile(filepath.Join(dir, "data-sources", "repositories", "tilecast.datasource.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source, err := contentdefs.DecodePackageDataSource(repositoryStatusID, rawSource, contentdefs.PackageSource(repositoryStatusID, manifest.PackageVersion, installed.Digest))
+	if err != nil {
+		t.Fatal(err)
+	}
+	mediaService := media.NewService(pool, nil, media.Config{})
+	mediaService.SetContentDefinitions(packageCatalogs{Provider: contentdefs.NewProvider(contentdefs.MustLoad()), source: source})
+	dispatcher := services.NewDispatcher(services.Dependencies{DB: pool, Plugins: host, PackageKV: store, Managed: managed, Shared: host.Shared(),
+		Media: mediaService, Playlists: playlistService})
 	service, err := NewService(ctx, inst, func(context.Context, string, string) (string, error) { return contentDir, nil }, store, nil,
 		WithServiceCaller(dispatcher), WithVerifiedModuleReader(func(ctx context.Context, _, _, module string) ([]byte, error) {
 			return packages.ReadVerifiedContentFile(ctx, layout, verified, module, 16<<20)
@@ -265,6 +296,90 @@ func TestRepositoryStatusPackageEndToEnd(t *testing.T) {
 		t.Fatalf("second refresh: %d conditional requests, rows %+v", conditional, rows())
 	}
 
+	// The Player reads typed datasets, not the configuration the package
+	// wrote: the Server projects the rows.
+	playerRecords := func() int {
+		t.Helper()
+		var count int
+		if err := pool.QueryRow(ctx, `SELECT COALESCE(jsonb_array_length(cached_payload->'datasets'->0->'records'),0) FROM data_source_refresh_states
+			WHERE data_source_id=(SELECT data_source_id FROM external_package_managed_presentations WHERE package_id=$1)`, repositoryStatusID).Scan(&count); err != nil {
+			t.Fatal(err)
+		}
+		return count
+	}
+	if got := playerRecords(); got != 2 {
+		t.Fatalf("the Player payload holds %d records, want 2", got)
+	}
+
+	// A refresh that changes rows reaches screens that play the playlist.
+	var playlistID, dataSourceID uuid.UUID
+	if err := pool.QueryRow(ctx, `SELECT playlist_id,data_source_id FROM external_package_managed_presentations WHERE package_id=$1`,
+		repositoryStatusID).Scan(&playlistID, &dataSourceID); err != nil {
+		t.Fatal(err)
+	}
+	screenID := uuid.New()
+	if _, err := pool.Exec(ctx, `INSERT INTO screens(id,organization_id,player_installation_id,name,platform,device_manufacturer,device_model,
+		android_version,player_version,screen_width,screen_height,density,locale,timezone)
+		VALUES($1,(SELECT id FROM organization_settings WHERE singleton),$2,'Lobby','linux','Test','Display','Linux','1',1920,1080,1,'en-US','UTC')`,
+		screenID, uuid.NewString()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO screen_playlist_assignments(id,screen_id,playlist_id) VALUES($1,$2,$3)`, uuid.New(), screenID, playlistID); err != nil {
+		t.Fatal(err)
+	}
+	manifestVersion := func() int64 {
+		t.Helper()
+		var version int64
+		if err := pool.QueryRow(ctx, `SELECT COALESCE((SELECT manifest_version FROM screen_manifest_state WHERE screen_id=$1),0)`, screenID).Scan(&version); err != nil {
+			t.Fatal(err)
+		}
+		return version
+	}
+	before := manifestVersion()
+	revision = 1
+	if _, err := host.UpdatePackageSettings(operator, repositoryStatusID, owner, plugins.SettingsWrite{
+		Values:           map[string]any{"github": connection.ID.String(), "repositories": []any{"example/signs"}},
+		ExpectedRevision: &revision,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	run()
+	if got := playerRecords(); got != 1 || manifestVersion() <= before {
+		t.Fatalf("after a changed refresh: %d Player records, manifest %d -> %d", got, before, manifestVersion())
+	}
+	want = want[:1]
+	if got := rows(); !equalRows(got, want) {
+		t.Fatalf("rows = %+v, want %+v", got, want)
+	}
+	if _, err := pool.Exec(ctx, `DELETE FROM screen_playlist_assignments WHERE screen_id=$1`, screenID); err != nil {
+		t.Fatal(err)
+	}
+
+	// An operator who clears the selection empties the table.
+	revision = 2
+	if _, err := host.UpdatePackageSettings(operator, repositoryStatusID, owner, plugins.SettingsWrite{
+		Values:           map[string]any{"github": connection.ID.String(), "repositories": []any{}},
+		ExpectedRevision: &revision,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	run()
+	if got := rows(); len(got) != 0 || playerRecords() != 0 {
+		t.Fatalf("a cleared selection left %d rows and %d Player records", len(got), playerRecords())
+	}
+	revision = 3
+	if _, err := host.UpdatePackageSettings(operator, repositoryStatusID, owner, plugins.SettingsWrite{
+		Values:           map[string]any{"github": connection.ID.String(), "repositories": []any{"example/signs", "example/missing"}},
+		ExpectedRevision: &revision,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	run()
+	want = []statusRow{
+		{Repository: "example/signs", Build: "passing", Release: "v2.4.0", Issues: 3},
+		{Repository: "example/missing", Build: "not found"},
+	}
+
 	// The token is never in package storage.
 	var leaked int
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM external_plugin_kv WHERE package_id=$1 AND position($2::bytea in value) > 0`,
@@ -280,7 +395,7 @@ func TestRepositoryStatusPackageEndToEnd(t *testing.T) {
 		t.Fatalf("update = %+v", installed)
 	}
 	settings, err := host.GetPackageSettings(ctx, repositoryStatusID)
-	if err != nil || settings.Revision != 1 || settings.Secrets["token"] != pluginsecrets.StateSet {
+	if err != nil || settings.Revision != 4 || settings.Secrets["token"] != pluginsecrets.StateSet {
 		t.Fatalf("settings after update = %+v %v", settings, err)
 	}
 	run()
@@ -296,18 +411,6 @@ func TestRepositoryStatusPackageEndToEnd(t *testing.T) {
 	// While a screen plays the package's managed playlist, removal is
 	// blocked: deleting the playlist would leave the screen without a
 	// manifest.
-	var playlistID, dataSourceID uuid.UUID
-	if err := pool.QueryRow(ctx, `SELECT playlist_id,data_source_id FROM external_package_managed_presentations WHERE package_id=$1`,
-		repositoryStatusID).Scan(&playlistID, &dataSourceID); err != nil {
-		t.Fatal(err)
-	}
-	screenID := uuid.New()
-	if _, err := pool.Exec(ctx, `INSERT INTO screens(id,organization_id,player_installation_id,name,platform,device_manufacturer,device_model,
-		android_version,player_version,screen_width,screen_height,density,locale,timezone)
-		VALUES($1,(SELECT id FROM organization_settings WHERE singleton),$2,'Lobby','linux','Test','Display','Linux','1',1920,1080,1,'en-US','UTC')`,
-		screenID, uuid.NewString()); err != nil {
-		t.Fatal(err)
-	}
 	if _, err := pool.Exec(ctx, `INSERT INTO screen_playlist_assignments(id,screen_id,playlist_id) VALUES($1,$2,$3)`, uuid.New(), screenID, playlistID); err != nil {
 		t.Fatal(err)
 	}
