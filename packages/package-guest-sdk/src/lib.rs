@@ -1,4 +1,4 @@
-//! Reference guest SDK for Tilecast Package API v3 and v4.
+//! Reference guest SDK for Tilecast Package API v3, v4, and v5.
 //!
 //! Guests call versioned Tilecast services through the `tilecast.call_v1`
 //! host import: one operation token, one JSON input, one JSON envelope
@@ -19,7 +19,9 @@ use std::vec::Vec;
 use serde::{Deserialize, Serialize};
 
 pub mod host_io;
+pub mod http;
 pub mod runtime_state;
+pub mod settings;
 pub mod targets_v2;
 
 /// Maximum JSON input bytes for one service call.
