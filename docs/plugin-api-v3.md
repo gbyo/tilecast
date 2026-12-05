@@ -82,6 +82,12 @@ value for each field and screen. The instance scope is the field list of an
 instance kind. Fields use the [configuration schema](config-schema.md) with the
 plugin profile.
 
+The generated editor keeps the value of a field that a `visibleWhen` rule
+hides. A reference field (`playlist`, `media_asset`, `font`, or `data_source`)
+is the exception. The editor saves it as empty while its rule hides it. The
+Server refuses a reference to a deleted resource, and a hidden field has no
+control to clear one.
+
 ### Instance kinds
 
 | Member       | Meaning                                                                                       |

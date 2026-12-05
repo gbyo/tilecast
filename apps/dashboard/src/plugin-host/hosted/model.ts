@@ -4,7 +4,9 @@
  * between them. No React here, so the rules are easy to test.
  */
 import {
+  authoringUiOf,
   normalizeConfigValues,
+  visibleAuthoringFields,
   type ConfigField,
 } from "@tilecast/config-schema";
 import type { PluginManifestV3 } from "@tilecast/plugin-sdk/manifest";
@@ -160,10 +162,34 @@ export function formStateOf(
   };
 }
 
+const REFERENCE_CONTROLS = new Set([
+  "playlist",
+  "media_asset",
+  "font",
+  "data_source",
+]);
+
+/**
+ * A reference field that its visibility rule hides. The Server checks that
+ * every referenced resource exists, and a hidden field has no control to
+ * clear a reference to a deleted resource, so the editor does not keep one.
+ * Fields marked `hidden` are retained on purpose and are not affected.
+ */
+function isHiddenReference(
+  field: ConfigField,
+  config: Readonly<Record<string, unknown>>,
+): boolean {
+  if (!REFERENCE_CONTROLS.has(field.control)) return false;
+  const ui = authoringUiOf(field);
+  if (ui.hidden || !ui.visibleWhen) return false;
+  return visibleAuthoringFields([field], config).length === 0;
+}
+
 /**
  * The request body for a create or update. A field the person cleared is
  * sent as null so the Server drops the stored value; the host replaces the
- * whole document on update.
+ * whole document on update. A reference that a visibility rule hides is
+ * also sent as null.
  */
 export function requestBody(
   kind: HostedKind,
@@ -176,7 +202,9 @@ export function requestBody(
   };
   for (const field of kind.fields ?? []) {
     if (field.control === "secret") continue;
-    const value = form.config[field.key];
+    const value = isHiddenReference(field, form.config)
+      ? undefined
+      : form.config[field.key];
     body[field.key] =
       value === undefined || value === ""
         ? field.required
