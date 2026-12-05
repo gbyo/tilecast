@@ -9,9 +9,11 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 )
 
-// storage.kv@1, timers.schedule@1, and timers.cancel@1 of bundled plugins.
-// The namespace is the plugin identity the host bound; no input names a
-// plugin or a namespace.
+// storage.kv@1 for bundled plugins and packages, and timers.schedule@1 and
+// timers.cancel@1 of bundled plugins. The namespace is the identity the host
+// bound: the bundled plugin's plugin_kv namespace, or the package's
+// external_plugin_kv namespace, which its kv_get and kv_set imports also
+// use. No input names a plugin, a package, or a namespace.
 
 // ErrCodeQuotaExceeded answers a write over the 1 MiB namespace quota, and
 // ErrCodeTimerLimit a schedule over the pending timer limit.
@@ -42,9 +44,57 @@ func kvFailure(err error) *CallError {
 	case errors.Is(err, kvstore.ErrInvalidKey), errors.Is(err, kvstore.ErrValueTooLarge):
 		return invalidInput("%v", err)
 	case errors.Is(err, kvstore.ErrQuotaExceeded):
-		return &CallError{Code: ErrCodeQuotaExceeded, Message: "The plugin's 1 MiB of storage is full."}
+		return &CallError{Code: ErrCodeQuotaExceeded, Message: "The 1 MiB of storage is full."}
 	}
 	return unavailable(err)
+}
+
+// PackageKV is the package key/value store (wasm.PostgresKV). It applies the
+// package's storage lifetime and activation fence itself.
+type PackageKV interface {
+	Get(ctx context.Context, packageID, key string) ([]byte, error)
+	Set(ctx context.Context, packageID, key string, value []byte) error
+	CompareAndSet(ctx context.Context, packageID, key string, expected *[]byte, value []byte) (bool, error)
+	Delete(ctx context.Context, packageID, key string) (bool, error)
+}
+
+// kvNamespace is one bound key/value namespace.
+type kvNamespace struct {
+	get     func(ctx context.Context, key string) ([]byte, error)
+	set     func(ctx context.Context, key string, value []byte) error
+	compare func(ctx context.Context, key string, expected *[]byte, value []byte) (bool, error)
+	remove  func(ctx context.Context, key string) (bool, error)
+}
+
+// kvFor binds the namespace of the caller.
+func (d *Dispatcher) kvFor(call Call) (kvNamespace, *CallError) {
+	if call.PackageID != "" {
+		store := d.deps.PackageKV
+		if store == nil {
+			return kvNamespace{}, &CallError{Code: ErrCodeUnavailable, Message: "Package storage is unavailable."}
+		}
+		id := call.PackageID
+		return kvNamespace{
+			get: func(ctx context.Context, key string) ([]byte, error) { return store.Get(ctx, id, key) },
+			set: func(ctx context.Context, key string, value []byte) error { return store.Set(ctx, id, key, value) },
+			compare: func(ctx context.Context, key string, expected *[]byte, value []byte) (bool, error) {
+				return store.CompareAndSet(ctx, id, key, expected, value)
+			},
+			remove: func(ctx context.Context, key string) (bool, error) { return store.Delete(ctx, id, key) },
+		}, nil
+	}
+	if failure := d.pluginReady(call); failure != nil {
+		return kvNamespace{}, failure
+	}
+	plugins, id := d.deps.Plugins, call.PluginID
+	return kvNamespace{
+		get: func(ctx context.Context, key string) ([]byte, error) { return plugins.KVGet(ctx, id, key) },
+		set: func(ctx context.Context, key string, value []byte) error { return plugins.KVSet(ctx, id, key, value) },
+		compare: func(ctx context.Context, key string, expected *[]byte, value []byte) (bool, error) {
+			return plugins.KVCompareAndSet(ctx, id, key, expected, value)
+		},
+		remove: func(ctx context.Context, key string) (bool, error) { return plugins.KVDelete(ctx, id, key) },
+	}, nil
 }
 
 func (d *Dispatcher) pluginReady(call Call) *CallError {
@@ -59,10 +109,11 @@ func (d *Dispatcher) kvGet(ctx context.Context, call Call) (any, *Denial, *CallE
 	if failure := decode(call.Input, &input); failure != nil {
 		return nil, nil, failure
 	}
-	if failure := d.pluginReady(call); failure != nil {
+	kv, failure := d.kvFor(call)
+	if failure != nil {
 		return nil, nil, failure
 	}
-	value, err := d.deps.Plugins.KVGet(ctx, call.PluginID, input.Key)
+	value, err := kv.get(ctx, input.Key)
 	if err != nil {
 		return nil, nil, kvFailure(err)
 	}
@@ -74,10 +125,11 @@ func (d *Dispatcher) kvSet(ctx context.Context, call Call) (any, *Denial, *CallE
 	if failure := decode(call.Input, &input); failure != nil {
 		return nil, nil, failure
 	}
-	if failure := d.pluginReady(call); failure != nil {
+	kv, failure := d.kvFor(call)
+	if failure != nil {
 		return nil, nil, failure
 	}
-	if err := d.deps.Plugins.KVSet(ctx, call.PluginID, input.Key, input.Value); err != nil {
+	if err := kv.set(ctx, input.Key, input.Value); err != nil {
 		return nil, nil, kvFailure(err)
 	}
 	return map[string]bool{"stored": true}, nil, nil
@@ -88,10 +140,11 @@ func (d *Dispatcher) kvCompareAndSet(ctx context.Context, call Call) (any, *Deni
 	if failure := decode(call.Input, &input); failure != nil {
 		return nil, nil, failure
 	}
-	if failure := d.pluginReady(call); failure != nil {
+	kv, failure := d.kvFor(call)
+	if failure != nil {
 		return nil, nil, failure
 	}
-	swapped, err := d.deps.Plugins.KVCompareAndSet(ctx, call.PluginID, input.Key, input.Expected, input.Value)
+	swapped, err := kv.compare(ctx, input.Key, input.Expected, input.Value)
 	if err != nil {
 		return nil, nil, kvFailure(err)
 	}
@@ -103,10 +156,11 @@ func (d *Dispatcher) kvDelete(ctx context.Context, call Call) (any, *Denial, *Ca
 	if failure := decode(call.Input, &input); failure != nil {
 		return nil, nil, failure
 	}
-	if failure := d.pluginReady(call); failure != nil {
+	kv, failure := d.kvFor(call)
+	if failure != nil {
 		return nil, nil, failure
 	}
-	deleted, err := d.deps.Plugins.KVDelete(ctx, call.PluginID, input.Key)
+	deleted, err := kv.remove(ctx, input.Key)
 	if err != nil {
 		return nil, nil, kvFailure(err)
 	}

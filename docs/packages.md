@@ -256,11 +256,20 @@ Anything else fails closed. The Studio entry page must hold 1 byte to
 1 MiB.
 
 Grants derive from the install review. Key storage scopes to the
-package: 128-byte keys, 64 KiB values, 1 MiB total per package.
-Approved fetch allows HTTPS only, to listed hosts only, with private
-and link-local addresses refused. The host pins the resolved address
-for the request. One response body caps at 1 MiB. One request times
-out after 10 seconds. Log lines cap at a bounded length and carry the
+package: 128-byte keys, 64 KiB values, 1 MiB total per package. A
+package that also declares the `storage.kv@1` service grant reads and
+writes the same namespace through `tilecast.call_v1`, and can also
+compare and write, and delete a key. See
+[Plugin storage and timers](plugin-storage.md).
+Approved fetch allows one GET over HTTPS only, to listed hosts only, on
+port 443. The host refuses a URL outside the list before it resolves a
+name. The request then goes through the shared outbound engine
+(`internal/outbound`), the same engine as `http.fetch@1`. The engine
+resolves the host once, refuses loopback, link-local, private, carrier
+NAT, and other special-use addresses, and dials only an address that it
+checked. It follows no redirects and uses no environment proxy. One
+response body caps at 1 MiB. One request times out after 10 seconds. A
+response status outside 200 to 299 is a failure. Log lines cap at a bounded length and carry the
 package ID. The clock is wall time in milliseconds.
 
 The scheduler runs declared jobs on their intervals

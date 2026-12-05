@@ -1,7 +1,6 @@
 package plugins
 
 import (
-	"bytes"
 	"context"
 	"errors"
 
@@ -57,8 +56,8 @@ func (s *Service) KVCompareAndSet(ctx context.Context, pluginID, key string, exp
 	if err := kvstore.CheckEntry(key, value); err != nil {
 		return false, err
 	}
-	if expected != nil && len(*expected) > kvstore.MaxValueBytes {
-		return false, kvstore.ErrValueTooLarge
+	if err := kvstore.CheckExpected(expected); err != nil {
+		return false, err
 	}
 	swapped := false
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
@@ -71,7 +70,7 @@ func (s *Service) KVCompareAndSet(ctx context.Context, pluginID, key string, exp
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		if exists != (expected != nil) || exists && !bytes.Equal(current, *expected) {
+		if !kvstore.Matches(exists, current, expected) {
 			return nil
 		}
 		if err := s.kvWrite(ctx, tx, pluginID, key, value); err != nil {

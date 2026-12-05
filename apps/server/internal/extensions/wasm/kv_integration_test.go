@@ -9,6 +9,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/tilecast/tilecast/apps/server/internal/extensions/execution"
+	"github.com/tilecast/tilecast/apps/server/internal/extensions/kvstore"
 )
 
 func kvPool(t *testing.T) *pgxpool.Pool {
@@ -103,4 +105,127 @@ func TestPostgresKVBounds(t *testing.T) {
 	if err := store.Set(ctx, packageID, strings.Repeat("k", 8)+"a", full); err != nil {
 		t.Fatalf("overwrite at quota returned error: %v", err)
 	}
+}
+
+// kvCompareContract runs the storage.kv@1 compare-and-set and delete rules
+// against one store; the memory store and PostgreSQL must agree.
+func kvCompareContract(t *testing.T, ctx context.Context, store KVStore, packageID string) {
+	t.Helper()
+	bytesOf := func(s string) *[]byte { b := []byte(s); return &b }
+	swapped, err := store.CompareAndSet(ctx, packageID, "lock", nil, []byte("a"))
+	if err != nil || !swapped {
+		t.Fatalf("create with nil expected = %v %v", swapped, err)
+	}
+	if swapped, err = store.CompareAndSet(ctx, packageID, "lock", nil, []byte("b")); err != nil || swapped {
+		t.Fatalf("nil expected on an existing key = %v %v", swapped, err)
+	}
+	if swapped, err = store.CompareAndSet(ctx, packageID, "lock", bytesOf("x"), []byte("b")); err != nil || swapped {
+		t.Fatalf("wrong expected = %v %v", swapped, err)
+	}
+	if swapped, err = store.CompareAndSet(ctx, packageID, "lock", bytesOf("a"), []byte("b")); err != nil || !swapped {
+		t.Fatalf("matching expected = %v %v", swapped, err)
+	}
+	if value, err := store.Get(ctx, packageID, "lock"); err != nil || string(value) != "b" {
+		t.Fatalf("after swap = %q %v", value, err)
+	}
+	// An empty expected value matches an empty stored value, not a missing key.
+	if swapped, err = store.CompareAndSet(ctx, packageID, "empty", bytesOf(""), []byte("x")); err != nil || swapped {
+		t.Fatalf("empty expected on a missing key = %v %v", swapped, err)
+	}
+	if err := store.Set(ctx, packageID, "empty", []byte{}); err != nil {
+		t.Fatal(err)
+	}
+	if swapped, err = store.CompareAndSet(ctx, packageID, "empty", bytesOf(""), []byte("x")); err != nil || !swapped {
+		t.Fatalf("empty expected on an empty value = %v %v", swapped, err)
+	}
+	if _, err := store.CompareAndSet(ctx, packageID, "", nil, []byte("x")); !errors.Is(err, kvstore.ErrInvalidKey) {
+		t.Fatalf("empty key = %v", err)
+	}
+	over := make([]byte, MaxKVValueBytes+1)
+	if _, err := store.CompareAndSet(ctx, packageID, "lock", &over, []byte("x")); !errors.Is(err, kvstore.ErrValueTooLarge) {
+		t.Fatalf("oversized expected = %v", err)
+	}
+	deleted, err := store.Delete(ctx, packageID, "lock")
+	if err != nil || !deleted {
+		t.Fatalf("delete = %v %v", deleted, err)
+	}
+	if deleted, err = store.Delete(ctx, packageID, "lock"); err != nil || deleted {
+		t.Fatalf("second delete = %v %v", deleted, err)
+	}
+	if _, err := store.Get(ctx, packageID, "lock"); !errors.Is(err, ErrKVNotFound) {
+		t.Fatalf("deleted key = %v", err)
+	}
+	if _, err := store.Delete(ctx, packageID, strings.Repeat("k", MaxKVKeyBytes+1)); !errors.Is(err, kvstore.ErrInvalidKey) {
+		t.Fatalf("oversized delete key = %v", err)
+	}
+	// Compare-and-set keeps the quota.
+	if _, err := store.Delete(ctx, packageID, "empty"); err != nil {
+		t.Fatal(err)
+	}
+	full := make([]byte, MaxKVValueBytes)
+	for i := 0; i < MaxKVPackageBytes/MaxKVValueBytes; i++ {
+		if err := store.Set(ctx, packageID, "fill"+string(rune('a'+i)), full); err != nil {
+			t.Fatalf("fill %d: %v", i, err)
+		}
+	}
+	if _, err := store.CompareAndSet(ctx, packageID, "overflow", nil, []byte("x")); !errors.Is(err, kvstore.ErrQuotaExceeded) {
+		t.Fatalf("compare-and-set past the quota = %v", err)
+	}
+}
+
+func TestMemoryKVCompareAndDelete(t *testing.T) {
+	kvCompareContract(t, context.Background(), NewMemoryKV(), "acme.memory")
+}
+
+func TestPostgresKVCompareAndDelete(t *testing.T) {
+	pool := kvPool(t)
+	ctx := context.Background()
+	kvSeedOrg(t, pool)
+	store := NewPostgresKV(pool)
+	const packageID = "acme.compare"
+	t.Cleanup(func() { store.RemovePackage(ctx, packageID) }) //nolint:errcheck
+	kvCompareContract(t, ctx, store, packageID)
+}
+
+func TestPostgresKVCompareAndDeleteKeepTheActivationFence(t *testing.T) {
+	pool := kvPool(t)
+	ctx := context.Background()
+	const id = "acme.kv-compare-epochs"
+	epoch, storage, digest := seedRealtimePackage(t, pool, id)
+	store := NewPostgresKV(pool)
+	guest := func(epoch, storage uuid.UUID) context.Context {
+		return context.WithValue(ctx, invocationKey{}, &invocation{packageID: id, executionEpoch: epoch, storageEpoch: storage, digest: digest})
+	}
+	old := guest(epoch, storage)
+	if swapped, err := store.CompareAndSet(old, id, "cursor", nil, []byte("one")); err != nil || !swapped {
+		t.Fatalf("create = %v %v", swapped, err)
+	}
+	// The legacy kv_get import reads what compare-and-set wrote.
+	if value, err := store.Get(old, id, "cursor"); err != nil || string(value) != "one" {
+		t.Fatalf("legacy read = %q %v", value, err)
+	}
+	updated := uuid.New()
+	if _, err := pool.Exec(ctx, `UPDATE installed_packages SET execution_epoch=$2 WHERE package_id=$1`, id, updated); err != nil {
+		t.Fatal(err)
+	}
+	expected := []byte("one")
+	if _, err := store.CompareAndSet(old, id, "cursor", &expected, []byte("stale")); !errors.Is(err, execution.ErrChanged) {
+		t.Fatalf("stale compare-and-set = %v", err)
+	}
+	if _, err := store.Delete(old, id, "cursor"); !errors.Is(err, execution.ErrChanged) {
+		t.Fatalf("stale delete = %v", err)
+	}
+	// A reinstall starts a new storage lifetime: the old value is not visible.
+	newEpoch, newStorage := uuid.New(), uuid.New()
+	if _, err := pool.Exec(ctx, `UPDATE installed_packages SET execution_epoch=$2,storage_epoch=$3 WHERE package_id=$1`, id, newEpoch, newStorage); err != nil {
+		t.Fatal(err)
+	}
+	reinstalled := guest(newEpoch, newStorage)
+	if swapped, err := store.CompareAndSet(reinstalled, id, "cursor", &expected, []byte("x")); err != nil || swapped {
+		t.Fatalf("reinstall saw old value: %v %v", swapped, err)
+	}
+	if deleted, err := store.Delete(reinstalled, id, "cursor"); err != nil || deleted {
+		t.Fatalf("reinstall deleted old value: %v %v", deleted, err)
+	}
+	t.Cleanup(func() { store.RemovePackage(ctx, id) }) //nolint:errcheck
 }

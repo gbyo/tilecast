@@ -237,7 +237,9 @@ caller list is for packages only, as before. Phase 1 gives bundled plugins:
 `targets.resolve@2`, `users.read-basic@1`, and the new `settings.read@1` and
 `secrets.read@1`. Phase 2 adds `http.fetch@1`, `storage.kv@1`,
 `timers.schedule@1`, `timers.cancel@1`, `feeds.publish@1`, and
-`instances.read@1`. The new services are for bundled plugins only. The
+`instances.read@1`. The new services are for bundled plugins only, except
+`storage.kv@1`, which installed parity opens to packages. See
+[Installed plugin parity](plugin-installed-parity.md). The
 platform validation stage adds `content.read@2` and `activity.read@1` for
 packages and bundled plugins. They read the content library and measured
 Activity in all three contexts. A plugin declares each by its exact version;

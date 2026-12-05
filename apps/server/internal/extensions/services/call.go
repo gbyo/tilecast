@@ -187,8 +187,11 @@ type Dependencies struct {
 	Shared          plugins.SharedHost
 	// Plugins serves bundled plugins' own settings and secrets.
 	Plugins *plugins.Service
-	Limits  Limits
-	Now     func() time.Time
+	// PackageKV serves storage.kv@1 for packages, over the same namespace as
+	// their kv_get and kv_set imports.
+	PackageKV PackageKV
+	Limits    Limits
+	Now       func() time.Time
 }
 
 // Dispatcher routes authorized service calls to domain services.

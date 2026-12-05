@@ -33,11 +33,13 @@ service identities and versions. It is the one Server service vocabulary. A
 bundled [Plugin Manifest API 3](plugin-api-v3.md#service-client) plugin calls the
 same operations through a generated, typed Go client in the plugin SDK. Each
 capability lists its callers: `package`, `bundled`, or both. `settings.read@1`,
-`secrets.read@1`, `http.fetch@1`, `storage.kv@1`, `timers.schedule@1`,
+`secrets.read@1`, `http.fetch@1`, `timers.schedule@1`,
 `timers.cancel@1`, `feeds.publish@1`, and `instances.read@1` are for bundled
-plugins only. See
-[Plugin storage and timers](plugin-storage.md) and
-[Plugin feeds](plugin-feeds.md). The old
+plugins only. `storage.kv@1` serves packages and bundled plugins. See
+[Plugin storage and timers](plugin-storage.md),
+[Plugin feeds](plugin-feeds.md), and
+[Installed plugin parity](plugin-installed-parity.md) for the reason of each
+exception. The old
 package `http_fetch` import keeps its own contract. A package grant for a
 bundled-only service fails closed, like an unknown one. The `system` context
 now has a producer: a bundled plugin's Player projection. A grant for an unknown version fails
@@ -104,9 +106,9 @@ for example `screens.read@1/list`. Tokens cap at 128 bytes.
 
 Each operation has its own transport bounds in the registry
 (`Operation.Limits`). The default is 32 KiB of input and 64 KiB of answer.
-Every operation that a package can call uses the default, so the package call
-window does not change. A bundled-only operation asks for more only when its
-domain needs it. `http.fetch@1/request` holds a 1 MiB body and a 16 MiB body in
+A bundled-only operation asks for more only when its domain needs it. A
+package operation uses the default, with one exception: `storage.kv@1` carries
+the 64 KiB value that the `kv_set` import already accepts. `http.fetch@1/request` holds a 1 MiB body and a 16 MiB body in
 base64; see [Plugin connections](plugin-connections.md#transport-limits).
 `storage.kv@1/set` and `get` hold one 64 KiB value in base64, and
 `compareAndSet` holds two; see
@@ -178,3 +180,9 @@ that reads screens and writes one audit event. The server suite runs
 its committed module through the real host: validation,
 instantiation, the `run_job` entry, and all three `tilecast.call_v1`
 round trips.
+
+The Shared Storage package (`packages/package-samples/shared-storage`) is the
+installed parity fixture. The server suite installs it through the real
+installer and runs one `storage.kv@1` sequence in its guest and for a bundled
+plugin. Both callers must give the same answers. See
+[Installed plugin parity](plugin-installed-parity.md).

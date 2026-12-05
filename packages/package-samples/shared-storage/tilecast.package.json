@@ -1,0 +1,45 @@
+{
+  "apiVersion": 3,
+  "packageId": "example.shared-storage",
+  "packageVersion": "1.0.0",
+  "name": "Shared Storage",
+  "description": "Conformance package: storage.kv@1 answers as it does for bundled plugins and shares one namespace with the kv_get and kv_set imports.",
+  "publisher": {
+    "id": "example",
+    "name": "Example"
+  },
+  "repository": "https://github.com/gbyo/tilecast",
+  "license": "Apache-2.0",
+  "tilecast": {
+    "version": ">=1.0.0 <2.0.0"
+  },
+  "distribution": {
+    "oci": "ghcr.io/example/tilecast-shared-storage"
+  },
+  "contributions": [
+    {
+      "type": "dataSource",
+      "path": "./data-sources/notes"
+    }
+  ],
+  "runtime": {
+    "module": "./runtime/shared_storage.wasm"
+  },
+  "capabilities": {
+    "storage": true,
+    "background": {
+      "jobs": [
+        {
+          "id": "conformance",
+          "intervalMinutes": 60
+        }
+      ]
+    },
+    "services": [
+      {
+        "id": "storage.kv",
+        "version": 1
+      }
+    ]
+  }
+}
