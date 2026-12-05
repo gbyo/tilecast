@@ -653,7 +653,7 @@ func (c *Client) GetPlaylist(ctx context.Context, id string) (int, []byte, error
 		return 0, nil, err
 	}
 	return c.rawCall(ctx, func(editor gen.RequestEditorFn) (int, []byte, error) {
-		response, err := c.inner.GetPlaylistWithResponse(ctx, parsed, editor)
+		response, err := c.inner.GetPlaylistWithResponse(ctx, parsed, nil, editor)
 		if err != nil {
 			return 0, nil, err
 		}

@@ -928,5 +928,11 @@
     "file": "00158_plugin_capabilities.sql",
     "owner": "core",
     "sha256": "9f2f44ea9c7abc8c4b8cd9d82e38ba417ef342c6b8cf8fb09d295ac90ae6aa3a"
+  },
+  {
+    "version": 159,
+    "file": "00159_library_created_keyset.sql",
+    "owner": "core",
+    "sha256": "deea81d38ebe6294595a88d40b056863b9faf947270c7fdccf6f50af575fe9c4"
   }
 ]

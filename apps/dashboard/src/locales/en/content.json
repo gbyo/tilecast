@@ -526,6 +526,7 @@
       "playlistDepsError": "Playlist dependencies could not be loaded",
       "widgetKind": "Widget",
       "playlistNoSources": "Nothing in this playlist reads a data source.",
+      "playlistSourcesHidden": "Your role cannot view data sources, so this list cannot show them.",
       "sourceKind": "Data source",
       "sourceFailed": "Last refresh failed",
       "sourceMissing": "Linked data source {{id}} is unavailable.",

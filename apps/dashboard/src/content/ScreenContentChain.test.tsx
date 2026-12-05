@@ -16,9 +16,11 @@ import type {
   Layout,
   Playlist,
 } from "../api/types";
+import { mockAuthAs } from "../test/capabilities";
 import { ScreenContentChain } from "./ScreenContentChain";
 
 beforeEach(() => {
+  mockAuthAs("owner");
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query === "(any-hover: hover) and (any-pointer: fine)",
     media: query,
@@ -167,6 +169,29 @@ describe("ScreenContentChain playlist leg", () => {
       await screen.findByText(/Nothing in this playlist reads a data source/i),
     ).toBeTruthy();
     expect(details).not.toHaveBeenCalled();
+  });
+
+  it("does not claim a playlist reads no source when the role cannot see sources", async () => {
+    // The Server leaves the sources out of the reply for this role, so an
+    // embedded Layout's feed would look like no source at all.
+    mockAuthAs("custom.screen-ops", ["screen.read", "playlist.read"]);
+    mockSources({});
+    vi.spyOn(api, "playlist").mockResolvedValue({
+      id: "playlist-1",
+      name: "Departures",
+      itemCount: 1,
+      items: [],
+      dataSourceIds: [],
+    } as unknown as Playlist);
+
+    chain({ playlistId: "playlist-1", playlistName: "Departures" });
+
+    expect(
+      await screen.findByText(/Your role cannot view data sources/i),
+    ).toBeTruthy();
+    expect(
+      screen.queryByText(/Nothing in this playlist reads a data source/i),
+    ).toBeNull();
   });
 
   it("still resolves a Layout assignment through its stored dependencies", async () => {

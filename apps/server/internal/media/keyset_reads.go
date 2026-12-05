@@ -66,11 +66,29 @@ func (s *Service) ListAssetsAfter(ctx context.Context, q AssetPageQuery) ([]Asse
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
+	widgetIndexes := map[uuid.UUID]int{}
+	widgetIDs := []uuid.UUID{}
 	for index := range items {
-		if items[index].Type != "widget" {
-			continue
+		if items[index].Type == "widget" {
+			widgetIndexes[items[index].ID] = index
+			widgetIDs = append(widgetIDs, items[index].ID)
 		}
-		if items[index].Widget, err = s.loadWidget(ctx, items[index].ID); err != nil {
+	}
+	if len(widgetIDs) > 0 {
+		rows, err := s.db.Query(ctx, `SELECT asset_id,provider,config_version FROM widgets WHERE asset_id=ANY($1::uuid[])`, widgetIDs)
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var id uuid.UUID
+			var widget Widget
+			if err := rows.Scan(&id, &widget.Provider, &widget.ConfigVersion); err != nil {
+				return nil, err
+			}
+			items[widgetIndexes[id]].Widget = &widget
+		}
+		if err := rows.Err(); err != nil {
 			return nil, err
 		}
 	}

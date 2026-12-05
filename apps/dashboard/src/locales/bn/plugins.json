@@ -426,14 +426,14 @@
           "manage": "পরিচালনা",
           "audit": "অডিট"
         },
-        "runsIn": "Runs in: {{places}}",
-        "studioOnly": "Only while a signed-in person uses it in Studio, with that person's access.",
-        "unattendedRead": "Can read this while the plugin runs automatically. That access covers the whole installation and is approved here; it does not come from a signed-in person.",
-        "unattended": "Can use this while the plugin runs automatically, without a signed-in person.",
+        "runsIn": "চলে: {{places}}",
+        "studioOnly": "শুধু সাইন ইন করা ব্যক্তি Studio-তে এটি ব্যবহার করার সময়, সেই ব্যক্তির অ্যাক্সেস অনুযায়ী।",
+        "unattendedRead": "প্লাগইন স্বয়ংক্রিয়ভাবে চলার সময় এটি পড়তে পারে। এই অ্যাক্সেস পুরো ইনস্টলেশনের জন্য এবং এখানে অনুমোদিত; এটি কোনো সাইন ইন করা ব্যক্তির অ্যাক্সেস নয়।",
+        "unattended": "সাইন ইন করা ব্যক্তি ছাড়াই প্লাগইন স্বয়ংক্রিয়ভাবে চলার সময় এটি ব্যবহার করতে পারে।",
         "contexts": {
           "studio": "Studio",
           "background": "ব্যাকগ্রাউন্ড কাজ",
-          "system": "System callbacks"
+          "system": "সিস্টেম কলব্যাক"
         }
       }
     },

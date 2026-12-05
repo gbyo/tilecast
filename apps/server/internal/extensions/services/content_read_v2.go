@@ -629,6 +629,9 @@ func (d *Dispatcher) contentPlaylistsGet(ctx context.Context, call Call) (any, *
 	if err != nil {
 		return nil, nil, unavailable(err)
 	}
+	if requireCapability(call, auth.CapDataSourceRead) != nil {
+		playlist.DataSourceIDs = nil
+	}
 	return projectPlaylistDetail(playlist), nil, nil
 }
 

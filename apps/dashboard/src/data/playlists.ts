@@ -31,6 +31,12 @@ export const playlistQueries = {
       queryFn: () => api.playlist(id),
       enabled: Boolean(id),
     }),
+  published: (id: string) =>
+    queryOptions({
+      queryKey: [...playlistKeys.detail(id), "published"],
+      queryFn: () => api.playlist(id, "published"),
+      enabled: Boolean(id),
+    }),
   revisions: (id: string) =>
     queryOptions({
       queryKey: playlistKeys.revisions(id),

@@ -7698,6 +7698,21 @@ func (e CreatePlaylistJSONBodySourceType) Valid() bool {
 	}
 }
 
+// Defines values for GetPlaylistParamsView.
+const (
+	GetPlaylistParamsViewPublished GetPlaylistParamsView = "published"
+)
+
+// Valid indicates whether the value is a known member of the GetPlaylistParamsView enum.
+func (e GetPlaylistParamsView) Valid() bool {
+	switch e {
+	case GetPlaylistParamsViewPublished:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListSchedulesParamsEnabled.
 const (
 	ListSchedulesParamsEnabledFalse ListSchedulesParamsEnabled = "false"
@@ -17790,6 +17805,15 @@ type DeletePlaylistParams struct {
 	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
 }
 
+// GetPlaylistParams defines parameters for GetPlaylist.
+type GetPlaylistParams struct {
+	// View Select the published playlist instead of the authoring draft.
+	View *GetPlaylistParamsView `form:"view,omitempty" json:"view,omitempty"`
+}
+
+// GetPlaylistParamsView defines parameters for GetPlaylist.
+type GetPlaylistParamsView string
+
 // UpdatePlaylistParams defines parameters for UpdatePlaylist.
 type UpdatePlaylistParams struct {
 	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
@@ -22468,7 +22492,7 @@ type ClientInterface interface {
 	// GetPlaylist performs a GET /api/v1/playlists/{id} (the `GetPlaylist` operationId) request.
 	//
 	// Get playlist. Requires an authenticated dashboard user.
-	GetPlaylist(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error)
+	GetPlaylist(ctx context.Context, id ResourceID, params *GetPlaylistParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdatePlaylistWithBody performs a PATCH /api/v1/playlists/{id} (the `UpdatePlaylist` operationId) request,
 	// with any type of body and a specified content type.
@@ -30270,8 +30294,8 @@ func (c *Client) DeletePlaylist(ctx context.Context, id ResourceID, params *Dele
 // GetPlaylist performs a GET /api/v1/playlists/{id} (the `GetPlaylist` operationId) request.
 //
 // Get playlist. Requires an authenticated dashboard user.
-func (c *Client) GetPlaylist(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetPlaylistRequest(c.Server, id)
+func (c *Client) GetPlaylist(ctx context.Context, id ResourceID, params *GetPlaylistParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetPlaylistRequest(c.Server, id, params)
 	if err != nil {
 		return nil, err
 	}
@@ -49342,7 +49366,7 @@ func NewDeletePlaylistRequest(server string, id ResourceID, params *DeletePlayli
 }
 
 // NewGetPlaylistRequest constructs an http.Request for the GetPlaylist method
-func NewGetPlaylistRequest(server string, id ResourceID) (*http.Request, error) {
+func NewGetPlaylistRequest(server string, id ResourceID, params *GetPlaylistParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -49365,6 +49389,33 @@ func NewGetPlaylistRequest(server string, id ResourceID) (*http.Request, error) 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.View != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "view", *params.View, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -63747,7 +63798,7 @@ type ClientWithResponsesInterface interface {
 	// Get playlist. Requires an authenticated dashboard user.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	GetPlaylistWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetPlaylistResponse, error)
+	GetPlaylistWithResponse(ctx context.Context, id ResourceID, params *GetPlaylistParams, reqEditors ...RequestEditorFn) (*GetPlaylistResponse, error)
 
 	// UpdatePlaylistWithBodyWithResponse performs a PATCH /api/v1/playlists/{id} (the `UpdatePlaylist` operationId) request,
 	// with any type of body and a specified content type.
@@ -94127,8 +94178,8 @@ func (c *ClientWithResponses) DeletePlaylistWithResponse(ctx context.Context, id
 // Get playlist. Requires an authenticated dashboard user.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) GetPlaylistWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetPlaylistResponse, error) {
-	rsp, err := c.GetPlaylist(ctx, id, reqEditors...)
+func (c *ClientWithResponses) GetPlaylistWithResponse(ctx context.Context, id ResourceID, params *GetPlaylistParams, reqEditors ...RequestEditorFn) (*GetPlaylistResponse, error) {
+	rsp, err := c.GetPlaylist(ctx, id, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}

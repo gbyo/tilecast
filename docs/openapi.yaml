@@ -7259,6 +7259,11 @@ paths:
       operationId: getPlaylist
       description: "Get playlist. Requires an authenticated dashboard user."
       security: [{ sessionCookie: [] }, { userBearer: [] }]
+      parameters:
+        - name: view
+          in: query
+          description: Select the published playlist instead of the authoring draft.
+          schema: { type: string, enum: [published] }
       responses:
         "200":
           description: Playlist and ordered items

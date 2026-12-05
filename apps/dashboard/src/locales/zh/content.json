@@ -1170,6 +1170,7 @@
       "playlistDepsError": "无法加载播放列表依赖项",
       "widgetKind": "小组件",
       "playlistNoSources": "此播放列表中没有内容读取数据源。",
+      "playlistSourcesHidden": "您的角色无法查看数据源，因此此列表无法显示它们。",
       "sourceKind": "数据源",
       "sourceFailed": "上次刷新失败",
       "sourceMissing": "关联的数据源 {{id}} 不可用。",
