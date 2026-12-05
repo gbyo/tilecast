@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "license": "Apache-2.0",
-  "description": "The Tilecast Plugin API (v1, v2, and Plugin Manifest API 3): the manifest schema, the Player service vocabulary, the Studio and Player runtime contracts, and the Go SDK (go/).",
+  "description": "The Tilecast Plugin API (v2 and Plugin Manifest API 3): the manifest schema, the Player service vocabulary, the Studio and Player runtime contracts, and the Go SDK (go/).",
   "type": "module",
   "exports": {
     "./manifest": "./src/manifest.ts",
@@ -14,7 +14,6 @@
     "./providers": "./src/providers.ts",
     "./automation": "./src/automation.ts",
     "./runtime": "./src/runtime.ts",
-    "./runtime/testing": "./src/runtime-testing.ts",
     "./player": "./src/player.ts",
     "./player/testing": "./src/player-testing.ts",
     "./services": "./src/services.ts",

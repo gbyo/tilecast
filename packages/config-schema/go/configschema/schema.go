@@ -74,7 +74,7 @@ func validateLevel(fields []Field, profile Profile, depth int) error {
 					return fmt.Errorf("weekdays field %q default must be unique days from 0 through 6", field.Key)
 				}
 			}
-		case ControlSecret, ControlConnection:
+		case ControlSecret, ControlConnection, ControlPlaylist:
 			if depth > 0 {
 				return fmt.Errorf("%s field %q must be at the top level", field.Control, field.Key)
 			}

@@ -1,3 +1,4 @@
+import { HostedPlaylistField } from "./HostedPlaylistField";
 import {
   groupAuthoringFields,
   visibleAuthoringFields,
@@ -156,6 +157,23 @@ export function HostedInstanceConfig({
                     dirty,
                   );
                 }}
+              />
+            ) : field.control === "playlist" ? (
+              <HostedPlaylistField
+                key={field.key}
+                field={field}
+                label={field.label}
+                description={field.description}
+                value={state.config[field.key]}
+                readOnly={readOnly}
+                error={problemFor(field.key)}
+                onChange={(value) =>
+                  form.setValue(
+                    "config",
+                    withValue(state.config, field.key, value),
+                    dirty,
+                  )
+                }
               />
             ) : field.control === "connection" ? (
               <HostedConnectionField

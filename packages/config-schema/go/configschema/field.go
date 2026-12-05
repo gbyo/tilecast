@@ -49,13 +49,16 @@ var sharedControls = map[string]bool{
 // Plugin-only controls. A secret value is stored only through the secret
 // store, never in configuration. A connection value is the ID of a
 // host-owned connection record of the same plugin; Connections names the
-// connection declarations the field accepts.
+// connection declarations the field accepts. A playlist value is the ID of
+// a library playlist that the host checks when the value is written; a
+// plugin uses it for a playlist it shows later, for example as a Takeover.
 const (
 	ControlSecret     = "secret"
 	ControlConnection = "connection"
+	ControlPlaylist   = "playlist"
 )
 
-var pluginControls = map[string]bool{ControlSecret: true, ControlConnection: true}
+var pluginControls = map[string]bool{ControlSecret: true, ControlConnection: true, ControlPlaylist: true}
 
 // Controls lists every control a profile accepts.
 func Controls(profile Profile) []string {

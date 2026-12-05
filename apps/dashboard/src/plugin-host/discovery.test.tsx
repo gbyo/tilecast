@@ -18,7 +18,7 @@ import {
 import { collectSecondaryNavItems } from "./secondaryNav";
 
 const manifest = (id: string, route?: string, additionalRoutes?: string[]) => ({
-  apiVersion: 1 as const,
+  apiVersion: 2 as const,
   id,
   definitionVersion: 1,
   name: "Sample",
@@ -416,7 +416,7 @@ describe("plugin secondary navigation", () => {
     name: id,
     route,
     additionalRoutes,
-    manifest: { apiVersion: 1 } as DiscoveredStudioPlugin["manifest"],
+    manifest: { apiVersion: 2 } as DiscoveredStudioPlugin["manifest"],
     definition: { id, secondaryNavigation },
   });
 

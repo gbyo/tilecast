@@ -887,7 +887,8 @@
         "incidentOpened": "An incident opens",
         "incidentRecovered": "An incident closes",
         "scheduleChanged": "A schedule changes",
-        "feedStale": "One of this plugin's feeds stops updating"
+        "feedStale": "One of this plugin's feeds stops updating",
+        "instanceChanged": "Une des instances de ce plugin est créée, modifiée ou supprimée"
       },
       "status": {
         "subscriptions": {
@@ -901,7 +902,8 @@
           "publisher_not_installed": "{{publisher}} is not installed. Install it to receive this event.",
           "event_not_declared": "{{publisher}} does not publish this event version.",
           "no_own_feeds": "This event reports only this plugin's own feeds, and the plugin has none.",
-          "other": "Tilecast does not deliver this event now."
+          "other": "Tilecast does not deliver this event now.",
+          "no_own_instances": "Cet événement ne signale que les instances propres au plugin, et le plugin ne déclare aucun type d'instance."
         },
         "published": {
           "title": "Events this plugin publishes",
@@ -1069,7 +1071,18 @@
         "check": "Content Health check: reads one item at a time when it changes ({{kinds}}) and reports problems as incidents."
       }
     },
-    "kindSelectorLabel": "Type"
+    "kindSelectorLabel": "Type",
+    "playlistField": {
+      "loading": "Chargement…",
+      "missing": "Playlist introuvable",
+      "none": "Aucune playlist",
+      "change": "Modifier",
+      "choose": "Choisir une playlist",
+      "clear": "Effacer",
+      "missingHint": "La playlist choisie a été supprimée. Choisissez une autre playlist.",
+      "pickerTitle": "Choisir : {{label}}",
+      "confirm": "Utiliser la playlist"
+    }
   },
   "secrets": {
     "state": {

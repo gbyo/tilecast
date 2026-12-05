@@ -173,6 +173,17 @@ func (s *Service) UpdateSettings(ctx context.Context, pluginID, scope string, sc
 	if err != nil {
 		return SettingsDocument{}, fmt.Errorf("%w: %v", plugin.ErrInvalid, err)
 	}
+	if validator, ok := hosted.plugin.(plugin.SettingsValidator); ok {
+		invocationCtx, done := s.operatorInvocation(ctx, pluginID)
+		err := validator.ValidateSettings(invocationCtx, scope, screenID, normalized)
+		done()
+		if err != nil {
+			if errors.Is(err, plugin.ErrInvalid) {
+				return SettingsDocument{}, err
+			}
+			return SettingsDocument{}, fmt.Errorf("%w: %v", plugin.ErrInvalid, err)
+		}
+	}
 	secretFields := map[string]configschema.Field{}
 	for _, field := range fields {
 		if field.Control == configschema.ControlSecret {
@@ -302,6 +313,7 @@ func (s *Service) UpdateSettings(ctx context.Context, pluginID, scope string, sc
 			actor := userID
 			event.Actor = &actor
 		}
+		applyHostedAuditAlias(hosted, scope, &event)
 		if err := audit.RecordTx(ctx, tx, event); err != nil {
 			return nil, err
 		}

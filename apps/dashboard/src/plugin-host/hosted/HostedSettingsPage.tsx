@@ -26,6 +26,7 @@ import {
   type HostedSettings,
 } from "./api";
 import { HostedSecretField } from "./HostedSecretField";
+import { HostedPlaylistField } from "./HostedPlaylistField";
 import { HostedConnectionField } from "./connections/HostedConnectionField";
 import { withValue } from "./connections/model";
 import { localizePluginFields } from "./localize";
@@ -261,6 +262,19 @@ function HostedSettingsForm({
                         ? [...cleared, field.key]
                         : cleared.filter((key) => key !== field.key),
                     )
+                  }
+                />
+              ) : field.control === "playlist" ? (
+                <HostedPlaylistField
+                  key={field.key}
+                  field={field}
+                  label={field.label}
+                  description={field.description}
+                  value={values[field.key]}
+                  readOnly={readOnly}
+                  error={errorFor(field.key)}
+                  onChange={(next) =>
+                    setValues({ ...values, [field.key]: next ?? "" })
                   }
                 />
               ) : field.control === "connection" ? (

@@ -5,6 +5,7 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { PluginManifestV3 } from "@tilecast/plugin-sdk/manifest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import countdown from "../../../../../plugins/countdown-bar/tilecast.plugin.json";
+import emergencyAlerts from "../../../../../plugins/emergency-alerts/tilecast.plugin.json";
 import { chooseOption, renderPluginRoute, stubStudioApi } from "../testing";
 import { HostedInstanceEditor } from "./HostedInstanceEditor";
 import { HostedInstancesPage } from "./HostedInstancesPage";
@@ -103,6 +104,32 @@ describe("hosted instance model", () => {
     expect(
       requestBody(kind, { ...form, targetScope: "all" }).targetIds,
     ).toEqual([]);
+  });
+
+  it("does not keep a reference that a visibility rule hides", () => {
+    // A ticker rule hides the takeover playlist. A playlist deleted after the
+    // switch must not block the next save of the rule.
+    const rules = (emergencyAlerts as unknown as PluginManifestV3)
+      .instances[0] as HostedKind;
+    const form = { ...newFormState(rules, "UTC"), name: "Tornado" };
+    const playlistId = "0b4f3c39-8d2f-4c55-9a43-5d6d3c1f2e10";
+    const takeover = {
+      ...form,
+      config: {
+        ...form.config,
+        responseMode: "takeover",
+        presentationMode: "playlist",
+        playlistId,
+      },
+    };
+    expect(requestBody(rules, takeover).playlistId).toBe(playlistId);
+    const ticker = {
+      ...takeover,
+      config: { ...takeover.config, responseMode: "ticker" },
+    };
+    expect(requestBody(rules, ticker).playlistId).toBeNull();
+    // A hidden field that is not a reference keeps its value.
+    expect(requestBody(rules, ticker).presentationMode).toBe("playlist");
   });
 
   it("reports a missing name, an empty target list, and an invalid value early", () => {

@@ -162,6 +162,9 @@ type OwnInstance struct {
 	Enabled       bool           `json:"enabled"`
 	Revision      int64          `json:"revision"`
 	Configuration map[string]any `json:"configuration"`
+	// Target is the instance's target. It is nil for a kind without screen
+	// targeting.
+	Target *Target `json:"target,omitempty"`
 }
 
 // Decode copies the configuration into a plugin's own struct.

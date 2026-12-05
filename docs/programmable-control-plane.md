@@ -43,8 +43,7 @@ participation without central code learning the plugin identifier.
 
 - Core code must not name a plugin identifier. This applies to command
   registration, MCP registration, Studio, and Server special cases.
-- CLI and MCP fields must not enter the frozen Plugin API v1
-  `tilecast.plugin.json`.
+- CLI and MCP fields must not enter `tilecast.plugin.json`.
 - OpenAPI must not become a CLI or MCP language. It describes HTTP transport
   only.
 - `pluginctl` composes OpenAPI without interpreting command semantics. Keep
@@ -214,7 +213,7 @@ Constraints:
 - The file maps existing OpenAPI operations to automation presentation. It
   redefines no HTTP path, request schema, response schema, authorization,
   validation rule, or business logic.
-- It carries its own version. It is not part of Plugin API v1.
+- It carries its own version. It is not part of the plugin manifest.
 - Its schema and validation live with `packages/plugin-sdk` and `pluginctl`,
   in a new automation module. `openapi.ts` keeps composing only.
 - Operations that must stay out of automation use explicit exclusions with a

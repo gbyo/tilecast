@@ -3,7 +3,6 @@ package emergencyalerts
 
 import (
 	"embed"
-	_ "embed"
 
 	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
 	"github.com/tilecast/tilecast/plugins/emergency-alerts/server"
@@ -23,12 +22,12 @@ var storeJSON []byte
 //go:embed store/*.webp
 var storeFiles embed.FS
 
-// Plugin is the Emergency Alerts server contribution.
-type Plugin struct {
-	plugin.Bundle
-	*server.Service
-}
+// automationJSON is the resolved Automation Contract v1 document pluginctl
+// generates from the manifest's instance kind.
+//
+//go:embed automation.gen.json
+var automationJSON []byte
 
 func New() plugin.Plugin {
-	return &Plugin{Bundle: plugin.NewBundle(manifest, migrations).WithStore(storeJSON, storeFiles), Service: server.NewService()}
+	return server.New(plugin.NewBundle(manifest, migrations).WithStore(storeJSON, storeFiles), automationJSON)
 }

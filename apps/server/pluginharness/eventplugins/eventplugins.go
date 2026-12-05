@@ -72,6 +72,7 @@ const subscriberManifest = `{
       "incident.opened@1", "incident.recovered@1",
       "schedule.changed@1",
       "feed.stale@1",
+      "instance.changed@1",
       "plugin.harness_publisher.signal@1",
       "plugin.harness_publisher.signal@2",
       "plugin.absent_plugin.thing@1",

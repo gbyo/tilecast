@@ -887,7 +887,8 @@
         "incidentOpened": "Se abre un incidente",
         "incidentRecovered": "Se cierra un incidente",
         "scheduleChanged": "Cambia una programación",
-        "feedStale": "Una de las fuentes de este plugin deja de actualizarse"
+        "feedStale": "Una de las fuentes de este plugin deja de actualizarse",
+        "instanceChanged": "Una de las instancias de este plugin se crea, cambia o elimina"
       },
       "status": {
         "subscriptions": {
@@ -901,7 +902,8 @@
           "publisher_not_installed": "{{publisher}} no está instalado. Instálelo para recibir este evento.",
           "event_not_declared": "{{publisher}} no publica esta versión del evento.",
           "no_own_feeds": "Este evento informa solo de las fuentes del propio plugin, y el plugin no tiene ninguna.",
-          "other": "Tilecast no entrega este evento ahora."
+          "other": "Tilecast no entrega este evento ahora.",
+          "no_own_instances": "Este evento informa solo de las instancias del propio plugin, y el plugin no declara ningún tipo de instancia."
         },
         "published": {
           "title": "Eventos que publica este plugin",
@@ -1069,7 +1071,18 @@
         "check": "Comprobación de estado del contenido: lee un elemento cada vez que cambia ({{kinds}}) e informa de los problemas como incidentes."
       }
     },
-    "kindSelectorLabel": "Tipo"
+    "kindSelectorLabel": "Tipo",
+    "playlistField": {
+      "loading": "Cargando…",
+      "missing": "No se encontró la lista de reproducción",
+      "none": "Ninguna lista de reproducción",
+      "change": "Cambiar",
+      "choose": "Elegir lista de reproducción",
+      "clear": "Quitar",
+      "missingHint": "La lista de reproducción elegida se eliminó. Elija otra.",
+      "pickerTitle": "Elegir {{label}}",
+      "confirm": "Usar lista de reproducción"
+    }
   },
   "secrets": {
     "state": {

@@ -45,6 +45,21 @@ func (r pluginReferences) MediaAsset(ctx context.Context, field configschema.Fie
 	return nil
 }
 
+// Playlist accepts a library playlist that is not deleted and that no
+// feature manages for itself. Whether the playlist can play on a target, for
+// example as a Takeover, is the plugin's domain rule and is checked by its
+// validation hook.
+func (r pluginReferences) Playlist(ctx context.Context, field configschema.Field, id uuid.UUID) error {
+	var exists bool
+	if err := r.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM playlists WHERE id=$1 AND deleted_at IS NULL AND NOT system_managed)`, id).Scan(&exists); err != nil {
+		return err
+	}
+	if !exists {
+		return fmt.Errorf("%s references a playlist that is not in the library", field.Label)
+	}
+	return nil
+}
+
 func (r pluginReferences) Font(ctx context.Context, field configschema.Field, id uuid.UUID) error {
 	var exists bool
 	if err := r.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM font_families WHERE id=$1 AND deleted_at IS NULL)`, id).Scan(&exists); err != nil {

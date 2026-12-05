@@ -249,7 +249,7 @@ func (h *Harness) OperatorTakeover(class plugin.TakeoverClass, playlistID uuid.U
 		h.t.Fatal(err)
 	}
 	defer tx.Rollback(h.Ctx) //nolint:errcheck
-	now := time.Now().UTC()
+	now := h.now()
 	result, _, err := h.takeovers.ActivateInTx(h.Ctx, tx, plugin.TakeoverRequest{
 		Class: class, Name: "Operator takeover", PlaylistID: playlistID,
 		Targets:     plugin.ScreenTargets{ScreenIDs: screens},
@@ -268,7 +268,7 @@ func (h *Harness) OperatorTakeover(class plugin.TakeoverClass, playlistID uuid.U
 // uuid.Nil.
 func (h *Harness) ShownTakeover(screenID uuid.UUID) uuid.UUID {
 	h.t.Helper()
-	takeover, err := h.playlists.ActiveTakeoverAt(h.Ctx, screenID, time.Now().UTC())
+	takeover, err := h.playlists.ActiveTakeoverAt(h.Ctx, screenID, h.now())
 	if err != nil {
 		h.t.Fatal(err)
 	}
@@ -276,6 +276,14 @@ func (h *Harness) ShownTakeover(screenID uuid.UUID) uuid.UUID {
 		return uuid.Nil
 	}
 	return takeover.ID
+}
+
+// now is the harness clock, the wall clock without the Clock option.
+func (h *Harness) now() time.Time {
+	if h.clock != nil {
+		return h.clock.Now().UTC()
+	}
+	return time.Now().UTC()
 }
 
 func (h *Harness) exec(query string, args ...any) {

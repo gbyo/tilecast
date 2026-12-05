@@ -136,7 +136,8 @@ function normalizeField(
     case "data_source_field":
     case "media_asset":
     case "font":
-    case "connection": {
+    case "connection":
+    case "playlist": {
       if (typeof value !== "string") return fail(`${field.label} must be text`);
       let text = value.trim();
       const length = byteLength(text);
@@ -230,9 +231,12 @@ function normalizeField(
           text = text.toLowerCase();
           break;
         case "connection":
+        case "playlist":
           if (text === "" && !field.required) break;
           if (!uuidPattern.test(text) || /^0{8}-(0{4}-){3}0{12}$/.test(text)) {
-            return fail(`${field.label} must identify a connection`);
+            return fail(
+              `${field.label} must identify a ${field.control === "playlist" ? "playlist" : "connection"}`,
+            );
           }
           text = text.toLowerCase();
           break;
