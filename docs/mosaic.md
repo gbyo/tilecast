@@ -548,7 +548,7 @@ the interval is longer.
 - Counts metrics are summed for each key. The aggregate counts the installations with a value above zero for each key.
 - Histograms are merged bucket by bucket. They are never converted to averages.
 - Rows are merged for each set of dimension values. Measures are summed.
-- Historical playback observations have no recorded producing release. They use version `other` rather than the latest heartbeat version; release-specific playback comparisons require new observation-time instrumentation. Update outcomes still use the actual target release.
+- Native Players capture their release family and version with each sample, including offline samples. The Server retains a bounded release-specific playback breakdown alongside its ordinary five-minute rollup. Legacy or unrecognized samples and overflow use version `other` (shown as Unknown version); historical data is never labeled with the latest heartbeat version. Unversioned Activity events remain counts, not per-release rates. Update outcomes still use the actual target release. The playback row bound is 12 (previously 4); deploy the updated collector before distributing a Server that emits the expanded breakdown.
 - Rates use pooled sums: healthy share is the sum of healthy seconds divided by the sum of observed seconds. Mosaic never averages ratios, averages, or percentiles.
 
 Some Player telemetry is already a five-minute average or percentile. Mosaic
@@ -592,7 +592,7 @@ returns `503 maintainer_disabled`.
 
 The interface shows:
 
-- release regressions: playback health, renderer crashes, jank and renderer failures for each Player family and version,
+- release regressions: playback health, renderer crashes and jank for each Player family and version; unversioned renderer failure event counts,
 - update outcomes for each family, target version and channel, with the failure stage,
 - hardware and renderer state for each family,
 - observation coverage for each reliability metric,

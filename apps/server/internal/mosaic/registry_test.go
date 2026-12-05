@@ -540,3 +540,27 @@ func TestPlayerFamilyClassification(t *testing.T) {
 		}
 	}
 }
+
+func TestPlaybackOverflowDeduplicatesScreensAndPreservesFamilies(t *testing.T) {
+	var rows []row
+	screens := map[string]map[string]bool{}
+	for _, family := range []string{"edge", "android"} {
+		for _, version := range []string{"1.5.0", "1.6.0", OtherValue} {
+			rows = append(rows, row{dimensions: []string{family, version}, values: map[string]any{"observed": int64(60)}})
+			screens[family+"\x00"+version] = map[string]bool{family + "-screen": true}
+		}
+	}
+	bounded := boundPlaybackRows(rows, screens, 4)
+	var total int64
+	families := map[string]bool{}
+	for _, item := range bounded {
+		total += item.values["observed"].(int64)
+		families[item.dimensions[0]] = true
+		if item.values["screens"] != int64(1) {
+			t.Fatalf("screen counted twice after folding: %+v", item)
+		}
+	}
+	if len(bounded) > 4 || total != 360 || len(families) != 2 {
+		t.Fatalf("overflow dropped observations: %+v", bounded)
+	}
+}
