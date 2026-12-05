@@ -429,6 +429,118 @@ a {
   }
 }
 
+/* The built-in sign-in backdrop. It recreates the glow of the backdrop in
+   the Blender scene (apps/server/internal/httpapi/assets/login-background.py)
+   as a radial gradient fitted to its rendered pixels. The glass panels are a
+   separate layer, .login-glass, so the gradient can fill any viewport.
+
+   The geometry is that of the 16:9 render scaled to cover the viewport, as
+   the full-frame image was: a circle centred at (67.47%, 107.31%) of the
+   frame, with its stops along 90.31% of the frame width. Below the md
+   breakpoint the frame aligns at 25% horizontally, as the image did, so a
+   phone shows the darker left of the glow. */
+:root {
+  --login-frame-w: max(100vw, 177.78vh);
+  --login-frame-h: max(56.25vw, 100vh);
+  --login-glow-x: calc(50% + 0.1747 * var(--login-frame-w));
+  --login-backdrop-edge: #011234;
+  /* An 8-bit gradient this dark steps one level every few dozen pixels and
+     shows bands. A fine noise tile, overlay-blended at about 3%, dithers the
+     steps without moving the average colour. It is an inline SVG, so there
+     is nothing to download. */
+  --login-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='192'%3E%3Cfilter id='g' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 .1 .45 0 0 0 .1 .45 0 0 0 .1 .45 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --login-backdrop:
+    var(--login-grain),
+    radial-gradient(
+        circle calc(0.9031 * var(--login-frame-w)) at var(--login-glow-x)
+          calc(50% + 0.5731 * var(--login-frame-h)),
+        #012760 4.71%,
+        #01245a 16.65%,
+        #012154 28.55%,
+        #011e4c 40.44%,
+        #011a45 52.38%,
+        #01163c 64.27%,
+        #001233 76.17%,
+        #000d2a 88.11%,
+        #00081f 100%
+      )
+      no-repeat var(--login-backdrop-edge);
+}
+@media (max-width: 47.99rem) {
+  :root {
+    --login-glow-x: calc(0.4247 * var(--login-frame-w) + 25vw);
+  }
+}
+
+/* While the sign-in page shows, the document carries the backdrop too, so
+   overscroll, the safe areas, and the area behind Safari's toolbars match
+   it. useLoginDocumentChrome sets and clears the attribute. */
+:root[data-login-backdrop] {
+  background: var(--login-backdrop);
+  background-blend-mode: overlay, normal;
+  color-scheme: dark;
+}
+:root[data-login-backdrop] body {
+  background: transparent;
+}
+
+.login-backdrop {
+  background: var(--login-backdrop);
+  background-blend-mode: overlay, normal;
+}
+
+.auth-page--login {
+  --login-pad-y: 1.5rem;
+  --login-pad-x: 1.5rem;
+  min-height: 100vh;
+  min-height: 100dvh;
+  /* viewport-fit=cover lets the backdrop reach the screen edges; the
+     content stays inside the safe areas. */
+  padding: max(var(--login-pad-y), env(safe-area-inset-top))
+    max(var(--login-pad-x), env(safe-area-inset-right))
+    max(var(--login-pad-y), env(safe-area-inset-bottom))
+    max(var(--login-pad-x), env(safe-area-inset-left));
+}
+@media (min-width: 40rem) {
+  .auth-page--login {
+    --login-pad-y: 2.5rem;
+    --login-pad-x: 2.5rem;
+  }
+}
+@media (min-width: 48rem) {
+  .auth-page--login {
+    --login-pad-x: clamp(3rem, 9vw, 10rem);
+  }
+}
+
+/* The glass panels sit near where the full-frame render had them on a
+   16:9 screen: 5.22% of the width from the right edge and centred a little
+   below the middle, but 72% of the height tall, a little smaller than the
+   80.21% of the render. A narrower window shrinks them
+   to the space beside the form. Phones and short landscape windows do not
+   show them, and the image is declared only inside this query so that those
+   devices do not download it. */
+.login-glass {
+  display: none;
+}
+@media (min-width: 48rem) and (min-height: 30rem) {
+  .login-glass {
+    display: block;
+    position: absolute;
+    z-index: -10;
+    top: 51.95%;
+    right: 5.22vw;
+    /* 52.4vh is 72vh of height at the image's aspect ratio. The second
+       term is the width left of the panels' right inset after the form
+       column (its inline padding plus the 24rem form) and a 2rem gap. */
+    width: min(52.4vh, 100vw - 5.22vw - clamp(3rem, 9vw, 10rem) - 26rem);
+    aspect-ratio: 1681 / 2309;
+    translate: 0 -50%;
+    pointer-events: none;
+    background: url("./assets/login-glass.webp") center / contain no-repeat;
+  }
+}
+
 /* Sign-in-only, card-free look; setup retains the normal themed card. */
 .auth-page--login .brand__studio-logo {
   color: white;

@@ -1983,7 +1983,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description Public. Serve the configured login background image, or the built-in default artwork when none is configured. */
+    /** @description Public. Serve the configured login background image, or the built-in default artwork when none is configured. The default is one opaque full-frame image. Studio draws its own sign-in page from separate layers and requests this route only for a custom image; the loginBackground field of the auth status says which applies. */
     get: operations["getLoginBackgroundImage"];
     put?: never;
     post?: never;
@@ -15246,6 +15246,11 @@ export interface components {
         | "pat"
         | "oauth";
       mfaEnrollmentRequired?: boolean;
+      /**
+       * @description Present while the caller is signed out and setup is complete. default means the built-in sign-in artwork applies; custom means an administrator chose an image. GET /api/v1/auth/background serves either one.
+       * @enum {string}
+       */
+      loginBackground?: "default" | "custom";
     };
     SettingsUpdate: {
       /** Format: int64 */

@@ -471,6 +471,17 @@ func (s *server) authStatus(w http.ResponseWriter, r *http.Request) {
 				result["mfaEnrollmentRequired"] = session.EnrollmentPending
 			}
 		}
+		if result["authenticated"] != true {
+			// The sign-in page draws the built-in background in layers and
+			// needs to know before it requests an image. An unreadable value
+			// leaves the field out; the page then shows the image route,
+			// which falls back to the built-in artwork itself.
+			if kind, err := s.loginBackgroundKind(r.Context()); err == nil {
+				result["loginBackground"] = kind
+			} else {
+				s.logger.Warn("login background lookup failed", "error", err)
+			}
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"data": result})
 }
