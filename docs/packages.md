@@ -496,6 +496,82 @@ audit event. The server suite runs its committed module through the
 real host. The full contract lives in [External package service
 capabilities](package-services.md).
 
+## Managed playlist assignment
+
+A package that uses `managed-presentations.manage@1` has one managed
+playlist. The ordinary playlist list does not show it, because no operator
+may change it. An operator may assign it to a screen or to a Display Group.
+
+`GET /api/v1/package-playlists` lists the managed playlist of each
+installed package: the playlist ID, the playlist name, the package ID, the
+package name, and the package version. The route requires the
+`screen.assign` and `playlist.read` capabilities and the `read` scope. It
+returns no screen data, so it has no screen access rule.
+
+Studio shows the list in two places:
+
+- The **Default content** picker on the screen detail page.
+- The **Presentation** field on the **Playback** tab of a Display Group.
+
+Both sections have the title "From extension packages". Layout zones,
+schedules, takeovers, Quick Present, and bulk fleet operations do not offer
+a managed playlist.
+
+The assignment uses the ordinary routes:
+`PUT /api/v1/screens/{id}/playlist-assignment` and
+`PUT /api/v1/screen-groups/{id}/playlist-assignment`. These routes apply
+screen access, the Content Review gate, the readiness checks, and the
+Player version check. An inaccessible screen or Display Group answers
+`404`. The audit log records `screen.playlist_assigned` or
+`sync_group.playlist_assigned` with the account that made the assignment.
+
+Content access does not apply. Content access scopes the asset library,
+and the managed playlist and its Widget are not library content. See
+[Access control](access-control.md#known-limitations).
+
+### Protection
+
+Every playlist change route answers `409` `playlist_managed` for a
+system-managed playlist. These routes rename, edit items, reorder,
+change the tag rule, duplicate, publish, restore a revision, and delete.
+Reads continue to work. Only the package changes the playlist, through
+`managed-presentations.manage@1`. Only package removal deletes it.
+
+### Removal and the assignment race
+
+Package removal locks the managed playlist row `FOR UPDATE`. Then it
+counts the uses of the playlist. A use blocks removal with the kind
+`managed_playlist`.
+
+A screen or Display Group assignment takes a `FOR SHARE` lock on the live
+playlist row before it writes the assignment row. The lock and the
+removal lock conflict:
+
+- If the assignment locks first, removal waits for the assignment to
+  commit. Then removal counts the assignment and refuses.
+- If removal locks first, the assignment waits for removal to commit.
+  Then the assignment reads the row again, finds the playlist deleted,
+  and answers `404` `playlist_not_found`. It writes nothing.
+
+The same lock applies to every playlist assignment. Playlist deletion
+uses the same `FOR UPDATE` lock, so it has the same guarantee.
+
+### Lifecycle
+
+- Before the first package job creates the managed presentation, the
+  package has no managed playlist. The list does not show the package.
+- An update or a rollback keeps the managed playlist. Assignments stay.
+  The list shows the new package version.
+- Removal deletes the managed playlist. The list does not show it, and
+  an assignment that names it answers `404`.
+
+### Known limitation
+
+When the installation requires Content Review, the review gate also
+applies to a managed playlist. An assignment answers
+`content_not_approved` until a reviewer approves the current playlist
+revision.
+
 ## Sources
 
 A package installs from exactly one source kind:
@@ -573,7 +649,8 @@ created, and its settings, secrets, and connection records. The system
 owns these rows, so their own use does not block removal. Removal is
 refused while a screen, a Display Group, a schedule, a Layout, a
 takeover, or a running override still uses the managed playlist: the
-blocker has the kind `managed_playlist`. Remove those uses first.
+blocker has the kind `managed_playlist`. Remove those uses first. See
+[Managed playlist assignment](#managed-playlist-assignment).
 
 Removal, update, and rollback are refused with `package_in_use` (HTTP 409) while content still uses a contribution the operation would drop.
 The error names the package, the action, and each blocking resource with

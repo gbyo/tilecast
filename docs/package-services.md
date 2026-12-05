@@ -86,7 +86,9 @@ See [External Player plugins](external-player-plugins.md#targets).
 Manage services mutate through canonical domain services.
 `managed-presentations.manage@1` owns one data source, one widget, and
 one playlist per package: `ensure` creates or updates the set,
-`update-data` refreshes the payload, `get` reads the IDs. For a manual
+`update-data` refreshes the payload, `get` reads the IDs. An operator
+assigns the managed playlist to screens and Display Groups, but cannot
+change it. See [Managed playlist assignment](packages.md#managed-playlist-assignment). For a manual
 Data Source (`manual_records` or `manual_object`), the Server projects the
 written configuration into the typed payload that the Player reads. It
 replaces the `cachedPayload` of the guest. A changed `update-data` write

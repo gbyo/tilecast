@@ -251,6 +251,19 @@ Recovery and removal are at the bottom of the page, apart from everyday actions:
 - **Package management** has **Restore previous version**, which returns to the last activation when one exists, after you confirm.
 - **Danger zone** has **Remove package**, which deletes the installation and its contributions after confirmation. A custom repository binding survives, so the package can be reinstalled from **Explore**.
 
+### Show a package's playlist on screens
+
+Some packages build their own presentation, such as a table of live data, and keep it in a playlist that the package manages. That playlist doesn't appear under **Playlists**, because only the package can change it. You can still put it on screens:
+
+1. Open a screen and select **Change default** (or **Choose default** when the screen has none).
+2. Find the playlist under **From extension packages**, select it, and select **Set default**.
+
+For a Display Group, open the group's **Playback** tab, choose the playlist under **From extension packages** in **Presentation**, and select **Save changes**.
+
+You need permission to assign screens. A package appears in the list only after its first background job has created the playlist. If it isn't there yet, check **Background jobs** on the package page.
+
+While any screen, Display Group, schedule, Layout, or takeover uses the playlist, Tilecast refuses to remove the package. Remove the playlist from those screens first. Updating or restoring a version keeps the playlist and its assignments. See [managed playlist assignment](https://github.com/gbyo/tilecast/blob/main/docs/packages.md#managed-playlist-assignment) for the exact rules.
+
 See the [package contract](https://github.com/gbyo/tilecast/blob/main/docs/packages.md) for the manifest format, provenance rules, and lifecycle behavior.
 
 Removing a plugin is blocked while its instances or other plugin-owned resources remain. Remove those through the plugin's own page first. Removal does not delete those resources.
