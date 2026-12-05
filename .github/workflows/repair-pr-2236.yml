@@ -1,0 +1,76 @@
+name: One-time PR 2236 artifact repair
+on:
+  push:
+    branches: [feat/plugin-developer-readiness]
+    paths:
+      - .github/workflows/repair-pr-2236.yml
+permissions:
+  contents: write
+jobs:
+  repair:
+    if: github.ref == 'refs/heads/feat/plugin-developer-readiness'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Merge main and reserve the next migration
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main feat/plugin-developer-readiness
+          test "$(git rev-parse HEAD)" = "$(git rev-parse origin/feat/plugin-developer-readiness)"
+          lock=apps/server/internal/database/migrations.lock.json
+          if ! git merge --no-ff --no-commit origin/main; then
+            test "$(git diff --name-only --diff-filter=U)" = "$lock"
+            git show "origin/main:$lock" > "$lock"
+            git add "$lock"
+          fi
+          npm ci
+          old=apps/server/internal/database/migrations/00160_package_settings_and_connections.sql
+          test -f "$old"
+          mv "$old" "$RUNNER_TEMP/package-migration.sql"
+          npm run plugins:migration -- core package_settings_and_connections
+          new=$(find apps/server/internal/database/migrations -name '*_package_settings_and_connections.sql')
+          test -n "$new"
+          cp "$RUNNER_TEMP/package-migration.sql" "$new"
+          git add -A -- apps/server/internal/database/migrations
+          git grep -n '00160_package_settings_and_connections' -- ':!apps/server/internal/database/migrations.lock.json' || true
+      - name: Fix the template YAML and format changed files
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("packages/package-template/.github/workflows/release.yml")
+          text = p.read_text()
+          old = '        run: gh release create '
+          assert text.count(old) == 1
+          p.write_text(text.replace(old, '        run: |\n          gh release create '))
+          PY
+          git diff --name-only -z --diff-filter=ACMR origin/main -- | xargs -0 -r npx prettier --write --ignore-unknown --
+          npm run plugins:generate
+          npm run plugins:check
+      - name: Rebuild the checked-in WebAssembly guests
+        run: |
+          rustup target add wasm32-unknown-unknown
+          scripts/package-samples/build.sh
+          scripts/package-samples/build.sh --check
+      - name: Commit generated repair and verify in a second checkout
+        env:
+          FORMAT_BASE_SHA: origin/main
+        run: |
+          set -euo pipefail
+          git add -u
+          git diff --cached --stat
+          git commit -m 'Merge main and repair developer readiness CI'
+          node scripts/ci/format-changed.mjs
+          git worktree add --detach "$RUNNER_TEMP/reproducibility-check" HEAD
+          (cd "$RUNNER_TEMP/reproducibility-check" && scripts/package-samples/build.sh --check)
+          git worktree remove "$RUNNER_TEMP/reproducibility-check"
+          git push origin HEAD:refs/heads/feat/plugin-developer-readiness
