@@ -1,6 +1,6 @@
 {
   "$schema": "../../packages/plugin-sdk/schema/tilecast-plugin.schema.json",
-  "apiVersion": 1,
+  "apiVersion": 3,
   "id": "emergency_alerts",
   "definitionVersion": 1,
   "name": "Emergency Alerts",
@@ -8,7 +8,10 @@
   "category": "Automation",
   "icon": "siren",
   "maintainers": ["@gbyo"],
-  "instanceNoun": { "singular": "alert rule", "plural": "alert rules" },
+  "instanceNoun": {
+    "singular": "alert rule",
+    "plural": "alert rules"
+  },
   "requirements": [
     {
       "kind": "region",
@@ -20,30 +23,408 @@
       "label": "Internet access from Tilecast Server",
       "description": "The server polls api.weather.gov on a fixed interval."
     },
-    { "kind": "provider", "label": "National Weather Service" }
+    {
+      "kind": "provider",
+      "label": "National Weather Service"
+    }
   ],
   "uses": [
     "Background NWS polling",
     "Takeovers",
     "Player manifest plugin state"
   ],
-  "capabilities": {
-    "playerManifest": true,
-    "backgroundWorkers": true,
-    "network": ["api.weather.gov"]
+  "server": {
+    "entrypoint": "./plugin.go"
   },
-  "server": { "entrypoint": "./plugin.go" },
   "migrations": "./migrations",
-  "api": { "basePaths": ["/alerts/nws"], "openapi": "./api/openapi.yaml" },
+  "api": {
+    "basePaths": ["/alerts/nws"],
+    "openapi": "./api/openapi.yaml"
+  },
   "studio": {
     "route": "/plugins/emergency-alerts",
     "entrypoint": "./studio/index.tsx"
   },
-  "runtime": {
-    "entrypoint": "./runtime/index.ts",
-    "manifestTypes": ["alert_ticker"],
-    "surfaces": ["strip.bottom"],
-    "tier": "emergency"
+  "services": [
+    "http.fetch@1",
+    "instance.read@1",
+    "instances.read@1",
+    "settings.read@1",
+    "timers.schedule@1"
+  ],
+  "events": {
+    "subscribes": ["instance.changed@1"]
+  },
+  "connections": [
+    {
+      "id": "nws",
+      "title": "National Weather Service",
+      "description": "Reads active alerts and the county and forecast-zone catalog from api.weather.gov. It needs no account.",
+      "type": "http",
+      "origins": ["https://api.weather.gov"],
+      "maxResponseBytes": 8388608,
+      "timeoutSeconds": 12
+    }
+  ],
+  "settings": {
+    "organization": [
+      {
+        "key": "enabled",
+        "label": "Automated NWS monitoring",
+        "labelKey": "monitor.enabledLabel",
+        "control": "boolean",
+        "default": false,
+        "ui": {
+          "order": 1
+        }
+      },
+      {
+        "key": "connection",
+        "label": "National Weather Service connection",
+        "labelKey": "settings.connection",
+        "description": "Monitoring reaches api.weather.gov through this connection.",
+        "descriptionKey": "settings.connectionHint",
+        "control": "connection",
+        "connections": ["nws"],
+        "ui": {
+          "order": 2
+        }
+      },
+      {
+        "key": "areas",
+        "label": "States and territories",
+        "labelKey": "settings.areas",
+        "description": "Two-letter NWS area codes, for example OH.",
+        "descriptionKey": "settings.areasHint",
+        "control": "string_list",
+        "maximumItems": 60,
+        "minLength": 2,
+        "maxLength": 2,
+        "ui": {
+          "order": 3
+        }
+      },
+      {
+        "key": "zones",
+        "label": "Counties and forecast zones",
+        "labelKey": "settings.zones",
+        "description": "Six-character NWS zone codes, for example OHC049.",
+        "descriptionKey": "settings.zonesHint",
+        "control": "string_list",
+        "maximumItems": 100,
+        "minLength": 6,
+        "maxLength": 6,
+        "ui": {
+          "order": 4
+        }
+      },
+      {
+        "key": "pollIntervalSeconds",
+        "label": "Poll interval (seconds)",
+        "labelKey": "settings.pollInterval",
+        "control": "integer",
+        "required": true,
+        "default": 120,
+        "minimum": 60,
+        "maximum": 3600,
+        "ui": {
+          "order": 5
+        }
+      }
+    ]
+  },
+  "instances": [
+    {
+      "kind": "rule",
+      "noun": {
+        "singular": "alert rule",
+        "plural": "alert rules"
+      },
+      "path": "rules",
+      "operations": {
+        "singular": "NwsRule",
+        "plural": "NwsRules"
+      },
+      "targeting": "screens",
+      "schedule": "none",
+      "fields": [
+        {
+          "key": "eventNames",
+          "label": "NWS event names",
+          "labelKey": "rules.eventsLabel",
+          "description": "For example Tornado Warning. Leave empty to answer every event at or above the thresholds.",
+          "descriptionKey": "fields.eventNamesHint",
+          "control": "string_list",
+          "maximumItems": 50,
+          "maxLength": 120,
+          "ui": {
+            "section": "content",
+            "order": 1
+          }
+        },
+        {
+          "key": "minimumSeverity",
+          "label": "Minimum severity",
+          "labelKey": "rules.severityLabel",
+          "control": "select",
+          "required": true,
+          "default": "Severe",
+          "options": [
+            {
+              "value": "Minor",
+              "label": "Minor",
+              "labelKey": "rules.severity.minor"
+            },
+            {
+              "value": "Moderate",
+              "label": "Moderate",
+              "labelKey": "rules.severity.moderate"
+            },
+            {
+              "value": "Severe",
+              "label": "Severe",
+              "labelKey": "rules.severity.severe"
+            },
+            {
+              "value": "Extreme",
+              "label": "Extreme",
+              "labelKey": "rules.severity.extreme"
+            }
+          ],
+          "ui": {
+            "section": "content",
+            "order": 2
+          }
+        },
+        {
+          "key": "minimumUrgency",
+          "label": "Minimum urgency",
+          "labelKey": "rules.urgencyLabel",
+          "control": "select",
+          "required": true,
+          "default": "Expected",
+          "options": [
+            {
+              "value": "Unknown",
+              "label": "Unknown",
+              "labelKey": "rules.urgency.unknown"
+            },
+            {
+              "value": "Future",
+              "label": "Future",
+              "labelKey": "rules.urgency.future"
+            },
+            {
+              "value": "Expected",
+              "label": "Expected",
+              "labelKey": "rules.urgency.expected"
+            },
+            {
+              "value": "Immediate",
+              "label": "Immediate",
+              "labelKey": "rules.urgency.immediate"
+            }
+          ],
+          "ui": {
+            "section": "content",
+            "order": 3
+          }
+        },
+        {
+          "key": "responseMode",
+          "label": "Response",
+          "labelKey": "fields.responseMode",
+          "control": "select",
+          "required": true,
+          "default": "takeover",
+          "options": [
+            {
+              "value": "takeover",
+              "label": "Fullscreen takeover",
+              "labelKey": "fields.responseTakeover"
+            },
+            {
+              "value": "ticker",
+              "label": "Ticker bar",
+              "labelKey": "fields.responseTicker"
+            }
+          ],
+          "ui": {
+            "section": "behavior",
+            "order": 1,
+            "styleCard": true
+          }
+        },
+        {
+          "key": "presentationMode",
+          "label": "Takeover content",
+          "labelKey": "fields.presentationMode",
+          "control": "select",
+          "required": true,
+          "default": "builtin",
+          "options": [
+            {
+              "value": "builtin",
+              "label": "Tilecast live NWS alert",
+              "labelKey": "displaySummary.builtin"
+            },
+            {
+              "value": "playlist",
+              "label": "Custom playlist",
+              "labelKey": "displaySummary.playlist"
+            }
+          ],
+          "ui": {
+            "section": "behavior",
+            "order": 2,
+            "visibleWhen": {
+              "key": "responseMode",
+              "equals": "takeover"
+            }
+          }
+        },
+        {
+          "key": "playlistId",
+          "label": "Custom emergency playlist",
+          "labelKey": "rules.playlistLabel",
+          "description": "Only non-empty playlists can be activated.",
+          "descriptionKey": "rules.playlistHint",
+          "control": "playlist",
+          "ui": {
+            "section": "behavior",
+            "order": 3,
+            "visibleWhen": [
+              {
+                "key": "responseMode",
+                "equals": "takeover"
+              },
+              {
+                "key": "presentationMode",
+                "equals": "playlist"
+              }
+            ]
+          }
+        },
+        {
+          "key": "maximumDurationMinutes",
+          "label": "Maximum duration (minutes)",
+          "labelKey": "fields.maximumDuration",
+          "description": "Applies when an alert has no end or its end is too far away.",
+          "descriptionKey": "fields.maximumDurationHint",
+          "control": "integer",
+          "required": true,
+          "default": 360,
+          "minimum": 5,
+          "maximum": 10080,
+          "ui": {
+            "section": "behavior",
+            "order": 4
+          }
+        },
+        {
+          "key": "tickerDisplayMode",
+          "label": "Ticker placement",
+          "labelKey": "rules.tickerPlacement",
+          "control": "select",
+          "required": true,
+          "default": "push",
+          "options": [
+            {
+              "value": "push",
+              "label": "Push content up — nothing is covered",
+              "labelKey": "rules.placementOptions.push"
+            },
+            {
+              "value": "overlay",
+              "label": "Overlay — the bar covers the bottom edge",
+              "labelKey": "rules.placementOptions.overlay"
+            }
+          ],
+          "ui": {
+            "section": "appearance",
+            "order": 1,
+            "visibleWhen": {
+              "key": "responseMode",
+              "equals": "ticker"
+            }
+          }
+        },
+        {
+          "key": "tickerHeightPx",
+          "label": "Ticker height (px)",
+          "labelKey": "fields.tickerHeight",
+          "control": "integer",
+          "required": true,
+          "default": 96,
+          "minimum": 40,
+          "maximum": 320,
+          "ui": {
+            "section": "appearance",
+            "order": 2,
+            "slider": true,
+            "visibleWhen": {
+              "key": "responseMode",
+              "equals": "ticker"
+            }
+          }
+        },
+        {
+          "key": "tickerSpeed",
+          "label": "Ticker speed",
+          "labelKey": "rules.tickerSpeed",
+          "control": "select",
+          "required": true,
+          "default": "medium",
+          "options": [
+            {
+              "value": "slow",
+              "label": "Slow",
+              "labelKey": "rules.speedOptions.slow"
+            },
+            {
+              "value": "medium",
+              "label": "Medium",
+              "labelKey": "rules.speedOptions.medium"
+            },
+            {
+              "value": "fast",
+              "label": "Fast",
+              "labelKey": "rules.speedOptions.fast"
+            }
+          ],
+          "ui": {
+            "section": "appearance",
+            "order": 3,
+            "visibleWhen": {
+              "key": "responseMode",
+              "equals": "ticker"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "player": {
+    "state": [
+      {
+        "type": "alert_ticker",
+        "version": 1
+      }
+    ],
+    "v1ManifestTypes": ["alert_ticker"],
+    "runtime": {
+      "entrypoint": "./runtime/index.ts",
+      "services": {
+        "required": ["player.clock@1", "player.surface@1"]
+      },
+      "surfaces": [
+        {
+          "id": "ticker",
+          "slots": ["strip.bottom"],
+          "tier": "emergency"
+        }
+      ]
+    }
   },
   "docs": {
     "reference": "docs/plugins.md#emergency-alerts",
@@ -51,7 +432,10 @@
       {
         "source": "./docs/index.mdx",
         "slug": "operations/emergency-alerts",
-        "sidebar": { "group": "plugins", "badge": "US" }
+        "sidebar": {
+          "group": "plugins",
+          "badge": "US"
+        }
       }
     ]
   }

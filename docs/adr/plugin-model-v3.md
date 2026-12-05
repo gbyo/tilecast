@@ -73,11 +73,18 @@ adds no product feature and no example plugin:
   definition. A plugin without instance kinds lands on its first generated
   page, and `npm run plugins:new -- <id> --plugin-api 3 --no-instances`
   scaffolds one.
+- Emergency Alerts and Forms use Plugin Manifest API 3, and Plugin API v1
+  authoring is retired: the Server, the SDK and `pluginctl` refuse a v1
+  manifest. No supported consumer authors Plugin API v1. Players keep the
+  Plugin API 1 manifest entries that `player.v1ManifestTypes` declares for
+  Players without `plugin.host@2`. Emergency Alerts sends its ticker entry
+  to every Player, so a Server upgraded before its Players keeps older
+  tickers working. See [Plugin Manifest API 3](../plugin-api-v3.md).
 
 The remaining designs are not release requirements. At this revision,
 #1983, #2221, #2222 and #2223 are open. Their merge and qualification
 status must be checked separately. The current contracts are
-[Plugin API v1](../plugin-api.md),
+[Plugin API v1](../plugin-api.md) (retired for authoring),
 [Plugin API v2](../plugin-api-v2.md), [Extension packages](../packages.md),
 [External package service capabilities](../package-services.md), and
 [External Player plugins](../external-player-plugins.md).
@@ -92,7 +99,7 @@ Companion records:
 
 | Term                              | Meaning                                                                         |
 | --------------------------------- | ------------------------------------------------------------------------------- |
-| Plugin API v1, Plugin API v2      | The current bundled plugin contracts.                                           |
+| Plugin API v1, Plugin API v2      | The bundled plugin contracts before this record. Plugin API v1 is retired.      |
 | Plugin Manifest API 3             | The contract that this record proposes: `tilecast.plugin.json`, `apiVersion` 3. |
 | Extension Package Manifest 1 to 4 | The distribution container: `tilecast.package.json`, `apiVersion` 1 to 4.       |
 | Player frame ABI 2                | The current "External Plugin API 2". This record renames it.                    |

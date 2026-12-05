@@ -1,6 +1,6 @@
 ---
 title: Add server behavior
-description: Use Plugin API v1 Host services for routes, workers, status, removal checks, and core Tilecast resources.
+description: Use the plugin Host services for routes, workers, status, removal checks, and core Tilecast resources.
 ---
 
 Server code lives in the plugin directory and imports the Go Plugin SDK. It must not import `apps/server/internal`.
@@ -53,7 +53,7 @@ A `WorkerProvider` returns named workers. Automatic work should check the plugin
 
 The second gate pauses background changes during backup and restore. An explicit operator action does not use that gate.
 
-Emergency Alerts is the current example of a networked background worker.
+Forms uses a worker. A plugin on Plugin Manifest API 3 can use a durable timer instead: Emergency Alerts polls the National Weather Service from one.
 
 ## Seed Demo Mode
 

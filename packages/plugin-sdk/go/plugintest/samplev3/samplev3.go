@@ -32,6 +32,7 @@ const manifest = `{
   "api": { "basePaths": ["/plugins/sample-signs"] },
   "studio": { "route": "/plugins/sample-signs" },
   "services": ["organization.read@1", "secrets.read@1", "settings.read@1"],
+  "events": { "subscribes": ["instance.changed@1"] },
   "settings": {
     "organization": [
       { "key": "apiToken", "label": "API token", "control": "secret", "maxLength": 200 },
@@ -86,13 +87,30 @@ type Plugin struct {
 
 	mu       sync.Mutex
 	services *plugin.Services
+	events   []plugin.Event
 }
 
 var (
 	_ plugin.InstanceValidator = (*Plugin)(nil)
 	_ plugin.InstanceProjector = (*Plugin)(nil)
 	_ plugin.ServiceConsumer   = (*Plugin)(nil)
+	_ plugin.EventHandler      = (*Plugin)(nil)
 )
+
+// HandleEvent records each instance.changed@1 delivery.
+func (p *Plugin) HandleEvent(_ context.Context, event plugin.Event) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.events = append(p.events, event)
+	return nil
+}
+
+// Events returns the deliveries so far.
+func (p *Plugin) Events() []plugin.Event {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return append([]plugin.Event(nil), p.events...)
+}
 
 func New() *Plugin {
 	return &Plugin{Bundle: plugin.NewBundle([]byte(manifest), nil)}

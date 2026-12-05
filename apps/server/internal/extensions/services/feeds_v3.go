@@ -103,8 +103,18 @@ func (d *Dispatcher) instanceRead(ctx context.Context, call Call) (any, *Denial,
 	document, err := d.deps.Plugins.GetInstance(ctx, call.PluginID, input.Kind, input.ID)
 	switch {
 	case err == nil:
-		return map[string]any{"id": document.ID, "kind": document.Kind, "name": document.Name, "enabled": document.Enabled,
-			"revision": document.Revision, "configuration": document.Configuration}, nil, nil
+		out := map[string]any{"id": document.ID, "kind": document.Kind, "name": document.Name, "enabled": document.Enabled,
+			"revision": document.Revision, "configuration": document.Configuration}
+		// A kind with screen targeting answers its target, so durable work
+		// can act on the instance's screens.
+		if document.TargetScope != nil {
+			ids := document.TargetIDs
+			if ids == nil {
+				ids = []uuid.UUID{}
+			}
+			out["target"] = map[string]any{"scope": *document.TargetScope, "ids": ids}
+		}
+		return out, nil, nil
 	case errors.Is(err, plugins.ErrNotFound), errors.Is(err, plugins.ErrPluginNotFound):
 		return nil, nil, notFound("the plugin has no such instance")
 	}

@@ -1,21 +1,21 @@
 # Tilecast Plugin Manifest API 3
 
 Status: accepted for phase 1 of [ADR: Plugin Model V3](adr/plugin-model-v3.md),
-with the host connections of phase 2. Countdown Bar uses Plugin Manifest API 3. Emergency Alerts and Forms stay on
-[Plugin API v1](plugin-api.md). Later phases of the ADR add more members to
-this contract. This document does not describe a member that no phase has
+with the host connections of phase 2. Every bundled plugin uses Plugin
+Manifest API 3. Plugin API v1 is retired. Later phases of the ADR add more
+members to this contract. This document does not describe a member that no phase has
 implemented.
 
-## Three supported generations
+## Supported generations
 
-| Generation                        | `apiVersion` | Used by                    |
-| --------------------------------- | ------------ | -------------------------- |
-| Plugin API v1                     | 1            | Emergency Alerts, Forms    |
-| [Plugin API v2](plugin-api-v2.md) | 2            | No bundled plugin          |
-| Plugin Manifest API 3             | 3            | Countdown Bar, new plugins |
+| Generation                        | `apiVersion` | Used by                                                                           |
+| --------------------------------- | ------------ | --------------------------------------------------------------------------------- |
+| Plugin API v1                     | 1            | Retired. A v1 manifest is refused.                                                |
+| [Plugin API v2](plugin-api-v2.md) | 2            | No bundled plugin                                                                 |
+| Plugin Manifest API 3             | 3            | Countdown Bar, Emergency Alerts, Forms, Room Sign, Square Menu Board, new plugins |
 
-All three load from `plugins/<name>/` and use the same Server contribution
-interfaces, Studio host, migrations, and generated files. Version 1 is frozen.
+Both supported generations load from `plugins/<name>/` and use the same Server
+contribution interfaces, Studio host, migrations, and generated files.
 Version 2 is supported without change. Version 3 is additive. A version 3
 manifest keeps every shared member of version 2, including the `player`
 contribution.
@@ -81,6 +81,12 @@ route.
 value for each field and screen. The instance scope is the field list of an
 instance kind. Fields use the [configuration schema](config-schema.md) with the
 plugin profile.
+
+The generated editor keeps the value of a field that a `visibleWhen` rule
+hides. A reference field (`playlist`, `media_asset`, `font`, or `data_source`)
+is the exception. The editor saves it as empty while its rule hides it. The
+Server refuses a reference to a deleted resource, and a hidden field has no
+control to clear one.
 
 ### Instance kinds
 
@@ -221,6 +227,11 @@ type InstanceValidator interface {
     ValidateInstance(ctx context.Context, instance plugin.HostedInstance) error
 }
 
+type SettingsValidator interface {
+    ValidateSettings(ctx context.Context, scope string, screenID uuid.UUID,
+        values map[string]any) error
+}
+
 type InstanceProjector interface {
     ProjectInstance(ctx context.Context, instance plugin.HostedInstance,
         target plugin.ProjectionTarget) (plugin.InstanceProjection, error)
@@ -230,6 +241,11 @@ type InstanceProjector interface {
 `ValidateInstance` runs after the host checks every field against the schema.
 It returns an error that wraps `plugin.ErrInvalid` to refuse an instance. It
 judges the domain meaning, for example a rule between two fields.
+
+`ValidateSettings` does the same for a settings write. It runs after the host
+normalizes the values and before the host stores them. A plugin that
+implements it must declare settings. The hook may also note the change, for
+example to bring a timer forward. It must not write the settings.
 
 `ProjectInstance` maps one eligible instance to Player state. The host chooses
 the eligible instances: enabled, targeted at the screen, inside the schedule,
@@ -273,7 +289,9 @@ Activity in all three contexts. A plugin declares each by its exact version;
 installation alone grants nothing. `content.read@1` stays a package-only
 grant. See [Plugin read services](plugin-read-services.md).
 `instances.read@1` reads the plugin's own instances (`get` one, or `list` in
-pages of 500 in ID order, never a secret). The SDK `ListInstances` reads all
+pages of 500 in ID order, never a secret). `get` also answers the target of a
+kind with screen targeting, so durable work can act on the instance's
+screens. The SDK `ListInstances` reads all
 pages. A timer callback uses this service, because a timer carries only its
 key and payload.
 
@@ -487,6 +505,71 @@ grew because the field schema now lives there. The after migration count
 includes the copy migration. Generic code is new for the whole Server: the
 instance, settings, schedule, secret, and Studio code is shared by every plugin of
 this kind and is not in the table.
+
+## Emergency Alerts on Plugin Manifest API 3
+
+Emergency Alerts keeps its matching, its Takeovers, its ticker bar, its
+activation records, and its audit history. These facts changed:
+
+- The monitor is the organization settings. Its values are `enabled`,
+  `connection`, `areas`, `zones`, and `pollIntervalSeconds`. The `PUT
+/alerts/nws/monitor` route is removed. Studio and clients write
+  `/alerts/nws/settings/organization` with `expectedRevision`.
+- The rules are instances of the kind `rule`. Migration `00157` copies each
+  rule into `plugin_instances` with the same ID, so live activations, managed
+  Data Sources, Widgets, and playlists, and audit history point at the same
+  rule. A host instance targets screens or groups. A legacy rule with both
+  becomes two instances: the screens keep the original ID, and the groups move
+  to a new instance named "(groups)". A screen that is in both target sets can
+  show the same alert twice. Both Takeovers end together.
+- The managed Data Source, Widget, and playlist of a built-in rule move to
+  `alert_rule_presentations`, which the instance owns.
+- The legacy `alert_rules` and `alert_rule_targets` tables stay, unread, for
+  one release. A later migration drops them. `alert_monitor` keeps the poll
+  health.
+- The plugin reaches `api.weather.gov` through an `nws` connection and
+  `http.fetch@1`. The migration creates the connection for an installation
+  that has a monitor or rules. A new installation adds it once in Studio.
+- A durable `poll` timer replaces the background worker. The migration
+  schedules it when monitoring is on. A change to the settings or a rule brings
+  the next poll forward. `BackgroundJobsAllowed` still stops polls.
+- When monitoring is off, live alerts stay until they expire, as before. Each
+  poll clears expired activations even then, so the removal blocker for live
+  alerts clears.
+- The Player contribution uses `definePlayerPlugin` with `player.clock@1` and
+  `player.surface@1`. `player.v1ManifestTypes` keeps the `alert_ticker` entry
+  for all Players during rolling upgrades, including older Players with the
+  Plugin API 2 host but without this ticker runtime. When two rules show a bar
+  on one screen, the stronger NWS severity wins after priority.
+- Update sends `expectedRevision`, delete answers `204`, and a rule that sets
+  `priority` is refused. The OpenAPI compatibility exemptions list each change.
+
+The upgrade test (`plugins/emergency-alerts/server/upgrade_test.go`) builds a
+database at schema 154 with a monitor, a mixed screen and group rule, a ticker
+rule, a disabled rule, and a live ticker activation. It checks the IDs, the
+split, the settings and connection, the live bar, the pending poll timer, and a
+poll that raises a Takeover for both halves of the split rule. The other tests
+in that directory cover outages, overlapping alerts, restarts through the
+durable timer, removal, sync groups, and operator Takeovers during an alert.
+
+## Forms on Plugin Manifest API 3
+
+Forms declares `apiVersion` 3 and no settings, instances, or connections.
+Its domain data stays in its own tables: forms are Data Sources, and
+submissions, attachments, workflow states, approvals, views, grants, and
+history are `form_*` rows. The host stores none of them, because a form is not
+an ordinary instance. Its routes, OpenAPI fragment, Studio pages, portal,
+inbox, and Data Source provider are unchanged. No migration runs, so form IDs,
+submission IDs, and audit history stay the same.
+
+Forms keeps its projection worker (`WorkerProvider`). The worker is not a
+Plugin API 1 member. It wakes forms at their next time boundary and retries
+every 15 seconds. A durable timer would park after its last attempt and stop
+the projection until an Owner retries it, so the move keeps the worker.
+
+Plugin Manifest API 3 adds one rule to Forms: its Go code must not open its
+own network connections. `pluginctl check` applies this rule, and Forms opens
+none.
 
 ## Not in this phase
 

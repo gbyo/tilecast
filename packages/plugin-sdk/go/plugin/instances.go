@@ -63,6 +63,18 @@ type InstanceValidator interface {
 	ValidateInstance(ctx context.Context, instance HostedInstance) error
 }
 
+// SettingsValidator judges the domain meaning of one settings document after
+// the host has validated every field against the scope's schema: the rules
+// that tie one setting to another. scope is "organization" or "screen", and
+// screenID is uuid.Nil for the organization. Values are the normalized,
+// non-secret values. It returns an error wrapping ErrInvalid for a refusal,
+// whose text an operator reads. It must not read or write storage the host
+// owns. The host calls it in a studio invocation before it stores the
+// document, so a refused write changes nothing.
+type SettingsValidator interface {
+	ValidateSettings(ctx context.Context, scope string, screenID uuid.UUID, values map[string]any) error
+}
+
 // ProjectionTarget is the screen a projection is for, with the plugin's
 // non-secret settings that apply to it.
 type ProjectionTarget struct {

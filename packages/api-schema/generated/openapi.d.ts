@@ -7084,7 +7084,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Read the NWS monitor, rules, active matches, and poll health */
+    /** Read the NWS monitor settings, poll health, and active matches */
     get: operations["getNwsMonitor"];
     put?: never;
     post?: never;
@@ -7111,23 +7111,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/v1/alerts/nws/monitor": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    /** Configure NWS area and zone monitoring */
-    put: operations["updateNwsMonitor"];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   "/api/v1/alerts/nws/poll": {
     parameters: {
       query?: never;
@@ -7145,6 +7128,24 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/alerts/nws/settings/organization": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Read the Emergency Alerts organization settings. Secrets report only whether each is set. */
+    get: operations["getEmergencyAlertsOrganizationSettings"];
+    /** @description Replace the Emergency Alerts organization settings. Requires plugins.manage. */
+    put: operations["updateEmergencyAlertsOrganizationSettings"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/alerts/nws/rules": {
     parameters: {
       query?: never;
@@ -7152,9 +7153,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get?: never;
+    /** @description List alert rules, strongest priority first. */
+    get: operations["listNwsRules"];
     put?: never;
-    /** Create an automatic NWS rule answering with a takeover or a ticker bar */
+    /** @description Create a alert rule. Requires plugins.manage and screen access to its targets. */
     post: operations["createNwsRule"];
     delete?: never;
     options?: never;
@@ -7166,16 +7168,15 @@ export interface paths {
     parameters: {
       query?: never;
       header?: never;
-      path: {
-        id: string;
-      };
+      path?: never;
       cookie?: never;
     };
-    get?: never;
-    /** Replace an automatic NWS rule */
+    /** @description Get one alert rule with its current revision, to send back as expectedRevision when updating it. */
+    get: operations["getNwsRule"];
+    /** @description Replace a alert rule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets. */
     put: operations["updateNwsRule"];
     post?: never;
-    /** Delete a rule, ending Takeovers it raised and withdrawing its ticker */
+    /** @description Delete a alert rule and remove it from its screens. */
     delete: operations["deleteNwsRule"];
     options?: never;
     head?: never;
@@ -15528,6 +15529,220 @@ export interface components {
       id: string;
       /** @constant */
       kind: "instance";
+      revision: number;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    EmergencyAlertsOrganizationSettings: {
+      /**
+       * @description Automated NWS monitoring
+       * @default false
+       */
+      enabled: boolean;
+      /**
+       * Format: uuid
+       * @description Monitoring reaches api.weather.gov through this connection. The ID of a connection of this plugin (nws).
+       */
+      connection?: string;
+      /** @description Two-letter NWS area codes, for example OH. */
+      areas?: string[];
+      /** @description Six-character NWS zone codes, for example OHC049. */
+      zones?: string[];
+      /**
+       * @description Poll interval (seconds)
+       * @default 120
+       */
+      pollIntervalSeconds: number;
+    };
+    NwsRuleInput: {
+      name: string;
+      /** @description Defaults to true on create and keeps its value on update. */
+      enabled?: boolean;
+      /** @description For example Tornado Warning. Leave empty to answer every event at or above the thresholds. */
+      eventNames?: string[];
+      /**
+       * @description Minimum severity
+       * @default Severe
+       * @enum {unknown}
+       */
+      minimumSeverity: "Minor" | "Moderate" | "Severe" | "Extreme";
+      /**
+       * @description Minimum urgency
+       * @default Expected
+       * @enum {unknown}
+       */
+      minimumUrgency: "Unknown" | "Future" | "Expected" | "Immediate";
+      /**
+       * @description Response
+       * @default takeover
+       * @enum {unknown}
+       */
+      responseMode: "takeover" | "ticker";
+      /**
+       * @description Takeover content
+       * @default builtin
+       * @enum {unknown}
+       */
+      presentationMode: "builtin" | "playlist";
+      /**
+       * Format: uuid
+       * @description Only non-empty playlists can be activated.
+       */
+      playlistId?: string;
+      /**
+       * @description Applies when an alert has no end or its end is too far away.
+       * @default 360
+       */
+      maximumDurationMinutes: number;
+      /**
+       * @description Ticker placement
+       * @default push
+       * @enum {unknown}
+       */
+      tickerDisplayMode: "push" | "overlay";
+      /**
+       * @description Ticker height (px)
+       * @default 96
+       */
+      tickerHeightPx: number;
+      /**
+       * @description Ticker speed
+       * @default medium
+       * @enum {unknown}
+       */
+      tickerSpeed: "slow" | "medium" | "fast";
+      /** @enum {unknown} */
+      targetScope: "all" | "screens" | "sync_groups" | "locations";
+      targetIds: string[];
+    };
+    NwsRuleUpdate: {
+      name: string;
+      /** @description Defaults to true on create and keeps its value on update. */
+      enabled?: boolean;
+      /** @description For example Tornado Warning. Leave empty to answer every event at or above the thresholds. */
+      eventNames?: string[];
+      /**
+       * @description Minimum severity
+       * @default Severe
+       * @enum {unknown}
+       */
+      minimumSeverity: "Minor" | "Moderate" | "Severe" | "Extreme";
+      /**
+       * @description Minimum urgency
+       * @default Expected
+       * @enum {unknown}
+       */
+      minimumUrgency: "Unknown" | "Future" | "Expected" | "Immediate";
+      /**
+       * @description Response
+       * @default takeover
+       * @enum {unknown}
+       */
+      responseMode: "takeover" | "ticker";
+      /**
+       * @description Takeover content
+       * @default builtin
+       * @enum {unknown}
+       */
+      presentationMode: "builtin" | "playlist";
+      /**
+       * Format: uuid
+       * @description Only non-empty playlists can be activated.
+       */
+      playlistId?: string;
+      /**
+       * @description Applies when an alert has no end or its end is too far away.
+       * @default 360
+       */
+      maximumDurationMinutes: number;
+      /**
+       * @description Ticker placement
+       * @default push
+       * @enum {unknown}
+       */
+      tickerDisplayMode: "push" | "overlay";
+      /**
+       * @description Ticker height (px)
+       * @default 96
+       */
+      tickerHeightPx: number;
+      /**
+       * @description Ticker speed
+       * @default medium
+       * @enum {unknown}
+       */
+      tickerSpeed: "slow" | "medium" | "fast";
+      /** @enum {unknown} */
+      targetScope: "all" | "screens" | "sync_groups" | "locations";
+      targetIds: string[];
+      /** @description The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428. */
+      expectedRevision: number;
+    };
+    NwsRule: {
+      name: string;
+      enabled: boolean;
+      /** @description For example Tornado Warning. Leave empty to answer every event at or above the thresholds. */
+      eventNames?: string[];
+      /**
+       * @description Minimum severity
+       * @default Severe
+       * @enum {unknown}
+       */
+      minimumSeverity: "Minor" | "Moderate" | "Severe" | "Extreme";
+      /**
+       * @description Minimum urgency
+       * @default Expected
+       * @enum {unknown}
+       */
+      minimumUrgency: "Unknown" | "Future" | "Expected" | "Immediate";
+      /**
+       * @description Response
+       * @default takeover
+       * @enum {unknown}
+       */
+      responseMode: "takeover" | "ticker";
+      /**
+       * @description Takeover content
+       * @default builtin
+       * @enum {unknown}
+       */
+      presentationMode: "builtin" | "playlist";
+      /**
+       * Format: uuid
+       * @description Only non-empty playlists can be activated.
+       */
+      playlistId?: string;
+      /**
+       * @description Applies when an alert has no end or its end is too far away.
+       * @default 360
+       */
+      maximumDurationMinutes: number;
+      /**
+       * @description Ticker placement
+       * @default push
+       * @enum {unknown}
+       */
+      tickerDisplayMode: "push" | "overlay";
+      /**
+       * @description Ticker height (px)
+       * @default 96
+       */
+      tickerHeightPx: number;
+      /**
+       * @description Ticker speed
+       * @default medium
+       * @enum {unknown}
+       */
+      tickerSpeed: "slow" | "medium" | "fast";
+      /** @enum {unknown} */
+      targetScope: "all" | "screens" | "sync_groups" | "locations";
+      targetIds: string[];
+      /** Format: uuid */
+      id: string;
+      /** @constant */
+      kind: "rule";
       revision: number;
       /** Format: date-time */
       createdAt: string;
@@ -36229,7 +36444,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description NWS alert settings */
+      /** @description NWS monitor overview */
       200: {
         headers: {
           [name: string]: unknown;
@@ -36272,31 +36487,6 @@ export interface operations {
       };
     };
   };
-  updateNwsMonitor: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Monitor updated */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Invalid area, zone, or interval */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-    };
-  };
   pollNwsAlerts: {
     parameters: {
       query?: never;
@@ -36313,6 +36503,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description The plugin is not installed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description NWS retrieval failed */
       502: {
         headers: {
@@ -36322,7 +36519,7 @@ export interface operations {
       };
     };
   };
-  createNwsRule: {
+  getEmergencyAlertsOrganizationSettings: {
     parameters: {
       query?: never;
       header?: never;
@@ -36331,15 +36528,182 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description Rule created */
-      201: {
+      /** @description Settings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              values?: components["schemas"]["EmergencyAlertsOrganizationSettings"];
+              /** @description For each secret field: set, not_set, or needs_value (stored but unreadable on this server after a restore without its key). */
+              secrets?: {
+                [key: string]: "set" | "not_set" | "needs_value";
+              };
+              revision?: number;
+            };
+          };
+        };
+      };
+      /** @description Not found */
+      404: {
         headers: {
           [name: string]: unknown;
         };
         content?: never;
       };
-      /** @description Invalid rule, response mode, or ticker geometry */
-      422: {
+    };
+  };
+  updateEmergencyAlertsOrganizationSettings: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          values: components["schemas"]["EmergencyAlertsOrganizationSettings"];
+          /** @description 0 for settings never saved. */
+          expectedRevision: number;
+        };
+      };
+    };
+    responses: {
+      /** @description Settings replaced */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A value is invalid */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Stale revision; nothing changed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description expectedRevision is missing */
+      428: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listNwsRules: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description alert rules */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              items?: components["schemas"]["NwsRule"][];
+              total?: number;
+            };
+          };
+        };
+      };
+    };
+  };
+  createNwsRule: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NwsRuleInput"];
+      };
+    };
+    responses: {
+      /** @description alert rule created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["NwsRule"];
+          };
+        };
+      };
+      /** @description Configuration or targets are invalid */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability or screen access missing */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The plugin is not installed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getNwsRule: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description alert rule */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["NwsRule"];
+          };
+        };
+      };
+      /** @description Not found */
+      404: {
         headers: {
           [name: string]: unknown;
         };
@@ -36350,23 +36714,62 @@ export interface operations {
   updateNwsRule: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
       path: {
-        id: string;
+        id: components["parameters"]["ResourceID"];
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NwsRuleUpdate"];
+      };
+    };
     responses: {
-      /** @description Rule updated */
+      /** @description alert rule replaced */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["NwsRule"];
+          };
+        };
+      };
+      /** @description Configuration or targets are invalid */
+      400: {
         headers: {
           [name: string]: unknown;
         };
         content?: never;
       };
-      /** @description Invalid rule, response mode, or ticker geometry */
-      422: {
+      /** @description Capability or screen access missing */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Stale revision; nothing changed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description expectedRevision is missing */
+      428: {
         headers: {
           [name: string]: unknown;
         };
@@ -36377,16 +36780,33 @@ export interface operations {
   deleteNwsRule: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
       path: {
-        id: string;
+        id: components["parameters"]["ResourceID"];
       };
       cookie?: never;
     };
     requestBody?: never;
     responses: {
-      /** @description Rule deleted */
-      200: {
+      /** @description alert rule deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability or screen access missing */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not found */
+      404: {
         headers: {
           [name: string]: unknown;
         };

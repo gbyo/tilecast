@@ -10136,6 +10136,24 @@ type EffectivePolicyValue struct {
 	Value    interface{}         `json:"value"`
 }
 
+// EmergencyAlertsOrganizationSettings defines model for EmergencyAlertsOrganizationSettings.
+type EmergencyAlertsOrganizationSettings struct {
+	// Areas Two-letter NWS area codes, for example OH.
+	Areas *[]string `json:"areas,omitempty"`
+
+	// Connection Monitoring reaches api.weather.gov through this connection. The ID of a connection of this plugin (nws).
+	Connection *openapi_types.UUID `json:"connection,omitempty"`
+
+	// Enabled Automated NWS monitoring
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// PollIntervalSeconds Poll interval (seconds)
+	PollIntervalSeconds *int `json:"pollIntervalSeconds,omitempty"`
+
+	// Zones Six-character NWS zone codes, for example OHC049.
+	Zones *[]string `json:"zones,omitempty"`
+}
+
 // EnrollmentResult defines model for EnrollmentResult.
 type EnrollmentResult struct {
 	// DeviceCredential Permanent device credential, returned exactly once.
@@ -12168,6 +12186,130 @@ type NotificationWebhookCreated struct {
 	SecretNotice  string              `json:"secretNotice"`
 	SigningSecret string              `json:"signingSecret"`
 	Webhook       NotificationWebhook `json:"webhook"`
+}
+
+// NwsRule defines model for NwsRule.
+type NwsRule struct {
+	CreatedAt time.Time `json:"createdAt"`
+	Enabled   bool      `json:"enabled"`
+
+	// EventNames For example Tornado Warning. Leave empty to answer every event at or above the thresholds.
+	EventNames *[]string          `json:"eventNames,omitempty"`
+	Id         openapi_types.UUID `json:"id"`
+	Kind       interface{}        `json:"kind"`
+
+	// MaximumDurationMinutes Applies when an alert has no end or its end is too far away.
+	MaximumDurationMinutes *int `json:"maximumDurationMinutes,omitempty"`
+
+	// MinimumSeverity Minimum severity
+	MinimumSeverity interface{} `json:"minimumSeverity,omitempty"`
+
+	// MinimumUrgency Minimum urgency
+	MinimumUrgency interface{} `json:"minimumUrgency,omitempty"`
+	Name           string      `json:"name"`
+
+	// PlaylistId Only non-empty playlists can be activated.
+	PlaylistId *openapi_types.UUID `json:"playlistId,omitempty"`
+
+	// PresentationMode Takeover content
+	PresentationMode interface{} `json:"presentationMode,omitempty"`
+
+	// ResponseMode Response
+	ResponseMode interface{}          `json:"responseMode,omitempty"`
+	Revision     int                  `json:"revision"`
+	TargetIds    []openapi_types.UUID `json:"targetIds"`
+	TargetScope  interface{}          `json:"targetScope"`
+
+	// TickerDisplayMode Ticker placement
+	TickerDisplayMode interface{} `json:"tickerDisplayMode,omitempty"`
+
+	// TickerHeightPx Ticker height (px)
+	TickerHeightPx *int `json:"tickerHeightPx,omitempty"`
+
+	// TickerSpeed Ticker speed
+	TickerSpeed interface{} `json:"tickerSpeed,omitempty"`
+	UpdatedAt   time.Time   `json:"updatedAt"`
+}
+
+// NwsRuleInput defines model for NwsRuleInput.
+type NwsRuleInput struct {
+	// Enabled Defaults to true on create and keeps its value on update.
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// EventNames For example Tornado Warning. Leave empty to answer every event at or above the thresholds.
+	EventNames *[]string `json:"eventNames,omitempty"`
+
+	// MaximumDurationMinutes Applies when an alert has no end or its end is too far away.
+	MaximumDurationMinutes *int `json:"maximumDurationMinutes,omitempty"`
+
+	// MinimumSeverity Minimum severity
+	MinimumSeverity interface{} `json:"minimumSeverity,omitempty"`
+
+	// MinimumUrgency Minimum urgency
+	MinimumUrgency interface{} `json:"minimumUrgency,omitempty"`
+	Name           string      `json:"name"`
+
+	// PlaylistId Only non-empty playlists can be activated.
+	PlaylistId *openapi_types.UUID `json:"playlistId,omitempty"`
+
+	// PresentationMode Takeover content
+	PresentationMode interface{} `json:"presentationMode,omitempty"`
+
+	// ResponseMode Response
+	ResponseMode interface{}          `json:"responseMode,omitempty"`
+	TargetIds    []openapi_types.UUID `json:"targetIds"`
+	TargetScope  interface{}          `json:"targetScope"`
+
+	// TickerDisplayMode Ticker placement
+	TickerDisplayMode interface{} `json:"tickerDisplayMode,omitempty"`
+
+	// TickerHeightPx Ticker height (px)
+	TickerHeightPx *int `json:"tickerHeightPx,omitempty"`
+
+	// TickerSpeed Ticker speed
+	TickerSpeed interface{} `json:"tickerSpeed,omitempty"`
+}
+
+// NwsRuleUpdate defines model for NwsRuleUpdate.
+type NwsRuleUpdate struct {
+	// Enabled Defaults to true on create and keeps its value on update.
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// EventNames For example Tornado Warning. Leave empty to answer every event at or above the thresholds.
+	EventNames *[]string `json:"eventNames,omitempty"`
+
+	// ExpectedRevision The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428.
+	ExpectedRevision int `json:"expectedRevision"`
+
+	// MaximumDurationMinutes Applies when an alert has no end or its end is too far away.
+	MaximumDurationMinutes *int `json:"maximumDurationMinutes,omitempty"`
+
+	// MinimumSeverity Minimum severity
+	MinimumSeverity interface{} `json:"minimumSeverity,omitempty"`
+
+	// MinimumUrgency Minimum urgency
+	MinimumUrgency interface{} `json:"minimumUrgency,omitempty"`
+	Name           string      `json:"name"`
+
+	// PlaylistId Only non-empty playlists can be activated.
+	PlaylistId *openapi_types.UUID `json:"playlistId,omitempty"`
+
+	// PresentationMode Takeover content
+	PresentationMode interface{} `json:"presentationMode,omitempty"`
+
+	// ResponseMode Response
+	ResponseMode interface{}          `json:"responseMode,omitempty"`
+	TargetIds    []openapi_types.UUID `json:"targetIds"`
+	TargetScope  interface{}          `json:"targetScope"`
+
+	// TickerDisplayMode Ticker placement
+	TickerDisplayMode interface{} `json:"tickerDisplayMode,omitempty"`
+
+	// TickerHeightPx Ticker height (px)
+	TickerHeightPx *int `json:"tickerHeightPx,omitempty"`
+
+	// TickerSpeed Ticker speed
+	TickerSpeed interface{} `json:"tickerSpeed,omitempty"`
 }
 
 // OAuthApproval defines model for OAuthApproval.
@@ -16677,6 +16819,37 @@ type StopAirplaySessionParams struct {
 	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
 }
 
+// CreateNwsRuleParams defines parameters for CreateNwsRule.
+type CreateNwsRuleParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// DeleteNwsRuleParams defines parameters for DeleteNwsRule.
+type DeleteNwsRuleParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// UpdateNwsRuleParams defines parameters for UpdateNwsRule.
+type UpdateNwsRuleParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// UpdateEmergencyAlertsOrganizationSettingsJSONBody defines parameters for UpdateEmergencyAlertsOrganizationSettings.
+type UpdateEmergencyAlertsOrganizationSettingsJSONBody struct {
+	// ExpectedRevision 0 for settings never saved.
+	ExpectedRevision int                                 `json:"expectedRevision"`
+	Values           EmergencyAlertsOrganizationSettings `json:"values"`
+}
+
+// UpdateEmergencyAlertsOrganizationSettingsParams defines parameters for UpdateEmergencyAlertsOrganizationSettings.
+type UpdateEmergencyAlertsOrganizationSettingsParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
 // ListNwsZonesParams defines parameters for ListNwsZones.
 type ListNwsZonesParams struct {
 	Area string `form:"area" json:"area"`
@@ -18748,6 +18921,15 @@ type CreateAirplaySessionJSONRequestBody CreateAirplaySessionJSONBody
 // StopAirplaySessionJSONRequestBody defines body for StopAirplaySession for application/json ContentType.
 type StopAirplaySessionJSONRequestBody StopAirplaySessionJSONBody
 
+// CreateNwsRuleJSONRequestBody defines body for CreateNwsRule for application/json ContentType.
+type CreateNwsRuleJSONRequestBody = NwsRuleInput
+
+// UpdateNwsRuleJSONRequestBody defines body for UpdateNwsRule for application/json ContentType.
+type UpdateNwsRuleJSONRequestBody = NwsRuleUpdate
+
+// UpdateEmergencyAlertsOrganizationSettingsJSONRequestBody defines body for UpdateEmergencyAlertsOrganizationSettings for application/json ContentType.
+type UpdateEmergencyAlertsOrganizationSettingsJSONRequestBody UpdateEmergencyAlertsOrganizationSettingsJSONBody
+
 // ArchiveAssetsJSONRequestBody defines body for ArchiveAssets for application/json ContentType.
 type ArchiveAssetsJSONRequestBody ArchiveAssetsJSONBody
 
@@ -20402,35 +20584,71 @@ type ClientInterface interface {
 	// Stop an AirPlay Present session. Requires an Owner or Administrator with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token. The server commits the stop transition and required Player cleanup commands together. Retry if the server returns 503.
 	StopAirplaySession(ctx context.Context, id openapi_types.UUID, params *StopAirplaySessionParams, body StopAirplaySessionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// GetNwsMonitor Read the NWS monitor, rules, active matches, and poll health
+	// GetNwsMonitor Read the NWS monitor settings, poll health, and active matches
 	//
 	// Corresponds with GET /api/v1/alerts/nws (the `GetNwsMonitor` operationId).
 	GetNwsMonitor(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// UpdateNwsMonitor Configure NWS area and zone monitoring
-	//
-	// Corresponds with PUT /api/v1/alerts/nws/monitor (the `UpdateNwsMonitor` operationId).
-	UpdateNwsMonitor(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PollNwsAlerts Retrieve and apply active NWS alerts now
 	//
 	// Corresponds with POST /api/v1/alerts/nws/poll (the `PollNwsAlerts` operationId).
 	PollNwsAlerts(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// CreateNwsRule Create an automatic NWS rule answering with a takeover or a ticker bar
+	// ListNwsRules performs a GET /api/v1/alerts/nws/rules (the `ListNwsRules` operationId) request.
 	//
-	// Corresponds with POST /api/v1/alerts/nws/rules (the `CreateNwsRule` operationId).
-	CreateNwsRule(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// List alert rules, strongest priority first.
+	ListNwsRules(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// DeleteNwsRule Delete a rule, ending Takeovers it raised and withdrawing its ticker
+	// CreateNwsRuleWithBody performs a POST /api/v1/alerts/nws/rules (the `CreateNwsRule` operationId) request,
+	// with any type of body and a specified content type.
 	//
-	// Corresponds with DELETE /api/v1/alerts/nws/rules/{id} (the `DeleteNwsRule` operationId).
-	DeleteNwsRule(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// Create a alert rule. Requires plugins.manage and screen access to its targets.
+	CreateNwsRuleWithBody(ctx context.Context, params *CreateNwsRuleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// UpdateNwsRule Replace an automatic NWS rule
+	// CreateNwsRule performs a POST /api/v1/alerts/nws/rules (the `CreateNwsRule` operationId) request.
+	// Takes a body of the `application/json` content type.
 	//
-	// Corresponds with PUT /api/v1/alerts/nws/rules/{id} (the `UpdateNwsRule` operationId).
-	UpdateNwsRule(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// Create a alert rule. Requires plugins.manage and screen access to its targets.
+	CreateNwsRule(ctx context.Context, params *CreateNwsRuleParams, body CreateNwsRuleJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteNwsRule performs a DELETE /api/v1/alerts/nws/rules/{id} (the `DeleteNwsRule` operationId) request.
+	//
+	// Delete a alert rule and remove it from its screens.
+	DeleteNwsRule(ctx context.Context, id ResourceID, params *DeleteNwsRuleParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetNwsRule performs a GET /api/v1/alerts/nws/rules/{id} (the `GetNwsRule` operationId) request.
+	//
+	// Get one alert rule with its current revision, to send back as expectedRevision when updating it.
+	GetNwsRule(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateNwsRuleWithBody performs a PUT /api/v1/alerts/nws/rules/{id} (the `UpdateNwsRule` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Replace a alert rule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	UpdateNwsRuleWithBody(ctx context.Context, id ResourceID, params *UpdateNwsRuleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateNwsRule performs a PUT /api/v1/alerts/nws/rules/{id} (the `UpdateNwsRule` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Replace a alert rule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	UpdateNwsRule(ctx context.Context, id ResourceID, params *UpdateNwsRuleParams, body UpdateNwsRuleJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetEmergencyAlertsOrganizationSettings performs a GET /api/v1/alerts/nws/settings/organization (the `GetEmergencyAlertsOrganizationSettings` operationId) request.
+	//
+	// Read the Emergency Alerts organization settings. Secrets report only whether each is set.
+	GetEmergencyAlertsOrganizationSettings(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateEmergencyAlertsOrganizationSettingsWithBody performs a PUT /api/v1/alerts/nws/settings/organization (the `UpdateEmergencyAlertsOrganizationSettings` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Replace the Emergency Alerts organization settings. Requires plugins.manage.
+	UpdateEmergencyAlertsOrganizationSettingsWithBody(ctx context.Context, params *UpdateEmergencyAlertsOrganizationSettingsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateEmergencyAlertsOrganizationSettings performs a PUT /api/v1/alerts/nws/settings/organization (the `UpdateEmergencyAlertsOrganizationSettings` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Replace the Emergency Alerts organization settings. Requires plugins.manage.
+	UpdateEmergencyAlertsOrganizationSettings(ctx context.Context, params *UpdateEmergencyAlertsOrganizationSettingsParams, body UpdateEmergencyAlertsOrganizationSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListNwsZones List official NWS counties and forecast zones for an area
 	//
@@ -24798,26 +25016,11 @@ func (c *Client) StopAirplaySession(ctx context.Context, id openapi_types.UUID, 
 	return c.Client.Do(req)
 }
 
-// GetNwsMonitor Read the NWS monitor, rules, active matches, and poll health
+// GetNwsMonitor Read the NWS monitor settings, poll health, and active matches
 //
 // Corresponds with GET /api/v1/alerts/nws (the `GetNwsMonitor` operationId).
 func (c *Client) GetNwsMonitor(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetNwsMonitorRequest(c.Server)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// UpdateNwsMonitor Configure NWS area and zone monitoring
-//
-// Corresponds with PUT /api/v1/alerts/nws/monitor (the `UpdateNwsMonitor` operationId).
-func (c *Client) UpdateNwsMonitor(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewUpdateNwsMonitorRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -24843,11 +25046,11 @@ func (c *Client) PollNwsAlerts(ctx context.Context, reqEditors ...RequestEditorF
 	return c.Client.Do(req)
 }
 
-// CreateNwsRule Create an automatic NWS rule answering with a takeover or a ticker bar
+// ListNwsRules performs a GET /api/v1/alerts/nws/rules (the `ListNwsRules` operationId) request.
 //
-// Corresponds with POST /api/v1/alerts/nws/rules (the `CreateNwsRule` operationId).
-func (c *Client) CreateNwsRule(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewCreateNwsRuleRequest(c.Server)
+// List alert rules, strongest priority first.
+func (c *Client) ListNwsRules(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListNwsRulesRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -24858,11 +25061,12 @@ func (c *Client) CreateNwsRule(ctx context.Context, reqEditors ...RequestEditorF
 	return c.Client.Do(req)
 }
 
-// DeleteNwsRule Delete a rule, ending Takeovers it raised and withdrawing its ticker
+// CreateNwsRuleWithBody performs a POST /api/v1/alerts/nws/rules (the `CreateNwsRule` operationId) request,
+// with any type of body and a specified content type.
 //
-// Corresponds with DELETE /api/v1/alerts/nws/rules/{id} (the `DeleteNwsRule` operationId).
-func (c *Client) DeleteNwsRule(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDeleteNwsRuleRequest(c.Server, id)
+// Create a alert rule. Requires plugins.manage and screen access to its targets.
+func (c *Client) CreateNwsRuleWithBody(ctx context.Context, params *CreateNwsRuleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateNwsRuleRequestWithBody(c.Server, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -24873,11 +25077,121 @@ func (c *Client) DeleteNwsRule(ctx context.Context, id openapi_types.UUID, reqEd
 	return c.Client.Do(req)
 }
 
-// UpdateNwsRule Replace an automatic NWS rule
+// CreateNwsRule performs a POST /api/v1/alerts/nws/rules (the `CreateNwsRule` operationId) request.
+// Takes a body of the `application/json` content type.
 //
-// Corresponds with PUT /api/v1/alerts/nws/rules/{id} (the `UpdateNwsRule` operationId).
-func (c *Client) UpdateNwsRule(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewUpdateNwsRuleRequest(c.Server, id)
+// Create a alert rule. Requires plugins.manage and screen access to its targets.
+func (c *Client) CreateNwsRule(ctx context.Context, params *CreateNwsRuleParams, body CreateNwsRuleJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateNwsRuleRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteNwsRule performs a DELETE /api/v1/alerts/nws/rules/{id} (the `DeleteNwsRule` operationId) request.
+//
+// Delete a alert rule and remove it from its screens.
+func (c *Client) DeleteNwsRule(ctx context.Context, id ResourceID, params *DeleteNwsRuleParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteNwsRuleRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetNwsRule performs a GET /api/v1/alerts/nws/rules/{id} (the `GetNwsRule` operationId) request.
+//
+// Get one alert rule with its current revision, to send back as expectedRevision when updating it.
+func (c *Client) GetNwsRule(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetNwsRuleRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateNwsRuleWithBody performs a PUT /api/v1/alerts/nws/rules/{id} (the `UpdateNwsRule` operationId) request,
+// with any type of body and a specified content type.
+//
+// Replace a alert rule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+func (c *Client) UpdateNwsRuleWithBody(ctx context.Context, id ResourceID, params *UpdateNwsRuleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateNwsRuleRequestWithBody(c.Server, id, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateNwsRule performs a PUT /api/v1/alerts/nws/rules/{id} (the `UpdateNwsRule` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Replace a alert rule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+func (c *Client) UpdateNwsRule(ctx context.Context, id ResourceID, params *UpdateNwsRuleParams, body UpdateNwsRuleJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateNwsRuleRequest(c.Server, id, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetEmergencyAlertsOrganizationSettings performs a GET /api/v1/alerts/nws/settings/organization (the `GetEmergencyAlertsOrganizationSettings` operationId) request.
+//
+// Read the Emergency Alerts organization settings. Secrets report only whether each is set.
+func (c *Client) GetEmergencyAlertsOrganizationSettings(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetEmergencyAlertsOrganizationSettingsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateEmergencyAlertsOrganizationSettingsWithBody performs a PUT /api/v1/alerts/nws/settings/organization (the `UpdateEmergencyAlertsOrganizationSettings` operationId) request,
+// with any type of body and a specified content type.
+//
+// Replace the Emergency Alerts organization settings. Requires plugins.manage.
+func (c *Client) UpdateEmergencyAlertsOrganizationSettingsWithBody(ctx context.Context, params *UpdateEmergencyAlertsOrganizationSettingsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateEmergencyAlertsOrganizationSettingsRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateEmergencyAlertsOrganizationSettings performs a PUT /api/v1/alerts/nws/settings/organization (the `UpdateEmergencyAlertsOrganizationSettings` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Replace the Emergency Alerts organization settings. Requires plugins.manage.
+func (c *Client) UpdateEmergencyAlertsOrganizationSettings(ctx context.Context, params *UpdateEmergencyAlertsOrganizationSettingsParams, body UpdateEmergencyAlertsOrganizationSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateEmergencyAlertsOrganizationSettingsRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -37717,33 +38031,6 @@ func NewGetNwsMonitorRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
-// NewUpdateNwsMonitorRequest constructs an http.Request for the UpdateNwsMonitor method
-func NewUpdateNwsMonitorRequest(server string) (*http.Request, error) {
-	var err error
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/api/v1/alerts/nws/monitor")
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
 // NewPollNwsAlertsRequest constructs an http.Request for the PollNwsAlerts method
 func NewPollNwsAlertsRequest(server string) (*http.Request, error) {
 	var err error
@@ -37771,8 +38058,8 @@ func NewPollNwsAlertsRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
-// NewCreateNwsRuleRequest constructs an http.Request for the CreateNwsRule method
-func NewCreateNwsRuleRequest(server string) (*http.Request, error) {
+// NewListNwsRulesRequest constructs an http.Request for the ListNwsRules method
+func NewListNwsRulesRequest(server string) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -37790,7 +38077,7 @@ func NewCreateNwsRuleRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -37798,8 +38085,63 @@ func NewCreateNwsRuleRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewCreateNwsRuleRequest calls the generic CreateNwsRule builder with application/json body
+func NewCreateNwsRuleRequest(server string, params *CreateNwsRuleParams, body CreateNwsRuleJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateNwsRuleRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCreateNwsRuleRequestWithBody constructs an http.Request for the CreateNwsRule method, with any body, and a specified content type
+func NewCreateNwsRuleRequestWithBody(server string, params *CreateNwsRuleParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/alerts/nws/rules")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
 // NewDeleteNwsRuleRequest constructs an http.Request for the DeleteNwsRule method
-func NewDeleteNwsRuleRequest(server string, id openapi_types.UUID) (*http.Request, error) {
+func NewDeleteNwsRuleRequest(server string, id ResourceID, params *DeleteNwsRuleParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -37829,11 +38171,26 @@ func NewDeleteNwsRuleRequest(server string, id openapi_types.UUID) (*http.Reques
 		return nil, err
 	}
 
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
 	return req, nil
 }
 
-// NewUpdateNwsRuleRequest constructs an http.Request for the UpdateNwsRule method
-func NewUpdateNwsRuleRequest(server string, id openapi_types.UUID) (*http.Request, error) {
+// NewGetNwsRuleRequest constructs an http.Request for the GetNwsRule method
+func NewGetNwsRuleRequest(server string, id ResourceID) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -37858,9 +38215,153 @@ func NewUpdateNwsRuleRequest(server string, id openapi_types.UUID) (*http.Reques
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), nil)
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateNwsRuleRequest calls the generic UpdateNwsRule builder with application/json body
+func NewUpdateNwsRuleRequest(server string, id ResourceID, params *UpdateNwsRuleParams, body UpdateNwsRuleJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateNwsRuleRequestWithBody(server, id, params, "application/json", bodyReader)
+}
+
+// NewUpdateNwsRuleRequestWithBody constructs an http.Request for the UpdateNwsRule method, with any body, and a specified content type
+func NewUpdateNwsRuleRequestWithBody(server string, id ResourceID, params *UpdateNwsRuleParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/alerts/nws/rules/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewGetEmergencyAlertsOrganizationSettingsRequest constructs an http.Request for the GetEmergencyAlertsOrganizationSettings method
+func NewGetEmergencyAlertsOrganizationSettingsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/alerts/nws/settings/organization")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateEmergencyAlertsOrganizationSettingsRequest calls the generic UpdateEmergencyAlertsOrganizationSettings builder with application/json body
+func NewUpdateEmergencyAlertsOrganizationSettingsRequest(server string, params *UpdateEmergencyAlertsOrganizationSettingsParams, body UpdateEmergencyAlertsOrganizationSettingsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateEmergencyAlertsOrganizationSettingsRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewUpdateEmergencyAlertsOrganizationSettingsRequestWithBody constructs an http.Request for the UpdateEmergencyAlertsOrganizationSettings method, with any body, and a specified content type
+func NewUpdateEmergencyAlertsOrganizationSettingsRequestWithBody(server string, params *UpdateEmergencyAlertsOrganizationSettingsParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/alerts/nws/settings/organization")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
 	}
 
 	return req, nil
@@ -60889,19 +61390,12 @@ type ClientWithResponsesInterface interface {
 	// Stop an AirPlay Present session. Requires an Owner or Administrator with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token. The server commits the stop transition and required Player cleanup commands together. Retry if the server returns 503.
 	StopAirplaySessionWithResponse(ctx context.Context, id openapi_types.UUID, params *StopAirplaySessionParams, body StopAirplaySessionJSONRequestBody, reqEditors ...RequestEditorFn) (*StopAirplaySessionResponse, error)
 
-	// GetNwsMonitorWithResponse Read the NWS monitor, rules, active matches, and poll health
+	// GetNwsMonitorWithResponse Read the NWS monitor settings, poll health, and active matches
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with GET /api/v1/alerts/nws (the `GetNwsMonitor` operationId).
 	GetNwsMonitorWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetNwsMonitorResponse, error)
-
-	// UpdateNwsMonitorWithResponse Configure NWS area and zone monitoring
-	//
-	// Returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with PUT /api/v1/alerts/nws/monitor (the `UpdateNwsMonitor` operationId).
-	UpdateNwsMonitorWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*UpdateNwsMonitorResponse, error)
 
 	// PollNwsAlertsWithResponse Retrieve and apply active NWS alerts now
 	//
@@ -60910,26 +61404,75 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /api/v1/alerts/nws/poll (the `PollNwsAlerts` operationId).
 	PollNwsAlertsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PollNwsAlertsResponse, error)
 
-	// CreateNwsRuleWithResponse Create an automatic NWS rule answering with a takeover or a ticker bar
+	// ListNwsRulesWithResponse performs a GET /api/v1/alerts/nws/rules (the `ListNwsRules` operationId) request.
+	//
+	// List alert rules, strongest priority first.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with POST /api/v1/alerts/nws/rules (the `CreateNwsRule` operationId).
-	CreateNwsRuleWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*CreateNwsRuleResponse, error)
+	ListNwsRulesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListNwsRulesResponse, error)
 
-	// DeleteNwsRuleWithResponse Delete a rule, ending Takeovers it raised and withdrawing its ticker
+	// CreateNwsRuleWithBodyWithResponse performs a POST /api/v1/alerts/nws/rules (the `CreateNwsRule` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Create a alert rule. Requires plugins.manage and screen access to its targets.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with DELETE /api/v1/alerts/nws/rules/{id} (the `DeleteNwsRule` operationId).
-	DeleteNwsRuleWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*DeleteNwsRuleResponse, error)
+	CreateNwsRuleWithBodyWithResponse(ctx context.Context, params *CreateNwsRuleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateNwsRuleResponse, error)
 
-	// UpdateNwsRuleWithResponse Replace an automatic NWS rule
+	// CreateNwsRuleWithResponse performs a POST /api/v1/alerts/nws/rules (the `CreateNwsRule` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Create a alert rule. Requires plugins.manage and screen access to its targets.
+	CreateNwsRuleWithResponse(ctx context.Context, params *CreateNwsRuleParams, body CreateNwsRuleJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateNwsRuleResponse, error)
+
+	// DeleteNwsRuleWithResponse performs a DELETE /api/v1/alerts/nws/rules/{id} (the `DeleteNwsRule` operationId) request.
+	//
+	// Delete a alert rule and remove it from its screens.
 	//
 	// Returns a wrapper object for the known response body format(s).
+	DeleteNwsRuleWithResponse(ctx context.Context, id ResourceID, params *DeleteNwsRuleParams, reqEditors ...RequestEditorFn) (*DeleteNwsRuleResponse, error)
+
+	// GetNwsRuleWithResponse performs a GET /api/v1/alerts/nws/rules/{id} (the `GetNwsRule` operationId) request.
 	//
-	// Corresponds with PUT /api/v1/alerts/nws/rules/{id} (the `UpdateNwsRule` operationId).
-	UpdateNwsRuleWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*UpdateNwsRuleResponse, error)
+	// Get one alert rule with its current revision, to send back as expectedRevision when updating it.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetNwsRuleWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetNwsRuleResponse, error)
+
+	// UpdateNwsRuleWithBodyWithResponse performs a PUT /api/v1/alerts/nws/rules/{id} (the `UpdateNwsRule` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Replace a alert rule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	UpdateNwsRuleWithBodyWithResponse(ctx context.Context, id ResourceID, params *UpdateNwsRuleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateNwsRuleResponse, error)
+
+	// UpdateNwsRuleWithResponse performs a PUT /api/v1/alerts/nws/rules/{id} (the `UpdateNwsRule` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Replace a alert rule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	UpdateNwsRuleWithResponse(ctx context.Context, id ResourceID, params *UpdateNwsRuleParams, body UpdateNwsRuleJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateNwsRuleResponse, error)
+
+	// GetEmergencyAlertsOrganizationSettingsWithResponse performs a GET /api/v1/alerts/nws/settings/organization (the `GetEmergencyAlertsOrganizationSettings` operationId) request.
+	//
+	// Read the Emergency Alerts organization settings. Secrets report only whether each is set.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetEmergencyAlertsOrganizationSettingsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetEmergencyAlertsOrganizationSettingsResponse, error)
+
+	// UpdateEmergencyAlertsOrganizationSettingsWithBodyWithResponse performs a PUT /api/v1/alerts/nws/settings/organization (the `UpdateEmergencyAlertsOrganizationSettings` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Replace the Emergency Alerts organization settings. Requires plugins.manage.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	UpdateEmergencyAlertsOrganizationSettingsWithBodyWithResponse(ctx context.Context, params *UpdateEmergencyAlertsOrganizationSettingsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateEmergencyAlertsOrganizationSettingsResponse, error)
+
+	// UpdateEmergencyAlertsOrganizationSettingsWithResponse performs a PUT /api/v1/alerts/nws/settings/organization (the `UpdateEmergencyAlertsOrganizationSettings` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Replace the Emergency Alerts organization settings. Requires plugins.manage.
+	UpdateEmergencyAlertsOrganizationSettingsWithResponse(ctx context.Context, params *UpdateEmergencyAlertsOrganizationSettingsParams, body UpdateEmergencyAlertsOrganizationSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateEmergencyAlertsOrganizationSettingsResponse, error)
 
 	// ListNwsZonesWithResponse List official NWS counties and forecast zones for an area
 	//
@@ -66843,40 +67386,6 @@ func (r GetNwsMonitorResponse) ContentType() string {
 	return ""
 }
 
-type UpdateNwsMonitorResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-}
-
-// GetBody returns the raw response body bytes
-func (r UpdateNwsMonitorResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r UpdateNwsMonitorResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r UpdateNwsMonitorResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r UpdateNwsMonitorResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
 type PollNwsAlertsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -66911,9 +67420,71 @@ func (r PollNwsAlertsResponse) ContentType() string {
 	return ""
 }
 
+type ListNwsRulesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Items *[]NwsRule `json:"items,omitempty"`
+			Total *int       `json:"total,omitempty"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListNwsRulesResponse) GetJSON200() *struct {
+	Data struct {
+		Items *[]NwsRule `json:"items,omitempty"`
+		Total *int       `json:"total,omitempty"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListNwsRulesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListNwsRulesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListNwsRulesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListNwsRulesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type CreateNwsRuleResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *struct {
+		Data NwsRule `json:"data"`
+	}
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateNwsRuleResponse) GetJSON201() *struct {
+	Data NwsRule `json:"data"`
+} {
+	return r.JSON201
 }
 
 // GetBody returns the raw response body bytes
@@ -66979,9 +67550,65 @@ func (r DeleteNwsRuleResponse) ContentType() string {
 	return ""
 }
 
+type GetNwsRuleResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data NwsRule `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetNwsRuleResponse) GetJSON200() *struct {
+	Data NwsRule `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetNwsRuleResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetNwsRuleResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetNwsRuleResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetNwsRuleResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type UpdateNwsRuleResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data NwsRule `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdateNwsRuleResponse) GetJSON200() *struct {
+	Data NwsRule `json:"data"`
+} {
+	return r.JSON200
 }
 
 // GetBody returns the raw response body bytes
@@ -67007,6 +67634,97 @@ func (r UpdateNwsRuleResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r UpdateNwsRuleResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetEmergencyAlertsOrganizationSettingsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Revision *int `json:"revision,omitempty"`
+
+			// Secrets For each secret field: set, not_set, or needs_value (stored but unreadable on this server after a restore without its key).
+			Secrets *map[string]interface{}              `json:"secrets,omitempty"`
+			Values  *EmergencyAlertsOrganizationSettings `json:"values,omitempty"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetEmergencyAlertsOrganizationSettingsResponse) GetJSON200() *struct {
+	Data struct {
+		Revision *int `json:"revision,omitempty"`
+
+		// Secrets For each secret field: set, not_set, or needs_value (stored but unreadable on this server after a restore without its key).
+		Secrets *map[string]interface{}              `json:"secrets,omitempty"`
+		Values  *EmergencyAlertsOrganizationSettings `json:"values,omitempty"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetEmergencyAlertsOrganizationSettingsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetEmergencyAlertsOrganizationSettingsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetEmergencyAlertsOrganizationSettingsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetEmergencyAlertsOrganizationSettingsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdateEmergencyAlertsOrganizationSettingsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateEmergencyAlertsOrganizationSettingsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateEmergencyAlertsOrganizationSettingsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateEmergencyAlertsOrganizationSettingsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateEmergencyAlertsOrganizationSettingsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -89030,7 +89748,7 @@ func (c *ClientWithResponses) StopAirplaySessionWithResponse(ctx context.Context
 	return ParseStopAirplaySessionResponse(rsp)
 }
 
-// GetNwsMonitorWithResponse Read the NWS monitor, rules, active matches, and poll health
+// GetNwsMonitorWithResponse Read the NWS monitor settings, poll health, and active matches
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -89041,19 +89759,6 @@ func (c *ClientWithResponses) GetNwsMonitorWithResponse(ctx context.Context, req
 		return nil, err
 	}
 	return ParseGetNwsMonitorResponse(rsp)
-}
-
-// UpdateNwsMonitorWithResponse Configure NWS area and zone monitoring
-//
-// Returns a wrapper object for the known response body format(s).
-//
-// Corresponds with PUT /api/v1/alerts/nws/monitor (the `UpdateNwsMonitor` operationId).
-func (c *ClientWithResponses) UpdateNwsMonitorWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*UpdateNwsMonitorResponse, error) {
-	rsp, err := c.UpdateNwsMonitor(ctx, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseUpdateNwsMonitorResponse(rsp)
 }
 
 // PollNwsAlertsWithResponse Retrieve and apply active NWS alerts now
@@ -89069,43 +89774,134 @@ func (c *ClientWithResponses) PollNwsAlertsWithResponse(ctx context.Context, req
 	return ParsePollNwsAlertsResponse(rsp)
 }
 
-// CreateNwsRuleWithResponse Create an automatic NWS rule answering with a takeover or a ticker bar
+// ListNwsRulesWithResponse performs a GET /api/v1/alerts/nws/rules (the `ListNwsRules` operationId) request.
+//
+// List alert rules, strongest priority first.
 //
 // Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListNwsRulesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListNwsRulesResponse, error) {
+	rsp, err := c.ListNwsRules(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListNwsRulesResponse(rsp)
+}
+
+// CreateNwsRuleWithBodyWithResponse performs a POST /api/v1/alerts/nws/rules (the `CreateNwsRule` operationId) request,
+// with any type of body and a specified content type.
 //
-// Corresponds with POST /api/v1/alerts/nws/rules (the `CreateNwsRule` operationId).
-func (c *ClientWithResponses) CreateNwsRuleWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*CreateNwsRuleResponse, error) {
-	rsp, err := c.CreateNwsRule(ctx, reqEditors...)
+// Create a alert rule. Requires plugins.manage and screen access to its targets.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CreateNwsRuleWithBodyWithResponse(ctx context.Context, params *CreateNwsRuleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateNwsRuleResponse, error) {
+	rsp, err := c.CreateNwsRuleWithBody(ctx, params, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
 	return ParseCreateNwsRuleResponse(rsp)
 }
 
-// DeleteNwsRuleWithResponse Delete a rule, ending Takeovers it raised and withdrawing its ticker
+// CreateNwsRuleWithResponse performs a POST /api/v1/alerts/nws/rules (the `CreateNwsRule` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Create a alert rule. Requires plugins.manage and screen access to its targets.
+func (c *ClientWithResponses) CreateNwsRuleWithResponse(ctx context.Context, params *CreateNwsRuleParams, body CreateNwsRuleJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateNwsRuleResponse, error) {
+	rsp, err := c.CreateNwsRule(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateNwsRuleResponse(rsp)
+}
+
+// DeleteNwsRuleWithResponse performs a DELETE /api/v1/alerts/nws/rules/{id} (the `DeleteNwsRule` operationId) request.
+//
+// Delete a alert rule and remove it from its screens.
 //
 // Returns a wrapper object for the known response body format(s).
-//
-// Corresponds with DELETE /api/v1/alerts/nws/rules/{id} (the `DeleteNwsRule` operationId).
-func (c *ClientWithResponses) DeleteNwsRuleWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*DeleteNwsRuleResponse, error) {
-	rsp, err := c.DeleteNwsRule(ctx, id, reqEditors...)
+func (c *ClientWithResponses) DeleteNwsRuleWithResponse(ctx context.Context, id ResourceID, params *DeleteNwsRuleParams, reqEditors ...RequestEditorFn) (*DeleteNwsRuleResponse, error) {
+	rsp, err := c.DeleteNwsRule(ctx, id, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
 	return ParseDeleteNwsRuleResponse(rsp)
 }
 
-// UpdateNwsRuleWithResponse Replace an automatic NWS rule
+// GetNwsRuleWithResponse performs a GET /api/v1/alerts/nws/rules/{id} (the `GetNwsRule` operationId) request.
+//
+// Get one alert rule with its current revision, to send back as expectedRevision when updating it.
 //
 // Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetNwsRuleWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetNwsRuleResponse, error) {
+	rsp, err := c.GetNwsRule(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetNwsRuleResponse(rsp)
+}
+
+// UpdateNwsRuleWithBodyWithResponse performs a PUT /api/v1/alerts/nws/rules/{id} (the `UpdateNwsRule` operationId) request,
+// with any type of body and a specified content type.
 //
-// Corresponds with PUT /api/v1/alerts/nws/rules/{id} (the `UpdateNwsRule` operationId).
-func (c *ClientWithResponses) UpdateNwsRuleWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*UpdateNwsRuleResponse, error) {
-	rsp, err := c.UpdateNwsRule(ctx, id, reqEditors...)
+// Replace a alert rule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) UpdateNwsRuleWithBodyWithResponse(ctx context.Context, id ResourceID, params *UpdateNwsRuleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateNwsRuleResponse, error) {
+	rsp, err := c.UpdateNwsRuleWithBody(ctx, id, params, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
 	return ParseUpdateNwsRuleResponse(rsp)
+}
+
+// UpdateNwsRuleWithResponse performs a PUT /api/v1/alerts/nws/rules/{id} (the `UpdateNwsRule` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Replace a alert rule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+func (c *ClientWithResponses) UpdateNwsRuleWithResponse(ctx context.Context, id ResourceID, params *UpdateNwsRuleParams, body UpdateNwsRuleJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateNwsRuleResponse, error) {
+	rsp, err := c.UpdateNwsRule(ctx, id, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateNwsRuleResponse(rsp)
+}
+
+// GetEmergencyAlertsOrganizationSettingsWithResponse performs a GET /api/v1/alerts/nws/settings/organization (the `GetEmergencyAlertsOrganizationSettings` operationId) request.
+//
+// Read the Emergency Alerts organization settings. Secrets report only whether each is set.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetEmergencyAlertsOrganizationSettingsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetEmergencyAlertsOrganizationSettingsResponse, error) {
+	rsp, err := c.GetEmergencyAlertsOrganizationSettings(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetEmergencyAlertsOrganizationSettingsResponse(rsp)
+}
+
+// UpdateEmergencyAlertsOrganizationSettingsWithBodyWithResponse performs a PUT /api/v1/alerts/nws/settings/organization (the `UpdateEmergencyAlertsOrganizationSettings` operationId) request,
+// with any type of body and a specified content type.
+//
+// Replace the Emergency Alerts organization settings. Requires plugins.manage.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) UpdateEmergencyAlertsOrganizationSettingsWithBodyWithResponse(ctx context.Context, params *UpdateEmergencyAlertsOrganizationSettingsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateEmergencyAlertsOrganizationSettingsResponse, error) {
+	rsp, err := c.UpdateEmergencyAlertsOrganizationSettingsWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateEmergencyAlertsOrganizationSettingsResponse(rsp)
+}
+
+// UpdateEmergencyAlertsOrganizationSettingsWithResponse performs a PUT /api/v1/alerts/nws/settings/organization (the `UpdateEmergencyAlertsOrganizationSettings` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Replace the Emergency Alerts organization settings. Requires plugins.manage.
+func (c *ClientWithResponses) UpdateEmergencyAlertsOrganizationSettingsWithResponse(ctx context.Context, params *UpdateEmergencyAlertsOrganizationSettingsParams, body UpdateEmergencyAlertsOrganizationSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateEmergencyAlertsOrganizationSettingsResponse, error) {
+	rsp, err := c.UpdateEmergencyAlertsOrganizationSettings(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateEmergencyAlertsOrganizationSettingsResponse(rsp)
 }
 
 // ListNwsZonesWithResponse List official NWS counties and forecast zones for an area
@@ -98899,22 +99695,6 @@ func ParseGetNwsMonitorResponse(rsp *http.Response) (*GetNwsMonitorResponse, err
 	return response, nil
 }
 
-// ParseUpdateNwsMonitorResponse parses an HTTP response from a UpdateNwsMonitorWithResponse call
-func ParseUpdateNwsMonitorResponse(rsp *http.Response) (*UpdateNwsMonitorResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &UpdateNwsMonitorResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	return response, nil
-}
-
 // ParsePollNwsAlertsResponse parses an HTTP response from a PollNwsAlertsWithResponse call
 func ParsePollNwsAlertsResponse(rsp *http.Response) (*PollNwsAlertsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -98931,6 +99711,37 @@ func ParsePollNwsAlertsResponse(rsp *http.Response) (*PollNwsAlertsResponse, err
 	return response, nil
 }
 
+// ParseListNwsRulesResponse parses an HTTP response from a ListNwsRulesWithResponse call
+func ParseListNwsRulesResponse(rsp *http.Response) (*ListNwsRulesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListNwsRulesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Items *[]NwsRule `json:"items,omitempty"`
+				Total *int       `json:"total,omitempty"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseCreateNwsRuleResponse parses an HTTP response from a CreateNwsRuleWithResponse call
 func ParseCreateNwsRuleResponse(rsp *http.Response) (*CreateNwsRuleResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -98942,6 +99753,27 @@ func ParseCreateNwsRuleResponse(rsp *http.Response) (*CreateNwsRuleResponse, err
 	response := &CreateNwsRuleResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data NwsRule `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
 	}
 
 	return response, nil
@@ -98963,6 +99795,37 @@ func ParseDeleteNwsRuleResponse(rsp *http.Response) (*DeleteNwsRuleResponse, err
 	return response, nil
 }
 
+// ParseGetNwsRuleResponse parses an HTTP response from a GetNwsRuleWithResponse call
+func ParseGetNwsRuleResponse(rsp *http.Response) (*GetNwsRuleResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetNwsRuleResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data NwsRule `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
 // ParseUpdateNwsRuleResponse parses an HTTP response from a UpdateNwsRuleWithResponse call
 func ParseUpdateNwsRuleResponse(rsp *http.Response) (*UpdateNwsRuleResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -98972,6 +99835,86 @@ func ParseUpdateNwsRuleResponse(rsp *http.Response) (*UpdateNwsRuleResponse, err
 	}
 
 	response := &UpdateNwsRuleResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data NwsRule `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 428:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetEmergencyAlertsOrganizationSettingsResponse parses an HTTP response from a GetEmergencyAlertsOrganizationSettingsWithResponse call
+func ParseGetEmergencyAlertsOrganizationSettingsResponse(rsp *http.Response) (*GetEmergencyAlertsOrganizationSettingsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetEmergencyAlertsOrganizationSettingsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Revision *int `json:"revision,omitempty"`
+
+				// Secrets For each secret field: set, not_set, or needs_value (stored but unreadable on this server after a restore without its key).
+				Secrets *map[string]interface{}              `json:"secrets,omitempty"`
+				Values  *EmergencyAlertsOrganizationSettings `json:"values,omitempty"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateEmergencyAlertsOrganizationSettingsResponse parses an HTTP response from a UpdateEmergencyAlertsOrganizationSettingsWithResponse call
+func ParseUpdateEmergencyAlertsOrganizationSettingsResponse(rsp *http.Response) (*UpdateEmergencyAlertsOrganizationSettingsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateEmergencyAlertsOrganizationSettingsResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}

@@ -56,7 +56,7 @@ func TestCatalogMatchesMigrationLock(t *testing.T) {
 	}
 }
 
-const pluginManifest = `{"apiVersion":1,"id":"%s","definitionVersion":1,"name":"Test","description":"Test plugin.",
+const pluginManifest = `{"apiVersion":2,"id":"%s","definitionVersion":1,"name":"Test","description":"Test plugin.",
 "category":"Workflow","icon":"puzzle","maintainers":["@gbyo"],"instanceNoun":{"singular":"item","plural":"items"},
 "migrations":"./migrations"}`
 

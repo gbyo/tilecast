@@ -35,7 +35,7 @@ export interface ScaffoldOptions {
    * instances: the host then generates the plugin's routes, OpenAPI
    * operations, automation mapping, and Studio pages from the manifest.
    */
-  pluginApi?: 1 | 2 | 3;
+  pluginApi?: 2 | 3;
   /**
    * Plugin Manifest API 3 without instance kinds, for a plugin built from
    * settings, services, connections, feeds, events, webhooks, or providers.
@@ -102,8 +102,6 @@ export function scaffold(root: string, options: ScaffoldOptions): string[] {
   const pluginApi = options.pluginApi ?? 2;
   const studio = options.studio ?? true;
   const player = options.player;
-  if (player && pluginApi === 1)
-    throw new Error("a Player contribution needs Plugin API 2 or 3");
   const noInstances = options.noInstances ?? false;
   if (noInstances && pluginApi !== 3)
     throw new Error("--no-instances needs --plugin-api 3");

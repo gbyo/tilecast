@@ -244,7 +244,8 @@ export const widgetManifestSchema = z
         const here = [...path, index];
         if (
           record["control"] === "secret" ||
-          record["control"] === "connection"
+          record["control"] === "connection" ||
+          record["control"] === "playlist"
         )
           ctx.addIssue({
             code: "custom",

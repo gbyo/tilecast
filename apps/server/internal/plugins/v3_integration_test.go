@@ -6,12 +6,15 @@ import (
 	"errors"
 	"net/http"
 	"path/filepath"
+	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
 	"github.com/tilecast/tilecast/apps/server/internal/media"
 	"github.com/tilecast/tilecast/apps/server/internal/pluginsecrets"
@@ -693,5 +696,97 @@ func TestV3ScreenSettingsFollowScreenAccess(t *testing.T) {
 		if _, err := e.service.GetSettings(scoped, samplev3.ID, scopeScreen, theirs); err == nil {
 			t.Fatal("a scoped operator read the settings of a screen it cannot reach")
 		}
+	})
+}
+
+func TestV3InstanceChangesReachTheOwningPlugin(t *testing.T) {
+	withV3(t, func(e v3Environment) {
+		enabled := true
+		created, err := e.service.CreateInstance(e.owner, samplev3.ID, "note", e.userID, instanceWrite{Name: str("Note"), Enabled: &enabled, Configuration: map[string]any{"text": "a"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		revision := created.Revision
+		if _, err := e.service.UpdateInstance(e.owner, samplev3.ID, "note", created.ID, e.userID, instanceWrite{Name: str("Note"), Enabled: &enabled,
+			Configuration: map[string]any{"text": "b"}, ExpectedRevision: &revision}); err != nil {
+			t.Fatal(err)
+		}
+		if err := e.service.DeleteInstance(e.owner, samplev3.ID, "note", created.ID, e.userID); err != nil {
+			t.Fatal(err)
+		}
+		for i := 0; i < 10; i++ {
+			if n, err := e.service.RunDeliveries(e.ctx); err != nil {
+				t.Fatal(err)
+			} else if n == 0 {
+				break
+			}
+		}
+		var changes []string
+		for _, event := range e.sample.Events() {
+			var payload struct {
+				InstanceID uuid.UUID `json:"instanceId"`
+				Kind       string    `json:"kind"`
+				Change     string    `json:"change"`
+				Revision   int64     `json:"revision"`
+			}
+			if err := event.Decode(&payload); err != nil || event.Name != plugin.CoreInstanceChanged || event.Subject != "instance:"+created.ID.String() ||
+				payload.InstanceID != created.ID || payload.Kind != "note" {
+				t.Fatalf("event = %+v %+v %v", event, payload, err)
+			}
+			changes = append(changes, payload.Change+":"+strconv.FormatInt(payload.Revision, 10))
+		}
+		if strings.Join(changes, " ") != "created:1 updated:2 deleted:2" {
+			t.Fatalf("changes = %v", changes)
+		}
+	})
+}
+
+func TestV3InstanceTargetsBecomeTakeoverTargets(t *testing.T) {
+	withV3(t, func(e v3Environment) {
+		lobby, hall, archived := e.screen(t, "Lobby"), e.screen(t, "Hall"), e.screen(t, "Old")
+		location, group := uuid.New(), uuid.New()
+		if _, err := e.pool.Exec(e.ctx, `INSERT INTO locations(id,organization_id,name) VALUES($1,$2,'Main')`, location, e.orgID); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := e.pool.Exec(e.ctx, `UPDATE screens SET location_id=$1 WHERE id=ANY($2)`, location, []uuid.UUID{hall, archived}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := e.pool.Exec(e.ctx, `UPDATE screens SET archived_at=now() WHERE id=$1`, archived); err != nil {
+			t.Fatal(err)
+		}
+		tx, err := e.pool.Begin(e.ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer tx.Rollback(e.ctx) //nolint:errcheck
+		targets := targetService{db: e.pool}
+		check := func(target plugin.Target, screens, groups []uuid.UUID) {
+			t.Helper()
+			got, err := targets.ScreenTargetsInTx(e.ctx, tx, target)
+			if err != nil {
+				t.Fatalf("%s: %v", target.Scope, err)
+			}
+			sortIDs := func(ids []uuid.UUID) string {
+				out := make([]string, len(ids))
+				for i, id := range ids {
+					out[i] = id.String()
+				}
+				sort.Strings(out)
+				return strings.Join(out, ",")
+			}
+			if sortIDs(got.ScreenIDs) != sortIDs(screens) || sortIDs(got.GroupIDs) != sortIDs(groups) {
+				t.Fatalf("%s = %+v", target.Scope, got)
+			}
+		}
+		check(plugin.Target{Scope: plugin.TargetScreens, IDs: []uuid.UUID{lobby}}, []uuid.UUID{lobby}, nil)
+		check(plugin.Target{Scope: plugin.TargetSyncGroups, IDs: []uuid.UUID{group}}, nil, []uuid.UUID{group})
+		check(plugin.Target{Scope: plugin.TargetLocations, IDs: []uuid.UUID{location}}, []uuid.UUID{hall}, nil)
+		// All is every live screen, the environment's own included.
+		rows, _ := tx.Query(e.ctx, `SELECT id FROM screens WHERE archived_at IS NULL`)
+		live, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+		if err != nil || len(live) < 2 {
+			t.Fatalf("live = %v %v", live, err)
+		}
+		check(plugin.Target{Scope: plugin.TargetAll}, live, nil)
 	})
 }

@@ -1,10 +1,10 @@
 /**
- * The Tilecast plugin manifest (`tilecast.plugin.json`): Plugin API v1 and
- * v2, and Plugin Manifest API 3.
+ * The Tilecast plugin manifest (`tilecast.plugin.json`): Plugin API v2 and
+ * Plugin Manifest API 3.
  *
- * Plugin API v1 is frozen: its `runtime` member describes surface-only Player
- * behavior. Plugin API v2 describes a plugin by independent contributions:
- * Server and Studio exactly as in v1, and an optional `player` contribution
+ * Plugin API v1 is retired: a v1 manifest is refused with a message that names
+ * the replacement. Plugin API v2 describes a plugin by independent
+ * contributions: Server, Studio, and an optional `player` contribution
  * whose Shared Runtime and native parts request versioned Player services.
  * A surface is one of those services, not what defines a plugin. Plugin
  * Manifest API 3 keeps the v2 Player contribution and adds host-owned
@@ -381,49 +381,6 @@ const sharedMembers = {
           }),
         )
         .default([]),
-    })
-    .optional(),
-};
-
-const v1Members = {
-  apiVersion: z
-    .literal(1)
-    .describe("Version of the Tilecast Plugin API the plugin is written for."),
-  capabilities: z
-    .strictObject({
-      playerManifest: z
-        .boolean()
-        .default(false)
-        .describe("Contributes entries to the authenticated Player manifest."),
-      backgroundWorkers: z.boolean().default(false),
-      network: z
-        .array(hostname)
-        .default([])
-        .describe("Hosts Tilecast Server contacts for this plugin."),
-    })
-    .default({
-      playerManifest: false,
-      backgroundWorkers: false,
-      network: [],
-    }),
-  runtime: z
-    .strictObject({
-      entrypoint: z
-        .literal(conventionalEntrypoints.runtime)
-        .optional()
-        .describe(
-          "Shared Player runtime module that renders the manifest types. Always ./runtime/index.ts; omitted when only native Players render them.",
-        ),
-      manifestTypes: z
-        .array(z.string().regex(pluginIdPattern))
-        .min(1)
-        .describe("Player manifest plugin entry types this runtime renders."),
-      surfaces: z.array(z.enum(surfaceSlots)).default([]),
-      tier: z
-        .enum(surfaceTiers)
-        .describe(
-          "Arbitration tier of the plugin's surfaces: emergency, live, scheduled, or ambient. Declared once; a claim cannot choose its own tier.",
-        ),
     })
     .optional(),
 };
@@ -991,10 +948,6 @@ const v3Members = {
     ),
 };
 
-export const pluginManifestV1Schema = z
-  .strictObject({ ...sharedMembers, ...v1Members })
-  .describe("Tilecast plugin manifest (tilecast.plugin.json), Plugin API v1.");
-
 export const pluginManifestV2Schema = z
   .strictObject({ ...sharedMembers, ...v2Members })
   .describe(
@@ -1009,12 +962,10 @@ export const pluginManifestV3Schema = z
 
 export const pluginManifestSchema = z
   .discriminatedUnion("apiVersion", [
-    pluginManifestV1Schema,
     pluginManifestV2Schema,
     pluginManifestV3Schema,
   ])
   .superRefine((manifest, context) => {
-    if (manifest.apiVersion === 1) return;
     for (const message of playerContributionProblems(manifest.player)) {
       context.addIssue({ code: "custom", path: ["player"], message });
     }
@@ -1029,11 +980,24 @@ export const pluginManifestSchema = z
 export type PluginManifestInput = z.input<typeof pluginManifestSchema>;
 export type PluginManifest = z.output<typeof pluginManifestSchema>;
 
+/** The refusal for a manifest of the retired Plugin API v1. */
+export const retiredPluginAPIMessage =
+  "Plugin API v1 is retired; use Plugin Manifest API 3 (apiVersion 3).";
+
+/** Whether a raw manifest declares the retired Plugin API v1. */
+export function isRetiredPluginAPI(value: unknown): boolean {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    (value as { apiVersion?: unknown }).apiVersion === 1
+  );
+}
+
 export function parsePluginManifest(value: unknown): PluginManifest {
+  if (isRetiredPluginAPI(value)) throw new Error(retiredPluginAPIMessage);
   return pluginManifestSchema.parse(value);
 }
 
-export type PluginManifestV1 = Extract<PluginManifest, { apiVersion: 1 }>;
 export type PluginManifestV2 = Extract<PluginManifest, { apiVersion: 2 }>;
 export type PluginManifestV3 = Extract<PluginManifest, { apiVersion: 3 }>;
 export type InstanceKind = PluginManifestV3["instances"][number];
@@ -1364,13 +1328,10 @@ export function playerContributionProblems(
 }
 
 /**
- * Player manifest entry types the plugin owns: v1 `runtime.manifestTypes`,
- * or v2 `player.state` types and `player.v1ManifestTypes`. One namespace
- * across every plugin.
+ * Player manifest entry types the plugin owns: `player.state` types and
+ * `player.v1ManifestTypes`. One namespace across every plugin.
  */
 export function playerEntryTypes(manifest: PluginManifest): string[] {
-  if (manifest.apiVersion === 1)
-    return [...(manifest.runtime?.manifestTypes ?? [])];
   return [
     ...new Set([
       ...(manifest.player?.state ?? []).map((state) => state.type),
@@ -1381,18 +1342,14 @@ export function playerEntryTypes(manifest: PluginManifest): string[] {
 
 /** Whether the Server projects Player manifest data for this plugin. */
 export function isPlayerFacing(manifest: PluginManifest): boolean {
-  return manifest.apiVersion === 1
-    ? manifest.capabilities.playerManifest
-    : manifest.player !== undefined;
+  return manifest.player !== undefined;
 }
 
 /** The Shared Runtime entry point the manifest declares, if any. */
 export function runtimeEntrypoint(
   manifest: PluginManifest,
 ): string | undefined {
-  return manifest.apiVersion === 1
-    ? manifest.runtime?.entrypoint
-    : manifest.player?.runtime?.entrypoint;
+  return manifest.player?.runtime?.entrypoint;
 }
 
 /** The portable Draft 2020-12 JSON Schema generated from the Zod schema. */
