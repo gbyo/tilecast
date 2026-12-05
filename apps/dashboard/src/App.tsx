@@ -75,6 +75,7 @@ import { DataSourceEditorPage, DataSourcesPage } from "./pages/DataSourcesPage";
 import { ActivityPage } from "./pages/ActivityPage";
 import { PluginsPage } from "./pages/PluginsPage";
 import { PluginStoreDetailPage } from "./pages/PluginStoreDetailPage";
+import { PackageHostedPage } from "./plugins/packageHost";
 import { PluginStorePage } from "./pages/PluginStorePage";
 import { PluginsLayout } from "./plugins/PluginsLayout";
 import {
@@ -681,6 +682,29 @@ export const studioRoutes: RouteObject[] = [
                 },
               },
             ],
+          },
+          // An installed package's host-owned settings and connections
+          // (manifest version 5), outside the tabbed layout like a plugin's
+          // own pages.
+          {
+            path: "store/:id/settings",
+            element: <PackageHostedPage page="settings" />,
+            handle: { breadcrumb: "Settings" },
+          },
+          {
+            path: "store/:id/connections",
+            element: <PackageHostedPage page="connections" />,
+            handle: { breadcrumb: "Connections" },
+          },
+          {
+            path: "store/:id/connections/new",
+            element: <PackageHostedPage page="connection" />,
+            handle: { breadcrumb: "New connection" },
+          },
+          {
+            path: "store/:id/connections/:connectionId",
+            element: <PackageHostedPage page="connection" />,
+            handle: { breadcrumb: "Connection" },
           },
           // Dependency Graph is a system tool, not a plugin. The old address
           // keeps working for bookmarks for at least one release.

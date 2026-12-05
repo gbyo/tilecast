@@ -5,7 +5,7 @@ import {
   type ConfigField,
 } from "@tilecast/config-schema";
 import { normalizeConfigValues } from "@tilecast/config-schema";
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { useNavigationWarning } from "../../settings/useNavigationWarning";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -18,6 +18,7 @@ import { RowIdentityEpoch } from "@/components/content/widget-editor/fields/rowI
 import { apiErrorMessage } from "@/i18n";
 import { useOrganizationRegionalProfile } from "../../settings/regionalProfile";
 import { PluginPage } from "../PluginPage";
+import { PluginPageChromeContext } from "../pageChrome";
 import { useStudioSession } from "../session";
 import {
   hostedSettingsKey,
@@ -49,9 +50,10 @@ export function HostedSettingsPage({ pluginId, manifest }: HostedPluginProps) {
     queryKey: hostedSettingsKey(pluginId),
     queryFn: client.get,
   });
-  const backTo = manifest.instances.length
-    ? manifest.studio!.route
-    : "/plugins";
+  const chrome = useContext(PluginPageChromeContext);
+  const backTo =
+    chrome?.backTo ??
+    (manifest.instances.length ? manifest.studio!.route : "/plugins");
   return (
     <PluginPage
       pluginId={pluginId}

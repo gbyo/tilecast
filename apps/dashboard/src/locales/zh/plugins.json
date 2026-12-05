@@ -431,6 +431,12 @@
           "background": "后台任务",
           "system": "系统回调"
         }
+      },
+      "connection": {
+        "title": "连接",
+        "body": "仅向以下地址发送 {{methods}} 请求：",
+        "limits": "响应最多 {{size}}，超时 {{seconds}} 秒",
+        "credentials": "Tilecast 会添加您在此软件包设置中输入的凭据。软件包从不读取这些凭据。"
       }
     },
     "requirements": {
@@ -515,6 +521,17 @@
       "rollbackBody": "返回上次更新前生效的版本。",
       "confirmTitle": "恢复上一版本？",
       "confirmBody": "{{name}} 将返回上次更新前生效的版本。如果内容仍使用较新版本添加的功能，恢复会等待您删除该内容。"
+    },
+    "configuration": {
+      "title": "配置",
+      "settings": "设置",
+      "settingsBody": "软件包读取的值和访问令牌。Tilecast 负责存储；令牌只能写入。",
+      "openSettings": "打开设置",
+      "connections": "连接",
+      "connectionsBody": "软件包可以访问的服务。Tilecast 会在每个请求中添加凭据。",
+      "openConnections": "管理连接",
+      "back": "返回 {{name}}",
+      "unavailable": "此软件包未声明此类配置。"
     }
   },
   "hosted": {

@@ -1,0 +1,92 @@
+import { useTranslation } from "react-i18next";
+import { Plug, SlidersHorizontal } from "lucide-react";
+import { Link } from "react-router";
+import { buttonVariants } from "../../components/ui/button";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "../../components/ui/item";
+import type { InstalledPackage } from "../../api/types";
+import {
+  packageHasConnections,
+  packageHasSettings,
+  packageRoute,
+} from "../packageHost";
+import { DetailSection } from "./DetailSections";
+
+const actionsClass = "w-full sm:w-auto [&>a]:w-full sm:[&>a]:w-auto";
+
+/**
+ * Links to the settings and connections of an installed package that
+ * declares them (manifest version 5). Tilecast stores both; the package
+ * reads its settings and sends requests through its connections.
+ */
+export function PackageConfiguration({
+  installedPackage,
+}: {
+  installedPackage: InstalledPackage;
+}) {
+  const { t } = useTranslation("plugins");
+  const settings = packageHasSettings(installedPackage);
+  const connections = packageHasConnections(installedPackage);
+  if (!settings && !connections) return null;
+  const base = packageRoute(installedPackage.packageId);
+  return (
+    <DetailSection
+      id="detail-configuration"
+      title={t("storeDetail.configuration.title")}
+    >
+      <ItemGroup>
+        {settings && (
+          <Item variant="muted" size="sm">
+            <ItemMedia variant="icon">
+              <SlidersHorizontal aria-hidden="true" />
+            </ItemMedia>
+            <ItemContent>
+              <ItemTitle>{t("storeDetail.configuration.settings")}</ItemTitle>
+              <ItemDescription className="line-clamp-none">
+                {t("storeDetail.configuration.settingsBody")}
+              </ItemDescription>
+            </ItemContent>
+            <ItemActions className={actionsClass}>
+              <Link
+                className={buttonVariants({ variant: "outline" })}
+                to={`${base}/settings`}
+              >
+                {t("storeDetail.configuration.openSettings")}
+              </Link>
+            </ItemActions>
+          </Item>
+        )}
+        {connections && (
+          <Item variant="muted" size="sm">
+            <ItemMedia variant="icon">
+              <Plug aria-hidden="true" />
+            </ItemMedia>
+            <ItemContent>
+              <ItemTitle>
+                {t("storeDetail.configuration.connections")}
+              </ItemTitle>
+              <ItemDescription className="line-clamp-none">
+                {t("storeDetail.configuration.connectionsBody")}
+              </ItemDescription>
+            </ItemContent>
+            <ItemActions className={actionsClass}>
+              <Link
+                className={buttonVariants({ variant: "outline" })}
+                to={`${base}/connections`}
+              >
+                {t("storeDetail.configuration.openConnections")}
+              </Link>
+            </ItemActions>
+          </Item>
+        )}
+      </ItemGroup>
+    </DetailSection>
+  );
+}
