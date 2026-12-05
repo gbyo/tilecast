@@ -21,7 +21,10 @@ export async function listRoles(): Promise<Role[]> {
 
 export async function listCapabilities(): Promise<CapabilityDefinition[]> {
   const result = await apiGet("/api/v1/roles/capabilities", {});
-  return result.items;
+  // The API keeps the group list open so a later Server can add one. Studio
+  // ships with its Server and knows every group; groupCatalog leaves out
+  // any group it does not know.
+  return result.items as CapabilityDefinition[];
 }
 
 export function createRole(input: RoleInput, csrfToken: string): Promise<Role> {

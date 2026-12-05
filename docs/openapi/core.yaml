@@ -24082,7 +24082,10 @@ components:
         key: { $ref: "#/components/schemas/Capability" }
         group:
           type: string
-          enum:
+          description: >-
+            The Studio group of the capability. plugin marks a plugin
+            capability. A later version can add a group.
+          x-extensible-enum:
             [
               media,
               widgets,

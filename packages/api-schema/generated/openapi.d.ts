@@ -14977,21 +14977,8 @@ export interface components {
     Capability: string;
     CapabilityDefinition: {
       key: components["schemas"]["Capability"];
-      /** @enum {string} */
-      group:
-        | "media"
-        | "widgets"
-        | "dataSources"
-        | "playlists"
-        | "layouts"
-        | "campaigns"
-        | "review"
-        | "screens"
-        | "schedules"
-        | "activity"
-        | "plugins"
-        | "administration"
-        | "plugin";
+      /** @description The Studio group of the capability. plugin marks a plugin capability. A later version can add a group. */
+      group: string;
       requires: components["schemas"]["Capability"][];
       /** @description Held only by the built-in Owner role. */
       ownerReserved: boolean;
