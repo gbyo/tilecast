@@ -140,8 +140,19 @@ pub fn check_input_size(input: &[u8]) -> Result<(), CallError> {
 
 /// Crosses into the host once and answers the raw envelope bytes.
 fn invoke(operation: &str, input: &[u8]) -> Result<Vec<u8>, CallError> {
-    check_input_size(input)?;
-    let mut out = Vec::with_capacity(MAX_OUTPUT_BYTES);
+    call_envelope(operation, input, MAX_INPUT_BYTES, MAX_OUTPUT_BYTES)
+}
+
+/// Calls one operation and answers the raw envelope bytes, success or
+/// domain failure, under the operation's own transport bounds. Most
+/// operations use [`MAX_INPUT_BYTES`] and [`MAX_OUTPUT_BYTES`]; the
+/// [`storage`] operations carry larger values. Conformance fixtures use the
+/// raw envelope to compare answers byte for byte.
+pub fn call_envelope(operation: &str, input: &[u8], max_input: usize, max_output: usize) -> Result<Vec<u8>, CallError> {
+    if input.len() > max_input {
+        return Err(CallError::Host(HostError::TooLarge));
+    }
+    let mut out = Vec::with_capacity(max_output);
     // SAFETY: the host writes at most out_cap bytes into the spare
     // capacity and answers the exact count, or a negative code that
     // writes nothing. The buffers outlive the call.
@@ -152,14 +163,14 @@ fn invoke(operation: &str, input: &[u8]) -> Result<Vec<u8>, CallError> {
             input.as_ptr() as u32,
             input.len() as u32,
             out.as_mut_ptr() as u32,
-            MAX_OUTPUT_BYTES as u32,
+            max_output as u32,
         )
     };
     if written < 0 {
         return Err(CallError::Host(host_error_from_code(written)));
     }
     let written = written as usize;
-    if written > MAX_OUTPUT_BYTES {
+    if written > max_output {
         return Err(CallError::Envelope);
     }
     unsafe { out.set_len(written) };
@@ -579,6 +590,115 @@ pub mod managed {
     }
 }
 
+// ---------------------------------------------------------------- storage
+
+pub mod storage {
+    //! `storage.kv@1`: the package's own key/value namespace, the same one
+    //! the legacy `kv_get` and `kv_set` imports use. Keys hold 1 to 128
+    //! bytes, values at most 64 KiB, and the namespace 1 MiB. Values cross
+    //! in base64, so these operations have larger transport bounds than
+    //! the default window.
+    use super::{CallError, call_envelope, parse_envelope};
+    use base64::Engine as _;
+    use base64::engine::general_purpose::STANDARD;
+    use serde::{Deserialize, Serialize};
+    use std::string::String;
+    use std::vec::Vec;
+
+    pub const GET: &str = "storage.kv@1/get";
+    pub const SET: &str = "storage.kv@1/set";
+    pub const COMPARE_AND_SET: &str = "storage.kv@1/compareAndSet";
+    pub const DELETE: &str = "storage.kv@1/delete";
+
+    /// The largest value.
+    pub const MAX_VALUE_BYTES: usize = 64 * 1024;
+    const ENCODED_VALUE_BYTES: usize = MAX_VALUE_BYTES.div_ceil(3) * 4;
+    const ENVELOPE_ROOM: usize = 4 * 1024;
+    /// The transport bound of one value: the get answer and the set input.
+    /// It equals the Server's `KVMaxValueTransportBytes`.
+    pub const MAX_VALUE_TRANSPORT_BYTES: usize = ENCODED_VALUE_BYTES + ENVELOPE_ROOM;
+    /// The transport bound of a compare-and-set input, which holds two
+    /// values. It equals the Server's `KVMaxCompareTransportBytes`.
+    pub const MAX_COMPARE_TRANSPORT_BYTES: usize = 2 * ENCODED_VALUE_BYTES + ENVELOPE_ROOM;
+    const SMALL_ANSWER_BYTES: usize = super::MAX_OUTPUT_BYTES;
+
+    #[derive(Serialize)]
+    struct Key<'a> {
+        key: &'a str,
+    }
+
+    #[derive(Serialize)]
+    struct Set<'a> {
+        key: &'a str,
+        value: String,
+    }
+
+    #[derive(Serialize)]
+    struct CompareAndSet<'a> {
+        key: &'a str,
+        expected: Option<String>,
+        value: String,
+    }
+
+    #[derive(Deserialize)]
+    struct Value {
+        value: String,
+    }
+
+    #[derive(Deserialize)]
+    struct Swapped {
+        swapped: bool,
+    }
+
+    #[derive(Deserialize)]
+    struct Deleted {
+        deleted: bool,
+    }
+
+    fn call<Request: Serialize, Answer: for<'de> Deserialize<'de>>(
+        operation: &str,
+        input: &Request,
+        max_input: usize,
+        max_output: usize,
+    ) -> Result<Answer, CallError> {
+        let input = serde_json::to_vec(input).map_err(|_| CallError::Envelope)?;
+        parse_envelope(&call_envelope(operation, &input, max_input, max_output)?)
+    }
+
+    /// Reads one value. A missing key answers `None`.
+    pub fn get(key: &str) -> Result<Option<Vec<u8>>, CallError> {
+        match call::<_, Value>(GET, &Key { key }, super::MAX_INPUT_BYTES, MAX_VALUE_TRANSPORT_BYTES) {
+            Ok(answer) => STANDARD.decode(answer.value).map(Some).map_err(|_| CallError::Envelope),
+            Err(CallError::Domain(error)) if error.code == "not_found" => Ok(None),
+            Err(error) => Err(error),
+        }
+    }
+
+    /// Stores one value.
+    pub fn set(key: &str, value: &[u8]) -> Result<(), CallError> {
+        let input = Set { key, value: STANDARD.encode(value) };
+        call::<_, serde_json::Value>(SET, &input, MAX_VALUE_TRANSPORT_BYTES, SMALL_ANSWER_BYTES).map(|_| ())
+    }
+
+    /// Stores value only when the key holds exactly `expected`; `None`
+    /// means the key must not exist. Answers whether it stored.
+    pub fn compare_and_set(key: &str, expected: Option<&[u8]>, value: &[u8]) -> Result<bool, CallError> {
+        let input = CompareAndSet {
+            key,
+            expected: expected.map(|bytes| STANDARD.encode(bytes)),
+            value: STANDARD.encode(value),
+        };
+        call::<_, Swapped>(COMPARE_AND_SET, &input, MAX_COMPARE_TRANSPORT_BYTES, SMALL_ANSWER_BYTES)
+            .map(|answer| answer.swapped)
+    }
+
+    /// Deletes one key. Answers whether it existed.
+    pub fn delete(key: &str) -> Result<bool, CallError> {
+        call::<_, Deleted>(DELETE, &Key { key }, super::MAX_INPUT_BYTES, SMALL_ANSWER_BYTES)
+            .map(|answer| answer.deleted)
+    }
+}
+
 // ---------------------------------------------------------------- takeovers
 
 pub mod takeovers {
@@ -875,6 +995,14 @@ mod tests {
     }
 
     #[test]
+    fn storage_bounds_match_the_server() {
+        // apps/server/internal/extensions/services/registry.go:
+        // KVMaxValueTransportBytes and KVMaxCompareTransportBytes.
+        assert_eq!(storage::MAX_VALUE_TRANSPORT_BYTES, 91_480);
+        assert_eq!(storage::MAX_COMPARE_TRANSPORT_BYTES, 178_864);
+    }
+
+    #[test]
     fn operation_tokens_are_stable() {
         // The registry owns these tokens; the SDK pins them so a rename
         // breaks the build here instead of failing at install review.
@@ -899,6 +1027,10 @@ mod tests {
             managed::GET,
             takeovers::ACTIVATE,
             takeovers::CANCEL,
+            storage::GET,
+            storage::SET,
+            storage::COMPARE_AND_SET,
+            storage::DELETE,
             users::GET,
             users::SEARCH,
             users::LIST_BY_ROLE,

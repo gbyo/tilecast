@@ -187,8 +187,11 @@ type Dependencies struct {
 	Shared          plugins.SharedHost
 	// Plugins serves bundled plugins' own settings and secrets.
 	Plugins *plugins.Service
-	Limits  Limits
-	Now     func() time.Time
+	// PackageKV serves storage.kv@1 for packages, over the same namespace as
+	// their kv_get and kv_set imports.
+	PackageKV PackageKV
+	Limits    Limits
+	Now       func() time.Time
 }
 
 // Dispatcher routes authorized service calls to domain services.
@@ -262,7 +265,7 @@ func (d *Dispatcher) Call(ctx context.Context, call Call) (any, *Denial, *CallEr
 	if len(call.Input) > limits.MaxInputBytes {
 		return nil, nil, &CallError{Code: ErrCodeTooLarge, Message: fmt.Sprintf("input exceeds %d bytes", limits.MaxInputBytes)}
 	}
-	if call.ExecutionEpoch != uuid.Nil {
+	if call.ExecutionEpoch != uuid.Nil && !fencesItself(operation, call) {
 		// Production Wasm supplies this host-only identity. Direct domain
 		// tests do not carry an invocation epoch; guests cannot omit it.
 		tx, err := d.deps.DB.Begin(ctx)

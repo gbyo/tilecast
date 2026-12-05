@@ -25,6 +25,7 @@ members = [
     "apps/player-macos",
     "packages/package-guest-sdk",
     "packages/package-samples/hello-services/guest",
+    "packages/package-samples/shared-storage/guest",
     "packages/plugin-native-registry",
 ]
 default-members = [

@@ -11,8 +11,16 @@ import (
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
 )
 
-// Operation transport limits: the defaults stay the package call window,
-// and only bundled-only operations ask for more.
+// Operation transport limits: the defaults stay the package call window.
+// Bundled-only operations ask for more when their domain needs it. A
+// package-callable operation asks for more only when it carries a domain
+// value that packages already store through a legacy import: storage.kv@1
+// holds the 64 KiB value that kv_set accepts.
+var packageWindowExceptions = map[string]bool{
+	"storage.kv@1/get":           true,
+	"storage.kv@1/set":           true,
+	"storage.kv@1/compareAndSet": true,
+}
 
 func TestPackageOperationsKeepTheDefaultWindow(t *testing.T) {
 	for _, capability := range All() {
@@ -21,9 +29,15 @@ func TestPackageOperationsKeepTheDefaultWindow(t *testing.T) {
 			if limits.MaxInputBytes > MaxTransportBytes || limits.MaxOutputBytes > MaxTransportBytes {
 				t.Errorf("%s asks for more than %d bytes", operation.Name, MaxTransportBytes)
 			}
-			if capability.AllowsCaller(CallerPackage) && (limits.MaxInputBytes != MaxInputBytes || limits.MaxOutputBytes != MaxOutputBytes) {
+			changed := limits.MaxInputBytes != MaxInputBytes || limits.MaxOutputBytes != MaxOutputBytes
+			if capability.AllowsCaller(CallerPackage) && changed && !packageWindowExceptions[operation.Name] {
 				t.Errorf("%s is callable by packages but changes the package call window", operation.Name)
 			}
+		}
+	}
+	for name := range packageWindowExceptions {
+		if _, _, ok := LookupOperation(name); !ok {
+			t.Errorf("window exception %s names no operation", name)
 		}
 	}
 	if got := OperationLimits("unknown@1/op"); got.MaxInputBytes != MaxInputBytes || got.MaxOutputBytes != MaxOutputBytes {

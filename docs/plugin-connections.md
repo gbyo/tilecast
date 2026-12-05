@@ -245,7 +245,10 @@ holds the path, the query, a header, a body, or a secret.
 
 `http.fetch@1/request` is a Server service for bundled Plugin Manifest API 3
 plugins. Installed packages do not receive it before installed-plugin parity.
-The old package `http_fetch` import keeps its own contract.
+The old package `http_fetch` import keeps its own contract. It sends its
+request through the same outbound engine, with its own policy: one GET to an
+allowlisted host on port 443, no redirects, a 1 MiB body, and 10 seconds. See
+[Installed plugin parity](plugin-installed-parity.md#outbound-https).
 
 ```go
 response, err := services.Fetch(ctx, plugin.HTTPRequest{
