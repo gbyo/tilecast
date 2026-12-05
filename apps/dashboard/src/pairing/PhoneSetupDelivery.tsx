@@ -4,17 +4,18 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { Alert, AlertDescription } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
+import { Spinner } from "../components/ui/spinner";
 import { type PhoneSetupCode, sendPhoneSetup } from "./phoneSetup";
+
+export type PhoneSetupProgress = "sent" | "check";
 
 /** A separately confirmed delivery; actual enrollment still uses pairing approval. */
 export function PhoneSetupDelivery({
   setup,
-  onCancel,
-  onSent,
+  onContinue,
 }: {
   setup: PhoneSetupCode;
-  onCancel: () => void;
-  onSent: () => void;
+  onContinue: (progress: PhoneSetupProgress) => void;
 }) {
   const { t } = useTranslation(["screens", "common"]);
   const identity = useQuery({
@@ -24,9 +25,18 @@ export function PhoneSetupDelivery({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<"expired" | "failed">();
   const active = useRef<AbortController | null>(null);
-  useEffect(() => () => active.current?.abort(), []);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+    return () => {
+      active.current?.abort();
+      active.current = null;
+    };
+  }, []);
   const secure =
-    window.isSecureContext && window.location.protocol === "https:";
+    window.isSecureContext &&
+    Boolean(window.crypto?.subtle) &&
+    window.location.protocol === "https:";
   const send = async () => {
     if (active.current || !identity.data?.pairingEnabled || !secure) return;
     const controller = new AbortController();
@@ -34,60 +44,111 @@ export function PhoneSetupDelivery({
     const timeout = window.setTimeout(() => controller.abort(), 15_000);
     setSending(true);
     setError(undefined);
+    let accepted = false;
     try {
       const result = await sendPhoneSetup(
         setup,
         identity.data.installationId,
         controller.signal,
       );
-      if (result === "accepted") onSent();
-      else setError(result);
+      if (active.current !== controller) return;
+      if (result === "accepted") {
+        accepted = true;
+        onContinue("sent");
+      } else setError(result);
     } catch {
-      setError("failed");
+      if (active.current === controller) setError("failed");
     } finally {
       window.clearTimeout(timeout);
-      active.current = null;
-      setSending(false);
+      if (active.current === controller) {
+        active.current = null;
+        if (!accepted) setSending(false);
+      }
     }
   };
+  const problem = !secure
+    ? t("phoneSetup.httpsRequired")
+    : identity.isError
+      ? t("phoneSetup.identityError")
+      : identity.data?.pairingEnabled === false
+        ? t("phoneSetup.pairingDisabled")
+        : error === "expired"
+          ? t("phoneSetup.expired")
+          : error
+            ? t("phoneSetup.failed")
+            : undefined;
   return (
     <div className="space-y-4">
-      <h2 className="text-lg font-semibold">{t("phoneSetup.title")}</h2>
-      <p className="text-sm text-muted-foreground">{t("phoneSetup.body")}</p>
-      <div className="rounded-md border p-3 break-all text-sm">
-        <p className="font-medium">{identity.data?.organizationName}</p>
-        {window.location.origin}
+      <div className="space-y-1.5">
+        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          {t("phoneSetup.connectStep")}
+        </p>
+        <h2
+          ref={heading}
+          tabIndex={-1}
+          className="text-lg font-semibold outline-none"
+        >
+          {t("phoneSetup.title")}
+        </h2>
+        <p className="text-sm text-muted-foreground">{t("phoneSetup.body")}</p>
       </div>
-      {(!secure ||
-        identity.isError ||
-        identity.data?.pairingEnabled === false ||
-        error) && (
+      <div className="space-y-1 rounded-lg border p-3 text-sm">
+        <p className="font-medium">
+          {identity.data?.organizationName ?? t("phoneSetup.serverAddress")}
+        </p>
+        <p className="break-all text-muted-foreground">
+          {window.location.origin}
+        </p>
+      </div>
+      {identity.isPending && secure && (
+        <div
+          className="flex items-center gap-2 text-sm text-muted-foreground"
+          role="status"
+        >
+          <Spinner aria-hidden="true" role="presentation" />
+          {t("phoneSetup.checking")}
+        </div>
+      )}
+      {problem && (
         <Alert variant="destructive">
-          <AlertDescription>
-            {!secure
-              ? t("phoneSetup.httpsRequired")
-              : error === "expired"
-                ? t("phoneSetup.expired")
-                : t("phoneSetup.failed")}
-          </AlertDescription>
+          <AlertDescription>{problem}</AlertDescription>
         </Alert>
       )}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="outline" type="button" onClick={onCancel}>
-          {t("common:actions.cancel")}
-        </Button>
+      <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
         <Button
+          variant="outline"
           type="button"
-          disabled={
-            sending ||
-            !secure ||
-            !identity.data?.pairingEnabled ||
-            error === "expired"
-          }
-          onClick={() => void send()}
+          disabled={sending}
+          onClick={() => onContinue("check")}
         >
-          {t("phoneSetup.send")}
+          {t("phoneSetup.useCode")}
         </Button>
+        {identity.isError && secure ? (
+          <Button
+            type="button"
+            disabled={identity.isFetching}
+            onClick={() => void identity.refetch()}
+          >
+            {t("common:actions.retry")}
+          </Button>
+        ) : (
+          error !== "expired" && (
+            <Button
+              type="button"
+              disabled={sending || !secure || !identity.data?.pairingEnabled}
+              onClick={() => void send()}
+            >
+              {sending && <Spinner aria-hidden="true" role="presentation" />}
+              {t(
+                sending
+                  ? "phoneSetup.sending"
+                  : error === "failed"
+                    ? "phoneSetup.retry"
+                    : "phoneSetup.send",
+              )}
+            </Button>
+          )
+        )}
       </div>
     </div>
   );

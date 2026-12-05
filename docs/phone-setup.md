@@ -96,10 +96,11 @@ The setup page is static. It does not send a request to the relay.
 - It applies the shared server address policy to the Studio address. The
   corpus in `packages/player-contracts/fixtures/server-url-policy.json` pins
   the page implementation.
-- It keeps the last accepted address in the phone browser `localStorage`. The
-  next setup shows this address.
+- It lets the person select whether to keep the address in the phone browser
+  `localStorage`. If selected, the next setup shows this address. Clear the
+  selection to remove the saved address.
 - It opens `<address>/screens/setup#v=2&r=<setup-code>&k=<player-key>`.
-- It shows English, Spanish, or Russian text, from the browser language.
+- It uses the browser language and supports the nine Studio languages.
 - Its Content Security Policy permits only its own scripts and styles.
 - It has the appearance of the Studio sign-in page. `scripts/build.mjs` takes
   the logo from `apps/dashboard/src/components/TilecastLogo.tsx` and the Geist
@@ -272,6 +273,10 @@ the IPC method `setup.resume_phone_setup`.
 - Studio asks the person to confirm the address before delivery. After relay
   acceptance, it tells the person to look at the screen and enter or scan the
   pairing code. The person approves it with the existing approval flow.
+  If delivery fails or the code expires, Studio tells the person to look at the
+  screen before trying again. It gives the person a way to use a pairing code
+  without sending a second envelope. Studio removes the used setup fragment
+  from the current history entry when the person continues.
 - The QR scanner in the Pair screen dialog accepts a setup QR code. Studio
   reads the fragment with the same rules as the setup page. Then it seals and
   delivers the envelope directly, without the setup page. The scanner must not

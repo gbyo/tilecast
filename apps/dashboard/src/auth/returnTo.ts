@@ -4,7 +4,7 @@
 const PLUGIN_OAUTH_FRAGMENT = "#oauth=";
 
 export const isPhoneSetupPath = (pathname: string) =>
-  pathname.replace(/\/+$/, "") === "/screens/setup";
+  pathname.replace(/\/+$/, "").toLowerCase() === "/screens/setup";
 
 export function authReturnTo(location: {
   pathname: string;

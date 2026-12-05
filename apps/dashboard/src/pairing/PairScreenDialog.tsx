@@ -18,6 +18,7 @@ import { usePhoneLayout } from "../hooks/use-phone-layout";
 import { AddScreenFlow } from "./AddScreenFlow";
 import { parsePhoneSetupFragment } from "./phoneSetup";
 import { PairScreenFlow } from "./PairScreenFlow";
+import type { PhoneSetupProgress } from "./PhoneSetupDelivery";
 
 /**
  * The browser host for pairing: a dialog on iPad/desktop widths and a
@@ -37,7 +38,19 @@ export function PairScreenDialog({
   const auth = useAuth();
   const navigate = useNavigate();
   const phone = usePhoneLayout();
-  const close = () => void navigate("/screens");
+  const close = () => void navigate("/screens", { replace: phoneSetup });
+  const progress: unknown = (
+    location.state as { phoneSetupProgress?: unknown } | null
+  )?.phoneSetupProgress;
+  const initialPhoneSetupProgress =
+    progress === "sent" || progress === "check" ? progress : undefined;
+  const onPhoneSetupContinue = (next: PhoneSetupProgress) => {
+    // Remove the used rendezvous fragment from the current history entry.
+    void navigate("/screens/pair", {
+      replace: true,
+      state: { phoneSetupProgress: next },
+    });
+  };
 
   const Flow = guided ? AddScreenFlow : PairScreenFlow;
   const flow = (
@@ -50,6 +63,8 @@ export function PairScreenDialog({
             initialPhoneSetup: phoneSetup
               ? parsePhoneSetupFragment(location.hash)
               : undefined,
+            initialPhoneSetupProgress,
+            onPhoneSetupContinue: phoneSetup ? onPhoneSetupContinue : undefined,
           }
         : {})}
       canManage={canPairScreens(auth.status)}

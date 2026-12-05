@@ -41,7 +41,10 @@ import {
 } from "./pairingFlow";
 import { normalizePairingCode, parsePairingQr } from "./pairingQr";
 import { parsePhoneSetupQr, type PhoneSetupCode } from "./phoneSetup";
-import { PhoneSetupDelivery } from "./PhoneSetupDelivery";
+import {
+  PhoneSetupDelivery,
+  type PhoneSetupProgress,
+} from "./PhoneSetupDelivery";
 
 /** Focuses a stage heading once, when its stage mounts. */
 function StageHeading({ children }: { children: string }) {
@@ -304,6 +307,8 @@ function PairingSuccessStage({
 export function PairScreenFlow({
   initialCode,
   initialPhoneSetup,
+  initialPhoneSetupProgress,
+  onPhoneSetupContinue,
   requestId,
   canManage,
   onClose,
@@ -313,6 +318,8 @@ export function PairScreenFlow({
   onBack?: () => void;
   initialCode?: string;
   initialPhoneSetup?: PhoneSetupCode | null;
+  initialPhoneSetupProgress?: PhoneSetupProgress;
+  onPhoneSetupContinue?: (progress: PhoneSetupProgress) => void;
   requestId?: string;
   canManage: boolean;
   onClose: () => void;
@@ -329,7 +336,9 @@ export function PairScreenFlow({
   const [resolving, setResolving] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [phoneSetup, setPhoneSetup] = useState(initialPhoneSetup);
-  const [addressSent, setAddressSent] = useState(false);
+  const [phoneSetupProgress, setPhoneSetupProgress] = useState(
+    initialPhoneSetupProgress,
+  );
   const scannerAvailable = useNativeQrScannerAvailable();
   const scanQr = useNativeQrScanner();
   const identity = useQuery({
@@ -366,7 +375,8 @@ export function PairScreenFlow({
       if (setup) {
         setPhoneSetup(setup);
         setCodeError(undefined);
-        setAddressSent(false);
+        setPhoneSetupProgress(undefined);
+        setCode("");
         return;
       }
       const installationId = identity.data?.installationId;
@@ -430,10 +440,14 @@ export function PairScreenFlow({
     return (
       <PhoneSetupDelivery
         setup={phoneSetup}
-        onCancel={() => setPhoneSetup(undefined)}
-        onSent={() => {
+        onContinue={(progress) => {
+          if (onPhoneSetupContinue) {
+            onPhoneSetupContinue(progress);
+            return;
+          }
           setPhoneSetup(undefined);
-          setAddressSent(true);
+          setPhoneSetupProgress(progress);
+          setCode("");
         }}
       />
     );
@@ -469,14 +483,24 @@ export function PairScreenFlow({
         void lookup(code);
       }}
     >
-      {addressSent && (
-        <Alert>
-          <AlertDescription>{t("phoneSetup.sent")}</AlertDescription>
-        </Alert>
+      {phoneSetupProgress && (
+        <div className="space-y-1.5">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            {t("phoneSetup.approveStep")}
+          </p>
+          <StageHeading>{t("phoneSetup.continueTitle")}</StageHeading>
+          <p role="status" className="text-sm text-muted-foreground">
+            {t(
+              phoneSetupProgress === "sent"
+                ? "phoneSetup.sent"
+                : "phoneSetup.check",
+            )}
+          </p>
+        </div>
       )}
       {phoneSetup === null && (
         <Alert variant="destructive">
-          <AlertDescription>{t("qr.invalid")}</AlertDescription>
+          <AlertDescription>{t("phoneSetup.invalid")}</AlertDescription>
         </Alert>
       )}
       {scannerAvailable ? (
@@ -498,13 +522,18 @@ export function PairScreenFlow({
           </div>
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">{t("pair.body")}</p>
+        !phoneSetupProgress && (
+          <p className="text-sm text-muted-foreground">{t("pair.body")}</p>
+        )
       )}
       <PairingCodeInput
         value={code}
-        onChange={setCode}
+        onChange={(value) => {
+          setCode(value);
+          setCodeError(undefined);
+        }}
         error={codeError}
-        autoFocus
+        autoFocus={!phoneSetupProgress}
       />
       <div className="flex flex-wrap items-center justify-end gap-2">
         <Button type="button" variant="outline" onClick={onBack ?? onClose}>

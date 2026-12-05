@@ -241,8 +241,8 @@ export class StatusSurface extends LitElement {
         <div class="phone-setup__text">
           <h2>Set up with your phone</h2>
           <p>
-            Scan this code with your phone's camera, then continue in Tilecast
-            Studio.
+            Scan with your phone's camera. Enter your Studio address and approve
+            this display on your phone.
           </p>
           ${
             phone.rejected
@@ -287,43 +287,50 @@ export class StatusSurface extends LitElement {
         src="tilecast-logo-white.svg"
         alt="Tilecast"
       />
-      ${this.renderPhoneSetup(phone)}
-      <p>Choose your Tilecast server, or enter its address.</p>
-      <div id="discovered">
-        ${this.servers.map(
-          (server) =>
-            html`<button
-              class="setup-server"
-              type="button"
-              @click=${() => submit(server.serverUrl)}
-            >
-              ${server.name} — ${server.serverUrl}
-            </button>`,
-        )}
-      </div>
-      <form
-        id="setup-manual"
-        @submit=${(event: SubmitEvent) => {
-          event.preventDefault();
-          submit(
-            (
-              event.currentTarget as HTMLFormElement
-            ).querySelector<HTMLInputElement>("#setup-input")?.value ?? "",
-          );
-        }}
-      >
-        <label for="setup-input">Server address</label>
-        <input
-          id="setup-input"
-          name="server-address"
-          type="url"
-          placeholder="https://signage.example.org"
-          autofocus
-          autocomplete="url"
-        />
-        <button type="submit">Connect</button>
-      </form>
-      <div id="setup-error" role="status">${this.setupError}</div>`;
+      <div class="setup-layout">
+        ${this.renderPhoneSetup(phone)}
+        <div class="setup-address">
+          <h2>
+            ${phone?.state === "ready" ? "Or connect on this display" : "Connect to Tilecast Server"}
+          </h2>
+          <p>Choose your Tilecast server, or enter its address.</p>
+          <div id="discovered">
+            ${this.servers.map(
+              (server) =>
+                html`<button
+                  class="setup-server"
+                  type="button"
+                  @click=${() => submit(server.serverUrl)}
+                >
+                  ${server.name} — ${server.serverUrl}
+                </button>`,
+            )}
+          </div>
+          <form
+            id="setup-manual"
+            @submit=${(event: SubmitEvent) => {
+              event.preventDefault();
+              submit(
+                (
+                  event.currentTarget as HTMLFormElement
+                ).querySelector<HTMLInputElement>("#setup-input")?.value ?? "",
+              );
+            }}
+          >
+            <label for="setup-input">Server address</label>
+            <input
+              id="setup-input"
+              name="server-address"
+              type="url"
+              placeholder="https://signage.example.org"
+              autofocus
+              autocomplete="url"
+            />
+            <button type="submit">Connect</button>
+          </form>
+          <div id="setup-error" role="status">${this.setupError}</div>
+        </div>
+      </div>`;
   }
 
   private renderExternal(
