@@ -10,6 +10,7 @@ import {
   createMemoryRouter,
   matchRoutes,
   useLocation,
+  type RouteObject,
 } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import "../../i18n";
@@ -258,16 +259,16 @@ describe("zero-instance landing page", () => {
       { index: true as const, element },
       { path: "", element },
     ]) {
-      const routes = [
+      const routes: RouteObject[] = [
         {
           path: "/plugins",
           children: pluginRouteObjects([plugin(manifest, [custom])]),
         },
       ];
       expect(matchRoutes(routes, route)?.at(-1)?.route.element).toBe(element);
-      expect(
-        matchRoutes(routes, `${route}/webhooks`)?.at(-1)?.route.path,
-      ).toBe("webhooks");
+      expect(matchRoutes(routes, `${route}/webhooks`)?.at(-1)?.route.path).toBe(
+        "webhooks",
+      );
     }
   });
 });
