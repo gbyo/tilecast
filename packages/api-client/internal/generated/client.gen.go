@@ -3639,6 +3639,24 @@ func (e OAuthTokensTokenType) Valid() bool {
 	}
 }
 
+// Defines values for PackageConnectionReviewMethods.
+const (
+	GET  PackageConnectionReviewMethods = "GET"
+	HEAD PackageConnectionReviewMethods = "HEAD"
+)
+
+// Valid indicates whether the value is a known member of the PackageConnectionReviewMethods enum.
+func (e PackageConnectionReviewMethods) Valid() bool {
+	switch e {
+	case GET:
+		return true
+	case HEAD:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PackageInUseErrorErrorCode.
 const (
 	PackageInUseErrorErrorCodePackageInUse PackageInUseErrorErrorCode = "package_in_use"
@@ -3684,6 +3702,21 @@ func (e PackageRollbackConflictErrorErrorCode) Valid() bool {
 	case PackageRollbackConflictErrorErrorCodeNoRollback:
 		return true
 	case PackageRollbackConflictErrorErrorCodePackageInUse:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PackageSettingsDocumentScope.
+const (
+	PackageSettingsDocumentScopeOrganization PackageSettingsDocumentScope = "organization"
+)
+
+// Valid indicates whether the value is a known member of the PackageSettingsDocumentScope enum.
+func (e PackageSettingsDocumentScope) Valid() bool {
+	switch e {
+	case PackageSettingsDocumentScopeOrganization:
 		return true
 	default:
 		return false
@@ -6149,19 +6182,19 @@ func (e ServiceGrantReviewCategory) Valid() bool {
 
 // Defines values for SettingDefinitionScope.
 const (
-	Organization SettingDefinitionScope = "organization"
-	Policy       SettingDefinitionScope = "policy"
-	Preference   SettingDefinitionScope = "preference"
+	SettingDefinitionScopeOrganization SettingDefinitionScope = "organization"
+	SettingDefinitionScopePolicy       SettingDefinitionScope = "policy"
+	SettingDefinitionScopePreference   SettingDefinitionScope = "preference"
 )
 
 // Valid indicates whether the value is a known member of the SettingDefinitionScope enum.
 func (e SettingDefinitionScope) Valid() bool {
 	switch e {
-	case Organization:
+	case SettingDefinitionScopeOrganization:
 		return true
-	case Policy:
+	case SettingDefinitionScopePolicy:
 		return true
-	case Preference:
+	case SettingDefinitionScopePreference:
 		return true
 	default:
 		return false
@@ -10320,9 +10353,12 @@ type GitHubInstallReview struct {
 		// Module Package-relative WebAssembly module path.
 		Module string `json:"module"`
 	} `json:"runtime,omitempty"`
-	Signer  *string `json:"signer,omitempty"`
-	Trust   string  `json:"trust"`
-	Version string  `json:"version"`
+
+	// Settings Organization settings fields of a manifest version 5 package, in the package profile of the shared configuration schema (packages/config-schema).
+	Settings *PackageSettings `json:"settings,omitempty"`
+	Signer   *string          `json:"signer,omitempty"`
+	Trust    string           `json:"trust"`
+	Version  string           `json:"version"`
 }
 
 // GitHubInstallReviewContributionsPlayerRuntimeSurfaces defines model for GitHubInstallReview.Contributions.PlayerRuntime.Surfaces.
@@ -10650,7 +10686,10 @@ type InstalledPackage struct {
 		// Module Package-relative WebAssembly module path.
 		Module string `json:"module"`
 	} `json:"runtime,omitempty"`
-	SignerIdentity *string `json:"signerIdentity,omitempty"`
+
+	// Settings Organization settings fields of a manifest version 5 package, in the package profile of the shared configuration schema (packages/config-schema).
+	Settings       *PackageSettings `json:"settings,omitempty"`
+	SignerIdentity *string          `json:"signerIdentity,omitempty"`
 
 	// Source The custom repository binding behind an installed custom package.
 	Source          *PackageSourceBinding `json:"source,omitempty"`
@@ -12375,6 +12414,9 @@ type PackageCapabilities struct {
 		} `json:"jobs"`
 	} `json:"background,omitempty"`
 
+	// Connections Host-owned connections of a manifest version 5 package. The package sends http.fetch@1 requests only to these HTTPS hosts, with these methods and no request body; the host injects the secrets of the package settings.
+	Connections *[]PackageConnectionReview `json:"connections,omitempty"`
+
 	// Network Approved outbound HTTPS origins.
 	Network *struct {
 		Hosts []string `json:"hosts"`
@@ -12399,6 +12441,20 @@ type PackageCapabilities struct {
 		Entry string `json:"entry"`
 	} `json:"studioUI,omitempty"`
 }
+
+// PackageConnectionReview defines model for PackageConnectionReview.
+type PackageConnectionReview struct {
+	Description      *string                          `json:"description,omitempty"`
+	Hosts            []string                         `json:"hosts"`
+	Id               string                           `json:"id"`
+	MaxResponseBytes int                              `json:"maxResponseBytes"`
+	Methods          []PackageConnectionReviewMethods `json:"methods"`
+	TimeoutSeconds   int                              `json:"timeoutSeconds"`
+	Title            string                           `json:"title"`
+}
+
+// PackageConnectionReviewMethods defines model for PackageConnectionReview.Methods.
+type PackageConnectionReviewMethods string
 
 // PackageContribution One activated contribution: its kind, its package-qualified identity, and its path inside the package.
 type PackageContribution struct {
@@ -12473,6 +12529,35 @@ type PackageRollbackConflictError struct {
 
 // PackageRollbackConflictErrorErrorCode defines model for PackageRollbackConflictError.Error.Code.
 type PackageRollbackConflictErrorErrorCode string
+
+// PackageSettings Organization settings fields of a manifest version 5 package, in the package profile of the shared configuration schema (packages/config-schema).
+type PackageSettings struct {
+	Organization []map[string]interface{} `json:"organization"`
+}
+
+// PackageSettingsDocument defines model for PackageSettingsDocument.
+type PackageSettingsDocument struct {
+	Revision int                          `json:"revision"`
+	Scope    PackageSettingsDocumentScope `json:"scope"`
+
+	// Secrets The state of each secret field. A value is never returned.
+	Secrets   map[string]string      `json:"secrets"`
+	UpdatedAt *time.Time             `json:"updatedAt,omitempty"`
+	Values    map[string]interface{} `json:"values"`
+}
+
+// PackageSettingsDocumentScope defines model for PackageSettingsDocument.Scope.
+type PackageSettingsDocumentScope string
+
+// PackageSettingsWrite defines model for PackageSettingsWrite.
+type PackageSettingsWrite struct {
+	ClearSecrets     *[]string `json:"clearSecrets,omitempty"`
+	ExpectedRevision int       `json:"expectedRevision"`
+
+	// Secrets New secret values by field key. Write-only.
+	Secrets *map[string]string     `json:"secrets,omitempty"`
+	Values  map[string]interface{} `json:"values"`
+}
 
 // PackageSourceBinding The custom repository binding behind an installed custom package.
 type PackageSourceBinding struct {
@@ -16574,6 +16659,9 @@ type WidgetProvider = string
 // CSRFToken defines model for CSRFToken.
 type CSRFToken = string
 
+// ConnectionOwnerID defines model for ConnectionOwnerID.
+type ConnectionOwnerID = string
+
 // MaintenanceAction defines model for MaintenanceAction.
 type MaintenanceAction string
 
@@ -19118,6 +19206,9 @@ type RevokeOAuthCredentialJSONRequestBody RevokeOAuthCredentialJSONBody
 
 // IssueOAuthTokensJSONRequestBody defines body for IssueOAuthTokens for application/json ContentType.
 type IssueOAuthTokensJSONRequestBody = OAuthTokenRequest
+
+// UpdatePackageSettingsJSONRequestBody defines body for UpdatePackageSettings for application/json ContentType.
+type UpdatePackageSettingsJSONRequestBody = PackageSettingsWrite
 
 // PackageStudioBridgeJSONRequestBody defines body for PackageStudioBridge for application/json ContentType.
 type PackageStudioBridgeJSONRequestBody PackageStudioBridgeJSONBody
@@ -22025,6 +22116,23 @@ type ClientInterface interface {
 	// Requires the Owner or Administrator role with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Restores the previous activation. Audited.
 	RollbackPackage(ctx context.Context, packageId PackageID, params *RollbackPackageParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetPackageSettings performs a GET /api/v1/packages/{packageId}/settings/organization (the `GetPackageSettings` operationId) request.
+	//
+	// Requires plugins.use with the read scope. Reads the organization settings of an installed package with manifest version 5. A secret field reports its state only, never its value. A scope never written answers its defaults at revision 0.
+	GetPackageSettings(ctx context.Context, packageId PackageID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdatePackageSettingsWithBody performs a PUT /api/v1/packages/{packageId}/settings/organization (the `UpdatePackageSettings` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Requires plugins.manage with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Replaces the organization settings when expectedRevision is current. Secret values are write-only: the host stores them encrypted and injects them into the package's connection requests. Package code never reads one.
+	UpdatePackageSettingsWithBody(ctx context.Context, packageId PackageID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdatePackageSettings performs a PUT /api/v1/packages/{packageId}/settings/organization (the `UpdatePackageSettings` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Requires plugins.manage with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Replaces the organization settings when expectedRevision is current. Secret values are write-only: the host stores them encrypted and injects them into the package's connection requests. Package code never reads one.
+	UpdatePackageSettings(ctx context.Context, packageId PackageID, body UpdatePackageSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// PackageStudioBridgeWithBody performs a POST /api/v1/packages/{packageId}/studio/bridge (the `PackageStudioBridge` operationId) request,
 	// with any type of body and a specified content type.
 	//
@@ -22787,41 +22895,41 @@ type ClientInterface interface {
 	// ListPluginConnections performs a GET /api/v1/plugins/{pluginId}/connections (the `ListPluginConnections` operationId) request.
 	//
 	// Lists the connection records of a Plugin Manifest API 3 plugin that declares connections. Requires plugins.use. A record never holds a credential. Each record states whether it can be used now and why not.
-	ListPluginConnections(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*http.Response, error)
+	ListPluginConnections(ctx context.Context, pluginId ConnectionOwnerID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreatePluginConnectionWithBody performs a POST /api/v1/plugins/{pluginId}/connections (the `CreatePluginConnection` operationId) request,
 	// with any type of body and a specified content type.
 	//
 	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a record for one declared connection. An operator connection needs its origin; a connection with fixed origins takes none. A new record has no consent.
-	CreatePluginConnectionWithBody(ctx context.Context, pluginId PluginID, params *CreatePluginConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+	CreatePluginConnectionWithBody(ctx context.Context, pluginId ConnectionOwnerID, params *CreatePluginConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreatePluginConnection performs a POST /api/v1/plugins/{pluginId}/connections (the `CreatePluginConnection` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
 	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a record for one declared connection. An operator connection needs its origin; a connection with fixed origins takes none. A new record has no consent.
-	CreatePluginConnection(ctx context.Context, pluginId PluginID, params *CreatePluginConnectionParams, body CreatePluginConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+	CreatePluginConnection(ctx context.Context, pluginId ConnectionOwnerID, params *CreatePluginConnectionParams, body CreatePluginConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DeletePluginConnection performs a DELETE /api/v1/plugins/{pluginId}/connections/{connectionId} (the `DeletePluginConnection` operationId) request.
 	//
 	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Deletes a record that no setting or instance references. A connected oauth2 connection must be disconnected first.
-	DeletePluginConnection(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *DeletePluginConnectionParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+	DeletePluginConnection(ctx context.Context, pluginId ConnectionOwnerID, connectionId PluginConnectionID, params *DeletePluginConnectionParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetPluginConnection performs a GET /api/v1/plugins/{pluginId}/connections/{connectionId} (the `GetPluginConnection` operationId) request.
 	//
 	// Reads one connection record. Requires plugins.use.
-	GetPluginConnection(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, reqEditors ...RequestEditorFn) (*http.Response, error)
+	GetPluginConnection(ctx context.Context, pluginId ConnectionOwnerID, connectionId PluginConnectionID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdatePluginConnectionWithBody performs a PUT /api/v1/plugins/{pluginId}/connections/{connectionId} (the `UpdatePluginConnection` operationId) request,
 	// with any type of body and a specified content type.
 	//
 	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Changes the name or the origin. expectedRevision is required. A changed origin clears every consent, because a consent never carries to another destination. Consents change only through the consents operation.
-	UpdatePluginConnectionWithBody(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+	UpdatePluginConnectionWithBody(ctx context.Context, pluginId ConnectionOwnerID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdatePluginConnection performs a PUT /api/v1/plugins/{pluginId}/connections/{connectionId} (the `UpdatePluginConnection` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
 	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Changes the name or the origin. expectedRevision is required. A changed origin clears every consent, because a consent never carries to another destination. Consents change only through the consents operation.
-	UpdatePluginConnection(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, body UpdatePluginConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+	UpdatePluginConnection(ctx context.Context, pluginId ConnectionOwnerID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, body UpdatePluginConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PluginConnectionOAuthCallback performs a GET /api/v1/plugins/{pluginId}/connections/{connectionId}/callback (the `PluginConnectionOAuthCallback` operationId) request.
 	//
@@ -22832,13 +22940,13 @@ type ClientInterface interface {
 	// with any type of body and a specified content type.
 	//
 	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the three separate consents to the states in the request. A consent the declaration does not make possible is refused. Plain HTTP needs the private network consent, and a plaintext secret needs plain HTTP. A consent applies only to the declaration and the origin it was given for.
-	SetPluginConnectionConsentsWithBody(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+	SetPluginConnectionConsentsWithBody(ctx context.Context, pluginId ConnectionOwnerID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SetPluginConnectionConsents performs a PUT /api/v1/plugins/{pluginId}/connections/{connectionId}/consents (the `SetPluginConnectionConsents` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
 	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the three separate consents to the states in the request. A consent the declaration does not make possible is refused. Plain HTTP needs the private network consent, and a plaintext secret needs plain HTTP. A consent applies only to the declaration and the origin it was given for.
-	SetPluginConnectionConsents(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, body SetPluginConnectionConsentsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+	SetPluginConnectionConsents(ctx context.Context, pluginId ConnectionOwnerID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, body SetPluginConnectionConsentsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CompletePluginConnectionOAuthWithBody performs a POST /api/v1/plugins/{pluginId}/connections/{connectionId}/oauth/complete (the `CompletePluginConnectionOAuth` operationId) request,
 	// with any type of body and a specified content type.
@@ -29077,6 +29185,53 @@ func (c *Client) RollbackPackage(ctx context.Context, packageId PackageID, param
 	return c.Client.Do(req)
 }
 
+// GetPackageSettings performs a GET /api/v1/packages/{packageId}/settings/organization (the `GetPackageSettings` operationId) request.
+//
+// Requires plugins.use with the read scope. Reads the organization settings of an installed package with manifest version 5. A secret field reports its state only, never its value. A scope never written answers its defaults at revision 0.
+func (c *Client) GetPackageSettings(ctx context.Context, packageId PackageID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetPackageSettingsRequest(c.Server, packageId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdatePackageSettingsWithBody performs a PUT /api/v1/packages/{packageId}/settings/organization (the `UpdatePackageSettings` operationId) request,
+// with any type of body and a specified content type.
+//
+// Requires plugins.manage with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Replaces the organization settings when expectedRevision is current. Secret values are write-only: the host stores them encrypted and injects them into the package's connection requests. Package code never reads one.
+func (c *Client) UpdatePackageSettingsWithBody(ctx context.Context, packageId PackageID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdatePackageSettingsRequestWithBody(c.Server, packageId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdatePackageSettings performs a PUT /api/v1/packages/{packageId}/settings/organization (the `UpdatePackageSettings` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Requires plugins.manage with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Replaces the organization settings when expectedRevision is current. Secret values are write-only: the host stores them encrypted and injects them into the package's connection requests. Package code never reads one.
+func (c *Client) UpdatePackageSettings(ctx context.Context, packageId PackageID, body UpdatePackageSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdatePackageSettingsRequest(c.Server, packageId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // PackageStudioBridgeWithBody performs a POST /api/v1/packages/{packageId}/studio/bridge (the `PackageStudioBridge` operationId) request,
 // with any type of body and a specified content type.
 //
@@ -31119,7 +31274,7 @@ func (c *Client) GetPluginAutomation(ctx context.Context, pluginId PluginID, req
 // ListPluginConnections performs a GET /api/v1/plugins/{pluginId}/connections (the `ListPluginConnections` operationId) request.
 //
 // Lists the connection records of a Plugin Manifest API 3 plugin that declares connections. Requires plugins.use. A record never holds a credential. Each record states whether it can be used now and why not.
-func (c *Client) ListPluginConnections(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+func (c *Client) ListPluginConnections(ctx context.Context, pluginId ConnectionOwnerID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListPluginConnectionsRequest(c.Server, pluginId)
 	if err != nil {
 		return nil, err
@@ -31135,7 +31290,7 @@ func (c *Client) ListPluginConnections(ctx context.Context, pluginId PluginID, r
 // with any type of body and a specified content type.
 //
 // Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a record for one declared connection. An operator connection needs its origin; a connection with fixed origins takes none. A new record has no consent.
-func (c *Client) CreatePluginConnectionWithBody(ctx context.Context, pluginId PluginID, params *CreatePluginConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+func (c *Client) CreatePluginConnectionWithBody(ctx context.Context, pluginId ConnectionOwnerID, params *CreatePluginConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreatePluginConnectionRequestWithBody(c.Server, pluginId, params, contentType, body)
 	if err != nil {
 		return nil, err
@@ -31151,7 +31306,7 @@ func (c *Client) CreatePluginConnectionWithBody(ctx context.Context, pluginId Pl
 // Takes a body of the `application/json` content type.
 //
 // Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a record for one declared connection. An operator connection needs its origin; a connection with fixed origins takes none. A new record has no consent.
-func (c *Client) CreatePluginConnection(ctx context.Context, pluginId PluginID, params *CreatePluginConnectionParams, body CreatePluginConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+func (c *Client) CreatePluginConnection(ctx context.Context, pluginId ConnectionOwnerID, params *CreatePluginConnectionParams, body CreatePluginConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreatePluginConnectionRequest(c.Server, pluginId, params, body)
 	if err != nil {
 		return nil, err
@@ -31166,7 +31321,7 @@ func (c *Client) CreatePluginConnection(ctx context.Context, pluginId PluginID, 
 // DeletePluginConnection performs a DELETE /api/v1/plugins/{pluginId}/connections/{connectionId} (the `DeletePluginConnection` operationId) request.
 //
 // Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Deletes a record that no setting or instance references. A connected oauth2 connection must be disconnected first.
-func (c *Client) DeletePluginConnection(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *DeletePluginConnectionParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+func (c *Client) DeletePluginConnection(ctx context.Context, pluginId ConnectionOwnerID, connectionId PluginConnectionID, params *DeletePluginConnectionParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDeletePluginConnectionRequest(c.Server, pluginId, connectionId, params)
 	if err != nil {
 		return nil, err
@@ -31181,7 +31336,7 @@ func (c *Client) DeletePluginConnection(ctx context.Context, pluginId PluginID, 
 // GetPluginConnection performs a GET /api/v1/plugins/{pluginId}/connections/{connectionId} (the `GetPluginConnection` operationId) request.
 //
 // Reads one connection record. Requires plugins.use.
-func (c *Client) GetPluginConnection(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+func (c *Client) GetPluginConnection(ctx context.Context, pluginId ConnectionOwnerID, connectionId PluginConnectionID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetPluginConnectionRequest(c.Server, pluginId, connectionId)
 	if err != nil {
 		return nil, err
@@ -31197,7 +31352,7 @@ func (c *Client) GetPluginConnection(ctx context.Context, pluginId PluginID, con
 // with any type of body and a specified content type.
 //
 // Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Changes the name or the origin. expectedRevision is required. A changed origin clears every consent, because a consent never carries to another destination. Consents change only through the consents operation.
-func (c *Client) UpdatePluginConnectionWithBody(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+func (c *Client) UpdatePluginConnectionWithBody(ctx context.Context, pluginId ConnectionOwnerID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdatePluginConnectionRequestWithBody(c.Server, pluginId, connectionId, params, contentType, body)
 	if err != nil {
 		return nil, err
@@ -31213,7 +31368,7 @@ func (c *Client) UpdatePluginConnectionWithBody(ctx context.Context, pluginId Pl
 // Takes a body of the `application/json` content type.
 //
 // Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Changes the name or the origin. expectedRevision is required. A changed origin clears every consent, because a consent never carries to another destination. Consents change only through the consents operation.
-func (c *Client) UpdatePluginConnection(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, body UpdatePluginConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+func (c *Client) UpdatePluginConnection(ctx context.Context, pluginId ConnectionOwnerID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, body UpdatePluginConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdatePluginConnectionRequest(c.Server, pluginId, connectionId, params, body)
 	if err != nil {
 		return nil, err
@@ -31244,7 +31399,7 @@ func (c *Client) PluginConnectionOAuthCallback(ctx context.Context, pluginId Plu
 // with any type of body and a specified content type.
 //
 // Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the three separate consents to the states in the request. A consent the declaration does not make possible is refused. Plain HTTP needs the private network consent, and a plaintext secret needs plain HTTP. A consent applies only to the declaration and the origin it was given for.
-func (c *Client) SetPluginConnectionConsentsWithBody(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+func (c *Client) SetPluginConnectionConsentsWithBody(ctx context.Context, pluginId ConnectionOwnerID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSetPluginConnectionConsentsRequestWithBody(c.Server, pluginId, connectionId, params, contentType, body)
 	if err != nil {
 		return nil, err
@@ -31260,7 +31415,7 @@ func (c *Client) SetPluginConnectionConsentsWithBody(ctx context.Context, plugin
 // Takes a body of the `application/json` content type.
 //
 // Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the three separate consents to the states in the request. A consent the declaration does not make possible is refused. Plain HTTP needs the private network consent, and a plaintext secret needs plain HTTP. A consent applies only to the declaration and the origin it was given for.
-func (c *Client) SetPluginConnectionConsents(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, body SetPluginConnectionConsentsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+func (c *Client) SetPluginConnectionConsents(ctx context.Context, pluginId ConnectionOwnerID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, body SetPluginConnectionConsentsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSetPluginConnectionConsentsRequest(c.Server, pluginId, connectionId, params, body)
 	if err != nil {
 		return nil, err
@@ -46956,6 +47111,87 @@ func NewRollbackPackageRequest(server string, packageId PackageID, params *Rollb
 	return req, nil
 }
 
+// NewGetPackageSettingsRequest constructs an http.Request for the GetPackageSettings method
+func NewGetPackageSettingsRequest(server string, packageId PackageID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "packageId", packageId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/packages/%s/settings/organization", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdatePackageSettingsRequest calls the generic UpdatePackageSettings builder with application/json body
+func NewUpdatePackageSettingsRequest(server string, packageId PackageID, body UpdatePackageSettingsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdatePackageSettingsRequestWithBody(server, packageId, "application/json", bodyReader)
+}
+
+// NewUpdatePackageSettingsRequestWithBody constructs an http.Request for the UpdatePackageSettings method, with any body, and a specified content type
+func NewUpdatePackageSettingsRequestWithBody(server string, packageId PackageID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "packageId", packageId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/packages/%s/settings/organization", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewPackageStudioBridgeRequest calls the generic PackageStudioBridge builder with application/json body
 func NewPackageStudioBridgeRequest(server string, packageId PackageID, body PackageStudioBridgeJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -51161,7 +51397,7 @@ func NewGetPluginAutomationRequest(server string, pluginId PluginID) (*http.Requ
 }
 
 // NewListPluginConnectionsRequest constructs an http.Request for the ListPluginConnections method
-func NewListPluginConnectionsRequest(server string, pluginId PluginID) (*http.Request, error) {
+func NewListPluginConnectionsRequest(server string, pluginId ConnectionOwnerID) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -51195,7 +51431,7 @@ func NewListPluginConnectionsRequest(server string, pluginId PluginID) (*http.Re
 }
 
 // NewCreatePluginConnectionRequest calls the generic CreatePluginConnection builder with application/json body
-func NewCreatePluginConnectionRequest(server string, pluginId PluginID, params *CreatePluginConnectionParams, body CreatePluginConnectionJSONRequestBody) (*http.Request, error) {
+func NewCreatePluginConnectionRequest(server string, pluginId ConnectionOwnerID, params *CreatePluginConnectionParams, body CreatePluginConnectionJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -51206,7 +51442,7 @@ func NewCreatePluginConnectionRequest(server string, pluginId PluginID, params *
 }
 
 // NewCreatePluginConnectionRequestWithBody constructs an http.Request for the CreatePluginConnection method, with any body, and a specified content type
-func NewCreatePluginConnectionRequestWithBody(server string, pluginId PluginID, params *CreatePluginConnectionParams, contentType string, body io.Reader) (*http.Request, error) {
+func NewCreatePluginConnectionRequestWithBody(server string, pluginId ConnectionOwnerID, params *CreatePluginConnectionParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -51257,7 +51493,7 @@ func NewCreatePluginConnectionRequestWithBody(server string, pluginId PluginID, 
 }
 
 // NewDeletePluginConnectionRequest constructs an http.Request for the DeletePluginConnection method
-func NewDeletePluginConnectionRequest(server string, pluginId PluginID, connectionId PluginConnectionID, params *DeletePluginConnectionParams) (*http.Request, error) {
+func NewDeletePluginConnectionRequest(server string, pluginId ConnectionOwnerID, connectionId PluginConnectionID, params *DeletePluginConnectionParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -51313,7 +51549,7 @@ func NewDeletePluginConnectionRequest(server string, pluginId PluginID, connecti
 }
 
 // NewGetPluginConnectionRequest constructs an http.Request for the GetPluginConnection method
-func NewGetPluginConnectionRequest(server string, pluginId PluginID, connectionId PluginConnectionID) (*http.Request, error) {
+func NewGetPluginConnectionRequest(server string, pluginId ConnectionOwnerID, connectionId PluginConnectionID) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -51354,7 +51590,7 @@ func NewGetPluginConnectionRequest(server string, pluginId PluginID, connectionI
 }
 
 // NewUpdatePluginConnectionRequest calls the generic UpdatePluginConnection builder with application/json body
-func NewUpdatePluginConnectionRequest(server string, pluginId PluginID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, body UpdatePluginConnectionJSONRequestBody) (*http.Request, error) {
+func NewUpdatePluginConnectionRequest(server string, pluginId ConnectionOwnerID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, body UpdatePluginConnectionJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -51365,7 +51601,7 @@ func NewUpdatePluginConnectionRequest(server string, pluginId PluginID, connecti
 }
 
 // NewUpdatePluginConnectionRequestWithBody constructs an http.Request for the UpdatePluginConnection method, with any body, and a specified content type
-func NewUpdatePluginConnectionRequestWithBody(server string, pluginId PluginID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, contentType string, body io.Reader) (*http.Request, error) {
+func NewUpdatePluginConnectionRequestWithBody(server string, pluginId ConnectionOwnerID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -51515,7 +51751,7 @@ func NewPluginConnectionOAuthCallbackRequest(server string, pluginId PluginID, c
 }
 
 // NewSetPluginConnectionConsentsRequest calls the generic SetPluginConnectionConsents builder with application/json body
-func NewSetPluginConnectionConsentsRequest(server string, pluginId PluginID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, body SetPluginConnectionConsentsJSONRequestBody) (*http.Request, error) {
+func NewSetPluginConnectionConsentsRequest(server string, pluginId ConnectionOwnerID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, body SetPluginConnectionConsentsJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -51526,7 +51762,7 @@ func NewSetPluginConnectionConsentsRequest(server string, pluginId PluginID, con
 }
 
 // NewSetPluginConnectionConsentsRequestWithBody constructs an http.Request for the SetPluginConnectionConsents method, with any body, and a specified content type
-func NewSetPluginConnectionConsentsRequestWithBody(server string, pluginId PluginID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, contentType string, body io.Reader) (*http.Request, error) {
+func NewSetPluginConnectionConsentsRequestWithBody(server string, pluginId ConnectionOwnerID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -63223,6 +63459,27 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	RollbackPackageWithResponse(ctx context.Context, packageId PackageID, params *RollbackPackageParams, reqEditors ...RequestEditorFn) (*RollbackPackageResponse, error)
 
+	// GetPackageSettingsWithResponse performs a GET /api/v1/packages/{packageId}/settings/organization (the `GetPackageSettings` operationId) request.
+	//
+	// Requires plugins.use with the read scope. Reads the organization settings of an installed package with manifest version 5. A secret field reports its state only, never its value. A scope never written answers its defaults at revision 0.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetPackageSettingsWithResponse(ctx context.Context, packageId PackageID, reqEditors ...RequestEditorFn) (*GetPackageSettingsResponse, error)
+
+	// UpdatePackageSettingsWithBodyWithResponse performs a PUT /api/v1/packages/{packageId}/settings/organization (the `UpdatePackageSettings` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Requires plugins.manage with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Replaces the organization settings when expectedRevision is current. Secret values are write-only: the host stores them encrypted and injects them into the package's connection requests. Package code never reads one.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	UpdatePackageSettingsWithBodyWithResponse(ctx context.Context, packageId PackageID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdatePackageSettingsResponse, error)
+
+	// UpdatePackageSettingsWithResponse performs a PUT /api/v1/packages/{packageId}/settings/organization (the `UpdatePackageSettings` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Requires plugins.manage with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Replaces the organization settings when expectedRevision is current. Secret values are write-only: the host stores them encrypted and injects them into the package's connection requests. Package code never reads one.
+	UpdatePackageSettingsWithResponse(ctx context.Context, packageId PackageID, body UpdatePackageSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdatePackageSettingsResponse, error)
+
 	// PackageStudioBridgeWithBodyWithResponse performs a POST /api/v1/packages/{packageId}/studio/bridge (the `PackageStudioBridge` operationId) request,
 	// with any type of body and a specified content type.
 	//
@@ -64169,7 +64426,7 @@ type ClientWithResponsesInterface interface {
 	// Lists the connection records of a Plugin Manifest API 3 plugin that declares connections. Requires plugins.use. A record never holds a credential. Each record states whether it can be used now and why not.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	ListPluginConnectionsWithResponse(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*ListPluginConnectionsResponse, error)
+	ListPluginConnectionsWithResponse(ctx context.Context, pluginId ConnectionOwnerID, reqEditors ...RequestEditorFn) (*ListPluginConnectionsResponse, error)
 
 	// CreatePluginConnectionWithBodyWithResponse performs a POST /api/v1/plugins/{pluginId}/connections (the `CreatePluginConnection` operationId) request,
 	// with any type of body and a specified content type.
@@ -64177,27 +64434,27 @@ type ClientWithResponsesInterface interface {
 	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a record for one declared connection. An operator connection needs its origin; a connection with fixed origins takes none. A new record has no consent.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	CreatePluginConnectionWithBodyWithResponse(ctx context.Context, pluginId PluginID, params *CreatePluginConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreatePluginConnectionResponse, error)
+	CreatePluginConnectionWithBodyWithResponse(ctx context.Context, pluginId ConnectionOwnerID, params *CreatePluginConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreatePluginConnectionResponse, error)
 
 	// CreatePluginConnectionWithResponse performs a POST /api/v1/plugins/{pluginId}/connections (the `CreatePluginConnection` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a record for one declared connection. An operator connection needs its origin; a connection with fixed origins takes none. A new record has no consent.
-	CreatePluginConnectionWithResponse(ctx context.Context, pluginId PluginID, params *CreatePluginConnectionParams, body CreatePluginConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*CreatePluginConnectionResponse, error)
+	CreatePluginConnectionWithResponse(ctx context.Context, pluginId ConnectionOwnerID, params *CreatePluginConnectionParams, body CreatePluginConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*CreatePluginConnectionResponse, error)
 
 	// DeletePluginConnectionWithResponse performs a DELETE /api/v1/plugins/{pluginId}/connections/{connectionId} (the `DeletePluginConnection` operationId) request.
 	//
 	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Deletes a record that no setting or instance references. A connected oauth2 connection must be disconnected first.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	DeletePluginConnectionWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *DeletePluginConnectionParams, reqEditors ...RequestEditorFn) (*DeletePluginConnectionResponse, error)
+	DeletePluginConnectionWithResponse(ctx context.Context, pluginId ConnectionOwnerID, connectionId PluginConnectionID, params *DeletePluginConnectionParams, reqEditors ...RequestEditorFn) (*DeletePluginConnectionResponse, error)
 
 	// GetPluginConnectionWithResponse performs a GET /api/v1/plugins/{pluginId}/connections/{connectionId} (the `GetPluginConnection` operationId) request.
 	//
 	// Reads one connection record. Requires plugins.use.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	GetPluginConnectionWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, reqEditors ...RequestEditorFn) (*GetPluginConnectionResponse, error)
+	GetPluginConnectionWithResponse(ctx context.Context, pluginId ConnectionOwnerID, connectionId PluginConnectionID, reqEditors ...RequestEditorFn) (*GetPluginConnectionResponse, error)
 
 	// UpdatePluginConnectionWithBodyWithResponse performs a PUT /api/v1/plugins/{pluginId}/connections/{connectionId} (the `UpdatePluginConnection` operationId) request,
 	// with any type of body and a specified content type.
@@ -64205,13 +64462,13 @@ type ClientWithResponsesInterface interface {
 	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Changes the name or the origin. expectedRevision is required. A changed origin clears every consent, because a consent never carries to another destination. Consents change only through the consents operation.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	UpdatePluginConnectionWithBodyWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdatePluginConnectionResponse, error)
+	UpdatePluginConnectionWithBodyWithResponse(ctx context.Context, pluginId ConnectionOwnerID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdatePluginConnectionResponse, error)
 
 	// UpdatePluginConnectionWithResponse performs a PUT /api/v1/plugins/{pluginId}/connections/{connectionId} (the `UpdatePluginConnection` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Changes the name or the origin. expectedRevision is required. A changed origin clears every consent, because a consent never carries to another destination. Consents change only through the consents operation.
-	UpdatePluginConnectionWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, body UpdatePluginConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdatePluginConnectionResponse, error)
+	UpdatePluginConnectionWithResponse(ctx context.Context, pluginId ConnectionOwnerID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, body UpdatePluginConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdatePluginConnectionResponse, error)
 
 	// PluginConnectionOAuthCallbackWithResponse performs a GET /api/v1/plugins/{pluginId}/connections/{connectionId}/callback (the `PluginConnectionOAuthCallback` operationId) request.
 	//
@@ -64226,13 +64483,13 @@ type ClientWithResponsesInterface interface {
 	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the three separate consents to the states in the request. A consent the declaration does not make possible is refused. Plain HTTP needs the private network consent, and a plaintext secret needs plain HTTP. A consent applies only to the declaration and the origin it was given for.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	SetPluginConnectionConsentsWithBodyWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetPluginConnectionConsentsResponse, error)
+	SetPluginConnectionConsentsWithBodyWithResponse(ctx context.Context, pluginId ConnectionOwnerID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetPluginConnectionConsentsResponse, error)
 
 	// SetPluginConnectionConsentsWithResponse performs a PUT /api/v1/plugins/{pluginId}/connections/{connectionId}/consents (the `SetPluginConnectionConsents` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the three separate consents to the states in the request. A consent the declaration does not make possible is refused. Plain HTTP needs the private network consent, and a plaintext secret needs plain HTTP. A consent applies only to the declaration and the origin it was given for.
-	SetPluginConnectionConsentsWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, body SetPluginConnectionConsentsJSONRequestBody, reqEditors ...RequestEditorFn) (*SetPluginConnectionConsentsResponse, error)
+	SetPluginConnectionConsentsWithResponse(ctx context.Context, pluginId ConnectionOwnerID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, body SetPluginConnectionConsentsJSONRequestBody, reqEditors ...RequestEditorFn) (*SetPluginConnectionConsentsResponse, error)
 
 	// CompletePluginConnectionOAuthWithBodyWithResponse performs a POST /api/v1/plugins/{pluginId}/connections/{connectionId}/oauth/complete (the `CompletePluginConnectionOAuth` operationId) request,
 	// with any type of body and a specified content type.
@@ -75515,6 +75772,96 @@ func (r RollbackPackageResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r RollbackPackageResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetPackageSettingsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data PackageSettingsDocument `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetPackageSettingsResponse) GetJSON200() *struct {
+	Data PackageSettingsDocument `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetPackageSettingsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetPackageSettingsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetPackageSettingsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetPackageSettingsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdatePackageSettingsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data PackageSettingsDocument `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdatePackageSettingsResponse) GetJSON200() *struct {
+	Data PackageSettingsDocument `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdatePackageSettingsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdatePackageSettingsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdatePackageSettingsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdatePackageSettingsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -93153,6 +93500,45 @@ func (c *ClientWithResponses) RollbackPackageWithResponse(ctx context.Context, p
 	return ParseRollbackPackageResponse(rsp)
 }
 
+// GetPackageSettingsWithResponse performs a GET /api/v1/packages/{packageId}/settings/organization (the `GetPackageSettings` operationId) request.
+//
+// Requires plugins.use with the read scope. Reads the organization settings of an installed package with manifest version 5. A secret field reports its state only, never its value. A scope never written answers its defaults at revision 0.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetPackageSettingsWithResponse(ctx context.Context, packageId PackageID, reqEditors ...RequestEditorFn) (*GetPackageSettingsResponse, error) {
+	rsp, err := c.GetPackageSettings(ctx, packageId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetPackageSettingsResponse(rsp)
+}
+
+// UpdatePackageSettingsWithBodyWithResponse performs a PUT /api/v1/packages/{packageId}/settings/organization (the `UpdatePackageSettings` operationId) request,
+// with any type of body and a specified content type.
+//
+// Requires plugins.manage with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Replaces the organization settings when expectedRevision is current. Secret values are write-only: the host stores them encrypted and injects them into the package's connection requests. Package code never reads one.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) UpdatePackageSettingsWithBodyWithResponse(ctx context.Context, packageId PackageID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdatePackageSettingsResponse, error) {
+	rsp, err := c.UpdatePackageSettingsWithBody(ctx, packageId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdatePackageSettingsResponse(rsp)
+}
+
+// UpdatePackageSettingsWithResponse performs a PUT /api/v1/packages/{packageId}/settings/organization (the `UpdatePackageSettings` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Requires plugins.manage with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Replaces the organization settings when expectedRevision is current. Secret values are write-only: the host stores them encrypted and injects them into the package's connection requests. Package code never reads one.
+func (c *ClientWithResponses) UpdatePackageSettingsWithResponse(ctx context.Context, packageId PackageID, body UpdatePackageSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdatePackageSettingsResponse, error) {
+	rsp, err := c.UpdatePackageSettings(ctx, packageId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdatePackageSettingsResponse(rsp)
+}
+
 // PackageStudioBridgeWithBodyWithResponse performs a POST /api/v1/packages/{packageId}/studio/bridge (the `PackageStudioBridge` operationId) request,
 // with any type of body and a specified content type.
 //
@@ -94867,7 +95253,7 @@ func (c *ClientWithResponses) GetPluginAutomationWithResponse(ctx context.Contex
 // Lists the connection records of a Plugin Manifest API 3 plugin that declares connections. Requires plugins.use. A record never holds a credential. Each record states whether it can be used now and why not.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) ListPluginConnectionsWithResponse(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*ListPluginConnectionsResponse, error) {
+func (c *ClientWithResponses) ListPluginConnectionsWithResponse(ctx context.Context, pluginId ConnectionOwnerID, reqEditors ...RequestEditorFn) (*ListPluginConnectionsResponse, error) {
 	rsp, err := c.ListPluginConnections(ctx, pluginId, reqEditors...)
 	if err != nil {
 		return nil, err
@@ -94881,7 +95267,7 @@ func (c *ClientWithResponses) ListPluginConnectionsWithResponse(ctx context.Cont
 // Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a record for one declared connection. An operator connection needs its origin; a connection with fixed origins takes none. A new record has no consent.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) CreatePluginConnectionWithBodyWithResponse(ctx context.Context, pluginId PluginID, params *CreatePluginConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreatePluginConnectionResponse, error) {
+func (c *ClientWithResponses) CreatePluginConnectionWithBodyWithResponse(ctx context.Context, pluginId ConnectionOwnerID, params *CreatePluginConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreatePluginConnectionResponse, error) {
 	rsp, err := c.CreatePluginConnectionWithBody(ctx, pluginId, params, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
@@ -94893,7 +95279,7 @@ func (c *ClientWithResponses) CreatePluginConnectionWithBodyWithResponse(ctx con
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
 // Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a record for one declared connection. An operator connection needs its origin; a connection with fixed origins takes none. A new record has no consent.
-func (c *ClientWithResponses) CreatePluginConnectionWithResponse(ctx context.Context, pluginId PluginID, params *CreatePluginConnectionParams, body CreatePluginConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*CreatePluginConnectionResponse, error) {
+func (c *ClientWithResponses) CreatePluginConnectionWithResponse(ctx context.Context, pluginId ConnectionOwnerID, params *CreatePluginConnectionParams, body CreatePluginConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*CreatePluginConnectionResponse, error) {
 	rsp, err := c.CreatePluginConnection(ctx, pluginId, params, body, reqEditors...)
 	if err != nil {
 		return nil, err
@@ -94906,7 +95292,7 @@ func (c *ClientWithResponses) CreatePluginConnectionWithResponse(ctx context.Con
 // Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Deletes a record that no setting or instance references. A connected oauth2 connection must be disconnected first.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) DeletePluginConnectionWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *DeletePluginConnectionParams, reqEditors ...RequestEditorFn) (*DeletePluginConnectionResponse, error) {
+func (c *ClientWithResponses) DeletePluginConnectionWithResponse(ctx context.Context, pluginId ConnectionOwnerID, connectionId PluginConnectionID, params *DeletePluginConnectionParams, reqEditors ...RequestEditorFn) (*DeletePluginConnectionResponse, error) {
 	rsp, err := c.DeletePluginConnection(ctx, pluginId, connectionId, params, reqEditors...)
 	if err != nil {
 		return nil, err
@@ -94919,7 +95305,7 @@ func (c *ClientWithResponses) DeletePluginConnectionWithResponse(ctx context.Con
 // Reads one connection record. Requires plugins.use.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) GetPluginConnectionWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, reqEditors ...RequestEditorFn) (*GetPluginConnectionResponse, error) {
+func (c *ClientWithResponses) GetPluginConnectionWithResponse(ctx context.Context, pluginId ConnectionOwnerID, connectionId PluginConnectionID, reqEditors ...RequestEditorFn) (*GetPluginConnectionResponse, error) {
 	rsp, err := c.GetPluginConnection(ctx, pluginId, connectionId, reqEditors...)
 	if err != nil {
 		return nil, err
@@ -94933,7 +95319,7 @@ func (c *ClientWithResponses) GetPluginConnectionWithResponse(ctx context.Contex
 // Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Changes the name or the origin. expectedRevision is required. A changed origin clears every consent, because a consent never carries to another destination. Consents change only through the consents operation.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) UpdatePluginConnectionWithBodyWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdatePluginConnectionResponse, error) {
+func (c *ClientWithResponses) UpdatePluginConnectionWithBodyWithResponse(ctx context.Context, pluginId ConnectionOwnerID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdatePluginConnectionResponse, error) {
 	rsp, err := c.UpdatePluginConnectionWithBody(ctx, pluginId, connectionId, params, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
@@ -94945,7 +95331,7 @@ func (c *ClientWithResponses) UpdatePluginConnectionWithBodyWithResponse(ctx con
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
 // Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Changes the name or the origin. expectedRevision is required. A changed origin clears every consent, because a consent never carries to another destination. Consents change only through the consents operation.
-func (c *ClientWithResponses) UpdatePluginConnectionWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, body UpdatePluginConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdatePluginConnectionResponse, error) {
+func (c *ClientWithResponses) UpdatePluginConnectionWithResponse(ctx context.Context, pluginId ConnectionOwnerID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, body UpdatePluginConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdatePluginConnectionResponse, error) {
 	rsp, err := c.UpdatePluginConnection(ctx, pluginId, connectionId, params, body, reqEditors...)
 	if err != nil {
 		return nil, err
@@ -94972,7 +95358,7 @@ func (c *ClientWithResponses) PluginConnectionOAuthCallbackWithResponse(ctx cont
 // Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the three separate consents to the states in the request. A consent the declaration does not make possible is refused. Plain HTTP needs the private network consent, and a plaintext secret needs plain HTTP. A consent applies only to the declaration and the origin it was given for.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) SetPluginConnectionConsentsWithBodyWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetPluginConnectionConsentsResponse, error) {
+func (c *ClientWithResponses) SetPluginConnectionConsentsWithBodyWithResponse(ctx context.Context, pluginId ConnectionOwnerID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetPluginConnectionConsentsResponse, error) {
 	rsp, err := c.SetPluginConnectionConsentsWithBody(ctx, pluginId, connectionId, params, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
@@ -94984,7 +95370,7 @@ func (c *ClientWithResponses) SetPluginConnectionConsentsWithBodyWithResponse(ct
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
 // Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the three separate consents to the states in the request. A consent the declaration does not make possible is refused. Plain HTTP needs the private network consent, and a plaintext secret needs plain HTTP. A consent applies only to the declaration and the origin it was given for.
-func (c *ClientWithResponses) SetPluginConnectionConsentsWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, body SetPluginConnectionConsentsJSONRequestBody, reqEditors ...RequestEditorFn) (*SetPluginConnectionConsentsResponse, error) {
+func (c *ClientWithResponses) SetPluginConnectionConsentsWithResponse(ctx context.Context, pluginId ConnectionOwnerID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, body SetPluginConnectionConsentsJSONRequestBody, reqEditors ...RequestEditorFn) (*SetPluginConnectionConsentsResponse, error) {
 	rsp, err := c.SetPluginConnectionConsents(ctx, pluginId, connectionId, params, body, reqEditors...)
 	if err != nil {
 		return nil, err
@@ -104992,6 +105378,86 @@ func ParseRollbackPackageResponse(rsp *http.Response) (*RollbackPackageResponse,
 			return nil, err
 		}
 		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetPackageSettingsResponse parses an HTTP response from a GetPackageSettingsWithResponse call
+func ParseGetPackageSettingsResponse(rsp *http.Response) (*GetPackageSettingsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetPackageSettingsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data PackageSettingsDocument `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdatePackageSettingsResponse parses an HTTP response from a UpdatePackageSettingsWithResponse call
+func ParseUpdatePackageSettingsResponse(rsp *http.Response) (*UpdatePackageSettingsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdatePackageSettingsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data PackageSettingsDocument `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 428:
+		break // No content-type
 
 	}
 
