@@ -59,14 +59,21 @@ state in memory.
 - It does not include the network, TLS, or device authentication.
 - Server CPU is the CPU of the test process. It does not include
   PostgreSQL.
+- The simulated Players run in the test process. The measurement stops
+  when a Player has its manifest. It does not include the time that Player
+  Core and the renderer need to apply the revision on a device.
 - It measures one host. Measure again on the target hardware before a
   decision for a larger fleet or a higher rate.
+- It uses one plugin that reaches every screen. Several plugins that
+  change state at the same time add their rates together.
 
 ## Conclusion
 
 The existing path meets a 1-second 95th percentile at both rates, and a
 reconnect returns the current value to every screen. No fast path is
-needed for this load.
+needed for this load. A fast path stays deferred until a concrete plugin
+needs a higher rate or a shorter delay than this path gives. See
+[Plugin Model V3](adr/plugin-model-v3.md).
 
 The cost grows with the rate, because each change rebuilds every full
 manifest. A plugin that changes state often should combine changes. About
