@@ -26,7 +26,7 @@ class LocalAndroidRelease(unittest.TestCase):
         self.addCleanup(work.cleanup)
         self.root = Path(work.name).resolve()
         self.android = self.root / "apps/player-android"
-        self.android.mkdir(parents=True)
+        (self.android / "app").mkdir(parents=True)
         (self.root / "apps/server").symlink_to(ROOT / "apps/server", target_is_directory=True)
         self.bin = self.root / "bin"
         self.bin.mkdir()
