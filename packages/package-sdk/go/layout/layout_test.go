@@ -110,3 +110,45 @@ func TestCleanKeepsUnrelatedFiles(t *testing.T) {
 		t.Fatalf("left %v", entries)
 	}
 }
+
+func TestPackRefusesALinkedParentDirectory(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join(sample, ManifestFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	outside := t.TempDir()
+	if err := os.WriteFile(filepath.Join(outside, "secret.txt"), []byte("not part of the package"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, ManifestFile), raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(filepath.Join(sample, "runtime/repository_status.wasm"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, "runtime"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "runtime/repository_status.wasm"), data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// The contribution directory is a real path whose parent is a link to a
+	// directory outside the package.
+	if err := os.Symlink(outside, filepath.Join(dir, "data-sources")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(outside, "repositories"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(outside, "repositories", "tilecast.datasource.json"), []byte("{}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := Pack(dir, t.TempDir()); err == nil || !strings.Contains(err.Error(), "link") {
+		t.Fatalf("packed files through a linked parent: %v", err)
+	}
+	if _, err := Content(dir, []string{"data-sources/repositories/tilecast.datasource.json"}); err == nil {
+		t.Fatal("Content read a file through a linked parent")
+	}
+}

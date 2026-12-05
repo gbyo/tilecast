@@ -46,6 +46,9 @@ const (
 	MaxFiles     = 4096
 	MaxFileBytes = 256 << 20
 	MaxBytes     = 1 << 30
+	// MaxLayerBytes bounds the compressed content layer, the one blob the
+	// Server reads whole.
+	MaxLayerBytes = 256 << 20
 	// ManifestFile is the package manifest at the root of a package.
 	ManifestFile = "tilecast.package.json"
 )
@@ -55,11 +58,18 @@ const (
 // Studio UI entry, and every file below each contribution path. A missing
 // path, a link, or a path outside dir is an error.
 func Files(dir string, manifest packagemanifest.Manifest) ([]string, error) {
+	root, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return nil, err
+	}
 	seen := map[string]bool{}
 	add := func(name string) error {
 		clean, err := inside(name)
 		if err != nil {
 			return err
+		}
+		if err := unlinked(root, clean); err != nil {
+			return fmt.Errorf("package file %s: %w", name, err)
 		}
 		info, err := os.Lstat(filepath.Join(dir, filepath.FromSlash(clean)))
 		if err != nil {
@@ -82,11 +92,11 @@ func Files(dir string, manifest packagemanifest.Manifest) ([]string, error) {
 		}
 	}
 	for _, contribution := range manifest.Contributions {
-		root, err := inside(contribution.Path)
+		contributionRoot, err := inside(contribution.Path)
 		if err != nil {
 			return nil, err
 		}
-		err = filepath.WalkDir(filepath.Join(dir, filepath.FromSlash(root)), func(full string, entry fs.DirEntry, err error) error {
+		err = filepath.WalkDir(filepath.Join(dir, filepath.FromSlash(contributionRoot)), func(full string, entry fs.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
@@ -99,6 +109,9 @@ func Files(dir string, manifest packagemanifest.Manifest) ([]string, error) {
 			relative, err := filepath.Rel(dir, full)
 			if err != nil {
 				return err
+			}
+			if err := unlinked(root, filepath.ToSlash(relative)); err != nil {
+				return fmt.Errorf("package file %s: %w", full, err)
 			}
 			seen[filepath.ToSlash(relative)] = true
 			return nil
@@ -118,6 +131,22 @@ func Files(dir string, manifest packagemanifest.Manifest) ([]string, error) {
 	return files, nil
 }
 
+// unlinked refuses a package path with a link in any component. Lstat on the
+// file alone misses a linked parent directory, which would archive files
+// from outside the package. root is the package directory with its own links
+// resolved.
+func unlinked(root, name string) error {
+	full := filepath.Join(root, filepath.FromSlash(name))
+	resolved, err := filepath.EvalSymlinks(full)
+	if err != nil {
+		return err
+	}
+	if resolved != full {
+		return errors.New("a path through a link is not part of the package")
+	}
+	return nil
+}
+
 // inside cleans a manifest path and refuses one that leaves the package.
 func inside(name string) (string, error) {
 	clean := path.Clean(strings.TrimPrefix(name, "./"))
@@ -129,6 +158,10 @@ func inside(name string) (string, error) {
 
 // Content builds the reproducible gzip tar of files below dir.
 func Content(dir string, files []string) ([]byte, error) {
+	root, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return nil, err
+	}
 	var out bytes.Buffer
 	zipped, err := gzip.NewWriterLevel(&out, gzip.BestCompression)
 	if err != nil {
@@ -137,7 +170,14 @@ func Content(dir string, files []string) ([]byte, error) {
 	archive := tar.NewWriter(zipped)
 	var total int64
 	for _, name := range files {
-		data, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(name)))
+		clean, err := inside(name)
+		if err != nil {
+			return nil, err
+		}
+		if err := unlinked(root, clean); err != nil {
+			return nil, fmt.Errorf("package file %s: %w", name, err)
+		}
+		data, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(clean)))
 		if err != nil {
 			return nil, err
 		}
@@ -163,6 +203,9 @@ func Content(dir string, files []string) ([]byte, error) {
 	}
 	if err := zipped.Close(); err != nil {
 		return nil, err
+	}
+	if out.Len() > MaxLayerBytes {
+		return nil, fmt.Errorf("compressed package content is %d bytes, more than the %d the Server reads", out.Len(), MaxLayerBytes)
 	}
 	return out.Bytes(), nil
 }

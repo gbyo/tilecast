@@ -157,29 +157,31 @@ type Settings struct {
 // secret setting of the package; the host adds the value and the guest
 // never reads it.
 type Connection struct {
-	ID               string   `json:"id"`
-	Title            string   `json:"title"`
-	Description      string   `json:"description,omitempty"`
-	Hosts            []string `json:"hosts"`
-	Methods          []string `json:"methods"`
-	MaxResponseBytes int      `json:"maxResponseBytes,omitempty"`
-	TimeoutSeconds   int      `json:"timeoutSeconds,omitempty"`
+	ID          string   `json:"id"`
+	Title       string   `json:"title"`
+	Description string   `json:"description,omitempty"`
+	Hosts       []string `json:"hosts"`
+	Methods     []string `json:"methods"`
+	// A pointer tells an omitted bound, which takes the default, from an
+	// explicit zero, which every validator refuses.
+	MaxResponseBytes *int `json:"maxResponseBytes,omitempty"`
+	TimeoutSeconds   *int `json:"timeoutSeconds,omitempty"`
 }
 
 // ResponseLimit is the declared response bound, or the largest one.
 func (c Connection) ResponseLimit() int {
-	if c.MaxResponseBytes == 0 {
+	if c.MaxResponseBytes == nil {
 		return MaxConnectionResponseBytes
 	}
-	return c.MaxResponseBytes
+	return *c.MaxResponseBytes
 }
 
 // Timeout is the declared time bound in seconds, or the largest one.
 func (c Connection) Timeout() int {
-	if c.TimeoutSeconds == 0 {
+	if c.TimeoutSeconds == nil {
 		return MaxConnectionTimeoutSeconds
 	}
-	return c.TimeoutSeconds
+	return *c.TimeoutSeconds
 }
 
 // AllowsMethod reports whether the connection declares method.
@@ -589,10 +591,10 @@ func validateConnections(caps *Capabilities) error {
 			}
 			methods[method] = true
 		}
-		if connection.MaxResponseBytes != 0 && (connection.MaxResponseBytes < MinConnectionResponseBytes || connection.MaxResponseBytes > MaxConnectionResponseBytes) {
+		if limit := connection.MaxResponseBytes; limit != nil && (*limit < MinConnectionResponseBytes || *limit > MaxConnectionResponseBytes) {
 			return fmt.Errorf("package manifest: connection %q maxResponseBytes must be %d to %d", connection.ID, MinConnectionResponseBytes, MaxConnectionResponseBytes)
 		}
-		if connection.TimeoutSeconds != 0 && (connection.TimeoutSeconds < 1 || connection.TimeoutSeconds > MaxConnectionTimeoutSeconds) {
+		if limit := connection.TimeoutSeconds; limit != nil && (*limit < 1 || *limit > MaxConnectionTimeoutSeconds) {
 			return fmt.Errorf("package manifest: connection %q timeoutSeconds must be 1 to %d", connection.ID, MaxConnectionTimeoutSeconds)
 		}
 	}
