@@ -38,10 +38,7 @@ pub struct PairingConfig {
 
 impl Default for PairingConfig {
     fn default() -> Self {
-        Self {
-            phone_setup: true,
-            setup_relay_url: None,
-        }
+        Self { phone_setup: true, setup_relay_url: None }
     }
 }
 
