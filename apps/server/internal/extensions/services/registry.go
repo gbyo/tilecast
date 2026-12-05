@@ -414,15 +414,15 @@ var capabilities = []Capability{
 		},
 	},
 	{
-		// Bundled only. The package KV imports keep their own contract and
-		// share the bounds through internal/extensions/kvstore.
+		// A package's namespace is the one its kv_get and kv_set imports
+		// use. The bounds are the shared ones of internal/extensions/kvstore.
 		ID:          "storage.kv",
 		Version:     1,
 		Name:        "Plugin key/value storage",
 		Description: "Keep small values of this plugin: 128-byte keys, 64 KiB values, 1 MiB in all.",
 		Category:    CategoryManage,
 		Contexts:    []string{ContextStudio, ContextBackground, ContextSystem},
-		Callers:     []string{CallerBundled},
+		Callers:     bothCallers,
 		Operations: []Operation{
 			{Name: "storage.kv@1/get", CapabilityID: "storage.kv", CapabilityVersion: 1, Title: "Read value", Description: "Read one value of this plugin. A missing key answers not_found.", Contexts: []string{ContextStudio, ContextBackground, ContextSystem},
 				Limits: TransportLimits{MaxOutputBytes: KVMaxValueTransportBytes}},

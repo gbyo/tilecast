@@ -6,17 +6,23 @@ A bundled Plugin Manifest API 3 plugin keeps small values with
 decision record is [ADR: Plugin Model V3](adr/plugin-model-v3.md), sections 10
 and 11.
 
-The three services are for bundled plugins only. A package grant for one of
-them fails closed. The package KV imports of WebAssembly packages keep their
-own contract ([Package services](package-services.md)) and the same bounds.
+`storage.kv@1` serves bundled plugins and installed packages. The two timer
+services are for bundled plugins only, and a package grant for one of them
+fails closed. The `kv_get` and `kv_set` imports of WebAssembly packages keep
+their own contract ([Extension packages](packages.md#external-runtime)) and
+use the same package namespace as `storage.kv@1`. See
+[Installed plugin parity](plugin-installed-parity.md).
 
 ## `storage.kv@1`
 
 ### Namespace
 
-Each plugin has one namespace. The host binds the plugin identity into the
-call. No input names a namespace or another plugin, and the dispatcher refuses
-an input with an unknown member.
+Each plugin has one namespace. The host binds the caller identity into the
+call: the plugin ID of a bundled plugin, or the package ID of a package. No
+input names a namespace or another plugin, and the dispatcher refuses an input
+with an unknown member. A package must declare the grant
+`{id: "storage.kv", version: 1}` in `capabilities.services`. The install review
+shows it.
 
 ### Operations
 
@@ -63,13 +69,21 @@ answers `invalid_input`.
 A 64 KiB value in base64 is 87,384 bytes. `set` takes that plus 4 KiB for the
 key and the JSON, and `get` answers the same size. `compareAndSet` takes two
 values plus 4 KiB: 178,864 bytes. `delete` uses the default bounds. The global
-32 KiB and 64 KiB defaults do not change.
+32 KiB and 64 KiB defaults do not change. These are the only package
+operations with bounds larger than the default package call window. The typed
+`storage` module of the reference guest SDK uses them.
 
 ### Lifecycle
 
-The rows are in `plugin_kv`. They stay when the plugin is removed, like the
-plugin's settings and instances, and a reinstall reads them again. Phase 2
-has no purge action for bundled plugin data.
+The rows of a bundled plugin are in `plugin_kv`. They stay when the plugin is
+removed, like the plugin's settings and instances, and a reinstall reads them
+again. Phase 2 has no purge action for bundled plugin data.
+
+The rows of a package are in `external_plugin_kv`. A package write takes the
+package lifecycle fence and checks the activation epoch of the guest, so a
+stale guest cannot write. The values survive update and rollback. Reinstall
+starts a new storage epoch with empty storage. Package removal deletes the
+rows.
 
 ## Durable timers
 
