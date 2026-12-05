@@ -309,6 +309,24 @@ func (e AuthStatusAuthMethod) Valid() bool {
 	}
 }
 
+// Defines values for AuthStatusLoginBackground.
+const (
+	AuthStatusLoginBackgroundCustom  AuthStatusLoginBackground = "custom"
+	AuthStatusLoginBackgroundDefault AuthStatusLoginBackground = "default"
+)
+
+// Valid indicates whether the value is a known member of the AuthStatusLoginBackground enum.
+func (e AuthStatusLoginBackground) Valid() bool {
+	switch e {
+	case AuthStatusLoginBackgroundCustom:
+		return true
+	case AuthStatusLoginBackgroundDefault:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BackupJobKind.
 const (
 	BackupJobKindBackup  BackupJobKind = "backup"
@@ -8308,12 +8326,15 @@ type AuthStatus struct {
 	Authenticated bool                  `json:"authenticated"`
 
 	// Capabilities Effective capabilities of the authenticated user's live role. Studio uses them to decide which workspaces and actions to offer; every API route still makes its own decision.
-	Capabilities              *[]Capability `json:"capabilities,omitempty"`
-	CsrfToken                 *string       `json:"csrfToken,omitempty"`
-	DemoMode                  *bool         `json:"demoMode,omitempty"`
-	MfaEnrollmentRequired     *bool         `json:"mfaEnrollmentRequired,omitempty"`
-	PasskeysAvailable         bool          `json:"passkeysAvailable"`
-	PasskeysUnavailableReason *string       `json:"passkeysUnavailableReason,omitempty"`
+	Capabilities *[]Capability `json:"capabilities,omitempty"`
+	CsrfToken    *string       `json:"csrfToken,omitempty"`
+	DemoMode     *bool         `json:"demoMode,omitempty"`
+
+	// LoginBackground Present while the caller is signed out and setup is complete. default means the built-in sign-in artwork applies; custom means an administrator chose an image. GET /api/v1/auth/background serves either one.
+	LoginBackground           *AuthStatusLoginBackground `json:"loginBackground,omitempty"`
+	MfaEnrollmentRequired     *bool                      `json:"mfaEnrollmentRequired,omitempty"`
+	PasskeysAvailable         bool                       `json:"passkeysAvailable"`
+	PasskeysUnavailableReason *string                    `json:"passkeysUnavailableReason,omitempty"`
 
 	// RestoreAvailable Present and true while a fresh Tilecast Managed installation can restore an existing installation instead of first-run setup.
 	RestoreAvailable *bool `json:"restoreAvailable,omitempty"`
@@ -8326,6 +8347,9 @@ type AuthStatus struct {
 
 // AuthStatusAuthMethod The factor that completed the session sign-in, or pat or oauth when the caller authenticated with a bearer grant.
 type AuthStatusAuthMethod string
+
+// AuthStatusLoginBackground Present while the caller is signed out and setup is complete. default means the built-in sign-in artwork applies; custom means an administrator chose an image. GET /api/v1/auth/background serves either one.
+type AuthStatusLoginBackground string
 
 // AuthUser defines model for AuthUser.
 type AuthUser struct {
@@ -20878,7 +20902,7 @@ type ClientInterface interface {
 
 	// GetLoginBackgroundImage performs a GET /api/v1/auth/background (the `GetLoginBackgroundImage` operationId) request.
 	//
-	// Public. Serve the configured login background image, or the built-in default artwork when none is configured.
+	// Public. Serve the configured login background image, or the built-in default artwork when none is configured. The default is one opaque full-frame image. Studio draws its own sign-in page from separate layers and requests this route only for a custom image; the loginBackground field of the auth status says which applies.
 	GetLoginBackgroundImage(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// HeadLoginBackgroundImage performs a HEAD /api/v1/auth/background (the `HeadLoginBackgroundImage` operationId) request.
@@ -25672,7 +25696,7 @@ func (c *Client) WebsiteDiagnostics(ctx context.Context, id ResourceID, reqEdito
 
 // GetLoginBackgroundImage performs a GET /api/v1/auth/background (the `GetLoginBackgroundImage` operationId) request.
 //
-// Public. Serve the configured login background image, or the built-in default artwork when none is configured.
+// Public. Serve the configured login background image, or the built-in default artwork when none is configured. The default is one opaque full-frame image. Studio draws its own sign-in page from separate layers and requests this route only for a custom image; the loginBackground field of the auth status says which applies.
 func (c *Client) GetLoginBackgroundImage(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetLoginBackgroundImageRequest(c.Server)
 	if err != nil {
@@ -61926,7 +61950,7 @@ type ClientWithResponsesInterface interface {
 
 	// GetLoginBackgroundImageWithResponse performs a GET /api/v1/auth/background (the `GetLoginBackgroundImage` operationId) request.
 	//
-	// Public. Serve the configured login background image, or the built-in default artwork when none is configured.
+	// Public. Serve the configured login background image, or the built-in default artwork when none is configured. The default is one opaque full-frame image. Studio draws its own sign-in page from separate layers and requests this route only for a custom image; the loginBackground field of the auth status says which applies.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetLoginBackgroundImageWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetLoginBackgroundImageResponse, error)
@@ -90655,7 +90679,7 @@ func (c *ClientWithResponses) WebsiteDiagnosticsWithResponse(ctx context.Context
 
 // GetLoginBackgroundImageWithResponse performs a GET /api/v1/auth/background (the `GetLoginBackgroundImage` operationId) request.
 //
-// Public. Serve the configured login background image, or the built-in default artwork when none is configured.
+// Public. Serve the configured login background image, or the built-in default artwork when none is configured. The default is one opaque full-frame image. Studio draws its own sign-in page from separate layers and requests this route only for a custom image; the loginBackground field of the auth status says which applies.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) GetLoginBackgroundImageWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetLoginBackgroundImageResponse, error) {
