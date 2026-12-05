@@ -361,7 +361,7 @@ Known SDK below the release minimum is incompatible.
 Current-version rules remain unchanged.
 
 Offline commands wait for the Player to reconnect.
-The commands expire after seven days.
+Each install attempt expires seven days after creation, or seven days after the scheduled maintenance window if it is in the future. A retry creates a new command and deadline. Reconciliation fails unfinished attempts after their deadline and pauses canary deployments whose canaries fail. Paused deployments without intervention for seven days are cancelled, along with their unfinished targets and commands. Terminal records remain in history.
 Already-current screens receive no update command.
 Canary size is 1–50 and must leave targets for the next cohort.
 Studio disallows a canary selection that contains already-current screens.
@@ -373,11 +373,10 @@ Players never contact GitHub for deployment.
 
 ## Reading a deployment in Studio
 
-The default **Deployments** view shows active deployments and recent history.
-Attention states sort before normal progress.
+The **Deployments** view shows active deployments grouped into **Needs attention** and **In progress**, followed by terminal deployment history. A completed or cancelled deployment does not return to active work because it contains failed or incompatible targets.
 Deployment summaries include incompatible target counts.
 Those targets need attention and do not count as work in progress.
-Studio omits an empty active section.
+Studio shows an empty-state message when there are no active rollouts.
 Each deployment has one responsive row with its artifact, architecture,
 status, family, mode, time, and target count.
 The segmented meter includes text counts.

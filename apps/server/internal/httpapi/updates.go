@@ -490,7 +490,7 @@ func (s *server) createUpdateDeployment(w http.ResponseWriter, r *http.Request) 
 		if state == "pending" || state == "offline" {
 			payload, _ := json.Marshal(updateCommandPayload(id, input.ReleaseID, release.family, release.versionCode, release.hash, input.Mode, input.MaintenanceWindowStart))
 			commandID := uuid.New()
-			if _, err = tx.Exec(r.Context(), `INSERT INTO player_commands(id,organization_id,screen_id,type,payload,idempotency_key,created_by,expires_at) SELECT $1,organization_id,id,'install_player_update',$2::jsonb,$1,$3,now()+interval '7 days' FROM screens WHERE id=$4`, commandID, string(payload), user.ID, target.ID); err != nil {
+			if _, err = tx.Exec(r.Context(), `INSERT INTO player_commands(id,organization_id,screen_id,type,payload,idempotency_key,created_by,expires_at) SELECT $1,organization_id,id,'install_player_update',$2::jsonb,$1,$3,GREATEST(now(),COALESCE($5,now()))+interval '7 days' FROM screens WHERE id=$4`, commandID, string(payload), user.ID, target.ID, input.MaintenanceWindowStart); err != nil {
 				s.internalError(w, r, err)
 				return
 			}
@@ -550,14 +550,17 @@ func normalizedCanarySize(requested, targetCount int) int {
 // endpoint, settles it (docs/tilecast-edge.md §15).
 const edgeDeploymentSQL = `EXISTS(SELECT 1 FROM update_deployments ed JOIN player_releases er ON er.id=ed.release_id WHERE ed.id=st.deployment_id AND er.player_family='edge')`
 
+// Both reconciliation and the Player's install gate use the same deadline.
+const updateAttemptDeadlineSQL = `GREATEST(COALESCE((SELECT max(pc.expires_at) FROM player_commands pc WHERE pc.screen_id=st.screen_id AND pc.type='install_player_update' AND pc.payload->>'deploymentId'=st.deployment_id::text),st.updated_at+interval '7 days'),CASE WHEN d.mode='maintenance_window' THEN d.maintenance_window_start+interval '7 days' END)`
+
 // reconcileUpdateDeployments settles what the live heartbeat path should already
-// have settled. It exists because a target stuck mid-install while its screen is
-// demonstrably healthy at the expected version is a reporting bug, not an
-// operational state, and Studio must not show it as progress forever.
+// have settled and closes update attempts that can no longer make progress.
+// Studio reads call it before listing/detail so old update work cannot remain
+// operationally active forever.
 //
-// Bounded on purpose: four fixed statements, no per-row work, no retries. The
-// order matters — settle first, so a canary that did reconnect healthily is not
-// then paused for failing to.
+// Bounded on purpose: fixed statements, no per-row work, no retries. The
+// order matters: settle healthy targets first, then apply canary protection,
+// expire dead attempts, pause failed canaries, close abandoned pauses, and finally aggregate targets.
 func (s *server) reconcileUpdateDeployments(ctx context.Context) {
 	// A screen counts as reconnected when it is currently heartbeating, reports a
 	// version code at or above the expected one, has been up long enough for that
@@ -576,16 +579,32 @@ func (s *server) reconcileUpdateDeployments(ctx context.Context) {
 	// all, so an update it had plainly finished could not settle until its next
 	// school day. Uptime carries that weight instead — see devices.SettledUptimeSeconds.
 	_, _ = s.db.Exec(ctx, `UPDATE screen_update_states st SET state='succeeded',reconnect_at=COALESCE(st.reconnect_at,now()),completed_at=now(),updated_at=now() WHERE st.state NOT IN('succeeded','failed','cancelled','incompatible','already_current') AND NOT `+edgeDeploymentSQL+` AND EXISTS(SELECT 1 FROM screens sc JOIN screen_player_status ps ON ps.screen_id=sc.id WHERE sc.id=st.screen_id AND sc.last_heartbeat_at>now()-interval '5 minutes' AND ps.player_version_code>=st.expected_version_code AND (sc.uptime_seconds IS NULL OR sc.uptime_seconds>=$1) AND NOT ps.safe_mode AND (ps.update_error IS NULL OR ps.update_error=''))`, devices.SettledUptimeSeconds)
+
 	_, _ = s.db.Exec(ctx, `UPDATE update_deployments d SET status='paused',rollout_phase='paused',paused_at=now(),pause_reason='A canary did not reconnect within ten minutes.' WHERE d.status='active' AND d.rollout_phase='canary' AND EXISTS(SELECT 1 FROM screen_update_states st WHERE st.deployment_id=d.id AND st.is_canary AND st.state IN('installing','reconnecting') AND st.updated_at<now()-interval '10 minutes')`)
-	// Player install commands expire after seven days. A deployment must not outlive
-	// the command that could still advance it: once the deployment window itself is
-	// seven days old, settle every remaining non-terminal target as failed. For a
-	// scheduled rollout the clock begins at the maintenance window, not creation.
-	_, _ = s.db.Exec(ctx, `UPDATE screen_update_states st SET state='failed',safe_error=COALESCE(NULLIF(st.safe_error,''),'Update deployment expired after seven days.'),completed_at=COALESCE(st.completed_at,now()),updated_at=now() FROM update_deployments d WHERE d.id=st.deployment_id AND d.status IN('active','paused') AND st.state NOT IN('succeeded','failed','cancelled','incompatible','already_current') AND COALESCE(d.maintenance_window_start,d.started_at,d.created_at)<now()-interval '7 days'`)
-	// The aggregate follows the targets: an active or paused deployment with no
-	// unfinished target is finished, whichever path finished the last one.
-	// Idempotent, so a deployment that is already completed keeps its original
-	// completion time.
+
+	// Repair pre-upgrade scheduled commands, including undelivered commands whose
+	// old deadline has already passed. Never reopen a cancelled or terminal target.
+	_, _ = s.db.Exec(ctx, `UPDATE player_commands pc SET expires_at=d.maintenance_window_start+interval '7 days',state=CASE WHEN pc.state='expired' AND st.state IN('pending','offline') THEN 'pending' ELSE pc.state END,completed_at=CASE WHEN pc.state='expired' AND st.state IN('pending','offline') THEN NULL ELSE pc.completed_at END FROM update_deployments d JOIN screen_update_states st ON st.deployment_id=d.id WHERE pc.type='install_player_update' AND pc.payload->>'deploymentId'=d.id::text AND pc.screen_id=st.screen_id AND d.status IN('active','paused') AND d.mode='maintenance_window' AND d.maintenance_window_start+interval '7 days'>now() AND pc.expires_at<d.maintenance_window_start+interval '7 days' AND pc.state IN('pending','delivered','acknowledged','running','expired') AND st.state NOT IN('succeeded','failed','cancelled','incompatible','already_current','held') AND NOT EXISTS(SELECT 1 FROM player_commands newer WHERE newer.screen_id=pc.screen_id AND newer.type=pc.type AND newer.payload->>'deploymentId'=pc.payload->>'deploymentId' AND (newer.created_at,newer.id)>(pc.created_at,pc.id))`)
+
+	// Update commands have a seven-day attempt window. A retry creates a newer
+	// command and therefore a new deadline; maintenance-window commands expire
+	// seven days after the scheduled start. If command history has already been
+	// cleaned up, updated_at is the conservative fallback deadline.
+	_, _ = s.db.Exec(ctx, `UPDATE screen_update_states st SET state='failed',safe_error='Update attempt expired after seven days without completing.',completed_at=COALESCE(st.completed_at,now()),updated_at=now() FROM update_deployments d WHERE d.id=st.deployment_id AND d.status IN('active','paused') AND st.state NOT IN('succeeded','failed','cancelled','incompatible','already_current','held') AND `+updateAttemptDeadlineSQL+`<=now()`)
+	// Expiration has no Player status report to advance the canary. Pause it
+	// here so held targets cannot keep the rollout active indefinitely.
+	_, _ = s.db.Exec(ctx, `UPDATE update_deployments d SET status='paused',rollout_phase='paused',paused_at=now(),pause_reason='A canary update attempt failed or expired.' WHERE d.status='active' AND d.rollout_phase='canary' AND EXISTS(SELECT 1 FROM screen_update_states st WHERE st.deployment_id=d.id AND st.is_canary AND st.state='failed')`)
+
+	// Paused canary rollouts require a person. They get the same seven-day
+	// intervention window, then the server gives up instead of preserving an
+	// indefinitely active deployment and held targets.
+	// Claim the deployment row before touching dependent states or commands. A
+	// concurrent retry that wins the row lock makes the predicate false.
+	_, _ = s.db.Exec(ctx, `WITH stale AS (UPDATE update_deployments SET status='cancelled',cancelled_at=COALESCE(cancelled_at,now()) WHERE status='paused' AND COALESCE(paused_at,started_at,created_at)<now()-interval '7 days' RETURNING id),screen_states AS (UPDATE screen_update_states SET state='cancelled',completed_at=COALESCE(completed_at,now()),updated_at=now() WHERE deployment_id IN(SELECT id FROM stale) AND state NOT IN('succeeded','failed','cancelled','incompatible','already_current') RETURNING deployment_id) UPDATE player_commands SET state='cancelled',completed_at=COALESCE(completed_at,now()),updated_at=now() WHERE type='install_player_update' AND payload->>'deploymentId' IN(SELECT id::text FROM stale) AND state IN('pending','delivered','acknowledged','running')`)
+
+	// The aggregate follows the targets: an active deployment with no unfinished
+	// target is finished, whichever path finished the last one. Idempotent, so a
+	// deployment that is already completed keeps its original completion time.
 	_, _ = s.db.Exec(ctx, `UPDATE update_deployments d SET status='completed',rollout_phase='completed',completed_at=COALESCE(d.completed_at,now()) WHERE d.status IN('active','paused') AND EXISTS(SELECT 1 FROM screen_update_states st WHERE st.deployment_id=d.id) AND NOT EXISTS(SELECT 1 FROM screen_update_states st WHERE st.deployment_id=d.id AND st.state NOT IN('succeeded','failed','cancelled','incompatible','already_current'))`)
 }
 
@@ -612,7 +631,7 @@ func (s *server) listUpdateDeployments(w http.ResponseWriter, r *http.Request) {
 			access.ScreenSQL("sc", "$1")
 		args = append(args, access.UserID)
 	}
-	rows, err := s.db.Query(r.Context(), `SELECT d.id,d.name,d.mode,d.status,d.created_at,r.platform,r.player_family,r.architecture,r.version_code,r.version_name,count(st.screen_id),count(*) FILTER(WHERE st.state='succeeded'),count(*) FILTER(WHERE st.state='failed'),count(*) FILTER(WHERE st.state IN ('waiting_for_permission','waiting_for_user')),d.rollout_mode,d.rollout_phase,d.canary_size,d.pause_reason,d.completed_at,count(*) FILTER(WHERE st.state='incompatible'),max(st.safe_error) FILTER(WHERE st.state='failed') FROM update_deployments d JOIN player_releases r ON r.id=d.release_id `+states+` GROUP BY d.id,r.id ORDER BY d.created_at DESC LIMIT 100`, args...)
+	rows, err := s.db.Query(r.Context(), `SELECT d.id,d.name,d.mode,d.status,d.created_at,r.platform,r.player_family,r.architecture,r.version_code,r.version_name,count(st.screen_id),count(*) FILTER(WHERE st.state='succeeded'),count(*) FILTER(WHERE st.state='failed'),count(*) FILTER(WHERE st.state IN ('waiting_for_permission','waiting_for_user')),d.rollout_mode,d.rollout_phase,d.canary_size,d.pause_reason,d.completed_at,count(*) FILTER(WHERE st.state='incompatible'),max(st.safe_error) FILTER(WHERE st.state='failed') FROM update_deployments d JOIN player_releases r ON r.id=d.release_id `+states+` GROUP BY d.id,r.id ORDER BY (d.status IN('active','paused')) DESC,d.created_at DESC LIMIT (100+(SELECT count(DISTINCT d.id) FROM update_deployments d `+states+` WHERE d.status IN('active','paused')))`, args...)
 	if err != nil {
 		s.internalError(w, r, err)
 		return
@@ -767,7 +786,13 @@ func (s *server) retryUpdateScreen(w http.ResponseWriter, r *http.Request) {
 	var version int64
 	var hash, mode, family string
 	var window *time.Time
-	if err := s.db.QueryRow(r.Context(), `SELECT d.release_id,pr.version_code,pr.apk_sha256,d.mode,pr.player_family,d.maintenance_window_start FROM update_deployments d JOIN player_releases pr ON pr.id=d.release_id JOIN screen_update_states st ON st.deployment_id=d.id AND st.screen_id=$2 WHERE d.id=$1 AND st.state='failed'`, deployment, screen).Scan(&release, &version, &hash, &mode, &family, &window); err != nil {
+	tx, err := s.db.Begin(r.Context())
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	defer tx.Rollback(r.Context()) //nolint:errcheck
+	if err := tx.QueryRow(r.Context(), `SELECT d.release_id,pr.version_code,pr.apk_sha256,d.mode,pr.player_family,d.maintenance_window_start FROM update_deployments d JOIN player_releases pr ON pr.id=d.release_id JOIN screen_update_states st ON st.deployment_id=d.id AND st.screen_id=$2 WHERE d.id=$1 AND st.state='failed' AND (d.status IN('active','completed') OR (d.status='paused' AND st.is_canary)) FOR UPDATE OF d,st`, deployment, screen).Scan(&release, &version, &hash, &mode, &family, &window); err != nil {
 		writeError(w, 409, "update_retry_not_allowed", "Only failed screen updates can be retried.")
 		return
 	}
@@ -779,25 +804,18 @@ func (s *server) retryUpdateScreen(w http.ResponseWriter, r *http.Request) {
 	}
 	user := principal.User
 	command := uuid.New()
-	_, err := s.db.Exec(r.Context(), `INSERT INTO player_commands(id,organization_id,screen_id,type,payload,idempotency_key,created_by,expires_at) SELECT $1,organization_id,id,'install_player_update',$2::jsonb,$1,$3,now()+interval '7 days' FROM screens WHERE id=$4`, command, string(payload), user.ID, screen)
+	_, err = tx.Exec(r.Context(), `INSERT INTO player_commands(id,organization_id,screen_id,type,payload,idempotency_key,created_by,expires_at) SELECT $1,organization_id,id,'install_player_update',$2::jsonb,$1,$3,GREATEST(now(),COALESCE($5,now()))+interval '7 days' FROM screens WHERE id=$4`, command, string(payload), user.ID, screen, window)
 	if err != nil {
 		s.internalError(w, r, err)
 		return
 	}
-	// Reconciliation completes a deployment once every target is terminal,
-	// failures included, and players fetch metadata only for active
-	// deployments, so a retry reopens a completed deployment for its target.
-	tx, err := s.db.Begin(r.Context())
-	if err != nil {
-		s.internalError(w, r, err)
-		return
-	}
-	defer tx.Rollback(r.Context())
 	if _, err := tx.Exec(r.Context(), `UPDATE screen_update_states SET state='pending',safe_error=NULL,downloaded_bytes=0,download_started_at=NULL,downloaded_at=NULL,install_started_at=NULL,reconnect_at=NULL,permission_status=NULL,installer_status=NULL,completed_at=NULL,updated_at=now() WHERE deployment_id=$1 AND screen_id=$2`, deployment, screen); err != nil {
 		s.internalError(w, r, err)
 		return
 	}
-	if _, err := tx.Exec(r.Context(), `UPDATE update_deployments SET status='active',rollout_phase='full',completed_at=NULL WHERE id=$1 AND status='completed'`, deployment); err != nil {
+	// Metadata and status endpoints admit only live deployments. Reopen a
+	// completed deployment, or return a paused canary to its canary phase.
+	if _, err := tx.Exec(r.Context(), `UPDATE update_deployments SET status='active',rollout_phase=CASE WHEN status='paused' THEN 'canary' ELSE 'full' END,completed_at=NULL,paused_at=NULL,pause_reason=NULL WHERE id=$1 AND status IN('completed','paused')`, deployment); err != nil {
 		s.internalError(w, r, err)
 		return
 	}
@@ -953,7 +971,7 @@ func (s *server) playerUpdateStatus(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	tag, err := s.db.Exec(r.Context(), `UPDATE screen_update_states SET state=$3,downloaded_bytes=$4,permission_status=NULLIF($5,''),installer_status=NULLIF($6,''),safe_error=NULLIF($7,''),download_started_at=CASE WHEN $3='downloading' THEN COALESCE(download_started_at,now()) ELSE download_started_at END,downloaded_at=CASE WHEN $3 IN('downloaded','verifying','ready','waiting_for_permission','waiting_for_user','installing','reconnecting') THEN COALESCE(downloaded_at,now()) ELSE downloaded_at END,install_started_at=CASE WHEN $3='installing' THEN COALESCE(install_started_at,now()) ELSE install_started_at END,reconnect_at=CASE WHEN $3 IN('reconnecting','succeeded') THEN COALESCE(reconnect_at,now()) ELSE reconnect_at END,completed_at=CASE WHEN $3 IN('succeeded','failed') AND state=$3 THEN COALESCE(completed_at,now()) WHEN $3 IN('succeeded','failed') THEN now() ELSE NULL END,updated_at=now() WHERE deployment_id=$1 AND screen_id=$2 AND state NOT IN('cancelled','succeeded') AND EXISTS(SELECT 1 FROM update_deployments d WHERE d.id=$1 AND d.status IN('active','paused'))`, deployment, principal.ScreenID, body.State, body.DownloadedBytes, body.PermissionStatus, body.InstallerStatus, body.Error)
+	tag, err := s.db.Exec(r.Context(), `UPDATE screen_update_states st SET state=$3,downloaded_bytes=$4,permission_status=NULLIF($5,''),installer_status=NULLIF($6,''),safe_error=NULLIF($7,''),download_started_at=CASE WHEN $3='downloading' THEN COALESCE(download_started_at,now()) ELSE download_started_at END,downloaded_at=CASE WHEN $3 IN('downloaded','verifying','ready','waiting_for_permission','waiting_for_user','installing','reconnecting') THEN COALESCE(downloaded_at,now()) ELSE downloaded_at END,install_started_at=CASE WHEN $3='installing' THEN COALESCE(install_started_at,now()) ELSE install_started_at END,reconnect_at=CASE WHEN $3 IN('reconnecting','succeeded') THEN COALESCE(reconnect_at,now()) ELSE reconnect_at END,completed_at=CASE WHEN $3 IN('succeeded','failed') AND state=$3 THEN COALESCE(completed_at,now()) WHEN $3 IN('succeeded','failed') THEN now() ELSE NULL END,updated_at=now() WHERE deployment_id=$1 AND screen_id=$2 AND state NOT IN('cancelled','succeeded','held','incompatible','already_current') AND (state<>'failed' OR ($3='failed' AND safe_error IS DISTINCT FROM 'Update attempt expired after seven days without completing.')) AND EXISTS(SELECT 1 FROM update_deployments d WHERE d.id=$1 AND d.status IN('active','paused') AND (st.state='failed' OR `+updateAttemptDeadlineSQL+`>now()))`, deployment, principal.ScreenID, body.State, body.DownloadedBytes, body.PermissionStatus, body.InstallerStatus, body.Error)
 	if err != nil {
 		s.internalError(w, r, err)
 		return
@@ -1007,7 +1025,7 @@ func (s *server) advanceCanaryDeployment(ctx context.Context, deployment uuid.UU
 	for _, screen := range screens {
 		payload, _ := json.Marshal(updateCommandPayload(deployment, release, family, version, hash, mode, window))
 		command := uuid.New()
-		_, _ = s.db.Exec(ctx, `INSERT INTO player_commands(id,organization_id,screen_id,type,payload,idempotency_key,created_by,expires_at) SELECT $1,organization_id,id,'install_player_update',$2::jsonb,$1,$3,now()+interval '7 days' FROM screens WHERE id=$4`, command, string(payload), creator, screen)
+		_, _ = s.db.Exec(ctx, `INSERT INTO player_commands(id,organization_id,screen_id,type,payload,idempotency_key,created_by,expires_at) SELECT $1,organization_id,id,'install_player_update',$2::jsonb,$1,$3,GREATEST(now(),COALESCE($5,now()))+interval '7 days' FROM screens WHERE id=$4`, command, string(payload), creator, screen, window)
 		s.devices.Notify(screen, map[string]any{"type": "commands.available"})
 	}
 	_, _ = s.db.Exec(ctx, `UPDATE update_deployments SET rollout_phase='full' WHERE id=$1 AND status='active'`, deployment)
