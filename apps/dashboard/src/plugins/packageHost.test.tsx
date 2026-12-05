@@ -4,6 +4,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { InstalledPackage } from "../api/types";
+import { hostedSettingsKey } from "../plugin-host/hosted/api";
 import { renderPluginRoute } from "../plugin-host/testing";
 import { capabilityRows } from "./detail/detailView";
 import { PackageHostedPage } from "./packageHost";
@@ -124,6 +125,20 @@ describe("installed package configuration", () => {
     expect(manifest.settings?.organization.map((field) => field.key)).toEqual([
       "github",
       "token",
+    ]);
+  });
+
+  it("caches package settings per version so a retired field never seeds the form", () => {
+    const next = `sha256:${"b".repeat(64)}`;
+    expect(hostedSettingsKey(packageId, installed.digest)).not.toEqual(
+      hostedSettingsKey(packageId, next),
+    );
+    expect(hostedSettingsKey(packageId, installed.digest)).not.toEqual(
+      hostedSettingsKey(packageId),
+    );
+    expect(hostedSettingsKey("room_sign")).toEqual([
+      "plugin-settings",
+      "room_sign",
     ]);
   });
 

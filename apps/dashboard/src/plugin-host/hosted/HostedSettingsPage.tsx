@@ -42,12 +42,16 @@ import { webhooksKey } from "./webhooks/api";
  * which validates, audits, and stores them; the plugin writes no settings
  * storage. Secrets are write-only here.
  */
-export function HostedSettingsPage({ pluginId, manifest }: HostedPluginProps) {
+export function HostedSettingsPage({
+  pluginId,
+  manifest,
+  settingsVersion,
+}: HostedPluginProps) {
   const { t } = useTranslation(["plugins", "common"]);
   const regional = useOrganizationRegionalProfile();
   const client = settingsClient(manifest.api!.basePaths[0]!);
   const saved = useQuery({
-    queryKey: hostedSettingsKey(pluginId),
+    queryKey: hostedSettingsKey(pluginId, settingsVersion),
     queryFn: client.get,
   });
   const chrome = useContext(PluginPageChromeContext);
@@ -72,9 +76,10 @@ export function HostedSettingsPage({ pluginId, manifest }: HostedPluginProps) {
       )}
       {saved.data && regional.ready ? (
         <HostedSettingsForm
-          key={pluginId}
+          key={`${pluginId}:${settingsVersion ?? ""}`}
           pluginId={pluginId}
           manifest={manifest}
+          settingsVersion={settingsVersion}
           initial={saved.data}
           timezone={regional.timezone}
           backTo={backTo}
@@ -94,6 +99,7 @@ export function HostedSettingsPage({ pluginId, manifest }: HostedPluginProps) {
 function HostedSettingsForm({
   pluginId,
   manifest,
+  settingsVersion,
   initial,
   timezone,
   backTo,
@@ -182,7 +188,10 @@ function HostedSettingsForm({
       ),
     onSuccess: (next) => {
       reset(next);
-      queryClient.setQueryData(hostedSettingsKey(pluginId), next);
+      queryClient.setQueryData(
+        hostedSettingsKey(pluginId, settingsVersion),
+        next,
+      );
       if (hasWebhooksPage(manifest)) {
         void queryClient.invalidateQueries({ queryKey: webhooksKey(pluginId) });
       }

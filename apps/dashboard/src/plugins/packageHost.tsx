@@ -74,7 +74,11 @@ function PackageHostedContent({
     }),
     [item.manifest.name, item.manifest.description, item.packageId, t],
   );
-  const props = { pluginId: item.packageId, manifest };
+  const props = {
+    pluginId: item.packageId,
+    manifest,
+    settingsVersion: item.digest,
+  };
   return (
     <PluginPageChromeContext.Provider value={chrome}>
       {page === "settings" ? (
