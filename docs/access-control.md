@@ -310,6 +310,11 @@ A Plugin Manifest API 3 plugin can declare plugin capabilities in
   not change: a non-Owner grants only the capabilities that it holds.
 - Saving a role keeps the rows of inactive keys. Only the rows of core keys
   and active plugin keys change.
+- An active key that a role holds without one of its prerequisites grants
+  nothing. This occurs when a prerequisite was removed while the plugin was not
+  installed, or when a plugin update adds a prerequisite. The role reports the
+  key in `pendingCapabilities`. The role editor shows it as selected. A save
+  must then include the prerequisites or remove the key.
 - A plugin route declares `plugin.AccessCapability("<name>")` with a
   capability of the same plugin, or with a core capability key. The host
   requires `plugins.use` and that capability. An unsafe request also needs the

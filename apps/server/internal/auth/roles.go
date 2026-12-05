@@ -24,10 +24,15 @@ type Role struct {
 	// InactiveCapabilities are plugin capabilities the role holds whose
 	// plugin is not installed. They grant nothing, and saving the role keeps
 	// them, so they return to effect when the plugin is installed again.
-	InactiveCapabilities []string  `json:"inactiveCapabilities"`
-	UserCount            int       `json:"userCount"`
-	CreatedAt            time.Time `json:"createdAt"`
-	UpdatedAt            time.Time `json:"updatedAt"`
+	InactiveCapabilities []string `json:"inactiveCapabilities"`
+	// PendingCapabilities are active plugin capabilities the role holds that
+	// grant nothing because a prerequisite is missing, for example after the
+	// prerequisite was removed while the plugin was not installed. The editor
+	// shows them so that a save keeps them or removes them on purpose.
+	PendingCapabilities []string  `json:"pendingCapabilities"`
+	UserCount           int       `json:"userCount"`
+	CreatedAt           time.Time `json:"createdAt"`
+	UpdatedAt           time.Time `json:"updatedAt"`
 }
 
 // RoleInput is the editable part of a custom role.
@@ -189,6 +194,9 @@ func (s *Service) ListRoles(ctx context.Context) ([]Role, error) {
 		if roles[i].InactiveCapabilities, err = s.inactiveRoleCapabilities(ctx, roles[i].Key); err != nil {
 			return nil, err
 		}
+		if roles[i].PendingCapabilities, err = s.pendingRoleCapabilities(ctx, roles[i].Key, set); err != nil {
+			return nil, err
+		}
 	}
 	return roles, nil
 }
@@ -214,7 +222,32 @@ func (s *Service) GetRole(ctx context.Context, key string) (Role, error) {
 	if role.InactiveCapabilities, err = s.inactiveRoleCapabilities(ctx, key); err != nil {
 		return Role{}, err
 	}
+	if role.PendingCapabilities, err = s.pendingRoleCapabilities(ctx, key, set); err != nil {
+		return Role{}, err
+	}
 	return role, nil
+}
+
+// pendingRoleCapabilities lists the active plugin capabilities a custom role
+// holds that its effective set leaves out because a prerequisite is missing.
+func (s *Service) pendingRoleCapabilities(ctx context.Context, role string, effective CapabilitySet) ([]string, error) {
+	out := []string{}
+	if !IsCustomRoleKey(role) {
+		return out, nil
+	}
+	held, err := s.RoleGrantCapabilities(ctx, role)
+	if err != nil {
+		return nil, err
+	}
+	for _, capability := range held.Sorted() {
+		if effective.Has(capability) || !IsPluginCapabilityKey(string(capability)) {
+			continue
+		}
+		if _, active := LookupCapability(string(capability)); active {
+			out = append(out, string(capability))
+		}
+	}
+	return out, nil
 }
 
 // inactiveRoleCapabilities lists the plugin capabilities a custom role holds

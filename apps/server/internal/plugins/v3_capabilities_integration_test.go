@@ -139,5 +139,42 @@ func TestPluginCapabilitiesFollowInstallation(t *testing.T) {
 		if required["POST /plugins/sample-counter/reset"] != counterReset || required["GET /plugins/sample-counter/screens"] != auth.CapScreenRead {
 			t.Fatalf("route capabilities = %v", required)
 		}
+
+		// A grant whose prerequisite was removed while the plugin was not
+		// installed is pending after reinstall. The editor receives it, so a
+		// save that restores the prerequisite keeps it.
+		if err = service.Remove(env.ctx, samplecapabilities.ID, env.userID); err != nil {
+			t.Fatal(err)
+		}
+		if _, err = accounts.UpdateRole(env.ctx, owner, role.Key, auth.RoleInput{Name: "Front counter"}, noRoleAudit); err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err = service.Install(env.ctx, samplecapabilities.ID, env.userID); err != nil {
+			t.Fatal(err)
+		}
+		if holds(role.Key, counterAdvance) {
+			t.Fatal("a grant without its prerequisite is effective")
+		}
+		stored, err = accounts.GetRole(env.ctx, role.Key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Equal(stored.PendingCapabilities, []string{string(counterAdvance)}) {
+			t.Fatalf("pending capabilities = %v", stored.PendingCapabilities)
+		}
+		// A save that keeps the pending grant without its prerequisite is
+		// refused, so the grant is never dropped without a decision.
+		if _, err = accounts.UpdateRole(env.ctx, owner, role.Key, auth.RoleInput{Name: "Front counter", Capabilities: stored.PendingCapabilities}, noRoleAudit); !errors.As(err, &invalid) {
+			t.Fatalf("saved a pending grant without its prerequisite: %v", err)
+		}
+		if _, err = accounts.UpdateRole(env.ctx, owner, role.Key, auth.RoleInput{Name: "Front counter", Capabilities: append([]string{"plugins.use"}, stored.PendingCapabilities...)}, noRoleAudit); err != nil {
+			t.Fatal(err)
+		}
+		if !holds(role.Key, counterAdvance) {
+			t.Fatal("restoring the prerequisite did not return the grant")
+		}
+		if stored, err = accounts.GetRole(env.ctx, role.Key); err != nil || len(stored.PendingCapabilities) != 0 {
+			t.Fatalf("pending capabilities after restore = %v, %v", stored.PendingCapabilities, err)
+		}
 	})
 }

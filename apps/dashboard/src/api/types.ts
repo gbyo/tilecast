@@ -3352,6 +3352,11 @@ export type Role = {
    * grant nothing, and saving the role keeps them.
    */
   inactiveCapabilities: string[];
+  /**
+   * Active plugin capabilities the role holds that grant nothing because a
+   * prerequisite is missing. The editor starts with them selected.
+   */
+  pendingCapabilities: string[];
   /** Active accounts on the role. */
   userCount: number;
   createdAt: string;

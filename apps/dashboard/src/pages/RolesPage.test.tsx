@@ -48,6 +48,7 @@ const role = (key: string, extra: Partial<Role> = {}): Role => ({
   builtin: true,
   capabilities: builtinCapabilities(key),
   inactiveCapabilities: [],
+  pendingCapabilities: [],
   userCount: 1,
   createdAt: "2026-01-01T00:00:00Z",
   updatedAt: "2026-01-01T00:00:00Z",
@@ -221,6 +222,40 @@ describe("Roles", () => {
     expect(
       within(dialog).getByText("Inactive: the plugin is not installed."),
     ).toBeInTheDocument();
+  });
+
+  it("starts a role edit with a saved grant that waits for a prerequisite", async () => {
+    const queueCall = definition("plugin.queue.call", "plugin", {
+      plugin: "queue",
+      pluginName: "Now Serving",
+      title: "Call the next number",
+      description: "Advance the queue from the counter.",
+    });
+    vi.spyOn(api, "capabilityCatalog").mockResolvedValue([
+      ...catalog,
+      queueCall,
+    ]);
+    vi.spyOn(api, "roles").mockResolvedValue([
+      role("owner"),
+      { ...classroom, pendingCapabilities: ["plugin.queue.call"] },
+    ]);
+    const update = vi.spyOn(api, "updateRole").mockResolvedValue(classroom);
+    renderPage();
+    const custom = (await screen.findByText("Classroom Media")).closest(
+      '[data-slot="item"]',
+    ) as HTMLElement;
+    await userEvent.click(within(custom).getByRole("button", { name: "Edit" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByRole("checkbox", { name: /Call the next number/ }),
+    ).toBeChecked();
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Save changes" }),
+    );
+    await waitFor(() => expect(update).toHaveBeenCalled());
+    expect(update.mock.calls[0]![1].capabilities).toContain(
+      "plugin.queue.call",
+    );
   });
 
   it("will not create a role with nothing selected", async () => {

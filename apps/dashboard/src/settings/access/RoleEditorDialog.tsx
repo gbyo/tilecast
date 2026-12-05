@@ -89,7 +89,12 @@ export function RoleEditorDialog({
   const [selected, setSelected] = useState<Set<string>>(() =>
     mode.kind === "view"
       ? new Set(mode.role.capabilities)
-      : grantableSubset(catalog, source?.capabilities ?? []),
+      : grantableSubset(catalog, [
+          ...(source?.capabilities ?? []),
+          // A saved grant that waits for a prerequisite. Keeping it selected
+          // means a save restores the prerequisite or removes it on purpose.
+          ...(source?.pendingCapabilities ?? []),
+        ]),
   );
   const groups = useMemo(() => groupCatalog(catalog), [catalog]);
   const save = useMutation({

@@ -14721,9 +14721,12 @@ type Role struct {
 	// Key Role key. The built-in roles are owner, administrator, editor, contributor, and viewer. Custom role keys start with "custom.". Decide authorization from the capabilities the server reports, not from the role key.
 	//
 	// Examples: owner, administrator, editor, contributor, viewer, custom.classroom-media
-	Key       UserRole  `json:"key"`
-	Name      string    `json:"name"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	Key  UserRole `json:"key"`
+	Name string   `json:"name"`
+
+	// PendingCapabilities Active plugin capabilities the role holds that grant nothing because a prerequisite is missing. The editor shows them as selected, so a save keeps them with their prerequisites or removes them.
+	PendingCapabilities []Capability `json:"pendingCapabilities"`
+	UpdatedAt           time.Time    `json:"updatedAt"`
 
 	// UserCount Active accounts on the role.
 	UserCount int `json:"userCount"`

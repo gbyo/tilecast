@@ -24144,6 +24144,7 @@ components:
           builtin,
           capabilities,
           inactiveCapabilities,
+          pendingCapabilities,
           userCount,
           createdAt,
           updatedAt,
@@ -24165,6 +24166,14 @@ components:
             Plugin capabilities the role holds whose plugin is not
             installed. They grant nothing. Saving the role keeps them, so
             they return to effect when the plugin is installed again.
+        pendingCapabilities:
+          type: array
+          items: { $ref: "#/components/schemas/Capability" }
+          description: >-
+            Active plugin capabilities the role holds that grant nothing
+            because a prerequisite is missing. The editor shows them as
+            selected, so a save keeps them with their prerequisites or
+            removes them.
         userCount:
           type: integer
           minimum: 0
