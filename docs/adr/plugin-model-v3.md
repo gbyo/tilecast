@@ -67,6 +67,12 @@ adds no product feature and no example plugin:
   [plugin read services](../plugin-read-services.md).
 - The install review shows the contexts of each service grant, for packages
   and bundled plugins.
+- A plugin declares up to sixteen instance kinds, up from four. Studio
+  shows two to four kinds as tabs and more as a selector. Routes, schemas,
+  automation and the Studio pages of every kind come from the manifest
+  definition. A plugin without instance kinds lands on its first generated
+  page, and `npm run plugins:new -- <id> --plugin-api 3 --no-instances`
+  scaffolds one.
 
 The remaining designs are not release requirements. At this revision,
 #1983, #2221, #2222 and #2223 are open. Their merge and qualification
@@ -1039,6 +1045,9 @@ Derive route, API and automation metadata from one definition. Do not
 add a recipe for each domain. Use a small package fixture to exercise
 install, update, rollback and removal. Keep examples with product
 value; do not ship a proof plugin for each capability.
+
+The scaffold offers `--plugin-api 3 --no-instances` for a plugin without
+instance kinds. That scaffold grants no read service.
 
 ## Phases
 

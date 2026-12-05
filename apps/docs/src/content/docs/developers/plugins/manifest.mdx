@@ -192,7 +192,8 @@ A version 3 plugin describes what it stores, and Tilecast stores it. You write n
 }
 ```
 
-- A plugin has at most four instance kinds. Studio shows each as a tab.
+- A plugin has at most sixteen instance kinds. Studio shows two to four as tabs and more as a drop-down, and each kind's address stays the same either way.
+- A plugin doesn't need instances at all. With `"instances": []`, its page opens on the first thing it has: settings, connections, feeds, webhooks, or status.
 - `targeting` is `screens` or `none`. `schedule` is `none`, `window`, or `weekly`.
 - `fields` use the same vocabulary as Widget settings, plus `secret`. A secret is encrypted and never shown again.
 - `personal` marks a field that holds personal data and says how long to keep it.
