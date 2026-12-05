@@ -91,10 +91,13 @@ func TestReadBlobRejectsMalformedDescriptorBeforeFilesystemAccess(t *testing.T) 
 	}
 }
 
-func TestStoreBlobReturnsWriteError(t *testing.T) {
-	dir := t.TempDir()
-	if _, err := storeBlob(dir, MediaTypePackageConfig, []byte("manifest")); err == nil {
-		t.Fatal("expected missing blob directory to fail")
+func TestWriteLayoutReturnsWriteError(t *testing.T) {
+	blocked := filepath.Join(t.TempDir(), "file")
+	if err := os.WriteFile(blocked, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := WriteLayout(filepath.Join(blocked, "layout"), []byte("manifest"), []byte("content")); err == nil {
+		t.Fatal("expected an unwritable layout directory to fail")
 	}
 }
 
