@@ -395,9 +395,14 @@ func (s *server) writePlaylistError(w http.ResponseWriter, r *http.Request, err 
 	case errors.Is(err, approvals.ErrNotApproved):
 		// A refusal an operator can act on, not a server fault: the content
 		// exists and the request was well formed, it just has not been reviewed.
+		// The reason is one sentence: "This playlist has not been approved at
+		// its current revision. Approve it under Content review first."
+		reason := strings.TrimPrefix(err.Error(), approvals.ErrNotApproved.Error()+": ")
+		if reason != "" {
+			reason = strings.ToUpper(reason[:1]) + reason[1:] + "."
+		}
 		writeError(w, http.StatusConflict, "content_not_approved",
-			strings.TrimPrefix(err.Error(), approvals.ErrNotApproved.Error()+": ")+
-				" Approve it under Content review first.")
+			strings.TrimSpace(reason+" Approve it under Content review first."))
 	case errors.Is(err, playlists.ErrNotFound):
 		writeError(w, http.StatusNotFound, "playlist_not_found", "The requested playlist was not found.")
 	case errors.Is(err, playlists.ErrInvalidAsset):

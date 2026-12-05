@@ -156,7 +156,9 @@ func TestPackagePlaylistsAPI(t *testing.T) {
 		policy.policy = "everyone"
 		assignment := "/api/v1/screens/" + env.screenID.String() + "/playlist-assignment"
 		assignBody := `{"playlistId":"` + playlistID.String() + `"}`
-		if status, body := client.call("owner", http.MethodPut, assignment, true, assignBody); status != http.StatusConflict || errorCode(body) != "content_not_approved" {
+		status, body = client.call("owner", http.MethodPut, assignment, true, assignBody)
+		if refusal, _ := body["error"].(map[string]any); status != http.StatusConflict || errorCode(body) != "content_not_approved" ||
+			refusal["message"] != "This playlist has not been approved at its current revision. Approve it under Content review first." {
 			t.Fatalf("assign before approval = %d %v, want 409 content_not_approved", status, body)
 		}
 		status, body = client.call("owner", http.MethodGet, "/api/v1/content-reviews?state=pending", false, "")
