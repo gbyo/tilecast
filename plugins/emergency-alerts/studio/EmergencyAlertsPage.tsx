@@ -572,7 +572,9 @@ export function EmergencyAlertsPage() {
             type="button"
             // Saving before the stored settings load would submit component
             // defaults and replace the saved monitor.
-            disabled={!editable || !baseline || conflict || saveMonitor.isPending}
+            disabled={
+              !editable || !baseline || conflict || saveMonitor.isPending
+            }
             onClick={() => saveMonitor.mutate()}
           >
             {saveMonitor.isPending && (

@@ -73,6 +73,11 @@ func New(bundle plugin.Bundle, automation []byte) *Plugin {
 	return &Plugin{Bundle: bundle, automation: automation, Now: time.Now, maxDuration: 24 * time.Hour}
 }
 
+// LegacyPlayerWire keeps the ticker on its alert_ticker entry for every
+// Player. Players released before the API 3 move draw only that entry, and
+// the current runtime accepts it too.
+func (p *Plugin) LegacyPlayerWire() bool { return true }
+
 // HostedAuditAlias keeps the audit action names used before the API 3
 // migration. The host records the event with the authenticated actor.
 func (p *Plugin) HostedAuditAlias(action, kind string) (plugin.HostedAuditAlias, bool) {

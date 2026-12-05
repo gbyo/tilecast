@@ -96,6 +96,17 @@ type HostedAuditAliaser interface {
 	HostedAuditAlias(action, kind string) (HostedAuditAlias, bool)
 }
 
+// LegacyPlayerWire is optional and only applies to bundled plugins that
+// moved off Plugin API v1. When LegacyPlayerWire reports true, every Player
+// receives the plugin's player.v1ManifestTypes entries, also a Player that
+// hosts Plugin API v2, and no Player state is sent for the plugin. Players
+// released before the move have only the v1 renderer of the plugin, so a
+// Server upgraded first keeps them drawing. The plugin's current Player
+// runtime must accept the v1 entry.
+type LegacyPlayerWire interface {
+	LegacyPlayerWire() bool
+}
+
 // AfterCommit publishes change notifications. Call it only after the
 // transaction that produced it has committed.
 type AfterCommit func()

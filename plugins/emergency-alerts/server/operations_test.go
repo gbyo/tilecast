@@ -110,11 +110,11 @@ func TestRoutes(t *testing.T) {
 		t.Fatalf("viewer rule create = %d", r.Status)
 	}
 	for name, fields := range map[string]map[string]any{
-		"missing playlist":     {"presentationMode": "playlist", "playlistId": uuid.NewString()},
-		"no playlist":          {"presentationMode": "playlist"},
-		"bad severity":         {"minimumSeverity": "Catastrophic"},
-		"too long":             {"maximumDurationMinutes": 10080},
-		"unknown field":        {"bogus": 1},
+		"missing playlist": {"presentationMode": "playlist", "playlistId": uuid.NewString()},
+		"no playlist":      {"presentationMode": "playlist"},
+		"bad severity":     {"minimumSeverity": "Catastrophic"},
+		"too long":         {"maximumDurationMinutes": 10080},
+		"unknown field":    {"bogus": 1},
 	} {
 		if r := e.h.Serve("owner", http.MethodPost, rulesPath, ruleDocument("Rule", "screens", []uuid.UUID{lobby}, fields)); r.Status != http.StatusBadRequest {
 			t.Errorf("%s: rule create = %d %v, want 400", name, r.Status, r.Body)
