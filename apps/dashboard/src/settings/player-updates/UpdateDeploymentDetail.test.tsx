@@ -99,7 +99,7 @@ describe("rollout detail", () => {
       expect(api.cancelUpdateDeployment).toHaveBeenCalledWith("d1", "csrf"),
     );
   });
-  it("gates cancel and retry by role and hides cancel for terminal deployments", async () => {
+  it("gates actions by role and permits retry but not cancel for completed deployments", async () => {
     mount(false);
     await screen.findByText("Lobby");
     expect(
@@ -118,9 +118,7 @@ describe("rollout detail", () => {
     expect(
       screen.queryByRole("button", { name: "Cancel deployment" }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Retry" }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   });
   it("prefers incompatible safe_error over an Android-specific fallback", async () => {
     vi.mocked(api.updateDeployment).mockResolvedValue({

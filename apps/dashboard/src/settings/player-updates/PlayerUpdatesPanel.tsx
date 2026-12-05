@@ -56,8 +56,16 @@ import { ReleaseLibrary } from "./ReleaseLibrary";
 import { ReleaseSourceDialog } from "./ReleaseSourceDialog";
 import { ReleaseUploadDialog } from "./ReleaseUploadDialog";
 import { LoadingRows, UpdateDeploymentDetail } from "./UpdateDeploymentDetail";
-import { families, familyLabel, relativeTime } from "./model";
-import { screenUpdateMeaning } from "../playerUpdateStates";
+import {
+  deploymentNeedsAttention,
+  families,
+  familyLabel,
+  relativeTime,
+} from "./model";
+import {
+  screenUpdateMeaning,
+  type ScreenFilter,
+} from "../playerUpdateStates";
 import { hasCapability } from "../../auth/capabilities";
 type FamilyFilter = UpdateFamilyTab | "all";
 
@@ -116,6 +124,7 @@ function PlayerUpdatesWorkspace({
   const [source, setSource] = useState(false);
   const [upload, setUpload] = useState<UpdateFamilyTab>();
   const [deploymentId, setDeploymentId] = useState<string>();
+  const [deploymentFocus, setDeploymentFocus] = useState<ScreenFilter>("all");
   const openNative = useOpenNativePresentation();
   const openNativeWorkflow = useOpenNativeWorkflow();
   const openDeploy = (releaseId?: string, screenIds?: string[]) => {
@@ -213,15 +222,27 @@ function PlayerUpdatesWorkspace({
       (family === "all" || screenUpdateTab(s) === family) &&
       (!selectedIds || selectedIds.has(s.id)),
   );
-  async function showDeployment(id: string, name: string) {
+  const attentionElsewhere =
+    family === "all"
+      ? []
+      : (deployments.data?.items ?? []).filter(
+          (item) =>
+            releaseUpdateTab(item) !== family && deploymentNeedsAttention(item),
+        );
+  async function showDeployment(
+    id: string,
+    name: string,
+    focus: ScreenFilter = "all",
+  ) {
     if (
       await openNative({
-        path: presentationPath("update-deployment", id),
+        path: `${presentationPath("update-deployment", id)}${focus === "attention" ? "?focus=attention" : ""}`,
         title: name,
         size: "full",
       })
     )
       return;
+    setDeploymentFocus(focus);
     setDeploymentId(id);
   }
   const inventoryError = screens.error ?? groups.error;
@@ -242,6 +263,29 @@ function PlayerUpdatesWorkspace({
             void groups.refetch();
           }}
         />
+      )}
+      {attentionElsewhere.length > 0 && (
+        <div role="status" className="flex flex-wrap items-center gap-2 text-sm">
+          <span>
+            {t("updates.console.attentionElsewhere", {
+              count: attentionElsewhere.length,
+            })}
+          </span>
+          {families
+            .filter((value) =>
+              attentionElsewhere.some((item) => releaseUpdateTab(item) === value),
+            )
+            .map((value) => (
+              <Button
+                key={value}
+                variant="outline"
+                size="sm"
+                onClick={() => changeFamily(value)}
+              >
+                {familyLabel(value, t)}
+              </Button>
+            ))}
+        </div>
       )}
       <PlayerUpdatesTabs
         view={view}
@@ -373,8 +417,8 @@ function PlayerUpdatesWorkspace({
         onViewChange={changeView}
         onRetryDeployments={() => void deployments.refetch()}
         onRetryReleases={() => void releases.refetch()}
-        onOpenDeployment={(item) =>
-          void showDeployment(item.id, item.versionName)
+        onOpenDeployment={(item, focus) =>
+          void showDeployment(item.id, item.versionName, focus)
         }
         onDeploy={openDeploy}
         onConfigure={openSource}
@@ -384,6 +428,7 @@ function PlayerUpdatesWorkspace({
         source={source}
         upload={upload}
         deploymentId={deploymentId}
+        deploymentFocus={deploymentFocus}
         owner={owner}
         manageable={manageable}
         releaseItems={releaseItems}
@@ -595,7 +640,7 @@ function PlayerUpdatesTabs({
   onViewChange: (value: string) => void;
   onRetryDeployments: () => void;
   onRetryReleases: () => void;
-  onOpenDeployment: (item: UpdateDeployment) => void;
+  onOpenDeployment: (item: UpdateDeployment, focus?: ScreenFilter) => void;
   onDeploy: (id: string) => void;
   onConfigure: () => void;
 }) {
@@ -694,6 +739,7 @@ function PlayerUpdateOverlays({
   source,
   upload,
   deploymentId,
+  deploymentFocus,
   owner,
   manageable,
   releaseItems,
@@ -711,6 +757,7 @@ function PlayerUpdateOverlays({
   source: boolean;
   upload?: UpdateFamilyTab;
   deploymentId?: string;
+  deploymentFocus: ScreenFilter;
   owner: boolean;
   manageable: boolean;
   releaseItems: PlayerRelease[];
@@ -755,6 +802,7 @@ function PlayerUpdateOverlays({
         <UpdateDeploymentDetail
           key={deploymentId}
           deploymentId={deploymentId}
+          initialFilter={deploymentFocus}
           screens={screens}
           manageable={manageable}
           open

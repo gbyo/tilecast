@@ -80,15 +80,15 @@ You can go **Back** without losing your draft. Changing Player family discards i
 
 Tilecast checks group membership, duplicate targets, Player family, architecture, and known Android SDK requirements before submission. Incompatible screen choices show the reason. A selected group containing an incompatible member blocks deployment and names the affected screen. Creation checks the current metadata again, so the preview is advisory.
 
-Offline screens can receive queued commands after reconnecting, within the seven-day command expiry. Already-current screens receive no update command. They must be removed from a canary selection. **Download only** caches the artifact on the Player without requesting installation.
+Offline screens can receive queued commands after reconnecting, within the seven-day attempt window. For scheduled deployments, the window starts at the scheduled installation time. Retrying a failed screen creates a fresh attempt. Already-current screens receive no update command. They must be removed from a canary selection. **Download only** caches the artifact on the Player without requesting installation.
 
 ## Follow a rollout
 
-Open **Deployments** to see active rollouts and history. Active deployments and attention states appear before recent history. Each row shows a version, architecture, status, target count, and a sentence describing the outcome.
+Open **Deployments** to see active rollouts and history. Active rollouts are grouped into **Needs attention** and **In progress**. Completed and cancelled deployments stay in recent history, even if some screens failed. Each row shows a version, architecture, status, target count, and a sentence describing the outcome.
 
 Select **View rollout** to inspect screens. Use **Needs attention**, **In progress**, **Finished**, or **All**, and search by screen name. Each screen shows its current and expected version, canary status, and last report. Downloading shows actual bytes and percentage; installation and reconnection show status without a percentage.
 
-Failed and incompatible screens show their reported reason. **Retry** is available only for failed screens and only to Owners and Administrators. A screen waiting for permission or TV approval needs action at the display.
+Failed and incompatible screens show their reported reason. **Retry** is available only for failed screens and only to Owners and Administrators. A screen waiting for permission or TV approval needs action at the display. An unfinished attempt fails after its deadline. A paused rollout that remains unattended for seven days is cancelled.
 
 **Cancel deployment** asks for confirmation. It stops unfinished targets and leaves already-installed updates in place. An Android Player that is waiting for its maintenance window checks with the server before installing, so a cancelled update is discarded instead of installed. A Player that is offline at that time installs as scheduled.
 

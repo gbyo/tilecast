@@ -60,6 +60,228 @@ func TestUpdatePreviewAndroidSDKAndCurrentRules(t *testing.T) {
 	}
 }
 
+func TestStaleUpdateAttemptsAndPausedRolloutsExpire(t *testing.T) {
+	f := newEdgeFixture(t)
+	release := f.edgeRelease(t, "x86_64")
+
+	staleScreen := f.screen(t, "Stale Lobby", "linux", "edge", "x86_64", 1000)
+	staleDeployment, _ := f.deploy(t, release, staleScreen)
+	if _, err := f.pool.Exec(f.ctx, `UPDATE player_commands SET state='expired',created_at=now()-interval '8 days',expires_at=now()-interval '1 hour',completed_at=now()-interval '1 hour' WHERE type='install_player_update' AND payload->>'deploymentId'=$1`, staleDeployment.String()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(f.ctx, `UPDATE screen_update_states SET updated_at=now()-interval '8 days' WHERE deployment_id=$1 AND screen_id=$2`, staleDeployment, staleScreen); err != nil {
+		t.Fatal(err)
+	}
+
+	f.server.reconcileUpdateDeployments(f.ctx)
+
+	var staleStatus, staleReason string
+	if err := f.pool.QueryRow(f.ctx, `SELECT d.status,st.safe_error FROM update_deployments d JOIN screen_update_states st ON st.deployment_id=d.id WHERE d.id=$1 AND st.screen_id=$2`, staleDeployment, staleScreen).Scan(&staleStatus, &staleReason); err != nil {
+		t.Fatal(err)
+	}
+	if staleStatus != "completed" || f.state(t, staleDeployment, staleScreen) != "failed" || !strings.Contains(staleReason, "expired after seven days") {
+		t.Fatalf("stale update did not settle: status=%q state=%q reason=%q", staleStatus, f.state(t, staleDeployment, staleScreen), staleReason)
+	}
+
+	pausedScreen := f.screen(t, "Paused Library", "linux", "edge", "x86_64", 1000)
+	pausedDeployment, _ := f.deploy(t, release, pausedScreen)
+	if _, err := f.pool.Exec(f.ctx, `UPDATE update_deployments SET status='paused',rollout_phase='paused',paused_at=now()-interval '8 days' WHERE id=$1`, pausedDeployment); err != nil {
+		t.Fatal(err)
+	}
+
+	f.server.reconcileUpdateDeployments(f.ctx)
+
+	var pausedStatus, commandState string
+	if err := f.pool.QueryRow(f.ctx, `SELECT status FROM update_deployments WHERE id=$1`, pausedDeployment).Scan(&pausedStatus); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.pool.QueryRow(f.ctx, `SELECT state FROM player_commands WHERE type='install_player_update' AND payload->>'deploymentId'=$1 ORDER BY created_at DESC LIMIT 1`, pausedDeployment.String()).Scan(&commandState); err != nil {
+		t.Fatal(err)
+	}
+	if pausedStatus != "cancelled" || f.state(t, pausedDeployment, pausedScreen) != "cancelled" || commandState != "cancelled" {
+		t.Fatalf("stale pause did not close: status=%q state=%q command=%q", pausedStatus, f.state(t, pausedDeployment, pausedScreen), commandState)
+	}
+}
+
+func TestUpdateRetryKeepsItsNewAttemptWindow(t *testing.T) {
+	f := newEdgeFixture(t)
+	screen := f.screen(t, "Retry Lobby", "linux", "edge", "x86_64", 1000)
+	deployment, _ := f.deploy(t, f.edgeRelease(t, "x86_64"), screen)
+	if _, err := f.pool.Exec(f.ctx, `UPDATE update_deployments SET started_at=now()-interval '8 days' WHERE id=$1`, deployment); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(f.ctx, `UPDATE player_commands SET state='expired',created_at=now()-interval '8 days',expires_at=now()-interval '1 day' WHERE type='install_player_update' AND payload->>'deploymentId'=$1`, deployment.String()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(f.ctx, `UPDATE screen_update_states SET state='failed',updated_at=now()-interval '8 days' WHERE deployment_id=$1`, deployment); err != nil {
+		t.Fatal(err)
+	}
+	// A Studio read settles the old attempt before the operator retries it.
+	f.server.reconcileUpdateDeployments(f.ctx)
+	var previousStatus string
+	if err := f.pool.QueryRow(f.ctx, `SELECT status FROM update_deployments WHERE id=$1`, deployment).Scan(&previousStatus); err != nil || previousStatus != "completed" {
+		t.Fatalf("old deployment status=%q: %v", previousStatus, err)
+	}
+	request := requestWithTestPrincipal(httptest.NewRequest(http.MethodPost, "/retry", nil), auth.Session{User: auth.User{ID: f.user, Role: "owner"}})
+	request = withURLParam(withURLParam(request, "id", deployment.String()), "screenId", screen.String())
+	response := httptest.NewRecorder()
+	f.server.retryUpdateScreen(response, request)
+	if response.Code != http.StatusAccepted {
+		t.Fatalf("retry status=%d body=%s", response.Code, response.Body)
+	}
+	f.server.reconcileUpdateDeployments(f.ctx)
+	var status string
+	if err := f.pool.QueryRow(f.ctx, `SELECT status FROM update_deployments WHERE id=$1`, deployment).Scan(&status); err != nil {
+		t.Fatal(err)
+	}
+	if status != "active" || f.state(t, deployment, screen) != "pending" {
+		t.Fatalf("old attempt expired a retry: deployment=%q target=%q", status, f.state(t, deployment, screen))
+	}
+}
+
+func TestExpiredCanaryPausesHeldTargets(t *testing.T) {
+	f := newEdgeFixture(t)
+	release := f.edgeRelease(t, "x86_64")
+	canary := f.screen(t, "Canary", "linux", "edge", "x86_64", 1000)
+	held := f.screen(t, "Held", "linux", "edge", "x86_64", 1000)
+	deployment, _ := f.deploy(t, release, canary, held)
+	if _, err := f.pool.Exec(f.ctx, `UPDATE update_deployments SET rollout_mode='canary',rollout_phase='canary',canary_size=1 WHERE id=$1`, deployment); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(f.ctx, `UPDATE screen_update_states SET is_canary=(screen_id=$2),state=CASE WHEN screen_id=$2 THEN 'pending' ELSE 'held' END WHERE deployment_id=$1`, deployment, canary); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(f.ctx, `DELETE FROM player_commands WHERE screen_id=$2 AND payload->>'deploymentId'=$1`, deployment.String(), held); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(f.ctx, `UPDATE player_commands SET state='expired',created_at=now()-interval '8 days',expires_at=now()-interval '1 day' WHERE screen_id=$2 AND payload->>'deploymentId'=$1`, deployment.String(), canary); err != nil {
+		t.Fatal(err)
+	}
+	f.server.reconcileUpdateDeployments(f.ctx)
+	var status string
+	if err := f.pool.QueryRow(f.ctx, `SELECT status FROM update_deployments WHERE id=$1`, deployment).Scan(&status); err != nil || status != "paused" || f.state(t, deployment, canary) != "failed" || f.state(t, deployment, held) != "held" {
+		t.Fatalf("expired canary: status=%q canary=%q held=%q err=%v", status, f.state(t, deployment, canary), f.state(t, deployment, held), err)
+	}
+}
+
+func TestExpiredPausedCanaryRejectsLateReportsAndCanRetry(t *testing.T) {
+	f := newEdgeFixture(t)
+	release := f.edgeRelease(t, "x86_64")
+	canary := f.screen(t, "Paused canary", "linux", "edge", "x86_64", 1000)
+	held := f.screen(t, "Held cohort", "linux", "edge", "x86_64", 1000)
+	deployment, _ := f.deploy(t, release, canary, held)
+	if _, err := f.pool.Exec(f.ctx, `UPDATE update_deployments SET status='paused',rollout_mode='canary',rollout_phase='paused',canary_size=1,paused_at=now()-interval '1 day' WHERE id=$1`, deployment); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(f.ctx, `UPDATE screen_update_states SET is_canary=(screen_id=$2),state=CASE WHEN screen_id=$2 THEN 'installing' ELSE 'held' END WHERE deployment_id=$1`, deployment, canary); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(f.ctx, `UPDATE player_commands SET created_at=now()-interval '8 days',expires_at=now()-interval '1 day' WHERE screen_id=$2 AND payload->>'deploymentId'=$1`, deployment.String(), canary); err != nil {
+		t.Fatal(err)
+	}
+	f.server.reconcileUpdateDeployments(f.ctx)
+	if f.state(t, deployment, canary) != "failed" || f.state(t, deployment, held) != "held" {
+		t.Fatal("expired paused canary was not failed or held cohort changed")
+	}
+	if code := f.report(t, deployment, canary, `{"state":"installing"}`); code != http.StatusConflict {
+		t.Fatalf("late report status=%d", code)
+	}
+	request := requestWithTestPrincipal(httptest.NewRequest(http.MethodPost, "/retry", nil), auth.Session{User: auth.User{ID: f.user, Role: "owner"}})
+	request = withURLParam(withURLParam(request, "id", deployment.String()), "screenId", canary.String())
+	response := httptest.NewRecorder()
+	f.server.retryUpdateScreen(response, request)
+	if response.Code != http.StatusAccepted || f.state(t, deployment, canary) != "pending" {
+		t.Fatalf("retry status=%d body=%s", response.Code, response.Body)
+	}
+}
+
+func TestPreUpgradeMaintenanceAttemptsKeepTheirWindow(t *testing.T) {
+	f := newEdgeFixture(t)
+	release := f.edgeRelease(t, "x86_64")
+	staged := f.screen(t, "Staged", "linux", "edge", "x86_64", 1000)
+	queued := f.screen(t, "Queued", "linux", "edge", "x86_64", 1000)
+	missing := f.screen(t, "Missing history", "linux", "edge", "x86_64", 1000)
+	deployment, _ := f.deploy(t, release, staged, queued, missing)
+	if _, err := f.pool.Exec(f.ctx, `UPDATE update_deployments SET mode='maintenance_window',maintenance_window_start=now()+interval '2 days' WHERE id=$1`, deployment); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(f.ctx, `UPDATE screen_update_states SET state=CASE WHEN screen_id=$2 THEN 'ready' ELSE 'pending' END,updated_at=now()-interval '8 days' WHERE deployment_id=$1`, deployment, staged); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(f.ctx, `UPDATE player_commands SET state='expired',created_at=now()-interval '8 days',expires_at=now()-interval '1 day',completed_at=now()-interval '1 day' WHERE payload->>'deploymentId'=$1`, deployment.String()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(f.ctx, `DELETE FROM player_commands WHERE payload->>'deploymentId'=$1 AND screen_id=$2`, deployment.String(), missing); err != nil {
+		t.Fatal(err)
+	}
+	f.server.reconcileUpdateDeployments(f.ctx)
+	if f.state(t, deployment, staged) != "ready" || f.state(t, deployment, queued) != "pending" || f.state(t, deployment, missing) != "pending" {
+		t.Fatal("pre-upgrade maintenance attempt expired before its window")
+	}
+	var commandState string
+	var deadlineRestored bool
+	if err := f.pool.QueryRow(f.ctx, `SELECT state,expires_at>now()+interval '8 days' FROM player_commands WHERE screen_id=$2 AND payload->>'deploymentId'=$1`, deployment.String(), queued).Scan(&commandState, &deadlineRestored); err != nil || commandState != "pending" || !deadlineRestored {
+		t.Fatalf("queued command not restored: %s %v %v", commandState, deadlineRestored, err)
+	}
+}
+
+func TestExpiredAttemptCannotInstallWhileAnotherTargetIsLive(t *testing.T) {
+	f := newEdgeFixture(t)
+	release := f.edgeRelease(t, "x86_64")
+	old := f.screen(t, "Old attempt", "linux", "edge", "x86_64", 1000)
+	fresh := f.screen(t, "Fresh attempt", "linux", "edge", "x86_64", 1000)
+	deployment, _ := f.deploy(t, release, old, fresh)
+	if _, err := f.pool.Exec(f.ctx, `UPDATE player_commands SET created_at=now()-interval '8 days',expires_at=now()-interval '1 day' WHERE screen_id=$2 AND payload->>'deploymentId'=$1`, deployment.String(), old); err != nil {
+		t.Fatal(err)
+	}
+	if code := f.report(t, deployment, old, `{"state":"installing"}`); code != http.StatusConflict {
+		t.Fatalf("expired attempt accepted before reconciliation: %d", code)
+	}
+	f.server.reconcileUpdateDeployments(f.ctx)
+	if code := f.report(t, deployment, old, `{"state":"installing"}`); code != http.StatusConflict {
+		t.Fatalf("expired attempt accepted in live rollout: %d", code)
+	}
+	if code := f.report(t, deployment, fresh, `{"state":"installing"}`); code != http.StatusOK {
+		t.Fatalf("fresh attempt rejected: %d", code)
+	}
+	if f.state(t, deployment, old) != "failed" || f.state(t, deployment, fresh) != "installing" {
+		t.Fatal("attempt state changed incorrectly")
+	}
+}
+
+func TestMaintenanceWindowCommandExpiresAfterScheduledAttemptWindow(t *testing.T) {
+	f := newEdgeFixture(t)
+	release := f.edgeRelease(t, "x86_64")
+	screen := f.screen(t, "Future Window", "linux", "edge", "x86_64", 1000)
+	window := time.Now().UTC().Add(14 * 24 * time.Hour)
+
+	body, _ := json.Marshal(deploymentInput{
+		ReleaseID:              release,
+		Name:                   "Future rollout",
+		Mode:                   "maintenance_window",
+		MaintenanceWindowStart: &window,
+		ScreenIDs:              []uuid.UUID{screen},
+	})
+	request := requestWithTestPrincipal(
+		httptest.NewRequest(http.MethodPost, "/api/v1/update-deployments", bytes.NewReader(body)),
+		auth.Session{User: auth.User{ID: f.user, Role: "owner"}},
+	)
+	response := httptest.NewRecorder()
+	f.server.createUpdateDeployment(response, request)
+	if response.Code != http.StatusCreated {
+		t.Fatalf("create status=%d body=%s", response.Code, response.Body.String())
+	}
+
+	var expiresAt time.Time
+	if err := f.pool.QueryRow(f.ctx, `SELECT expires_at FROM player_commands WHERE screen_id=$1 AND type='install_player_update' ORDER BY created_at DESC LIMIT 1`, screen).Scan(&expiresAt); err != nil {
+		t.Fatal(err)
+	}
+	want := window.Add(7 * 24 * time.Hour)
+	if expiresAt.Before(want.Add(-time.Minute)) || expiresAt.After(want.Add(time.Minute)) {
+		t.Fatalf("maintenance command expires at %v, want about %v", expiresAt, want)
+	}
+}
+
 func TestPausedUpdateCanBeCancelledAndProtectsCache(t *testing.T) {
 	f := newEdgeFixture(t)
 	release := f.edgeRelease(t, "x86_64")
