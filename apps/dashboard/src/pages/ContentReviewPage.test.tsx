@@ -115,13 +115,11 @@ describe("Content review", () => {
       required: true,
       items: [managed],
     });
-    const decide = vi
-      .spyOn(api, "decideContentReview")
-      .mockResolvedValue({
-        ...review,
-        contentId: managed.contentId,
-        revision: 1,
-      });
+    const decide = vi.spyOn(api, "decideContentReview").mockResolvedValue({
+      ...review,
+      contentId: managed.contentId,
+      revision: 1,
+    });
     renderPage();
     const user = userEvent.setup();
     const table = await desktop();
