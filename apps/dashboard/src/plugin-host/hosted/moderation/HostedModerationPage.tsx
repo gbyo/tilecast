@@ -108,7 +108,7 @@ function ModerationQueuePanel({
   pluginId: string;
   queue: ModerationQueue;
 }) {
-  const { t } = useTranslation("plugins");
+  const { t } = useTranslation(["plugins", "common"]);
   const session = useStudioSession();
   const queryClient = useQueryClient();
   const { confirm, dialog } = useConfirm();
