@@ -2,15 +2,19 @@ package wasm
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/execution"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/kvstore"
+	"github.com/tilecast/tilecast/apps/server/internal/extensions/services"
+	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
 )
 
 func kvPool(t *testing.T) *pgxpool.Pool {
@@ -228,4 +232,54 @@ func TestPostgresKVCompareAndDeleteKeepTheActivationFence(t *testing.T) {
 		t.Fatalf("reinstall deleted old value: %v %v", deleted, err)
 	}
 	t.Cleanup(func() { store.RemovePackage(ctx, id) }) //nolint:errcheck
+}
+
+// storage.kv@1 of a package runs within one pool connection. PostgresKV
+// takes the lifecycle fence in its own transaction, so the dispatcher
+// must not hold another connection for the same fence.
+func TestPackageStorageServiceNeedsOneConnection(t *testing.T) {
+	databaseURL := os.Getenv("TEST_DATABASE_URL")
+	if databaseURL == "" {
+		t.Skip("TEST_DATABASE_URL is not set")
+	}
+	seedPool := kvPool(t)
+	const id = "acme.kv-one-connection"
+	epoch, storage, digest := seedRealtimePackage(t, seedPool, id)
+	config, err := pgxpool.ParseConfig(databaseURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	config.MaxConns = 1
+	pool, err := pgxpool.NewWithConfig(context.Background(), config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	store := NewPostgresKV(pool)
+	t.Cleanup(func() { store.RemovePackage(context.Background(), id) }) //nolint:errcheck
+	dispatcher := services.NewDispatcher(services.Dependencies{DB: pool, PackageKV: store})
+	call := func(epoch uuid.UUID, operation, input string) (any, *services.Denial, *services.CallError) {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		ctx = context.WithValue(ctx, invocationKey{}, &invocation{packageID: id, executionEpoch: epoch, storageEpoch: storage, digest: digest})
+		return dispatcher.Call(ctx, services.Call{PackageID: id, PackageDigest: digest, ExecutionEpoch: epoch, Context: services.ContextBackground,
+			Grants: []packagemanifest.ServiceGrant{{ID: "storage.kv", Version: 1}}, Operation: operation, Input: json.RawMessage(input)})
+	}
+	if _, denial, failure := call(epoch, "storage.kv@1/set", `{"key":"cursor","value":"MQ=="}`); denial != nil || failure != nil {
+		t.Fatalf("set = %+v %+v", denial, failure)
+	}
+	if _, denial, failure := call(epoch, "storage.kv@1/compareAndSet", `{"key":"cursor","expected":"MQ==","value":"Mg=="}`); denial != nil || failure != nil {
+		t.Fatalf("compareAndSet = %+v %+v", denial, failure)
+	}
+	data, denial, failure := call(epoch, "storage.kv@1/get", `{"key":"cursor"}`)
+	if denial != nil || failure != nil {
+		t.Fatalf("get = %+v %+v", denial, failure)
+	}
+	if got := data.(map[string][]byte)["value"]; string(got) != "2" {
+		t.Fatalf("get = %q", got)
+	}
+	// The fence still applies: a call from a replaced activation is denied.
+	if _, denial, _ := call(uuid.New(), "storage.kv@1/set", `{"key":"cursor","value":"Mw=="}`); denial == nil {
+		t.Fatal("a stale activation wrote")
+	}
 }

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/tilecast/tilecast/apps/server/internal/extensions/execution"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/kvstore"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 )
@@ -49,6 +50,15 @@ func kvFailure(err error) *CallError {
 	return unavailable(err)
 }
 
+// kvRefusal answers a failed storage call. A package whose activation
+// changed during the call gets the same denial as the dispatcher fence.
+func kvRefusal(err error) (any, *Denial, *CallError) {
+	if errors.Is(err, execution.ErrChanged) {
+		return nil, &Denial{Kind: DenialMissingGrant, Message: "package activation changed"}, nil
+	}
+	return nil, nil, kvFailure(err)
+}
+
 // PackageKV is the package key/value store (wasm.PostgresKV). It applies the
 // package's storage lifetime and activation fence itself.
 type PackageKV interface {
@@ -56,6 +66,15 @@ type PackageKV interface {
 	Set(ctx context.Context, packageID, key string, value []byte) error
 	CompareAndSet(ctx context.Context, packageID, key string, expected *[]byte, value []byte) (bool, error)
 	Delete(ctx context.Context, packageID, key string) (bool, error)
+}
+
+// fencesItself reports whether the operation applies the package lifecycle
+// fence inside its own transaction. Package storage does (PackageKV), so
+// the dispatcher does not hold a second connection for the same fence:
+// with both, every storage call needs two pool connections at once, and
+// concurrent calls can exhaust the pool and wait on each other.
+func fencesItself(operation Operation, call Call) bool {
+	return call.PackageID != "" && operation.CapabilityID == "storage.kv"
 }
 
 // kvNamespace is one bound key/value namespace.
@@ -115,7 +134,7 @@ func (d *Dispatcher) kvGet(ctx context.Context, call Call) (any, *Denial, *CallE
 	}
 	value, err := kv.get(ctx, input.Key)
 	if err != nil {
-		return nil, nil, kvFailure(err)
+		return kvRefusal(err)
 	}
 	return map[string][]byte{"value": value}, nil, nil
 }
@@ -130,7 +149,7 @@ func (d *Dispatcher) kvSet(ctx context.Context, call Call) (any, *Denial, *CallE
 		return nil, nil, failure
 	}
 	if err := kv.set(ctx, input.Key, input.Value); err != nil {
-		return nil, nil, kvFailure(err)
+		return kvRefusal(err)
 	}
 	return map[string]bool{"stored": true}, nil, nil
 }
@@ -146,7 +165,7 @@ func (d *Dispatcher) kvCompareAndSet(ctx context.Context, call Call) (any, *Deni
 	}
 	swapped, err := kv.compare(ctx, input.Key, input.Expected, input.Value)
 	if err != nil {
-		return nil, nil, kvFailure(err)
+		return kvRefusal(err)
 	}
 	return map[string]bool{"swapped": swapped}, nil, nil
 }
@@ -162,7 +181,7 @@ func (d *Dispatcher) kvDelete(ctx context.Context, call Call) (any, *Denial, *Ca
 	}
 	deleted, err := kv.remove(ctx, input.Key)
 	if err != nil {
-		return nil, nil, kvFailure(err)
+		return kvRefusal(err)
 	}
 	return map[string]bool{"deleted": deleted}, nil, nil
 }
