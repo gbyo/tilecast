@@ -1,0 +1,40 @@
+{
+  "apiVersion": 1,
+  "id": "notices",
+  "version": 1,
+  "name": "Notices",
+  "description": "One row per notice. The Notice Board package refreshes the rows from its settings.",
+  "category": "Structured",
+  "icon": "table",
+  "configurationSchema": {
+    "fields": [
+      {
+        "key": "records",
+        "label": "Notices",
+        "control": "repeating_group",
+        "maximumItems": 10,
+        "itemFields": [
+          {
+            "key": "notice",
+            "label": "Notice",
+            "control": "text",
+            "required": true,
+            "minLength": 1,
+            "maxLength": 120,
+            "default": "Notice"
+          }
+        ]
+      }
+    ]
+  },
+  "defaultConfiguration": {
+    "records": []
+  },
+  "outputSchema": {
+    "kind": "records",
+    "fields": [{ "key": "notice", "label": "Notice", "type": "text", "required": true }]
+  },
+  "adapterId": "manual_records",
+  "refreshBehavior": "manual",
+  "deprecation": {}
+}

@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -17,6 +18,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/installer"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/packages"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/registry"
+	"github.com/tilecast/tilecast/packages/package-sdk/go/layout"
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
 )
 
@@ -109,13 +111,18 @@ func publicFixtureRegistry(layout, owner, repo, tag, digest string) http.Handler
 // TestPublicInstallPathAcceptsExternalPackageFixture runs a real built
 // package through the custom-repository install path: public repository
 // resolution, latest-release lookup, release-tag manifest cross-check, OCI
-// resolution, provenance check, compatibility gate, install review and a fresh
-// re-resolution at install. Set TILECAST_EXTERNAL_PACKAGE_FIXTURE to the
-// package's build/oci layout.
+// resolution, provenance check, compatibility gate, install review, a fresh
+// re-resolution at install, and removal. Any package can run it: set
+// TILECAST_EXTERNAL_PACKAGE_FIXTURE to the package's OCI image layout, as
+// `tilecast-package pack` writes it. Without the variable it runs the
+// starter template in packages/package-template.
 func TestPublicInstallPathAcceptsExternalPackageFixture(t *testing.T) {
 	layoutPath := os.Getenv("TILECAST_EXTERNAL_PACKAGE_FIXTURE")
 	if layoutPath == "" {
-		t.Skip("TILECAST_EXTERNAL_PACKAGE_FIXTURE is not set")
+		layoutPath = t.TempDir()
+		if _, _, err := layout.Pack(filepath.Join("..", "..", "..", "..", "..", "packages", "package-template"), layoutPath); err != nil {
+			t.Fatal(err)
+		}
 	}
 	f := newPipelineFixture(t)
 	ctx := context.Background()
@@ -169,14 +176,20 @@ func TestPublicInstallPathAcceptsExternalPackageFixture(t *testing.T) {
 	}
 	repositoryURL := original.Manifest.Repository
 
-	t.Run("the draft range is shown as incompatible and cannot be installed", func(t *testing.T) {
-		service, _, _ := serve(t, original.Manifest, "1.5.0", true)
+	// The fixture's own range names real Tilecast releases. The harness
+	// runs against version 1.5.0, so it proves the gate with a range that
+	// release does not satisfy and installs a variant whose range it does.
+	future := original.Manifest
+	future.Tilecast.Version = ">=99.0.0"
+
+	t.Run("an unsatisfied range is shown as incompatible and cannot be installed", func(t *testing.T) {
+		service, _, _ := serve(t, future, "1.5.0", true)
 		resolution, err := service.ResolveCustom(ctx, repositoryURL)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if resolution.Compatible {
-			t.Fatal("the draft package must not claim an existing Tilecast release")
+			t.Fatal("a range the running release does not satisfy resolved as compatible")
 		}
 		if _, err := service.InstallCustom(ctx, repositoryURL, f.userID); err == nil {
 			t.Fatal("an incompatible package installed")
@@ -205,11 +218,10 @@ func TestPublicInstallPathAcceptsExternalPackageFixture(t *testing.T) {
 		if resolution.Digest != digest || resolution.ReleaseTag != tag || resolution.Manifest.PackageID != original.Manifest.PackageID {
 			t.Fatalf("resolution identity: %+v", resolution)
 		}
-		for _, wanted := range []string{"signage.weeklywildcat.com"} {
-			if resolution.Manifest.Capabilities == nil || resolution.Manifest.Capabilities.Network == nil ||
-				!containsString(resolution.Manifest.Capabilities.Network.Hosts, wanted) {
-				t.Fatalf("the reviewed network host %q is missing", wanted)
-			}
+		// The review shows exactly what the package requests.
+		if !reflect.DeepEqual(resolution.Manifest.Capabilities, compatible.Capabilities) ||
+			!reflect.DeepEqual(resolution.Manifest.Settings, compatible.Settings) {
+			t.Fatalf("reviewed capabilities %+v, published %+v", resolution.Manifest.Capabilities, compatible.Capabilities)
 		}
 		installed, err := service.InstallCustom(ctx, repositoryURL, f.userID)
 		if err != nil {
@@ -225,17 +237,14 @@ func TestPublicInstallPathAcceptsExternalPackageFixture(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		plugins := 0
-		for _, claim := range claims {
-			if claim.Kind == "plugin" {
-				plugins++
-			}
-		}
-		if plugins != 1 {
-			t.Fatalf("contributions = %+v", claims)
+		if len(claims) != len(compatible.Contributions) {
+			t.Fatalf("%d contribution claims for %d contributions: %+v", len(claims), len(compatible.Contributions), claims)
 		}
 		if err := f.installer.Remove(ctx, installed.PackageID, f.userID); err != nil {
 			t.Fatal(err)
+		}
+		if _, err := f.installer.Get(ctx, installed.PackageID); !errors.Is(err, installer.ErrNotFound) {
+			t.Fatalf("removed package: %v", err)
 		}
 	})
 
@@ -251,13 +260,4 @@ func TestPublicInstallPathAcceptsExternalPackageFixture(t *testing.T) {
 			t.Fatalf("older Beta: %+v %v", resolution.Compatible, err)
 		}
 	})
-}
-
-func containsString(values []string, wanted string) bool {
-	for _, value := range values {
-		if value == wanted {
-			return true
-		}
-	}
-	return false
 }

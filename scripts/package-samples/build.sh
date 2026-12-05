@@ -1,8 +1,8 @@
 #!/bin/sh
-# Builds the WebAssembly guests of the package samples reproducibly and
-# copies each module into the sample's runtime/ directory. With --check,
-# it builds into a scratch directory and fails when a committed module
-# differs from its source.
+# Builds the WebAssembly guests of the package samples and the starter
+# template reproducibly and copies each module into the package's runtime/
+# directory. With --check, it fails when a committed module differs from
+# its source.
 #
 # A guest embeds source paths in panic locations. The build maps the
 # checkout, the Cargo home, and the toolchain to fixed prefixes, so the
@@ -18,11 +18,12 @@ if [ "${1:-}" = "--check" ]; then
 	check=1
 fi
 
-# sample-directory:cargo-package:module-file
+# package-directory:cargo-package:module-file, below packages/
 samples="
-hello-services:hello-services:hello_services.wasm
-shared-storage:shared-storage:shared_storage.wasm
-repository-status:repository-status:repository_status.wasm
+package-samples/hello-services:hello-services:hello_services.wasm
+package-samples/shared-storage:shared-storage:shared_storage.wasm
+package-samples/repository-status:repository-status:repository_status.wasm
+package-template:notice-board:notice_board.wasm
 "
 
 target_dir="$root/target/package-samples"
@@ -38,7 +39,7 @@ for entry in $samples; do
 	module="${rest#*:}"
 	cargo build --locked --quiet -p "$package" --target wasm32-unknown-unknown --release
 	built="$target_dir/wasm32-unknown-unknown/release/$module"
-	committed="packages/package-samples/$dir/runtime/$module"
+	committed="packages/$dir/runtime/$module"
 	if [ "$check" -eq 1 ]; then
 		if ! cmp -s "$built" "$committed"; then
 			echo "package-samples: $committed differs from its source; run scripts/package-samples/build.sh" >&2

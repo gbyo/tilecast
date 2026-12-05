@@ -342,11 +342,12 @@ const rules = [
     ["protocol", "player_core"],
   ],
   [/^packages\/package-sdk\//, ["plugins", "server", "docs"]],
-  // The reference Wasm guest SDK and its samples ride the package lanes:
-  // plugins tests the guests and checks that each committed module matches
-  // its source, and the server suite runs the modules through the real host.
+  // The reference Wasm guest SDK, its samples, and the starter template ride
+  // the package lanes: plugins tests the guests and checks that each
+  // committed module matches its source, and the server suite runs the
+  // modules through the real host.
   [
-    /^(packages\/package-guest-sdk|packages\/package-samples)\//,
+    /^(packages\/package-guest-sdk|packages\/package-samples|packages\/package-template)\//,
     ["plugins", "server"],
   ],
   [/^packages\/edge-protocol\//, edgeAreas],

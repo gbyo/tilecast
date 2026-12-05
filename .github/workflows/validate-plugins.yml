@@ -56,9 +56,9 @@ jobs:
             ~/.cargo/git
             target
           key: package-guests-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
-      - name: Test the guest SDK and the sample guests
-        run: cargo test --locked -p tilecast-package-guest -p hello-services -p shared-storage -p repository-status
-      - name: Lint the guest SDK and the sample guests for WebAssembly
-        run: cargo clippy --locked -p tilecast-package-guest -p hello-services -p shared-storage -p repository-status --target wasm32-unknown-unknown -- -D warnings
-      - name: Check that the committed sample modules match their sources
+      - name: Test the guest SDK, the sample guests, and the starter template
+        run: cargo test --locked -p tilecast-package-guest -p hello-services -p shared-storage -p repository-status -p notice-board
+      - name: Lint the guest SDK, the samples, and the template for WebAssembly
+        run: cargo clippy --locked -p tilecast-package-guest -p hello-services -p shared-storage -p repository-status -p notice-board --target wasm32-unknown-unknown -- -D warnings
+      - name: Check that the committed modules match their sources
         run: scripts/package-samples/build.sh --check

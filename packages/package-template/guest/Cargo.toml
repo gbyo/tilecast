@@ -1,0 +1,18 @@
+[package]
+name = "notice-board"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+description = "Starter Tilecast package guest: publishes operator notices to a managed presentation"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# Inside the Tilecast repository the guest SDK is a path dependency. In your
+# own repository, use the Git revision in tilecast-sdk.json instead:
+# tilecast-package-guest = { git = "https://github.com/gbyo/tilecast", rev = "<revision>" }
+tilecast-package-guest = { path = "../../package-guest-sdk" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

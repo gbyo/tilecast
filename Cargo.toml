@@ -27,6 +27,7 @@ members = [
     "packages/package-samples/hello-services/guest",
     "packages/package-samples/shared-storage/guest",
     "packages/package-samples/repository-status/guest",
+    "packages/package-template/guest",
     "packages/plugin-native-registry",
 ]
 default-members = [
