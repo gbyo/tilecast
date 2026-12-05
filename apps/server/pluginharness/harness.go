@@ -485,6 +485,30 @@ func (h *Harness) Serve(role, method, path, body string) Response {
 // that the owner principal cannot represent.
 func (h *Harness) ServeAs(userID uuid.UUID, role, method, path, body string) Response {
 	h.t.Helper()
+	capabilities, _ := auth.BuiltinCapabilities(role)
+	held := capabilities.Strings()
+	// Owner and Administrator hold every plugin capability, as they do on
+	// a Server where the plugin is installed.
+	if role == auth.RoleOwner || role == auth.RoleAdministrator {
+		held = append(held, h.pluginCapabilityKeys()...)
+	}
+	return h.serve(userID, role, held, method, path, body)
+}
+
+// ServeWithCapabilities calls a route as a custom role that holds exactly the
+// given capabilities: core keys and plugin capability keys
+// (plugin.<id>.<name>).
+func (h *Harness) ServeWithCapabilities(userID uuid.UUID, capabilities []string, method, path, body string) Response {
+	h.t.Helper()
+	return h.serve(userID, auth.CustomRolePrefix+"harness", capabilities, method, path, body)
+}
+
+func (h *Harness) pluginCapabilityKeys() []string {
+	return h.service.DeclaredCapabilityKeys()
+}
+
+func (h *Harness) serve(userID uuid.UUID, role string, held []string, method, path, body string) Response {
+	h.t.Helper()
 	routes, err := h.service.Routes()
 	if err != nil {
 		h.t.Fatal(err)
@@ -494,8 +518,12 @@ func (h *Harness) ServeAs(userID uuid.UUID, role, method, path, body string) Res
 		mux.HandleFunc(route.Method+" "+route.Pattern, func(w http.ResponseWriter, r *http.Request) {
 			// The harness resolves a built-in role the way the host does, so a
 			// plugin test sees the same capabilities a real request carries.
-			capabilities, _ := auth.BuiltinCapabilities(role)
-			principal := plugin.Principal{UserID: userID, Role: role, Capabilities: capabilities.Strings()}
+			principal := plugin.Principal{UserID: userID, Role: role, Capabilities: held}
+			if route.Access.IsCapability() && !principal.Can(string(route.Capability)) {
+				plugins.WriteError(w, r, &plugin.APIError{Status: http.StatusForbidden, Code: "insufficient_role",
+					Message: "Your role does not allow this action."}, nil)
+				return
+			}
 			if route.Access == plugin.AccessManager && !principal.Can(string(auth.CapPluginsManage)) {
 				plugins.WriteError(w, r, &plugin.APIError{Status: http.StatusForbidden, Code: "insufficient_role",
 					Message: "Your role does not allow this action."}, nil)

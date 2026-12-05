@@ -194,6 +194,16 @@ type CatalogPlugin struct {
 	// Services are the Server services the plugin declares, with the
 	// contexts each may run in.
 	Services []ServiceReview `json:"services"`
+
+	// AccessCapabilities are the plugin capabilities the plugin declares.
+	// Owner and Administrator hold each one while the plugin is installed;
+	// custom roles hold those an operator grants.
+	AccessCapabilities []CapabilityReview `json:"accessCapabilities"`
+
+	// CapabilityHolders are the custom roles that still hold a capability
+	// of a plugin that is not installed. Installing it again returns their
+	// grants, so the install review lists them.
+	CapabilityHolders []CapabilityHolder `json:"capabilityHolders"`
 }
 
 // PluginAttention is a bounded, advisory status note. It never blocks
@@ -250,7 +260,11 @@ func (s *Service) Catalog(ctx context.Context) (Catalog, error) {
 			// installation state alone.
 			status = pluginStatus{}
 		}
-		items = append(items, catalogEntry(hosted.definition, installed[hosted.manifest.ID], status))
+		entry := catalogEntry(hosted.definition, installed[hosted.manifest.ID], status)
+		if err = s.fillCapabilityHolders(ctx, &entry); err != nil {
+			return Catalog{}, err
+		}
+		items = append(items, entry)
 	}
 	return Catalog{Items: items, UnsupportedInstallations: unsupported}, nil
 }
@@ -335,7 +349,9 @@ func catalogEntry(d Definition, installed bool, status pluginStatus) CatalogPlug
 		Attention: attention, Connections: append([]ConnectionReview{}, d.Connections...),
 		Feeds: append([]FeedReview{}, d.Feeds...), Events: d.Events.clone(),
 		Webhooks: append([]WebhookReview{}, d.Webhooks...), Providers: d.Providers.clone(),
-		Services: cloneServiceReviews(d.Services),
+		Services:           cloneServiceReviews(d.Services),
+		AccessCapabilities: append([]CapabilityReview{}, d.AccessCapabilities...),
+		CapabilityHolders:  []CapabilityHolder{},
 	}
 }
 

@@ -189,7 +189,9 @@
     "installDescription": "Installeer {{name}} om het te gaan gebruiken. {{description}}",
     "lockedDescription": "{{description}} Een eigenaar of beheerder kan het installeren.",
     "installAction": "Installeer {{name}}",
-    "backToPlugins": "Terug naar Plug-ins"
+    "backToPlugins": "Terug naar Plug-ins",
+    "notAllowedTitle": "Je kunt deze pagina niet openen",
+    "notAllowedDescription": "Je rol bevat niet de bevoegdheid die deze pagina nodig heeft. Vraag een Eigenaar of Beheerder om die aan je rol toe te voegen."
   },
   "shared": {
     "scope": {
@@ -1081,5 +1083,13 @@
     "confirm": "I exported and stored the keys",
     "unreadableTitle": "Some plugin secrets need a new value",
     "unreadableBody": "{{count}} stored secret(s) cannot be read on this server, for example after a restore without the original keys. Enter them again where they are set."
+  },
+  "accessCapabilities": {
+    "review": {
+      "title": "Rolbevoegdheden",
+      "description": "Eigenaar en Beheerder hebben elk van deze zolang de plug-in is geïnstalleerd. Je kunt ze op de pagina Rollen aan aangepaste rollen toekennen.",
+      "holders": "Als je deze plug-in opnieuw installeert, krijgen deze rollen hun bevoegdheden terug:",
+      "holder": "{{role}}: {{capabilities}}"
+    }
   }
 }

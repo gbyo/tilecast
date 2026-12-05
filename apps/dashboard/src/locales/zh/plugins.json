@@ -186,7 +186,9 @@
     "installDescription": "安装 {{name}} 以开始使用。{{description}}",
     "lockedDescription": "{{description}} 所有者或管理员可以安装它。",
     "installAction": "安装 {{name}}",
-    "backToPlugins": "返回插件"
+    "backToPlugins": "返回插件",
+    "notAllowedTitle": "您无法打开此页面",
+    "notAllowedDescription": "您的角色不包含此页面所需的权限。请让所有者或管理员将其添加到您的角色。"
   },
   "shared": {
     "scope": {
@@ -1061,5 +1063,13 @@
     "confirm": "I exported and stored the keys",
     "unreadableTitle": "Some plugin secrets need a new value",
     "unreadableBody": "{{count}} stored secret(s) cannot be read on this server, for example after a restore without the original keys. Enter them again where they are set."
+  },
+  "accessCapabilities": {
+    "review": {
+      "title": "角色权限",
+      "description": "插件安装期间，所有者和管理员拥有其中每一项。您可以在“角色”页面将它们授予自定义角色。",
+      "holders": "再次安装此插件会恢复以下授权：",
+      "holder": "{{role}}：{{capabilities}}"
+    }
   }
 }

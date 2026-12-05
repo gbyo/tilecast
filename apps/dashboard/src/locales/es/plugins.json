@@ -192,7 +192,9 @@
     "installDescription": "Instala {{name}} para empezar a usarlo. {{description}}",
     "lockedDescription": "{{description}} Un propietario o un administrador puede instalarlo.",
     "installAction": "Instalar {{name}}",
-    "backToPlugins": "Volver a Complementos"
+    "backToPlugins": "Volver a Complementos",
+    "notAllowedTitle": "No puedes abrir esta página",
+    "notAllowedDescription": "Tu rol no incluye la capacidad que necesita esta página. Pide a un Propietario o Administrador que la añada a tu rol."
   },
   "shared": {
     "scope": {
@@ -1101,5 +1103,13 @@
     "confirm": "Exporté y guardé las claves",
     "unreadableTitle": "Algunos secretos de plugins necesitan un valor nuevo",
     "unreadableBody": "{{count}} secreto(s) guardado(s) no se pueden leer en este servidor, por ejemplo tras restaurar sin las claves originales. Vuelve a introducirlos donde están definidos."
+  },
+  "accessCapabilities": {
+    "review": {
+      "title": "Capacidades de rol",
+      "description": "El Propietario y el Administrador tienen cada una mientras el complemento está instalado. Puedes otorgarlas a roles personalizados en la página Roles.",
+      "holders": "Instalar de nuevo este complemento devuelve estos permisos:",
+      "holder": "{{role}}: {{capabilities}}"
+    }
   }
 }

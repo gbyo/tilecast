@@ -189,7 +189,9 @@
     "installDescription": "इसका उपयोग शुरू करने के लिए {{name}} इंस्टॉल करें। {{description}}",
     "lockedDescription": "{{description}} कोई स्वामी या प्रशासक इसे स्थापित कर सकता है।",
     "installAction": "{{name}} स्थापित करें",
-    "backToPlugins": "प्लगइन्स पर वापस जाएँ"
+    "backToPlugins": "प्लगइन्स पर वापस जाएँ",
+    "notAllowedTitle": "आप यह पेज नहीं खोल सकते",
+    "notAllowedDescription": "आपकी भूमिका में वह क्षमता शामिल नहीं है जो इस पेज को चाहिए. किसी मालिक या प्रशासक से इसे आपकी भूमिका में जोड़ने को कहें."
   },
   "shared": {
     "scope": {
@@ -1081,5 +1083,13 @@
     "confirm": "I exported and stored the keys",
     "unreadableTitle": "Some plugin secrets need a new value",
     "unreadableBody": "{{count}} stored secret(s) cannot be read on this server, for example after a restore without the original keys. Enter them again where they are set."
+  },
+  "accessCapabilities": {
+    "review": {
+      "title": "भूमिका क्षमताएँ",
+      "description": "प्लगइन इंस्टॉल रहने तक मालिक और प्रशासक के पास इनमें से हर एक होती है. आप भूमिकाएँ पेज पर इन्हें कस्टम भूमिकाओं को दे सकते हैं.",
+      "holders": "इस प्लगइन को फिर से इंस्टॉल करने पर ये अनुमतियाँ लौट आती हैं:",
+      "holder": "{{role}}: {{capabilities}}"
+    }
   }
 }

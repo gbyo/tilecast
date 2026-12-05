@@ -1594,6 +1594,48 @@
             }
           },
           "additionalProperties": false
+        },
+        "access": {
+          "description": "Plugin capabilities that roles can hold. Owner and Administrator hold every one; custom roles hold those an operator grants.",
+          "type": "object",
+          "properties": {
+            "capabilities": {
+              "maxItems": 32,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,31}$",
+                    "description": "Short name. The role capability key is plugin.<plugin id>.<name>, and its meaning never changes."
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 280
+                  },
+                  "requires": {
+                    "description": "Short names of this plugin's capabilities, or full core capability keys. plugins.use is always required.",
+                    "maxItems": 32,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_.]{0,63}$"
+                    }
+                  }
+                },
+                "required": ["name", "title", "description"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [

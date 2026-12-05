@@ -1317,7 +1317,16 @@ export type PluginSummary = {
   providers?: PluginProviderReview;
   /** Server services a Plugin Manifest API 3 plugin declares. */
   services?: PackageServiceGrant[];
+  /** Plugin capabilities a Plugin Manifest API 3 plugin declares. */
+  accessCapabilities?: PluginCapabilityReview[];
+  /** Custom roles that still hold a capability of a plugin not installed. */
+  capabilityHolders?: PluginCapabilityHolder[];
 };
+
+export type PluginCapabilityReview =
+  import("@tilecast/api-schema/generated/openapi").components["schemas"]["PluginCapabilityReview"];
+export type PluginCapabilityHolder =
+  import("@tilecast/api-schema/generated/openapi").components["schemas"]["PluginCapabilityHolder"];
 
 export type PluginEventReview =
   import("@tilecast/api-schema/generated/openapi").components["schemas"]["PluginEventReview"];
@@ -3307,7 +3316,8 @@ export type CapabilityGroup =
   | "schedules"
   | "activity"
   | "plugins"
-  | "administration";
+  | "administration"
+  | "plugin";
 
 /** One entry of the server's closed capability vocabulary. */
 export type CapabilityDefinition = {
@@ -3320,6 +3330,15 @@ export type CapabilityDefinition = {
   delegable: boolean;
   /** Whether the signed-in account may put it in a custom role. */
   grantable: boolean;
+  /** The plugin that declares a plugin capability (group "plugin"). */
+  plugin?: string;
+  /** The plugin's name, for grouping in the role editor. */
+  pluginName?: string;
+  /** The plugin's own text for a plugin capability. */
+  title?: string;
+  description?: string;
+  /** False while the plugin that declares the key is not installed. */
+  active?: boolean;
 };
 
 export type Role = {
@@ -3328,6 +3347,16 @@ export type Role = {
   description: string;
   builtin: boolean;
   capabilities: string[];
+  /**
+   * Plugin capabilities the role holds whose plugin is not installed. They
+   * grant nothing, and saving the role keeps them.
+   */
+  inactiveCapabilities: string[];
+  /**
+   * Active plugin capabilities the role holds that grant nothing because a
+   * prerequisite is missing. The editor starts with them selected.
+   */
+  pendingCapabilities: string[];
   /** Active accounts on the role. */
   userCount: number;
   createdAt: string;

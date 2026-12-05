@@ -189,7 +189,9 @@
     "installDescription": "Install {{name}} to start using it. {{description}}",
     "lockedDescription": "{{description}} An Owner or Administrator can install it.",
     "installAction": "Install {{name}}",
-    "backToPlugins": "Back to Plugins"
+    "backToPlugins": "Back to Plugins",
+    "notAllowedTitle": "You can't open this page",
+    "notAllowedDescription": "Your role does not include the capability this page needs. Ask an Owner or Administrator to add it to your role."
   },
   "shared": {
     "scope": {
@@ -1081,5 +1083,13 @@
     "confirm": "I exported and stored the keys",
     "unreadableTitle": "Some plugin secrets need a new value",
     "unreadableBody": "{{count}} stored secret(s) cannot be read on this server, for example after a restore without the original keys. Enter them again where they are set."
+  },
+  "accessCapabilities": {
+    "review": {
+      "title": "Role capabilities",
+      "description": "Owner and Administrator hold each of these while the plugin is installed. You can grant them to custom roles on the Roles page.",
+      "holders": "Installing this plugin again returns these grants:",
+      "holder": "{{role}}: {{capabilities}}"
+    }
   }
 }

@@ -924,6 +924,12 @@
     "sha256": "06a38a0a7054a240d9372e6f229294c2d1c7d9bc2480586e2d7937f5a335bea6"
   },
   {
+    "version": 158,
+    "file": "00158_plugin_capabilities.sql",
+    "owner": "core",
+    "sha256": "9f2f44ea9c7abc8c4b8cd9d82e38ba417ef342c6b8cf8fb09d295ac90ae6aa3a"
+  },
+  {
     "version": 159,
     "file": "00159_library_created_keyset.sql",
     "owner": "core",
