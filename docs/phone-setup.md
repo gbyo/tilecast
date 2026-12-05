@@ -327,8 +327,9 @@ assets serve the setup page. The relay does not need a database or secrets.
 
 - The Player socket uses WebSocket hibernation. A waiting Player does not use
   Durable Object duration between pings.
-- Static asset requests are free and have no limit. Only `/v2/rendezvous`
-  requests use the Worker and Durable Object allowances.
+- Requests served by static assets do not use the Worker allowance. The
+  rendezvous and health endpoints do; unmatched paths and methods can also
+  invoke the Worker unless blocked at the zone.
 - The rate limits use the Workers rate limiting binding.
 - The production address is `setup.tilecast.org`. The Worker is attached to
   this custom domain; its workers.dev URL and previews are disabled.
@@ -349,16 +350,36 @@ discovery continue to operate.
 A request that the rate limit rejects still counts as a Worker request. One
 client at the per-address limit can thus use most of the Free plan allowance.
 
-The initial deployment uses Workers Free with a Cloudflare zone rate limiting
-rule matching the exact `/v2/rendezvous` path: 10 requests per 10 seconds per
-client IP and data center, blocked for 10 seconds. Free-plan rules cannot match
-the hostname, so the rule applies to that path throughout the zone. A zone rule
-stops a request before the Worker runs. This is not a global quota cap and
-coordinated traffic can still exhaust the daily allowance. Monitor usage and
-retain the manual-entry fallback; consider Workers Paid only when justified.
+The initial deployment uses Workers Free. Its original zone rate rule
+matches only `/v2/rendezvous`, which leaves health and unmatched requests
+able to consume the Worker allowance. Close that gap before relying on
+the rollout's availability:
 
-To deploy, run `npm ci` and `npm run deploy` in `apps/setup-relay`. Wrangler
-must be signed in to the Cloudflare account that owns the domain.
+1. Run `npm ci`, `npm run build`, and `node scripts/edge-policy.mjs` in
+   `apps/setup-relay` to generate the two Cloudflare rule definitions from
+   the exact built assets.
+2. Add the generated custom **Block** rule in the zone's
+   `http_request_firewall_custom` phase. It applies to `setup.tilecast.org`
+   only and admits exact GET/HEAD asset paths and the two Worker paths.
+   Requests to missing files, arbitrary URLs, and non-asset methods are
+   rejected before they can consume the Worker allowance. Do not allowlist
+   whole asset directories or skip other firewall rules.
+3. Update the existing zone rate rule in `http_ratelimit` with the
+   generated `rateLimitRule` definition. It includes both `/v2/rendezvous`
+   and `/healthz`: 10 requests per 10 seconds per client IP and data center,
+   blocked for 10 seconds. The Free zone plan cannot match the hostname in
+   this phase; the limit applies to those exact paths throughout the zone,
+   including health checks on other hostnames. Preserve unrelated rules.
+4. Deploy with `npm run deploy` (Wrangler must be signed in to the account
+   that owns the domain). Verify the page and its assets, WebSocket upgrade,
+   delivery, health response, and an unmatched path blocked at the edge.
+   Regenerate and coordinate the custom rule with every asset or API route
+   change; never leave a removed asset path allowlisted.
+
+These rules run before Worker code and preserve the separate Worker-level
+connect and delivery limits. They are not a global quota cap; coordinated
+traffic can still exhaust the daily allowance. Monitor usage and retain the
+manual-entry fallback; consider Workers Paid only when justified.
 
 An operator can run a separate relay for protocol tests. The Player settings
 can select that relay. A custom Studio build must use the same fixed origin
