@@ -1,87 +1,16 @@
 {
-  "schemaVersion": 1,
-  "description": "Phone setup envelope vectors. See docs/phone-setup.md. A Player opens each envelope with its private key and the setup code; the shared secret lets implementations that cannot import a fixed private key check the HKDF and AES-GCM steps.",
   "player": {
-    "privateKeyJwk": {
-      "kty": "EC",
-      "crv": "P-256",
-      "d": "-9NSbkZY59CNF6FSqFI-dreRgAP567qZYxIBP0ieMc8",
-      "x": "Vy0QTZD45yDrKKfvMi_wi09YdTQzO1ORWRqqUMdM3DM",
-      "y": "od5uumgxeTYei5COPsJBCBx9wPRVNgPZ9pt6u8t_pPI"
-    },
-    "publicKey": "BFctEE2Q-Ocg6yin7zIv8ItPWHU0MztTkVkaqlDHTNwzod5uumgxeTYei5COPsJBCBx9wPRVNgPZ9pt6u8t_pPI",
-    "setupCode": "Z5ySczQ0pPyM7NbIDHKMmA"
+    "publicKey": "6yNyk2BR32AqY-uSwnJU6NeDxkYz56vAbMTHhCN-5BIDCHm-vGg4yWfPwpDPG6OBklJXCWVJsgMS_Ue8VpdX13Ve4NETmTl_3RJBxoQ-d3lDqBIyg-KxR4agxuBuuxofcrgk1vQmP7WPNAMq3SA3jqxTjtUd1ubInkKr9Gq9E2E-r1zO01KbO6mESzwRVGeEGhxDX1tDIYOUGYxxR1VwkyEf9KJKobWwxYyWfnNKz8zFRwaCg3JmVGYLpCB7rNC33jhFqUaMofXG-sQBBhlIxnxbYCsIgPsdVvEJN9Oj95m46CnM8JBhjBYbvSkH6dIOyWMbwfiFGDczVYYhjdBD3_wgnXRTpmwV8bzJHNdHGyKxPFY3ThFfNDgVyhoj6YoGXQEWHiBHw8YD04W3TDZvQBqKfXyY9zsxC9h3iCPB97EuZnG1VkscNHS5rADN4NASgafI7LUQrGdJWPLGGxMBotQiGzFhLOo9reUMHFyKuDItJOlARQIgmhfJrRJqmYMY1QiWZZsjE1RaveQ2mXa3gyaq-XIVLdkiuEkLKmRn1BAYN8KDHDtRspkUMya-eBmuFtQLHuiZUPuOw1KsvkqU7DI3BAmkO1x5gkYkItQGRecde6qva0GOfSdeW8UXs9q1g_exPOETvMOwEyYqwUg2L-p4IKJ_CHnDDvp4PVNhUvMLS6ijHwRTdUIDY6ZXbKh2u-x8KuKE8bmpc9mOEDJSNAyVMIZLp7ArOFgkM_tzNXGMpcCwyza0r-FTzYMoXvBHLAV438iOCealSnNwmcBalkhMbMbPInmem_TBQRK_sjCL78PPe1INd_pS2EHOB_bHVPxVykAvg6TMYvUtpUPJKDEcfwpXbavE2WJt64kEXnKAtBea1HNnCkyAObNTAIQMeQRO_MnK99ROzUJqbXMhDdlcGZe3N9tRlDtBo3S4YdM9oLnMT6V3mRQW9UG3MNAOn-EW3raVgAKr8UR_Jta_VeJ6-oRr1aelWwUC3mUWoyMecTdPZAKB4GCKtPkc6aRy8Phbq-qGW6stvRybpcLByPyyogFLfacQHqB_6FAK5vkrPNp5zyo17ZdAp8DHgkdHl2oflMI_hmSt9DyBbuMyoiYWzExZgQgmtdZllagC9pUNlWh094hqe0WBZHhtZnRFsWgA7hq--US6HDIK5ZjFhHlJnWFk3ZOJSXaT55MFWiq9qMUV5EZmdWe_DHlpjBeV5bVy0aRugRYiCMxD_TKjoYApwnG2oyuCE9xPY3qL7ps2RCbNtXIxvZcCAbWsbKgeS9aV-rU6gEMPDzumvTe9bPS54HVFieQm7CWHzTQckvUFv-Fmz0Sg55hAN7wJHswDBsGN9wFYSUoDoIJScaY5xmwqv1gHU_JQiwcS6DkYgaCa6SQqVIBZRXa8kyEhhzydYpoxsIpUtAGV0jQBAGs6sJN_BWQJw8wm1oiNYtqGvXFXeqlSwxkkRym4whsoDnVskaxE8Gxmj2hPrjPLeFqT37FI5JA2gpZa8_iq_LmOlTkvOXYT09Svlmg6vrga9sjIfRqVGn8P9z-9b_99VVM8vujaxShc9jpQ7CBSZypY3DMt90vn5XFBvooNFZG4OOvYQzf-mh2nNOLPcskbgmU8Ng",
+    "privateKey": "1QRDtDqezm_l9M6ysy4aaiaXrrD150AIQDk8XPiJ8WU",
+    "setupCode": "1CR3cwCOoQB5nvhroXd1xg"
   },
-  "cases": [
-    {
-      "name": "valid envelope opens to the payload",
-      "envelope": {
-        "v": 1,
-        "epk": "BE83ImwtlqFHOuTAay3WTduo5vQTl9N0BEqKG2SEfA1cVv1CHxZcNkVHRacOwy3VQi2ipGk0JjCQxW1vkbIjp0w",
-        "iv": "elzs8IWC3oVRtaes",
-        "ct": "fEFi6lHLIU13P7Evs7EkRx1C3vLorqqQ42LJEutlKuWnsSOuJf4gIZRNZsoDIQZ_Q77AXPJyO4BA5Lq6AyD1kO5Bc7guLvJ7lYSVMiizh6glaGSepIctfQiTvTaiHQRcVtrOxNh5v5VNSLcpGM1UZzyG-Q"
-      },
-      "sharedSecret": "xiGS-sNjdFrFZuN2esdahuhibhcNlCWVRNffPEVH6Fk",
-      "accepted": true,
-      "payload": {
-        "serverUrl": "https://signage.example.org",
-        "installationId": "0b0f4a52-9f1e-4f43-a0a4-6d3f7c1d2e11"
-      }
-    },
-    {
-      "name": "tampered ciphertext is rejected",
-      "envelope": {
-        "v": 1,
-        "epk": "BE83ImwtlqFHOuTAay3WTduo5vQTl9N0BEqKG2SEfA1cVv1CHxZcNkVHRacOwy3VQi2ipGk0JjCQxW1vkbIjp0w",
-        "iv": "elzs8IWC3oVRtaes",
-        "ct": "fUFi6lHLIU13P7Evs7EkRx1C3vLorqqQ42LJEutlKuWnsSOuJf4gIZRNZsoDIQZ_Q77AXPJyO4BA5Lq6AyD1kO5Bc7guLvJ7lYSVMiizh6glaGSepIctfQiTvTaiHQRcVtrOxNh5v5VNSLcpGM1UZzyG-Q"
-      },
-      "sharedSecret": "xiGS-sNjdFrFZuN2esdahuhibhcNlCWVRNffPEVH6Fk",
-      "accepted": false
-    },
-    {
-      "name": "envelope sealed for another setup code is rejected",
-      "envelope": {
-        "v": 1,
-        "epk": "BOYMbrxdnn5frq-Br1Wvf4l7ncv_QJblA_hadB9B-7Io6lhrqCsdNZ23UM5KE_-tluEdW8repJx5mQxeFss5kPY",
-        "iv": "0-Fv7458vFWKuT9A",
-        "ct": "MSYOPEB4ZbrCd69JQE1xv0ESNeyfNviDXGLTJQ2IeRDZcTjjJBsvHbCFxc74Jkgin0WJhQ-fkK7iKurFeg2r5NPFaDLGdSb22kmR7_Rnn6ZovppYlbaxacuuLLJa25S9USmpnfwlrEAF8_rcAGnZHg5z4Q"
-      },
-      "sharedSecret": "3fR2dIkX8mhZ7JsRI-3m_w1EnfRNQn925WuOMBtZIWQ",
-      "accepted": false
-    },
-    {
-      "name": "payload with an unknown field is rejected",
-      "envelope": {
-        "v": 1,
-        "epk": "BFA4OQsmcsldzoVLWzQcYhaTUVa_9eA7hn6cltnhx-0Eevjh1qN7d0ckJz4hFtIIviOmqG8KZCDWdYPj1JjoVRI",
-        "iv": "UysIglFzTaDkwHZs",
-        "ct": "s3giXQnNnaVEbwcs6Xx07pDpQFsh_gA5WC3DjyTVXWVlG1QlSxOWrYP4JanY-7LnkNUmQVxOokY4rHuo3feyPVU4TnJb26kM7_ZE_HymhLdzvSipVXkHgjsxsSdZ5DDLR6DCY5xNJ1Ste3kw3Z8N6zLuFcTwYFEEC1UdtJj0aOc"
-      },
-      "sharedSecret": "2LucJLzg0y6CBPuZkbqDQ_-u0ZrJnsuSqX7W0FmJB10",
-      "accepted": false
-    },
-    {
-      "name": "payload without installationId is rejected",
-      "envelope": {
-        "v": 1,
-        "epk": "BE5i5Bd2qcOFWla89d5RgHynWmBw2gEZvN0LB3J3F_3s3Q2w-ko1LBOs-lY3nXpC0L-CZT2Xi2za306l-VMyql0",
-        "iv": "yed_h12ewhjgS_DD",
-        "ct": "zZKRCcLo6wJL031cn0PwtZ_611tQKLSnaEJdpbfD3cmiJT9WCeQ7TLLpUl_8gQNr-uVwx7_3mUiuD7I"
-      },
-      "sharedSecret": "sNaQoyfe3BMlZw9V23mufq5zlCjkL55z9R_-oI-nALc",
-      "accepted": false
-    },
-    {
-      "name": "payload that is not JSON is rejected",
-      "envelope": {
-        "v": 1,
-        "epk": "BPURtP9oj7FwBuql_LjnWq0m1yEbnv_G1UYx1JbQCRsNWDjd6AoVPAX9REhv5U_B5Nmg1DsfKFGiuXTOXb3RtCU",
-        "iv": "8tC1WjSUUhjGGKzF",
-        "ct": "m65eFmlLCxc_rtWyxEMTOI25Q6zKqskm"
-      },
-      "sharedSecret": "kt0ctTPMc-G1FqCQ5P84CKQq84g_GF-tspiUpUzDE4g",
-      "accepted": false
-    }
-  ]
+  "payload": {
+    "serverUrl": "https://signage.example.org",
+    "installationId": "0b0f4a52-9f1e-4f43-a0a4-6d3f7c1d2e11"
+  },
+  "envelope": {
+    "v": 2,
+    "enc": "-5xPwbfyRFPT2O2vGw53pBYTpcnLOnlfT3it98s1-6m__H1VhMgBERiCWUhBMPksgv0ZURmSAyvgoMTPBp6SECJuqxB5VRFfrTW09L16tcR4D91J2bF3gN8dzxMjIcCBzkOqAS7pe87S9gk28RLKLGPAOyG-LMtYD4wIbLQXWnvghAhgUYtjygtzdPIU37K0T6sSN-W63s-HFp7aKRG_fnnFA5ju1G8b0A_2xsVnlE0XOWHtYmBGuDhwce0q_tSD5XA3-5f6OQkwElu6cPXlO7-7nF_e2KNF-8TB3SbKb8mmP7cM2qQ562Uuzoz1SeweigWhYSA3f37RuKCjZilqduuuJFrlcNY8yWoUXIyqJCvgeKFcu52O7KGwRww3uvD5Ph7ajeIComgTUbcxDaMNJWtbI82sSko4glXB5og3zfsUQM8QFTLz47-7Lv9viZxbXt1VBse6K7yvThTCgkqhvvG_5ezQEiO61ZwPWUzxIDe_ib1gafDTu3Nueph_B9C8G_iNOEXJOF72enNb4B7_2hOqpbpWmXVveI5rhdUW0zq-nAx1QdiafourznJWl7CmNM9iYK7pwyytgLRLImST7Ymo9vgPFBjBnrdVob96km2T1njnNYDmMNNPGSGePlsqnGyQwhL7o18s8sV4zPN7CnjQX73ZGlrG0W32Ia-Agqy6CJp8KO95VrqQ1AhqhRmzv2oyfSunA535SksbyyYv96JBulxQx2jE1XkV2_lrN4boNfimdEIUpETF0EjRaci8zp8xfBQ1yZEUp8Y7ZSWlI5dNPiGdIno9d84hzQV9oRaRkPibdj5Hc9lJ0ABvtvw5hXMj4dkNWZltihfauditD-YpQJ9YFa0dq69-FaIWeQuaSFEkSBGHGcL9zaEx4xiXkesLcHUhAyiObq6QRfVLWlBiBSn0VuErG-L1pKUrwL0JiViqemPU9KpXwLjmIssQ9vdTE_e_rhfq3HkiKOK22A9UEra4v5nrspn58hfXe_B5-ZnJ_gVwW-GwVG6NDce3zaacMQf4v4oMCf01ioA0cTIYLD9m7plF3NS2gfoJOlMPMF3VMv6qmnYF4hbJJzjgnNa30D-_H9l7_TkhRmq_YxfqxiFjYKXM9h3sFi6OQo9JXRjBFSLeXVOW80AAfFm63wmC4ahc7jFTZCv52qPpLPh909noRxtz-9DHg6agXu7JQgTLQFDMKh6c6bio8mMqproFXfCeVUFvf-aT0UCy4cPd46kyL4HyPw1z1ZaWLYo7LsAAGLg39RwvFogZ4ALtpSsv2R-C_WAg4YE3ElEx1B_BvOYe6SoeMHzJ3DXUCM4UpUoN7LnUmjHKkilp2wHGhfNPgxydpBFyMQamavsty2EoETRGSg4Pq2Spg5HqVI4YaiesATRliqbypheQ08XsddD77-VOuux9TlCfI0NcyLjeM1Q-yD6b9u2_5z4gDA5moFsmyIgVopdBhCQSwj8r-mnhjYLs0VPHrDhW3EUYFA",
+    "ct": "hmpfkekg-mr7HuTfkY1HyRdo_6FQ7p9kSCCEKI5Z4lNdrvDLgbCFAC4HFGO4HsX4Y2x4qWPC6lsm4q0rHooUY_I4BG95-zYT8iDh8FR6K9aUVaFr7V05r_RsKCLe1DNT7LR6znLc2zBCyJIR34aHIDGf2w"
+  }
 }

@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useNavigate, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
 import {
   Dialog,
@@ -16,25 +16,57 @@ import {
 import { canPairScreens } from "../data/screens";
 import { usePhoneLayout } from "../hooks/use-phone-layout";
 import { AddScreenFlow } from "./AddScreenFlow";
+import { parsePhoneSetupFragment } from "./phoneSetup";
 import { PairScreenFlow } from "./PairScreenFlow";
+import type { PhoneSetupProgress } from "./PhoneSetupDelivery";
 
 /**
  * The browser host for pairing: a dialog on iPad/desktop widths and a
  * near-full-height Drawer only on phone-sized content. The flow is identical,
  * and the choice follows available width rather than device detection.
  */
-export function PairScreenDialog({ guided = false }: { guided?: boolean }) {
+export function PairScreenDialog({
+  guided = false,
+  phoneSetup = false,
+}: {
+  guided?: boolean;
+  phoneSetup?: boolean;
+}) {
   const { code, requestId } = useParams();
+  const location = useLocation();
   const { t } = useTranslation("screens");
   const auth = useAuth();
   const navigate = useNavigate();
   const phone = usePhoneLayout();
-  const close = () => void navigate("/screens");
+  const close = () => void navigate("/screens", { replace: phoneSetup });
+  const progress: unknown = (
+    location.state as { phoneSetupProgress?: unknown } | null
+  )?.phoneSetupProgress;
+  const initialPhoneSetupProgress =
+    progress === "sent" || progress === "check" ? progress : undefined;
+  const onPhoneSetupContinue = (next: PhoneSetupProgress) => {
+    // Remove the used rendezvous fragment from the current history entry.
+    void navigate("/screens/pair", {
+      replace: true,
+      state: { phoneSetupProgress: next },
+    });
+  };
 
   const Flow = guided ? AddScreenFlow : PairScreenFlow;
   const flow = (
     <Flow
-      {...(!guided ? { initialCode: code, requestId } : {})}
+      key={phoneSetup ? location.hash : undefined}
+      {...(!guided
+        ? {
+            initialCode: code,
+            requestId,
+            initialPhoneSetup: phoneSetup
+              ? parsePhoneSetupFragment(location.hash)
+              : undefined,
+            initialPhoneSetupProgress,
+            onPhoneSetupContinue: phoneSetup ? onPhoneSetupContinue : undefined,
+          }
+        : {})}
       canManage={canPairScreens(auth.status)}
       onClose={close}
       onOpenScreen={(screenId) => void navigate(`/screens/${screenId}`)}

@@ -1,4 +1,25 @@
 {
+  "phoneSetup": {
+    "title": "Set up with your phone",
+    "body": "Send this Studio address to the screen. You will still need to approve the screen after it connects.",
+    "send": "Send address",
+    "sent": "Address sent. Wait for a six-character pairing code to appear on the display, then enter it below or scan the new QR code.",
+    "expired": "This setup code was already used or expired. If the display now shows a pairing code, continue below. Otherwise, scan the current setup QR code.",
+    "failed": "Could not confirm delivery. Check the display before trying again, or enter the server address on the display.",
+    "httpsRequired": "Phone setup requires HTTPS. Enter the address on the screen instead.",
+    "connectStep": "1 · Connect",
+    "approveStep": "2 · Approve",
+    "continueTitle": "Look at your screen",
+    "serverAddress": "Server address",
+    "checking": "Checking this server…",
+    "identityError": "Could not check this server. Check your connection and try again.",
+    "pairingDisabled": "Screen pairing is disabled on this server. Ask an administrator to enable it.",
+    "sending": "Sending address…",
+    "retry": "Try again",
+    "useCode": "Use pairing code instead",
+    "check": "If your display shows a six-character pairing code, enter it here. Otherwise, connect the display using discovery or its manual server address option.",
+    "invalid": "This setup QR code is invalid. Scan the current code on the display, or connect it manually."
+  },
   "edgeInstall": {
     "installTitle": "Install a Linux Player",
     "migrationTitle": "Upgrade to Tilecast Edge",

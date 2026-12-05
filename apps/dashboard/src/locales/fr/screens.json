@@ -1,4 +1,25 @@
 {
+  "phoneSetup": {
+    "title": "Configurer avec votre téléphone",
+    "body": "Envoyez cette adresse Studio à l’écran. Vous devrez encore approuver l’écran après sa connexion.",
+    "send": "Envoyer l’adresse",
+    "sent": "Adresse envoyée. Attendez le code d’association à six caractères sur l’écran, puis saisissez-le ci-dessous ou scannez le nouveau code QR.",
+    "expired": "Ce code a déjà été utilisé ou a expiré. Si l’écran affiche un code d’association, continuez ci-dessous. Sinon, scannez le code QR de configuration actuel.",
+    "failed": "Impossible de confirmer l’envoi. Vérifiez l’écran avant de réessayer ou saisissez l’adresse sur l’écran.",
+    "httpsRequired": "La configuration par téléphone nécessite HTTPS. Saisissez plutôt l’adresse sur l’écran.",
+    "connectStep": "1 · Connecter",
+    "approveStep": "2 · Approuver",
+    "continueTitle": "Regardez votre écran",
+    "serverAddress": "Adresse du serveur",
+    "checking": "Vérification du serveur…",
+    "identityError": "Impossible de vérifier le serveur. Vérifiez votre connexion et réessayez.",
+    "pairingDisabled": "L’association des écrans est désactivée. Demandez à un administrateur de l’activer.",
+    "sending": "Envoi de l’adresse…",
+    "retry": "Réessayer",
+    "useCode": "Utiliser le code d’association",
+    "check": "Si l’écran affiche un code d’association à six caractères, saisissez-le ici. Sinon, connectez-le par la détection ou la saisie manuelle de l’adresse.",
+    "invalid": "Ce code QR de configuration est invalide. Scannez le code actuel sur l’écran ou connectez-le manuellement."
+  },
   "edgeInstall": {
     "installTitle": "Installer un Player Linux",
     "migrationTitle": "Passer à Tilecast Edge",

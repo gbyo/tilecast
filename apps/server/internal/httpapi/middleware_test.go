@@ -44,7 +44,7 @@ func TestSecurityHeadersContentSecurityPolicy(t *testing.T) {
 	if frameSrc != "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com" {
 		t.Fatalf("frame-src must allow only the built-in YouTube preview origins: %q", frameSrc)
 	}
-	if strings.Contains(policy, "connect-src *") || strings.Contains(policy, "connect-src 'self' https:") {
+	if !strings.Contains(policy, "connect-src 'self' https://setup.tilecast.org/v2/rendezvous;") {
 		t.Fatal("connect-src must remain scoped to explicit trusted origins")
 	}
 }
