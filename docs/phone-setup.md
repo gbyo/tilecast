@@ -9,9 +9,10 @@ Status:
   the shared Windows/macOS host use Player Core to display and receive a setup code.
 - Protocol version 2 uses the draft hybrid HPKE suite. Version 1 is removed;
   there is no downgrade or compatibility path.
-- Phone setup stays off by default until the hybrid HPKE specification is final,
-  the relay is deployed, and qualification on physical phones and Players passes.
-  Use the host settings below for explicit protocol tests only.
+- Phone setup is enabled by default for an early rollout on Edge, Android, and
+  the shared Windows/macOS host. The public relay is deployed. The hybrid HPKE
+  specification is still a draft, and physical-device qualification is pending.
+  Operators can disable the feature with the host settings below.
 - LAN discovery and manual entry do not depend on phone setup. Browser Player
   and retired Electron Player do not implement phone setup.
 
@@ -245,13 +246,15 @@ connection and the envelope in `crates/player-client/src/phone_setup.rs`.
 - `packages/player-contracts/fixtures/phone-setup-envelope.json` pins the
   envelope. `player-client` and Studio open it. The relay tests carry it unchanged.
 
-Each host draws the session and supplies the relay address:
+Each host draws the session and supplies the relay address. Set
+`phone_setup = false` in the native host TOML or use an empty Android build
+property to disable phone setup:
 
-| Host    | Surface                                                              | Relay setting                                                                   |
-| ------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Edge    | Runtime setup surface through `phoneSetup` in the setup presentation | `[pairing] phone_setup` and `setup_relay_url` in `/etc/tilecast-edge/edge.toml` |
-| Windows | Runtime setup surface through `phoneSetup` in the setup presentation | `[pairing] phone_setup` and `setup_relay_url` in `tilecast-windows.toml`        |
-| Android | Compose panel beside the search and manual entry screens             | Build property `TILECAST_PLAYER_SETUP_RELAY_URL`; empty by default              |
+| Host          | Surface                                                              | Relay setting                                                                   |
+| ------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Edge          | Runtime setup surface through `phoneSetup` in the setup presentation | `[pairing] phone_setup` and `setup_relay_url` in `/etc/tilecast-edge/edge.toml` |
+| Windows/macOS | Runtime setup surface through `phoneSetup` in the setup presentation | `[pairing] phone_setup` and `setup_relay_url` in the host TOML config           |
+| Android       | Compose panel beside the search and manual entry screens             | Build property `TILECAST_PLAYER_SETUP_RELAY_URL`; defaults to the public relay  |
 
 The Runtime shows the QR code when the setup presentation has
 `phoneSetup.state` `ready`. It shows a "Show setup code" control for `paused`
@@ -301,21 +304,21 @@ contains a server address and installation ID, not a device credential or
 enrollment token. The relay operator can drop or delay a message; the static
 setup page must also be served with its specified security headers.
 
-### Post-quantum migration gate
+### Post-quantum qualification
 
-Version 2 implements the draft suite for interoperability and protocol tests.
-Do not enable it by default until the [hybrid HPKE specification](https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/)
-is final and the maintained implementations agree with the published suite.
-If the final suite changes, use a new wire version instead of changing version 2.
-Before enabling it:
+Version 2 implements the draft suite. The December 2026 early rollout enables
+phone setup before the [hybrid HPKE specification](https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/)
+is final and before physical-device qualification. This does not establish
+production qualification. If the final suite changes, use a new wire version
+instead of changing version 2. Remaining qualification work:
 
 1. Confirm the final specification and library versions; run the cross-language
    fixtures and negative tests with those versions.
 2. Test scanning the full QR on physical displays and iOS and Android phones.
    Test login, MFA, approval, expiry, invalid messages, and manual entry fallback.
-3. Deploy the relay and setup page with the matching version and rate limits.
+3. Maintain the deployed relay and setup page with the matching version and rate limits.
 4. Qualify the full delivery and installation identity check on each supported
-   Player. Enable the feature only after these checks pass.
+   Player.
 
 ## Operation
 
@@ -327,8 +330,8 @@ assets serve the setup page. The relay does not need a database or secrets.
 - Static asset requests are free and have no limit. Only `/v2/rendezvous`
   requests use the Worker and Durable Object allowances.
 - The rate limits use the Workers rate limiting binding.
-- The production address is `setup.tilecast.org`. Add this custom domain to
-  the Worker before the first Player release that shows the QR code.
+- The production address is `setup.tilecast.org`. The Worker is attached to
+  this custom domain; its workers.dev URL and previews are disabled.
 
 ### Usage and plan
 
@@ -346,14 +349,13 @@ discovery continue to operate.
 A request that the rate limit rejects still counts as a Worker request. One
 client at the per-address limit can thus use most of the Free plan allowance.
 
-Before the first Player release that shows the QR code:
-
-1. Move the account to Workers Paid. On this plan the allowances are monthly
-   and an overage has a cost. An overage does not stop the relay.
-2. Add a Cloudflare rate limiting rule for `/v2/rendezvous` on the relay
-   hostname. A zone rule stops a request before the Worker runs, so the
-   request does not count as a Worker request. This rule needs the domain DNS
-   on Cloudflare.
+The initial deployment uses Workers Free with a Cloudflare zone rate limiting
+rule matching the exact `/v2/rendezvous` path: 10 requests per 10 seconds per
+client IP and data center, blocked for 10 seconds. Free-plan rules cannot match
+the hostname, so the rule applies to that path throughout the zone. A zone rule
+stops a request before the Worker runs. This is not a global quota cap and
+coordinated traffic can still exhaust the daily allowance. Monitor usage and
+retain the manual-entry fallback; consider Workers Paid only when justified.
 
 To deploy, run `npm ci` and `npm run deploy` in `apps/setup-relay`. Wrangler
 must be signed in to the Cloudflare account that owns the domain.

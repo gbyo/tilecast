@@ -36,9 +36,9 @@ android {
         buildConfigField("long", "MEDIA_CACHE_BYTES", "${providers.gradleProperty("TILECAST_PLAYER_CACHE_BYTES").orElse("8589934592").get()}L")
         buildConfigField("long", "MINIMUM_FREE_BYTES", "${providers.gradleProperty("TILECAST_PLAYER_MINIMUM_FREE_BYTES").orElse("1073741824").get()}L")
         buildConfigField("long", "AUTOMATIC_VIDEO_THRESHOLD_BYTES", "${providers.gradleProperty("TILECAST_PLAYER_AUTOMATIC_VIDEO_THRESHOLD_BYTES").orElse("268435456").get()}L")
-        // Phone setup (docs/phone-setup.md) stays off until its post-quantum
-        // protocol is qualified. Test builds can set an explicit relay origin.
-        buildConfigField("String", "SETUP_RELAY_URL", "\"${providers.gradleProperty("TILECAST_PLAYER_SETUP_RELAY_URL").orElse("").get()}\"")
+        // Phone setup (docs/phone-setup.md) uses the public relay by default.
+        // Set an alternate relay origin or an empty value to disable it.
+        buildConfigField("String", "SETUP_RELAY_URL", "\"${providers.gradleProperty("TILECAST_PLAYER_SETUP_RELAY_URL").orElse("https://setup.tilecast.org").get()}\"")
         buildConfigField("int", "CONCURRENT_DOWNLOADS", providers.gradleProperty("TILECAST_PLAYER_CONCURRENT_DOWNLOADS").orElse("2").get())
     }
 
