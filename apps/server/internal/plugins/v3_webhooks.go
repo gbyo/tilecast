@@ -141,8 +141,9 @@ func (s *Service) webhookEndpointDeclaration(pluginID, webhookID string) (hosted
 		return hostedPlugin{}, plugin.WebhookDeclaration{}, false
 	}
 	declaration, ok := hosted.manifest.WebhookByID(webhookID)
+	// A public webhook's requests go to moderation, so it needs no hook.
 	_, handles := hosted.plugin.(plugin.WebhookHandler)
-	return hosted, declaration, ok && handles
+	return hosted, declaration, ok && (handles || declaration.Authentication == plugin.WebhookAuthPublic)
 }
 
 // ReceiveWebhook handles one inbound request.
@@ -236,6 +237,8 @@ func (r webhookReceiver) receive(ctx context.Context) WebhookResponse {
 		// The host keeps the event ID and nothing else of an anonymous
 		// request.
 		eventID, externalID, body, forwarded = id, id, nil, nil
+	case plugin.WebhookAuthPublic:
+		return r.receivePublic(ctx, body)
 	default:
 		return webhookNotFound
 	}

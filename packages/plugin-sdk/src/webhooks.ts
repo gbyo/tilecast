@@ -9,6 +9,7 @@ export const WEBHOOK_AUTHENTICATIONS = [
   "token",
   "signature",
   "fetch-back",
+  "public",
 ] as const;
 export const SIGNATURE_SCHEMES = [
   "standard-webhooks",
@@ -101,7 +102,12 @@ export interface WebhookDeclaration {
   deliveryId?: { header?: string; pointer?: string };
   fetchBack?: { eventId: string; pattern: string };
   forwardHeaders?: string[];
+  queue?: string;
 }
+
+/** Public webhook limits for each address and in total, per minute. */
+export const PUBLIC_WEBHOOK_ADDRESS_LIMIT = 10;
+export const PUBLIC_WEBHOOK_TOTAL_LIMIT = 120;
 
 /** The acknowledgement status of a declaration. */
 export function webhookAck(webhook: { ackStatus?: number }): number {
@@ -437,6 +443,7 @@ export function webhookProblems(manifest: {
   settings?: { organization?: { key: string; control: string }[] };
   studio?: { route: string };
   api?: { basePaths: string[] };
+  moderation?: { id: string }[];
 }): string[] {
   const problems: string[] = [];
   const secrets = new Set(
@@ -509,11 +516,40 @@ export function webhookProblems(manifest: {
         if (problem) problems.push(`${where} fetchBack.pattern: ${problem}`);
         break;
       }
+      case "public":
+        if (
+          webhook.signature ||
+          webhook.fetchBack ||
+          webhook.deliveryId ||
+          webhook.handshake ||
+          (webhook.forwardHeaders?.length ?? 0) > 0
+        ) {
+          problems.push(
+            `${where} uses public authentication; it takes only a moderation queue`,
+          );
+          break;
+        }
+        if (!webhook.queue)
+          problems.push(
+            `${where} uses public authentication and needs a moderation queue`,
+          );
+        break;
       default:
         problems.push(
           `${where} has unknown authentication "${webhook.authentication}"`,
         );
     }
+    if (webhook.queue && webhook.authentication !== "public")
+      problems.push(
+        `${where} names a moderation queue; only a public webhook does`,
+      );
+    if (
+      webhook.queue &&
+      !(manifest.moderation ?? []).some((queue) => queue.id === webhook.queue)
+    )
+      problems.push(
+        `webhook "${webhook.id}" submits to moderation queue "${webhook.queue}", which the manifest does not declare`,
+      );
     const id = webhook.deliveryId;
     if (id) {
       if (!id.header === !id.pointer)

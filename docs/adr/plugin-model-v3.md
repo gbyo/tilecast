@@ -1,8 +1,7 @@
 # ADR: Plugin Model V3
 
-Status: accepted. Phases 0 through 3V and the legacy migration are
-implemented. Phase 4 is in progress: plugin capabilities, staff pages, kiosks,
-and public links are implemented. Phases 5 through 7 are not.
+Status: accepted. Phases 0 through 4 and the legacy migration are
+implemented for bundled plugins. Phases 5 through 7 are not.
 Each phase below changes the related contracts in the same
 change as its implementation.
 
@@ -42,7 +41,7 @@ plugin parity for its members stays in phase 6:
   replay receipts, a declared acknowledgement status of 200 or 202, and the
   Webhooks page. See [plugin webhooks](../plugin-webhooks.md). The
   `handle_webhook` and `verify_webhook` exports of an installed plugin stay
-  in phase 6, and the `public` mode stays in phase 4.
+  in phase 6. Phase 4 adds the `public` mode.
 - Phase 3D is implemented for bundled plugins: the `notifications.channels`
   and `contenthealth.checks` provider slots in the `providers` manifest
   member. A channel is a sender of the existing notification outbox, and a
@@ -72,13 +71,36 @@ adds no product feature and no example plugin:
   instance kinds lands on its first generated page, and
   `npm run plugins:new -- <id> --plugin-api 3 --no-instances` scaffolds one.
 
-Remaining limitations, none of which blocks phase 4:
+Phase 4 is implemented for bundled plugins:
+
+- Plugin capabilities, staff pages, kiosks, and public links. See
+  [Plugin Manifest API 3](../plugin-api-v3.md).
+- Moderation queues with private plugin assets, promotion, and takedown. See
+  [plugin moderation](../plugin-moderation.md). A screen receives a private
+  asset only through a current grant, and the purge list tells Players that
+  report `manifest.purge@1` to delete withdrawn assets. The purge list is an
+  additive key of manifest schema 21, so the schema version does not change.
+  Player Core and the Browser Player implement it.
+- `public` webhooks. An Owner enables each one with the Owner-reserved
+  capability `plugins.public.manage`. The host limits requests for each
+  address and in total, and submits each request to a moderation queue. See
+  [plugin webhooks](../plugin-webhooks.md#public-webhooks).
+- Personal data rights: a plugin's subject declaration, the Owner-reserved
+  capability `plugins.privacy.manage` for export and erasure, and a daily
+  `PurgeExpired` call for a plugin's own tables. Sensitive Player state
+  fails closed: no Player reports `plugin.state.sensitive@1` yet, so the
+  Server does not send it. See
+  [personal data](../plugin-api-v3.md#personal-data).
+- The phase 4 proof plugins of the table in "Phases" are not built. Test
+  plugins in the plugin SDK prove each contract instead.
+
+Remaining limitations of phases 3 and 4:
 
 - The deferred proof plugins (Planning Center sync, an offline notifier with
   ntfy, and bell schedule events) are not built. Their contracts have
   harness coverage.
-- `public` webhooks stay deferred to phase 4. Every webhook that is
-  implemented needs a token, a signature, or a fetch-back check.
+- A public submission carries no images, because the host never fetches an
+  address that an anonymous sender supplies.
 - Installed packages do not yet reach parity for the phase 3 members
   (`handle_event`, `handle_webhook`, `verify_webhook`, `check_content`, and
   installed notification providers). Phase 6 adds them.

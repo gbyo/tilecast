@@ -44,6 +44,8 @@ func WriteError(w http.ResponseWriter, r *http.Request, err error, logger *slog.
 		writeErrorCode(w, http.StatusBadRequest, "invalid_plugin_configuration", err.Error())
 	case errors.Is(err, ErrWebhookNotFound):
 		writeErrorCode(w, http.StatusNotFound, "plugin_webhook_not_found", "The plugin does not declare this webhook.")
+	case errors.Is(err, ErrWebhookNotPublic):
+		writeErrorCode(w, http.StatusConflict, "plugin_webhook_not_public", "This webhook does not take public input.")
 	case errors.Is(err, ErrWebhookNotToken):
 		writeErrorCode(w, http.StatusConflict, "plugin_webhook_not_token", "This webhook does not use tokens.")
 	case errors.Is(err, ErrWebhookTokenNotFound):
@@ -56,6 +58,20 @@ func WriteError(w http.ResponseWriter, r *http.Request, err error, logger *slog.
 		writeErrorCode(w, http.StatusNotFound, "kiosk_not_found", "The kiosk was not found or is already revoked.")
 	case errors.Is(err, ErrKioskInvalid):
 		writeErrorCode(w, http.StatusBadRequest, "invalid_kiosk", err.Error())
+	case errors.Is(err, ErrModerationNotFound):
+		writeErrorCode(w, http.StatusNotFound, "moderation_item_not_found", "The moderation item was not found.")
+	case errors.Is(err, ErrModerationNotApproved):
+		writeErrorCode(w, http.StatusConflict, "moderation_item_not_approved", "Only an approved item can be taken down.")
+	case errors.Is(err, ErrModerationNoHook):
+		writeErrorCode(w, http.StatusConflict, "moderation_unavailable", "This plugin cannot receive moderation decisions.")
+	case errors.Is(err, ErrModerationInvalid):
+		writeErrorCode(w, http.StatusBadRequest, "invalid_moderation_request", err.Error())
+	case errors.Is(err, ErrPersonalDataInvalid):
+		writeErrorCode(w, http.StatusBadRequest, "invalid_personal_data_request", err.Error())
+	case errors.Is(err, ErrPersonalDataUnsupported):
+		writeErrorCode(w, http.StatusConflict, "personal_data_unsupported", "This plugin declares no personal data subject.")
+	case errors.Is(err, ErrPersonalDataHook):
+		writeErrorCode(w, http.StatusBadGateway, "personal_data_hook_failed", "The plugin could not handle the request. Nothing was changed.")
 	case errors.Is(err, ErrLinkNotFound):
 		writeErrorCode(w, http.StatusNotFound, "plugin_link_not_found", "The link was not found.")
 	case errors.Is(err, ErrLinkUnapproved):

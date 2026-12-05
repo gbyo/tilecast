@@ -579,7 +579,8 @@
       "feedRecords": "Registros",
       "status": "Estado",
       "webhooks": "Webhooks",
-      "links": "Enlaces"
+      "links": "Enlaces",
+      "moderation": "Moderación"
     },
     "connections": {
       "title": "Conexiones",
@@ -864,6 +865,18 @@
         "retriedToast": "El elemento se ejecutará de nuevo.",
         "discardedToast": "El elemento se descartó."
       },
+      "personal": {
+        "title": "Datos personales",
+        "description": "Exporta o borra lo que este complemento y Tilecast guardan de una persona. Solo un Propietario ve esto.",
+        "subjectHint": "Escribe el valor exactamente como se envió.",
+        "export": "Exportar",
+        "erase": "Borrar",
+        "eraseTitle": "¿Borrar los datos de esta persona?",
+        "eraseBody": "Los envíos que coinciden pierden su contenido, los pendientes se retiran y los registros de fuentes pierden sus valores personales. El complemento borra sus propios datos. No se puede deshacer.",
+        "erasedToast_one": "Se borró {{count}} registro.",
+        "erasedToast_many": "Se borraron {{count}} registros.",
+        "erasedToast_other": "Se borraron {{count}} registros."
+      },
       "kinds": {
         "timer": "Temporizador",
         "event": "Evento",
@@ -960,7 +973,8 @@
       "authentication": {
         "token": "Token",
         "signature": "Firmado",
-        "fetch-back": "Consulta posterior"
+        "fetch-back": "Consulta posterior",
+        "public": "Público"
       },
       "schemes": {
         "standard-webhooks": "Firma Standard Webhooks",
@@ -994,7 +1008,9 @@
         "queue_full": "demasiadas solicitudes esperan al plugin",
         "header_too_large": "un encabezado era demasiado largo",
         "body_too_large": "el cuerpo superaba 64 KiB",
-        "handshake_value_too_large": "el valor de comprobación faltaba o era demasiado largo"
+        "handshake_value_too_large": "el valor de comprobación faltaba o era demasiado largo",
+        "public_disabled": "el webhook no está activado",
+        "invalid_submission": "el envío no coincidía con el formulario"
       },
       "secretStates": {
         "set": "Configurado",
@@ -1020,6 +1036,19 @@
         "lastUsed": "último uso {{when}}",
         "neverUsed": "nunca usado"
       },
+      "public": {
+        "on": "Activado",
+        "off": "Desactivado",
+        "enabled": "Cualquiera con la dirección puede enviar. Cada envío espera en {{queue}} hasta que un revisor lo aprueba.",
+        "disabled": "La dirección responde «no encontrado» hasta que un Propietario la activa.",
+        "ownerOnly": "Solo un Propietario puede activar o desactivar los envíos públicos.",
+        "enable": "Activar",
+        "disable": "Desactivar",
+        "enableTitle": "¿Activar los envíos públicos?",
+        "enableBody": "Cualquiera con la dirección puede enviar sin iniciar sesión. Los envíos esperan en {{queue}} hasta que un revisor los aprueba, y Tilecast limita cuántos llegan.",
+        "enabledToast": "Los envíos públicos están activados.",
+        "disabledToast": "Los envíos públicos están desactivados."
+      },
       "status": {
         "title": "Webhooks",
         "description": "Si cada dirección de entrada puede funcionar aquí.",
@@ -1035,7 +1064,8 @@
         "publicHttps": "necesita una dirección pública HTTPS",
         "localAllowed": "funciona desde su red",
         "handshake": "{{handshake}}",
-        "secret": "Usted introduce el secreto de firma del proveedor en la configuración del plugin. El plugin nunca lo lee."
+        "secret": "Usted introduce el secreto de firma del proveedor en la configuración del plugin. El plugin nunca lo lee.",
+        "public": "Cualquiera puede enviar a esta dirección cuando un Propietario la activa. Cada envío espera a un revisor antes de que el complemento lo use."
       }
     },
     "providers": {
@@ -1128,6 +1158,63 @@
         "removeTitle": "¿Quitar {{origin}}?",
         "removeBody": "Los enlaces actuales a este sitio dejan de funcionar de inmediato."
       }
+    },
+    "moderation": {
+      "title": "Moderación",
+      "open": "Moderación",
+      "description": "Las entradas no verificadas esperan aquí hasta que un revisor las aprueba. Ninguna pantalla muestra un elemento ni sus imágenes antes de la aprobación.",
+      "loadError": "No se pudo cargar la cola de moderación.",
+      "noReviewer": "Su rol no tiene la capacidad de revisión de esta cola. Pida a un Propietario o Administrador que se la conceda.",
+      "takedownsPending_one": "{{count}} elemento retirado espera todavía que el plugin lo elimine. Sus imágenes ya no están en ninguna pantalla.",
+      "takedownsPending_many": "{{count}} elementos retirados esperan todavía que el plugin los elimine. Sus imágenes ya no están en ninguna pantalla.",
+      "takedownsPending_other": "{{count}} elementos retirados esperan todavía que el plugin los elimine. Sus imágenes ya no están en ninguna pantalla.",
+      "state": "Mostrar",
+      "states": {
+        "pending": "Pendientes",
+        "approved": "Aprobados",
+        "rejected": "Rechazados",
+        "taken_down": "Retirados",
+        "expired": "Caducados",
+        "withdrawn": "Retirados por el plugin"
+      },
+      "pendingCount_one": "{{count}} pendiente de un máximo de {{limit}}",
+      "pendingCount_many": "{{count}} pendientes de un máximo de {{limit}}",
+      "pendingCount_other": "{{count}} pendientes de un máximo de {{limit}}",
+      "approveSelected_one": "Aprobar {{count}} elemento",
+      "approveSelected_many": "Aprobar {{count}} elementos",
+      "approveSelected_other": "Aprobar {{count}} elementos",
+      "rejectSelected_one": "Rechazar {{count}} elemento",
+      "rejectSelected_many": "Rechazar {{count}} elementos",
+      "rejectSelected_other": "Rechazar {{count}} elementos",
+      "recorded_one": "{{count}} decisión registrada",
+      "recorded_many": "{{count}} decisiones registradas",
+      "recorded_other": "{{count}} decisiones registradas",
+      "notRecorded_one": "{{count}} decisión no se registró",
+      "notRecorded_many": "{{count}} decisiones no se registraron",
+      "notRecorded_other": "{{count}} decisiones no se registraron",
+      "hookFailed": "El plugin no aceptó la decisión. El elemento sigue pendiente; inténtelo de nuevo.",
+      "alreadyDecided": "El elemento ya se había decidido, caducado o retirado.",
+      "takenDown": "Elemento retirado",
+      "takeDown": "Retirar",
+      "takeDownTitle": "¿Retirar este elemento?",
+      "takeDownBody": "Sus imágenes salen de todas las pantallas de inmediato y las pantallas eliminan sus copias. Después el plugin elimina el elemento. No se puede deshacer.",
+      "emptyTitle": "No hay nada aquí",
+      "emptyDescription": "Ningún elemento de esta cola está en este estado.",
+      "select": "Seleccionar {{item}}",
+      "takedownPending": "Eliminación pendiente",
+      "submitted": "Enviado {{when}}",
+      "decided": "decidido {{when}}",
+      "contentPurged": "Los valores y las imágenes se eliminaron 7 días después de la decisión.",
+      "personal": "Personal",
+      "image": "Imagen {{position}}",
+      "imageFailed": "No se pudo obtener la imagen.",
+      "imageImporting": "Obteniendo la imagen…",
+      "note": "Nota (opcional)",
+      "noteShown": "Nota: {{note}}",
+      "approve": "Aprobar",
+      "reject": "Rechazar",
+      "yes": "Sí",
+      "no": "No"
     }
   },
   "secrets": {

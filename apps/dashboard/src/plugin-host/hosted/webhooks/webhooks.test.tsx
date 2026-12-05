@@ -383,4 +383,61 @@ describe("webhooks page", () => {
       ),
     ).toBeInTheDocument();
   });
+
+  it("lets only an Owner enable a public webhook", async () => {
+    const publicHook: PluginWebhookState = {
+      id: "submit",
+      title: "Public submissions",
+      authentication: "public",
+      queue: "photos",
+      ackStatus: 202,
+      reachability: "available",
+      requiresPublicHttps: true,
+      acceptedCount: 0,
+      duplicateCount: 0,
+      pending: 0,
+    };
+    const withQueue = {
+      ...manifest,
+      moderation: [{ id: "photos", title: "Photo submissions" }],
+    } as unknown as PluginManifestV3;
+    const sent = stub([publicHook]);
+    const user = userEvent.setup();
+    const view = renderPluginRoute(
+      <HostedWebhooksPage pluginId="planning_center" manifest={withQueue} />,
+      { path: "/plugins/planning-center/webhooks", role: "owner" },
+    );
+    const card = await screen.findByRole("region", {
+      name: /Public submissions/,
+    });
+    expect(within(card).getByText("Off")).toBeInTheDocument();
+    await user.click(within(card).getByRole("button", { name: "Enable" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent(/Photo submissions/);
+    await user.click(within(dialog).getByRole("button", { name: "Enable" }));
+    await waitFor(() =>
+      expect(sent).toContainEqual({
+        method: "PUT",
+        path: "/api/v1/plugins/planning_center/webhooks/submit/public",
+        body: undefined,
+      }),
+    );
+    view.unmount();
+
+    stub([{ ...publicHook, publicEnabledAt: "2026-12-04T09:00:00Z" }]);
+    renderPluginRoute(
+      <HostedWebhooksPage pluginId="planning_center" manifest={withQueue} />,
+      { path: "/plugins/planning-center/webhooks", role: "administrator" },
+    );
+    const shown = await screen.findByRole("region", {
+      name: /Public submissions/,
+    });
+    expect(within(shown).getByText("On")).toBeInTheDocument();
+    expect(within(shown).queryByRole("button", { name: "Disable" })).toBeNull();
+    expect(
+      within(shown).getByText(
+        "Only an Owner can enable or disable public submissions.",
+      ),
+    ).toBeInTheDocument();
+  }, 15_000);
 });

@@ -15,6 +15,8 @@ import { hasStatusPage } from "./status/model";
 import { hostedLandingPage } from "./landing";
 import { HostedLinksPage } from "./links/HostedLinksPage";
 import { hasLinksPage } from "./links/model";
+import { HostedModerationPage } from "./moderation/HostedModerationPage";
+import { hasModerationPage } from "./moderation/model";
 import { HostedWebhooksPage } from "./webhooks/HostedWebhooksPage";
 import { hasWebhooksPage } from "./webhooks/model";
 
@@ -65,6 +67,7 @@ export function hostedRouteObjects(
       feeds: HostedFeedsPage,
       webhooks: HostedWebhooksPage,
       links: HostedLinksPage,
+      moderation: HostedModerationPage,
       status: HostedStatusPage,
     } as const;
     const Page = pages[landing];
@@ -165,6 +168,13 @@ export function hostedRouteObjects(
       path: "links",
       element: <HostedLinksPage {...props} />,
       handle: crumb("Links", "hosted.breadcrumbs.links"),
+    });
+  }
+  if (hasModerationPage(v3)) {
+    out.push({
+      path: "moderation",
+      element: <HostedModerationPage {...props} />,
+      handle: crumb("Moderation", "hosted.breadcrumbs.moderation"),
     });
   }
   if (hasStatusPage(v3)) {

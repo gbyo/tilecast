@@ -29,7 +29,7 @@ const manifest = `{
   "instanceNoun": { "singular": "beacon", "plural": "beacons" },
   "server": { "entrypoint": "./plugin.go" },
   "player": {
-    "state": [{ "type": "sample_beacon", "version": 1 }],
+    "state": [{ "type": "sample_beacon", "version": 1 }, { "type": "sample_visitor", "version": 1, "sensitive": true }],
     "runtime": {
       "entrypoint": "./runtime/index.ts",
       "services": {
@@ -41,10 +41,12 @@ const manifest = `{
   "docs": { "reference": "packages/plugin-sdk/go/plugintest/samplev2" }
 }`
 
-// Beacon is one configured beacon. Media is projected as declared media.
+// Beacon is one configured beacon. Media is projected as declared media. A
+// Visitor beacon projects sensitive state.
 type Beacon struct {
 	ID         uuid.UUID
 	Label      string
+	Visitor    bool
 	Media      []plugin.MediaRef
 	ValidUntil *time.Time
 }
@@ -84,8 +86,12 @@ func (p *Plugin) ProjectPlayerState(context.Context, uuid.UUID) ([]plugin.Player
 	defer p.mu.Unlock()
 	states := []plugin.PlayerState{}
 	for _, beacon := range p.beacons {
+		stateType := "sample_beacon"
+		if beacon.Visitor {
+			stateType = "sample_visitor"
+		}
 		states = append(states, plugin.PlayerState{
-			ID: beacon.ID, Type: "sample_beacon", Version: 1,
+			ID: beacon.ID, Type: stateType, Version: 1,
 			State: map[string]any{"label": beacon.Label},
 			Media: beacon.Media, ValidUntil: beacon.ValidUntil,
 		})

@@ -65,7 +65,9 @@ const state: PluginLinks = {
           code: "aB3dE5gH7j",
           kind: "signup",
           target: "https://forms.example.org/volunteer",
-          expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+          expiresAt: new Date(
+            Date.now() + 30 * 24 * 60 * 60 * 1000,
+          ).toISOString(),
           url: "https://signs.example.org/api/v1/links/aB3dE5gH7j",
           createdAt: "2026-12-04T10:00:00Z",
           scans: 12,

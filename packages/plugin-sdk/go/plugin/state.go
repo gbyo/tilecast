@@ -38,6 +38,12 @@ type PlayerStateEntry struct {
 	// Fonts is additive: a Player that predates player.fonts@1 ignores it.
 	Fonts      []FontRef  `json:"fonts,omitempty"`
 	ValidUntil *time.Time `json:"validUntil,omitempty"`
+	// Sensitive marks state that holds personal data; see
+	// PlayerSensitiveStateCapability.
+	Sensitive bool `json:"sensitive,omitempty"`
+	// PluginAssets are the private plugin assets the state names. The
+	// Server resolves them into Media; they are not on the wire.
+	PluginAssets []uuid.UUID `json:"-"`
 }
 
 // PlayerStateEntryType and PlayerStateEntryVersion discriminate a v2 entry
@@ -67,9 +73,11 @@ func EncodePlayerState(m Manifest, states []PlayerState, now time.Time) ([]Playe
 			return nil, fail("Player state needs a unique, non-nil id")
 		}
 		ids[state.ID] = true
-		declared := false
-		for _, version := range m.PlayerStateVersions(state.Type) {
-			declared = declared || version == state.Version
+		declared, untrusted, sensitive := false, false, false
+		for _, declaration := range m.Player.State {
+			if declaration.Type == state.Type && declaration.Version == state.Version {
+				declared, untrusted, sensitive = true, declaration.Untrusted, declaration.Sensitive
+			}
 		}
 		if !declared {
 			return nil, fail("projected undeclared Player state %s@%d", state.Type, state.Version)
@@ -81,12 +89,17 @@ func EncodePlayerState(m Manifest, states []PlayerState, now time.Time) ([]Playe
 		if err := checkStateDocument(raw); err != nil {
 			return nil, fail("Player state %s: %v", state.ID, err)
 		}
-		if len(state.Media) > MaxPlayerStateMedia {
+		if len(state.Media)+len(state.PluginAssets) > MaxPlayerStateMedia {
 			return nil, fail("Player state %s declares more than %d media variants", state.ID, MaxPlayerStateMedia)
 		}
 		for _, media := range state.Media {
 			if media.AssetID == uuid.Nil || media.VariantID == uuid.Nil {
 				return nil, fail("Player state %s declares an empty media reference", state.ID)
+			}
+		}
+		for _, asset := range state.PluginAssets {
+			if asset == uuid.Nil {
+				return nil, fail("Player state %s declares an empty plugin asset reference", state.ID)
 			}
 		}
 		if len(state.Fonts) > MaxPlayerStateFonts {
@@ -111,12 +124,21 @@ func EncodePlayerState(m Manifest, states []PlayerState, now time.Time) ([]Playe
 			}
 			validUntil = &at
 		}
+		if untrusted {
+			// Moderated input must not outlive a withdrawal on an offline
+			// Player for long.
+			limit := now.UTC().Add(UntrustedValidity).Truncate(time.Second)
+			if validUntil == nil || validUntil.After(limit) {
+				validUntil = &limit
+			}
+		}
 		media := append([]MediaRef{}, state.Media...)
 		entries = append(entries, PlayerStateEntry{
 			ID: state.ID, Type: PlayerStateEntryType, Version: PlayerStateEntryVersion,
 			Plugin: m.ID, DefinitionVersion: m.DefinitionVersion,
 			StateType: state.Type, StateVersion: state.Version,
 			State: raw, Media: media, Fonts: fonts, ValidUntil: validUntil,
+			Sensitive: sensitive, PluginAssets: append([]uuid.UUID(nil), state.PluginAssets...),
 		})
 	}
 	return entries, nil

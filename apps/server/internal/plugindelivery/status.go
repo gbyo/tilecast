@@ -29,7 +29,7 @@ func (e *Engine) Sweep(ctx context.Context) (Swept, error) {
 	err := pgx.BeginFunc(ctx, e.db, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `WITH expired AS (
 				DELETE FROM plugin_deliveries
-				WHERE (state='pending' AND kind<>'timer' AND due_at<$1 AND (claimed_until IS NULL OR claimed_until<=$3))
+				WHERE (state='pending' AND kind NOT IN ('timer','moderation') AND due_at<$1 AND (claimed_until IS NULL OR claimed_until<=$3))
 					OR (state='parked' AND parked_at<$2)
 				RETURNING plugin_id
 			)

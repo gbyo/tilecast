@@ -318,6 +318,7 @@ mod tests {
             required_downloads: Vec::new(),
             required_bundles: Vec::new(),
             required_frames: Vec::new(),
+            purge: Vec::new(),
         }
     }
 

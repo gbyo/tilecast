@@ -36,6 +36,22 @@ type DataDocument struct {
 	Datasets      []DocumentDataset `json:"datasets"`
 }
 
+// A legacy Player may retain values indefinitely while offline. Only Players
+// supporting the Phase 4 revocation contract may receive hard-expiring data.
+func (d *DataDocument) withholdExpiringData(player playerPresentationCapabilities) {
+	if reportsPlayerPurge(player) {
+		return
+	}
+	for i := range d.Datasets {
+		dataset := &d.Datasets[i]
+		if dataset.Cache.ValidUntil == nil {
+			continue
+		}
+		dataset.Records, dataset.Points, dataset.Scalar, dataset.Value = nil, nil, nil, nil
+		dataset.Cache.Unavailable = true
+	}
+}
+
 type DocumentDataset struct {
 	ID            string                 `json:"id"`
 	Kind          string                 `json:"kind"`
@@ -89,6 +105,7 @@ type DocumentValue struct {
 type DocumentCacheState struct {
 	CachedAt       *time.Time `json:"cachedAt,omitempty"`
 	StaleAt        *time.Time `json:"staleAt,omitempty"`
+	ValidUntil     *time.Time `json:"validUntil,omitempty"`
 	UsingCached    bool       `json:"usingCachedData"`
 	Unavailable    bool       `json:"unavailable"`
 	LastModified   string     `json:"lastModified,omitempty"`
@@ -241,6 +258,7 @@ func projectDataDocument(raw json.RawMessage) (*DataDocument, error) {
 			Values          map[string]string `json:"values"`
 			CachedAt        *time.Time        `json:"cachedAt"`
 			StaleAt         *time.Time        `json:"staleAt"`
+			ValidUntil      *time.Time        `json:"validUntil"`
 			UsingCachedData bool              `json:"usingCachedData"`
 			Unavailable     bool              `json:"unavailable"`
 			Attribution     string            `json:"attribution"`
@@ -257,7 +275,7 @@ func projectDataDocument(raw json.RawMessage) (*DataDocument, error) {
 			if source.ID == "" || len(source.ID) > 80 || (source.Kind != "records" && source.Kind != "time_series" && source.Kind != "object") || len(source.Fields) > 16 || len(source.Records) > 2000 || len(source.Points) > 5000 {
 				return nil, errors.New("projected dataset is invalid")
 			}
-			dataset := DocumentDataset{ID: source.ID, Kind: source.Kind, Cache: DocumentCacheState{CachedAt: source.CachedAt, StaleAt: source.StaleAt, UsingCached: source.UsingCachedData, Unavailable: source.Unavailable}, Attribution: source.Attribution, Timezone: source.Timezone, Units: source.Units}
+			dataset := DocumentDataset{ID: source.ID, Kind: source.Kind, Cache: DocumentCacheState{CachedAt: source.CachedAt, StaleAt: source.StaleAt, ValidUntil: source.ValidUntil, UsingCached: source.UsingCachedData, Unavailable: source.Unavailable}, Attribution: source.Attribution, Timezone: source.Timezone, Units: source.Units}
 			fieldTypes := map[string]string{}
 			for _, field := range source.Fields {
 				if !validScalarKind(field.Type) || field.Key == "" || !validSemanticRole(field.Role) {

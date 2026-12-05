@@ -32,7 +32,7 @@ const (
 // hold back schedule boundaries or each other.
 func (s *Service) RunMaintenance(ctx context.Context) {
 	var loops sync.WaitGroup
-	loops.Add(2)
+	loops.Add(3)
 	go func() {
 		defer loops.Done()
 		s.RunDeliveryLoop(ctx)
@@ -40,6 +40,10 @@ func (s *Service) RunMaintenance(ctx context.Context) {
 	go func() {
 		defer loops.Done()
 		s.runWorkLoop(ctx, "plugin feed image pass failed", s.RunFeedImageImports)
+	}()
+	go func() {
+		defer loops.Done()
+		s.runWorkLoop(ctx, "plugin moderation image pass failed", s.RunModerationImports)
 	}()
 	defer loops.Wait()
 	schedule := time.NewTicker(scheduleTick)
@@ -95,12 +99,24 @@ func (s *Service) maintain(ctx context.Context, retention bool) {
 	if _, err := s.SweepWebhooks(ctx); err != nil && ctx.Err() == nil {
 		s.logger.Warn("plugin webhook sweep failed", "error", err)
 	}
+	if _, err := s.MaintainModeration(ctx); err != nil && ctx.Err() == nil {
+		s.logger.Warn("plugin moderation pass failed", "error", err)
+	}
 	if retention {
 		if _, err := s.PurgePersonalData(ctx); err != nil && ctx.Err() == nil {
 			s.logger.Warn("plugin personal data retention pass failed", "error", err)
 		}
 		if _, err := s.PurgeLinkHistory(ctx); err != nil && ctx.Err() == nil {
 			s.logger.Warn("plugin link history retention pass failed", "error", err)
+		}
+		if _, err := s.PurgeModerationContent(ctx); err != nil && ctx.Err() == nil {
+			s.logger.Warn("plugin moderation retention pass failed", "error", err)
+		}
+		if _, err := s.PurgeWithdrawnGrants(ctx); err != nil && ctx.Err() == nil {
+			s.logger.Warn("plugin asset grant retention pass failed", "error", err)
+		}
+		if _, err := s.PurgeExpiredPluginData(ctx); err != nil && ctx.Err() == nil {
+			s.logger.Warn("plugin personal data purge failed", "error", err)
 		}
 	}
 }
@@ -171,6 +187,21 @@ func (s *Service) PurgePersonalData(ctx context.Context) (int, error) {
 		manifest := hosted.manifest
 		if manifest.APIVersion < 3 {
 			continue
+		}
+		for _, queue := range manifest.Moderation {
+			for _, field := range queue.Fields {
+				if field.Personal == nil {
+					continue
+				}
+				cutoff := now.Add(-time.Duration(field.Personal.RetentionDays) * 24 * time.Hour)
+				tag, err := s.db.Exec(ctx, `UPDATE plugin_moderation_items SET fields=fields-$3::text
+					WHERE plugin_id=$1 AND queue_id=$2 AND fields ? $3 AND submitted_at<=$4`,
+					manifest.ID, queue.ID, field.Key, cutoff)
+				if err != nil {
+					return removed, err
+				}
+				removed += int(tag.RowsAffected())
+			}
 		}
 		for _, kind := range manifest.Instances {
 			count, err := s.purgePersonalFields(ctx, now, hosted, kind.Fields, retentionOwner{

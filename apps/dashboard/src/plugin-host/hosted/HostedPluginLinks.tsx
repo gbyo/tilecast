@@ -1,9 +1,18 @@
 import type { PluginManifestV3 } from "@tilecast/plugin-sdk/manifest";
-import { Activity, Plug, QrCode, Rss, Settings2, Webhook } from "lucide-react";
+import {
+  Activity,
+  Plug,
+  QrCode,
+  Rss,
+  Settings2,
+  ShieldCheck,
+  Webhook,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { buttonVariants } from "@/components/ui/button";
 import { hasLinksPage } from "./links/model";
+import { hasModerationPage } from "./moderation/model";
 import { hasStatusPage } from "./status/model";
 import { hasWebhooksPage } from "./webhooks/model";
 
@@ -17,7 +26,8 @@ export function HostedPluginLinks({
   current,
 }: {
   manifest: PluginManifestV3;
-  current?: "settings" | "connections" | "feeds" | "webhooks" | "links";
+  current?:
+    "settings" | "connections" | "feeds" | "webhooks" | "links" | "moderation";
 }) {
   const { t } = useTranslation("plugins");
   const route = manifest.studio!.route;
@@ -41,6 +51,11 @@ export function HostedPluginLinks({
       to: `${route}/links`,
       icon: QrCode,
       label: t("hosted.links.open"),
+    },
+    hasModerationPage(manifest) && {
+      to: `${route}/moderation`,
+      icon: ShieldCheck,
+      label: t("hosted.moderation.open"),
     },
     (manifest.settings?.organization?.length ?? 0) > 0 && {
       to: `${route}/settings`,

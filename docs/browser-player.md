@@ -179,6 +179,15 @@ Trust has four levels:
 Metadata without bytes, or with a different size, invalidates the object.
 Bytes without metadata are removed during reconciliation.
 
+### Purge list
+
+The Browser Player reports `manifest.purge` at version 1 when it reports the
+Plugin API v2 host. After an activation commits, under the same CAS lock, it
+removes each object on the manifest's `purge` list that no activation pins.
+An object that the committed activation names is pinned and stays. A purged
+object is never served again, offline or online. The contract is in
+[Player Core](player-core.md#purge-list).
+
 ## Sandbox frames
 
 Browser Player prepares each Widget frame like other objects.

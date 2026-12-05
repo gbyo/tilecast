@@ -217,6 +217,10 @@ type WebhookState struct {
 	LastDuplicateAt  *time.Time          `json:"lastDuplicateAt,omitempty"`
 	LastRefusedAt    *time.Time          `json:"lastRefusedAt,omitempty"`
 	LastRefusal      string              `json:"lastRefusal,omitempty"`
+	// Queue is the moderation queue of a public webhook, and
+	// PublicEnabledAt when an Owner enabled it. It is null while disabled.
+	Queue           string     `json:"queue,omitempty"`
+	PublicEnabledAt *time.Time `json:"publicEnabledAt,omitempty"`
 	// Tokens are the tokens of a token webhook, on the Webhooks page only.
 	Tokens []WebhookToken `json:"tokens,omitempty"`
 }
@@ -282,9 +286,10 @@ func (s *Service) webhookStates(ctx context.Context, pluginID string, tokens boo
 		default:
 			state.Reachability = WebhookLocalOnly
 		}
-		err := s.db.QueryRow(ctx, `SELECT accepted_count,duplicate_count,last_accepted_at,last_duplicate_at,last_refused_at,COALESCE(last_refusal,'')
+		state.Queue = webhook.Queue
+		err := s.db.QueryRow(ctx, `SELECT accepted_count,duplicate_count,last_accepted_at,last_duplicate_at,last_refused_at,COALESCE(last_refusal,''),public_enabled_at
 			FROM plugin_webhook_status WHERE plugin_id=$1 AND webhook_id=$2`, pluginID, webhook.ID).
-			Scan(&state.AcceptedCount, &state.DuplicateCount, &state.LastAcceptedAt, &state.LastDuplicateAt, &state.LastRefusedAt, &state.LastRefusal)
+			Scan(&state.AcceptedCount, &state.DuplicateCount, &state.LastAcceptedAt, &state.LastDuplicateAt, &state.LastRefusedAt, &state.LastRefusal, &state.PublicEnabledAt)
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return nil, err
 		}
@@ -328,6 +333,8 @@ type WebhookReview struct {
 	RequiresPublicHTTPS bool   `json:"requiresPublicHttps"`
 	// SigningSecretKey is the organization setting the operator fills in.
 	SigningSecretKey string `json:"signingSecretKey,omitempty"`
+	// Queue is the moderation queue of a public webhook.
+	Queue string `json:"queue,omitempty"`
 }
 
 func webhookReviews(m plugin.Manifest) []WebhookReview {
@@ -345,6 +352,7 @@ func webhookReviews(m plugin.Manifest) []WebhookReview {
 		if webhook.Handshake != nil {
 			review.Handshake = webhook.Handshake.Type
 		}
+		review.Queue = webhook.Queue
 		out = append(out, review)
 	}
 	return out

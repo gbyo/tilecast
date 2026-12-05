@@ -80,6 +80,10 @@ function validateClaim(claim: ResourceClaim, limit: number): void {
  * index and the stored size agree. It never hashes, so serving a byte range is
  * proportional to the bytes served and not to the size of the object.
  */
+/** The purge list bound the Server enforces. */
+const MAX_PURGE_DIGESTS = 256;
+const DIGEST = /^[0-9a-f]{64}$/;
+
 export class VerifiedStore {
   private readonly newHasher: () => Hasher;
   private readonly session: Set<string>;
@@ -211,6 +215,26 @@ export class VerifiedStore {
     } finally {
       reader.releaseLock();
     }
+  }
+
+  /**
+   * Called under the CAS Web Lock after an activation commits. Deletes each
+   * object on the manifest's purge list that no activation pins, so a
+   * withdrawn private plugin asset is never served again, offline either.
+   * A digest the committed activation names is pinned and stays.
+   */
+  async purge(digests: readonly string[]): Promise<number> {
+    let purged = 0;
+    for (const digest of digests.slice(0, MAX_PURGE_DIGESTS)) {
+      if (!DIGEST.test(digest)) continue;
+      const object = await this.index.get(digest);
+      if (!object || object.pins.length > 0) continue;
+      this.session.delete(digest);
+      await this.index.remove(digest);
+      await this.files.remove(digest);
+      purged += 1;
+    }
+    return purged;
   }
 
   private async corrupt(digest: string): Promise<undefined> {

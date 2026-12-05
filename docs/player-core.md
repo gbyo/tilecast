@@ -133,6 +133,26 @@ Core commits the pending manifest and its durable pins in one transaction
 while the lease is still held. Pin cleanup reads the current durable stages
 and target in the same database operation as the cleanup.
 
+### Purge list
+
+A manifest of schema 21 can carry an optional `purge` list: the SHA-256
+digests of withdrawn private plugin assets, at most 256. The Server sends it
+only to a Player that reports `plugin.host` at version 2 and
+`manifest.purge` at version 1. See [plugin feeds](plugin-feeds.md).
+
+- Core refuses a list in an older schema, a list longer than 256, and an
+  entry that is not a lowercase SHA-256 digest.
+- When Core promotes the manifest, it sweeps the pins first. Then it removes
+  each listed object that no live manifest pins. A digest that the promoted
+  or a newer manifest names for another reason stays.
+- The active manifest is the offline fallback, and it does not name a
+  purged object. Core therefore never shows a purged object offline.
+- A failed delete is logged. The Server keeps a digest on the list for 7
+  days, so the next promotion tries again.
+- A change of the purge list alone does not stop a plugin-only revision.
+- Every native host that promotes through Core reports `manifest.purge`
+  with the plugin host.
+
 ## Server identity and credentials
 
 Preserve the type boundary between public `ServerClient` and

@@ -44,6 +44,20 @@ func (s *Service) projectPlayerState(ctx context.Context, manifest *Manifest, sc
 				manifest.Assets = append(manifest.Assets, asset)
 			}
 		}
+		for _, assetID := range entry.PluginAssets {
+			asset, resolveErr := s.resolvePluginStateAsset(ctx, assetID, entry.Plugin)
+			if errors.Is(resolveErr, pgx.ErrNoRows) {
+				continue
+			}
+			if resolveErr != nil {
+				return resolveErr
+			}
+			kept = append(kept, plugin.MediaRef{AssetID: asset.AssetID, VariantID: asset.VariantID})
+			if !manifestHasVariant(manifest, asset.AssetID, asset.VariantID) {
+				manifest.Assets = append(manifest.Assets, asset)
+			}
+		}
+		entry.PluginAssets = nil
 		entry.Media = kept
 		fonts, err := s.projectStateFonts(ctx, manifest, entry.Fonts)
 		if err != nil {
@@ -54,6 +68,24 @@ func (s *Service) projectPlayerState(ctx context.Context, manifest *Manifest, sc
 		manifest.Plugins = append(manifest.Plugins, ManifestPluginEntry{State: &copy})
 	}
 	return nil
+}
+
+// resolvePluginStateAsset resolves a private plugin asset that Player
+// state names. It must belong to the plugin and not be revoked. The screen
+// grant then follows the manifest, as for a feed image.
+func (s *Service) resolvePluginStateAsset(ctx context.Context, assetID uuid.UUID, pluginID string) (ManifestAsset, error) {
+	var asset ManifestAsset
+	err := s.db.QueryRow(ctx, `SELECT v.asset_id,v.id,v.mime_type,encode(v.sha256,'hex'),v.file_size,v.width,v.height,v.duration_seconds,a.available_from,a.expires_at
+		FROM plugin_playable_feed_blobs b JOIN assets a ON a.id=b.asset_id AND a.deleted_at IS NULL AND a.processing_status='ready'
+		JOIN asset_variants v ON v.asset_id=a.id AND v.deleted_at IS NULL AND v.player_compatible=TRUE
+		WHERE b.asset_id=$1 AND b.plugin_id=$2 AND b.revoked_at IS NULL
+		ORDER BY CASE v.kind WHEN 'playback' THEN 0 WHEN 'original' THEN 1 ELSE 2 END,v.id LIMIT 1`, assetID, pluginID).
+		Scan(&asset.AssetID, &asset.VariantID, &asset.MIMEType, &asset.SHA256, &asset.FileSize, &asset.Width, &asset.Height, &asset.DurationSeconds, &asset.AvailableFrom, &asset.ExpiresAt)
+	if err != nil {
+		return ManifestAsset{}, err
+	}
+	asset.DownloadPath = "/api/v1/player/assets/" + asset.AssetID.String() + "/variants/" + asset.VariantID.String()
+	return asset, nil
 }
 
 // projectStateFonts resolves the library families a state entry declares. A

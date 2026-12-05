@@ -92,6 +92,95 @@ const manifest = {
   ],
 };
 
+describe("offline feed expiry", () => {
+  it("reprojects a cached widget at its hard deadline without a new activation", () => {
+    const start = Date.UTC(2026, 8, 24, 13);
+    const clock = new ManualClock({ wallMs: start });
+    const playback = new PlaybackController({
+      clock,
+      synchronizedPlayback: false,
+      reports: {
+        evidence: () => {},
+        playbackError: () => {},
+        presentationResult: () => {},
+        websiteRecovered: () => {},
+      },
+    });
+    const source = "e3414105-b2a3-4e62-8ef1-469ac0bb30f1";
+    const expiredManifest = {
+      ...manifest,
+      widgets: [
+        {
+          assetId: WIDGET,
+          name: "Wall",
+          provider: "test",
+          presentation: {
+            schemaVersion: 3,
+            kind: "component",
+            component: {
+              type: "tilecast.test",
+              version: 1,
+              config: {},
+              dataSources: [source],
+              media: [],
+              empty: "render",
+            },
+          },
+        },
+      ],
+      dataSources: [
+        {
+          id: source,
+          name: "Wall",
+          provider: "plugin_feed",
+          configVersion: 1,
+          configuration: {},
+          dataDocument: {
+            schemaVersion: 1,
+            datasets: [
+              {
+                id: "wall",
+                kind: "records",
+                cache: { validUntil: new Date(start + 1000).toISOString() },
+                fields: [{ key: "caption", label: "Caption", type: "text" }],
+                records: [
+                  {
+                    id: "one",
+                    values: {
+                      caption: { kind: "text", text: "moderated caption" },
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      ],
+    };
+    playback.present({
+      type: "presentation",
+      presentation: playing([
+        item("wall", "widget", {
+          widget: { widgetAssetId: WIDGET },
+          durationMs: null,
+        }),
+      ]),
+      projection: {
+        ...projection,
+        manifest: expiredManifest,
+        clockOffsetMs: 0,
+      },
+    });
+    expect(JSON.stringify(playback.state)).toContain("moderated caption");
+    clock.advance(999);
+    expect(JSON.stringify(playback.state)).toContain("moderated caption");
+    clock.advance(1);
+    expect(JSON.stringify(playback.state)).not.toContain("moderated caption");
+    playback.stop();
+    expect(clock.pendingTimers).toBe(0);
+  });
+});
+
 const projection: ProjectionContextV1 = {
   schema: 1,
   clockOffsetMs: 0,

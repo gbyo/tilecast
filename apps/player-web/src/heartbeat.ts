@@ -77,6 +77,11 @@ export function heartbeatPayload(input: HeartbeatInputs) {
     nativePresentationCapabilities: {
       ...input.support?.declarativeCapabilities,
       ...input.support?.widgetComponents,
+      // The host deletes purged objects after each activation commit. The
+      // list comes only with Plugin API v2 state.
+      ...(input.support?.declarativeCapabilities?.["plugin.host"]
+        ? { "manifest.purge": 1 }
+        : {}),
     },
     uptimeSeconds: Math.floor(input.uptimeSeconds),
     ...(input.manifestVersion !== undefined

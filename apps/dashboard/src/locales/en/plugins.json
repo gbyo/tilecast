@@ -575,7 +575,8 @@
       "feedRecords": "Records",
       "status": "Status",
       "webhooks": "Webhooks",
-      "links": "Links"
+      "links": "Links",
+      "moderation": "Moderation"
     },
     "connections": {
       "title": "Connections",
@@ -851,6 +852,17 @@
         "retriedToast": "The item will run again.",
         "discardedToast": "The item was discarded."
       },
+      "personal": {
+        "title": "Personal data",
+        "description": "Export or erase what this plugin and Tilecast hold for one person. Only an Owner sees this.",
+        "subjectHint": "Enter the value exactly as it was submitted.",
+        "export": "Export",
+        "erase": "Erase",
+        "eraseTitle": "Erase this person's data?",
+        "eraseBody": "Matching submissions lose their content, pending ones are withdrawn, and feed records lose their personal values. The plugin erases its own data. You cannot undo this.",
+        "erasedToast_one": "{{count}} record was erased.",
+        "erasedToast_other": "{{count}} records were erased."
+      },
       "kinds": {
         "timer": "Timer",
         "event": "Event",
@@ -942,7 +954,8 @@
       "authentication": {
         "token": "Token",
         "signature": "Signed",
-        "fetch-back": "Fetch back"
+        "fetch-back": "Fetch back",
+        "public": "Public"
       },
       "schemes": {
         "standard-webhooks": "Standard Webhooks signature",
@@ -976,7 +989,9 @@
         "queue_full": "too many requests wait for the plugin",
         "header_too_large": "a header was too long",
         "body_too_large": "the body was larger than 64 KiB",
-        "handshake_value_too_large": "the check value was missing or too long"
+        "handshake_value_too_large": "the check value was missing or too long",
+        "public_disabled": "the webhook is not enabled",
+        "invalid_submission": "the submission did not match the form"
       },
       "secretStates": {
         "set": "Set",
@@ -1002,6 +1017,19 @@
         "lastUsed": "last used {{when}}",
         "neverUsed": "never used"
       },
+      "public": {
+        "on": "On",
+        "off": "Off",
+        "enabled": "Anyone with the address can submit. Each submission waits in {{queue}} until a reviewer approves it.",
+        "disabled": "The address answers “not found” until an Owner enables it.",
+        "ownerOnly": "Only an Owner can enable or disable public submissions.",
+        "enable": "Enable",
+        "disable": "Disable",
+        "enableTitle": "Enable public submissions?",
+        "enableBody": "Anyone with the address can submit without signing in. Submissions wait in {{queue}} until a reviewer approves them, and Tilecast limits how many arrive.",
+        "enabledToast": "Public submissions are on.",
+        "disabledToast": "Public submissions are off."
+      },
       "status": {
         "title": "Webhooks",
         "description": "Whether each inbound address can work here.",
@@ -1017,7 +1045,8 @@
         "publicHttps": "needs a public HTTPS address",
         "localAllowed": "works from your network",
         "handshake": "{{handshake}}",
-        "secret": "You enter the provider's signing secret in the plugin's settings. The plugin never reads it."
+        "secret": "You enter the provider's signing secret in the plugin's settings. The plugin never reads it.",
+        "public": "Anyone can submit to this address after an Owner enables it. Each submission waits for a reviewer before the plugin uses it."
       }
     },
     "providers": {
@@ -1105,6 +1134,57 @@
         "removeTitle": "Remove {{origin}}?",
         "removeBody": "Current links to this site stop working at once."
       }
+    },
+    "moderation": {
+      "title": "Moderation",
+      "open": "Moderation",
+      "description": "Untrusted input waits here until a reviewer approves it. No screen shows an item or its images before approval.",
+      "loadError": "The moderation queue could not be loaded.",
+      "noReviewer": "Your role does not hold the reviewer capability of this queue. Ask an Owner or Administrator to grant it.",
+      "takedownsPending_one": "{{count}} taken-down item is still waiting for the plugin to remove it. Its images are already off every screen.",
+      "takedownsPending_other": "{{count}} taken-down items are still waiting for the plugin to remove them. Their images are already off every screen.",
+      "state": "Show",
+      "states": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "taken_down": "Taken down",
+        "expired": "Expired",
+        "withdrawn": "Withdrawn"
+      },
+      "pendingCount_one": "{{count}} pending of at most {{limit}}",
+      "pendingCount_other": "{{count}} pending of at most {{limit}}",
+      "approveSelected_one": "Approve {{count}} item",
+      "approveSelected_other": "Approve {{count}} items",
+      "rejectSelected_one": "Reject {{count}} item",
+      "rejectSelected_other": "Reject {{count}} items",
+      "recorded_one": "{{count}} decision recorded",
+      "recorded_other": "{{count}} decisions recorded",
+      "notRecorded_one": "{{count}} decision was not recorded",
+      "notRecorded_other": "{{count}} decisions were not recorded",
+      "hookFailed": "The plugin did not accept the decision. The item is still pending; try again.",
+      "alreadyDecided": "The item was already decided, expired, or withdrawn.",
+      "takenDown": "Item taken down",
+      "takeDown": "Take down",
+      "takeDownTitle": "Take down this item?",
+      "takeDownBody": "Its images leave every screen at once, and screens delete their cached copies. The plugin then removes the item. This cannot be undone.",
+      "emptyTitle": "Nothing here",
+      "emptyDescription": "No item of this queue is in this state.",
+      "select": "Select {{item}}",
+      "takedownPending": "Removal pending",
+      "submitted": "Submitted {{when}}",
+      "decided": "decided {{when}}",
+      "contentPurged": "The values and images were deleted 7 days after the decision.",
+      "personal": "Personal",
+      "image": "Image {{position}}",
+      "imageFailed": "The image could not be fetched.",
+      "imageImporting": "Fetching the image…",
+      "note": "Note (optional)",
+      "noteShown": "Note: {{note}}",
+      "approve": "Approve",
+      "reject": "Reject",
+      "yes": "Yes",
+      "no": "No"
     }
   },
   "secrets": {

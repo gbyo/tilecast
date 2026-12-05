@@ -579,7 +579,8 @@
       "feedRecords": "Records",
       "status": "Estado",
       "webhooks": "Webhooks",
-      "links": "Links"
+      "links": "Links",
+      "moderation": "Moderação"
     },
     "connections": {
       "title": "Connections",
@@ -864,6 +865,18 @@
         "retriedToast": "The item will run again.",
         "discardedToast": "The item was discarded."
       },
+      "personal": {
+        "title": "Dados pessoais",
+        "description": "Exporte ou apague o que este plugin e o Tilecast guardam sobre uma pessoa. Só um Proprietário vê isto.",
+        "subjectHint": "Digite o valor exatamente como foi enviado.",
+        "export": "Exportar",
+        "erase": "Apagar",
+        "eraseTitle": "Apagar os dados desta pessoa?",
+        "eraseBody": "Os envios correspondentes perdem o conteúdo, os pendentes são retirados e os registros de feeds perdem os valores pessoais. O plugin apaga os próprios dados. Não é possível desfazer.",
+        "erasedToast_one": "{{count}} registro foi apagado.",
+        "erasedToast_many": "{{count}} registros foram apagados.",
+        "erasedToast_other": "{{count}} registros foram apagados."
+      },
       "kinds": {
         "timer": "Timer",
         "event": "Evento",
@@ -960,7 +973,8 @@
       "authentication": {
         "token": "Token",
         "signature": "Signed",
-        "fetch-back": "Fetch back"
+        "fetch-back": "Fetch back",
+        "public": "Público"
       },
       "schemes": {
         "standard-webhooks": "Standard Webhooks signature",
@@ -994,7 +1008,9 @@
         "queue_full": "too many requests wait for the plugin",
         "header_too_large": "a header was too long",
         "body_too_large": "the body was larger than 64 KiB",
-        "handshake_value_too_large": "the check value was missing or too long"
+        "handshake_value_too_large": "the check value was missing or too long",
+        "public_disabled": "o webhook não está ativado",
+        "invalid_submission": "o envio não correspondia ao formulário"
       },
       "secretStates": {
         "set": "Set",
@@ -1020,6 +1036,19 @@
         "lastUsed": "last used {{when}}",
         "neverUsed": "never used"
       },
+      "public": {
+        "on": "Ativado",
+        "off": "Desativado",
+        "enabled": "Qualquer pessoa com o endereço pode enviar. Cada envio espera em {{queue}} até um revisor aprová-lo.",
+        "disabled": "O endereço responde “não encontrado” até um Proprietário ativá-lo.",
+        "ownerOnly": "Só um Proprietário pode ativar ou desativar os envios públicos.",
+        "enable": "Ativar",
+        "disable": "Desativar",
+        "enableTitle": "Ativar envios públicos?",
+        "enableBody": "Qualquer pessoa com o endereço pode enviar sem entrar. Os envios esperam em {{queue}} até um revisor aprová-los, e o Tilecast limita quantos chegam.",
+        "enabledToast": "Os envios públicos estão ativados.",
+        "disabledToast": "Os envios públicos estão desativados."
+      },
       "status": {
         "title": "Webhooks",
         "description": "Whether each inbound address can work here.",
@@ -1035,7 +1064,8 @@
         "publicHttps": "needs a public HTTPS address",
         "localAllowed": "works from your network",
         "handshake": "{{handshake}}",
-        "secret": "You enter the provider's signing secret in the plugin's settings. The plugin never reads it."
+        "secret": "You enter the provider's signing secret in the plugin's settings. The plugin never reads it.",
+        "public": "Qualquer pessoa pode enviar para este endereço depois que um Proprietário o ativa. Cada envio espera um revisor antes que o plugin o use."
       }
     },
     "providers": {
@@ -1128,6 +1158,63 @@
         "removeTitle": "Remover {{origin}}?",
         "removeBody": "Os links atuais para este site deixam de funcionar imediatamente."
       }
+    },
+    "moderation": {
+      "title": "Moderação",
+      "open": "Moderação",
+      "description": "Entradas não verificadas aguardam aqui até que um revisor as aprove. Nenhuma tela mostra um item ou suas imagens antes da aprovação.",
+      "loadError": "Não foi possível carregar a fila de moderação.",
+      "noReviewer": "Sua função não tem a capacidade de revisão desta fila. Peça a um Proprietário ou Administrador que a conceda.",
+      "takedownsPending_one": "{{count}} item retirado ainda aguarda o plugin removê-lo. Suas imagens já saíram de todas as telas.",
+      "takedownsPending_many": "{{count}} itens retirados ainda aguardam o plugin removê-los. Suas imagens já saíram de todas as telas.",
+      "takedownsPending_other": "{{count}} itens retirados ainda aguardam o plugin removê-los. Suas imagens já saíram de todas as telas.",
+      "state": "Mostrar",
+      "states": {
+        "pending": "Pendentes",
+        "approved": "Aprovados",
+        "rejected": "Rejeitados",
+        "taken_down": "Retirados",
+        "expired": "Expirados",
+        "withdrawn": "Cancelados pelo plugin"
+      },
+      "pendingCount_one": "{{count}} pendente de no máximo {{limit}}",
+      "pendingCount_many": "{{count}} pendentes de no máximo {{limit}}",
+      "pendingCount_other": "{{count}} pendentes de no máximo {{limit}}",
+      "approveSelected_one": "Aprovar {{count}} item",
+      "approveSelected_many": "Aprovar {{count}} itens",
+      "approveSelected_other": "Aprovar {{count}} itens",
+      "rejectSelected_one": "Rejeitar {{count}} item",
+      "rejectSelected_many": "Rejeitar {{count}} itens",
+      "rejectSelected_other": "Rejeitar {{count}} itens",
+      "recorded_one": "{{count}} decisão registrada",
+      "recorded_many": "{{count}} decisões registradas",
+      "recorded_other": "{{count}} decisões registradas",
+      "notRecorded_one": "{{count}} decisão não foi registrada",
+      "notRecorded_many": "{{count}} decisões não foram registradas",
+      "notRecorded_other": "{{count}} decisões não foram registradas",
+      "hookFailed": "O plugin não aceitou a decisão. O item continua pendente; tente novamente.",
+      "alreadyDecided": "O item já tinha sido decidido, expirado ou cancelado.",
+      "takenDown": "Item retirado",
+      "takeDown": "Retirar",
+      "takeDownTitle": "Retirar este item?",
+      "takeDownBody": "Suas imagens saem de todas as telas imediatamente, e as telas apagam suas cópias. Depois o plugin remove o item. Não é possível desfazer.",
+      "emptyTitle": "Nada aqui",
+      "emptyDescription": "Nenhum item desta fila está neste estado.",
+      "select": "Selecionar {{item}}",
+      "takedownPending": "Remoção pendente",
+      "submitted": "Enviado {{when}}",
+      "decided": "decidido {{when}}",
+      "contentPurged": "Os valores e as imagens foram apagados 7 dias após a decisão.",
+      "personal": "Pessoal",
+      "image": "Imagem {{position}}",
+      "imageFailed": "Não foi possível obter a imagem.",
+      "imageImporting": "Obtendo a imagem…",
+      "note": "Nota (opcional)",
+      "noteShown": "Nota: {{note}}",
+      "approve": "Aprovar",
+      "reject": "Rejeitar",
+      "yes": "Sim",
+      "no": "Não"
     }
   },
   "secrets": {

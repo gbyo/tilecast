@@ -66,8 +66,8 @@ pub use manifest_content::{
 };
 pub use manifest_report::ManifestReport;
 pub use manifest_resources::{
-    AssetPolicy, ManifestAsset, ManifestBundle, ManifestFrame, NATIVE_MANIFEST_SCHEMAS, NativeManifest,
-    NativeManifestError, StreamClaim, StreamReason, is_external_runtime_plugin,
+    AssetPolicy, MAX_PURGE_DIGESTS, ManifestAsset, ManifestBundle, ManifestFrame, NATIVE_MANIFEST_SCHEMAS,
+    NativeManifest, NativeManifestError, StreamClaim, StreamReason, is_external_runtime_plugin,
 };
 pub use manifest_worker::{
     ManifestFailureKind, ManifestPreparationCoordinator, ManifestPreparationStatus, ManifestWorkerFailure,
@@ -111,8 +111,9 @@ pub use plugin_events::{
     MAX_PENDING_EVENTS_PER_PLUGIN, PLUGIN_EVENT_MESSAGE_TYPE, PluginEvent, PluginEventError, validate_event_payload,
 };
 pub use plugin_host::{
-    PLAYER_PLUGIN_HOST_CAPABILITY, PLAYER_PLUGIN_HOST_VERSION, PLUGIN_STATE_TYPE, SHARED_RUNTIME_PLAYER_SERVICES,
-    is_plugin_state_entry, is_runtime_plugin_data, plugin_state_media, shared_runtime_plugin_capabilities,
+    MANIFEST_PURGE_CAPABILITY, MANIFEST_PURGE_VERSION, PLAYER_PLUGIN_HOST_CAPABILITY, PLAYER_PLUGIN_HOST_VERSION,
+    PLUGIN_STATE_TYPE, SHARED_RUNTIME_PLAYER_SERVICES, is_plugin_state_entry, is_runtime_plugin_data,
+    plugin_state_media, shared_runtime_plugin_capabilities,
 };
 pub use plugin_refresh::{is_plugin_only_revision, manifest_without_plugin_revision};
 pub use preview::{

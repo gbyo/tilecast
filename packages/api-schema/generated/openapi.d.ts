@@ -3320,7 +3320,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description The inbound endpoint of a webhook that a Plugin Manifest API 3 plugin declares. It takes no session and no CSRF token. The host authenticates the request in the declared mode: a tch_ webhook token in the Authorization header, a signature it verifies with the plugin's organization signing secret, or the event ID of a fetch-back request. The raw body is at most 64 KiB, and the host stops reading at one byte more. The host answers a declared echo-query handshake (before authentication) or echo-json handshake (after a valid signature) with the value as text/plain, and runs no plugin code. Otherwise it stores a replay receipt and queues the request in one transaction, and only after that commits answers the declared acknowledgement status, 200 or 202, with no body. A repeated delivery ID answers the same status and queues nothing. Every authentication failure answers the same 401. The endpoint address used for a url.body signature is built from TILECAST_PUBLIC_URL, never from Host or forwarding headers. Other methods answer 405. See docs/plugin-webhooks.md. */
+    /** @description The inbound endpoint of a webhook that a Plugin Manifest API 3 plugin declares. It takes no session and no CSRF token. The host authenticates the request in the declared mode: a tch_ webhook token in the Authorization header, a signature it verifies with the plugin's organization signing secret, or the event ID of a fetch-back request. A public webhook takes no authentication: it answers 404 until an Owner enables it, takes a JSON object of the fields of its moderation queue, and submits it to that queue instead of queueing it for the plugin. The raw body is at most 64 KiB, and the host stops reading at one byte more. The host answers a declared echo-query handshake (before authentication) or echo-json handshake (after a valid signature) with the value as text/plain, and runs no plugin code. Otherwise it stores a replay receipt and queues the request in one transaction, and only after that commits answers the declared acknowledgement status, 200 or 202, with no body. A repeated delivery ID answers the same status and queues nothing. Every authentication failure answers the same 401. The endpoint address used for a url.body signature is built from TILECAST_PUBLIC_URL, never from Host or forwarding headers. Other methods answer 405. See docs/plugin-webhooks.md. */
     post: operations["receivePluginWebhook"];
     delete?: never;
     options?: never;
@@ -3465,6 +3465,125 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/plugins/{pluginId}/moderation": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Requires plugins.use. The moderation queues a Plugin Manifest API 3 plugin declares, with their pending counts, the takedowns whose hook has not yet succeeded, and whether the caller holds the queue's reviewer capability. */
+    get: operations["listPluginModerationQueues"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/moderation/{queueId}/items": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Requires plugins.use and the queue's reviewer capability. At most 50 items in one state: pending items oldest first, other states newest decision first. Field values and images are gone 7 days after the decision. */
+    get: operations["listPluginModerationItems"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/moderation/{queueId}/items/{itemId}/media/{position}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Requires plugins.use and the queue's reviewer capability. One imported image of an item while the host keeps the item's content. The response is never cached. */
+    get: operations["getPluginModerationItemMedia"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/moderation/{queueId}/decisions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also require CSRF. Approves or rejects at most 50 pending items. Each decision runs the plugin's hook as the caller and is recorded only when the hook succeeds; a result with a code was not recorded. */
+    post: operations["decidePluginModerationItems"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/moderation/{queueId}/items/{itemId}/takedown": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Requires plugins.use, the queue's reviewer capability, and the write scope. Cookie requests also require CSRF. Takes down an approved item. The host revokes each plugin asset promoted from it, puts its digest on the purge list of each screen that received it, and runs the plugin's hook until it succeeds. */
+    post: operations["takeDownPluginModerationItem"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/personal-data/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Requires plugins.privacy.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Returns what the host and the plugin hold for one subject of the plugin's personal data declaration. The audit event records counts, never the subject. */
+    post: operations["exportPluginPersonalData"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/personal-data/erase": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Requires plugins.privacy.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Erases one subject's personal data. A matching moderation item loses its content and a pending one is withdrawn. A matching feed record loses its personal values until the upstream changes them. The plugin erases its own data. When the plugin's hook fails, nothing changes. */
+    post: operations["erasePluginPersonalData"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/plugins/{pluginId}/links/{code}": {
     parameters: {
       query?: never;
@@ -3512,6 +3631,24 @@ export interface paths {
     put?: never;
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/webhooks/{webhookId}/public": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** @description Requires plugins.public.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Enables a public webhook. Its endpoint then takes anonymous submissions into the webhook's moderation queue, within the host's limits for each address and in total. */
+    put: operations["enablePublicPluginWebhook"];
+    post?: never;
+    /** @description Requires plugins.public.manage, which only an Owner holds, and the admin scope. Cookie requests also require CSRF. Disables a public webhook. Its endpoint answers 404 again; submitted items stay in moderation. */
+    delete: operations["disablePublicPluginWebhook"];
     options?: never;
     head?: never;
     patch?: never;
@@ -10481,6 +10618,8 @@ export interface components {
       path: string;
       /** @description A SaaS provider sends the requests, so the Server needs a public HTTPS address. */
       requiresPublicHttps: boolean;
+      /** @description The moderation queue of a public webhook. */
+      queue?: string;
       /** @description The organization secret setting the operator fills in. */
       signingSecretKey?: string;
     };
@@ -10586,6 +10725,95 @@ export interface components {
       /** Format: date-time */
       expiresAt: string;
     };
+    PluginModerationQueue: {
+      id: string;
+      title: string;
+      description?: string;
+      /** @description The short name of the plugin capability that reviews the queue. */
+      reviewer: string;
+      pending: number;
+      maxPending: number;
+      takedownsPending: number;
+      fields: {
+        [key: string]: unknown;
+      }[];
+      hasMedia: boolean;
+      canReview: boolean;
+    };
+    PluginModerationItem: {
+      itemId: string;
+      /** @enum {string} */
+      state:
+        | "pending"
+        | "approved"
+        | "rejected"
+        | "expired"
+        | "withdrawn"
+        | "taken_down";
+      source?: string;
+      /** Format: uuid */
+      instanceId?: string;
+      fields?: {
+        [key: string]: unknown;
+      };
+      media: {
+        position: number;
+        /** @enum {string} */
+        status: "importing" | "ready" | "failed";
+        failure?: string;
+      }[];
+      /** Format: date-time */
+      submittedAt: string;
+      /** Format: date-time */
+      expiresAt: string;
+      /** Format: date-time */
+      decidedAt?: string;
+      /** Format: uuid */
+      decidedBy?: string;
+      note?: string;
+      contentPurged: boolean;
+      takedownPending: boolean;
+    };
+    PluginPersonalDataRequest: {
+      subject: string;
+    };
+    PluginPersonalDataExport: {
+      moderation: {
+        queue: string;
+        itemId: string;
+        state: string;
+        /** Format: date-time */
+        submittedAt: string;
+        fields: {
+          [key: string]: unknown;
+        };
+      }[];
+      feeds: {
+        feed: string;
+        recordId: string;
+        values: {
+          [key: string]: unknown;
+        };
+        overrides?: {
+          [key: string]: unknown;
+        };
+      }[];
+      /** @description The plugin's own data for the subject, when it keeps any. */
+      plugin?: {
+        [key: string]: unknown;
+      };
+    };
+    PluginPersonalDataErased: {
+      moderation: number;
+      feeds: number;
+      plugin: number;
+    };
+    PluginModerationResult: {
+      itemId: string;
+      state: string;
+      /** @enum {string} */
+      code?: "item_not_pending" | "item_not_found" | "hook_failed";
+    };
     PluginLinks: {
       /** @description False when the installation has no public URL; link addresses are then empty. */
       publicAddress: boolean;
@@ -10662,6 +10890,13 @@ export interface components {
       lastRefusedAt?: string;
       /** @description The stable code of the latest refused request. Never a detail of the request. */
       lastRefusal?: string;
+      /** @description The moderation queue of a public webhook. */
+      queue?: string;
+      /**
+       * Format: date-time
+       * @description When an Owner enabled a public webhook. Absent while it is disabled.
+       */
+      publicEnabledAt?: string;
       /** @description The tokens of a token webhook, on the Webhooks list only. Never a secret. */
       tokens?: components["schemas"]["PluginWebhookToken"][];
     };
@@ -13974,7 +14209,7 @@ export interface components {
     };
     PlayerManifest: {
       /**
-       * @description The Server selects a version from the Player's reported presentation capabilities. New versions do not change responses for older Players. Version 21 adds Plugin API v2 plugin_state entries and is sent only to a Player that reports plugin.host at version 2.
+       * @description The Server selects a version from the Player's reported presentation capabilities. New versions do not change responses for older Players. Version 21 adds Plugin API v2 plugin_state entries and is sent only to a Player that reports plugin.host at version 2. Version 21 may carry the additive purge list, sent only to a Player that also reports manifest.purge at version 1.
        * @enum {integer}
        */
       schemaVersion: 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21;
@@ -14022,6 +14257,8 @@ export interface components {
         | components["schemas"]["ManifestPluginState"]
         | components["schemas"]["ManifestExternalPlugin"]
       )[];
+      /** @description Additive key of schema version 21. SHA-256 digests of private plugin assets withdrawn from this screen in the last seven days, newest first. The Player deletes each cached object with one of these digests unless this manifest names it, and never uses it as an offline fallback. */
+      purge?: string[];
       presentationOverride?:
         null | components["schemas"]["PresentationOverride"];
     };
@@ -14371,6 +14608,8 @@ export interface components {
       cachedAt?: string;
       /** Format: date-time */
       staleAt?: string;
+      /** Format: date-time */
+      validUntil?: string;
       attribution?: string;
       timezone?: string;
       units?: {
@@ -16260,6 +16499,8 @@ export interface components {
   parameters: {
     /** @description Registry identifier such as countdown_bar. */
     PluginID: string;
+    ModerationQueueID: string;
+    ModerationItemID: string;
     /** @description The webhook ID a plugin declares. */
     PluginWebhookID: string;
     PluginDeliveryID: string;
@@ -26234,7 +26475,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description invalid_body, invalid_handshake, invalid_event_id, delivery_id_missing, or header_too_large */
+      /** @description invalid_body, invalid_handshake, invalid_event_id, delivery_id_missing, header_too_large, or invalid_submission */
       400: {
         headers: {
           [name: string]: unknown;
@@ -26269,14 +26510,14 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description rate_limited — too many requests from this address; see Retry-After */
+      /** @description rate_limited — too many requests from this address, or too many public submissions in total; see Retry-After */
       429: {
         headers: {
           [name: string]: unknown;
         };
         content?: never;
       };
-      /** @description webhook_unavailable — the signing secret is not set or cannot be used, the webhook has 500 undelivered requests, or the Server cannot queue now; see Retry-After */
+      /** @description webhook_unavailable — the signing secret is not set or cannot be used, the webhook has 500 undelivered requests, the moderation queue of a public webhook is full, or the Server cannot queue now; see Retry-After */
       503: {
         headers: {
           [name: string]: unknown;
@@ -26589,6 +26830,380 @@ export interface operations {
       };
     };
   };
+  listPluginModerationQueues: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Queues */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginModerationQueue"][];
+          };
+        };
+      };
+      /** @description plugin_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listPluginModerationItems: {
+    parameters: {
+      query?: {
+        state?:
+          | "pending"
+          | "approved"
+          | "rejected"
+          | "expired"
+          | "withdrawn"
+          | "taken_down";
+        /** @description The item ID of the last item of the previous page. */
+        after?: string;
+      };
+      header?: never;
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        queueId: components["parameters"]["ModerationQueueID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Items */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginModerationItem"][];
+          };
+        };
+      };
+      /** @description insufficient_role — the caller does not hold the reviewer capability */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found or moderation_queue_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getPluginModerationItemMedia: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        queueId: components["parameters"]["ModerationQueueID"];
+        itemId: components["parameters"]["ModerationItemID"];
+        position: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Image */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "image/*": string;
+        };
+      };
+      /** @description insufficient_role */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description moderation_item_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  decidePluginModerationItems: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        queueId: components["parameters"]["ModerationQueueID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          decisions: {
+            itemId: string;
+            /** @enum {string} */
+            decision: "approved" | "rejected";
+            note?: string;
+          }[];
+        };
+      };
+    };
+    responses: {
+      /** @description Results, in request order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginModerationResult"][];
+          };
+        };
+      };
+      /** @description invalid_moderation_request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description insufficient_role */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description moderation_unavailable — the plugin has no moderation hook */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  takeDownPluginModerationItem: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        queueId: components["parameters"]["ModerationQueueID"];
+        itemId: components["parameters"]["ModerationItemID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          note?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Taken down */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginModerationResult"];
+          };
+        };
+      };
+      /** @description insufficient_role */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description moderation_item_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description moderation_item_not_approved */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  exportPluginPersonalData: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PluginPersonalDataRequest"];
+      };
+    };
+    responses: {
+      /** @description The subject's personal data */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginPersonalDataExport"];
+          };
+        };
+      };
+      /** @description invalid_personal_data_request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description insufficient_role */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description personal_data_unsupported */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description personal_data_hook_failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  erasePluginPersonalData: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PluginPersonalDataRequest"];
+      };
+    };
+    responses: {
+      /** @description What was erased */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginPersonalDataErased"];
+          };
+        };
+      };
+      /** @description invalid_personal_data_request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description insufficient_role */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description personal_data_unsupported */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description personal_data_hook_failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   deletePluginLink: {
     parameters: {
       query?: never;
@@ -26743,6 +27358,108 @@ export interface operations {
       };
       /** @description plugin_not_found — the plugin is unknown or is not on Plugin Manifest API 3 */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  enablePublicPluginWebhook: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        /** @description The webhook ID a plugin declares. */
+        webhookId: components["parameters"]["PluginWebhookID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The webhook */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginWebhookState"];
+          };
+        };
+      };
+      /** @description insufficient_role */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found or plugin_webhook_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_webhook_not_public or plugin_not_installed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  disablePublicPluginWebhook: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        /** @description The webhook ID a plugin declares. */
+        webhookId: components["parameters"]["PluginWebhookID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The webhook */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginWebhookState"];
+          };
+        };
+      };
+      /** @description insufficient_role */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found or plugin_webhook_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_webhook_not_public or plugin_not_installed */
+      409: {
         headers: {
           [name: string]: unknown;
         };

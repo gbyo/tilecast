@@ -14,6 +14,7 @@ import { useFormatLocale } from "@/i18n";
 import type { PluginWebhookState } from "./api";
 import { CopyValue } from "./CopyValue";
 import { useWebhookLabels } from "./labels";
+import { PublicWebhookControl } from "./PublicWebhookControl";
 import { WebhookTokens } from "./WebhookTokens";
 
 /**
@@ -65,6 +66,13 @@ export function WebhookCard({
         </Alert>
         <WebhookFacts webhook={webhook} manifest={manifest} />
         <WebhookActivity webhook={webhook} />
+        {webhook.authentication === "public" && (
+          <PublicWebhookControl
+            pluginId={pluginId}
+            manifest={manifest}
+            webhook={webhook}
+          />
+        )}
         {webhook.authentication === "token" && (
           <WebhookTokens
             pluginId={pluginId}

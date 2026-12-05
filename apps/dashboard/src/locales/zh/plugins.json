@@ -571,7 +571,8 @@
       "feedRecords": "Records",
       "status": "状态",
       "webhooks": "网络钩子",
-      "links": "链接"
+      "links": "链接",
+      "moderation": "审核"
     },
     "connections": {
       "title": "Connections",
@@ -838,6 +839,16 @@
         "retriedToast": "The item will run again.",
         "discardedToast": "The item was discarded."
       },
+      "personal": {
+        "title": "个人数据",
+        "description": "导出或清除此插件和 Tilecast 保存的某个人的数据。只有所有者能看到此项。",
+        "subjectHint": "请按提交时的原样输入该值。",
+        "export": "导出",
+        "erase": "清除",
+        "eraseTitle": "清除此人的数据？",
+        "eraseBody": "匹配的提交会失去内容，待处理的提交会被撤回，源记录会失去个人值。插件会清除自己的数据。此操作无法撤销。",
+        "erasedToast_other": "已清除 {{count}} 条记录。"
+      },
       "kinds": {
         "timer": "Timer",
         "event": "事件",
@@ -924,7 +935,8 @@
       "authentication": {
         "token": "Token",
         "signature": "Signed",
-        "fetch-back": "Fetch back"
+        "fetch-back": "Fetch back",
+        "public": "公开"
       },
       "schemes": {
         "standard-webhooks": "Standard Webhooks signature",
@@ -958,7 +970,9 @@
         "queue_full": "too many requests wait for the plugin",
         "header_too_large": "a header was too long",
         "body_too_large": "the body was larger than 64 KiB",
-        "handshake_value_too_large": "the check value was missing or too long"
+        "handshake_value_too_large": "the check value was missing or too long",
+        "public_disabled": "该 Webhook 未启用",
+        "invalid_submission": "提交内容与表单不符"
       },
       "secretStates": {
         "set": "Set",
@@ -984,6 +998,19 @@
         "lastUsed": "last used {{when}}",
         "neverUsed": "never used"
       },
+      "public": {
+        "on": "开",
+        "off": "关",
+        "enabled": "任何拥有该地址的人都可以提交。每条提交都会在“{{queue}}”中等待，直到审核者批准。",
+        "disabled": "在所有者启用之前，该地址会返回“未找到”。",
+        "ownerOnly": "只有所有者可以启用或停用公开提交。",
+        "enable": "启用",
+        "disable": "停用",
+        "enableTitle": "启用公开提交？",
+        "enableBody": "任何拥有该地址的人无需登录即可提交。提交会在“{{queue}}”中等待，直到审核者批准，Tilecast 会限制提交数量。",
+        "enabledToast": "公开提交已开启。",
+        "disabledToast": "公开提交已关闭。"
+      },
       "status": {
         "title": "网络钩子",
         "description": "Whether each inbound address can work here.",
@@ -999,7 +1026,8 @@
         "publicHttps": "needs a public HTTPS address",
         "localAllowed": "works from your network",
         "handshake": "{{handshake}}",
-        "secret": "You enter the provider's signing secret in the plugin's settings. The plugin never reads it."
+        "secret": "You enter the provider's signing secret in the plugin's settings. The plugin never reads it.",
+        "public": "所有者启用后，任何人都可以向此地址提交。每条提交都需等待审核者处理，插件才会使用。"
       }
     },
     "providers": {
@@ -1082,6 +1110,51 @@
         "removeTitle": "移除 {{origin}}？",
         "removeBody": "指向此网站的当前链接将立即失效。"
       }
+    },
+    "moderation": {
+      "title": "审核",
+      "open": "审核",
+      "description": "未经验证的内容在此等待审核人批准。批准之前，任何屏幕都不会显示条目或其图片。",
+      "loadError": "无法加载审核队列。",
+      "noReviewer": "您的角色没有此队列的审核权限。请让所有者或管理员授予该权限。",
+      "takedownsPending_other": "{{count}} 个已撤下的条目仍在等待插件将其移除。其图片已从所有屏幕上撤下。",
+      "state": "显示",
+      "states": {
+        "pending": "待审核",
+        "approved": "已批准",
+        "rejected": "已拒绝",
+        "taken_down": "已撤下",
+        "expired": "已过期",
+        "withdrawn": "已撤回"
+      },
+      "pendingCount_other": "{{count}} 个待审核，最多 {{limit}} 个",
+      "approveSelected_other": "批准 {{count}} 个条目",
+      "rejectSelected_other": "拒绝 {{count}} 个条目",
+      "recorded_other": "已记录 {{count}} 个决定",
+      "notRecorded_other": "有 {{count}} 个决定未记录",
+      "hookFailed": "插件未接受该决定。条目仍待审核，请重试。",
+      "alreadyDecided": "该条目已被处理、已过期或已撤回。",
+      "takenDown": "条目已撤下",
+      "takeDown": "撤下",
+      "takeDownTitle": "撤下此条目？",
+      "takeDownBody": "其图片会立即从所有屏幕上撤下，屏幕会删除缓存的副本。随后插件会移除该条目。此操作无法撤消。",
+      "emptyTitle": "这里没有内容",
+      "emptyDescription": "此队列中没有处于此状态的条目。",
+      "select": "选择 {{item}}",
+      "takedownPending": "等待移除",
+      "submitted": "提交于 {{when}}",
+      "decided": "处理于 {{when}}",
+      "contentPurged": "值和图片已在决定 7 天后删除。",
+      "personal": "个人数据",
+      "image": "图片 {{position}}",
+      "imageFailed": "无法获取图片。",
+      "imageImporting": "正在获取图片…",
+      "note": "备注（可选）",
+      "noteShown": "备注：{{note}}",
+      "approve": "批准",
+      "reject": "拒绝",
+      "yes": "是",
+      "no": "否"
     }
   },
   "secrets": {

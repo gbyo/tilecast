@@ -221,6 +221,54 @@ install it, with how each one is checked and whether it needs a public HTTPS
 address. Removing the plugin deletes its tokens and any requests it hasn't
 handled yet.
 
+A **public** webhook takes submissions from anyone who has the address, such
+as captions from a public photo form. It stays off until an Owner selects
+**Enable** on its card, and an Owner can turn it off again at any time. Each
+submission goes to the plugin's review queue, never straight to a screen.
+Tilecast accepts at most 10 submissions a minute from one address and 120 a
+minute in total, and keeps no address of the sender. See
+[Plugin webhooks](https://github.com/gbyo/tilecast/blob/main/docs/plugin-webhooks.md#public-webhooks)
+for the exact rules.
+
+### Review submissions
+
+A plugin that takes input from people outside your team, such as photos for
+a community wall, sends it to a review queue first. Open the plugin and
+select **Moderation**. The person who reviews needs the plugin's review
+permission, which you give in a role.
+
+- Select pending items and approve or reject them, up to 50 at a time. The
+  plugin uses an item only after it is approved. If someone else decided
+  first, the item says so. Use **Next** and **Previous** to review older
+  items, and select an image to inspect it at a larger size without cropping.
+- **Take down** removes an approved item's pictures from every screen at
+  once, also when the plugin is slow to respond. Players that support it also
+  delete their cached copies. Moderated feeds have a hard expiry of no more
+  than 72 hours, even on offline Players; older Players that cannot enforce
+  this expiration do not receive those feed values.
+- An item that nobody reviews expires after the number of days the plugin
+  sets, at most 30.
+- Tilecast deletes an item's text and pictures 7 days after the decision, and
+  the decision itself after 90 days. Personal fields can expire sooner based
+  on the retention period declared by the plugin.
+
+### Personal data requests
+
+When a person asks what a plugin holds about them, or asks you to delete it,
+an Owner can answer from the plugin's **Status** page, under
+**Personal data**. Type the value that identifies them, such as an email
+address, exactly as they submitted it.
+
+- **Export** downloads a JSON file with their submissions, the feed records
+  that name them, and what the plugin keeps itself.
+- **Erase** removes the content of their submissions and the personal values
+  in feed records, and asks the plugin to delete its own copy. A submission
+  still waiting for review is withdrawn. You can't undo it.
+
+Only plugins that declare a way to identify a person show this section.
+Backups keep personal data until the backup expires. A plugin that keeps
+personal data in its own tables also deletes it after the period it declares.
+
 ### Public links and QR codes
 
 Some plugins show QR codes that send phones to a web page, such as a sign-up

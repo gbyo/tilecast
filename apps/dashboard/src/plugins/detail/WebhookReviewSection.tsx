@@ -64,6 +64,11 @@ export function WebhookReviewSection({
                   .filter(Boolean)
                   .join(" · ")}
               </ItemDescription>
+              {webhook.authentication === "public" && (
+                <ItemDescription className="line-clamp-none">
+                  {t("hosted.webhooks.review.public")}
+                </ItemDescription>
+              )}
               {webhook.signingSecretKey && (
                 <ItemDescription className="line-clamp-none">
                   {t("hosted.webhooks.review.secret")}

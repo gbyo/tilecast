@@ -54,6 +54,13 @@ var ServerServices = []ServerService{
 	{ID: "links.stats", Version: 1, Name: "Public link scans", Description: "Read the hourly scan counts of this plugin's public links.", Category: "read", Contexts: []string{"studio", "background", "system"}, Operations: []ServerOperation{
 		{Name: "links.stats@1/get", Title: "Read link scans", Description: "Read the scans of this plugin's links in a period of at most 400 days, by hour.", Mutating: false, Contexts: []string{"studio", "background", "system"}, MaxInputBytes: 32768, MaxOutputBytes: 65536},
 	}},
+	{ID: "moderation.promote", Version: 1, Name: "Moderated media", Description: "Turn an image of an approved moderation item into a private plugin asset.", Category: "manage", Contexts: []string{"studio", "background", "system"}, Operations: []ServerOperation{
+		{Name: "moderation.promote@1/promote", Title: "Promote image", Description: "Return the plugin asset of one image of an approved item, or of the item the moderation hook is approving.", Mutating: true, Contexts: []string{"studio", "background", "system"}, MaxInputBytes: 32768, MaxOutputBytes: 65536},
+	}},
+	{ID: "moderation.submit", Version: 1, Name: "Moderation submission", Description: "Submit untrusted input to one of this plugin's moderation queues, or withdraw a pending item.", Category: "manage", Contexts: []string{"studio", "background", "system"}, Operations: []ServerOperation{
+		{Name: "moderation.submit@1/submit", Title: "Submit item", Description: "Add one item of at most 16 KiB and 4 images to a queue. A repeated item ID changes nothing; a full queue refuses the item.", Mutating: true, Contexts: []string{"studio", "background", "system"}, MaxInputBytes: 32768, MaxOutputBytes: 65536},
+		{Name: "moderation.submit@1/withdraw", Title: "Withdraw item", Description: "Withdraw one pending item of this plugin.", Mutating: true, Contexts: []string{"studio", "background", "system"}, MaxInputBytes: 32768, MaxOutputBytes: 65536},
+	}},
 	{ID: "organization.read", Version: 1, Name: "Organization details", Description: "Read the organization's name and identifier.", Category: "read", Contexts: []string{"studio", "background"}, Operations: []ServerOperation{
 		{Name: "organization.read@1/get", Title: "Read organization", Description: "Read the organization's name and identifier.", Mutating: false, Contexts: []string{"studio", "background"}, MaxInputBytes: 32768, MaxOutputBytes: 65536},
 	}},
@@ -231,6 +238,21 @@ func (s *Services) LinksCreateDelete(ctx context.Context, input, output any) err
 // LinksStatsGet calls links.stats@1/get: Read the scans of this plugin's links in a period of at most 400 days, by hour
 func (s *Services) LinksStatsGet(ctx context.Context, input, output any) error {
 	return s.Call(ctx, "links.stats@1/get", input, output)
+}
+
+// ModerationPromotePromote calls moderation.promote@1/promote: Return the plugin asset of one image of an approved item, or of the item the moderation hook is approving
+func (s *Services) ModerationPromotePromote(ctx context.Context, input, output any) error {
+	return s.Call(ctx, "moderation.promote@1/promote", input, output)
+}
+
+// ModerationSubmitSubmit calls moderation.submit@1/submit: Add one item of at most 16 KiB and 4 images to a queue. A repeated item ID changes nothing; a full queue refuses the item
+func (s *Services) ModerationSubmitSubmit(ctx context.Context, input, output any) error {
+	return s.Call(ctx, "moderation.submit@1/submit", input, output)
+}
+
+// ModerationSubmitWithdraw calls moderation.submit@1/withdraw: Withdraw one pending item of this plugin
+func (s *Services) ModerationSubmitWithdraw(ctx context.Context, input, output any) error {
+	return s.Call(ctx, "moderation.submit@1/withdraw", input, output)
 }
 
 // OrganizationReadGet calls organization.read@1/get: Read the organization's name and identifier

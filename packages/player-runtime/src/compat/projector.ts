@@ -14,6 +14,7 @@ import type {
   RuntimePresentation,
 } from "../host/contract";
 import { resolveRegionalFormatting } from "./projection/format";
+import { nextDatasetExpiry } from "./projection/datasource";
 import {
   layoutFonts,
   renderLayout,
@@ -46,6 +47,8 @@ interface ManifestLayoutEntry {
 
 export interface Projector {
   offsetMs: number;
+  /** Next hard data expiry on the uncorrected wall clock. */
+  nextDataExpiry(wallNowMs: number): number | null;
   needsProjection(presentation: RuntimePresentation): boolean;
   /** Throws when a reference cannot be projected at all. */
   project(
@@ -227,6 +230,13 @@ export function createProjector(
 
   return {
     offsetMs,
+    nextDataExpiry(wallNowMs) {
+      const next = nextDatasetExpiry(
+        [...dataSources.values()],
+        new Date(wallNowMs + offsetMs),
+      );
+      return next ? next.getTime() - offsetMs : null;
+    },
     needsProjection: presentationNeedsProjection,
     project(presentation, wallNowMs) {
       if (presentation.state !== "playing") return presentation;

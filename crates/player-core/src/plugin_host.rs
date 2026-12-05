@@ -10,6 +10,13 @@ use serde_json::Value;
 pub const PLAYER_PLUGIN_HOST_CAPABILITY: &str = "plugin.host";
 pub const PLAYER_PLUGIN_HOST_VERSION: u32 = 2;
 
+/// The capability a Player reports because Core deletes the cached objects
+/// of a manifest's purge list at promotion (docs/player-core.md#purge-list).
+/// Every native host that promotes through Core reports it with the plugin
+/// host; the Server sends the list only to a Player that reports both.
+pub const MANIFEST_PURGE_CAPABILITY: &str = "manifest.purge";
+pub const MANIFEST_PURGE_VERSION: u32 = 1;
+
 /// Services the Shared Player Runtime implements on every host that
 /// forwards plugin state. Mirrors `packages/plugin-sdk/player-services.json`
 /// (entries with execution `runtime` and no `hostCapability`); a test

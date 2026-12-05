@@ -20,6 +20,8 @@ const MAX_LAYOUTS: usize = 128;
 const MAX_WIDGETS: usize = 256;
 const MAX_DATA_SOURCES: usize = 256;
 const MAX_PLUGINS: usize = 64;
+/// The purge list bound the Server enforces (docs/player-core.md#purge-list).
+pub const MAX_PURGE_DIGESTS: usize = 256;
 /// Server bundle cap (`MaxWidgetPayloadBytes`); a larger claim is corrupt.
 const MAX_BUNDLE_BYTES: u64 = 1 << 20;
 /// Server frame cap (`sandbox.MaxFrameBytes`): a maximum-size bundle
@@ -124,6 +126,10 @@ pub struct NativeManifest {
     pub required_bundles: Vec<ManifestBundle>,
     /// Every claimed Widget frame must be verified alongside the variants.
     pub required_frames: Vec<ManifestFrame>,
+    /// Digests of withdrawn private plugin assets. When this manifest is
+    /// promoted, Core deletes each cached object on the list that no live
+    /// manifest pins (docs/player-core.md#purge-list).
+    pub purge: Vec<Sha256Digest>,
 }
 
 #[derive(Debug, thiserror::Error, Clone, PartialEq, Eq)]
@@ -186,6 +192,8 @@ struct WireManifest {
     data_sources: Vec<Value>,
     #[serde(default)]
     plugins: Vec<Value>,
+    #[serde(default)]
+    purge: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -511,9 +519,19 @@ impl NativeManifest {
             || wire.widgets.len() > MAX_WIDGETS
             || wire.data_sources.len() > MAX_DATA_SOURCES
             || wire.plugins.len() > MAX_PLUGINS
+            || wire.purge.len() > MAX_PURGE_DIGESTS
         {
             return Err(NativeManifestError::Bound);
         }
+        // The purge list is an additive key of v21.
+        if !wire.purge.is_empty() && wire.schema_version < 21 {
+            return Err(NativeManifestError::Schema);
+        }
+        let purge = wire
+            .purge
+            .iter()
+            .map(|digest| Sha256Digest::parse(digest).map_err(|_| NativeManifestError::Structure))
+            .collect::<Result<Vec<_>, _>>()?;
         let mut assets = Vec::with_capacity(wire.assets.len());
         let mut by_variant = BTreeMap::new();
         let mut by_digest = BTreeMap::new();
@@ -725,6 +743,7 @@ impl NativeManifest {
             required_downloads,
             required_bundles,
             required_frames,
+            purge,
         })
     }
 }

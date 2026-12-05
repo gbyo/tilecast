@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sync"
 	"time"
 
@@ -75,6 +76,11 @@ type Service struct {
 	verifyTimeout      time.Duration
 	webhookLimiterOnce sync.Once
 	fetchBackLimiter   *addressLimiter
+	// publicLimiterOnce creates the process-local limits of public
+	// webhooks: for each address, and in total for each webhook.
+	publicLimiterOnce    sync.Once
+	publicAddressLimiter *addressLimiter
+	publicTotalLimiter   *addressLimiter
 	// outbound sends connection requests; it is built on first use unless
 	// WithOutbound supplied one.
 	outbound     *outbound.Engine
@@ -550,6 +556,11 @@ func (s *Service) PlayerStateForScreen(ctx context.Context, screenID uuid.UUID, 
 		entries, err := plugin.EncodePlayerState(hosted.manifest, states, s.clock.Now())
 		if err != nil {
 			return nil, err
+		}
+		// Sensitive state fails closed: a Player that cannot keep it in
+		// memory only never receives it and shows the plugin fallback.
+		if reported[plugin.PlayerSensitiveStateCapability] < 1 {
+			entries = slices.DeleteFunc(entries, func(entry PlayerStateEntry) bool { return entry.Sensitive })
 		}
 		out = append(out, entries...)
 	}

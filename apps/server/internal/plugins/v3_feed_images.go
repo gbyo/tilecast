@@ -313,6 +313,10 @@ func feedImageLockName(pluginID string) string { return "plugin_feed_images:" + 
 // one with the same SHA-256 of the same plugin, or a new private asset
 // within the plugin's quota. Reuse cancels a pending discard of the asset.
 func (s *Service) storeFeedImage(ctx context.Context, pluginID string, data []byte) (uuid.UUID, string, bool) {
+	return s.storePrivateFeedImage(ctx, pluginID, data, false)
+}
+
+func (s *Service) storePrivateFeedImage(ctx context.Context, pluginID string, data []byte, moderationOnly bool) (uuid.UUID, string, bool) {
 	sum := sha256.Sum256(data)
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -322,9 +326,19 @@ func (s *Service) storeFeedImage(ctx context.Context, pluginID string, data []by
 	if err := kvstore.Lock(ctx, tx, feedImageLockName(pluginID)); err != nil {
 		return uuid.Nil, ImageProcessing, true
 	}
+	// A takedown is a permanent digest tombstone, even after the bytes
+	// have been collected.
+	var revoked bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM plugin_revoked_feed_digests WHERE plugin_id=$1 AND sha256=$2)
+		OR EXISTS(SELECT 1 FROM plugin_feed_blobs WHERE plugin_id=$1 AND sha256=$2 AND revoked_at IS NOT NULL)`, pluginID, sum[:]).Scan(&revoked); err != nil {
+		return uuid.Nil, ImageProcessing, true
+	}
+	if revoked {
+		return uuid.Nil, ImageInvalid, false
+	}
 	var existing uuid.UUID
 	err = tx.QueryRow(ctx, `UPDATE plugin_feed_blobs b SET orphaned_at=NULL FROM assets a
-		WHERE a.id=b.asset_id AND a.deleted_at IS NULL AND b.plugin_id=$1 AND b.sha256=$2 RETURNING b.asset_id`, pluginID, sum[:]).Scan(&existing)
+		WHERE a.id=b.asset_id AND a.deleted_at IS NULL AND b.revoked_at IS NULL AND b.plugin_id=$1 AND b.sha256=$2 RETURNING b.asset_id`, pluginID, sum[:]).Scan(&existing)
 	if err == nil {
 		if err := tx.Commit(ctx); err != nil {
 			return uuid.Nil, ImageProcessing, true
@@ -352,9 +366,9 @@ func (s *Service) storeFeedImage(ctx context.Context, pluginID string, data []by
 	}
 	// A deleted blob row of the same bytes (its asset was discarded) gives
 	// way to the new asset.
-	if _, err := tx.Exec(ctx, `INSERT INTO plugin_feed_blobs(plugin_id,sha256,asset_id,byte_size) VALUES($1,$2,$3,$4)
-		ON CONFLICT (plugin_id,sha256) DO UPDATE SET asset_id=EXCLUDED.asset_id,byte_size=EXCLUDED.byte_size,orphaned_at=NULL,created_at=now()`,
-		pluginID, sum[:], stored.ID, len(data)); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO plugin_feed_blobs(plugin_id,sha256,asset_id,byte_size,moderation_only) VALUES($1,$2,$3,$4,$5)
+		ON CONFLICT (plugin_id,sha256) DO UPDATE SET asset_id=EXCLUDED.asset_id,byte_size=EXCLUDED.byte_size,orphaned_at=NULL,created_at=now(),moderation_only=plugin_feed_blobs.moderation_only OR EXCLUDED.moderation_only`,
+		pluginID, sum[:], stored.ID, len(data), moderationOnly); err != nil {
 		s.attachments.DiscardPluginAssetBlob(stored)
 		return uuid.Nil, ImageProcessing, true
 	}
@@ -396,6 +410,15 @@ func (s *Service) failFeedImage(ctx context.Context, job imageJob, code string, 
 	})
 }
 
+// pluginAssetReferenced is true for a plugin_feed_blobs row b that a
+// current feed record or a moderation item that still keeps its images
+// names, or that a screen's current manifest names. Player state is
+// projected for each screen and not stored, so the current grant is how
+// the host knows that state still names an asset.
+const pluginAssetReferenced = `((NOT b.moderation_only AND EXISTS (SELECT 1 FROM plugin_feed_assets f WHERE f.asset_id=b.asset_id))
+	OR EXISTS (SELECT 1 FROM plugin_moderation_media m WHERE m.asset_id=b.asset_id)
+	OR EXISTS (SELECT 1 FROM plugin_asset_screen_grants g WHERE g.asset_id=b.asset_id AND g.withdrawn_at IS NULL))`
+
 // CollectFeedAssets runs the discard rule: an image that no current record
 // names is orphaned; 24 hours later the host soft-deletes the private asset
 // through the media lifecycle. A record that names it again first cancels
@@ -406,11 +429,11 @@ func (s *Service) CollectFeedAssets(ctx context.Context) (int, error) {
 	}
 	now := s.clock.Now().UTC()
 	if _, err := s.db.Exec(ctx, `UPDATE plugin_feed_blobs b SET orphaned_at=$1 WHERE orphaned_at IS NULL
-		AND NOT EXISTS (SELECT 1 FROM plugin_feed_assets f WHERE f.asset_id=b.asset_id)`, now); err != nil {
+		AND NOT `+pluginAssetReferenced, now); err != nil {
 		return 0, err
 	}
 	if _, err := s.db.Exec(ctx, `UPDATE plugin_feed_blobs b SET orphaned_at=NULL WHERE orphaned_at IS NOT NULL
-		AND EXISTS (SELECT 1 FROM plugin_feed_assets f WHERE f.asset_id=b.asset_id)`); err != nil {
+		AND `+pluginAssetReferenced); err != nil {
 		return 0, err
 	}
 	rows, err := s.db.Query(ctx, `SELECT plugin_id,asset_id FROM plugin_feed_blobs WHERE orphaned_at<=$1`, now.Add(-feedAssetGrace))
@@ -453,13 +476,17 @@ func (s *Service) discardFeedAsset(ctx context.Context, pluginID string, asset u
 		}
 		var orphaned bool
 		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM plugin_feed_blobs b WHERE asset_id=$1 AND orphaned_at<=$2
-			AND NOT EXISTS (SELECT 1 FROM plugin_feed_assets f WHERE f.asset_id=b.asset_id))`, asset, cutoff).Scan(&orphaned); err != nil {
+			AND NOT `+pluginAssetReferenced+`)`, asset, cutoff).Scan(&orphaned); err != nil {
 			return err
 		}
 		if !orphaned {
 			return nil
 		}
 		if err := s.attachments.SoftDeletePrivateAsset(ctx, pluginID, asset); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO plugin_revoked_feed_digests(plugin_id,sha256) SELECT plugin_id,sha256 FROM plugin_feed_blobs
+			WHERE asset_id=$1 AND revoked_at IS NOT NULL ON CONFLICT DO NOTHING`, asset); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM plugin_feed_blobs WHERE asset_id=$1`, asset); err != nil {
