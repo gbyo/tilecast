@@ -1046,12 +1046,12 @@ The old phase numbers identify historical work. They do not define a
 required sequence of future features. These milestones replace the
 previous phases 4–7 as release commitments.
 
-| Milestone | Scope | Completion evidence |
-| --- | --- | --- |
-| Foundation (historical phases 1–3) | Existing settings, instances, secrets, connections, storage, feeds, delivery, events, webhooks and provider contracts. | Existing contract and regression suites. |
-| Stabilization (historical phase 3V) | Shared reads, zero-instance routes, bounded generated instance kinds, bundled migration where safe. | Plugin and Player compatibility, upgrade and rollback tests. |
-| Installed parity (before expansion) | Audit and converge existing capabilities in order of package needs. | Real installed package and bundled conformance through shared host services. |
-| Optional extensions | Restricted interaction, Player operations, protocols, moderation, content writes and editor actions when justified. | Concrete consumer, contract review and applicable security, compatibility and platform evidence. |
+| Milestone                           | Scope                                                                                                                  | Completion evidence                                                                              |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Foundation (historical phases 1–3)  | Existing settings, instances, secrets, connections, storage, feeds, delivery, events, webhooks and provider contracts. | Existing contract and regression suites.                                                         |
+| Stabilization (historical phase 3V) | Shared reads, zero-instance routes, bounded generated instance kinds, bundled migration where safe.                    | Plugin and Player compatibility, upgrade and rollback tests.                                     |
+| Installed parity (before expansion) | Audit and converge existing capabilities in order of package needs.                                                    | Real installed package and bundled conformance through shared host services.                     |
+| Optional extensions                 | Restricted interaction, Player operations, protocols, moderation, content writes and editor actions when justified.    | Concrete consumer, contract review and applicable security, compatibility and platform evidence. |
 
 Stabilization is the target for 1.6, subject to release validation.
 Do not hold 1.6 for optional extensions. Do not describe Plugin Manifest
