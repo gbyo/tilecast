@@ -9,7 +9,7 @@ production trust anchors or qualified every platform.
 | Managed release metadata                | PR #2211 uses ML-DSA-65 for the TUF root, targets, and freshness roles. The production root is embedded in the Supervisor.                                                                                                                                                                                               | Qualify protected publication and host recovery. [Managed release trust](tilecast-managed-release-trust.md)                                                                                                                                                                                                                    |
 | Native Player HTTPS and WSS             | PR #2212 prefers hybrid X25519MLKEM768 and tests negotiation and classical compatibility. This protects Tilecast media, control, previews, Watch Live, and updates over the negotiated native connection. Certificates still authenticate endpoints with classical signatures.                                           | Qualify physical devices and real endpoints. Use interoperable public TLS authentication when TLS stacks, CAs, and client trust stores support it. Keep explicit LAN HTTP. [Deployment](deployment.md)                                                                                                                         |
 | Browser and third-party media; AirPlay  | Native transport policy cannot set key agreement in browser/WebView connections, direct third-party media, or AirPlay. Edge AirPlay media forwarded from UxPlay to the renderer stays on loopback. Public reverse proxies and tunnel legs negotiate separately.                                                          | Check each actual TLS leg and upstream endpoint. AirPlay and other external protocols depend on their providers; keep trusted presentation networks and do not change protocol compatibility. [Deployment](deployment.md), [Edge AirPlay](tilecast-edge-airplay.md)                                                            |
-| Player release metadata                 | PR #2215 implements ML-DSA-65 signing and verification for coordinated release metadata, Server import, Windows and Edge envelopes, and Edge inventories. Historical versions retain Ed25519. Android APK and MSIX package signatures are independent OS trust anchors.                                                  | Provision the separate Player anchor and qualify the classical bridge, coordinated release, update, rollback and recovery on each platform. The production policy remains empty. [Release process](release-process.md)                                                                                                         |
+| Player release metadata                 | PR #2215 implements ML-DSA-65 signing and verification for coordinated release metadata, Server import, Windows and Edge envelopes, and Edge inventories. Historical versions retain Ed25519. Android APK and MSIX package signatures are independent OS trust anchors.                                                  | The separate Player anchor pins 1.6.0 as the classical bridge. Qualify release, update, rollback and recovery on each platform. [Release process](release-process.md)                                                                                                                                                          |
 | Managed bootstrap                       | A released installer has useful Sigstore provenance. Its embedded hashes bind the package it runs, which contains the TUF client and anchor. The website convenience script begins with HTTPS trust. OS packages depend on the configured APT repositories.                                                              | Verify the release installer with a trusted verifier before execution. Adopt upstream post-quantum provenance and OS package signing when the complete chain is available.                                                                                                                                                     |
 | Container bootstrap and image           | A digest fixes the exact image. Independent verification uses the coordinated GitHub workflow's Sigstore attestation. The convenience script relies on website HTTPS. PostgreSQL and optional Cloudflare images have separate upstream trust.                                                                            | Verify new image digests before changing the pin. Use official upstream provenance with post-quantum roots and signing when supported.                                                                                                                                                                                         |
 | Edge bootstrap                          | PR #2215 adds policy-selected ML-DSA-65 verification using Debian 13 system OpenSSL before the migrator runs, with the archive bound by its signed hash and size. An independently installed verifier supports manual bootstrap. The Server-hosted script still requires a trusted copy or secure delivery.              | Qualify full installation and recovery on supported hardware. Obtain the trust anchor and installer independently for an untrusted transport. Preserve manual recovery for earlier signed releases. [Edge packaging](../apps/edge/packaging/README.md)                                                                         |
@@ -42,11 +42,12 @@ production trust anchors or qualified every platform.
   rustls. `player-client` explicitly selects the AWS-LC provider for HTTPS
   and WebSockets. The `ring` dependency in the phone envelope does not
   select the TLS provider.
-- Player signing: the official Player release policy is empty. The
-  production Managed TUF keys do not configure it. Complete the independent
-  ceremony and bridge in [Release process](release-process.md). Do not
-  delete the legacy key before supported Players have a verified migration
-  path. After the bridge is qualified, plan a new trust-policy change that
+- Player signing: the official Player release policy pins a separate
+  ML-DSA-65 public key and the 1.6.0 bridge (version code 100600099).
+  The production Managed TUF keys do not configure it. Qualify the
+  bridge and subsequent release in [Release process](release-process.md).
+  Do not delete the legacy key before supported Players have a verified
+  migration path. After the bridge is qualified, plan a new trust-policy change that
   rejects historical Ed25519 releases for new installations and deployments.
   Keep historical artifacts immutable. Qualify recovery with authenticated
   local releases and do not permit network downgrades.
@@ -97,10 +98,9 @@ publisher of a statement obtained from an untrusted source.
 2. Qualify Mosaic collector changes in staging before deploying the Server signer.
 3. With the Managed TUF production anchor installed, validate publication
    and recovery using protected release infrastructure.
-4. Independently provision the Player trust anchor; publish the Ed25519 bridge
-   containing it, confirm native Players have reached that bridge, then qualify
-   the first ML-DSA-only coordinated Player release. Do not publish a new
-   production key or release as part of qualification.
+4. With the separate Player trust anchor installed, qualify and publish the
+   1.6.0 Ed25519 bridge. Confirm native Players have reached that bridge
+   before publishing the first ML-DSA-65 coordinated Player release.
 5. Track platform and ecosystem dependencies in the table. Test negotiated
    protection on each real deployment leg rather than inferring it from the
    presence of an algorithm in a dependency. Explicit local HTTP remains an

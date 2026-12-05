@@ -322,18 +322,33 @@ approve their own run if reviews are required. Signed standalone platform
 build checks also use this environment and run from `main`. Use disposable
 keys in CI qualification instead of exporting the production key to a branch.
 
-Upload the unencrypted seed-only PEM directly into the protected environment
-secret with GitHub CLI, without printing it or writing a plaintext key to disk:
+Decrypt the seed-only PEM in a subshell. Check that it is nonempty and that
+its public key matches the ceremony key before uploading it. A failed
+decryption must not start the secret upload. The command does not print the
+private key or write a plaintext key to disk:
 
 ```bash
 (
+  set +x
+  set +a
   set -euo pipefail
-  openssl pkey -in "$HOME/tilecast-player-signing/player-release.pem" \
-    -provparam ml-dsa.output_formats=seed-only |
+  keydir="$HOME/tilecast-player-signing"
+  unset pem
+  pem="$(openssl pkey -in "$keydir/player-release.pem" \
+    -provparam ml-dsa.output_formats=seed-only)"
+  test -n "$pem"
+  printf '%s\n' "$pem" |
+    openssl pkey -pubout -outform DER |
+    cmp -s "$keydir/player-public.der" -
+  printf '%s\n' "$pem" |
     gh secret set TILECAST_PLAYER_RELEASE_ML_DSA_PRIVATE_KEY_PEM \
       --repo gbyo/tilecast --env player-release-signing
+  unset pem
 )
 ```
+
+If decryption or the public key check fails, correct the problem and run the
+command again. Do not generate a different key after you commit the policy.
 
 Review and merge the official public policy before dispatching the bridge.
 Keep the existing Ed25519 key and OS package signing identities. Verify the
