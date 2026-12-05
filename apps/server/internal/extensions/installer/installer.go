@@ -486,8 +486,9 @@ func (s *Service) Rollback(ctx context.Context, packageID string, userID uuid.UU
 	return installed, nil
 }
 
-// Remove deletes an installation record, its contribution rows, and its
-// host-owned settings, secrets, and connection records. Content
+// Remove deletes an installation record, its contribution rows, its managed
+// presentation, and its host-owned settings, secrets, and connection
+// records. Content
 // blockers arrive with effective-catalog composition; until then the caller
 // reads Contributions to explain what a package owns.
 func (s *Service) Remove(ctx context.Context, packageID string, userID uuid.UUID) error {
@@ -526,6 +527,13 @@ func (s *Service) Remove(ctx context.Context, packageID string, userID uuid.UUID
 			name = manifest.Name
 		}
 		return &InUseError{PackageID: packageID, Name: name, Resources: resources}
+	}
+	managed, err := managedPresentationOf(ctx, tx, packageID)
+	if err != nil {
+		return err
+	}
+	if err := deleteManagedPresentation(ctx, tx, packageID, managed); err != nil {
+		return err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM installed_packages WHERE package_id=$1`, packageID); err != nil {
 		return err

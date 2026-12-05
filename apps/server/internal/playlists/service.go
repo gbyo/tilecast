@@ -627,6 +627,24 @@ func (s *Service) Duplicate(ctx context.Context, id, userID uuid.UUID) (Playlist
 	return s.GetDraft(ctx, created.ID)
 }
 
+// UsesInTx counts the uses that keep a playlist from being deleted. Every
+// path that projects a playlist into a manifest counts: a screen or Display
+// Group assignment, a schedule, a Layout, a takeover that can still play,
+// and a running Quick Present override. Deleting a playlist with any of
+// them would make every receiving screen's manifest unbuildable.
+func UsesInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID) (int, error) {
+	var uses int
+	err := tx.QueryRow(ctx, `SELECT
+		(SELECT count(*) FROM screen_playlist_assignments WHERE playlist_id=$1)+
+		(SELECT count(*) FROM screen_group_playlist_assignments WHERE playlist_id=$1)+
+		(SELECT count(*) FROM schedules WHERE playlist_id=$1 AND deleted_at IS NULL)+
+		(SELECT count(*) FROM takeovers WHERE playlist_id=$1 AND status IN ('draft','active','cancelling'))+
+		(SELECT count(*) FROM presentation_overrides WHERE content_type='playlist' AND content_id=$1 AND stopped_at IS NULL AND (expires_at IS NULL OR expires_at>now()))+
+		(SELECT count(*) FROM layout_draft_dependencies WHERE dependency_type='playlist' AND dependency_id=$1)+
+		(SELECT count(*) FROM layout_revision_dependencies WHERE dependency_type='playlist' AND dependency_id=$1)`, id).Scan(&uses)
+	return uses, err
+}
+
 func (s *Service) Delete(ctx context.Context, id, userID uuid.UUID) error {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -637,19 +655,8 @@ func (s *Service) Delete(ctx context.Context, id, userID uuid.UUID) error {
 	if _, err = tx.Exec(ctx, `SELECT 1 FROM playlists WHERE id=$1 AND deleted_at IS NULL FOR UPDATE`, id); err != nil {
 		return err
 	}
-	// Every path that projects a playlist into a manifest counts as a use:
-	// a screen or Display Group assignment, a schedule, a Layout, a takeover
-	// that can still play, and a running Quick Present override. Deleting
-	// any of them would make every receiving screen's manifest unbuildable.
-	var assigned int
-	if err = tx.QueryRow(ctx, `SELECT
-		(SELECT count(*) FROM screen_playlist_assignments WHERE playlist_id=$1)+
-		(SELECT count(*) FROM screen_group_playlist_assignments WHERE playlist_id=$1)+
-		(SELECT count(*) FROM schedules WHERE playlist_id=$1 AND deleted_at IS NULL)+
-		(SELECT count(*) FROM takeovers WHERE playlist_id=$1 AND status IN ('draft','active','cancelling'))+
-		(SELECT count(*) FROM presentation_overrides WHERE content_type='playlist' AND content_id=$1 AND stopped_at IS NULL AND (expires_at IS NULL OR expires_at>now()))+
-		(SELECT count(*) FROM layout_draft_dependencies WHERE dependency_type='playlist' AND dependency_id=$1)+
-		(SELECT count(*) FROM layout_revision_dependencies WHERE dependency_type='playlist' AND dependency_id=$1)`, id).Scan(&assigned); err != nil {
+	assigned, err := UsesInTx(ctx, tx, id)
+	if err != nil {
 		return err
 	}
 	if assigned > 0 {
