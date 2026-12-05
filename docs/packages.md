@@ -534,7 +534,12 @@ and the managed playlist and its Widget are not library content. See
 Every playlist change route answers `409` `playlist_managed` for a
 system-managed playlist. These routes rename, edit items, reorder,
 change the tag rule, duplicate, publish, restore a revision, and delete.
-Reads continue to work. Only the package changes the playlist, through
+A managed playlist has no draft. Thus the submission route
+(`POST /api/v1/content-submissions/playlist/{id}`) and the publication
+history routes (`restore-draft` and `rollback`) also answer `409`
+`playlist_managed`. A published submission writes a new playlist
+revision, and only the package may change the playlist. Reads continue
+to work. Only the package changes the playlist, through
 `managed-presentations.manage@1`. Only package removal deletes it.
 
 ### Removal and the assignment race
@@ -565,12 +570,47 @@ uses the same `FOR UPDATE` lock, so it has the same guarantee.
 - Removal deletes the managed playlist. The list does not show it, and
   an assignment that names it answers `404`.
 
-### Known limitation
+### Content Review
 
-When the installation requires Content Review, the review gate also
-applies to a managed playlist. An assignment answers
+The Content Review gate applies to a managed playlist. There is no
+package exemption and no separate approval policy. When the installation
+requires review, a screen or Display Group assignment answers `409`
 `content_not_approved` until a reviewer approves the current playlist
 revision.
+
+A reviewer approves a managed playlist in the current-revision review
+queue:
+
+1. `GET /api/v1/content-reviews` lists the managed playlist like other
+   playlists. The item also has `packageId` and `packageName`.
+2. `POST /api/v1/content-reviews/playlist/{id}` records the decision for
+   the current revision. The route requires the `content.review`
+   capability. The audit log records `content.review_approved` or
+   `content.review_rejected`.
+
+Studio shows the package name in the queue and in the review sheet. When
+an assignment answers `content_not_approved`, Studio shows the reason and
+a link to **Content review** on the screen page and on the Display Group
+**Playback** tab. An account that cannot open Content review sees who can
+approve the playlist.
+
+Approval follows the playlist revision. A data refresh does not change
+the revision:
+
+- The `update-data` operation of `managed-presentations.manage@1` writes
+  only the managed Data Source and its cached payload. It bumps the manifests of the screens
+  that show the playlist. It does not change `playlists.revision`. An
+  approval stays valid after a data refresh.
+- The package does not change the playlist structure in place. A later
+  `ensure` call returns the existing playlist and ignores a changed
+  Widget configuration. If the managed rows are gone,
+  the call creates a new playlist with a new ID at revision 1. That
+  playlist has no approval and needs review.
+- A new revision of a managed playlist needs a new approval, the same as
+  for library content.
+
+Installation, update, and rollback of the package keep their own review:
+the operator approves the package and its grants on the install review.
 
 ## Sources
 
