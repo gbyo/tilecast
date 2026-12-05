@@ -513,6 +513,13 @@ func TestActivityReadCurrentContentIgnoresDelayedOldPresentation(t *testing.T) {
 		if _, err := env.pool.Exec(ctx, `INSERT INTO playback_sessions(id,screen_id,activity_session_id,started_at,ended_at,result,session_type) VALUES($1,$2,'old-root',$3,$4,'completed','presentation')`, old, env.screenID, now.Add(-time.Hour), now.Add(-20*time.Minute)); err != nil {
 			t.Fatal(err)
 		}
+		// The old presentation ran before the current one. Inserting a root
+		// session closes every open session on the screen (the
+		// playback_sessions_close_replaced trigger), so reopen the current
+		// root as it was before this late insert.
+		if _, err := env.pool.Exec(ctx, `UPDATE playback_sessions SET ended_at=NULL,result='playing',actual_duration_ms=NULL,metadata=metadata-'closedReason' WHERE id=$1`, root); err != nil {
+			t.Fatal(err)
+		}
 		for _, row := range []struct {
 			parent uuid.UUID
 			name   string
