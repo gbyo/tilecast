@@ -33,8 +33,8 @@ access token") and the other rows still refresh.
 ## Configure it
 
 1. Install the package. The install review shows the connection
-   (`api.github.com`, GET only, 256 KiB responses, 10 seconds) and the
-   settings, including the write-only token field.
+   (`api.github.com`, GET only, 256 KiB responses, 10 seconds) and says
+   that Tilecast adds the credentials from the package's settings.
 2. On the package page, open **Settings**. Add a GitHub connection, paste
    a fine-grained personal access token with read-only Metadata, Actions,
    and Contents permissions, and list repositories as `owner/name`.

@@ -27,7 +27,7 @@ const (
 	// Data Source binding, or a nested group.
 	ProfileEvent Profile = "event"
 	// ProfilePackage is the organization settings schema of an installed
-	// extension package (docs/packages.md#settings). It takes the scalar
+	// extension package (docs/packages.md#settings-and-connections). It takes the scalar
 	// controls of the event profile and the two controls that keep a
 	// credential with the host: secret and connection. It refuses every
 	// content reference, nested group, and the personal marker, because an

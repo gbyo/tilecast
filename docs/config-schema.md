@@ -11,12 +11,21 @@ configuration schema. It does not use this package.
 
 ## Profiles
 
-One vocabulary has two profiles. A schema is valid for one profile.
+One vocabulary has four profiles. A schema is valid for one profile.
 
-| Profile  | Used by                                      | Extra members                                                                  |
-| -------- | -------------------------------------------- | ------------------------------------------------------------------------------ |
-| `widget` | A Widget definition `configurationSchema`    | None                                                                           |
-| `plugin` | Plugin Manifest API 3 settings and instances | The controls `secret`, `connection`, and `playlist`, and the `personal` marker |
+| Profile   | Used by                                          | Controls and members                                                                        |
+| --------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `widget`  | A Widget definition `configurationSchema`        | The shared controls                                                                         |
+| `plugin`  | Plugin Manifest API 3 settings and instances     | The shared controls, `secret`, `connection`, and `playlist`, and the `personal` marker      |
+| `event`   | The payload schema of a plugin event             | The scalar controls only                                                                    |
+| `package` | The organization settings of a version 5 package | The scalar controls, `secret`, and `connection`. No content reference, group, or `personal` |
+
+The scalar controls are `text`, `multiline_text`, `number`, `integer`,
+`boolean`, `select`, `color`, `date`, `datetime`, `local_datetime`, `time`,
+`timezone`, `currency_code`, `url`, `string_list`, and `weekdays`. The
+`package` profile refuses content references because an installed guest
+has no content authorization of its own. See
+[Extension packages](packages.md#settings-and-connections).
 
 The validator enforces the difference. A Widget schema that uses `secret`,
 `connection`, `playlist`, or `personal` is invalid. The Widget editor does not need to

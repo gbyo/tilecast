@@ -99,7 +99,7 @@ versions, and the limits of each service.
 3. In Tilecast Studio, open **Plugins**, choose **Add from GitHub**, and
    enter the repository address. Studio shows the review:
    identity, version, compatibility, digest, provenance, contributions,
-   settings, connections, and service grants.
+   service grants, and connections.
 
 A package without verifying provenance installs only on a development
 build of Tilecast Server with `TILECAST_ALLOW_UNSIGNED_EXTENSIONS=true`.

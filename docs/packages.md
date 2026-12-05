@@ -14,10 +14,11 @@ Each contribution manifest has its own versioned contract:
 
 `tilecast.package.json` is the manifest. Required fields:
 
-- `apiVersion`: `1`, `2`, `3`, or `4`. Version 1 carries content
+- `apiVersion`: `1`, `2`, `3`, `4`, or `5`. Version 1 carries content
   contributions only. Version 2 adds the external runtime module and
   capability requests below. Version 3 adds versioned Tilecast service
   grants for the runtime module. Version 4 adds one realtime job.
+  Version 5 adds organization settings and connections.
 - `packageId`: qualified identity of two or more dot-separated segments,
   for example `acme.athletics`. The `tilecast` namespace is reserved for
   the release.
@@ -70,6 +71,10 @@ The install review shows this request as high-frequency background activity.
 The request requires a runtime module with the `run_job` export.
 Versions 1 to 3 reject this field.
 
+A version 5 manifest may add `settings` and `capabilities.connections`.
+See [Settings and connections](#settings-and-connections). Versions 1 to 4
+reject these fields.
+
 Capabilities are requests, not grants. The install review shows every
 request before anything installs. Network, background, storage, and
 service and realtime requests require a runtime module. The Studio interface may
@@ -81,6 +86,45 @@ parser in `packages/package-sdk/go`. The fixtures in
 `packages/package-sdk/testdata/manifests/` run through both. The portable
 JSON Schema is generated from the Zod source with
 `npm run packages:generate`.
+
+## Settings and connections
+
+A version 5 package declares host-owned configuration. Tilecast stores,
+validates, audits, and edits it. The guest reads it through services and
+never holds a secret value.
+
+- `settings.organization`: 1 to 64 fields in the `package` profile of
+  [the configuration schema](config-schema.md). The profile has the event
+  controls and two more: `secret` (a write-only value) and `connection` (a
+  connection record of the same package). A `connection` field names only
+  declared connections. A package has no screen settings. Settings need a
+  runtime module.
+- `capabilities.connections`: one to eight connections. Each has an `id`,
+  a `title`, an optional `description`, one to eight `hosts`, the
+  `methods` (`GET`, `HEAD`, or both), `maxResponseBytes` (1 KiB to 1 MiB),
+  and `timeoutSeconds` (1 to 10). A host is an exact public DNS name. The
+  request goes to that host over HTTPS on the default port.
+- A connection needs the `http.fetch@1` grant, and that grant needs a
+  connection. The guest reads the settings through the `settings.read@1`
+  grant.
+
+The install review shows each connection with its hosts, methods, and
+bounds, and says that Tilecast adds the credentials from the package's
+settings. An account with `plugins.manage` edits the settings at
+`PUT /api/v1/packages/{packageId}/settings/organization` and the connection
+records at `/api/v1/plugins/{packageId}/connections`, the routes of a
+Plugin Manifest API 3 plugin. Studio shows **Settings** and
+**Connections** on the package page and reuses the generated plugin pages.
+An account with `plugins.use` reads the settings document.
+
+Update and rollback keep the settings, the secrets, and the connection
+records. Removal deletes them in the removal transaction. A reinstall
+starts with none. Migration `00160` lets the host tables hold a package
+ID. No stored package data changes.
+
+See [Package services](package-services.md#settings-and-connections) for
+the service contract and [Installed plugin parity](plugin-installed-parity.md)
+for the shared owner.
 
 ## Namespaces
 
@@ -100,6 +144,19 @@ A package travels as a standard OCI image, version 1:
   the manifest JSON.
 - Content blobs: `application/vnd.tilecast.package.content.v1.tar+gzip`,
   carrying gzip tar archives of package files.
+
+The package SDK writes this layout. `tilecast-package pack`
+(`packages/package-sdk/go/cmd/tilecast-package`) archives the runtime
+module, the Studio interface entry, and every file below each contribution
+path, and writes the layout with the manifest as the config blob. The
+archive holds regular files only, sorted, with fixed modes, owners, and
+times, so the same package gives the same digest on every machine with the
+same Go toolchain. The image has the reference name `package`, so
+`oras cp --from-oci-layout <dir>:package <reference>` pushes it.
+`tilecast-package validate` parses the manifest with the Server's parser
+and checks every named file. The Server's `WriteLayout` uses the same
+writer. `TestSDKPackedPackagesVerify` runs each packed sample and the
+starter template through the verifier.
 
 `VerifyLayout` in `internal/extensions/packages` opens an OCI image layout,
 verifies every digest it follows, and returns the validated manifest with
@@ -368,12 +425,14 @@ it invokes the guest.
 
 A version 3 package calls versioned Tilecast services through one
 host function, `tilecast.call_v1`. The service registry
-(`internal/extensions/services`) owns the service inventory: ten
-services at version 1, each with fixed operations, allowed contexts,
-and a category. The install review resolves every grant against the
-registry and shows the operations it unlocks. An unknown service fails
-the review, the install, and the activation. No other version exists:
-a grant for any version other than 1 fails closed.
+(`internal/extensions/services`) owns the service inventory. Each
+service has a version, fixed operations, allowed contexts, and a
+category. The install review resolves every grant against the
+registry and shows the operations it unlocks. An unknown service or
+version fails the review, the install, and the activation. The table
+lists the version 1 services that packages most often use; the
+[service contract](package-services.md#inventory) has the full
+inventory.
 
 | Service                          | Category  | Operations                                                                                                                                                              |
 | -------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -387,6 +446,8 @@ a grant for any version other than 1 fails closed.
 | `users.read-basic@1`             | directory | `get`, `search`, `list-by-role`                                                                                                                                         |
 | `audit.write@1`                  | audit     | `write`                                                                                                                                                                 |
 | `players.display-control@1`      | manage    | `display.power`, `display.input`, `display.volume`, `display.mute`, `display.brightness`                                                                                |
+| `settings.read@1`                | read      | `get` (version 5)                                                                                                                                                       |
+| `http.fetch@1`                   | read      | `request` (version 5, through a declared connection)                                                                                                                    |
 
 An operation token joins service and method:
 `capability@version/method`, for example
@@ -498,6 +559,14 @@ matches. A stale digest answers `update_check_expired`: check again and
 confirm the new digest. Rollback restores the previous activation
 (`no_rollback` when there is none). Removal deletes the installation
 and its contribution rows; the custom binding, when any, survives.
+
+Removal also deletes the package's managed presentation, the data
+source, widget, and playlist that `managed-presentations.manage@1`
+created, and its settings, secrets, and connection records. The system
+owns these rows, so their own use does not block removal. Removal is
+refused while a screen, a Display Group, a schedule, a Layout, a
+takeover, or a running override still uses the managed playlist: the
+blocker has the kind `managed_playlist`. Remove those uses first.
 
 Removal, update, and rollback are refused with `package_in_use` (HTTP 409) while content still uses a contribution the operation would drop.
 The error names the package, the action, and each blocking resource with
