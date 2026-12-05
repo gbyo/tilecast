@@ -1463,6 +1463,10 @@ paths:
                   data: { $ref: "#/components/schemas/Playlist" }
         "401": { description: Dashboard authentication required }
         "403": { description: Insufficient role }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
   /api/v1/playlists/{id}/revisions:
     get:
       operationId: listPlaylistRevisions
@@ -1506,6 +1510,10 @@ paths:
         "400": { description: Revision invalid }
         "401": { description: Dashboard authentication required }
         "403": { description: Insufficient role }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
   /api/v1/screens/{id}/commands/{commandId}/cancel:
     post:
       operationId: cancelPlayerCommand
@@ -6319,6 +6327,33 @@ paths:
           description: repository_private, no_published_release, manifest_not_found, manifest_invalid, release_tag_unusable, no_published_package, package_unsigned, artifact_invalid, package_incompatible, or namespace_violation
         "502":
           description: upstream_unavailable — GitHub, the registry, or Sigstore is unreachable
+  /api/v1/package-playlists:
+    get:
+      operationId: listPackagePlaylists
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires the screen.assign and playlist.read capabilities with the read scope. Lists the playlists that installed extension packages created through managed-presentations.manage@1, one for each package at most. The playlist list hides these playlists. Assign one with the screen or Display Group playlist-assignment routes, which apply screen access, the content review gate, and readiness. A package whose first job has not created its playlist yet, and a removed package, are not listed.
+      responses:
+        "200":
+          description: Assignable package playlists
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: "#/components/schemas/PackagePlaylist" }
+        "401": { description: Dashboard authentication required }
+        "403":
+          {
+            description: The screen.assign or playlist.read capability is required,
+          }
   /api/v1/packages:
     get:
       operationId: listPackages
@@ -7355,6 +7390,10 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/Playlist" }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
     delete:
       operationId: deletePlaylist
       description: >-
@@ -7365,7 +7404,7 @@ paths:
           "204": { description: Playlist soft-deleted },
           "409":
             {
-              description: "Playlist is in use by a screen or Display Group assignment, a schedule, a Layout, a draft, active, or cancelling takeover, or a running Quick Present",
+              description: "Playlist is in use by a screen or Display Group assignment, a schedule, a Layout, a draft, active, or cancelling takeover, or a running Quick Present; or playlist_managed: an extension package manages this playlist, and package removal deletes it",
             },
         }
   /api/v1/playlists/{id}/publish:
@@ -7409,7 +7448,10 @@ paths:
                   data: { $ref: "#/components/schemas/ContentSubmission" }
         "401": { description: Dashboard authentication required }
         "403": { description: A content manager is required }
-        "409": { description: The draft moved since it was read; read it again }
+        "409":
+          {
+            description: "The draft moved since it was read; read it again. Or playlist_managed: an extension package manages this playlist",
+          }
   /api/v1/playlists/{id}/items:
     post:
       operationId: addPlaylistItem
@@ -7436,6 +7478,10 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/Playlist" }
         "422": { description: Invalid or unavailable asset }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
   /api/v1/playlists/{id}/items/order:
     put:
       operationId: reorderPlaylistItems
@@ -7459,6 +7505,10 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/Playlist" }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
   /api/v1/playlists/{id}/items/bulk:
     put:
       operationId: bulkUpdatePlaylistItems
@@ -7484,7 +7534,7 @@ paths:
                   data: { $ref: "#/components/schemas/Playlist" }
         "409":
           {
-            description: Tag-driven playlists do not support manual item updates,
+            description: "Tag-driven playlists do not support manual item updates, or playlist_managed: an extension package manages this playlist",
           }
         "422": { description: Invalid bulk update or item selection }
   /api/v1/playlists/{id}/tag-rule:
@@ -7511,6 +7561,10 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/Playlist" }
         "422": { description: Invalid tag rule }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
   /api/v1/playlists/{id}/items/{itemId}:
     parameters:
       - $ref: "#/components/parameters/ResourceID"
@@ -7540,6 +7594,10 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/Playlist" }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
     delete:
       operationId: deletePlaylistItem
       description: >-
@@ -7555,6 +7613,10 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/Playlist" }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
   /api/v1/screens/{id}/playback-agenda:
     parameters: [{ $ref: "#/components/parameters/ResourceID" }]
     get:
@@ -9054,7 +9116,10 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/ContentSubmission" }
-        "409": { description: Active submission or working-draft conflict }
+        "409":
+          {
+            description: "Active submission or working-draft conflict, or playlist_managed: an extension package manages this playlist, which has no draft. Approve its current revision with decideContentReview instead.",
+          }
         "422": { description: Snapshot/readiness validation failed }
   /api/v1/content-submissions/{id}/approve:
     parameters: [{ $ref: "#/components/parameters/ResourceID" }]
@@ -9263,6 +9328,10 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/EditorialSnapshot" }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Change it only through the package.",
+          }
         "422": { description: Historical snapshot no longer validates }
   /api/v1/content-history/{type}/{id}/publications/{publicationId}/rollback:
     parameters:
@@ -9305,7 +9374,10 @@ paths:
                     {
                       $ref: "#/components/schemas/ContentSubmissionPublication",
                     }
-        "409": { description: Review or concurrency conflict }
+        "409":
+          {
+            description: "Review or concurrency conflict, or playlist_managed: an extension package manages this playlist. Change it only through the package.",
+          }
   /api/v1/campaigns:
     get:
       operationId: listCampaigns
@@ -15026,6 +15098,11 @@ components:
         authorName: { type: string }
         lastNote: { type: string }
         lastReviewedAt: { type: string, format: date-time }
+        packageId:
+          type: string
+          description: >-
+            The installed extension package that manages this playlist. Absent for library content. A managed playlist has no draft; the package changes it, and data refreshes keep its revision.
+        packageName: { type: string }
     ContentReviewQueue:
       type: object
       additionalProperties: false
@@ -18069,6 +18146,17 @@ components:
           }
         resolvedAt: { type: string, format: date-time }
         addedAt: { type: string, format: date-time }
+    PackagePlaylist:
+      type: object
+      required: [playlistId, name, packageId, packageName, packageVersion]
+      description: >-
+        The managed playlist of one installed extension package. Operators assign it; only the package changes it, and package removal deletes it.
+      properties:
+        playlistId: { type: string, format: uuid }
+        name: { type: string }
+        packageId: { type: string }
+        packageName: { type: string }
+        packageVersion: { type: string }
     InstalledPackage:
       type: object
       required:

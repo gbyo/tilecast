@@ -75,6 +75,8 @@
     "owner_recovery_required": "Uw toegangssleutels werken niet meer op het nieuwe adres en u hebt geen andere tweede factor. Voeg eerst een authenticator-app toe of maak herstelcodes.",
     "passkeys_acknowledgement_required": "Toegangssleutels voor het huidige adres werken niet meer op het nieuwe. Bevestig dit om door te gaan.",
     "local_player_url_unavailable": "Deze installatie heeft geen lokaal adres voor players.",
-    "preflight_failed": "De controles vonden een probleem. Bekijk ze en probeer het opnieuw."
+    "preflight_failed": "De controles vonden een probleem. Bekijk ze en probeer het opnieuw.",
+    "content_not_approved": "Deze inhoud is niet goedgekeurd in de huidige revisie. Keur hem eerst goed onder Inhoud beoordeling.",
+    "playlist_managed": "Een extensiepakket beheert deze afspeellijst. Wijzig hem via het pakket. Je kunt hem nog steeds toewijzen en goedkeuren onder Inhoud beoordeling."
   }
 }

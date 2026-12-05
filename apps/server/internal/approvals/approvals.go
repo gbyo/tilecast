@@ -320,6 +320,11 @@ type QueueItem struct {
 	AuthorName      string     `json:"authorName,omitempty"`
 	LastNote        string     `json:"lastNote,omitempty"`
 	LastReviewedAt  *time.Time `json:"lastReviewedAt,omitempty"`
+	// PackageID and PackageName name the installed extension package that
+	// manages a playlist. A managed playlist has no draft: the package
+	// changes it, and a reviewer decides on its current revision here.
+	PackageID   string `json:"packageId,omitempty"`
+	PackageName string `json:"packageName,omitempty"`
 }
 
 // Queue lists reviewable content with its current state.
@@ -348,11 +353,17 @@ func (s *Service) Queue(ctx context.Context, state string) ([]QueueItem, error) 
 		)
 		SELECT v.content_type, v.id, v.name, v.revision, v.updated_at,
 		       COALESCE(u.name,''), v.assigned,
-		       COALESCE(cr.decision,'pending'), COALESCE(cr.note,''), cr.reviewed_at
+		       COALESCE(cr.decision,'pending'), COALESCE(cr.note,''), cr.reviewed_at,
+		       COALESCE(mp.package_id,''),
+		       COALESCE(NULLIF(ip.manifest->>'name',''), mp.package_id, '')
 		FROM reviewable v
 		LEFT JOIN users u ON u.id=v.created_by
 		LEFT JOIN content_reviews cr
 			ON cr.content_type=v.content_type AND cr.content_id=v.id AND cr.revision=v.revision
+		LEFT JOIN external_package_managed_presentations mp
+			ON v.content_type='playlist' AND mp.playlist_id=v.id
+		LEFT JOIN installed_packages ip
+			ON ip.organization_id=mp.organization_id AND ip.package_id=mp.package_id
 		WHERE $1='' OR COALESCE(cr.decision,'pending')=$1
 		ORDER BY v.assigned DESC, v.updated_at DESC
 		LIMIT 200`, state)
@@ -365,7 +376,8 @@ func (s *Service) Queue(ctx context.Context, state string) ([]QueueItem, error) 
 		var item QueueItem
 		if err := rows.Scan(&item.ContentType, &item.ContentID, &item.Name, &item.Revision,
 			&item.UpdatedAt, &item.AuthorName, &item.AssignedScreens,
-			&item.State, &item.LastNote, &item.LastReviewedAt); err != nil {
+			&item.State, &item.LastNote, &item.LastReviewedAt,
+			&item.PackageID, &item.PackageName); err != nil {
 			return nil, err
 		}
 		out = append(out, item)

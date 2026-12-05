@@ -22,7 +22,8 @@
     },
     "contentType": {
       "playlist": "Liste de lecture",
-      "layout": "Disposition"
+      "layout": "Disposition",
+      "packagePlaylist": "Liste de lecture de {{package}}"
     },
     "contentTypeName": {
       "playlist": "liste de lecture",
@@ -34,7 +35,12 @@
     "assignedScreens_other": "Déjà sur les écrans {{count}}",
     "sheet": {
       "lastNote": "Dernière remarque : {{note}}",
-      "openContent": "Ouvrir {{type}}"
+      "openContent": "Ouvrir {{type}}",
+      "packageNotice": "Le paquet d’extension {{package}} gère cette liste de lecture et ne la modifie que par ses propres mises à jour. Ses actualisations de données conservent cette approbation ; une nouvelle révision revient ici pour être examinée."
+    },
+    "nextStep": {
+      "open": "Ouvrir la Révision du contenu pour l’approuver",
+      "askReviewer": "Demandez à une personne qui examine le contenu de l’approuver dans la Révision du contenu."
     },
     "actions": {
       "approve": "Approuver",

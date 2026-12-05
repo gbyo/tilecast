@@ -75,6 +75,8 @@
     "owner_recovery_required": "Suas chaves de acesso deixam de funcionar no novo endereço e você não tem outro segundo fator. Adicione primeiro um app autenticador ou crie códigos de recuperação.",
     "passkeys_acknowledgement_required": "As chaves de acesso criadas para o endereço atual deixam de funcionar no novo. Confirme isso para continuar.",
     "local_player_url_unavailable": "Esta instalação não tem um endereço local para Players.",
-    "preflight_failed": "As verificações encontraram um problema. Revise-as e tente novamente."
+    "preflight_failed": "As verificações encontraram um problema. Revise-as e tente novamente.",
+    "content_not_approved": "Este conteúdo não foi aprovado na revisão atual. Aprove-o primeiro em Revisão de conteúdo.",
+    "playlist_managed": "Um pacote de extensão gere esta lista de reprodução. Altere-a através do pacote. Ainda pode atribuí-la e aprová-la em Revisão de conteúdo."
   }
 }

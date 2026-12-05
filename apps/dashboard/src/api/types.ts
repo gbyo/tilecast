@@ -3156,6 +3156,9 @@ export type ContentReviewItem = {
   authorName?: string;
   lastNote?: string;
   lastReviewedAt?: string;
+  /** The installed extension package that manages this playlist. */
+  packageId?: string;
+  packageName?: string;
 };
 
 export type ContentReviewQueue = {

@@ -487,6 +487,7 @@
       "gatewayUpdated": "AirPlay গেটওয়ে আপডেট হয়েছে।",
       "playlistsGroup": "প্লেলিস্ট",
       "layoutsGroup": "লেআউট",
+      "packagePlaylistsGroup": "এক্সটেনশন প্যাকেজ থেকে",
       "fallbackSearch": "প্লেলিস্ট ও লেআউট খুঁজুন…",
       "fallbackNoMatch": "কোনো প্রদর্শন মেলেনি",
       "fallbackHint": "বরাদ্দ সরাতে “কোনো বিকল্প প্রদর্শন নেই” বেছে নিন।",
