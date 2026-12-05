@@ -13,7 +13,8 @@ This document is the contract for these items:
 - connection records, consents, and references;
 - the outbound engine (`apps/server/internal/outbound`);
 - `http.fetch@1` and secret header references;
-- OAuth 2.0 connections.
+- OAuth 2.0 connections;
+- package connections.
 
 A bundled plugin is first-party code in the Server process. These rules
 prevent mistakes. They do not contain a plugin that is compromised. See
@@ -308,6 +309,32 @@ bounds of `http.fetch@1/request` hold the encoded domain limits:
 | Input  | 1 MiB body, 16 KiB headers, 8 KiB URL | base64 of 1 MiB plus 64 KiB: 1,463,640 bytes   |
 | Output | 16 MiB body                           | base64 of 16 MiB plus 64 KiB: 22,435,160 bytes |
 
+## Package connections
+
+A version 5 extension package declares connections in
+`capabilities.connections` of `tilecast.package.json`. See
+[Extension packages](packages.md#settings-and-connections). The host maps
+each declaration onto a connection of this contract, with stricter rules:
+
+- The type is `http`. A package has no OAuth 2.0 connection.
+- The origins are fixed: `https://<host>` for each declared host, on the
+  default port. A package has no operator origin, no private network, and
+  no plain HTTP, so it has no consents.
+- A request uses a declared method, `GET` or `HEAD`, with no body. The
+  host refuses another method or a body before it resolves a name.
+- The response limit is at most 1 MiB and the time limit is at most 10
+  seconds.
+
+The records, the references, the outbound engine, the redirect rule, and
+the secret headers are the same as for a bundled plugin. The record owner
+is the package ID. A record of one package is not visible to another
+package or to a bundled plugin. Removal of the package deletes its
+records and its references. Each request also checks the package
+lifecycle fence, so a guest of an earlier activation cannot send one.
+
+A package is untrusted code. For a package, each rule in this section is a
+security control. See [Trust](#trust).
+
 ## OAuth 2.0 connections
 
 An `oauth2` connection is an `http` connection with an OAuth 2.0 provider.
@@ -538,8 +565,10 @@ Administrator. A custom role with `plugins.manage` can give consents too.
   open a socket without the host. `npm run plugins:check` refuses direct use
   of `net` and `net/http` clients in a Plugin Manifest API 3 plugin. The check
   finds mistakes. It is not a security control.
-- For an installed plugin (a later phase), each declaration, origin, consent,
-  and limit is a security control that the host enforces.
+- For an installed package, each declaration, origin, method, and limit is
+  a security control that the host enforces. The guest runs in the
+  WebAssembly host and cannot open a socket. See
+  [Package connections](#package-connections).
 
 ## Threat model
 

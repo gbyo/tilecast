@@ -370,15 +370,15 @@ var capabilities = []Capability{
 		},
 	},
 	{
-		// Bundled only in this release: a package has no host-owned settings
-		// until Plugin Model V3 gives packages instance parity.
+		// A version 5 package declares organization settings and reads them
+		// here. A package has no screen settings.
 		ID:          "settings.read",
 		Version:     1,
 		Name:        "Plugin settings",
 		Description: "Read this plugin's own non-secret settings for the organization or one screen.",
 		Category:    CategoryRead,
 		Contexts:    []string{ContextStudio, ContextBackground, ContextSystem},
-		Callers:     []string{CallerBundled},
+		Callers:     bothCallers,
 		Operations: []Operation{
 			{Name: "settings.read@1/get", CapabilityID: "settings.read", CapabilityVersion: 1, Title: "Read settings", Description: "Read this plugin's non-secret settings and whether each secret is set.", Contexts: []string{ContextStudio, ContextBackground, ContextSystem}},
 		},
@@ -399,15 +399,17 @@ var capabilities = []Capability{
 		},
 	},
 	{
-		// Bundled only until installed-plugin parity (ADR phase 6). The old
-		// package http_fetch import keeps its own contract.
+		// A version 5 package sends requests through the connections it
+		// declares, with the declared methods and no body; the host adds
+		// secret headers. The old package http_fetch import keeps its own
+		// contract.
 		ID:          "http.fetch",
 		Version:     1,
 		Name:        "Outbound HTTP",
 		Description: "Send HTTP requests through this plugin's own host connections.",
 		Category:    CategoryRead,
 		Contexts:    []string{ContextStudio, ContextBackground, ContextSystem},
-		Callers:     []string{CallerBundled},
+		Callers:     bothCallers,
 		Operations: []Operation{
 			{Name: "http.fetch@1/request", CapabilityID: "http.fetch", CapabilityVersion: 1, Title: "Send request", Description: "Send one request through a connection of this plugin. The host checks the origin and the addresses, adds secret headers, and bounds the body and the time.", Mutating: true, Network: true, Contexts: []string{ContextStudio, ContextBackground, ContextSystem},
 				Limits: TransportLimits{MaxInputBytes: HTTPFetchMaxInputBytes, MaxOutputBytes: HTTPFetchMaxOutputBytes}},

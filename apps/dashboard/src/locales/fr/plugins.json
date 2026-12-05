@@ -439,6 +439,12 @@
           "background": "Travaux en arrière-plan",
           "system": "Rappels système"
         }
+      },
+      "connection": {
+        "title": "Connexion",
+        "body": "Envoie des requêtes {{methods}} uniquement vers :",
+        "limits": "Réponses jusqu’à {{size}}, délai de {{seconds}} s",
+        "credentials": "Tilecast ajoute les identifiants que vous saisissez dans les paramètres de ce paquet. Le paquet ne les lit jamais."
       }
     },
     "requirements": {
@@ -523,6 +529,17 @@
       "rollbackBody": "Revenez à la version active avant la dernière mise à jour.",
       "confirmTitle": "Restaurer la version précédente ?",
       "confirmBody": "{{name}} revient à la version qui était active avant la dernière mise à jour. Si le contenu utilise toujours quelque chose ajouté par la version la plus récente, la restauration attend que vous supprimiez ce contenu."
+    },
+    "configuration": {
+      "title": "Configuration",
+      "settings": "Paramètres",
+      "settingsBody": "Valeurs et jetons d’accès que lit le paquet. Tilecast les stocke ; les jetons restent en écriture seule.",
+      "openSettings": "Ouvrir les paramètres",
+      "connections": "Connexions",
+      "connectionsBody": "Les services que le paquet peut joindre. Tilecast ajoute les identifiants à chaque requête.",
+      "openConnections": "Gérer les connexions",
+      "back": "Retour à {{name}}",
+      "unavailable": "Ce paquet ne déclare pas cette configuration."
     }
   },
   "hosted": {

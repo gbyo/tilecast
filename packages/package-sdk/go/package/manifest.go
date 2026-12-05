@@ -13,9 +13,10 @@
 // paths point inside the package, and the host decides what an extension
 // class may do. Version 2 adds an optional server runtime module and the
 // bounded capabilities it requests; version 3 keeps those capabilities
-// and adds bounded Tilecast service grants. The declarations are
-// requests, never grants, and installation review shows every one before
-// anything is installed.
+// and adds bounded Tilecast service grants; version 4 adds one realtime
+// job; version 5 adds host-owned organization settings and host-owned
+// outbound connections. The declarations are requests, never grants, and
+// installation review shows every one before anything is installed.
 package packagemanifest
 
 import (
@@ -24,15 +25,43 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/tilecast/tilecast/packages/config-schema/go/configschema"
 )
 
 // APIVersion is the latest package manifest version this SDK implements.
-const APIVersion = 4
+const APIVersion = 5
 
 // SupportedAPIVersions lists the manifest versions this release can load.
-var SupportedAPIVersions = []int{1, 2, 3, 4}
+var SupportedAPIVersions = []int{1, 2, 3, 4, 5}
+
+// Settings and connection bounds of version 5. The TypeScript validator
+// mirrors them.
+const (
+	// MaxSettingsFields caps the organization settings of one package. It
+	// is the bound of a Plugin Manifest API 3 field list.
+	MaxSettingsFields = 64
+	// MaxConnections caps the connection declarations of one package.
+	MaxConnections = 8
+	// MaxConnectionHosts caps the hosts of one connection declaration.
+	MaxConnectionHosts = 8
+	// MinConnectionResponseBytes and MaxConnectionResponseBytes bound a
+	// connection's response body. The upper bound is the body bound of
+	// the package http_fetch import.
+	MinConnectionResponseBytes = 1024
+	MaxConnectionResponseBytes = 1 << 20
+	// MaxConnectionTimeoutSeconds bounds one request. It is the time bound
+	// of the package http_fetch import.
+	MaxConnectionTimeoutSeconds = 10
+)
+
+// ConnectionMethods are the HTTP methods a version 5 connection may
+// declare. A package reads from a provider; a write waits for a consumer
+// and a contract review.
+var ConnectionMethods = []string{"GET", "HEAD"}
 
 // Service grant bounds. The TypeScript validator mirrors these limits so
 // shared fixtures keep both implementations aligned.
@@ -60,6 +89,7 @@ var (
 	capabilityHostPattern = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$`)
 	capabilityJobPattern  = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,79}$`)
 	serviceIDPattern      = regexp.MustCompile(`^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$`)
+	connectionIDPattern   = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
 	numericHostPattern    = regexp.MustCompile(`^[0-9.]+$`)
 	rangeClausePattern    = regexp.MustCompile(`^(>=|<=|>|<|=)?(\d{1,5}(?:\.\d{1,5}){0,2})$`)
 	versionPattern        = regexp.MustCompile(`^(\d{1,5})(?:\.(\d{1,5}))?(?:\.(\d{1,5}))?$`)
@@ -108,6 +138,55 @@ type Manifest struct {
 	Issues         string         `json:"issues,omitempty"`
 	Runtime        *Runtime       `json:"runtime,omitempty"`
 	Capabilities   *Capabilities  `json:"capabilities,omitempty"`
+	// Settings are host-owned organization settings. Version 5 only.
+	Settings *Settings `json:"settings,omitempty"`
+}
+
+// Settings declares the host-owned organization settings of a version 5
+// package. The fields use the package profile of the shared configuration
+// schema: the host stores, validates, audits, and renders them, and keeps a
+// secret value away from the guest.
+type Settings struct {
+	Organization []configschema.Field `json:"organization"`
+}
+
+// Connection declares one host-owned outbound connection of a version 5
+// package. The host sends each request through the shared outbound engine
+// to the declared hosts over HTTPS on the default port, with one of the
+// declared methods, within the declared bounds. A request header can name a
+// secret setting of the package; the host adds the value and the guest
+// never reads it.
+type Connection struct {
+	ID          string   `json:"id"`
+	Title       string   `json:"title"`
+	Description string   `json:"description,omitempty"`
+	Hosts       []string `json:"hosts"`
+	Methods     []string `json:"methods"`
+	// A pointer tells an omitted bound, which takes the default, from an
+	// explicit zero, which every validator refuses.
+	MaxResponseBytes *int `json:"maxResponseBytes,omitempty"`
+	TimeoutSeconds   *int `json:"timeoutSeconds,omitempty"`
+}
+
+// ResponseLimit is the declared response bound, or the largest one.
+func (c Connection) ResponseLimit() int {
+	if c.MaxResponseBytes == nil {
+		return MaxConnectionResponseBytes
+	}
+	return *c.MaxResponseBytes
+}
+
+// Timeout is the declared time bound in seconds, or the largest one.
+func (c Connection) Timeout() int {
+	if c.TimeoutSeconds == nil {
+		return MaxConnectionTimeoutSeconds
+	}
+	return *c.TimeoutSeconds
+}
+
+// AllowsMethod reports whether the connection declares method.
+func (c Connection) AllowsMethod(method string) bool {
+	return slices.Contains(c.Methods, method)
 }
 
 // Runtime declares the package's external server behavior module.
@@ -130,6 +209,29 @@ type Capabilities struct {
 	Storage  *bool               `json:"storage,omitempty"`
 	StudioUI *StudioUICapability `json:"studioUI,omitempty"`
 	Services []ServiceGrant      `json:"services,omitempty"`
+	// Connections are host-owned outbound connections. Version 5 only.
+	Connections []Connection `json:"connections,omitempty"`
+}
+
+// ConnectionByID returns the declaration with id.
+func (m Manifest) ConnectionByID(id string) (Connection, bool) {
+	if m.Capabilities == nil {
+		return Connection{}, false
+	}
+	for _, connection := range m.Capabilities.Connections {
+		if connection.ID == id {
+			return connection, true
+		}
+	}
+	return Connection{}, false
+}
+
+// OrganizationSettings returns the declared organization settings fields.
+func (m Manifest) OrganizationSettings() []configschema.Field {
+	if m.Settings == nil {
+		return nil
+	}
+	return m.Settings.Organization
 }
 
 // ServiceGrant requests one versioned Tilecast service capability. The
@@ -212,7 +314,7 @@ func (v *APIVersionNum) UnmarshalJSON(data []byte) error {
 	}
 	number, ok := value.(float64)
 	if !ok {
-		return fmt.Errorf("apiVersion must be 1, 2, 3, or 4")
+		return fmt.Errorf("apiVersion must be 1, 2, 3, 4, or 5")
 	}
 	for _, supported := range SupportedAPIVersions {
 		if number == float64(supported) {
@@ -220,7 +322,7 @@ func (v *APIVersionNum) UnmarshalJSON(data []byte) error {
 			return nil
 		}
 	}
-	return fmt.Errorf("apiVersion must be 1, 2, 3, or 4")
+	return fmt.Errorf("apiVersion must be 1, 2, 3, 4, or 5")
 }
 
 // Parse decodes and validates one package manifest document. Unknown fields
@@ -249,7 +351,7 @@ func Validate(m Manifest) error {
 		}
 	}
 	if !supported {
-		return fmt.Errorf("package manifest: apiVersion must be 1, 2, 3, or 4")
+		return fmt.Errorf("package manifest: apiVersion must be 1, 2, 3, 4, or 5")
 	}
 	if utf8.RuneCountInString(m.PackageID) > 128 || !packageIDPattern.MatchString(m.PackageID) {
 		return fmt.Errorf("package manifest: packageId must be a qualified identity such as acme.athletics")
@@ -312,6 +414,14 @@ func Validate(m Manifest) error {
 	if m.Issues != "" && !ValidHTTPSURL(m.Issues) {
 		return fmt.Errorf("package manifest: issues must be an https URL with a host and path")
 	}
+	if m.Settings != nil {
+		if m.APIVersion < 5 {
+			return fmt.Errorf("package manifest: settings require apiVersion 5")
+		}
+		if err := validateSettings(m); err != nil {
+			return err
+		}
+	}
 	if m.APIVersion == 1 && (m.Runtime != nil || m.Capabilities != nil) {
 		return fmt.Errorf("package manifest: runtime and capabilities require apiVersion 2")
 	}
@@ -333,14 +443,17 @@ func Validate(m Manifest) error {
 // storage, and services act through the runtime module, so they require
 // one; a Studio UI may stand alone. Services require version 3 or 4.
 func validateCapabilities(apiVersion APIVersionNum, caps *Capabilities, hasRuntime bool) error {
-	if caps.Network == nil && caps.Background == nil && caps.Realtime == nil && caps.Storage == nil && caps.StudioUI == nil && len(caps.Services) == 0 {
+	if caps.Network == nil && caps.Background == nil && caps.Realtime == nil && caps.Storage == nil && caps.StudioUI == nil && len(caps.Services) == 0 && len(caps.Connections) == 0 {
 		return fmt.Errorf("package manifest: capabilities must declare at least one capability")
 	}
 	if len(caps.Services) > 0 && apiVersion < 3 {
-		return fmt.Errorf("package manifest: service grants require apiVersion 3 or 4")
+		return fmt.Errorf("package manifest: service grants require apiVersion 3 or later")
 	}
-	if (caps.Network != nil || caps.Background != nil || caps.Realtime != nil || caps.Storage != nil || len(caps.Services) > 0) && !hasRuntime {
-		return fmt.Errorf("package manifest: network, background, storage, and service capabilities require a runtime module")
+	if len(caps.Connections) > 0 && apiVersion < 5 {
+		return fmt.Errorf("package manifest: connections require apiVersion 5")
+	}
+	if (caps.Network != nil || caps.Background != nil || caps.Realtime != nil || caps.Storage != nil || len(caps.Services) > 0 || len(caps.Connections) > 0) && !hasRuntime {
+		return fmt.Errorf("package manifest: network, background, storage, service, and connection capabilities require a runtime module")
 	}
 	if caps.Network != nil {
 		if len(caps.Network.Hosts) < 1 || len(caps.Network.Hosts) > 8 {
@@ -379,8 +492,8 @@ func validateCapabilities(apiVersion APIVersionNum, caps *Capabilities, hasRunti
 		return fmt.Errorf("package manifest: storage is requested by presence, never by value")
 	}
 	if caps.Realtime != nil {
-		if apiVersion != 4 {
-			return fmt.Errorf("package manifest: realtime jobs require apiVersion 4")
+		if apiVersion < 4 {
+			return fmt.Errorf("package manifest: realtime jobs require apiVersion 4 or later")
 		}
 		if len(caps.Realtime.Jobs) != 1 {
 			return fmt.Errorf("package manifest: realtime jobs must hold exactly one entry")
@@ -417,6 +530,96 @@ func validateCapabilities(apiVersion APIVersionNum, caps *Capabilities, hasRunti
 	if caps.StudioUI != nil {
 		if !packagePathPattern.MatchString(caps.StudioUI.Entry) || !strings.HasSuffix(caps.StudioUI.Entry, ".html") {
 			return fmt.Errorf("package manifest: Studio UI entry must be a ./relative .html path inside the package")
+		}
+	}
+	return validateConnections(caps)
+}
+
+// validateConnections checks the version 5 connection declarations. A
+// connection is useful only through http.fetch@1, and that service sends
+// requests only through a connection, so each requires the other.
+func validateConnections(caps *Capabilities) error {
+	if len(caps.Connections) > MaxConnections {
+		return fmt.Errorf("package manifest: connections must hold at most %d declarations", MaxConnections)
+	}
+	fetch := slices.ContainsFunc(caps.Services, func(grant ServiceGrant) bool { return grant.ID == "http.fetch" })
+	if len(caps.Connections) > 0 && !fetch {
+		return fmt.Errorf("package manifest: connections require the http.fetch service grant")
+	}
+	if fetch && len(caps.Connections) == 0 {
+		return fmt.Errorf("package manifest: the http.fetch service grant requires at least one connection")
+	}
+	seen := make(map[string]bool, len(caps.Connections))
+	for _, connection := range caps.Connections {
+		if !connectionIDPattern.MatchString(connection.ID) {
+			return fmt.Errorf("package manifest: connection id %q must be a lowercase identity such as github", connection.ID)
+		}
+		if seen[connection.ID] {
+			return fmt.Errorf("package manifest: connection ids must be unique")
+		}
+		seen[connection.ID] = true
+		if !boundedText(connection.Title, 80) {
+			return fmt.Errorf("package manifest: connection %q title must be 1 to 80 characters", connection.ID)
+		}
+		if connection.Description != "" && !boundedText(connection.Description, 280) {
+			return fmt.Errorf("package manifest: connection %q description must be 1 to 280 characters", connection.ID)
+		}
+		if len(connection.Hosts) < 1 || len(connection.Hosts) > MaxConnectionHosts {
+			return fmt.Errorf("package manifest: connection %q hosts must hold 1 to %d hosts", connection.ID, MaxConnectionHosts)
+		}
+		hosts := make(map[string]bool, len(connection.Hosts))
+		for _, host := range connection.Hosts {
+			if len(host) > 253 || !capabilityHostPattern.MatchString(host) || numericHostPattern.MatchString(host) ||
+				host == "localhost" || strings.HasSuffix(host, ".localhost") {
+				return fmt.Errorf("package manifest: connection %q host %q must be a public lowercase DNS hostname", connection.ID, host)
+			}
+			if hosts[host] {
+				return fmt.Errorf("package manifest: connection %q hosts must be unique", connection.ID)
+			}
+			hosts[host] = true
+		}
+		if len(connection.Methods) < 1 || len(connection.Methods) > len(ConnectionMethods) {
+			return fmt.Errorf("package manifest: connection %q methods must hold 1 to %d methods", connection.ID, len(ConnectionMethods))
+		}
+		methods := make(map[string]bool, len(connection.Methods))
+		for _, method := range connection.Methods {
+			if !slices.Contains(ConnectionMethods, method) {
+				return fmt.Errorf("package manifest: connection %q method %q must be GET or HEAD", connection.ID, method)
+			}
+			if methods[method] {
+				return fmt.Errorf("package manifest: connection %q methods must be unique", connection.ID)
+			}
+			methods[method] = true
+		}
+		if limit := connection.MaxResponseBytes; limit != nil && (*limit < MinConnectionResponseBytes || *limit > MaxConnectionResponseBytes) {
+			return fmt.Errorf("package manifest: connection %q maxResponseBytes must be %d to %d", connection.ID, MinConnectionResponseBytes, MaxConnectionResponseBytes)
+		}
+		if limit := connection.TimeoutSeconds; limit != nil && (*limit < 1 || *limit > MaxConnectionTimeoutSeconds) {
+			return fmt.Errorf("package manifest: connection %q timeoutSeconds must be 1 to %d", connection.ID, MaxConnectionTimeoutSeconds)
+		}
+	}
+	return nil
+}
+
+// validateSettings checks the version 5 organization settings: the package
+// profile of the shared configuration schema, a runtime module that reads
+// them, and connection fields that name declared connections.
+func validateSettings(m Manifest) error {
+	fields := m.Settings.Organization
+	if len(fields) < 1 || len(fields) > MaxSettingsFields {
+		return fmt.Errorf("package manifest: settings organization must hold 1 to %d fields", MaxSettingsFields)
+	}
+	if m.Runtime == nil {
+		return fmt.Errorf("package manifest: settings require a runtime module")
+	}
+	if err := configschema.ValidateFields(fields, configschema.ProfilePackage); err != nil {
+		return fmt.Errorf("package manifest: settings: %v", err)
+	}
+	for _, field := range fields {
+		for _, id := range field.Connections {
+			if _, ok := m.ConnectionByID(id); !ok {
+				return fmt.Errorf("package manifest: settings field %q names connection %q, which the package does not declare", field.Key, id)
+			}
 		}
 	}
 	return nil

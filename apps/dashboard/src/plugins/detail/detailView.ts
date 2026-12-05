@@ -1,5 +1,6 @@
 import type {
   PackageCapabilities,
+  PackageConnectionReview,
   PackageServiceGrant,
   PluginStoreEntry,
   PluginStoreScreenshot,
@@ -237,7 +238,8 @@ export type CapabilityRow =
   | { kind: "background"; jobs: { id: string; intervalMinutes: number }[] }
   | { kind: "realtime"; jobs: { id: string; intervalSeconds: number }[] }
   | { kind: "studioUI" }
-  | { kind: "service"; grant: PackageServiceGrant };
+  | { kind: "service"; grant: PackageServiceGrant }
+  | { kind: "connection"; connection: PackageConnectionReview };
 
 export function capabilityRows(
   capabilities: PackageCapabilities | undefined,
@@ -256,6 +258,9 @@ export function capabilityRows(
   if (capabilities?.studioUI) rows.push({ kind: "studioUI" });
   for (const grant of capabilities?.services ?? []) {
     rows.push({ kind: "service", grant });
+  }
+  for (const connection of capabilities?.connections ?? []) {
+    rows.push({ kind: "connection", connection });
   }
   return rows;
 }
@@ -293,6 +298,7 @@ export function serviceAccess(
 export function capabilityRowKey(row: CapabilityRow): string {
   if (row.kind === "service")
     return `service:${row.grant.id}@${row.grant.version}`;
+  if (row.kind === "connection") return `connection:${row.connection.id}`;
   return row.kind;
 }
 

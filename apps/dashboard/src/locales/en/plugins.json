@@ -435,6 +435,12 @@
           "background": "Background jobs",
           "system": "System callbacks"
         }
+      },
+      "connection": {
+        "title": "Connection",
+        "body": "Sends {{methods}} requests only to:",
+        "limits": "Responses up to {{size}}, {{seconds}} s timeout",
+        "credentials": "Tilecast adds the credentials you enter in this package's settings. The package never reads them."
       }
     },
     "requirements": {
@@ -519,6 +525,17 @@
       "rollbackBody": "Go back to the version active before the last update.",
       "confirmTitle": "Restore the previous version?",
       "confirmBody": "{{name}} goes back to the version that was active before the last update. If content still uses something the newer version added, the restore waits until you delete that content."
+    },
+    "configuration": {
+      "title": "Configuration",
+      "settings": "Settings",
+      "settingsBody": "Values and access tokens the package reads. Tilecast stores them; tokens stay write-only.",
+      "openSettings": "Open settings",
+      "connections": "Connections",
+      "connectionsBody": "The services the package may reach. Tilecast adds the credentials to each request.",
+      "openConnections": "Manage connections",
+      "back": "Back to {{name}}",
+      "unavailable": "This package declares no such configuration."
     }
   },
   "hosted": {

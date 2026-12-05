@@ -1,0 +1,84 @@
+# Publishes one immutable package version when you push a tag v<version>.
+# Order matters: Tilecast installs the latest published GitHub release, so
+# the release is created last, after the artifact and its provenance exist.
+# The file name is part of the provenance identity; keep release.yml.
+name: Publish package
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+concurrency:
+  group: package-release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Require the tag to name the manifest version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: test "$TAG" = "v$(jq -r .packageVersion tilecast.package.json)"
+      - run: scripts/sdk.sh
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: .tilecast-sdk/apps/server/go.mod
+          cache-dependency-path: .tilecast-sdk/apps/server/go.sum
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: cargo test --manifest-path guest/Cargo.toml --locked
+      - run: scripts/build.sh
+      - uses: oras-project/setup-oras@v2
+        with:
+          version: 1.3.4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push the artifact once
+        id: push
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -eu
+          repository=$(jq -r .distribution.oci tilecast.package.json)
+          reference="$repository:$TAG"
+          expected=$(cat build/artifact-digest.txt)
+          # A tag from an earlier run that stopped before the release exists
+          # resumes when it holds exactly this build. Any other digest is a
+          # different artifact: never replace it.
+          if published=$(oras manifest fetch --descriptor "$reference" 2>/dev/null); then
+            test "$(echo "$published" | jq -r .digest)" = "$expected" || {
+              echo "Refusing to replace the published version $reference with a different build" >&2
+              exit 1
+            }
+            echo "Resuming the publication of $reference"
+          else
+            oras cp --from-oci-layout build/oci:package "$reference"
+          fi
+          actual=$(oras manifest fetch --descriptor "$reference" | jq -r .digest)
+          test "$expected" = "$actual"
+          echo "repository=$repository" >> "$GITHUB_OUTPUT"
+          echo "digest=$actual" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ${{ steps.push.outputs.repository }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "The release $TAG exists."
+          else
+            gh release create "$TAG" --verify-tag --title "$TAG" --notes "OCI digest: \`$DIGEST\`"
+          fi

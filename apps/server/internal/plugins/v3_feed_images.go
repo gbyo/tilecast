@@ -232,7 +232,7 @@ func (s *Service) fetchFeedImage(ctx context.Context, job imageJob) ([]byte, str
 	if err != nil || !strings.EqualFold(target.Scheme, plugin.SchemeHTTPS) {
 		return nil, ImageHTTPRefused, false
 	}
-	connection, refusal := s.resolveConnection(ctx, job.pluginID, job.connection)
+	connection, refusal := s.resolveConnection(ctx, job.pluginID, job.connection, nil)
 	if refusal != nil {
 		return nil, ImageFetchFailed, false
 	}

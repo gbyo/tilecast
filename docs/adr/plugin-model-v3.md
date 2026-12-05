@@ -1151,6 +1151,52 @@ Deferred until a consumer needs them:
   `park/plugin-v3-player-services` keeps the experimental Player services.
 - The deferred package exports in the installed parity matrix.
 
+### Developer readiness
+
+This section records the Developer Readiness milestone (2026-12-05). It
+follows [Need before primitive](#need-before-primitive): each shared
+capability has a real consumer.
+
+Implemented and verified:
+
+- `npm run plugins:new` makes a Plugin Manifest API 3 plugin by default,
+  with zero-instance, Server-only, and Player-facing variants. Plugin API v2
+  stays available on request.
+- Package manifest version 5: organization settings in the `package`
+  profile of the configuration schema, and connections with fixed HTTPS
+  hosts. The consumer is the Repository Status sample, which reads the
+  GitHub REST API with an access token. The `http_fetch` import could not
+  serve it, because the guest would hold the token.
+- `settings.read@1` and `http.fetch@1` for packages, through the records,
+  the outbound engine, and the secret headers of bundled plugins. No new
+  credential store, OAuth flow, or connection framework. `secrets.read@1`
+  stays bundled-only. See the
+  [installed parity matrix](../plugin-installed-parity.md#compatibility-matrix).
+- Studio settings and connection pages for packages, which reuse the
+  generated plugin pages.
+- Removal deletes the package's settings, secrets, connections, and
+  managed presentation.
+- The package SDK packing tool, `tilecast-package`, and the starter
+  template `packages/package-template`, with a reproducible build, a
+  real-host test, and an example release workflow with Sigstore build
+  provenance. No new registry, signing authority, or publishing service.
+- Reproducible builds of the committed sample modules, checked in CI.
+
+Not qualified:
+
+- External Player plugin surfaces on Windows and Android. Both stay gated.
+  See [External Player plugins](../external-player-plugins.md#windows-and-android-qualification).
+  The Browser Player has no external Plugin surface.
+- No package is in the Marketplace catalog. A listing waits for a published
+  artifact that has been installed on a Tilecast release in its range.
+
+Deferred until a consumer needs them:
+
+- Package instances, screen settings, OAuth 2.0 connections, operator
+  origins, and private network connections.
+- A local directory install in Studio. A development build installs an
+  unsigned package from its public GitHub release.
+
 ### Installed parity and consolidation
 
 Audit the implementation before changing code. The package ABI still

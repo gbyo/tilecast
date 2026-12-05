@@ -4,16 +4,18 @@
  *
  *   npm run plugins:check                     validate every plugin and generated file
  *   npm run plugins:generate                  rewrite the generated files
- *   npm run plugins:new -- <id> [options]     scaffold plugins/<id>/ (Plugin API v2)
- *       --api                 dashboard API routes and an OpenAPI fragment
- *       --no-studio           no Studio pages (a Server-only plugin; with
- *                             --plugin-api 3 it needs --no-instances)
+ *   npm run plugins:new -- <id> [options]     scaffold plugins/<id>/ (Plugin Manifest API 3)
+ *       --api                 routes of its own and an OpenAPI fragment
+ *       --no-instances        no instance kinds (settings, services, and
+ *                             connections only)
+ *       --no-studio           no Studio pages (a Server-only plugin; on
+ *                             Plugin Manifest API 3 it needs --no-instances)
  *       --player              a Shared Runtime Player contribution
  *       --services a@1,b@1    its required services (default player.clock@1)
  *       --optional a@1        its optional services
  *       --surface id:slots:tier  a visual contribution (adds player.surface@1)
- *       --plugin-api 3        Plugin Manifest API 3: host-owned instances; the
- *                             host generates routes, OpenAPI, and Studio pages
+ *       --plugin-api 2        Plugin API v2: the plugin writes its own storage,
+ *                             routes, and Studio pages
  *   npm run plugins:migration -- <id|core> <name>
  *                                             reserve the next global migration version
  */
@@ -73,7 +75,7 @@ async function main(argv: string[]): Promise<number> {
           category: { type: "string", default: "Display" },
           maintainer: { type: "string", default: "@gbyo" },
           api: { type: "boolean", default: false },
-          "plugin-api": { type: "string", default: "2" },
+          "plugin-api": { type: "string", default: "3" },
           "no-studio": { type: "boolean", default: false },
           "no-instances": { type: "boolean", default: false },
           player: { type: "boolean", default: false },
@@ -85,7 +87,7 @@ async function main(argv: string[]): Promise<number> {
       const id = positionals[0];
       if (!id) {
         console.error(
-          "usage: npm run plugins:new -- <plugin_id> [--name Name] [--category Display] [--api] [--no-studio] [--player [--services a@1,...] [--optional a@1,...] [--surface id:slot,slot:tier]] [--plugin-api 2|3 [--no-instances]]",
+          "usage: npm run plugins:new -- <plugin_id> [--name Name] [--category Display] [--api] [--no-studio] [--player [--services a@1,...] [--optional a@1,...] [--surface id:slot,slot:tier]] [--no-instances] [--plugin-api 3|2]",
         );
         return 2;
       }
@@ -135,8 +137,8 @@ process.exitCode = await main(process.argv.slice(2));
 
 /** The --plugin-api value. Plugin API v1 is retired. */
 function pluginApiOption(value: string | undefined): 2 | 3 {
-  if (value === undefined || value === "2") return 2;
-  if (value === "3") return 3;
+  if (value === undefined || value === "3") return 3;
+  if (value === "2") return 2;
   if (value === "1")
     throw new Error("Plugin API v1 is retired; use --plugin-api 3 or 2");
   throw new Error(`unknown --plugin-api ${value}; use 2 or 3`);

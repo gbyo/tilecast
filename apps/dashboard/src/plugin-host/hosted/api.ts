@@ -53,8 +53,10 @@ export const hostedInstancesKey = (pluginId: string, kind: string) =>
   ["plugin-instances", pluginId, kind] as const;
 export const hostedInstanceKey = (pluginId: string, kind: string, id: string) =>
   ["plugin-instance", pluginId, kind, id] as const;
-export const hostedSettingsKey = (pluginId: string) =>
-  ["plugin-settings", pluginId] as const;
+export const hostedSettingsKey = (pluginId: string, version?: string) =>
+  (version
+    ? ["plugin-settings", pluginId, version]
+    : ["plugin-settings", pluginId]) as readonly string[];
 
 /** The code the Server answers a stale expectedRevision with. */
 export const REVISION_CONFLICT_CODES = [

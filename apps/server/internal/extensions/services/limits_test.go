@@ -20,6 +20,10 @@ var packageWindowExceptions = map[string]bool{
 	"storage.kv@1/get":           true,
 	"storage.kv@1/set":           true,
 	"storage.kv@1/compareAndSet": true,
+	// A package connection bounds its response body to 1 MiB and sends no
+	// request body, so a package answer stays far below the operation's
+	// bundled transport bound.
+	"http.fetch@1/request": true,
 }
 
 func TestPackageOperationsKeepTheDefaultWindow(t *testing.T) {
@@ -125,17 +129,9 @@ func TestInputBoundIsPerOperation(t *testing.T) {
 	}
 }
 
-func TestPackagesCannotCallHTTPFetch(t *testing.T) {
-	_, denial, _ := testDispatcher().Call(context.Background(), Call{
-		PackageID: "acme.test", Context: ContextBackground,
-		Grants:    []packagemanifest.ServiceGrant{{ID: "http.fetch", Version: 1}},
-		Operation: "http.fetch@1/request", Input: []byte(`{}`),
-	})
-	if denial == nil || denial.Kind != DenialMissingGrant {
-		t.Fatalf("denial = %+v, want missing grant", denial)
-	}
-	if err := ValidateGrants([]packagemanifest.ServiceGrant{{ID: "http.fetch", Version: 1}}); err == nil {
-		t.Fatal("a package grant for http.fetch@1 validated")
+func TestPackagesMayGrantSettingsAndFetch(t *testing.T) {
+	if err := ValidateGrants([]packagemanifest.ServiceGrant{{ID: "settings.read", Version: 1}, {ID: "http.fetch", Version: 1}}); err != nil {
+		t.Fatalf("package grants for settings.read@1 and http.fetch@1: %v", err)
 	}
 }
 

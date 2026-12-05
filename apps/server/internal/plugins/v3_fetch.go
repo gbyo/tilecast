@@ -47,6 +47,9 @@ type ConnectionRequest struct {
 	URL     string
 	Headers []ConnectionHeader
 	Body    []byte
+	// Activation binds a package request to the activation its guest runs
+	// under. It is nil for a bundled plugin.
+	Activation *ActivationBinding
 }
 
 // ConnectionHeader is a plain header or a secret reference. Value and
@@ -104,6 +107,7 @@ func fetchFailure(code string) *FetchFailure {
 
 // resolvedConnection is a record with its declaration and live state.
 type resolvedConnection struct {
+	hosted      hostedPlugin
 	row         connectionRow
 	declaration plugin.Connection
 	origins     []plugin.Origin
@@ -113,9 +117,9 @@ type resolvedConnection struct {
 // resolveConnection loads a record of the plugin and decides whether it
 // can be used now. A record of another plugin reads as unavailable, the
 // same as a missing one.
-func (s *Service) resolveConnection(ctx context.Context, pluginID string, id uuid.UUID) (resolvedConnection, *FetchFailure) {
-	hosted, ok := s.hostedPlugin(pluginID)
-	if !ok || hosted.manifest.APIVersion < 3 {
+func (s *Service) resolveConnection(ctx context.Context, pluginID string, id uuid.UUID, binding *ActivationBinding) (resolvedConnection, *FetchFailure) {
+	hosted, err := s.declaredFor(ctx, s.db, pluginID, binding)
+	if err != nil || hosted.manifest.APIVersion < 3 {
 		return resolvedConnection{}, fetchFailure(outbound.CodeConnectionUnavailable)
 	}
 	if installed, err := s.IsInstalled(ctx, pluginID); err != nil || !installed {
@@ -136,7 +140,7 @@ func (s *Service) resolveConnection(ctx context.Context, pluginID string, id uui
 	if len(origins) == 0 {
 		return resolvedConnection{}, fetchFailure(outbound.CodeConnectionUnavailable)
 	}
-	return resolvedConnection{row: row, declaration: declaration, origins: origins, consents: row.consents(declaration)}, nil
+	return resolvedConnection{hosted: hosted, row: row, declaration: declaration, origins: origins, consents: row.consents(declaration)}, nil
 }
 
 // policy is the engine policy of a resolved connection.
@@ -177,8 +181,12 @@ func (c resolvedConnection) requestURL(raw string) (*url.URL, *FetchFailure) {
 // FetchThroughConnection sends one http.fetch@1 request.
 func (s *Service) FetchThroughConnection(ctx context.Context, pluginID string, request ConnectionRequest) (ConnectionResponse, error) {
 	started := time.Now()
-	connection, refusal := s.resolveConnection(ctx, pluginID, request.Connection)
+	connection, refusal := s.resolveConnection(ctx, pluginID, request.Connection, request.Activation)
 	if refusal != nil {
+		s.logFetch(pluginID, request.Connection, "", request.Method, 0, started, refusal.Code)
+		return ConnectionResponse{}, refusal
+	}
+	if refusal := packageFetchRefusal(connection.hosted, connection, request); refusal != nil {
 		s.logFetch(pluginID, request.Connection, "", request.Method, 0, started, refusal.Code)
 		return ConnectionResponse{}, refusal
 	}

@@ -141,6 +141,22 @@ type manualRefreshSeed struct {
 	NextRefresh *time.Time
 }
 
+// ManagedManualPayload projects the configuration a package wrote for a
+// system-managed manual Data Source into the typed payload the Player reads.
+// ok is false for any other provider, which keeps the payload its writer
+// supplied. A package never writes the Player-facing shape itself.
+func (s *Service) ManagedManualPayload(provider string, configuration json.RawMessage) (payload string, ok bool, err error) {
+	var decoded any
+	if err := json.Unmarshal(configuration, &decoded); err != nil {
+		return "", false, err
+	}
+	seed, ok, err := s.manualRefreshPayload(provider, decoded)
+	if err != nil || !ok {
+		return "", false, err
+	}
+	return string(seed.Payload), true, nil
+}
+
 // manualRefreshPayload builds the cached payload for a Studio-maintained Data Source from
 // its normalized configuration. ok is false when the provider is not one of them, letting
 // callers fall back to the network refresh path.

@@ -48,6 +48,8 @@ test("public SDKs have Apache licenses and compatible workspace dependencies", (
     "packages/package-guest-sdk",
     "packages/package-samples/hello-services",
     "packages/package-samples/shared-storage",
+    "packages/package-samples/repository-status",
+    "packages/package-template",
   ]) {
     assert.equal(read(`${path}/LICENSE`), license, path);
   }
@@ -55,6 +57,8 @@ test("public SDKs have Apache licenses and compatible workspace dependencies", (
     "packages/package-guest-sdk/Cargo.toml",
     "packages/package-samples/hello-services/guest/Cargo.toml",
     "packages/package-samples/shared-storage/guest/Cargo.toml",
+    "packages/package-samples/repository-status/guest/Cargo.toml",
+    "packages/package-template/guest/Cargo.toml",
   ]) {
     assert.match(read(path), /^license = "Apache-2\.0"$/m, path);
   }

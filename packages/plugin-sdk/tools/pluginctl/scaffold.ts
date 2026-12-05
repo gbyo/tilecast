@@ -28,12 +28,17 @@ export interface ScaffoldOptions {
   name?: string;
   category: string;
   maintainer: string;
-  /** Dashboard API routes and an OpenAPI fragment. */
+  /**
+   * Hand-written dashboard API routes and an OpenAPI fragment. A Plugin
+   * Manifest API 3 plugin gets its settings and instance routes from the
+   * host, so it needs this only for routes of its own.
+   */
   api: boolean;
   /**
-   * Plugin API version. New plugins use 2, or 3 for host-owned settings and
-   * instances: the host then generates the plugin's routes, OpenAPI
-   * operations, automation mapping, and Studio pages from the manifest.
+   * Plugin API version. New plugins use Plugin Manifest API 3 (the default):
+   * the host generates the plugin's routes, OpenAPI operations, automation
+   * mapping, and Studio pages from the manifest. Plugin API v2 stays
+   * available with an explicit 2.
    */
   pluginApi?: 2 | 3;
   /**
@@ -99,7 +104,7 @@ export function scaffold(root: string, options: ScaffoldOptions): string[] {
   const pkg = goPackageFor(id);
   const files = new Map<string, string>();
 
-  const pluginApi = options.pluginApi ?? 2;
+  const pluginApi = options.pluginApi ?? 3;
   const studio = options.studio ?? true;
   const player = options.player;
   const noInstances = options.noInstances ?? false;
@@ -152,7 +157,16 @@ export function scaffold(root: string, options: ScaffoldOptions): string[] {
       ? {
           // The host mounts the generated routes below this path and the
           // generated pages at the Studio route; neither needs a file here.
-          api: { basePaths: [`/plugins/${dir}`] },
+          // A Server-only plugin without settings, instances, or routes of
+          // its own has no API.
+          ...(serverOnly && !options.api
+            ? {}
+            : {
+                api: {
+                  basePaths: [`/plugins/${dir}`],
+                  ...(options.api ? { openapi: "./api/openapi.yaml" } : {}),
+                },
+              }),
           ...(serverOnly ? {} : { studio: { route: `/plugins/${dir}` } }),
           services: [],
           ...(noInstances && !serverOnly
@@ -422,7 +436,7 @@ contract instead of restating it.
 `,
   );
 
-  if (options.api && pluginApi !== 3) {
+  if (options.api) {
     files.set(
       "api/openapi.yaml",
       `openapi: 3.1.0
