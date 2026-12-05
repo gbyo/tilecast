@@ -8,7 +8,6 @@ import {
   buildRequest,
   hostnameProblem,
   initialState,
-  linuxInstallCommand,
   proxyAddressChoices,
   proxyExample,
   setupOf,
@@ -240,15 +239,6 @@ describe("network setup model", () => {
     );
     expect(proxyExample("traefik", "signage.example.org", upstream)).toContain(
       "Host(`signage.example.org`)",
-    );
-  });
-
-  it("quotes the local installer address", () => {
-    expect(linuxInstallCommand("https://signage.example.org", false)).toBe(
-      "curl -fsSL https://signage.example.org/install.sh | sudo bash",
-    );
-    expect(linuxInstallCommand("http://192.168.1.10:8080", true)).toBe(
-      "curl -fsSL 'http://192.168.1.10:8080/install.sh?network=local' | sudo bash",
     );
   });
 });

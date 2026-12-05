@@ -543,6 +543,7 @@
       "playlistDepsError": "Não foi possível carregar as dependências da lista de reprodução",
       "widgetKind": "Widget",
       "playlistNoSources": "Nada nesta playlist lê uma fonte de dados.",
+      "playlistSourcesHidden": "Sua função não pode ver fontes de dados, então esta lista não pode mostrá-las.",
       "sourceKind": "Fonte de dados",
       "sourceFailed": "Falha na última atualização",
       "sourceMissing": "A origem de dados vinculada {{id}} não está disponível.",

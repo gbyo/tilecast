@@ -21,8 +21,8 @@
           <div class="card-header">
             <h1 data-text="title">Set up a Tilecast screen</h1>
             <p class="description" data-text="lead">
-              Enter the address you use to open Tilecast Studio. Studio sends it
-              to the screen, and you approve the screen there.
+              Enter the web address you use to sign in to Tilecast Studio. You
+              will confirm it and approve the screen in Studio.
             </p>
           </div>
           <div class="card-content field-group">
@@ -40,10 +40,20 @@
                 autocorrect="off"
                 spellcheck="false"
                 placeholder="signage.example.org"
-                aria-describedby="error"
+                enterkeyhint="go"
+                aria-describedby="address-hint error"
               />
+              <p id="address-hint" class="field-hint" data-text="hint">
+                Enter the domain or HTTPS address, without a page path.
+              </p>
               <p id="error" class="field-error" role="alert"></p>
             </div>
+            <label class="remember">
+              <input id="remember" type="checkbox" />
+              <span data-text="remember"
+                >Remember this address on this phone</span
+              >
+            </label>
             <button type="submit" data-text="submit">Continue in Studio</button>
           </div>
         </form>
@@ -72,7 +82,8 @@
         </noscript>
 
         <p id="privacy" class="footnote" data-text="privacy" hidden>
-          This page does not send your address anywhere. It stays on this phone.
+          This page opens your Studio directly. The setup relay does not receive
+          the address.
         </p>
       </div>
     </main>

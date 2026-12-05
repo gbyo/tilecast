@@ -642,54 +642,6 @@ func (e CampaignReleaseStatus) Valid() bool {
 	}
 }
 
-// Defines values for CapabilityDefinitionGroup.
-const (
-	CapabilityDefinitionGroupActivity       CapabilityDefinitionGroup = "activity"
-	CapabilityDefinitionGroupAdministration CapabilityDefinitionGroup = "administration"
-	CapabilityDefinitionGroupCampaigns      CapabilityDefinitionGroup = "campaigns"
-	CapabilityDefinitionGroupDataSources    CapabilityDefinitionGroup = "dataSources"
-	CapabilityDefinitionGroupLayouts        CapabilityDefinitionGroup = "layouts"
-	CapabilityDefinitionGroupMedia          CapabilityDefinitionGroup = "media"
-	CapabilityDefinitionGroupPlaylists      CapabilityDefinitionGroup = "playlists"
-	CapabilityDefinitionGroupPlugins        CapabilityDefinitionGroup = "plugins"
-	CapabilityDefinitionGroupReview         CapabilityDefinitionGroup = "review"
-	CapabilityDefinitionGroupSchedules      CapabilityDefinitionGroup = "schedules"
-	CapabilityDefinitionGroupScreens        CapabilityDefinitionGroup = "screens"
-	CapabilityDefinitionGroupWidgets        CapabilityDefinitionGroup = "widgets"
-)
-
-// Valid indicates whether the value is a known member of the CapabilityDefinitionGroup enum.
-func (e CapabilityDefinitionGroup) Valid() bool {
-	switch e {
-	case CapabilityDefinitionGroupActivity:
-		return true
-	case CapabilityDefinitionGroupAdministration:
-		return true
-	case CapabilityDefinitionGroupCampaigns:
-		return true
-	case CapabilityDefinitionGroupDataSources:
-		return true
-	case CapabilityDefinitionGroupLayouts:
-		return true
-	case CapabilityDefinitionGroupMedia:
-		return true
-	case CapabilityDefinitionGroupPlaylists:
-		return true
-	case CapabilityDefinitionGroupPlugins:
-		return true
-	case CapabilityDefinitionGroupReview:
-		return true
-	case CapabilityDefinitionGroupSchedules:
-		return true
-	case CapabilityDefinitionGroupScreens:
-		return true
-	case CapabilityDefinitionGroupWidgets:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for CatalogPluginCategory.
 const (
 	CatalogPluginCategoryAutomation CatalogPluginCategory = "Automation"
@@ -3564,24 +3516,6 @@ func (e NotificationCategory) Valid() bool {
 	}
 }
 
-// Defines values for NotificationDeliveryChannel.
-const (
-	NotificationDeliveryChannelEmail   NotificationDeliveryChannel = "email"
-	NotificationDeliveryChannelWebhook NotificationDeliveryChannel = "webhook"
-)
-
-// Valid indicates whether the value is a known member of the NotificationDeliveryChannel enum.
-func (e NotificationDeliveryChannel) Valid() bool {
-	switch e {
-	case NotificationDeliveryChannelEmail:
-		return true
-	case NotificationDeliveryChannelWebhook:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for NotificationDeliverySeverity.
 const (
 	NotificationDeliverySeverityCritical NotificationDeliverySeverity = "critical"
@@ -3699,30 +3633,6 @@ const (
 func (e OAuthTokensTokenType) Valid() bool {
 	switch e {
 	case Bearer:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for PackageCapabilitiesServicesCategory.
-const (
-	PackageCapabilitiesServicesCategoryAudit     PackageCapabilitiesServicesCategory = "audit"
-	PackageCapabilitiesServicesCategoryDirectory PackageCapabilitiesServicesCategory = "directory"
-	PackageCapabilitiesServicesCategoryManage    PackageCapabilitiesServicesCategory = "manage"
-	PackageCapabilitiesServicesCategoryRead      PackageCapabilitiesServicesCategory = "read"
-)
-
-// Valid indicates whether the value is a known member of the PackageCapabilitiesServicesCategory enum.
-func (e PackageCapabilitiesServicesCategory) Valid() bool {
-	switch e {
-	case PackageCapabilitiesServicesCategoryAudit:
-		return true
-	case PackageCapabilitiesServicesCategoryDirectory:
-		return true
-	case PackageCapabilitiesServicesCategoryManage:
-		return true
-	case PackageCapabilitiesServicesCategoryRead:
 		return true
 	default:
 		return false
@@ -4914,6 +4824,168 @@ func (e PluginAutomationOperationRisk) Valid() bool {
 	}
 }
 
+// Defines values for PluginConnectionInUseErrorErrorCode.
+const (
+	PluginConnectionInUse PluginConnectionInUseErrorErrorCode = "plugin_connection_in_use"
+)
+
+// Valid indicates whether the value is a known member of the PluginConnectionInUseErrorErrorCode enum.
+func (e PluginConnectionInUseErrorErrorCode) Valid() bool {
+	switch e {
+	case PluginConnectionInUse:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PluginConnectionOAuthClientSecret.
+const (
+	NeedsValue  PluginConnectionOAuthClientSecret = "needs_value"
+	NotRequired PluginConnectionOAuthClientSecret = "not_required"
+	NotSet      PluginConnectionOAuthClientSecret = "not_set"
+	Set         PluginConnectionOAuthClientSecret = "set"
+)
+
+// Valid indicates whether the value is a known member of the PluginConnectionOAuthClientSecret enum.
+func (e PluginConnectionOAuthClientSecret) Valid() bool {
+	switch e {
+	case NeedsValue:
+		return true
+	case NotRequired:
+		return true
+	case NotSet:
+		return true
+	case Set:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PluginConnectionOAuthConnectUnavailableReason.
+const (
+	ClientIdRequired       PluginConnectionOAuthConnectUnavailableReason = "client_id_required"
+	ClientSecretRequired   PluginConnectionOAuthConnectUnavailableReason = "client_secret_required"
+	PublicUrlHttpsRequired PluginConnectionOAuthConnectUnavailableReason = "public_url_https_required"
+)
+
+// Valid indicates whether the value is a known member of the PluginConnectionOAuthConnectUnavailableReason enum.
+func (e PluginConnectionOAuthConnectUnavailableReason) Valid() bool {
+	switch e {
+	case ClientIdRequired:
+		return true
+	case ClientSecretRequired:
+		return true
+	case PublicUrlHttpsRequired:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PluginConnectionOAuthRevocation.
+const (
+	PluginConnectionOAuthRevocationConfirmed   PluginConnectionOAuthRevocation = "confirmed"
+	PluginConnectionOAuthRevocationFailed      PluginConnectionOAuthRevocation = "failed"
+	PluginConnectionOAuthRevocationNotDeclared PluginConnectionOAuthRevocation = "not_declared"
+)
+
+// Valid indicates whether the value is a known member of the PluginConnectionOAuthRevocation enum.
+func (e PluginConnectionOAuthRevocation) Valid() bool {
+	switch e {
+	case PluginConnectionOAuthRevocationConfirmed:
+		return true
+	case PluginConnectionOAuthRevocationFailed:
+		return true
+	case PluginConnectionOAuthRevocationNotDeclared:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PluginConnectionOAuthStatus.
+const (
+	PluginConnectionOAuthStatusConnected         PluginConnectionOAuthStatus = "connected"
+	PluginConnectionOAuthStatusNotConnected      PluginConnectionOAuthStatus = "not_connected"
+	PluginConnectionOAuthStatusReconnectRequired PluginConnectionOAuthStatus = "reconnect_required"
+)
+
+// Valid indicates whether the value is a known member of the PluginConnectionOAuthStatus enum.
+func (e PluginConnectionOAuthStatus) Valid() bool {
+	switch e {
+	case PluginConnectionOAuthStatusConnected:
+		return true
+	case PluginConnectionOAuthStatusNotConnected:
+		return true
+	case PluginConnectionOAuthStatusReconnectRequired:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PluginConnectionReferenceOwnerType.
+const (
+	Instance PluginConnectionReferenceOwnerType = "instance"
+	Settings PluginConnectionReferenceOwnerType = "settings"
+)
+
+// Valid indicates whether the value is a known member of the PluginConnectionReferenceOwnerType enum.
+func (e PluginConnectionReferenceOwnerType) Valid() bool {
+	switch e {
+	case Instance:
+		return true
+	case Settings:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PluginConnectionReviewOauthTokenEndpointAuthMethod.
+const (
+	PluginConnectionReviewOauthTokenEndpointAuthMethodClientSecretBasic PluginConnectionReviewOauthTokenEndpointAuthMethod = "client_secret_basic"
+	PluginConnectionReviewOauthTokenEndpointAuthMethodClientSecretPost  PluginConnectionReviewOauthTokenEndpointAuthMethod = "client_secret_post"
+	PluginConnectionReviewOauthTokenEndpointAuthMethodNone              PluginConnectionReviewOauthTokenEndpointAuthMethod = "none"
+)
+
+// Valid indicates whether the value is a known member of the PluginConnectionReviewOauthTokenEndpointAuthMethod enum.
+func (e PluginConnectionReviewOauthTokenEndpointAuthMethod) Valid() bool {
+	switch e {
+	case PluginConnectionReviewOauthTokenEndpointAuthMethodClientSecretBasic:
+		return true
+	case PluginConnectionReviewOauthTokenEndpointAuthMethodClientSecretPost:
+		return true
+	case PluginConnectionReviewOauthTokenEndpointAuthMethodNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PluginFeedFieldOverride.
+const (
+	PluginFeedFieldOverrideLocal             PluginFeedFieldOverride = "local"
+	PluginFeedFieldOverrideLocalUntilChanged PluginFeedFieldOverride = "local_until_changed"
+	PluginFeedFieldOverrideUpstream          PluginFeedFieldOverride = "upstream"
+)
+
+// Valid indicates whether the value is a known member of the PluginFeedFieldOverride enum.
+func (e PluginFeedFieldOverride) Valid() bool {
+	switch e {
+	case PluginFeedFieldOverrideLocal:
+		return true
+	case PluginFeedFieldOverrideLocalUntilChanged:
+		return true
+	case PluginFeedFieldOverrideUpstream:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PluginInUseErrorErrorCode.
 const (
 	PluginInUse PluginInUseErrorErrorCode = "plugin_in_use"
@@ -4953,6 +5025,42 @@ func (e PluginRequirementKind) Valid() bool {
 	case PluginRequirementKindProvider:
 		return true
 	case PluginRequirementKindRegion:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PluginWebhookReviewAckStatus.
+const (
+	PluginWebhookReviewAckStatusN200 PluginWebhookReviewAckStatus = 200
+	PluginWebhookReviewAckStatusN202 PluginWebhookReviewAckStatus = 202
+)
+
+// Valid indicates whether the value is a known member of the PluginWebhookReviewAckStatus enum.
+func (e PluginWebhookReviewAckStatus) Valid() bool {
+	switch e {
+	case PluginWebhookReviewAckStatusN200:
+		return true
+	case PluginWebhookReviewAckStatusN202:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PluginWebhookStateAckStatus.
+const (
+	PluginWebhookStateAckStatusN200 PluginWebhookStateAckStatus = 200
+	PluginWebhookStateAckStatusN202 PluginWebhookStateAckStatus = 202
+)
+
+// Valid indicates whether the value is a known member of the PluginWebhookStateAckStatus enum.
+func (e PluginWebhookStateAckStatus) Valid() bool {
+	switch e {
+	case PluginWebhookStateAckStatusN200:
+		return true
+	case PluginWebhookStateAckStatusN202:
 		return true
 	default:
 		return false
@@ -6009,6 +6117,30 @@ func (e ScreenTimelineDomain) Valid() bool {
 	case ScreenTimelineDomainTakeovers:
 		return true
 	case ScreenTimelineDomainUpdates:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServiceGrantReviewCategory.
+const (
+	ServiceGrantReviewCategoryAudit     ServiceGrantReviewCategory = "audit"
+	ServiceGrantReviewCategoryDirectory ServiceGrantReviewCategory = "directory"
+	ServiceGrantReviewCategoryManage    ServiceGrantReviewCategory = "manage"
+	ServiceGrantReviewCategoryRead      ServiceGrantReviewCategory = "read"
+)
+
+// Valid indicates whether the value is a known member of the ServiceGrantReviewCategory enum.
+func (e ServiceGrantReviewCategory) Valid() bool {
+	switch e {
+	case ServiceGrantReviewCategoryAudit:
+		return true
+	case ServiceGrantReviewCategoryDirectory:
+		return true
+	case ServiceGrantReviewCategoryManage:
+		return true
+	case ServiceGrantReviewCategoryRead:
 		return true
 	default:
 		return false
@@ -7566,6 +7698,21 @@ func (e CreatePlaylistJSONBodySourceType) Valid() bool {
 	}
 }
 
+// Defines values for GetPlaylistParamsView.
+const (
+	GetPlaylistParamsViewPublished GetPlaylistParamsView = "published"
+)
+
+// Valid indicates whether the value is a known member of the GetPlaylistParamsView enum.
+func (e GetPlaylistParamsView) Valid() bool {
+	switch e {
+	case GetPlaylistParamsViewPublished:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListSchedulesParamsEnabled.
 const (
 	ListSchedulesParamsEnabledFalse ListSchedulesParamsEnabled = "false"
@@ -8235,10 +8382,23 @@ type BackupRestorePlan struct {
 	IdentityMismatch      bool              `json:"identityMismatch"`
 	InstallationId        string            `json:"installationId"`
 	OrganizationName      string            `json:"organizationName"`
-	SchemaVersion         int               `json:"schemaVersion"`
-	ServerChannel         *string           `json:"serverChannel,omitempty"`
-	SizeBytes             int               `json:"sizeBytes"`
-	TilecastVersion       string            `json:"tilecastVersion"`
+
+	// PluginSecrets Compares the archive's encrypted plugin secrets with the keys this server holds, so an operator sees which settings would need new values before confirming. It never names a value.
+	PluginSecrets *struct {
+		MissingKekIds  []string `json:"missingKekIds"`
+		RequiredKekIds []string `json:"requiredKekIds"`
+		Unreadable     []struct {
+			Count      int         `json:"count"`
+			KekId      string      `json:"kekId"`
+			OwnerType  interface{} `json:"ownerType"`
+			PluginId   string      `json:"pluginId"`
+			SettingKey string      `json:"settingKey"`
+		} `json:"unreadable"`
+	} `json:"pluginSecrets,omitempty"`
+	SchemaVersion   int     `json:"schemaVersion"`
+	ServerChannel   *string `json:"serverChannel,omitempty"`
+	SizeBytes       int     `json:"sizeBytes"`
+	TilecastVersion string  `json:"tilecastVersion"`
 }
 
 // BackupScheduleState defines model for BackupScheduleState.
@@ -8627,38 +8787,66 @@ type CampaignSnapshot struct {
 	Timezone      string                `json:"timezone"`
 }
 
-// Capability One capability from the server's closed vocabulary, such as media.upload or playlist.publish. GET /api/v1/roles/capabilities lists them.
+// Capability One capability from the server's closed vocabulary, such as media.upload or playlist.publish, or a plugin capability, plugin.<plugin id>.<name>, that an installed plugin declares. GET /api/v1/roles/capabilities lists them.
 type Capability = string
 
 // CapabilityDefinition defines model for CapabilityDefinition.
 type CapabilityDefinition struct {
+	// Active For a plugin capability: false while its plugin is not installed. An inactive capability grants nothing and is never grantable.
+	Active *bool `json:"active,omitempty"`
+
 	// Delegable False for capabilities that administer access; only the Owner may put them in a custom role.
 	Delegable bool `json:"delegable"`
 
-	// Grantable Whether the caller may include it in a custom role.
-	Grantable bool                      `json:"grantable"`
-	Group     CapabilityDefinitionGroup `json:"group"`
+	// Description The plugin's description for a plugin capability.
+	Description *string `json:"description,omitempty"`
 
-	// Key One capability from the server's closed vocabulary, such as media.upload or playlist.publish. GET /api/v1/roles/capabilities lists them.
+	// Grantable Whether the caller may include it in a custom role.
+	Grantable bool `json:"grantable"`
+
+	// Group The Studio group of the capability. plugin marks a plugin capability. A later version can add a group.
+	Group string `json:"group"`
+
+	// Key One capability from the server's closed vocabulary, such as media.upload or playlist.publish, or a plugin capability, plugin.<plugin id>.<name>, that an installed plugin declares. GET /api/v1/roles/capabilities lists them.
 	Key Capability `json:"key"`
 
 	// OwnerReserved Held only by the built-in Owner role.
-	OwnerReserved bool         `json:"ownerReserved"`
-	Requires      []Capability `json:"requires"`
-}
+	OwnerReserved bool `json:"ownerReserved"`
 
-// CapabilityDefinitionGroup defines model for CapabilityDefinition.Group.
-type CapabilityDefinitionGroup string
+	// Plugin The plugin that declares a plugin capability.
+	Plugin *string `json:"plugin,omitempty"`
+
+	// PluginName The display name of that plugin.
+	PluginName *string      `json:"pluginName,omitempty"`
+	Requires   []Capability `json:"requires"`
+
+	// Title The plugin's title for a plugin capability.
+	Title *string `json:"title,omitempty"`
+}
 
 // CatalogPlugin defines model for CatalogPlugin.
 type CatalogPlugin struct {
-	Active        bool                  `json:"active"`
-	Attention     []PluginAttention     `json:"attention"`
-	Capabilities  []string              `json:"capabilities"`
-	Category      CatalogPluginCategory `json:"category"`
-	Configured    bool                  `json:"configured"`
-	Description   string                `json:"description"`
-	Documentation *string               `json:"documentation,omitempty"`
+	// AccessCapabilities Plugin capabilities a Plugin Manifest API 3 plugin declares. Owner and Administrator hold each one while the plugin is installed; custom roles hold those an operator grants. Empty for other plugins.
+	AccessCapabilities *[]PluginCapabilityReview `json:"accessCapabilities,omitempty"`
+	Active             bool                      `json:"active"`
+	Attention          []PluginAttention         `json:"attention"`
+	Capabilities       []string                  `json:"capabilities"`
+
+	// CapabilityHolders Custom roles that still hold a capability of a plugin that is not installed. Installing the plugin again returns their grants. Empty for an installed plugin.
+	CapabilityHolders *[]PluginCapabilityHolder `json:"capabilityHolders,omitempty"`
+	Category          CatalogPluginCategory     `json:"category"`
+	Configured        bool                      `json:"configured"`
+
+	// Connections Outbound connections a Plugin Manifest API 3 plugin declares. Empty for other plugins.
+	Connections   []PluginConnectionReview `json:"connections"`
+	Description   string                   `json:"description"`
+	Documentation *string                  `json:"documentation,omitempty"`
+
+	// Events Server events a Plugin Manifest API 3 plugin publishes and receives. Empty lists for other plugins.
+	Events *PluginEventReview `json:"events,omitempty"`
+
+	// Feeds Feeds a Plugin Manifest API 3 plugin publishes as Data Sources. Empty for other plugins.
+	Feeds *[]PluginFeedReview `json:"feeds,omitempty"`
 
 	// Icon Bounded icon identifier; unknown values render a generic icon
 	Icon                 string `json:"icon"`
@@ -8670,12 +8858,21 @@ type CatalogPlugin struct {
 	InstanceNounSingular string `json:"instanceNounSingular"`
 
 	// ManagementPath Studio route; a navigation hint, not an authorization boundary
-	ManagementPath string              `json:"managementPath"`
-	Name           string              `json:"name"`
-	Requirements   []PluginRequirement `json:"requirements"`
+	ManagementPath string `json:"managementPath"`
+	Name           string `json:"name"`
+
+	// Providers The core provider slots a Plugin Manifest API 3 plugin fills. Empty lists for other plugins. A notification channel delivers notifications Tilecast already decided to send; a Content Health check reads one item of the listed kinds at a time.
+	Providers    *PluginProviderReview `json:"providers,omitempty"`
+	Requirements []PluginRequirement   `json:"requirements"`
+
+	// Services Server services a Plugin Manifest API 3 plugin declares, with registry-resolved display metadata. Empty for other plugins.
+	Services *[]ServiceGrantReview `json:"services,omitempty"`
 
 	// Version Definition contract version compiled into this release
 	Version int `json:"version"`
+
+	// Webhooks Inbound webhooks a Plugin Manifest API 3 plugin declares. Empty for other plugins.
+	Webhooks *[]PluginWebhookReview `json:"webhooks,omitempty"`
 }
 
 // CatalogPluginCategory defines model for CatalogPlugin.Category.
@@ -9372,46 +9569,211 @@ type ContentWidgetDefinitionKind string
 // ContentWidgetDefinitionRuntime defines model for ContentWidgetDefinition.Runtime.
 type ContentWidgetDefinitionRuntime string
 
-// CountdownBarInput defines model for CountdownBarInput.
-type CountdownBarInput struct {
-	CompletionText string `json:"completionText"`
+// CountdownBarInstance defines model for CountdownBarInstance.
+type CountdownBarInstance struct {
+	// CompletionText Shown for one minute after the target; leave blank to hide at zero.
+	CompletionText *string `json:"completionText,omitempty"`
 
-	// ContentPadding Share of each side left as a gutter, as a percentage of the bar width. Lowering it gives a long message or a larger type size more room. The default 4 matches the bar's original gutters.
-	ContentPadding *int        `json:"contentPadding,omitempty"`
-	DaysOfWeek     []int       `json:"daysOfWeek"`
-	DisplayMode    interface{} `json:"displayMode"`
-	Enabled        bool        `json:"enabled"`
+	// ContentPadding Lower padding gives the message and countdown more room.
+	ContentPadding *int      `json:"contentPadding,omitempty"`
+	CreatedAt      time.Time `json:"createdAt"`
 
-	// FontId An organization font library family the bar draws with, from `GET /api/v1/fonts`. Omit it, or send null, to keep the Player's own face. A Player draws the library family only when it hosts Plugin API 2 and the font service; every other Player keeps its own face. A family that is not in the library is rejected, and the library refuses to remove a family a bar uses.
-	FontId          *openapi_types.UUID `json:"fontId,omitempty"`
-	HeightPx        int                 `json:"heightPx"`
-	LeadTimeSeconds int                 `json:"leadTimeSeconds"`
-	Message         string              `json:"message"`
-	Name            string              `json:"name"`
-	OneTimeAt       *time.Time          `json:"oneTimeAt,omitempty"`
-	Priority        int                 `json:"priority"`
+	// DaysOfWeek Days of the week
+	DaysOfWeek *[]int `json:"daysOfWeek,omitempty"`
 
-	// ProgressFill Background treatment behind the bar text. "drain" starts the bar fully tinted when the lead window opens and retreats the tint leftward as the target approaches, leaving only the bar background at zero. Omitted means "none".
+	// DisplayMode Mode
+	DisplayMode interface{} `json:"displayMode,omitempty"`
+	Enabled     bool        `json:"enabled"`
+
+	// FontId Add fonts in Settings. Screens that cannot load the font keep the default.
+	FontId *openapi_types.UUID `json:"fontId,omitempty"`
+
+	// HeightPx Bottom-bar height (px)
+	HeightPx *int               `json:"heightPx,omitempty"`
+	Id       openapi_types.UUID `json:"id"`
+	Kind     interface{}        `json:"kind"`
+
+	// LeadTimeSeconds Appear this many minutes before
+	LeadTimeSeconds *int `json:"leadTimeSeconds,omitempty"`
+
+	// Message Message
+	Message *string `json:"message,omitempty"`
+	Name    string  `json:"name"`
+
+	// OneTimeAt The Player counts down to this instant.
+	OneTimeAt *time.Time `json:"oneTimeAt,omitempty"`
+	Priority  int        `json:"priority"`
+
+	// ProgressFill Drain empties the bar from right to left as the target approaches.
 	ProgressFill interface{} `json:"progressFill,omitempty"`
 
-	// PulseSeconds Final seconds during which the urgent bar pulses and grows by 25 percent.
-	PulseSeconds int         `json:"pulseSeconds"`
-	ScheduleType interface{} `json:"scheduleType"`
+	// PulseSeconds The bar and text grow by 25% during this final stage.
+	PulseSeconds *int `json:"pulseSeconds,omitempty"`
+	Revision     int  `json:"revision"`
 
-	// ShowConfetti Show a short confetti fall from the top of the Player when the countdown reaches zero. This does not require completion text.
-	ShowConfetti        bool                 `json:"showConfetti"`
-	StartingSoonSeconds int                  `json:"startingSoonSeconds"`
+	// ScheduleType Schedule
+	ScheduleType interface{} `json:"scheduleType,omitempty"`
+
+	// ShowConfetti Show confetti when the countdown reaches zero
+	ShowConfetti *bool `json:"showConfetti,omitempty"`
+
+	// StartingSoonSeconds Starting soon (orange), minutes before
+	StartingSoonSeconds *int                 `json:"startingSoonSeconds,omitempty"`
 	TargetIds           []openapi_types.UUID `json:"targetIds"`
 	TargetScope         interface{}          `json:"targetScope"`
-	TargetTime          *string              `json:"targetTime,omitempty"`
 
-	// TextScale Percentage applied to the height-derived type size, so a bar can carry larger text without changing its height. 100 is the original appearance.
-	TextScale *int   `json:"textScale,omitempty"`
-	Timezone  string `json:"timezone"`
+	// TargetTime Target time
+	TargetTime *string `json:"targetTime,omitempty"`
 
-	// UrgencyEnabled Enable automatic starting-soon, urgent, and final pulse stages.
-	UrgencyEnabled bool `json:"urgencyEnabled"`
-	UrgentSeconds  int  `json:"urgentSeconds"`
+	// TextScale Increase the type size without changing the bar height.
+	TextScale *int `json:"textScale,omitempty"`
+
+	// Timezone Timezone
+	Timezone  string    `json:"timezone"`
+	UpdatedAt time.Time `json:"updatedAt"`
+
+	// UrgencyEnabled Change the bar automatically as the target approaches.
+	UrgencyEnabled *bool `json:"urgencyEnabled,omitempty"`
+
+	// UrgentSeconds Urgent (red), seconds before
+	UrgentSeconds *int `json:"urgentSeconds,omitempty"`
+}
+
+// CountdownBarInstanceInput defines model for CountdownBarInstanceInput.
+type CountdownBarInstanceInput struct {
+	// CompletionText Shown for one minute after the target; leave blank to hide at zero.
+	CompletionText *string `json:"completionText,omitempty"`
+
+	// ContentPadding Lower padding gives the message and countdown more room.
+	ContentPadding *int `json:"contentPadding,omitempty"`
+
+	// DaysOfWeek Days of the week
+	DaysOfWeek *[]int `json:"daysOfWeek,omitempty"`
+
+	// DisplayMode Mode
+	DisplayMode interface{} `json:"displayMode,omitempty"`
+
+	// Enabled Defaults to true on create and keeps its value on update.
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// FontId Add fonts in Settings. Screens that cannot load the font keep the default.
+	FontId *openapi_types.UUID `json:"fontId,omitempty"`
+
+	// HeightPx Bottom-bar height (px)
+	HeightPx *int `json:"heightPx,omitempty"`
+
+	// LeadTimeSeconds Appear this many minutes before
+	LeadTimeSeconds *int `json:"leadTimeSeconds,omitempty"`
+
+	// Message Message
+	Message *string `json:"message,omitempty"`
+	Name    string  `json:"name"`
+
+	// OneTimeAt The Player counts down to this instant.
+	OneTimeAt *time.Time `json:"oneTimeAt,omitempty"`
+	Priority  *int       `json:"priority,omitempty"`
+
+	// ProgressFill Drain empties the bar from right to left as the target approaches.
+	ProgressFill interface{} `json:"progressFill,omitempty"`
+
+	// PulseSeconds The bar and text grow by 25% during this final stage.
+	PulseSeconds *int `json:"pulseSeconds,omitempty"`
+
+	// ScheduleType Schedule
+	ScheduleType interface{} `json:"scheduleType,omitempty"`
+
+	// ShowConfetti Show confetti when the countdown reaches zero
+	ShowConfetti *bool `json:"showConfetti,omitempty"`
+
+	// StartingSoonSeconds Starting soon (orange), minutes before
+	StartingSoonSeconds *int                 `json:"startingSoonSeconds,omitempty"`
+	TargetIds           []openapi_types.UUID `json:"targetIds"`
+	TargetScope         interface{}          `json:"targetScope"`
+
+	// TargetTime Target time
+	TargetTime *string `json:"targetTime,omitempty"`
+
+	// TextScale Increase the type size without changing the bar height.
+	TextScale *int `json:"textScale,omitempty"`
+
+	// Timezone Timezone
+	Timezone string `json:"timezone"`
+
+	// UrgencyEnabled Change the bar automatically as the target approaches.
+	UrgencyEnabled *bool `json:"urgencyEnabled,omitempty"`
+
+	// UrgentSeconds Urgent (red), seconds before
+	UrgentSeconds *int `json:"urgentSeconds,omitempty"`
+}
+
+// CountdownBarInstanceUpdate defines model for CountdownBarInstanceUpdate.
+type CountdownBarInstanceUpdate struct {
+	// CompletionText Shown for one minute after the target; leave blank to hide at zero.
+	CompletionText *string `json:"completionText,omitempty"`
+
+	// ContentPadding Lower padding gives the message and countdown more room.
+	ContentPadding *int `json:"contentPadding,omitempty"`
+
+	// DaysOfWeek Days of the week
+	DaysOfWeek *[]int `json:"daysOfWeek,omitempty"`
+
+	// DisplayMode Mode
+	DisplayMode interface{} `json:"displayMode,omitempty"`
+
+	// Enabled Defaults to true on create and keeps its value on update.
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// ExpectedRevision The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428.
+	ExpectedRevision int `json:"expectedRevision"`
+
+	// FontId Add fonts in Settings. Screens that cannot load the font keep the default.
+	FontId *openapi_types.UUID `json:"fontId,omitempty"`
+
+	// HeightPx Bottom-bar height (px)
+	HeightPx *int `json:"heightPx,omitempty"`
+
+	// LeadTimeSeconds Appear this many minutes before
+	LeadTimeSeconds *int `json:"leadTimeSeconds,omitempty"`
+
+	// Message Message
+	Message *string `json:"message,omitempty"`
+	Name    string  `json:"name"`
+
+	// OneTimeAt The Player counts down to this instant.
+	OneTimeAt *time.Time `json:"oneTimeAt,omitempty"`
+	Priority  *int       `json:"priority,omitempty"`
+
+	// ProgressFill Drain empties the bar from right to left as the target approaches.
+	ProgressFill interface{} `json:"progressFill,omitempty"`
+
+	// PulseSeconds The bar and text grow by 25% during this final stage.
+	PulseSeconds *int `json:"pulseSeconds,omitempty"`
+
+	// ScheduleType Schedule
+	ScheduleType interface{} `json:"scheduleType,omitempty"`
+
+	// ShowConfetti Show confetti when the countdown reaches zero
+	ShowConfetti *bool `json:"showConfetti,omitempty"`
+
+	// StartingSoonSeconds Starting soon (orange), minutes before
+	StartingSoonSeconds *int                 `json:"startingSoonSeconds,omitempty"`
+	TargetIds           []openapi_types.UUID `json:"targetIds"`
+	TargetScope         interface{}          `json:"targetScope"`
+
+	// TargetTime Target time
+	TargetTime *string `json:"targetTime,omitempty"`
+
+	// TextScale Increase the type size without changing the bar height.
+	TextScale *int `json:"textScale,omitempty"`
+
+	// Timezone Timezone
+	Timezone string `json:"timezone"`
+
+	// UrgencyEnabled Change the bar automatically as the target approaches.
+	UrgencyEnabled *bool `json:"urgencyEnabled,omitempty"`
+
+	// UrgentSeconds Urgent (red), seconds before
+	UrgentSeconds *int `json:"urgentSeconds,omitempty"`
 }
 
 // CreateUploadRequest defines model for CreateUploadRequest.
@@ -9743,6 +10105,24 @@ type EffectivePolicyValue struct {
 	Source   string              `json:"source"`
 	SourceId *openapi_types.UUID `json:"sourceId,omitempty"`
 	Value    interface{}         `json:"value"`
+}
+
+// EmergencyAlertsOrganizationSettings defines model for EmergencyAlertsOrganizationSettings.
+type EmergencyAlertsOrganizationSettings struct {
+	// Areas Two-letter NWS area codes, for example OH.
+	Areas *[]string `json:"areas,omitempty"`
+
+	// Connection Monitoring reaches api.weather.gov through this connection. The ID of a connection of this plugin (nws).
+	Connection *openapi_types.UUID `json:"connection,omitempty"`
+
+	// Enabled Automated NWS monitoring
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// PollIntervalSeconds Poll interval (seconds)
+	PollIntervalSeconds *int `json:"pollIntervalSeconds,omitempty"`
+
+	// Zones Six-character NWS zone codes, for example OHC049.
+	Zones *[]string `json:"zones,omitempty"`
 }
 
 // EnrollmentResult defines model for EnrollmentResult.
@@ -11535,6 +11915,69 @@ type MediaDiagnostics struct {
 	WorkerCount           int  `json:"workerCount"`
 }
 
+// MenuBoard defines model for MenuBoard.
+type MenuBoard struct {
+	// Connection Square connection. The ID of a connection of this plugin (square).
+	Connection *openapi_types.UUID `json:"connection,omitempty"`
+	CreatedAt  time.Time           `json:"createdAt"`
+	Enabled    bool                `json:"enabled"`
+	Id         openapi_types.UUID  `json:"id"`
+
+	// ImagesConnection Optional. Without it the menu shows no pictures. The ID of a connection of this plugin (square_images).
+	ImagesConnection *openapi_types.UUID `json:"imagesConnection,omitempty"`
+	Kind             interface{}         `json:"kind"`
+
+	// LocationId Optional. With a location, items that location does not sell are left out and sold-out items show as unavailable.
+	LocationId *string `json:"locationId,omitempty"`
+	Name       string  `json:"name"`
+	Revision   int     `json:"revision"`
+
+	// Sample Publish a fixed sample menu instead of reading Square.
+	Sample    *bool     `json:"sample,omitempty"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+// MenuBoardInput defines model for MenuBoardInput.
+type MenuBoardInput struct {
+	// Connection Square connection. The ID of a connection of this plugin (square).
+	Connection *openapi_types.UUID `json:"connection,omitempty"`
+
+	// Enabled Defaults to true on create and keeps its value on update.
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// ImagesConnection Optional. Without it the menu shows no pictures. The ID of a connection of this plugin (square_images).
+	ImagesConnection *openapi_types.UUID `json:"imagesConnection,omitempty"`
+
+	// LocationId Optional. With a location, items that location does not sell are left out and sold-out items show as unavailable.
+	LocationId *string `json:"locationId,omitempty"`
+	Name       string  `json:"name"`
+
+	// Sample Publish a fixed sample menu instead of reading Square.
+	Sample *bool `json:"sample,omitempty"`
+}
+
+// MenuBoardUpdate defines model for MenuBoardUpdate.
+type MenuBoardUpdate struct {
+	// Connection Square connection. The ID of a connection of this plugin (square).
+	Connection *openapi_types.UUID `json:"connection,omitempty"`
+
+	// Enabled Defaults to true on create and keeps its value on update.
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// ExpectedRevision The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428.
+	ExpectedRevision int `json:"expectedRevision"`
+
+	// ImagesConnection Optional. Without it the menu shows no pictures. The ID of a connection of this plugin (square_images).
+	ImagesConnection *openapi_types.UUID `json:"imagesConnection,omitempty"`
+
+	// LocationId Optional. With a location, items that location does not sell are left out and sold-out items show as unavailable.
+	LocationId *string `json:"locationId,omitempty"`
+	Name       string  `json:"name"`
+
+	// Sample Publish a fixed sample menu instead of reading Square.
+	Sample *bool `json:"sample,omitempty"`
+}
+
 // MosaicCategories defines model for MosaicCategories.
 type MosaicCategories struct {
 	Features     bool `json:"features"`
@@ -11546,7 +11989,10 @@ type MosaicCategories struct {
 type MosaicPreferencesRequest struct {
 	Categories MosaicCategories                 `json:"categories"`
 	Decision   MosaicPreferencesRequestDecision `json:"decision"`
-	Revision   int                              `json:"revision"`
+
+	// ReviewedPolicyVersion The policy version reviewed in the consent dialog. Omit on ordinary category saves and when stopping reporting.
+	ReviewedPolicyVersion *int `json:"reviewedPolicyVersion,omitempty"`
+	Revision              int  `json:"revision"`
 }
 
 // MosaicPreferencesRequestDecision defines model for MosaicPreferencesRequest.Decision.
@@ -11665,9 +12111,11 @@ type NotificationCategory string
 
 // NotificationDelivery defines model for NotificationDelivery.
 type NotificationDelivery struct {
-	Attempts  int                          `json:"attempts"`
-	Category  NotificationCategory         `json:"category"`
-	Channel   NotificationDeliveryChannel  `json:"channel"`
+	Attempts int                  `json:"attempts"`
+	Category NotificationCategory `json:"category"`
+
+	// Channel email, webhook, or plugin. A plugin delivery's target is <plugin id>:<channel id>, a notification channel that a Plugin Manifest API 3 plugin declares (docs/plugin-providers.md).
+	Channel   string                       `json:"channel"`
 	CreatedAt time.Time                    `json:"createdAt"`
 	EventKey  string                       `json:"eventKey"`
 	Id        openapi_types.UUID           `json:"id"`
@@ -11678,9 +12126,6 @@ type NotificationDelivery struct {
 	Subject   string                       `json:"subject"`
 	Target    string                       `json:"target"`
 }
-
-// NotificationDeliveryChannel defines model for NotificationDelivery.Channel.
-type NotificationDeliveryChannel string
 
 // NotificationDeliverySeverity defines model for NotificationDelivery.Severity.
 type NotificationDeliverySeverity string
@@ -11715,6 +12160,130 @@ type NotificationWebhookCreated struct {
 	SecretNotice  string              `json:"secretNotice"`
 	SigningSecret string              `json:"signingSecret"`
 	Webhook       NotificationWebhook `json:"webhook"`
+}
+
+// NwsRule defines model for NwsRule.
+type NwsRule struct {
+	CreatedAt time.Time `json:"createdAt"`
+	Enabled   bool      `json:"enabled"`
+
+	// EventNames For example Tornado Warning. Leave empty to answer every event at or above the thresholds.
+	EventNames *[]string          `json:"eventNames,omitempty"`
+	Id         openapi_types.UUID `json:"id"`
+	Kind       interface{}        `json:"kind"`
+
+	// MaximumDurationMinutes Applies when an alert has no end or its end is too far away.
+	MaximumDurationMinutes *int `json:"maximumDurationMinutes,omitempty"`
+
+	// MinimumSeverity Minimum severity
+	MinimumSeverity interface{} `json:"minimumSeverity,omitempty"`
+
+	// MinimumUrgency Minimum urgency
+	MinimumUrgency interface{} `json:"minimumUrgency,omitempty"`
+	Name           string      `json:"name"`
+
+	// PlaylistId Only non-empty playlists can be activated.
+	PlaylistId *openapi_types.UUID `json:"playlistId,omitempty"`
+
+	// PresentationMode Takeover content
+	PresentationMode interface{} `json:"presentationMode,omitempty"`
+
+	// ResponseMode Response
+	ResponseMode interface{}          `json:"responseMode,omitempty"`
+	Revision     int                  `json:"revision"`
+	TargetIds    []openapi_types.UUID `json:"targetIds"`
+	TargetScope  interface{}          `json:"targetScope"`
+
+	// TickerDisplayMode Ticker placement
+	TickerDisplayMode interface{} `json:"tickerDisplayMode,omitempty"`
+
+	// TickerHeightPx Ticker height (px)
+	TickerHeightPx *int `json:"tickerHeightPx,omitempty"`
+
+	// TickerSpeed Ticker speed
+	TickerSpeed interface{} `json:"tickerSpeed,omitempty"`
+	UpdatedAt   time.Time   `json:"updatedAt"`
+}
+
+// NwsRuleInput defines model for NwsRuleInput.
+type NwsRuleInput struct {
+	// Enabled Defaults to true on create and keeps its value on update.
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// EventNames For example Tornado Warning. Leave empty to answer every event at or above the thresholds.
+	EventNames *[]string `json:"eventNames,omitempty"`
+
+	// MaximumDurationMinutes Applies when an alert has no end or its end is too far away.
+	MaximumDurationMinutes *int `json:"maximumDurationMinutes,omitempty"`
+
+	// MinimumSeverity Minimum severity
+	MinimumSeverity interface{} `json:"minimumSeverity,omitempty"`
+
+	// MinimumUrgency Minimum urgency
+	MinimumUrgency interface{} `json:"minimumUrgency,omitempty"`
+	Name           string      `json:"name"`
+
+	// PlaylistId Only non-empty playlists can be activated.
+	PlaylistId *openapi_types.UUID `json:"playlistId,omitempty"`
+
+	// PresentationMode Takeover content
+	PresentationMode interface{} `json:"presentationMode,omitempty"`
+
+	// ResponseMode Response
+	ResponseMode interface{}          `json:"responseMode,omitempty"`
+	TargetIds    []openapi_types.UUID `json:"targetIds"`
+	TargetScope  interface{}          `json:"targetScope"`
+
+	// TickerDisplayMode Ticker placement
+	TickerDisplayMode interface{} `json:"tickerDisplayMode,omitempty"`
+
+	// TickerHeightPx Ticker height (px)
+	TickerHeightPx *int `json:"tickerHeightPx,omitempty"`
+
+	// TickerSpeed Ticker speed
+	TickerSpeed interface{} `json:"tickerSpeed,omitempty"`
+}
+
+// NwsRuleUpdate defines model for NwsRuleUpdate.
+type NwsRuleUpdate struct {
+	// Enabled Defaults to true on create and keeps its value on update.
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// EventNames For example Tornado Warning. Leave empty to answer every event at or above the thresholds.
+	EventNames *[]string `json:"eventNames,omitempty"`
+
+	// ExpectedRevision The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428.
+	ExpectedRevision int `json:"expectedRevision"`
+
+	// MaximumDurationMinutes Applies when an alert has no end or its end is too far away.
+	MaximumDurationMinutes *int `json:"maximumDurationMinutes,omitempty"`
+
+	// MinimumSeverity Minimum severity
+	MinimumSeverity interface{} `json:"minimumSeverity,omitempty"`
+
+	// MinimumUrgency Minimum urgency
+	MinimumUrgency interface{} `json:"minimumUrgency,omitempty"`
+	Name           string      `json:"name"`
+
+	// PlaylistId Only non-empty playlists can be activated.
+	PlaylistId *openapi_types.UUID `json:"playlistId,omitempty"`
+
+	// PresentationMode Takeover content
+	PresentationMode interface{} `json:"presentationMode,omitempty"`
+
+	// ResponseMode Response
+	ResponseMode interface{}          `json:"responseMode,omitempty"`
+	TargetIds    []openapi_types.UUID `json:"targetIds"`
+	TargetScope  interface{}          `json:"targetScope"`
+
+	// TickerDisplayMode Ticker placement
+	TickerDisplayMode interface{} `json:"tickerDisplayMode,omitempty"`
+
+	// TickerHeightPx Ticker height (px)
+	TickerHeightPx *int `json:"tickerHeightPx,omitempty"`
+
+	// TickerSpeed Ticker speed
+	TickerSpeed interface{} `json:"tickerSpeed,omitempty"`
 }
 
 // OAuthApproval defines model for OAuthApproval.
@@ -11823,19 +12392,7 @@ type PackageCapabilities struct {
 	} `json:"realtime,omitempty"`
 
 	// Services Requested Tilecast service grants with registry-resolved display metadata.
-	Services *[]struct {
-		Category    PackageCapabilitiesServicesCategory `json:"category"`
-		Description string                              `json:"description"`
-		Id          string                              `json:"id"`
-		Name        string                              `json:"name"`
-		Operations  []struct {
-			Description string `json:"description"`
-			Mutating    bool   `json:"mutating"`
-			Name        string `json:"name"`
-			Title       string `json:"title"`
-		} `json:"operations"`
-		Version int `json:"version"`
-	} `json:"services,omitempty"`
+	Services *[]ServiceGrantReview `json:"services,omitempty"`
 
 	// Storage Request plugin-owned key/value storage.
 	Storage *bool `json:"storage,omitempty"`
@@ -11845,9 +12402,6 @@ type PackageCapabilities struct {
 		Entry string `json:"entry"`
 	} `json:"studioUI,omitempty"`
 }
-
-// PackageCapabilitiesServicesCategory defines model for PackageCapabilities.Services.Category.
-type PackageCapabilitiesServicesCategory string
 
 // PackageContribution One activated contribution: its kind, its package-qualified identity, and its path inside the package.
 type PackageContribution struct {
@@ -12891,6 +13445,26 @@ type PluginAutomationOperationMethod string
 // PluginAutomationOperationRisk defines model for PluginAutomationOperation.Risk.
 type PluginAutomationOperationRisk string
 
+// PluginCapabilityHolder defines model for PluginCapabilityHolder.
+type PluginCapabilityHolder struct {
+	Capabilities []Capability `json:"capabilities"`
+	RoleKey      string       `json:"roleKey"`
+	RoleName     string       `json:"roleName"`
+}
+
+// PluginCapabilityReview defines model for PluginCapabilityReview.
+type PluginCapabilityReview struct {
+	Description string `json:"description"`
+
+	// Key One capability from the server's closed vocabulary, such as media.upload or playlist.publish, or a plugin capability, plugin.<plugin id>.<name>, that an installed plugin declares. GET /api/v1/roles/capabilities lists them.
+	Key  Capability `json:"key"`
+	Name string     `json:"name"`
+
+	// Requires Capabilities that must accompany this one. plugins.use is always required as well.
+	Requires []Capability `json:"requires"`
+	Title    string       `json:"title"`
+}
+
 // PluginCatalog defines model for PluginCatalog.
 type PluginCatalog struct {
 	Items []CatalogPlugin `json:"items"`
@@ -12900,6 +13474,338 @@ type PluginCatalog struct {
 		InstalledAt time.Time `json:"installedAt"`
 		PluginId    string    `json:"pluginId"`
 	} `json:"unsupportedInstallations"`
+}
+
+// PluginConnection defines model for PluginConnection.
+type PluginConnection struct {
+	Consents struct {
+		PlainHttp       PluginConnectionConsent `json:"plainHttp"`
+		PlaintextSecret PluginConnectionConsent `json:"plaintextSecret"`
+		PrivateNetwork  PluginConnectionConsent `json:"privateNetwork"`
+	} `json:"consents"`
+	CreatedAt time.Time `json:"createdAt"`
+
+	// Definition The connection declaration of the plugin manifest.
+	Definition string             `json:"definition"`
+	Id         openapi_types.UUID `json:"id"`
+	Name       string             `json:"name"`
+	Notices    []string           `json:"notices"`
+
+	// Oauth The OAuth 2.0 state of an oauth2 connection. It never holds a token or the client secret.
+	Oauth *PluginConnectionOAuth `json:"oauth,omitempty"`
+
+	// Origin The configured origin of an operator connection.
+	Origin *string `json:"origin,omitempty"`
+
+	// Origins The approved origins now.
+	Origins []string `json:"origins"`
+	Plugin  string   `json:"plugin"`
+
+	// Reasons Reasons grow with new connection types; a client shows an unknown reason as not ready.
+	Reasons    []string                    `json:"reasons"`
+	References []PluginConnectionReference `json:"references"`
+	Revision   int                         `json:"revision"`
+
+	// Status ready, or the first reason the connection cannot be used.
+	Status    string    `json:"status"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+// PluginConnectionConsent defines model for PluginConnectionConsent.
+type PluginConnectionConsent struct {
+	// Available The declaration makes this consent possible.
+	Available bool `json:"available"`
+
+	// Given The consent applies now.
+	Given   bool                `json:"given"`
+	GivenAt *time.Time          `json:"givenAt,omitempty"`
+	GivenBy *openapi_types.UUID `json:"givenBy,omitempty"`
+}
+
+// PluginConnectionConsentsWrite defines model for PluginConnectionConsentsWrite.
+type PluginConnectionConsentsWrite struct {
+	ExpectedRevision int  `json:"expectedRevision"`
+	PlainHttp        bool `json:"plainHttp"`
+	PlaintextSecret  bool `json:"plaintextSecret"`
+	PrivateNetwork   bool `json:"privateNetwork"`
+}
+
+// PluginConnectionCreate defines model for PluginConnectionCreate.
+type PluginConnectionCreate struct {
+	ClearClientSecret *bool `json:"clearClientSecret,omitempty"`
+
+	// ClientId The OAuth client ID of an oauth2 connection. Refused otherwise.
+	ClientId *string `json:"clientId,omitempty"`
+
+	// ClientSecret The OAuth client secret. Write-only.
+	ClientSecret *string `json:"clientSecret,omitempty"`
+	Definition   string  `json:"definition"`
+	Name         string  `json:"name"`
+
+	// Origin Required for an operator connection; refused otherwise.
+	Origin *string `json:"origin,omitempty"`
+}
+
+// PluginConnectionInUseError defines model for PluginConnectionInUseError.
+type PluginConnectionInUseError struct {
+	Error struct {
+		Code    PluginConnectionInUseErrorErrorCode `json:"code"`
+		Details struct {
+			References []PluginConnectionReference `json:"references"`
+		} `json:"details"`
+		Message string `json:"message"`
+	} `json:"error"`
+}
+
+// PluginConnectionInUseErrorErrorCode defines model for PluginConnectionInUseError.Error.Code.
+type PluginConnectionInUseErrorErrorCode string
+
+// PluginConnectionOAuth The OAuth 2.0 state of an oauth2 connection. It never holds a token or the client secret.
+type PluginConnectionOAuth struct {
+	AccessExpiresAt       *time.Time `json:"accessExpiresAt,omitempty"`
+	AuthorizationEndpoint string     `json:"authorizationEndpoint"`
+
+	// CallbackUrl The exact redirect URI to register with the provider. Absent without an https TILECAST_PUBLIC_URL.
+	CallbackUrl *string `json:"callbackUrl,omitempty"`
+	ClientId    *string `json:"clientId,omitempty"`
+
+	// ClientSecret The state of the write-only client secret.
+	ClientSecret PluginConnectionOAuthClientSecret `json:"clientSecret"`
+
+	// ClientSecretRequired The declaration authenticates the client with a secret.
+	ClientSecretRequired     bool                                           `json:"clientSecretRequired"`
+	ConnectAvailable         bool                                           `json:"connectAvailable"`
+	ConnectUnavailableReason *PluginConnectionOAuthConnectUnavailableReason `json:"connectUnavailableReason,omitempty"`
+	ConnectedAt              *time.Time                                     `json:"connectedAt,omitempty"`
+	ConnectedBy              *openapi_types.UUID                            `json:"connectedBy,omitempty"`
+	DisconnectedAt           *time.Time                                     `json:"disconnectedAt,omitempty"`
+
+	// LastError The stable code of the last failed refresh, such as invalid_grant, token_rejected, or token_endpoint_unavailable.
+	LastError   *string    `json:"lastError,omitempty"`
+	LastErrorAt *time.Time `json:"lastErrorAt,omitempty"`
+	RefreshedAt *time.Time `json:"refreshedAt,omitempty"`
+
+	// Revocation What the last disconnect learned from the provider. Tilecast deletes its tokens in every case.
+	Revocation *PluginConnectionOAuthRevocation `json:"revocation,omitempty"`
+	Scopes     []string                         `json:"scopes"`
+	Status     PluginConnectionOAuthStatus      `json:"status"`
+}
+
+// PluginConnectionOAuthClientSecret The state of the write-only client secret.
+type PluginConnectionOAuthClientSecret string
+
+// PluginConnectionOAuthConnectUnavailableReason defines model for PluginConnectionOAuth.ConnectUnavailableReason.
+type PluginConnectionOAuthConnectUnavailableReason string
+
+// PluginConnectionOAuthRevocation What the last disconnect learned from the provider. Tilecast deletes its tokens in every case.
+type PluginConnectionOAuthRevocation string
+
+// PluginConnectionOAuthStatus defines model for PluginConnectionOAuth.Status.
+type PluginConnectionOAuthStatus string
+
+// PluginConnectionOAuthCallback defines model for PluginConnectionOAuthCallback.
+type PluginConnectionOAuthCallback struct {
+	Code *string `json:"code,omitempty"`
+
+	// Error The provider's error code. Never the provider's description.
+	Error *string `json:"error,omitempty"`
+	State string  `json:"state"`
+}
+
+// PluginConnectionReference defines model for PluginConnectionReference.
+type PluginConnectionReference struct {
+	FieldKey  string                             `json:"fieldKey"`
+	Label     string                             `json:"label"`
+	OwnerId   openapi_types.UUID                 `json:"ownerId"`
+	OwnerType PluginConnectionReferenceOwnerType `json:"ownerType"`
+}
+
+// PluginConnectionReferenceOwnerType defines model for PluginConnectionReference.OwnerType.
+type PluginConnectionReferenceOwnerType string
+
+// PluginConnectionReview defines model for PluginConnectionReview.
+type PluginConnectionReview struct {
+	Description      *string `json:"description,omitempty"`
+	Id               string  `json:"id"`
+	MaxResponseBytes int     `json:"maxResponseBytes"`
+
+	// Oauth The provider side of an oauth2 connection.
+	Oauth *struct {
+		AuthorizationEndpoint   string                                             `json:"authorizationEndpoint"`
+		RevocationEndpoint      *string                                            `json:"revocationEndpoint,omitempty"`
+		Scopes                  []string                                           `json:"scopes"`
+		TokenEndpoint           string                                             `json:"tokenEndpoint"`
+		TokenEndpointAuthMethod PluginConnectionReviewOauthTokenEndpointAuthMethod `json:"tokenEndpointAuthMethod"`
+	} `json:"oauth,omitempty"`
+
+	// OperatorOrigin An Owner or Administrator enters the one origin.
+	OperatorOrigin bool `json:"operatorOrigin"`
+
+	// Origins The fixed https origins. Empty for an operator connection.
+	Origins []string `json:"origins"`
+
+	// PlainHttp Plain HTTP on the local network is possible after its own consent.
+	PlainHttp bool `json:"plainHttp"`
+
+	// PlaintextSecret A secret header over plain HTTP is possible after a third consent.
+	PlaintextSecret bool `json:"plaintextSecret"`
+
+	// PrivateNetwork Private addresses are possible after a separate consent.
+	PrivateNetwork bool   `json:"privateNetwork"`
+	TimeoutSeconds int    `json:"timeoutSeconds"`
+	Title          string `json:"title"`
+	Type           string `json:"type"`
+}
+
+// PluginConnectionReviewOauthTokenEndpointAuthMethod defines model for PluginConnectionReview.Oauth.TokenEndpointAuthMethod.
+type PluginConnectionReviewOauthTokenEndpointAuthMethod string
+
+// PluginConnectionUpdate defines model for PluginConnectionUpdate.
+type PluginConnectionUpdate struct {
+	ClearClientSecret *bool `json:"clearClientSecret,omitempty"`
+
+	// ClientId An oauth2 connection's client ID. An empty string removes it. A new client ID deletes the tokens and an attempt in progress.
+	ClientId *string `json:"clientId,omitempty"`
+
+	// ClientSecret Replaces the write-only client secret. The tokens stay.
+	ClientSecret *string `json:"clientSecret,omitempty"`
+
+	// Definition Optional. A record's declaration never changes.
+	Definition       *string `json:"definition,omitempty"`
+	ExpectedRevision int     `json:"expectedRevision"`
+	Name             string  `json:"name"`
+	Origin           *string `json:"origin,omitempty"`
+}
+
+// PluginDeliveryStatus defines model for PluginDeliveryStatus.
+type PluginDeliveryStatus struct {
+	// ExpiredCount Deliveries the host expired: pending 7 days after they became due, or parked 14 days.
+	ExpiredCount  int        `json:"expiredCount"`
+	LastExpiredAt *time.Time `json:"lastExpiredAt"`
+	LastFailure   *struct {
+		At time.Time `json:"at"`
+
+		// Code A stable failure code, for example handler_error, handler_timeout, handler_panic, or lease_expired.
+		Code string  `json:"code"`
+		Kind *string `json:"kind,omitempty"`
+	} `json:"lastFailure"`
+
+	// Parked The newest parked deliveries.
+	Parked      []PluginParkedDelivery `json:"parked"`
+	ParkedCount int                    `json:"parkedCount"`
+
+	// Pending Deliveries that wait or run now.
+	Pending int `json:"pending"`
+	Running int `json:"running"`
+}
+
+// PluginEventReview Server events a Plugin Manifest API 3 plugin publishes and receives. Empty lists for other plugins.
+type PluginEventReview struct {
+	Publishes []struct {
+		// Event The full name, plugin.<plugin id>.<name>@<version>.
+		Event  string `json:"event"`
+		Fields int    `json:"fields"`
+		Title  string `json:"title"`
+	} `json:"publishes"`
+	Subscribes []struct {
+		Event string `json:"event"`
+
+		// Publisher core, or the ID of the publishing plugin.
+		Publisher string `json:"publisher"`
+
+		// PublisherName The publishing plugin's name, when this release includes it.
+		PublisherName *string `json:"publisherName,omitempty"`
+	} `json:"subscribes"`
+}
+
+// PluginFeedDataset defines model for PluginFeedDataset.
+type PluginFeedDataset struct {
+	Feed        string `json:"feed"`
+	FeedVersion int    `json:"feedVersion"`
+
+	// Id The dataset ID, which is also its Data Source ID.
+	Id          openapi_types.UUID  `json:"id"`
+	ImageIssues int                 `json:"imageIssues"`
+	InstanceId  *openapi_types.UUID `json:"instanceId,omitempty"`
+	Name        string              `json:"name"`
+	Overrides   int                 `json:"overrides"`
+
+	// Provider <plugin id>.<feed id>
+	Provider    string     `json:"provider"`
+	PublishedAt *time.Time `json:"publishedAt,omitempty"`
+	Records     int        `json:"records"`
+	Revision    int        `json:"revision"`
+
+	// Stale No publication for twice the feed's expected refresh interval.
+	Stale        bool       `json:"stale"`
+	Title        string     `json:"title"`
+	ValidUntil   *time.Time `json:"validUntil,omitempty"`
+	WidgetsUsing int        `json:"widgetsUsing"`
+}
+
+// PluginFeedField defines model for PluginFeedField.
+type PluginFeedField struct {
+	Control   string `json:"control"`
+	Image     bool   `json:"image"`
+	Key       string `json:"key"`
+	Label     string `json:"label"`
+	MaxLength *int   `json:"maxLength,omitempty"`
+	Options   *[]struct {
+		Label    string  `json:"label"`
+		LabelKey *string `json:"labelKey,omitempty"`
+		Value    string  `json:"value"`
+	} `json:"options,omitempty"`
+	Override PluginFeedFieldOverride `json:"override"`
+	Personal bool                    `json:"personal"`
+	Required bool                    `json:"required"`
+
+	// Type The Player Data Document type.
+	Type string `json:"type"`
+}
+
+// PluginFeedFieldOverride defines model for PluginFeedField.Override.
+type PluginFeedFieldOverride string
+
+// PluginFeedRecord defines model for PluginFeedRecord.
+type PluginFeedRecord struct {
+	Effective        map[string]string      `json:"effective"`
+	Id               string                 `json:"id"`
+	ImageFailures    map[string]string      `json:"imageFailures"`
+	Overrides        map[string]interface{} `json:"overrides"`
+	RemovedOverrides map[string]struct {
+		Reason    string    `json:"reason"`
+		RemovedAt time.Time `json:"removedAt"`
+	} `json:"removedOverrides"`
+	Upstream map[string]interface{} `json:"upstream"`
+}
+
+// PluginFeedRecords defines model for PluginFeedRecords.
+type PluginFeedRecords struct {
+	Dataset PluginFeedDataset  `json:"dataset"`
+	Fields  []PluginFeedField  `json:"fields"`
+	Items   []PluginFeedRecord `json:"items"`
+	Total   int                `json:"total"`
+}
+
+// PluginFeedReview defines model for PluginFeedReview.
+type PluginFeedReview struct {
+	Dataset string `json:"dataset"`
+	Fields  int    `json:"fields"`
+	Id      string `json:"id"`
+
+	// Images The feed downloads remote images through a connection.
+	Images bool `json:"images"`
+
+	// Personal Fields that hold personal data, deleted after their retention.
+	Personal []struct {
+		Key           string `json:"key"`
+		Label         string `json:"label"`
+		RetentionDays int    `json:"retentionDays"`
+	} `json:"personal"`
+
+	// Provider The Data Source provider, <plugin id>.<feed id>.
+	Provider string `json:"provider"`
+	Title    string `json:"title"`
 }
 
 // PluginInUseError defines model for PluginInUseError.
@@ -12928,6 +13834,68 @@ type PluginMarketplaceStatus struct {
 	Stale         bool       `json:"stale"`
 }
 
+// PluginParkedDelivery defines model for PluginParkedDelivery.
+type PluginParkedDelivery struct {
+	Attempts  int       `json:"attempts"`
+	DueAt     time.Time `json:"dueAt"`
+	ExpiresAt time.Time `json:"expiresAt"`
+
+	// Id The stable delivery ID the plugin receives on every attempt.
+	Id        openapi_types.UUID `json:"id"`
+	Kind      string             `json:"kind"`
+	LastError string             `json:"lastError"`
+	ParkedAt  time.Time          `json:"parkedAt"`
+
+	// Source The timer key, the event name, or the webhook ID.
+	Source string `json:"source"`
+
+	// Subject The order key within the kind.
+	Subject string `json:"subject"`
+}
+
+// PluginProviderReview The core provider slots a Plugin Manifest API 3 plugin fills. Empty lists for other plugins. A notification channel delivers notifications Tilecast already decided to send; a Content Health check reads one item of the listed kinds at a time.
+type PluginProviderReview struct {
+	Channels []struct {
+		Description *string `json:"description,omitempty"`
+		Id          string  `json:"id"`
+		Title       string  `json:"title"`
+	} `json:"channels"`
+	Checks []struct {
+		Description *string  `json:"description,omitempty"`
+		Id          string   `json:"id"`
+		Kinds       []string `json:"kinds"`
+		Title       string   `json:"title"`
+	} `json:"checks"`
+}
+
+// PluginProviderStatus defines model for PluginProviderStatus.
+type PluginProviderStatus struct {
+	Channels []struct {
+		Failed       int        `json:"failed"`
+		Id           string     `json:"id"`
+		LastFailedAt *time.Time `json:"lastFailedAt,omitempty"`
+		LastSentAt   *time.Time `json:"lastSentAt,omitempty"`
+		Pending      int        `json:"pending"`
+
+		// Ready False when the channel is intentionally off or not configured; notifications skip it.
+		Ready bool   `json:"ready"`
+		Sent  int    `json:"sent"`
+		Title string `json:"title"`
+	} `json:"channels"`
+	Checks []struct {
+		CheckedItems int `json:"checkedItems"`
+
+		// FailingItems Items whose latest check failed. Their earlier conditions stay open.
+		FailingItems   int        `json:"failingItems"`
+		Id             string     `json:"id"`
+		Kinds          []string   `json:"kinds"`
+		LastFailedAt   *time.Time `json:"lastFailedAt,omitempty"`
+		LastFailure    *string    `json:"lastFailure,omitempty"`
+		OpenConditions int        `json:"openConditions"`
+		Title          string     `json:"title"`
+	} `json:"checks"`
+}
+
 // PluginRequirement defines model for PluginRequirement.
 type PluginRequirement struct {
 	Description *string               `json:"description,omitempty"`
@@ -12937,6 +13905,54 @@ type PluginRequirement struct {
 
 // PluginRequirementKind defines model for PluginRequirement.Kind.
 type PluginRequirementKind string
+
+// PluginSecretStatus defines model for PluginSecretStatus.
+type PluginSecretStatus struct {
+	CurrentKekId       string   `json:"currentKekId"`
+	ExportAcknowledged bool     `json:"exportAcknowledged"`
+	KekIds             []string `json:"kekIds"`
+
+	// PendingMigration Secrets not yet moved to the current data encryption key.
+	PendingMigration int `json:"pendingMigration"`
+	Secrets          int `json:"secrets"`
+
+	// Unreadable Secrets this server holds no key for. They need new values.
+	Unreadable int `json:"unreadable"`
+}
+
+// PluginStatus defines model for PluginStatus.
+type PluginStatus struct {
+	Deliveries      PluginDeliveryStatus `json:"deliveries"`
+	Installed       bool                 `json:"installed"`
+	PluginId        string               `json:"pluginId"`
+	Providers       PluginProviderStatus `json:"providers"`
+	PublishedEvents []struct {
+		Event string `json:"event"`
+
+		// SchemaChanged The declared payload differs from the one this installation recorded for the same version; the host refuses to publish it.
+		SchemaChanged bool `json:"schemaChanged"`
+
+		// Subscribers Installed plugins that receive it.
+		Subscribers int    `json:"subscribers"`
+		Title       string `json:"title"`
+	} `json:"publishedEvents"`
+
+	// Subscriptions The events the plugin receives. An inactive subscription receives nothing and says why.
+	Subscriptions []struct {
+		Event string `json:"event"`
+
+		// Publisher core, or the ID of the publishing plugin.
+		Publisher string `json:"publisher"`
+
+		// PublisherName The publishing plugin's name, when this release includes it.
+		PublisherName *string `json:"publisherName,omitempty"`
+		Reason        *string `json:"reason,omitempty"`
+		State         string  `json:"state"`
+	} `json:"subscriptions"`
+
+	// Webhooks The plugin's inbound webhooks, without tokens.
+	Webhooks []PluginWebhookState `json:"webhooks"`
+}
 
 // PluginStore defines model for PluginStore.
 type PluginStore struct {
@@ -13049,6 +14065,75 @@ type PluginStoreSource struct {
 	CatalogId  *string `json:"catalogId,omitempty"`
 	Kind       string  `json:"kind"`
 	Repository *string `json:"repository,omitempty"`
+}
+
+// PluginWebhookReview defines model for PluginWebhookReview.
+type PluginWebhookReview struct {
+	AckStatus      PluginWebhookReviewAckStatus `json:"ackStatus"`
+	Authentication string                       `json:"authentication"`
+	Description    *string                      `json:"description,omitempty"`
+	Handshake      *string                      `json:"handshake,omitempty"`
+	Id             string                       `json:"id"`
+
+	// Path The endpoint below the Server's public address, /api/v1/hooks/<plugin>/<webhook>.
+	Path string `json:"path"`
+
+	// RequiresPublicHttps A SaaS provider sends the requests, so the Server needs a public HTTPS address.
+	RequiresPublicHttps bool    `json:"requiresPublicHttps"`
+	Scheme              *string `json:"scheme,omitempty"`
+
+	// SigningSecretKey The organization secret setting the operator fills in.
+	SigningSecretKey *string `json:"signingSecretKey,omitempty"`
+	Title            string  `json:"title"`
+}
+
+// PluginWebhookReviewAckStatus defines model for PluginWebhookReview.AckStatus.
+type PluginWebhookReviewAckStatus int
+
+// PluginWebhookState defines model for PluginWebhookState.
+type PluginWebhookState struct {
+	AcceptedCount  int                         `json:"acceptedCount"`
+	AckStatus      PluginWebhookStateAckStatus `json:"ackStatus"`
+	Authentication string                      `json:"authentication"`
+	Description    *string                     `json:"description,omitempty"`
+	DuplicateCount int                         `json:"duplicateCount"`
+
+	// EndpointUrl The exact endpoint, built from TILECAST_PUBLIC_URL.
+	EndpointUrl     *string    `json:"endpointUrl,omitempty"`
+	Handshake       *string    `json:"handshake,omitempty"`
+	Id              string     `json:"id"`
+	LastAcceptedAt  *time.Time `json:"lastAcceptedAt,omitempty"`
+	LastDuplicateAt *time.Time `json:"lastDuplicateAt,omitempty"`
+
+	// LastRefusal The stable code of the latest refused request. Never a detail of the request.
+	LastRefusal   *string    `json:"lastRefusal,omitempty"`
+	LastRefusedAt *time.Time `json:"lastRefusedAt,omitempty"`
+	Pending       int        `json:"pending"`
+
+	// Reachability available (the public address is HTTPS; the Server cannot prove that it is reachable from outside), public_https_required (a SaaS provider needs a public HTTPS address), local_network (a token webhook on a plain HTTP address), or public_url_missing.
+	Reachability        string  `json:"reachability"`
+	RequiresPublicHttps bool    `json:"requiresPublicHttps"`
+	Scheme              *string `json:"scheme,omitempty"`
+	SigningSecret       *string `json:"signingSecret,omitempty"`
+	SigningSecretKey    *string `json:"signingSecretKey,omitempty"`
+	Title               string  `json:"title"`
+
+	// Tokens The tokens of a token webhook, on the Webhooks list only. Never a secret.
+	Tokens *[]PluginWebhookToken `json:"tokens,omitempty"`
+}
+
+// PluginWebhookStateAckStatus defines model for PluginWebhookState.AckStatus.
+type PluginWebhookStateAckStatus int
+
+// PluginWebhookToken defines model for PluginWebhookToken.
+type PluginWebhookToken struct {
+	CreatedAt  time.Time           `json:"createdAt"`
+	CreatedBy  *openapi_types.UUID `json:"createdBy,omitempty"`
+	Id         openapi_types.UUID  `json:"id"`
+	LastUsedAt *time.Time          `json:"lastUsedAt,omitempty"`
+	Name       string              `json:"name"`
+	PublicId   string              `json:"publicId"`
+	RevokedAt  *time.Time          `json:"revokedAt,omitempty"`
 }
 
 // PolicyDocument defines model for PolicyDocument.
@@ -13648,12 +14733,18 @@ type Role struct {
 	// Editable Whether the caller may change or delete the role.
 	Editable bool `json:"editable"`
 
+	// InactiveCapabilities Plugin capabilities the role holds whose plugin is not installed. They grant nothing. Saving the role keeps them, so they return to effect when the plugin is installed again.
+	InactiveCapabilities []Capability `json:"inactiveCapabilities"`
+
 	// Key Role key. The built-in roles are owner, administrator, editor, contributor, and viewer. Custom role keys start with "custom.". Decide authorization from the capabilities the server reports, not from the role key.
 	//
 	// Examples: owner, administrator, editor, contributor, viewer, custom.classroom-media
-	Key       UserRole  `json:"key"`
-	Name      string    `json:"name"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	Key  UserRole `json:"key"`
+	Name string   `json:"name"`
+
+	// PendingCapabilities Active plugin capabilities the role holds that grant nothing because a prerequisite is missing. A save that keeps one must include its prerequisites.
+	PendingCapabilities []Capability `json:"pendingCapabilities"`
+	UpdatedAt           time.Time    `json:"updatedAt"`
 
 	// UserCount Active accounts on the role.
 	UserCount int `json:"userCount"`
@@ -13669,6 +14760,78 @@ type RoleRequest struct {
 	Capabilities []Capability `json:"capabilities"`
 	Description  *string      `json:"description,omitempty"`
 	Name         string       `json:"name"`
+}
+
+// RoomSign defines model for RoomSign.
+type RoomSign struct {
+	// CalendarId The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar.
+	CalendarId *string `json:"calendarId,omitempty"`
+
+	// Connection The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
+	Connection *openapi_types.UUID `json:"connection,omitempty"`
+	CreatedAt  time.Time           `json:"createdAt"`
+	Enabled    bool                `json:"enabled"`
+	Id         openapi_types.UUID  `json:"id"`
+	Kind       interface{}         `json:"kind"`
+
+	// LookAheadDays How many days of meetings to publish.
+	LookAheadDays *int   `json:"lookAheadDays,omitempty"`
+	Name          string `json:"name"`
+	Revision      int    `json:"revision"`
+
+	// Sample Publish a fixed set of sample meetings instead of reading Google. Use it to try a sign before you connect a calendar.
+	Sample *bool `json:"sample,omitempty"`
+
+	// ShowTitles Off shows every meeting as Busy, for rooms where titles are private.
+	ShowTitles *bool     `json:"showTitles,omitempty"`
+	UpdatedAt  time.Time `json:"updatedAt"`
+}
+
+// RoomSignInput defines model for RoomSignInput.
+type RoomSignInput struct {
+	// CalendarId The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar.
+	CalendarId *string `json:"calendarId,omitempty"`
+
+	// Connection The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
+	Connection *openapi_types.UUID `json:"connection,omitempty"`
+
+	// Enabled Defaults to true on create and keeps its value on update.
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// LookAheadDays How many days of meetings to publish.
+	LookAheadDays *int   `json:"lookAheadDays,omitempty"`
+	Name          string `json:"name"`
+
+	// Sample Publish a fixed set of sample meetings instead of reading Google. Use it to try a sign before you connect a calendar.
+	Sample *bool `json:"sample,omitempty"`
+
+	// ShowTitles Off shows every meeting as Busy, for rooms where titles are private.
+	ShowTitles *bool `json:"showTitles,omitempty"`
+}
+
+// RoomSignUpdate defines model for RoomSignUpdate.
+type RoomSignUpdate struct {
+	// CalendarId The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar.
+	CalendarId *string `json:"calendarId,omitempty"`
+
+	// Connection The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
+	Connection *openapi_types.UUID `json:"connection,omitempty"`
+
+	// Enabled Defaults to true on create and keeps its value on update.
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// ExpectedRevision The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428.
+	ExpectedRevision int `json:"expectedRevision"`
+
+	// LookAheadDays How many days of meetings to publish.
+	LookAheadDays *int   `json:"lookAheadDays,omitempty"`
+	Name          string `json:"name"`
+
+	// Sample Publish a fixed set of sample meetings instead of reading Google. Use it to try a sign before you connect a calendar.
+	Sample *bool `json:"sample,omitempty"`
+
+	// ShowTitles Off shows every meeting as Busy, for rooms where titles are private.
+	ShowTitles *bool `json:"showTitles,omitempty"`
 }
 
 // Schedule defines model for Schedule.
@@ -14291,6 +15454,29 @@ type SemanticChange struct {
 	Kind        string `json:"kind"`
 	Path        string `json:"path"`
 }
+
+// ServiceGrantReview One requested Server service grant with registry-resolved display metadata. Contexts say where it may run: studio calls act for the signed-in operator; background and system calls run without one, under the installation-wide view this grant approves.
+type ServiceGrantReview struct {
+	Category    ServiceGrantReviewCategory `json:"category"`
+	Contexts    []ServiceInvocationContext `json:"contexts"`
+	Description string                     `json:"description"`
+	Id          string                     `json:"id"`
+	Name        string                     `json:"name"`
+	Operations  []struct {
+		Contexts    []ServiceInvocationContext `json:"contexts"`
+		Description string                     `json:"description"`
+		Mutating    bool                       `json:"mutating"`
+		Name        string                     `json:"name"`
+		Title       string                     `json:"title"`
+	} `json:"operations"`
+	Version int `json:"version"`
+}
+
+// ServiceGrantReviewCategory defines model for ServiceGrantReview.Category.
+type ServiceGrantReviewCategory string
+
+// ServiceInvocationContext studio runs for a signed-in operator; background runs a scheduled or queued job; system runs a host callback such as an event or webhook.
+type ServiceInvocationContext = string
 
 // SessionCreated defines model for SessionCreated.
 type SessionCreated struct {
@@ -15397,8 +16583,17 @@ type MaintenanceAction string
 // PackageID defines model for PackageID.
 type PackageID = string
 
+// PluginConnectionID defines model for PluginConnectionID.
+type PluginConnectionID = openapi_types.UUID
+
+// PluginDeliveryID defines model for PluginDeliveryID.
+type PluginDeliveryID = openapi_types.UUID
+
 // PluginID defines model for PluginID.
 type PluginID = string
+
+// PluginWebhookID defines model for PluginWebhookID.
+type PluginWebhookID = string
 
 // ResourceID defines model for ResourceID.
 type ResourceID = openapi_types.UUID
@@ -15620,6 +16815,37 @@ type StopAirplaySessionJSONBody struct {
 
 // StopAirplaySessionParams defines parameters for StopAirplaySession.
 type StopAirplaySessionParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// CreateNwsRuleParams defines parameters for CreateNwsRule.
+type CreateNwsRuleParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// DeleteNwsRuleParams defines parameters for DeleteNwsRule.
+type DeleteNwsRuleParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// UpdateNwsRuleParams defines parameters for UpdateNwsRule.
+type UpdateNwsRuleParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// UpdateEmergencyAlertsOrganizationSettingsJSONBody defines parameters for UpdateEmergencyAlertsOrganizationSettings.
+type UpdateEmergencyAlertsOrganizationSettingsJSONBody struct {
+	// ExpectedRevision 0 for settings never saved.
+	ExpectedRevision int                                 `json:"expectedRevision"`
+	Values           EmergencyAlertsOrganizationSettings `json:"values"`
+}
+
+// UpdateEmergencyAlertsOrganizationSettingsParams defines parameters for UpdateEmergencyAlertsOrganizationSettings.
+type UpdateEmergencyAlertsOrganizationSettingsParams struct {
 	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
 	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
 }
@@ -16582,6 +17808,15 @@ type DeletePlaylistParams struct {
 	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
 }
 
+// GetPlaylistParams defines parameters for GetPlaylist.
+type GetPlaylistParams struct {
+	// View Select the published playlist instead of the authoring draft.
+	View *GetPlaylistParamsView `form:"view,omitempty" json:"view,omitempty"`
+}
+
+// GetPlaylistParamsView defines parameters for GetPlaylist.
+type GetPlaylistParamsView string
+
 // UpdatePlaylistParams defines parameters for UpdatePlaylist.
 type UpdatePlaylistParams struct {
 	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
@@ -16695,6 +17930,124 @@ type UpdateCountdownBarInstanceParams struct {
 	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
 }
 
+// CreateMenuBoardParams defines parameters for CreateMenuBoard.
+type CreateMenuBoardParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// DeleteMenuBoardParams defines parameters for DeleteMenuBoard.
+type DeleteMenuBoardParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// UpdateMenuBoardParams defines parameters for UpdateMenuBoard.
+type UpdateMenuBoardParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// CreateRoomSignParams defines parameters for CreateRoomSign.
+type CreateRoomSignParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// DeleteRoomSignParams defines parameters for DeleteRoomSign.
+type DeleteRoomSignParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// UpdateRoomSignParams defines parameters for UpdateRoomSign.
+type UpdateRoomSignParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// CreatePluginConnectionParams defines parameters for CreatePluginConnection.
+type CreatePluginConnectionParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// DeletePluginConnectionParams defines parameters for DeletePluginConnection.
+type DeletePluginConnectionParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// UpdatePluginConnectionParams defines parameters for UpdatePluginConnection.
+type UpdatePluginConnectionParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// PluginConnectionOAuthCallbackParams defines parameters for PluginConnectionOAuthCallback.
+type PluginConnectionOAuthCallbackParams struct {
+	State *string `form:"state,omitempty" json:"state,omitempty"`
+	Code  *string `form:"code,omitempty" json:"code,omitempty"`
+	Error *string `form:"error,omitempty" json:"error,omitempty"`
+}
+
+// SetPluginConnectionConsentsParams defines parameters for SetPluginConnectionConsents.
+type SetPluginConnectionConsentsParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// CompletePluginConnectionOAuthParams defines parameters for CompletePluginConnectionOAuth.
+type CompletePluginConnectionOAuthParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// DisconnectPluginConnectionOAuthParams defines parameters for DisconnectPluginConnectionOAuth.
+type DisconnectPluginConnectionOAuthParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// StartPluginConnectionOAuthParams defines parameters for StartPluginConnectionOAuth.
+type StartPluginConnectionOAuthParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// DiscardPluginDeliveryParams defines parameters for DiscardPluginDelivery.
+type DiscardPluginDeliveryParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// RetryPluginDeliveryParams defines parameters for RetryPluginDelivery.
+type RetryPluginDeliveryParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// SetPluginFeedOverrideJSONBody defines parameters for SetPluginFeedOverride.
+type SetPluginFeedOverrideJSONBody struct {
+	Field    string `json:"field"`
+	RecordId string `json:"recordId"`
+
+	// Value The override value, or null to remove the override.
+	Value interface{} `json:"value"`
+}
+
+// SetPluginFeedOverrideParams defines parameters for SetPluginFeedOverride.
+type SetPluginFeedOverrideParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// ListPluginFeedRecordsParams defines parameters for ListPluginFeedRecords.
+type ListPluginFeedRecordsParams struct {
+	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
+	Limit  *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // InstallPluginParams defines parameters for InstallPlugin.
 type InstallPluginParams struct {
 	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
@@ -16703,6 +18056,23 @@ type InstallPluginParams struct {
 
 // RemovePluginParams defines parameters for RemovePlugin.
 type RemovePluginParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// CreatePluginWebhookTokenJSONBody defines parameters for CreatePluginWebhookToken.
+type CreatePluginWebhookTokenJSONBody struct {
+	Name string `json:"name"`
+}
+
+// CreatePluginWebhookTokenParams defines parameters for CreatePluginWebhookToken.
+type CreatePluginWebhookTokenParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// RevokePluginWebhookTokenParams defines parameters for RevokePluginWebhookToken.
+type RevokePluginWebhookTokenParams struct {
 	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
 	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
 }
@@ -17146,6 +18516,9 @@ type DeleteBackup200JSONResponseBodyDataDeleted bool
 // RestoreBackupJSONBody defines parameters for RestoreBackup.
 type RestoreBackupJSONBody struct {
 	ConfirmIdentityMismatch *bool `json:"confirmIdentityMismatch,omitempty"`
+
+	// ConfirmUnreadableSecrets Confirms that plugin secrets protected by a key this server does not hold will show "needs a new value" after the restore. Without it, such a restore answers 409 restore_unreadable_secrets and changes nothing.
+	ConfirmUnreadableSecrets *bool `json:"confirmUnreadableSecrets,omitempty"`
 }
 
 // RestoreBackupParams defines parameters for RestoreBackup.
@@ -17339,6 +18712,12 @@ type RecoverManagedUpdateParams struct {
 type PreviewMosaicReportParams struct {
 	// Categories Comma-separated categories (installation, reliability, features).
 	Categories *string `form:"categories,omitempty" json:"categories,omitempty"`
+}
+
+// ConfirmPluginSecretExportParams defines parameters for ConfirmPluginSecretExport.
+type ConfirmPluginSecretExportParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
 }
 
 // ApplySettingsImportParams defines parameters for ApplySettingsImport.
@@ -17541,6 +18920,15 @@ type CreateAirplaySessionJSONRequestBody CreateAirplaySessionJSONBody
 
 // StopAirplaySessionJSONRequestBody defines body for StopAirplaySession for application/json ContentType.
 type StopAirplaySessionJSONRequestBody StopAirplaySessionJSONBody
+
+// CreateNwsRuleJSONRequestBody defines body for CreateNwsRule for application/json ContentType.
+type CreateNwsRuleJSONRequestBody = NwsRuleInput
+
+// UpdateNwsRuleJSONRequestBody defines body for UpdateNwsRule for application/json ContentType.
+type UpdateNwsRuleJSONRequestBody = NwsRuleUpdate
+
+// UpdateEmergencyAlertsOrganizationSettingsJSONRequestBody defines body for UpdateEmergencyAlertsOrganizationSettings for application/json ContentType.
+type UpdateEmergencyAlertsOrganizationSettingsJSONRequestBody UpdateEmergencyAlertsOrganizationSettingsJSONBody
 
 // ArchiveAssetsJSONRequestBody defines body for ArchiveAssets for application/json ContentType.
 type ArchiveAssetsJSONRequestBody ArchiveAssetsJSONBody
@@ -17822,10 +19210,40 @@ type ResolveGitHubRepositoryJSONRequestBody ResolveGitHubRepositoryJSONBody
 type InstallStorePackageJSONRequestBody InstallStorePackageJSONBody
 
 // CreateCountdownBarInstanceJSONRequestBody defines body for CreateCountdownBarInstance for application/json ContentType.
-type CreateCountdownBarInstanceJSONRequestBody = CountdownBarInput
+type CreateCountdownBarInstanceJSONRequestBody = CountdownBarInstanceInput
 
 // UpdateCountdownBarInstanceJSONRequestBody defines body for UpdateCountdownBarInstance for application/json ContentType.
-type UpdateCountdownBarInstanceJSONRequestBody = CountdownBarInput
+type UpdateCountdownBarInstanceJSONRequestBody = CountdownBarInstanceUpdate
+
+// CreateMenuBoardJSONRequestBody defines body for CreateMenuBoard for application/json ContentType.
+type CreateMenuBoardJSONRequestBody = MenuBoardInput
+
+// UpdateMenuBoardJSONRequestBody defines body for UpdateMenuBoard for application/json ContentType.
+type UpdateMenuBoardJSONRequestBody = MenuBoardUpdate
+
+// CreateRoomSignJSONRequestBody defines body for CreateRoomSign for application/json ContentType.
+type CreateRoomSignJSONRequestBody = RoomSignInput
+
+// UpdateRoomSignJSONRequestBody defines body for UpdateRoomSign for application/json ContentType.
+type UpdateRoomSignJSONRequestBody = RoomSignUpdate
+
+// CreatePluginConnectionJSONRequestBody defines body for CreatePluginConnection for application/json ContentType.
+type CreatePluginConnectionJSONRequestBody = PluginConnectionCreate
+
+// UpdatePluginConnectionJSONRequestBody defines body for UpdatePluginConnection for application/json ContentType.
+type UpdatePluginConnectionJSONRequestBody = PluginConnectionUpdate
+
+// SetPluginConnectionConsentsJSONRequestBody defines body for SetPluginConnectionConsents for application/json ContentType.
+type SetPluginConnectionConsentsJSONRequestBody = PluginConnectionConsentsWrite
+
+// CompletePluginConnectionOAuthJSONRequestBody defines body for CompletePluginConnectionOAuth for application/json ContentType.
+type CompletePluginConnectionOAuthJSONRequestBody = PluginConnectionOAuthCallback
+
+// SetPluginFeedOverrideJSONRequestBody defines body for SetPluginFeedOverride for application/json ContentType.
+type SetPluginFeedOverrideJSONRequestBody SetPluginFeedOverrideJSONBody
+
+// CreatePluginWebhookTokenJSONRequestBody defines body for CreatePluginWebhookToken for application/json ContentType.
+type CreatePluginWebhookTokenJSONRequestBody CreatePluginWebhookTokenJSONBody
 
 // CreatePresentationNetworkJSONRequestBody defines body for CreatePresentationNetwork for application/json ContentType.
 type CreatePresentationNetworkJSONRequestBody = PresentationNetworkCreateInput
@@ -19166,35 +20584,71 @@ type ClientInterface interface {
 	// Stop an AirPlay Present session. Requires an Owner or Administrator with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token. The server commits the stop transition and required Player cleanup commands together. Retry if the server returns 503.
 	StopAirplaySession(ctx context.Context, id openapi_types.UUID, params *StopAirplaySessionParams, body StopAirplaySessionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// GetNwsMonitor Read the NWS monitor, rules, active matches, and poll health
+	// GetNwsMonitor Read the NWS monitor settings, poll health, and active matches
 	//
 	// Corresponds with GET /api/v1/alerts/nws (the `GetNwsMonitor` operationId).
 	GetNwsMonitor(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// UpdateNwsMonitor Configure NWS area and zone monitoring
-	//
-	// Corresponds with PUT /api/v1/alerts/nws/monitor (the `UpdateNwsMonitor` operationId).
-	UpdateNwsMonitor(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PollNwsAlerts Retrieve and apply active NWS alerts now
 	//
 	// Corresponds with POST /api/v1/alerts/nws/poll (the `PollNwsAlerts` operationId).
 	PollNwsAlerts(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// CreateNwsRule Create an automatic NWS rule answering with a takeover or a ticker bar
+	// ListNwsRules performs a GET /api/v1/alerts/nws/rules (the `ListNwsRules` operationId) request.
 	//
-	// Corresponds with POST /api/v1/alerts/nws/rules (the `CreateNwsRule` operationId).
-	CreateNwsRule(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// List alert rules, strongest priority first.
+	ListNwsRules(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// DeleteNwsRule Delete a rule, ending Takeovers it raised and withdrawing its ticker
+	// CreateNwsRuleWithBody performs a POST /api/v1/alerts/nws/rules (the `CreateNwsRule` operationId) request,
+	// with any type of body and a specified content type.
 	//
-	// Corresponds with DELETE /api/v1/alerts/nws/rules/{id} (the `DeleteNwsRule` operationId).
-	DeleteNwsRule(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// Create a alert rule. Requires plugins.manage and screen access to its targets.
+	CreateNwsRuleWithBody(ctx context.Context, params *CreateNwsRuleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// UpdateNwsRule Replace an automatic NWS rule
+	// CreateNwsRule performs a POST /api/v1/alerts/nws/rules (the `CreateNwsRule` operationId) request.
+	// Takes a body of the `application/json` content type.
 	//
-	// Corresponds with PUT /api/v1/alerts/nws/rules/{id} (the `UpdateNwsRule` operationId).
-	UpdateNwsRule(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// Create a alert rule. Requires plugins.manage and screen access to its targets.
+	CreateNwsRule(ctx context.Context, params *CreateNwsRuleParams, body CreateNwsRuleJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteNwsRule performs a DELETE /api/v1/alerts/nws/rules/{id} (the `DeleteNwsRule` operationId) request.
+	//
+	// Delete a alert rule and remove it from its screens.
+	DeleteNwsRule(ctx context.Context, id ResourceID, params *DeleteNwsRuleParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetNwsRule performs a GET /api/v1/alerts/nws/rules/{id} (the `GetNwsRule` operationId) request.
+	//
+	// Get one alert rule with its current revision, to send back as expectedRevision when updating it.
+	GetNwsRule(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateNwsRuleWithBody performs a PUT /api/v1/alerts/nws/rules/{id} (the `UpdateNwsRule` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Replace a alert rule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	UpdateNwsRuleWithBody(ctx context.Context, id ResourceID, params *UpdateNwsRuleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateNwsRule performs a PUT /api/v1/alerts/nws/rules/{id} (the `UpdateNwsRule` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Replace a alert rule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	UpdateNwsRule(ctx context.Context, id ResourceID, params *UpdateNwsRuleParams, body UpdateNwsRuleJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetEmergencyAlertsOrganizationSettings performs a GET /api/v1/alerts/nws/settings/organization (the `GetEmergencyAlertsOrganizationSettings` operationId) request.
+	//
+	// Read the Emergency Alerts organization settings. Secrets report only whether each is set.
+	GetEmergencyAlertsOrganizationSettings(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateEmergencyAlertsOrganizationSettingsWithBody performs a PUT /api/v1/alerts/nws/settings/organization (the `UpdateEmergencyAlertsOrganizationSettings` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Replace the Emergency Alerts organization settings. Requires plugins.manage.
+	UpdateEmergencyAlertsOrganizationSettingsWithBody(ctx context.Context, params *UpdateEmergencyAlertsOrganizationSettingsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateEmergencyAlertsOrganizationSettings performs a PUT /api/v1/alerts/nws/settings/organization (the `UpdateEmergencyAlertsOrganizationSettings` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Replace the Emergency Alerts organization settings. Requires plugins.manage.
+	UpdateEmergencyAlertsOrganizationSettings(ctx context.Context, params *UpdateEmergencyAlertsOrganizationSettingsParams, body UpdateEmergencyAlertsOrganizationSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListNwsZones List official NWS counties and forecast zones for an area
 	//
@@ -20039,6 +21493,12 @@ type ClientInterface interface {
 	//
 	// Creates a Form Data Source (a Data Source provider). The server publishes the supplied draft schema as the form's first immutable revision and the creator becomes its manager. Requires the editor+ global role.
 	CreateForm(ctx context.Context, body CreateFormJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ReceivePluginWebhookWithBody performs a POST /api/v1/hooks/{pluginId}/{webhookId} (the `ReceivePluginWebhook` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// The inbound endpoint of a webhook that a Plugin Manifest API 3 plugin declares. It takes no session and no CSRF token. The host authenticates the request in the declared mode: a tch_ webhook token in the Authorization header, a signature it verifies with the plugin's organization signing secret, or the event ID of a fetch-back request. The raw body is at most 64 KiB, and the host stops reading at one byte more. The host answers a declared echo-query handshake (before authentication) or echo-json handshake (after a valid signature) with the value as text/plain, and runs no plugin code. Otherwise it stores a replay receipt and queues the request in one transaction, and only after that commits answers the declared acknowledgement status, 200 or 202, with no body. A repeated delivery ID answers the same status and queues nothing. Every authentication failure answers the same 401. The endpoint address used for a url.body signature is built from TILECAST_PUBLIC_URL, never from Host or forwarding headers. Other methods answer 405. See docs/plugin-webhooks.md.
+	ReceivePluginWebhookWithBody(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// InstallableUxPlayArtifact performs a GET /api/v1/install/airplay/uxplay (the `InstallableUxPlayArtifact` operationId) request.
 	//
@@ -21035,7 +22495,7 @@ type ClientInterface interface {
 	// GetPlaylist performs a GET /api/v1/playlists/{id} (the `GetPlaylist` operationId) request.
 	//
 	// Get playlist. Requires an authenticated dashboard user.
-	GetPlaylist(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error)
+	GetPlaylist(ctx context.Context, id ResourceID, params *GetPlaylistParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdatePlaylistWithBody performs a PATCH /api/v1/playlists/{id} (the `UpdatePlaylist` operationId) request,
 	// with any type of body and a specified content type.
@@ -21202,41 +22662,41 @@ type ClientInterface interface {
 
 	// ListCountdownBarInstances performs a GET /api/v1/plugins/countdown-bar/instances (the `ListCountdownBarInstances` operationId) request.
 	//
-	// List configured Countdown Bar instances.
+	// List countdown bars, strongest priority first.
 	ListCountdownBarInstances(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateCountdownBarInstanceWithBody performs a POST /api/v1/plugins/countdown-bar/instances (the `CreateCountdownBarInstance` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Create a Countdown Bar instance. Requires an Owner or Administrator.
+	// Create a countdown bar. Requires plugins.manage and screen access to its targets.
 	CreateCountdownBarInstanceWithBody(ctx context.Context, params *CreateCountdownBarInstanceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateCountdownBarInstance performs a POST /api/v1/plugins/countdown-bar/instances (the `CreateCountdownBarInstance` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Create a Countdown Bar instance. Requires an Owner or Administrator.
+	// Create a countdown bar. Requires plugins.manage and screen access to its targets.
 	CreateCountdownBarInstance(ctx context.Context, params *CreateCountdownBarInstanceParams, body CreateCountdownBarInstanceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DeleteCountdownBarInstance performs a DELETE /api/v1/plugins/countdown-bar/instances/{id} (the `DeleteCountdownBarInstance` operationId) request.
 	//
-	// Delete a Countdown Bar instance. Requires an Owner or Administrator.
+	// Delete a countdown bar and remove it from its screens.
 	DeleteCountdownBarInstance(ctx context.Context, id ResourceID, params *DeleteCountdownBarInstanceParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetCountdownBarInstance performs a GET /api/v1/plugins/countdown-bar/instances/{id} (the `GetCountdownBarInstance` operationId) request.
 	//
-	// Get a Countdown Bar instance.
+	// Get one countdown bar with its current revision, to send back as expectedRevision when updating it.
 	GetCountdownBarInstance(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateCountdownBarInstanceWithBody performs a PUT /api/v1/plugins/countdown-bar/instances/{id} (the `UpdateCountdownBarInstance` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Replace a Countdown Bar instance. Requires an Owner or Administrator.
+	// Replace a countdown bar when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
 	UpdateCountdownBarInstanceWithBody(ctx context.Context, id ResourceID, params *UpdateCountdownBarInstanceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateCountdownBarInstance performs a PUT /api/v1/plugins/countdown-bar/instances/{id} (the `UpdateCountdownBarInstance` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Replace a Countdown Bar instance. Requires an Owner or Administrator.
+	// Replace a countdown bar when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
 	UpdateCountdownBarInstance(ctx context.Context, id ResourceID, params *UpdateCountdownBarInstanceParams, body UpdateCountdownBarInstanceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetDependencyGraph performs a GET /api/v1/plugins/dependency-graph (the `GetDependencyGraph` operationId) request.
@@ -21244,10 +22704,198 @@ type ClientInterface interface {
 	// Requires an authenticated dashboard session. Returns the current content and delivery topology. Directed edges run from a dependency to the record that consumes it. Dependency Graph is a Studio system tool, not an installable plugin.
 	GetDependencyGraph(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListMenuBoards performs a GET /api/v1/plugins/menu-board/menus (the `ListMenuBoards` operationId) request.
+	//
+	// List menus, strongest priority first.
+	ListMenuBoards(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateMenuBoardWithBody performs a POST /api/v1/plugins/menu-board/menus (the `CreateMenuBoard` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Create a menu. Requires plugins.manage and screen access to its targets.
+	CreateMenuBoardWithBody(ctx context.Context, params *CreateMenuBoardParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateMenuBoard performs a POST /api/v1/plugins/menu-board/menus (the `CreateMenuBoard` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Create a menu. Requires plugins.manage and screen access to its targets.
+	CreateMenuBoard(ctx context.Context, params *CreateMenuBoardParams, body CreateMenuBoardJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteMenuBoard performs a DELETE /api/v1/plugins/menu-board/menus/{id} (the `DeleteMenuBoard` operationId) request.
+	//
+	// Delete a menu and remove it from its screens.
+	DeleteMenuBoard(ctx context.Context, id ResourceID, params *DeleteMenuBoardParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetMenuBoard performs a GET /api/v1/plugins/menu-board/menus/{id} (the `GetMenuBoard` operationId) request.
+	//
+	// Get one menu with its current revision, to send back as expectedRevision when updating it.
+	GetMenuBoard(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateMenuBoardWithBody performs a PUT /api/v1/plugins/menu-board/menus/{id} (the `UpdateMenuBoard` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Replace a menu when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	UpdateMenuBoardWithBody(ctx context.Context, id ResourceID, params *UpdateMenuBoardParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateMenuBoard performs a PUT /api/v1/plugins/menu-board/menus/{id} (the `UpdateMenuBoard` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Replace a menu when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	UpdateMenuBoard(ctx context.Context, id ResourceID, params *UpdateMenuBoardParams, body UpdateMenuBoardJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListRoomSigns performs a GET /api/v1/plugins/room-sign/rooms (the `ListRoomSigns` operationId) request.
+	//
+	// List rooms, strongest priority first.
+	ListRoomSigns(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateRoomSignWithBody performs a POST /api/v1/plugins/room-sign/rooms (the `CreateRoomSign` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Create a room. Requires plugins.manage and screen access to its targets.
+	CreateRoomSignWithBody(ctx context.Context, params *CreateRoomSignParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateRoomSign performs a POST /api/v1/plugins/room-sign/rooms (the `CreateRoomSign` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Create a room. Requires plugins.manage and screen access to its targets.
+	CreateRoomSign(ctx context.Context, params *CreateRoomSignParams, body CreateRoomSignJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteRoomSign performs a DELETE /api/v1/plugins/room-sign/rooms/{id} (the `DeleteRoomSign` operationId) request.
+	//
+	// Delete a room and remove it from its screens.
+	DeleteRoomSign(ctx context.Context, id ResourceID, params *DeleteRoomSignParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetRoomSign performs a GET /api/v1/plugins/room-sign/rooms/{id} (the `GetRoomSign` operationId) request.
+	//
+	// Get one room with its current revision, to send back as expectedRevision when updating it.
+	GetRoomSign(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateRoomSignWithBody performs a PUT /api/v1/plugins/room-sign/rooms/{id} (the `UpdateRoomSign` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Replace a room when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	UpdateRoomSignWithBody(ctx context.Context, id ResourceID, params *UpdateRoomSignParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateRoomSign performs a PUT /api/v1/plugins/room-sign/rooms/{id} (the `UpdateRoomSign` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Replace a room when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	UpdateRoomSign(ctx context.Context, id ResourceID, params *UpdateRoomSignParams, body UpdateRoomSignJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetPluginAutomation performs a GET /api/v1/plugins/{pluginId}/automation (the `GetPluginAutomation` operationId) request.
 	//
 	// A known, installed plugin's resolved automation document. Readable by any signed-in account. Operator clients dispatch generic commands on it without naming the plugin. Unknown plugins answer plugin_not_found, known-but-uninstalled ones plugin_not_installed, and plugins with no automation mapping plugin_automation_not_found.
 	GetPluginAutomation(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListPluginConnections performs a GET /api/v1/plugins/{pluginId}/connections (the `ListPluginConnections` operationId) request.
+	//
+	// Lists the connection records of a Plugin Manifest API 3 plugin that declares connections. Requires plugins.use. A record never holds a credential. Each record states whether it can be used now and why not.
+	ListPluginConnections(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreatePluginConnectionWithBody performs a POST /api/v1/plugins/{pluginId}/connections (the `CreatePluginConnection` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a record for one declared connection. An operator connection needs its origin; a connection with fixed origins takes none. A new record has no consent.
+	CreatePluginConnectionWithBody(ctx context.Context, pluginId PluginID, params *CreatePluginConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreatePluginConnection performs a POST /api/v1/plugins/{pluginId}/connections (the `CreatePluginConnection` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a record for one declared connection. An operator connection needs its origin; a connection with fixed origins takes none. A new record has no consent.
+	CreatePluginConnection(ctx context.Context, pluginId PluginID, params *CreatePluginConnectionParams, body CreatePluginConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeletePluginConnection performs a DELETE /api/v1/plugins/{pluginId}/connections/{connectionId} (the `DeletePluginConnection` operationId) request.
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Deletes a record that no setting or instance references. A connected oauth2 connection must be disconnected first.
+	DeletePluginConnection(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *DeletePluginConnectionParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetPluginConnection performs a GET /api/v1/plugins/{pluginId}/connections/{connectionId} (the `GetPluginConnection` operationId) request.
+	//
+	// Reads one connection record. Requires plugins.use.
+	GetPluginConnection(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdatePluginConnectionWithBody performs a PUT /api/v1/plugins/{pluginId}/connections/{connectionId} (the `UpdatePluginConnection` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Changes the name or the origin. expectedRevision is required. A changed origin clears every consent, because a consent never carries to another destination. Consents change only through the consents operation.
+	UpdatePluginConnectionWithBody(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdatePluginConnection performs a PUT /api/v1/plugins/{pluginId}/connections/{connectionId} (the `UpdatePluginConnection` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Changes the name or the origin. expectedRevision is required. A changed origin clears every consent, because a consent never carries to another destination. Consents change only through the consents operation.
+	UpdatePluginConnection(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, body UpdatePluginConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PluginConnectionOAuthCallback performs a GET /api/v1/plugins/{pluginId}/connections/{connectionId}/callback (the `PluginConnectionOAuthCallback` operationId) request.
+	//
+	// The redirect URI an operator registers with the OAuth provider. It is a browser navigation from the provider and carries no Tilecast credential: the Studio session cookie is SameSite=Strict and does not arrive on a cross-site navigation. The route changes nothing. It redirects to the fixed Studio page of the connection and puts state, code, and a provider error code in the URL fragment, where Studio completes the attempt. No parameter chooses the destination. The response has Referrer-Policy no-referrer and Cache-Control no-store.
+	PluginConnectionOAuthCallback(ctx context.Context, pluginId PluginID, connectionId string, params *PluginConnectionOAuthCallbackParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetPluginConnectionConsentsWithBody performs a PUT /api/v1/plugins/{pluginId}/connections/{connectionId}/consents (the `SetPluginConnectionConsents` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the three separate consents to the states in the request. A consent the declaration does not make possible is refused. Plain HTTP needs the private network consent, and a plaintext secret needs plain HTTP. A consent applies only to the declaration and the origin it was given for.
+	SetPluginConnectionConsentsWithBody(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetPluginConnectionConsents performs a PUT /api/v1/plugins/{pluginId}/connections/{connectionId}/consents (the `SetPluginConnectionConsents` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the three separate consents to the states in the request. A consent the declaration does not make possible is refused. Plain HTTP needs the private network consent, and a plaintext secret needs plain HTTP. A consent applies only to the declaration and the origin it was given for.
+	SetPluginConnectionConsents(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, body SetPluginConnectionConsentsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CompletePluginConnectionOAuthWithBody performs a POST /api/v1/plugins/{pluginId}/connections/{connectionId}/oauth/complete (the `CompletePluginConnectionOAuth` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Requires a Studio session, plugins.manage, the admin scope, and CSRF. A bearer grant cannot complete an attempt. Consumes the attempt the state names before anything else, so a state is single use across every Server process. The attempt must belong to this plugin, this connection, and the signed-in operator, and must not have expired. The Server exchanges the code with the PKCE verifier at the declared token endpoint through the outbound engine and stores the tokens as encrypted connection secrets. No response holds a token.
+	CompletePluginConnectionOAuthWithBody(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *CompletePluginConnectionOAuthParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CompletePluginConnectionOAuth performs a POST /api/v1/plugins/{pluginId}/connections/{connectionId}/oauth/complete (the `CompletePluginConnectionOAuth` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Requires a Studio session, plugins.manage, the admin scope, and CSRF. A bearer grant cannot complete an attempt. Consumes the attempt the state names before anything else, so a state is single use across every Server process. The attempt must belong to this plugin, this connection, and the signed-in operator, and must not have expired. The Server exchanges the code with the PKCE verifier at the declared token endpoint through the outbound engine and stores the tokens as encrypted connection secrets. No response holds a token.
+	CompletePluginConnectionOAuth(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *CompletePluginConnectionOAuthParams, body CompletePluginConnectionOAuthJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DisconnectPluginConnectionOAuth performs a POST /api/v1/plugins/{pluginId}/connections/{connectionId}/oauth/disconnect (the `DisconnectPluginConnectionOAuth` operationId) request.
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Asks the provider to revoke the grant (RFC 7009) when the declaration has a revocation endpoint, then deletes the local tokens in every case. oauth.revocation records confirmed, failed, or not_declared.
+	DisconnectPluginConnectionOAuth(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *DisconnectPluginConnectionOAuthParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// StartPluginConnectionOAuth performs a POST /api/v1/plugins/{pluginId}/connections/{connectionId}/oauth/start (the `StartPluginConnectionOAuth` operationId) request.
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Begins an OAuth 2.0 authorization code attempt with PKCE S256 for an oauth2 connection and returns the provider URL to open. The attempt is bound to this plugin, this connection, and the signed-in operator, expires after ten minutes, and replaces an earlier attempt of the connection. Needs an https TILECAST_PUBLIC_URL, a client ID, and a client secret when the declaration authenticates the client.
+	StartPluginConnectionOAuth(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *StartPluginConnectionOAuthParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DiscardPluginDelivery performs a DELETE /api/v1/plugins/{pluginId}/deliveries/{deliveryId} (the `DiscardPluginDelivery` operationId) request.
+	//
+	// Requires the Owner-reserved plugins.deliveries.manage and the admin scope. Cookie requests also require CSRF. Deletes a parked delivery. The plugin never receives it. The audit event names the delivery, its kind, and its subject, never its payload.
+	DiscardPluginDelivery(ctx context.Context, pluginId PluginID, deliveryId PluginDeliveryID, params *DiscardPluginDeliveryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RetryPluginDelivery performs a POST /api/v1/plugins/{pluginId}/deliveries/{deliveryId}/retry (the `RetryPluginDelivery` operationId) request.
+	//
+	// Requires the Owner-reserved plugins.deliveries.manage and the admin scope. Cookie requests also require CSRF. Returns a parked delivery to the end of its subject's queue with the same delivery ID; its attempts start again. The audit event names the delivery, its kind, and its subject, never its payload.
+	RetryPluginDelivery(ctx context.Context, pluginId PluginID, deliveryId PluginDeliveryID, params *RetryPluginDeliveryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListPluginFeeds performs a GET /api/v1/plugins/{pluginId}/feeds (the `ListPluginFeeds` operationId) request.
+	//
+	// Lists the feed datasets of a Plugin Manifest API 3 plugin that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
+	ListPluginFeeds(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetPluginFeedOverrideWithBody performs a PUT /api/v1/plugins/{pluginId}/feeds/{datasetId}/overrides (the `SetPluginFeedOverride` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the operator override of one record field, or removes it with a null value. Only a field with the local or local_until_changed policy takes an override. The value is validated like the field's upstream value. The host never rewrites the upstream value.
+	SetPluginFeedOverrideWithBody(ctx context.Context, pluginId PluginID, datasetId openapi_types.UUID, params *SetPluginFeedOverrideParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetPluginFeedOverride performs a PUT /api/v1/plugins/{pluginId}/feeds/{datasetId}/overrides (the `SetPluginFeedOverride` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the operator override of one record field, or removes it with a null value. Only a field with the local or local_until_changed policy takes an override. The value is validated like the field's upstream value. The host never rewrites the upstream value.
+	SetPluginFeedOverride(ctx context.Context, pluginId PluginID, datasetId openapi_types.UUID, params *SetPluginFeedOverrideParams, body SetPluginFeedOverrideJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListPluginFeedRecords performs a GET /api/v1/plugins/{pluginId}/feeds/{datasetId}/records (the `ListPluginFeedRecords` operationId) request.
+	//
+	// Requires plugins.use. One page of a dataset's records: for each field the upstream value the plugin published, the operator's override, and the effective value Players show, with the reason the host removed an override and the code of a failed image import.
+	ListPluginFeedRecords(ctx context.Context, pluginId PluginID, datasetId openapi_types.UUID, params *ListPluginFeedRecordsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// InstallPlugin performs a POST /api/v1/plugins/{pluginId}/install (the `InstallPlugin` operationId) request.
 	//
@@ -21258,6 +22906,33 @@ type ClientInterface interface {
 	//
 	// Requires the Owner or Administrator role and an authenticated user with the admin scope. Cookie requests also require CSRF. Deletes the installation record. Never deletes plugin data; refuses while plugin-owned resources remain. Idempotent for a plugin that is not installed. An installation row for a plugin this release does not know may also be removed; only the row is deleted.
 	RemovePlugin(ctx context.Context, pluginId PluginID, params *RemovePluginParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetPluginStatus performs a GET /api/v1/plugins/{pluginId}/status (the `GetPluginStatus` operationId) request.
+	//
+	// Requires plugins.use. The operational status of a Plugin Manifest API 3 plugin: its delivery queue (pending, running, and parked deliveries, expired deliveries, and the last stable failure code). The status never holds a payload, a secret, or an error text. See docs/plugin-delivery.md.
+	GetPluginStatus(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListPluginWebhooks performs a GET /api/v1/plugins/{pluginId}/webhooks (the `ListPluginWebhooks` operationId) request.
+	//
+	// Requires plugins.use. The webhooks a Plugin Manifest API 3 plugin declares, with the exact endpoint address, its reachability, the state of the signing secret, the latest accepted, repeated, and refused requests, and, for a token webhook, its tokens without secrets.
+	ListPluginWebhooks(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreatePluginWebhookTokenWithBody performs a POST /api/v1/plugins/{pluginId}/webhooks/{webhookId}/tokens (the `CreatePluginWebhookToken` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a token for one token webhook. The answer holds the token tch_<public id>.<secret> once; it is never shown again. The Server stores only the SHA-256 digest of the secret. A webhook has at most 10 active tokens.
+	CreatePluginWebhookTokenWithBody(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, params *CreatePluginWebhookTokenParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreatePluginWebhookToken performs a POST /api/v1/plugins/{pluginId}/webhooks/{webhookId}/tokens (the `CreatePluginWebhookToken` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a token for one token webhook. The answer holds the token tch_<public id>.<secret> once; it is never shown again. The Server stores only the SHA-256 digest of the secret. A webhook has at most 10 active tokens.
+	CreatePluginWebhookToken(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, params *CreatePluginWebhookTokenParams, body CreatePluginWebhookTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RevokePluginWebhookToken performs a DELETE /api/v1/plugins/{pluginId}/webhooks/{webhookId}/tokens/{tokenId} (the `RevokePluginWebhookToken` operationId) request.
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Revokes a token for good. A revoked token never authenticates again.
+	RevokePluginWebhookToken(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, tokenId openapi_types.UUID, params *RevokePluginWebhookTokenParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListPresentationNetworks List Presentation Networks
 	//
@@ -22544,7 +24219,7 @@ type ClientInterface interface {
 
 	// PutMosaicPreferencesWithBody Save Mosaic preferences
 	//
-	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Starting or resuming reporting requires explicit acknowledgement of the current reporting policy. An ordinary save without reviewedPolicyVersion preserves an enabled installation's accepted policy. Requires the system.manage capability, the admin scope and the CSRF token.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -22553,7 +24228,7 @@ type ClientInterface interface {
 
 	// PutMosaicPreferences Save Mosaic preferences
 	//
-	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Starting or resuming reporting requires explicit acknowledgement of the current reporting policy. An ordinary save without reviewedPolicyVersion preserves an enabled installation's accepted policy. Requires the system.manage capability, the admin scope and the CSRF token.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -22580,6 +24255,16 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /api/v1/system/mosaic/report (the `SendMosaicReport` operationId).
 	SendMosaicReport(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetPluginSecretStatus performs a GET /api/v1/system/plugin-secrets (the `GetPluginSecretStatus` operationId) request.
+	//
+	// Read the plugin secret key status: the current and held key encryption key IDs (never key bytes), whether an Owner confirmed exporting exactly this key set, how many secrets exist, and how many this server cannot read. Studio warns Owners until the export is confirmed. Requires system.backups with the admin scope.
+	GetPluginSecretStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ConfirmPluginSecretExport performs a POST /api/v1/system/plugin-secrets/export-confirmations (the `ConfirmPluginSecretExport` operationId) request.
+	//
+	// Record that the current key set was exported with `tilecast-server secrets export-kek` and stored apart from backups. A key rotation changes the set, so the warning returns. Requires system.backups with the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	ConfirmPluginSecretExport(ctx context.Context, params *ConfirmPluginSecretExportParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SystemResources performs a GET /api/v1/system/resources (the `SystemResources` operationId) request.
 	//
@@ -23331,26 +25016,11 @@ func (c *Client) StopAirplaySession(ctx context.Context, id openapi_types.UUID, 
 	return c.Client.Do(req)
 }
 
-// GetNwsMonitor Read the NWS monitor, rules, active matches, and poll health
+// GetNwsMonitor Read the NWS monitor settings, poll health, and active matches
 //
 // Corresponds with GET /api/v1/alerts/nws (the `GetNwsMonitor` operationId).
 func (c *Client) GetNwsMonitor(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetNwsMonitorRequest(c.Server)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// UpdateNwsMonitor Configure NWS area and zone monitoring
-//
-// Corresponds with PUT /api/v1/alerts/nws/monitor (the `UpdateNwsMonitor` operationId).
-func (c *Client) UpdateNwsMonitor(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewUpdateNwsMonitorRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -23376,11 +25046,11 @@ func (c *Client) PollNwsAlerts(ctx context.Context, reqEditors ...RequestEditorF
 	return c.Client.Do(req)
 }
 
-// CreateNwsRule Create an automatic NWS rule answering with a takeover or a ticker bar
+// ListNwsRules performs a GET /api/v1/alerts/nws/rules (the `ListNwsRules` operationId) request.
 //
-// Corresponds with POST /api/v1/alerts/nws/rules (the `CreateNwsRule` operationId).
-func (c *Client) CreateNwsRule(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewCreateNwsRuleRequest(c.Server)
+// List alert rules, strongest priority first.
+func (c *Client) ListNwsRules(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListNwsRulesRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -23391,11 +25061,12 @@ func (c *Client) CreateNwsRule(ctx context.Context, reqEditors ...RequestEditorF
 	return c.Client.Do(req)
 }
 
-// DeleteNwsRule Delete a rule, ending Takeovers it raised and withdrawing its ticker
+// CreateNwsRuleWithBody performs a POST /api/v1/alerts/nws/rules (the `CreateNwsRule` operationId) request,
+// with any type of body and a specified content type.
 //
-// Corresponds with DELETE /api/v1/alerts/nws/rules/{id} (the `DeleteNwsRule` operationId).
-func (c *Client) DeleteNwsRule(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDeleteNwsRuleRequest(c.Server, id)
+// Create a alert rule. Requires plugins.manage and screen access to its targets.
+func (c *Client) CreateNwsRuleWithBody(ctx context.Context, params *CreateNwsRuleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateNwsRuleRequestWithBody(c.Server, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -23406,11 +25077,121 @@ func (c *Client) DeleteNwsRule(ctx context.Context, id openapi_types.UUID, reqEd
 	return c.Client.Do(req)
 }
 
-// UpdateNwsRule Replace an automatic NWS rule
+// CreateNwsRule performs a POST /api/v1/alerts/nws/rules (the `CreateNwsRule` operationId) request.
+// Takes a body of the `application/json` content type.
 //
-// Corresponds with PUT /api/v1/alerts/nws/rules/{id} (the `UpdateNwsRule` operationId).
-func (c *Client) UpdateNwsRule(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewUpdateNwsRuleRequest(c.Server, id)
+// Create a alert rule. Requires plugins.manage and screen access to its targets.
+func (c *Client) CreateNwsRule(ctx context.Context, params *CreateNwsRuleParams, body CreateNwsRuleJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateNwsRuleRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteNwsRule performs a DELETE /api/v1/alerts/nws/rules/{id} (the `DeleteNwsRule` operationId) request.
+//
+// Delete a alert rule and remove it from its screens.
+func (c *Client) DeleteNwsRule(ctx context.Context, id ResourceID, params *DeleteNwsRuleParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteNwsRuleRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetNwsRule performs a GET /api/v1/alerts/nws/rules/{id} (the `GetNwsRule` operationId) request.
+//
+// Get one alert rule with its current revision, to send back as expectedRevision when updating it.
+func (c *Client) GetNwsRule(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetNwsRuleRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateNwsRuleWithBody performs a PUT /api/v1/alerts/nws/rules/{id} (the `UpdateNwsRule` operationId) request,
+// with any type of body and a specified content type.
+//
+// Replace a alert rule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+func (c *Client) UpdateNwsRuleWithBody(ctx context.Context, id ResourceID, params *UpdateNwsRuleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateNwsRuleRequestWithBody(c.Server, id, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateNwsRule performs a PUT /api/v1/alerts/nws/rules/{id} (the `UpdateNwsRule` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Replace a alert rule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+func (c *Client) UpdateNwsRule(ctx context.Context, id ResourceID, params *UpdateNwsRuleParams, body UpdateNwsRuleJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateNwsRuleRequest(c.Server, id, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetEmergencyAlertsOrganizationSettings performs a GET /api/v1/alerts/nws/settings/organization (the `GetEmergencyAlertsOrganizationSettings` operationId) request.
+//
+// Read the Emergency Alerts organization settings. Secrets report only whether each is set.
+func (c *Client) GetEmergencyAlertsOrganizationSettings(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetEmergencyAlertsOrganizationSettingsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateEmergencyAlertsOrganizationSettingsWithBody performs a PUT /api/v1/alerts/nws/settings/organization (the `UpdateEmergencyAlertsOrganizationSettings` operationId) request,
+// with any type of body and a specified content type.
+//
+// Replace the Emergency Alerts organization settings. Requires plugins.manage.
+func (c *Client) UpdateEmergencyAlertsOrganizationSettingsWithBody(ctx context.Context, params *UpdateEmergencyAlertsOrganizationSettingsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateEmergencyAlertsOrganizationSettingsRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateEmergencyAlertsOrganizationSettings performs a PUT /api/v1/alerts/nws/settings/organization (the `UpdateEmergencyAlertsOrganizationSettings` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Replace the Emergency Alerts organization settings. Requires plugins.manage.
+func (c *Client) UpdateEmergencyAlertsOrganizationSettings(ctx context.Context, params *UpdateEmergencyAlertsOrganizationSettingsParams, body UpdateEmergencyAlertsOrganizationSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateEmergencyAlertsOrganizationSettingsRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -25785,6 +27566,22 @@ func (c *Client) CreateFormWithBody(ctx context.Context, contentType string, bod
 // Creates a Form Data Source (a Data Source provider). The server publishes the supplied draft schema as the form's first immutable revision and the creator becomes its manager. Requires the editor+ global role.
 func (c *Client) CreateForm(ctx context.Context, body CreateFormJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateFormRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ReceivePluginWebhookWithBody performs a POST /api/v1/hooks/{pluginId}/{webhookId} (the `ReceivePluginWebhook` operationId) request,
+// with any type of body and a specified content type.
+//
+// The inbound endpoint of a webhook that a Plugin Manifest API 3 plugin declares. It takes no session and no CSRF token. The host authenticates the request in the declared mode: a tch_ webhook token in the Authorization header, a signature it verifies with the plugin's organization signing secret, or the event ID of a fetch-back request. The raw body is at most 64 KiB, and the host stops reading at one byte more. The host answers a declared echo-query handshake (before authentication) or echo-json handshake (after a valid signature) with the value as text/plain, and runs no plugin code. Otherwise it stores a replay receipt and queues the request in one transaction, and only after that commits answers the declared acknowledgement status, 200 or 202, with no body. A repeated delivery ID answers the same status and queues nothing. Every authentication failure answers the same 401. The endpoint address used for a url.body signature is built from TILECAST_PUBLIC_URL, never from Host or forwarding headers. Other methods answer 405. See docs/plugin-webhooks.md.
+func (c *Client) ReceivePluginWebhookWithBody(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReceivePluginWebhookRequestWithBody(c.Server, pluginId, webhookId, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -28500,8 +30297,8 @@ func (c *Client) DeletePlaylist(ctx context.Context, id ResourceID, params *Dele
 // GetPlaylist performs a GET /api/v1/playlists/{id} (the `GetPlaylist` operationId) request.
 //
 // Get playlist. Requires an authenticated dashboard user.
-func (c *Client) GetPlaylist(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetPlaylistRequest(c.Server, id)
+func (c *Client) GetPlaylist(ctx context.Context, id ResourceID, params *GetPlaylistParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetPlaylistRequest(c.Server, id, params)
 	if err != nil {
 		return nil, err
 	}
@@ -28967,7 +30764,7 @@ func (c *Client) ListPlugins(ctx context.Context, reqEditors ...RequestEditorFn)
 
 // ListCountdownBarInstances performs a GET /api/v1/plugins/countdown-bar/instances (the `ListCountdownBarInstances` operationId) request.
 //
-// List configured Countdown Bar instances.
+// List countdown bars, strongest priority first.
 func (c *Client) ListCountdownBarInstances(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListCountdownBarInstancesRequest(c.Server)
 	if err != nil {
@@ -28983,7 +30780,7 @@ func (c *Client) ListCountdownBarInstances(ctx context.Context, reqEditors ...Re
 // CreateCountdownBarInstanceWithBody performs a POST /api/v1/plugins/countdown-bar/instances (the `CreateCountdownBarInstance` operationId) request,
 // with any type of body and a specified content type.
 //
-// Create a Countdown Bar instance. Requires an Owner or Administrator.
+// Create a countdown bar. Requires plugins.manage and screen access to its targets.
 func (c *Client) CreateCountdownBarInstanceWithBody(ctx context.Context, params *CreateCountdownBarInstanceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateCountdownBarInstanceRequestWithBody(c.Server, params, contentType, body)
 	if err != nil {
@@ -28999,7 +30796,7 @@ func (c *Client) CreateCountdownBarInstanceWithBody(ctx context.Context, params 
 // CreateCountdownBarInstance performs a POST /api/v1/plugins/countdown-bar/instances (the `CreateCountdownBarInstance` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Create a Countdown Bar instance. Requires an Owner or Administrator.
+// Create a countdown bar. Requires plugins.manage and screen access to its targets.
 func (c *Client) CreateCountdownBarInstance(ctx context.Context, params *CreateCountdownBarInstanceParams, body CreateCountdownBarInstanceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateCountdownBarInstanceRequest(c.Server, params, body)
 	if err != nil {
@@ -29014,7 +30811,7 @@ func (c *Client) CreateCountdownBarInstance(ctx context.Context, params *CreateC
 
 // DeleteCountdownBarInstance performs a DELETE /api/v1/plugins/countdown-bar/instances/{id} (the `DeleteCountdownBarInstance` operationId) request.
 //
-// Delete a Countdown Bar instance. Requires an Owner or Administrator.
+// Delete a countdown bar and remove it from its screens.
 func (c *Client) DeleteCountdownBarInstance(ctx context.Context, id ResourceID, params *DeleteCountdownBarInstanceParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDeleteCountdownBarInstanceRequest(c.Server, id, params)
 	if err != nil {
@@ -29029,7 +30826,7 @@ func (c *Client) DeleteCountdownBarInstance(ctx context.Context, id ResourceID, 
 
 // GetCountdownBarInstance performs a GET /api/v1/plugins/countdown-bar/instances/{id} (the `GetCountdownBarInstance` operationId) request.
 //
-// Get a Countdown Bar instance.
+// Get one countdown bar with its current revision, to send back as expectedRevision when updating it.
 func (c *Client) GetCountdownBarInstance(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetCountdownBarInstanceRequest(c.Server, id)
 	if err != nil {
@@ -29045,7 +30842,7 @@ func (c *Client) GetCountdownBarInstance(ctx context.Context, id ResourceID, req
 // UpdateCountdownBarInstanceWithBody performs a PUT /api/v1/plugins/countdown-bar/instances/{id} (the `UpdateCountdownBarInstance` operationId) request,
 // with any type of body and a specified content type.
 //
-// Replace a Countdown Bar instance. Requires an Owner or Administrator.
+// Replace a countdown bar when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
 func (c *Client) UpdateCountdownBarInstanceWithBody(ctx context.Context, id ResourceID, params *UpdateCountdownBarInstanceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateCountdownBarInstanceRequestWithBody(c.Server, id, params, contentType, body)
 	if err != nil {
@@ -29061,7 +30858,7 @@ func (c *Client) UpdateCountdownBarInstanceWithBody(ctx context.Context, id Reso
 // UpdateCountdownBarInstance performs a PUT /api/v1/plugins/countdown-bar/instances/{id} (the `UpdateCountdownBarInstance` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Replace a Countdown Bar instance. Requires an Owner or Administrator.
+// Replace a countdown bar when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
 func (c *Client) UpdateCountdownBarInstance(ctx context.Context, id ResourceID, params *UpdateCountdownBarInstanceParams, body UpdateCountdownBarInstanceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateCountdownBarInstanceRequest(c.Server, id, params, body)
 	if err != nil {
@@ -29089,11 +30886,539 @@ func (c *Client) GetDependencyGraph(ctx context.Context, reqEditors ...RequestEd
 	return c.Client.Do(req)
 }
 
+// ListMenuBoards performs a GET /api/v1/plugins/menu-board/menus (the `ListMenuBoards` operationId) request.
+//
+// List menus, strongest priority first.
+func (c *Client) ListMenuBoards(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListMenuBoardsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateMenuBoardWithBody performs a POST /api/v1/plugins/menu-board/menus (the `CreateMenuBoard` operationId) request,
+// with any type of body and a specified content type.
+//
+// Create a menu. Requires plugins.manage and screen access to its targets.
+func (c *Client) CreateMenuBoardWithBody(ctx context.Context, params *CreateMenuBoardParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateMenuBoardRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateMenuBoard performs a POST /api/v1/plugins/menu-board/menus (the `CreateMenuBoard` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Create a menu. Requires plugins.manage and screen access to its targets.
+func (c *Client) CreateMenuBoard(ctx context.Context, params *CreateMenuBoardParams, body CreateMenuBoardJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateMenuBoardRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteMenuBoard performs a DELETE /api/v1/plugins/menu-board/menus/{id} (the `DeleteMenuBoard` operationId) request.
+//
+// Delete a menu and remove it from its screens.
+func (c *Client) DeleteMenuBoard(ctx context.Context, id ResourceID, params *DeleteMenuBoardParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteMenuBoardRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetMenuBoard performs a GET /api/v1/plugins/menu-board/menus/{id} (the `GetMenuBoard` operationId) request.
+//
+// Get one menu with its current revision, to send back as expectedRevision when updating it.
+func (c *Client) GetMenuBoard(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetMenuBoardRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateMenuBoardWithBody performs a PUT /api/v1/plugins/menu-board/menus/{id} (the `UpdateMenuBoard` operationId) request,
+// with any type of body and a specified content type.
+//
+// Replace a menu when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+func (c *Client) UpdateMenuBoardWithBody(ctx context.Context, id ResourceID, params *UpdateMenuBoardParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateMenuBoardRequestWithBody(c.Server, id, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateMenuBoard performs a PUT /api/v1/plugins/menu-board/menus/{id} (the `UpdateMenuBoard` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Replace a menu when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+func (c *Client) UpdateMenuBoard(ctx context.Context, id ResourceID, params *UpdateMenuBoardParams, body UpdateMenuBoardJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateMenuBoardRequest(c.Server, id, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListRoomSigns performs a GET /api/v1/plugins/room-sign/rooms (the `ListRoomSigns` operationId) request.
+//
+// List rooms, strongest priority first.
+func (c *Client) ListRoomSigns(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListRoomSignsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateRoomSignWithBody performs a POST /api/v1/plugins/room-sign/rooms (the `CreateRoomSign` operationId) request,
+// with any type of body and a specified content type.
+//
+// Create a room. Requires plugins.manage and screen access to its targets.
+func (c *Client) CreateRoomSignWithBody(ctx context.Context, params *CreateRoomSignParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateRoomSignRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateRoomSign performs a POST /api/v1/plugins/room-sign/rooms (the `CreateRoomSign` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Create a room. Requires plugins.manage and screen access to its targets.
+func (c *Client) CreateRoomSign(ctx context.Context, params *CreateRoomSignParams, body CreateRoomSignJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateRoomSignRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteRoomSign performs a DELETE /api/v1/plugins/room-sign/rooms/{id} (the `DeleteRoomSign` operationId) request.
+//
+// Delete a room and remove it from its screens.
+func (c *Client) DeleteRoomSign(ctx context.Context, id ResourceID, params *DeleteRoomSignParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteRoomSignRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetRoomSign performs a GET /api/v1/plugins/room-sign/rooms/{id} (the `GetRoomSign` operationId) request.
+//
+// Get one room with its current revision, to send back as expectedRevision when updating it.
+func (c *Client) GetRoomSign(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetRoomSignRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateRoomSignWithBody performs a PUT /api/v1/plugins/room-sign/rooms/{id} (the `UpdateRoomSign` operationId) request,
+// with any type of body and a specified content type.
+//
+// Replace a room when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+func (c *Client) UpdateRoomSignWithBody(ctx context.Context, id ResourceID, params *UpdateRoomSignParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateRoomSignRequestWithBody(c.Server, id, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateRoomSign performs a PUT /api/v1/plugins/room-sign/rooms/{id} (the `UpdateRoomSign` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Replace a room when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+func (c *Client) UpdateRoomSign(ctx context.Context, id ResourceID, params *UpdateRoomSignParams, body UpdateRoomSignJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateRoomSignRequest(c.Server, id, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetPluginAutomation performs a GET /api/v1/plugins/{pluginId}/automation (the `GetPluginAutomation` operationId) request.
 //
 // A known, installed plugin's resolved automation document. Readable by any signed-in account. Operator clients dispatch generic commands on it without naming the plugin. Unknown plugins answer plugin_not_found, known-but-uninstalled ones plugin_not_installed, and plugins with no automation mapping plugin_automation_not_found.
 func (c *Client) GetPluginAutomation(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetPluginAutomationRequest(c.Server, pluginId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListPluginConnections performs a GET /api/v1/plugins/{pluginId}/connections (the `ListPluginConnections` operationId) request.
+//
+// Lists the connection records of a Plugin Manifest API 3 plugin that declares connections. Requires plugins.use. A record never holds a credential. Each record states whether it can be used now and why not.
+func (c *Client) ListPluginConnections(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListPluginConnectionsRequest(c.Server, pluginId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreatePluginConnectionWithBody performs a POST /api/v1/plugins/{pluginId}/connections (the `CreatePluginConnection` operationId) request,
+// with any type of body and a specified content type.
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a record for one declared connection. An operator connection needs its origin; a connection with fixed origins takes none. A new record has no consent.
+func (c *Client) CreatePluginConnectionWithBody(ctx context.Context, pluginId PluginID, params *CreatePluginConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreatePluginConnectionRequestWithBody(c.Server, pluginId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreatePluginConnection performs a POST /api/v1/plugins/{pluginId}/connections (the `CreatePluginConnection` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a record for one declared connection. An operator connection needs its origin; a connection with fixed origins takes none. A new record has no consent.
+func (c *Client) CreatePluginConnection(ctx context.Context, pluginId PluginID, params *CreatePluginConnectionParams, body CreatePluginConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreatePluginConnectionRequest(c.Server, pluginId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeletePluginConnection performs a DELETE /api/v1/plugins/{pluginId}/connections/{connectionId} (the `DeletePluginConnection` operationId) request.
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Deletes a record that no setting or instance references. A connected oauth2 connection must be disconnected first.
+func (c *Client) DeletePluginConnection(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *DeletePluginConnectionParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeletePluginConnectionRequest(c.Server, pluginId, connectionId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetPluginConnection performs a GET /api/v1/plugins/{pluginId}/connections/{connectionId} (the `GetPluginConnection` operationId) request.
+//
+// Reads one connection record. Requires plugins.use.
+func (c *Client) GetPluginConnection(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetPluginConnectionRequest(c.Server, pluginId, connectionId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdatePluginConnectionWithBody performs a PUT /api/v1/plugins/{pluginId}/connections/{connectionId} (the `UpdatePluginConnection` operationId) request,
+// with any type of body and a specified content type.
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Changes the name or the origin. expectedRevision is required. A changed origin clears every consent, because a consent never carries to another destination. Consents change only through the consents operation.
+func (c *Client) UpdatePluginConnectionWithBody(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdatePluginConnectionRequestWithBody(c.Server, pluginId, connectionId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdatePluginConnection performs a PUT /api/v1/plugins/{pluginId}/connections/{connectionId} (the `UpdatePluginConnection` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Changes the name or the origin. expectedRevision is required. A changed origin clears every consent, because a consent never carries to another destination. Consents change only through the consents operation.
+func (c *Client) UpdatePluginConnection(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, body UpdatePluginConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdatePluginConnectionRequest(c.Server, pluginId, connectionId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PluginConnectionOAuthCallback performs a GET /api/v1/plugins/{pluginId}/connections/{connectionId}/callback (the `PluginConnectionOAuthCallback` operationId) request.
+//
+// The redirect URI an operator registers with the OAuth provider. It is a browser navigation from the provider and carries no Tilecast credential: the Studio session cookie is SameSite=Strict and does not arrive on a cross-site navigation. The route changes nothing. It redirects to the fixed Studio page of the connection and puts state, code, and a provider error code in the URL fragment, where Studio completes the attempt. No parameter chooses the destination. The response has Referrer-Policy no-referrer and Cache-Control no-store.
+func (c *Client) PluginConnectionOAuthCallback(ctx context.Context, pluginId PluginID, connectionId string, params *PluginConnectionOAuthCallbackParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPluginConnectionOAuthCallbackRequest(c.Server, pluginId, connectionId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetPluginConnectionConsentsWithBody performs a PUT /api/v1/plugins/{pluginId}/connections/{connectionId}/consents (the `SetPluginConnectionConsents` operationId) request,
+// with any type of body and a specified content type.
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the three separate consents to the states in the request. A consent the declaration does not make possible is refused. Plain HTTP needs the private network consent, and a plaintext secret needs plain HTTP. A consent applies only to the declaration and the origin it was given for.
+func (c *Client) SetPluginConnectionConsentsWithBody(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetPluginConnectionConsentsRequestWithBody(c.Server, pluginId, connectionId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetPluginConnectionConsents performs a PUT /api/v1/plugins/{pluginId}/connections/{connectionId}/consents (the `SetPluginConnectionConsents` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the three separate consents to the states in the request. A consent the declaration does not make possible is refused. Plain HTTP needs the private network consent, and a plaintext secret needs plain HTTP. A consent applies only to the declaration and the origin it was given for.
+func (c *Client) SetPluginConnectionConsents(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, body SetPluginConnectionConsentsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetPluginConnectionConsentsRequest(c.Server, pluginId, connectionId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CompletePluginConnectionOAuthWithBody performs a POST /api/v1/plugins/{pluginId}/connections/{connectionId}/oauth/complete (the `CompletePluginConnectionOAuth` operationId) request,
+// with any type of body and a specified content type.
+//
+// Requires a Studio session, plugins.manage, the admin scope, and CSRF. A bearer grant cannot complete an attempt. Consumes the attempt the state names before anything else, so a state is single use across every Server process. The attempt must belong to this plugin, this connection, and the signed-in operator, and must not have expired. The Server exchanges the code with the PKCE verifier at the declared token endpoint through the outbound engine and stores the tokens as encrypted connection secrets. No response holds a token.
+func (c *Client) CompletePluginConnectionOAuthWithBody(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *CompletePluginConnectionOAuthParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCompletePluginConnectionOAuthRequestWithBody(c.Server, pluginId, connectionId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CompletePluginConnectionOAuth performs a POST /api/v1/plugins/{pluginId}/connections/{connectionId}/oauth/complete (the `CompletePluginConnectionOAuth` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Requires a Studio session, plugins.manage, the admin scope, and CSRF. A bearer grant cannot complete an attempt. Consumes the attempt the state names before anything else, so a state is single use across every Server process. The attempt must belong to this plugin, this connection, and the signed-in operator, and must not have expired. The Server exchanges the code with the PKCE verifier at the declared token endpoint through the outbound engine and stores the tokens as encrypted connection secrets. No response holds a token.
+func (c *Client) CompletePluginConnectionOAuth(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *CompletePluginConnectionOAuthParams, body CompletePluginConnectionOAuthJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCompletePluginConnectionOAuthRequest(c.Server, pluginId, connectionId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DisconnectPluginConnectionOAuth performs a POST /api/v1/plugins/{pluginId}/connections/{connectionId}/oauth/disconnect (the `DisconnectPluginConnectionOAuth` operationId) request.
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Asks the provider to revoke the grant (RFC 7009) when the declaration has a revocation endpoint, then deletes the local tokens in every case. oauth.revocation records confirmed, failed, or not_declared.
+func (c *Client) DisconnectPluginConnectionOAuth(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *DisconnectPluginConnectionOAuthParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDisconnectPluginConnectionOAuthRequest(c.Server, pluginId, connectionId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// StartPluginConnectionOAuth performs a POST /api/v1/plugins/{pluginId}/connections/{connectionId}/oauth/start (the `StartPluginConnectionOAuth` operationId) request.
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Begins an OAuth 2.0 authorization code attempt with PKCE S256 for an oauth2 connection and returns the provider URL to open. The attempt is bound to this plugin, this connection, and the signed-in operator, expires after ten minutes, and replaces an earlier attempt of the connection. Needs an https TILECAST_PUBLIC_URL, a client ID, and a client secret when the declaration authenticates the client.
+func (c *Client) StartPluginConnectionOAuth(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *StartPluginConnectionOAuthParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewStartPluginConnectionOAuthRequest(c.Server, pluginId, connectionId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DiscardPluginDelivery performs a DELETE /api/v1/plugins/{pluginId}/deliveries/{deliveryId} (the `DiscardPluginDelivery` operationId) request.
+//
+// Requires the Owner-reserved plugins.deliveries.manage and the admin scope. Cookie requests also require CSRF. Deletes a parked delivery. The plugin never receives it. The audit event names the delivery, its kind, and its subject, never its payload.
+func (c *Client) DiscardPluginDelivery(ctx context.Context, pluginId PluginID, deliveryId PluginDeliveryID, params *DiscardPluginDeliveryParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDiscardPluginDeliveryRequest(c.Server, pluginId, deliveryId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RetryPluginDelivery performs a POST /api/v1/plugins/{pluginId}/deliveries/{deliveryId}/retry (the `RetryPluginDelivery` operationId) request.
+//
+// Requires the Owner-reserved plugins.deliveries.manage and the admin scope. Cookie requests also require CSRF. Returns a parked delivery to the end of its subject's queue with the same delivery ID; its attempts start again. The audit event names the delivery, its kind, and its subject, never its payload.
+func (c *Client) RetryPluginDelivery(ctx context.Context, pluginId PluginID, deliveryId PluginDeliveryID, params *RetryPluginDeliveryParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRetryPluginDeliveryRequest(c.Server, pluginId, deliveryId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListPluginFeeds performs a GET /api/v1/plugins/{pluginId}/feeds (the `ListPluginFeeds` operationId) request.
+//
+// Lists the feed datasets of a Plugin Manifest API 3 plugin that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
+func (c *Client) ListPluginFeeds(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListPluginFeedsRequest(c.Server, pluginId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetPluginFeedOverrideWithBody performs a PUT /api/v1/plugins/{pluginId}/feeds/{datasetId}/overrides (the `SetPluginFeedOverride` operationId) request,
+// with any type of body and a specified content type.
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the operator override of one record field, or removes it with a null value. Only a field with the local or local_until_changed policy takes an override. The value is validated like the field's upstream value. The host never rewrites the upstream value.
+func (c *Client) SetPluginFeedOverrideWithBody(ctx context.Context, pluginId PluginID, datasetId openapi_types.UUID, params *SetPluginFeedOverrideParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetPluginFeedOverrideRequestWithBody(c.Server, pluginId, datasetId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetPluginFeedOverride performs a PUT /api/v1/plugins/{pluginId}/feeds/{datasetId}/overrides (the `SetPluginFeedOverride` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the operator override of one record field, or removes it with a null value. Only a field with the local or local_until_changed policy takes an override. The value is validated like the field's upstream value. The host never rewrites the upstream value.
+func (c *Client) SetPluginFeedOverride(ctx context.Context, pluginId PluginID, datasetId openapi_types.UUID, params *SetPluginFeedOverrideParams, body SetPluginFeedOverrideJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetPluginFeedOverrideRequest(c.Server, pluginId, datasetId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListPluginFeedRecords performs a GET /api/v1/plugins/{pluginId}/feeds/{datasetId}/records (the `ListPluginFeedRecords` operationId) request.
+//
+// Requires plugins.use. One page of a dataset's records: for each field the upstream value the plugin published, the operator's override, and the effective value Players show, with the reason the host removed an override and the code of a failed image import.
+func (c *Client) ListPluginFeedRecords(ctx context.Context, pluginId PluginID, datasetId openapi_types.UUID, params *ListPluginFeedRecordsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListPluginFeedRecordsRequest(c.Server, pluginId, datasetId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -29124,6 +31449,83 @@ func (c *Client) InstallPlugin(ctx context.Context, pluginId PluginID, params *I
 // Requires the Owner or Administrator role and an authenticated user with the admin scope. Cookie requests also require CSRF. Deletes the installation record. Never deletes plugin data; refuses while plugin-owned resources remain. Idempotent for a plugin that is not installed. An installation row for a plugin this release does not know may also be removed; only the row is deleted.
 func (c *Client) RemovePlugin(ctx context.Context, pluginId PluginID, params *RemovePluginParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewRemovePluginRequest(c.Server, pluginId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetPluginStatus performs a GET /api/v1/plugins/{pluginId}/status (the `GetPluginStatus` operationId) request.
+//
+// Requires plugins.use. The operational status of a Plugin Manifest API 3 plugin: its delivery queue (pending, running, and parked deliveries, expired deliveries, and the last stable failure code). The status never holds a payload, a secret, or an error text. See docs/plugin-delivery.md.
+func (c *Client) GetPluginStatus(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetPluginStatusRequest(c.Server, pluginId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListPluginWebhooks performs a GET /api/v1/plugins/{pluginId}/webhooks (the `ListPluginWebhooks` operationId) request.
+//
+// Requires plugins.use. The webhooks a Plugin Manifest API 3 plugin declares, with the exact endpoint address, its reachability, the state of the signing secret, the latest accepted, repeated, and refused requests, and, for a token webhook, its tokens without secrets.
+func (c *Client) ListPluginWebhooks(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListPluginWebhooksRequest(c.Server, pluginId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreatePluginWebhookTokenWithBody performs a POST /api/v1/plugins/{pluginId}/webhooks/{webhookId}/tokens (the `CreatePluginWebhookToken` operationId) request,
+// with any type of body and a specified content type.
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a token for one token webhook. The answer holds the token tch_<public id>.<secret> once; it is never shown again. The Server stores only the SHA-256 digest of the secret. A webhook has at most 10 active tokens.
+func (c *Client) CreatePluginWebhookTokenWithBody(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, params *CreatePluginWebhookTokenParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreatePluginWebhookTokenRequestWithBody(c.Server, pluginId, webhookId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreatePluginWebhookToken performs a POST /api/v1/plugins/{pluginId}/webhooks/{webhookId}/tokens (the `CreatePluginWebhookToken` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a token for one token webhook. The answer holds the token tch_<public id>.<secret> once; it is never shown again. The Server stores only the SHA-256 digest of the secret. A webhook has at most 10 active tokens.
+func (c *Client) CreatePluginWebhookToken(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, params *CreatePluginWebhookTokenParams, body CreatePluginWebhookTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreatePluginWebhookTokenRequest(c.Server, pluginId, webhookId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RevokePluginWebhookToken performs a DELETE /api/v1/plugins/{pluginId}/webhooks/{webhookId}/tokens/{tokenId} (the `RevokePluginWebhookToken` operationId) request.
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Revokes a token for good. A revoked token never authenticates again.
+func (c *Client) RevokePluginWebhookToken(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, tokenId openapi_types.UUID, params *RevokePluginWebhookTokenParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRevokePluginWebhookTokenRequest(c.Server, pluginId, webhookId, tokenId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -32569,7 +34971,7 @@ func (c *Client) DeleteMosaicData(ctx context.Context, reqEditors ...RequestEdit
 
 // PutMosaicPreferencesWithBody Save Mosaic preferences
 //
-// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Starting or resuming reporting requires explicit acknowledgement of the current reporting policy. An ordinary save without reviewedPolicyVersion preserves an enabled installation's accepted policy. Requires the system.manage capability, the admin scope and the CSRF token.
 //
 // Takes any type of body and a specified content type.
 //
@@ -32588,7 +34990,7 @@ func (c *Client) PutMosaicPreferencesWithBody(ctx context.Context, contentType s
 
 // PutMosaicPreferences Save Mosaic preferences
 //
-// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Starting or resuming reporting requires explicit acknowledgement of the current reporting policy. An ordinary save without reviewedPolicyVersion preserves an enabled installation's accepted policy. Requires the system.manage capability, the admin scope and the CSRF token.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -32646,6 +35048,36 @@ func (c *Client) ClaimMosaicPrompt(ctx context.Context, reqEditors ...RequestEdi
 // Corresponds with POST /api/v1/system/mosaic/report (the `SendMosaicReport` operationId).
 func (c *Client) SendMosaicReport(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSendMosaicReportRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetPluginSecretStatus performs a GET /api/v1/system/plugin-secrets (the `GetPluginSecretStatus` operationId) request.
+//
+// Read the plugin secret key status: the current and held key encryption key IDs (never key bytes), whether an Owner confirmed exporting exactly this key set, how many secrets exist, and how many this server cannot read. Studio warns Owners until the export is confirmed. Requires system.backups with the admin scope.
+func (c *Client) GetPluginSecretStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetPluginSecretStatusRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ConfirmPluginSecretExport performs a POST /api/v1/system/plugin-secrets/export-confirmations (the `ConfirmPluginSecretExport` operationId) request.
+//
+// Record that the current key set was exported with `tilecast-server secrets export-kek` and stored apart from backups. A key rotation changes the set, so the warning returns. Requires system.backups with the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
+func (c *Client) ConfirmPluginSecretExport(ctx context.Context, params *ConfirmPluginSecretExportParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewConfirmPluginSecretExportRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -35599,33 +38031,6 @@ func NewGetNwsMonitorRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
-// NewUpdateNwsMonitorRequest constructs an http.Request for the UpdateNwsMonitor method
-func NewUpdateNwsMonitorRequest(server string) (*http.Request, error) {
-	var err error
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/api/v1/alerts/nws/monitor")
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
 // NewPollNwsAlertsRequest constructs an http.Request for the PollNwsAlerts method
 func NewPollNwsAlertsRequest(server string) (*http.Request, error) {
 	var err error
@@ -35653,8 +38058,8 @@ func NewPollNwsAlertsRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
-// NewCreateNwsRuleRequest constructs an http.Request for the CreateNwsRule method
-func NewCreateNwsRuleRequest(server string) (*http.Request, error) {
+// NewListNwsRulesRequest constructs an http.Request for the ListNwsRules method
+func NewListNwsRulesRequest(server string) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -35672,7 +38077,7 @@ func NewCreateNwsRuleRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -35680,8 +38085,63 @@ func NewCreateNwsRuleRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewCreateNwsRuleRequest calls the generic CreateNwsRule builder with application/json body
+func NewCreateNwsRuleRequest(server string, params *CreateNwsRuleParams, body CreateNwsRuleJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateNwsRuleRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCreateNwsRuleRequestWithBody constructs an http.Request for the CreateNwsRule method, with any body, and a specified content type
+func NewCreateNwsRuleRequestWithBody(server string, params *CreateNwsRuleParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/alerts/nws/rules")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
 // NewDeleteNwsRuleRequest constructs an http.Request for the DeleteNwsRule method
-func NewDeleteNwsRuleRequest(server string, id openapi_types.UUID) (*http.Request, error) {
+func NewDeleteNwsRuleRequest(server string, id ResourceID, params *DeleteNwsRuleParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -35711,11 +38171,26 @@ func NewDeleteNwsRuleRequest(server string, id openapi_types.UUID) (*http.Reques
 		return nil, err
 	}
 
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
 	return req, nil
 }
 
-// NewUpdateNwsRuleRequest constructs an http.Request for the UpdateNwsRule method
-func NewUpdateNwsRuleRequest(server string, id openapi_types.UUID) (*http.Request, error) {
+// NewGetNwsRuleRequest constructs an http.Request for the GetNwsRule method
+func NewGetNwsRuleRequest(server string, id ResourceID) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -35740,9 +38215,153 @@ func NewUpdateNwsRuleRequest(server string, id openapi_types.UUID) (*http.Reques
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), nil)
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateNwsRuleRequest calls the generic UpdateNwsRule builder with application/json body
+func NewUpdateNwsRuleRequest(server string, id ResourceID, params *UpdateNwsRuleParams, body UpdateNwsRuleJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateNwsRuleRequestWithBody(server, id, params, "application/json", bodyReader)
+}
+
+// NewUpdateNwsRuleRequestWithBody constructs an http.Request for the UpdateNwsRule method, with any body, and a specified content type
+func NewUpdateNwsRuleRequestWithBody(server string, id ResourceID, params *UpdateNwsRuleParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/alerts/nws/rules/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewGetEmergencyAlertsOrganizationSettingsRequest constructs an http.Request for the GetEmergencyAlertsOrganizationSettings method
+func NewGetEmergencyAlertsOrganizationSettingsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/alerts/nws/settings/organization")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateEmergencyAlertsOrganizationSettingsRequest calls the generic UpdateEmergencyAlertsOrganizationSettings builder with application/json body
+func NewUpdateEmergencyAlertsOrganizationSettingsRequest(server string, params *UpdateEmergencyAlertsOrganizationSettingsParams, body UpdateEmergencyAlertsOrganizationSettingsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateEmergencyAlertsOrganizationSettingsRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewUpdateEmergencyAlertsOrganizationSettingsRequestWithBody constructs an http.Request for the UpdateEmergencyAlertsOrganizationSettings method, with any body, and a specified content type
+func NewUpdateEmergencyAlertsOrganizationSettingsRequestWithBody(server string, params *UpdateEmergencyAlertsOrganizationSettingsParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/alerts/nws/settings/organization")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
 	}
 
 	return req, nil
@@ -41124,6 +43743,49 @@ func NewCreateFormRequestWithBody(server string, contentType string, body io.Rea
 	}
 
 	operationPath := fmt.Sprintf("/api/v1/forms")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewReceivePluginWebhookRequestWithBody constructs an http.Request for the ReceivePluginWebhook method, with any body, and a specified content type
+func NewReceivePluginWebhookRequestWithBody(server string, pluginId PluginID, webhookId PluginWebhookID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "webhookId", webhookId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/hooks/%s/%s", pathParam0, pathParam1)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -46707,7 +49369,7 @@ func NewDeletePlaylistRequest(server string, id ResourceID, params *DeletePlayli
 }
 
 // NewGetPlaylistRequest constructs an http.Request for the GetPlaylist method
-func NewGetPlaylistRequest(server string, id ResourceID) (*http.Request, error) {
+func NewGetPlaylistRequest(server string, id ResourceID, params *GetPlaylistParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -46730,6 +49392,33 @@ func NewGetPlaylistRequest(server string, id ResourceID) (*http.Request, error) 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.View != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "view", *params.View, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -47986,6 +50675,460 @@ func NewGetDependencyGraphRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewListMenuBoardsRequest constructs an http.Request for the ListMenuBoards method
+func NewListMenuBoardsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/menu-board/menus")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateMenuBoardRequest calls the generic CreateMenuBoard builder with application/json body
+func NewCreateMenuBoardRequest(server string, params *CreateMenuBoardParams, body CreateMenuBoardJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateMenuBoardRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCreateMenuBoardRequestWithBody constructs an http.Request for the CreateMenuBoard method, with any body, and a specified content type
+func NewCreateMenuBoardRequestWithBody(server string, params *CreateMenuBoardParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/menu-board/menus")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewDeleteMenuBoardRequest constructs an http.Request for the DeleteMenuBoard method
+func NewDeleteMenuBoardRequest(server string, id ResourceID, params *DeleteMenuBoardParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/menu-board/menus/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewGetMenuBoardRequest constructs an http.Request for the GetMenuBoard method
+func NewGetMenuBoardRequest(server string, id ResourceID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/menu-board/menus/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateMenuBoardRequest calls the generic UpdateMenuBoard builder with application/json body
+func NewUpdateMenuBoardRequest(server string, id ResourceID, params *UpdateMenuBoardParams, body UpdateMenuBoardJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateMenuBoardRequestWithBody(server, id, params, "application/json", bodyReader)
+}
+
+// NewUpdateMenuBoardRequestWithBody constructs an http.Request for the UpdateMenuBoard method, with any body, and a specified content type
+func NewUpdateMenuBoardRequestWithBody(server string, id ResourceID, params *UpdateMenuBoardParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/menu-board/menus/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewListRoomSignsRequest constructs an http.Request for the ListRoomSigns method
+func NewListRoomSignsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/room-sign/rooms")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateRoomSignRequest calls the generic CreateRoomSign builder with application/json body
+func NewCreateRoomSignRequest(server string, params *CreateRoomSignParams, body CreateRoomSignJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateRoomSignRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCreateRoomSignRequestWithBody constructs an http.Request for the CreateRoomSign method, with any body, and a specified content type
+func NewCreateRoomSignRequestWithBody(server string, params *CreateRoomSignParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/room-sign/rooms")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewDeleteRoomSignRequest constructs an http.Request for the DeleteRoomSign method
+func NewDeleteRoomSignRequest(server string, id ResourceID, params *DeleteRoomSignParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/room-sign/rooms/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewGetRoomSignRequest constructs an http.Request for the GetRoomSign method
+func NewGetRoomSignRequest(server string, id ResourceID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/room-sign/rooms/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateRoomSignRequest calls the generic UpdateRoomSign builder with application/json body
+func NewUpdateRoomSignRequest(server string, id ResourceID, params *UpdateRoomSignParams, body UpdateRoomSignJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateRoomSignRequestWithBody(server, id, params, "application/json", bodyReader)
+}
+
+// NewUpdateRoomSignRequestWithBody constructs an http.Request for the UpdateRoomSign method, with any body, and a specified content type
+func NewUpdateRoomSignRequestWithBody(server string, id ResourceID, params *UpdateRoomSignParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/room-sign/rooms/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
 // NewGetPluginAutomationRequest constructs an http.Request for the GetPluginAutomation method
 func NewGetPluginAutomationRequest(server string, pluginId PluginID) (*http.Request, error) {
 	var err error
@@ -48010,6 +51153,905 @@ func NewGetPluginAutomationRequest(server string, pluginId PluginID) (*http.Requ
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListPluginConnectionsRequest constructs an http.Request for the ListPluginConnections method
+func NewListPluginConnectionsRequest(server string, pluginId PluginID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/connections", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreatePluginConnectionRequest calls the generic CreatePluginConnection builder with application/json body
+func NewCreatePluginConnectionRequest(server string, pluginId PluginID, params *CreatePluginConnectionParams, body CreatePluginConnectionJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreatePluginConnectionRequestWithBody(server, pluginId, params, "application/json", bodyReader)
+}
+
+// NewCreatePluginConnectionRequestWithBody constructs an http.Request for the CreatePluginConnection method, with any body, and a specified content type
+func NewCreatePluginConnectionRequestWithBody(server string, pluginId PluginID, params *CreatePluginConnectionParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/connections", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewDeletePluginConnectionRequest constructs an http.Request for the DeletePluginConnection method
+func NewDeletePluginConnectionRequest(server string, pluginId PluginID, connectionId PluginConnectionID, params *DeletePluginConnectionParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "connectionId", connectionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/connections/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewGetPluginConnectionRequest constructs an http.Request for the GetPluginConnection method
+func NewGetPluginConnectionRequest(server string, pluginId PluginID, connectionId PluginConnectionID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "connectionId", connectionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/connections/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdatePluginConnectionRequest calls the generic UpdatePluginConnection builder with application/json body
+func NewUpdatePluginConnectionRequest(server string, pluginId PluginID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, body UpdatePluginConnectionJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdatePluginConnectionRequestWithBody(server, pluginId, connectionId, params, "application/json", bodyReader)
+}
+
+// NewUpdatePluginConnectionRequestWithBody constructs an http.Request for the UpdatePluginConnection method, with any body, and a specified content type
+func NewUpdatePluginConnectionRequestWithBody(server string, pluginId PluginID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "connectionId", connectionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/connections/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewPluginConnectionOAuthCallbackRequest constructs an http.Request for the PluginConnectionOAuthCallback method
+func NewPluginConnectionOAuthCallbackRequest(server string, pluginId PluginID, connectionId string, params *PluginConnectionOAuthCallbackParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "connectionId", connectionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/connections/%s/callback", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.State != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "state", *params.State, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Code != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "code", *params.Code, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Error != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "error", *params.Error, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSetPluginConnectionConsentsRequest calls the generic SetPluginConnectionConsents builder with application/json body
+func NewSetPluginConnectionConsentsRequest(server string, pluginId PluginID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, body SetPluginConnectionConsentsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetPluginConnectionConsentsRequestWithBody(server, pluginId, connectionId, params, "application/json", bodyReader)
+}
+
+// NewSetPluginConnectionConsentsRequestWithBody constructs an http.Request for the SetPluginConnectionConsents method, with any body, and a specified content type
+func NewSetPluginConnectionConsentsRequestWithBody(server string, pluginId PluginID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "connectionId", connectionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/connections/%s/consents", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewCompletePluginConnectionOAuthRequest calls the generic CompletePluginConnectionOAuth builder with application/json body
+func NewCompletePluginConnectionOAuthRequest(server string, pluginId PluginID, connectionId PluginConnectionID, params *CompletePluginConnectionOAuthParams, body CompletePluginConnectionOAuthJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCompletePluginConnectionOAuthRequestWithBody(server, pluginId, connectionId, params, "application/json", bodyReader)
+}
+
+// NewCompletePluginConnectionOAuthRequestWithBody constructs an http.Request for the CompletePluginConnectionOAuth method, with any body, and a specified content type
+func NewCompletePluginConnectionOAuthRequestWithBody(server string, pluginId PluginID, connectionId PluginConnectionID, params *CompletePluginConnectionOAuthParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "connectionId", connectionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/connections/%s/oauth/complete", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewDisconnectPluginConnectionOAuthRequest constructs an http.Request for the DisconnectPluginConnectionOAuth method
+func NewDisconnectPluginConnectionOAuthRequest(server string, pluginId PluginID, connectionId PluginConnectionID, params *DisconnectPluginConnectionOAuthParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "connectionId", connectionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/connections/%s/oauth/disconnect", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewStartPluginConnectionOAuthRequest constructs an http.Request for the StartPluginConnectionOAuth method
+func NewStartPluginConnectionOAuthRequest(server string, pluginId PluginID, connectionId PluginConnectionID, params *StartPluginConnectionOAuthParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "connectionId", connectionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/connections/%s/oauth/start", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewDiscardPluginDeliveryRequest constructs an http.Request for the DiscardPluginDelivery method
+func NewDiscardPluginDeliveryRequest(server string, pluginId PluginID, deliveryId PluginDeliveryID, params *DiscardPluginDeliveryParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "deliveryId", deliveryId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/deliveries/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewRetryPluginDeliveryRequest constructs an http.Request for the RetryPluginDelivery method
+func NewRetryPluginDeliveryRequest(server string, pluginId PluginID, deliveryId PluginDeliveryID, params *RetryPluginDeliveryParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "deliveryId", deliveryId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/deliveries/%s/retry", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewListPluginFeedsRequest constructs an http.Request for the ListPluginFeeds method
+func NewListPluginFeedsRequest(server string, pluginId PluginID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/feeds", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSetPluginFeedOverrideRequest calls the generic SetPluginFeedOverride builder with application/json body
+func NewSetPluginFeedOverrideRequest(server string, pluginId PluginID, datasetId openapi_types.UUID, params *SetPluginFeedOverrideParams, body SetPluginFeedOverrideJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetPluginFeedOverrideRequestWithBody(server, pluginId, datasetId, params, "application/json", bodyReader)
+}
+
+// NewSetPluginFeedOverrideRequestWithBody constructs an http.Request for the SetPluginFeedOverride method, with any body, and a specified content type
+func NewSetPluginFeedOverrideRequestWithBody(server string, pluginId PluginID, datasetId openapi_types.UUID, params *SetPluginFeedOverrideParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "datasetId", datasetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/feeds/%s/overrides", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewListPluginFeedRecordsRequest constructs an http.Request for the ListPluginFeedRecords method
+func NewListPluginFeedRecordsRequest(server string, pluginId PluginID, datasetId openapi_types.UUID, params *ListPluginFeedRecordsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "datasetId", datasetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/feeds/%s/records", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Offset != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "offset", *params.Offset, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -48086,6 +52128,206 @@ func NewRemovePluginRequest(server string, pluginId PluginID, params *RemovePlug
 	}
 
 	operationPath := fmt.Sprintf("/api/v1/plugins/%s/installation", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewGetPluginStatusRequest constructs an http.Request for the GetPluginStatus method
+func NewGetPluginStatusRequest(server string, pluginId PluginID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/status", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListPluginWebhooksRequest constructs an http.Request for the ListPluginWebhooks method
+func NewListPluginWebhooksRequest(server string, pluginId PluginID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/webhooks", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreatePluginWebhookTokenRequest calls the generic CreatePluginWebhookToken builder with application/json body
+func NewCreatePluginWebhookTokenRequest(server string, pluginId PluginID, webhookId PluginWebhookID, params *CreatePluginWebhookTokenParams, body CreatePluginWebhookTokenJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreatePluginWebhookTokenRequestWithBody(server, pluginId, webhookId, params, "application/json", bodyReader)
+}
+
+// NewCreatePluginWebhookTokenRequestWithBody constructs an http.Request for the CreatePluginWebhookToken method, with any body, and a specified content type
+func NewCreatePluginWebhookTokenRequestWithBody(server string, pluginId PluginID, webhookId PluginWebhookID, params *CreatePluginWebhookTokenParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "webhookId", webhookId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/webhooks/%s/tokens", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewRevokePluginWebhookTokenRequest constructs an http.Request for the RevokePluginWebhookToken method
+func NewRevokePluginWebhookTokenRequest(server string, pluginId PluginID, webhookId PluginWebhookID, tokenId openapi_types.UUID, params *RevokePluginWebhookTokenParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "pluginId", pluginId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "webhookId", webhookId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithOptions("simple", false, "tokenId", tokenId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/%s/webhooks/%s/tokens/%s", pathParam0, pathParam1, pathParam2)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -55011,6 +59253,75 @@ func NewSendMosaicReportRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewGetPluginSecretStatusRequest constructs an http.Request for the GetPluginSecretStatus method
+func NewGetPluginSecretStatusRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/plugin-secrets")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewConfirmPluginSecretExportRequest constructs an http.Request for the ConfirmPluginSecretExport method
+func NewConfirmPluginSecretExportRequest(server string, params *ConfirmPluginSecretExportParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/plugin-secrets/export-confirmations")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
 // NewSystemResourcesRequest constructs an http.Request for the SystemResources method
 func NewSystemResourcesRequest(server string) (*http.Request, error) {
 	var err error
@@ -57079,19 +61390,12 @@ type ClientWithResponsesInterface interface {
 	// Stop an AirPlay Present session. Requires an Owner or Administrator with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token. The server commits the stop transition and required Player cleanup commands together. Retry if the server returns 503.
 	StopAirplaySessionWithResponse(ctx context.Context, id openapi_types.UUID, params *StopAirplaySessionParams, body StopAirplaySessionJSONRequestBody, reqEditors ...RequestEditorFn) (*StopAirplaySessionResponse, error)
 
-	// GetNwsMonitorWithResponse Read the NWS monitor, rules, active matches, and poll health
+	// GetNwsMonitorWithResponse Read the NWS monitor settings, poll health, and active matches
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with GET /api/v1/alerts/nws (the `GetNwsMonitor` operationId).
 	GetNwsMonitorWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetNwsMonitorResponse, error)
-
-	// UpdateNwsMonitorWithResponse Configure NWS area and zone monitoring
-	//
-	// Returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with PUT /api/v1/alerts/nws/monitor (the `UpdateNwsMonitor` operationId).
-	UpdateNwsMonitorWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*UpdateNwsMonitorResponse, error)
 
 	// PollNwsAlertsWithResponse Retrieve and apply active NWS alerts now
 	//
@@ -57100,26 +61404,75 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /api/v1/alerts/nws/poll (the `PollNwsAlerts` operationId).
 	PollNwsAlertsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PollNwsAlertsResponse, error)
 
-	// CreateNwsRuleWithResponse Create an automatic NWS rule answering with a takeover or a ticker bar
+	// ListNwsRulesWithResponse performs a GET /api/v1/alerts/nws/rules (the `ListNwsRules` operationId) request.
+	//
+	// List alert rules, strongest priority first.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with POST /api/v1/alerts/nws/rules (the `CreateNwsRule` operationId).
-	CreateNwsRuleWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*CreateNwsRuleResponse, error)
+	ListNwsRulesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListNwsRulesResponse, error)
 
-	// DeleteNwsRuleWithResponse Delete a rule, ending Takeovers it raised and withdrawing its ticker
+	// CreateNwsRuleWithBodyWithResponse performs a POST /api/v1/alerts/nws/rules (the `CreateNwsRule` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Create a alert rule. Requires plugins.manage and screen access to its targets.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with DELETE /api/v1/alerts/nws/rules/{id} (the `DeleteNwsRule` operationId).
-	DeleteNwsRuleWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*DeleteNwsRuleResponse, error)
+	CreateNwsRuleWithBodyWithResponse(ctx context.Context, params *CreateNwsRuleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateNwsRuleResponse, error)
 
-	// UpdateNwsRuleWithResponse Replace an automatic NWS rule
+	// CreateNwsRuleWithResponse performs a POST /api/v1/alerts/nws/rules (the `CreateNwsRule` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Create a alert rule. Requires plugins.manage and screen access to its targets.
+	CreateNwsRuleWithResponse(ctx context.Context, params *CreateNwsRuleParams, body CreateNwsRuleJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateNwsRuleResponse, error)
+
+	// DeleteNwsRuleWithResponse performs a DELETE /api/v1/alerts/nws/rules/{id} (the `DeleteNwsRule` operationId) request.
+	//
+	// Delete a alert rule and remove it from its screens.
 	//
 	// Returns a wrapper object for the known response body format(s).
+	DeleteNwsRuleWithResponse(ctx context.Context, id ResourceID, params *DeleteNwsRuleParams, reqEditors ...RequestEditorFn) (*DeleteNwsRuleResponse, error)
+
+	// GetNwsRuleWithResponse performs a GET /api/v1/alerts/nws/rules/{id} (the `GetNwsRule` operationId) request.
 	//
-	// Corresponds with PUT /api/v1/alerts/nws/rules/{id} (the `UpdateNwsRule` operationId).
-	UpdateNwsRuleWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*UpdateNwsRuleResponse, error)
+	// Get one alert rule with its current revision, to send back as expectedRevision when updating it.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetNwsRuleWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetNwsRuleResponse, error)
+
+	// UpdateNwsRuleWithBodyWithResponse performs a PUT /api/v1/alerts/nws/rules/{id} (the `UpdateNwsRule` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Replace a alert rule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	UpdateNwsRuleWithBodyWithResponse(ctx context.Context, id ResourceID, params *UpdateNwsRuleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateNwsRuleResponse, error)
+
+	// UpdateNwsRuleWithResponse performs a PUT /api/v1/alerts/nws/rules/{id} (the `UpdateNwsRule` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Replace a alert rule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	UpdateNwsRuleWithResponse(ctx context.Context, id ResourceID, params *UpdateNwsRuleParams, body UpdateNwsRuleJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateNwsRuleResponse, error)
+
+	// GetEmergencyAlertsOrganizationSettingsWithResponse performs a GET /api/v1/alerts/nws/settings/organization (the `GetEmergencyAlertsOrganizationSettings` operationId) request.
+	//
+	// Read the Emergency Alerts organization settings. Secrets report only whether each is set.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetEmergencyAlertsOrganizationSettingsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetEmergencyAlertsOrganizationSettingsResponse, error)
+
+	// UpdateEmergencyAlertsOrganizationSettingsWithBodyWithResponse performs a PUT /api/v1/alerts/nws/settings/organization (the `UpdateEmergencyAlertsOrganizationSettings` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Replace the Emergency Alerts organization settings. Requires plugins.manage.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	UpdateEmergencyAlertsOrganizationSettingsWithBodyWithResponse(ctx context.Context, params *UpdateEmergencyAlertsOrganizationSettingsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateEmergencyAlertsOrganizationSettingsResponse, error)
+
+	// UpdateEmergencyAlertsOrganizationSettingsWithResponse performs a PUT /api/v1/alerts/nws/settings/organization (the `UpdateEmergencyAlertsOrganizationSettings` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Replace the Emergency Alerts organization settings. Requires plugins.manage.
+	UpdateEmergencyAlertsOrganizationSettingsWithResponse(ctx context.Context, params *UpdateEmergencyAlertsOrganizationSettingsParams, body UpdateEmergencyAlertsOrganizationSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateEmergencyAlertsOrganizationSettingsResponse, error)
 
 	// ListNwsZonesWithResponse List official NWS counties and forecast zones for an area
 	//
@@ -58192,6 +62545,14 @@ type ClientWithResponsesInterface interface {
 	//
 	// Creates a Form Data Source (a Data Source provider). The server publishes the supplied draft schema as the form's first immutable revision and the creator becomes its manager. Requires the editor+ global role.
 	CreateFormWithResponse(ctx context.Context, body CreateFormJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateFormResponse, error)
+
+	// ReceivePluginWebhookWithBodyWithResponse performs a POST /api/v1/hooks/{pluginId}/{webhookId} (the `ReceivePluginWebhook` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// The inbound endpoint of a webhook that a Plugin Manifest API 3 plugin declares. It takes no session and no CSRF token. The host authenticates the request in the declared mode: a tch_ webhook token in the Authorization header, a signature it verifies with the plugin's organization signing secret, or the event ID of a fetch-back request. The raw body is at most 64 KiB, and the host stops reading at one byte more. The host answers a declared echo-query handshake (before authentication) or echo-json handshake (after a valid signature) with the value as text/plain, and runs no plugin code. Otherwise it stores a replay receipt and queues the request in one transaction, and only after that commits answers the declared acknowledgement status, 200 or 202, with no body. A repeated delivery ID answers the same status and queues nothing. Every authentication failure answers the same 401. The endpoint address used for a url.body signature is built from TILECAST_PUBLIC_URL, never from Host or forwarding headers. Other methods answer 405. See docs/plugin-webhooks.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ReceivePluginWebhookWithBodyWithResponse(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReceivePluginWebhookResponse, error)
 
 	// InstallableUxPlayArtifactWithResponse performs a GET /api/v1/install/airplay/uxplay (the `InstallableUxPlayArtifact` operationId) request.
 	//
@@ -59440,7 +63801,7 @@ type ClientWithResponsesInterface interface {
 	// Get playlist. Requires an authenticated dashboard user.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	GetPlaylistWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetPlaylistResponse, error)
+	GetPlaylistWithResponse(ctx context.Context, id ResourceID, params *GetPlaylistParams, reqEditors ...RequestEditorFn) (*GetPlaylistResponse, error)
 
 	// UpdatePlaylistWithBodyWithResponse performs a PATCH /api/v1/playlists/{id} (the `UpdatePlaylist` operationId) request,
 	// with any type of body and a specified content type.
@@ -59647,7 +64008,7 @@ type ClientWithResponsesInterface interface {
 
 	// ListCountdownBarInstancesWithResponse performs a GET /api/v1/plugins/countdown-bar/instances (the `ListCountdownBarInstances` operationId) request.
 	//
-	// List configured Countdown Bar instances.
+	// List countdown bars, strongest priority first.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	ListCountdownBarInstancesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListCountdownBarInstancesResponse, error)
@@ -59655,7 +64016,7 @@ type ClientWithResponsesInterface interface {
 	// CreateCountdownBarInstanceWithBodyWithResponse performs a POST /api/v1/plugins/countdown-bar/instances (the `CreateCountdownBarInstance` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Create a Countdown Bar instance. Requires an Owner or Administrator.
+	// Create a countdown bar. Requires plugins.manage and screen access to its targets.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	CreateCountdownBarInstanceWithBodyWithResponse(ctx context.Context, params *CreateCountdownBarInstanceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateCountdownBarInstanceResponse, error)
@@ -59663,19 +64024,19 @@ type ClientWithResponsesInterface interface {
 	// CreateCountdownBarInstanceWithResponse performs a POST /api/v1/plugins/countdown-bar/instances (the `CreateCountdownBarInstance` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Create a Countdown Bar instance. Requires an Owner or Administrator.
+	// Create a countdown bar. Requires plugins.manage and screen access to its targets.
 	CreateCountdownBarInstanceWithResponse(ctx context.Context, params *CreateCountdownBarInstanceParams, body CreateCountdownBarInstanceJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateCountdownBarInstanceResponse, error)
 
 	// DeleteCountdownBarInstanceWithResponse performs a DELETE /api/v1/plugins/countdown-bar/instances/{id} (the `DeleteCountdownBarInstance` operationId) request.
 	//
-	// Delete a Countdown Bar instance. Requires an Owner or Administrator.
+	// Delete a countdown bar and remove it from its screens.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	DeleteCountdownBarInstanceWithResponse(ctx context.Context, id ResourceID, params *DeleteCountdownBarInstanceParams, reqEditors ...RequestEditorFn) (*DeleteCountdownBarInstanceResponse, error)
 
 	// GetCountdownBarInstanceWithResponse performs a GET /api/v1/plugins/countdown-bar/instances/{id} (the `GetCountdownBarInstance` operationId) request.
 	//
-	// Get a Countdown Bar instance.
+	// Get one countdown bar with its current revision, to send back as expectedRevision when updating it.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetCountdownBarInstanceWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetCountdownBarInstanceResponse, error)
@@ -59683,7 +64044,7 @@ type ClientWithResponsesInterface interface {
 	// UpdateCountdownBarInstanceWithBodyWithResponse performs a PUT /api/v1/plugins/countdown-bar/instances/{id} (the `UpdateCountdownBarInstance` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Replace a Countdown Bar instance. Requires an Owner or Administrator.
+	// Replace a countdown bar when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	UpdateCountdownBarInstanceWithBodyWithResponse(ctx context.Context, id ResourceID, params *UpdateCountdownBarInstanceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateCountdownBarInstanceResponse, error)
@@ -59691,7 +64052,7 @@ type ClientWithResponsesInterface interface {
 	// UpdateCountdownBarInstanceWithResponse performs a PUT /api/v1/plugins/countdown-bar/instances/{id} (the `UpdateCountdownBarInstance` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Replace a Countdown Bar instance. Requires an Owner or Administrator.
+	// Replace a countdown bar when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
 	UpdateCountdownBarInstanceWithResponse(ctx context.Context, id ResourceID, params *UpdateCountdownBarInstanceParams, body UpdateCountdownBarInstanceJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateCountdownBarInstanceResponse, error)
 
 	// GetDependencyGraphWithResponse performs a GET /api/v1/plugins/dependency-graph (the `GetDependencyGraph` operationId) request.
@@ -59701,12 +64062,250 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	GetDependencyGraphWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetDependencyGraphResponse, error)
 
+	// ListMenuBoardsWithResponse performs a GET /api/v1/plugins/menu-board/menus (the `ListMenuBoards` operationId) request.
+	//
+	// List menus, strongest priority first.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListMenuBoardsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListMenuBoardsResponse, error)
+
+	// CreateMenuBoardWithBodyWithResponse performs a POST /api/v1/plugins/menu-board/menus (the `CreateMenuBoard` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Create a menu. Requires plugins.manage and screen access to its targets.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	CreateMenuBoardWithBodyWithResponse(ctx context.Context, params *CreateMenuBoardParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateMenuBoardResponse, error)
+
+	// CreateMenuBoardWithResponse performs a POST /api/v1/plugins/menu-board/menus (the `CreateMenuBoard` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Create a menu. Requires plugins.manage and screen access to its targets.
+	CreateMenuBoardWithResponse(ctx context.Context, params *CreateMenuBoardParams, body CreateMenuBoardJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateMenuBoardResponse, error)
+
+	// DeleteMenuBoardWithResponse performs a DELETE /api/v1/plugins/menu-board/menus/{id} (the `DeleteMenuBoard` operationId) request.
+	//
+	// Delete a menu and remove it from its screens.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	DeleteMenuBoardWithResponse(ctx context.Context, id ResourceID, params *DeleteMenuBoardParams, reqEditors ...RequestEditorFn) (*DeleteMenuBoardResponse, error)
+
+	// GetMenuBoardWithResponse performs a GET /api/v1/plugins/menu-board/menus/{id} (the `GetMenuBoard` operationId) request.
+	//
+	// Get one menu with its current revision, to send back as expectedRevision when updating it.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetMenuBoardWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetMenuBoardResponse, error)
+
+	// UpdateMenuBoardWithBodyWithResponse performs a PUT /api/v1/plugins/menu-board/menus/{id} (the `UpdateMenuBoard` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Replace a menu when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	UpdateMenuBoardWithBodyWithResponse(ctx context.Context, id ResourceID, params *UpdateMenuBoardParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateMenuBoardResponse, error)
+
+	// UpdateMenuBoardWithResponse performs a PUT /api/v1/plugins/menu-board/menus/{id} (the `UpdateMenuBoard` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Replace a menu when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	UpdateMenuBoardWithResponse(ctx context.Context, id ResourceID, params *UpdateMenuBoardParams, body UpdateMenuBoardJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateMenuBoardResponse, error)
+
+	// ListRoomSignsWithResponse performs a GET /api/v1/plugins/room-sign/rooms (the `ListRoomSigns` operationId) request.
+	//
+	// List rooms, strongest priority first.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListRoomSignsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListRoomSignsResponse, error)
+
+	// CreateRoomSignWithBodyWithResponse performs a POST /api/v1/plugins/room-sign/rooms (the `CreateRoomSign` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Create a room. Requires plugins.manage and screen access to its targets.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	CreateRoomSignWithBodyWithResponse(ctx context.Context, params *CreateRoomSignParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateRoomSignResponse, error)
+
+	// CreateRoomSignWithResponse performs a POST /api/v1/plugins/room-sign/rooms (the `CreateRoomSign` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Create a room. Requires plugins.manage and screen access to its targets.
+	CreateRoomSignWithResponse(ctx context.Context, params *CreateRoomSignParams, body CreateRoomSignJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateRoomSignResponse, error)
+
+	// DeleteRoomSignWithResponse performs a DELETE /api/v1/plugins/room-sign/rooms/{id} (the `DeleteRoomSign` operationId) request.
+	//
+	// Delete a room and remove it from its screens.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	DeleteRoomSignWithResponse(ctx context.Context, id ResourceID, params *DeleteRoomSignParams, reqEditors ...RequestEditorFn) (*DeleteRoomSignResponse, error)
+
+	// GetRoomSignWithResponse performs a GET /api/v1/plugins/room-sign/rooms/{id} (the `GetRoomSign` operationId) request.
+	//
+	// Get one room with its current revision, to send back as expectedRevision when updating it.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetRoomSignWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetRoomSignResponse, error)
+
+	// UpdateRoomSignWithBodyWithResponse performs a PUT /api/v1/plugins/room-sign/rooms/{id} (the `UpdateRoomSign` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Replace a room when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	UpdateRoomSignWithBodyWithResponse(ctx context.Context, id ResourceID, params *UpdateRoomSignParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateRoomSignResponse, error)
+
+	// UpdateRoomSignWithResponse performs a PUT /api/v1/plugins/room-sign/rooms/{id} (the `UpdateRoomSign` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Replace a room when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	UpdateRoomSignWithResponse(ctx context.Context, id ResourceID, params *UpdateRoomSignParams, body UpdateRoomSignJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateRoomSignResponse, error)
+
 	// GetPluginAutomationWithResponse performs a GET /api/v1/plugins/{pluginId}/automation (the `GetPluginAutomation` operationId) request.
 	//
 	// A known, installed plugin's resolved automation document. Readable by any signed-in account. Operator clients dispatch generic commands on it without naming the plugin. Unknown plugins answer plugin_not_found, known-but-uninstalled ones plugin_not_installed, and plugins with no automation mapping plugin_automation_not_found.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetPluginAutomationWithResponse(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*GetPluginAutomationResponse, error)
+
+	// ListPluginConnectionsWithResponse performs a GET /api/v1/plugins/{pluginId}/connections (the `ListPluginConnections` operationId) request.
+	//
+	// Lists the connection records of a Plugin Manifest API 3 plugin that declares connections. Requires plugins.use. A record never holds a credential. Each record states whether it can be used now and why not.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListPluginConnectionsWithResponse(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*ListPluginConnectionsResponse, error)
+
+	// CreatePluginConnectionWithBodyWithResponse performs a POST /api/v1/plugins/{pluginId}/connections (the `CreatePluginConnection` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a record for one declared connection. An operator connection needs its origin; a connection with fixed origins takes none. A new record has no consent.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	CreatePluginConnectionWithBodyWithResponse(ctx context.Context, pluginId PluginID, params *CreatePluginConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreatePluginConnectionResponse, error)
+
+	// CreatePluginConnectionWithResponse performs a POST /api/v1/plugins/{pluginId}/connections (the `CreatePluginConnection` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a record for one declared connection. An operator connection needs its origin; a connection with fixed origins takes none. A new record has no consent.
+	CreatePluginConnectionWithResponse(ctx context.Context, pluginId PluginID, params *CreatePluginConnectionParams, body CreatePluginConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*CreatePluginConnectionResponse, error)
+
+	// DeletePluginConnectionWithResponse performs a DELETE /api/v1/plugins/{pluginId}/connections/{connectionId} (the `DeletePluginConnection` operationId) request.
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Deletes a record that no setting or instance references. A connected oauth2 connection must be disconnected first.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	DeletePluginConnectionWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *DeletePluginConnectionParams, reqEditors ...RequestEditorFn) (*DeletePluginConnectionResponse, error)
+
+	// GetPluginConnectionWithResponse performs a GET /api/v1/plugins/{pluginId}/connections/{connectionId} (the `GetPluginConnection` operationId) request.
+	//
+	// Reads one connection record. Requires plugins.use.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetPluginConnectionWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, reqEditors ...RequestEditorFn) (*GetPluginConnectionResponse, error)
+
+	// UpdatePluginConnectionWithBodyWithResponse performs a PUT /api/v1/plugins/{pluginId}/connections/{connectionId} (the `UpdatePluginConnection` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Changes the name or the origin. expectedRevision is required. A changed origin clears every consent, because a consent never carries to another destination. Consents change only through the consents operation.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	UpdatePluginConnectionWithBodyWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdatePluginConnectionResponse, error)
+
+	// UpdatePluginConnectionWithResponse performs a PUT /api/v1/plugins/{pluginId}/connections/{connectionId} (the `UpdatePluginConnection` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Changes the name or the origin. expectedRevision is required. A changed origin clears every consent, because a consent never carries to another destination. Consents change only through the consents operation.
+	UpdatePluginConnectionWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, body UpdatePluginConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdatePluginConnectionResponse, error)
+
+	// PluginConnectionOAuthCallbackWithResponse performs a GET /api/v1/plugins/{pluginId}/connections/{connectionId}/callback (the `PluginConnectionOAuthCallback` operationId) request.
+	//
+	// The redirect URI an operator registers with the OAuth provider. It is a browser navigation from the provider and carries no Tilecast credential: the Studio session cookie is SameSite=Strict and does not arrive on a cross-site navigation. The route changes nothing. It redirects to the fixed Studio page of the connection and puts state, code, and a provider error code in the URL fragment, where Studio completes the attempt. No parameter chooses the destination. The response has Referrer-Policy no-referrer and Cache-Control no-store.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	PluginConnectionOAuthCallbackWithResponse(ctx context.Context, pluginId PluginID, connectionId string, params *PluginConnectionOAuthCallbackParams, reqEditors ...RequestEditorFn) (*PluginConnectionOAuthCallbackResponse, error)
+
+	// SetPluginConnectionConsentsWithBodyWithResponse performs a PUT /api/v1/plugins/{pluginId}/connections/{connectionId}/consents (the `SetPluginConnectionConsents` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the three separate consents to the states in the request. A consent the declaration does not make possible is refused. Plain HTTP needs the private network consent, and a plaintext secret needs plain HTTP. A consent applies only to the declaration and the origin it was given for.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SetPluginConnectionConsentsWithBodyWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetPluginConnectionConsentsResponse, error)
+
+	// SetPluginConnectionConsentsWithResponse performs a PUT /api/v1/plugins/{pluginId}/connections/{connectionId}/consents (the `SetPluginConnectionConsents` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the three separate consents to the states in the request. A consent the declaration does not make possible is refused. Plain HTTP needs the private network consent, and a plaintext secret needs plain HTTP. A consent applies only to the declaration and the origin it was given for.
+	SetPluginConnectionConsentsWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, body SetPluginConnectionConsentsJSONRequestBody, reqEditors ...RequestEditorFn) (*SetPluginConnectionConsentsResponse, error)
+
+	// CompletePluginConnectionOAuthWithBodyWithResponse performs a POST /api/v1/plugins/{pluginId}/connections/{connectionId}/oauth/complete (the `CompletePluginConnectionOAuth` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Requires a Studio session, plugins.manage, the admin scope, and CSRF. A bearer grant cannot complete an attempt. Consumes the attempt the state names before anything else, so a state is single use across every Server process. The attempt must belong to this plugin, this connection, and the signed-in operator, and must not have expired. The Server exchanges the code with the PKCE verifier at the declared token endpoint through the outbound engine and stores the tokens as encrypted connection secrets. No response holds a token.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	CompletePluginConnectionOAuthWithBodyWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *CompletePluginConnectionOAuthParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CompletePluginConnectionOAuthResponse, error)
+
+	// CompletePluginConnectionOAuthWithResponse performs a POST /api/v1/plugins/{pluginId}/connections/{connectionId}/oauth/complete (the `CompletePluginConnectionOAuth` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Requires a Studio session, plugins.manage, the admin scope, and CSRF. A bearer grant cannot complete an attempt. Consumes the attempt the state names before anything else, so a state is single use across every Server process. The attempt must belong to this plugin, this connection, and the signed-in operator, and must not have expired. The Server exchanges the code with the PKCE verifier at the declared token endpoint through the outbound engine and stores the tokens as encrypted connection secrets. No response holds a token.
+	CompletePluginConnectionOAuthWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *CompletePluginConnectionOAuthParams, body CompletePluginConnectionOAuthJSONRequestBody, reqEditors ...RequestEditorFn) (*CompletePluginConnectionOAuthResponse, error)
+
+	// DisconnectPluginConnectionOAuthWithResponse performs a POST /api/v1/plugins/{pluginId}/connections/{connectionId}/oauth/disconnect (the `DisconnectPluginConnectionOAuth` operationId) request.
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Asks the provider to revoke the grant (RFC 7009) when the declaration has a revocation endpoint, then deletes the local tokens in every case. oauth.revocation records confirmed, failed, or not_declared.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	DisconnectPluginConnectionOAuthWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *DisconnectPluginConnectionOAuthParams, reqEditors ...RequestEditorFn) (*DisconnectPluginConnectionOAuthResponse, error)
+
+	// StartPluginConnectionOAuthWithResponse performs a POST /api/v1/plugins/{pluginId}/connections/{connectionId}/oauth/start (the `StartPluginConnectionOAuth` operationId) request.
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Begins an OAuth 2.0 authorization code attempt with PKCE S256 for an oauth2 connection and returns the provider URL to open. The attempt is bound to this plugin, this connection, and the signed-in operator, expires after ten minutes, and replaces an earlier attempt of the connection. Needs an https TILECAST_PUBLIC_URL, a client ID, and a client secret when the declaration authenticates the client.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	StartPluginConnectionOAuthWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *StartPluginConnectionOAuthParams, reqEditors ...RequestEditorFn) (*StartPluginConnectionOAuthResponse, error)
+
+	// DiscardPluginDeliveryWithResponse performs a DELETE /api/v1/plugins/{pluginId}/deliveries/{deliveryId} (the `DiscardPluginDelivery` operationId) request.
+	//
+	// Requires the Owner-reserved plugins.deliveries.manage and the admin scope. Cookie requests also require CSRF. Deletes a parked delivery. The plugin never receives it. The audit event names the delivery, its kind, and its subject, never its payload.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	DiscardPluginDeliveryWithResponse(ctx context.Context, pluginId PluginID, deliveryId PluginDeliveryID, params *DiscardPluginDeliveryParams, reqEditors ...RequestEditorFn) (*DiscardPluginDeliveryResponse, error)
+
+	// RetryPluginDeliveryWithResponse performs a POST /api/v1/plugins/{pluginId}/deliveries/{deliveryId}/retry (the `RetryPluginDelivery` operationId) request.
+	//
+	// Requires the Owner-reserved plugins.deliveries.manage and the admin scope. Cookie requests also require CSRF. Returns a parked delivery to the end of its subject's queue with the same delivery ID; its attempts start again. The audit event names the delivery, its kind, and its subject, never its payload.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	RetryPluginDeliveryWithResponse(ctx context.Context, pluginId PluginID, deliveryId PluginDeliveryID, params *RetryPluginDeliveryParams, reqEditors ...RequestEditorFn) (*RetryPluginDeliveryResponse, error)
+
+	// ListPluginFeedsWithResponse performs a GET /api/v1/plugins/{pluginId}/feeds (the `ListPluginFeeds` operationId) request.
+	//
+	// Lists the feed datasets of a Plugin Manifest API 3 plugin that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListPluginFeedsWithResponse(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*ListPluginFeedsResponse, error)
+
+	// SetPluginFeedOverrideWithBodyWithResponse performs a PUT /api/v1/plugins/{pluginId}/feeds/{datasetId}/overrides (the `SetPluginFeedOverride` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the operator override of one record field, or removes it with a null value. Only a field with the local or local_until_changed policy takes an override. The value is validated like the field's upstream value. The host never rewrites the upstream value.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SetPluginFeedOverrideWithBodyWithResponse(ctx context.Context, pluginId PluginID, datasetId openapi_types.UUID, params *SetPluginFeedOverrideParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetPluginFeedOverrideResponse, error)
+
+	// SetPluginFeedOverrideWithResponse performs a PUT /api/v1/plugins/{pluginId}/feeds/{datasetId}/overrides (the `SetPluginFeedOverride` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the operator override of one record field, or removes it with a null value. Only a field with the local or local_until_changed policy takes an override. The value is validated like the field's upstream value. The host never rewrites the upstream value.
+	SetPluginFeedOverrideWithResponse(ctx context.Context, pluginId PluginID, datasetId openapi_types.UUID, params *SetPluginFeedOverrideParams, body SetPluginFeedOverrideJSONRequestBody, reqEditors ...RequestEditorFn) (*SetPluginFeedOverrideResponse, error)
+
+	// ListPluginFeedRecordsWithResponse performs a GET /api/v1/plugins/{pluginId}/feeds/{datasetId}/records (the `ListPluginFeedRecords` operationId) request.
+	//
+	// Requires plugins.use. One page of a dataset's records: for each field the upstream value the plugin published, the operator's override, and the effective value Players show, with the reason the host removed an override and the code of a failed image import.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListPluginFeedRecordsWithResponse(ctx context.Context, pluginId PluginID, datasetId openapi_types.UUID, params *ListPluginFeedRecordsParams, reqEditors ...RequestEditorFn) (*ListPluginFeedRecordsResponse, error)
 
 	// InstallPluginWithResponse performs a POST /api/v1/plugins/{pluginId}/install (the `InstallPlugin` operationId) request.
 	//
@@ -59721,6 +64320,41 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	RemovePluginWithResponse(ctx context.Context, pluginId PluginID, params *RemovePluginParams, reqEditors ...RequestEditorFn) (*RemovePluginResponse, error)
+
+	// GetPluginStatusWithResponse performs a GET /api/v1/plugins/{pluginId}/status (the `GetPluginStatus` operationId) request.
+	//
+	// Requires plugins.use. The operational status of a Plugin Manifest API 3 plugin: its delivery queue (pending, running, and parked deliveries, expired deliveries, and the last stable failure code). The status never holds a payload, a secret, or an error text. See docs/plugin-delivery.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetPluginStatusWithResponse(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*GetPluginStatusResponse, error)
+
+	// ListPluginWebhooksWithResponse performs a GET /api/v1/plugins/{pluginId}/webhooks (the `ListPluginWebhooks` operationId) request.
+	//
+	// Requires plugins.use. The webhooks a Plugin Manifest API 3 plugin declares, with the exact endpoint address, its reachability, the state of the signing secret, the latest accepted, repeated, and refused requests, and, for a token webhook, its tokens without secrets.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListPluginWebhooksWithResponse(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*ListPluginWebhooksResponse, error)
+
+	// CreatePluginWebhookTokenWithBodyWithResponse performs a POST /api/v1/plugins/{pluginId}/webhooks/{webhookId}/tokens (the `CreatePluginWebhookToken` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a token for one token webhook. The answer holds the token tch_<public id>.<secret> once; it is never shown again. The Server stores only the SHA-256 digest of the secret. A webhook has at most 10 active tokens.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	CreatePluginWebhookTokenWithBodyWithResponse(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, params *CreatePluginWebhookTokenParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreatePluginWebhookTokenResponse, error)
+
+	// CreatePluginWebhookTokenWithResponse performs a POST /api/v1/plugins/{pluginId}/webhooks/{webhookId}/tokens (the `CreatePluginWebhookToken` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a token for one token webhook. The answer holds the token tch_<public id>.<secret> once; it is never shown again. The Server stores only the SHA-256 digest of the secret. A webhook has at most 10 active tokens.
+	CreatePluginWebhookTokenWithResponse(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, params *CreatePluginWebhookTokenParams, body CreatePluginWebhookTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*CreatePluginWebhookTokenResponse, error)
+
+	// RevokePluginWebhookTokenWithResponse performs a DELETE /api/v1/plugins/{pluginId}/webhooks/{webhookId}/tokens/{tokenId} (the `RevokePluginWebhookToken` operationId) request.
+	//
+	// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Revokes a token for good. A revoked token never authenticates again.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	RevokePluginWebhookTokenWithResponse(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, tokenId openapi_types.UUID, params *RevokePluginWebhookTokenParams, reqEditors ...RequestEditorFn) (*RevokePluginWebhookTokenResponse, error)
 
 	// ListPresentationNetworksWithResponse List Presentation Networks
 	//
@@ -61289,7 +65923,7 @@ type ClientWithResponsesInterface interface {
 
 	// PutMosaicPreferencesWithBodyWithResponse Save Mosaic preferences
 	//
-	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Starting or resuming reporting requires explicit acknowledgement of the current reporting policy. An ordinary save without reviewedPolicyVersion preserves an enabled installation's accepted policy. Requires the system.manage capability, the admin scope and the CSRF token.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -61298,7 +65932,7 @@ type ClientWithResponsesInterface interface {
 
 	// PutMosaicPreferencesWithResponse Save Mosaic preferences
 	//
-	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Starting or resuming reporting requires explicit acknowledgement of the current reporting policy. An ordinary save without reviewedPolicyVersion preserves an enabled installation's accepted policy. Requires the system.manage capability, the admin scope and the CSRF token.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -61331,6 +65965,20 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /api/v1/system/mosaic/report (the `SendMosaicReport` operationId).
 	SendMosaicReportWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SendMosaicReportResponse, error)
+
+	// GetPluginSecretStatusWithResponse performs a GET /api/v1/system/plugin-secrets (the `GetPluginSecretStatus` operationId) request.
+	//
+	// Read the plugin secret key status: the current and held key encryption key IDs (never key bytes), whether an Owner confirmed exporting exactly this key set, how many secrets exist, and how many this server cannot read. Studio warns Owners until the export is confirmed. Requires system.backups with the admin scope.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetPluginSecretStatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetPluginSecretStatusResponse, error)
+
+	// ConfirmPluginSecretExportWithResponse performs a POST /api/v1/system/plugin-secrets/export-confirmations (the `ConfirmPluginSecretExport` operationId) request.
+	//
+	// Record that the current key set was exported with `tilecast-server secrets export-kek` and stored apart from backups. A key rotation changes the set, so the warning returns. Requires system.backups with the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ConfirmPluginSecretExportWithResponse(ctx context.Context, params *ConfirmPluginSecretExportParams, reqEditors ...RequestEditorFn) (*ConfirmPluginSecretExportResponse, error)
 
 	// SystemResourcesWithResponse performs a GET /api/v1/system/resources (the `SystemResources` operationId) request.
 	//
@@ -62738,40 +67386,6 @@ func (r GetNwsMonitorResponse) ContentType() string {
 	return ""
 }
 
-type UpdateNwsMonitorResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-}
-
-// GetBody returns the raw response body bytes
-func (r UpdateNwsMonitorResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r UpdateNwsMonitorResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r UpdateNwsMonitorResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r UpdateNwsMonitorResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
 type PollNwsAlertsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -62806,9 +67420,71 @@ func (r PollNwsAlertsResponse) ContentType() string {
 	return ""
 }
 
+type ListNwsRulesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Items *[]NwsRule `json:"items,omitempty"`
+			Total *int       `json:"total,omitempty"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListNwsRulesResponse) GetJSON200() *struct {
+	Data struct {
+		Items *[]NwsRule `json:"items,omitempty"`
+		Total *int       `json:"total,omitempty"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListNwsRulesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListNwsRulesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListNwsRulesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListNwsRulesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type CreateNwsRuleResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *struct {
+		Data NwsRule `json:"data"`
+	}
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateNwsRuleResponse) GetJSON201() *struct {
+	Data NwsRule `json:"data"`
+} {
+	return r.JSON201
 }
 
 // GetBody returns the raw response body bytes
@@ -62874,9 +67550,65 @@ func (r DeleteNwsRuleResponse) ContentType() string {
 	return ""
 }
 
+type GetNwsRuleResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data NwsRule `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetNwsRuleResponse) GetJSON200() *struct {
+	Data NwsRule `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetNwsRuleResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetNwsRuleResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetNwsRuleResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetNwsRuleResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type UpdateNwsRuleResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data NwsRule `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdateNwsRuleResponse) GetJSON200() *struct {
+	Data NwsRule `json:"data"`
+} {
+	return r.JSON200
 }
 
 // GetBody returns the raw response body bytes
@@ -62902,6 +67634,97 @@ func (r UpdateNwsRuleResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r UpdateNwsRuleResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetEmergencyAlertsOrganizationSettingsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Revision *int `json:"revision,omitempty"`
+
+			// Secrets For each secret field: set, not_set, or needs_value (stored but unreadable on this server after a restore without its key).
+			Secrets *map[string]interface{}              `json:"secrets,omitempty"`
+			Values  *EmergencyAlertsOrganizationSettings `json:"values,omitempty"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetEmergencyAlertsOrganizationSettingsResponse) GetJSON200() *struct {
+	Data struct {
+		Revision *int `json:"revision,omitempty"`
+
+		// Secrets For each secret field: set, not_set, or needs_value (stored but unreadable on this server after a restore without its key).
+		Secrets *map[string]interface{}              `json:"secrets,omitempty"`
+		Values  *EmergencyAlertsOrganizationSettings `json:"values,omitempty"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetEmergencyAlertsOrganizationSettingsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetEmergencyAlertsOrganizationSettingsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetEmergencyAlertsOrganizationSettingsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetEmergencyAlertsOrganizationSettingsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdateEmergencyAlertsOrganizationSettingsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateEmergencyAlertsOrganizationSettingsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateEmergencyAlertsOrganizationSettingsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateEmergencyAlertsOrganizationSettingsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateEmergencyAlertsOrganizationSettingsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -67591,6 +72414,47 @@ func (r CreateFormResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CreateFormResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ReceivePluginWebhookResponse200Headers the declared response headers of an HTTP 200 response for ReceivePluginWebhook
+type ReceivePluginWebhookResponse200Headers struct {
+	CacheControl *string
+}
+
+type ReceivePluginWebhookResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *ReceivePluginWebhookResponse200Headers
+}
+
+// GetBody returns the raw response body bytes
+func (r ReceivePluginWebhookResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ReceivePluginWebhookResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ReceivePluginWebhookResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ReceivePluginWebhookResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -74011,6 +78875,23 @@ func (r ListPluginsResponse) ContentType() string {
 type ListCountdownBarInstancesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Items *[]CountdownBarInstance `json:"items,omitempty"`
+			Total *int                    `json:"total,omitempty"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListCountdownBarInstancesResponse) GetJSON200() *struct {
+	Data struct {
+		Items *[]CountdownBarInstance `json:"items,omitempty"`
+		Total *int                    `json:"total,omitempty"`
+	} `json:"data"`
+} {
+	return r.JSON200
 }
 
 // GetBody returns the raw response body bytes
@@ -74045,6 +78926,17 @@ func (r ListCountdownBarInstancesResponse) ContentType() string {
 type CreateCountdownBarInstanceResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *struct {
+		Data CountdownBarInstance `json:"data"`
+	}
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateCountdownBarInstanceResponse) GetJSON201() *struct {
+	Data CountdownBarInstance `json:"data"`
+} {
+	return r.JSON201
 }
 
 // GetBody returns the raw response body bytes
@@ -74113,6 +79005,17 @@ func (r DeleteCountdownBarInstanceResponse) ContentType() string {
 type GetCountdownBarInstanceResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data CountdownBarInstance `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetCountdownBarInstanceResponse) GetJSON200() *struct {
+	Data CountdownBarInstance `json:"data"`
+} {
+	return r.JSON200
 }
 
 // GetBody returns the raw response body bytes
@@ -74147,6 +79050,17 @@ func (r GetCountdownBarInstanceResponse) ContentType() string {
 type UpdateCountdownBarInstanceResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data CountdownBarInstance `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdateCountdownBarInstanceResponse) GetJSON200() *struct {
+	Data CountdownBarInstance `json:"data"`
+} {
+	return r.JSON200
 }
 
 // GetBody returns the raw response body bytes
@@ -74223,6 +79137,446 @@ func (r GetDependencyGraphResponse) ContentType() string {
 	return ""
 }
 
+type ListMenuBoardsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Items *[]MenuBoard `json:"items,omitempty"`
+			Total *int         `json:"total,omitempty"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListMenuBoardsResponse) GetJSON200() *struct {
+	Data struct {
+		Items *[]MenuBoard `json:"items,omitempty"`
+		Total *int         `json:"total,omitempty"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListMenuBoardsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListMenuBoardsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListMenuBoardsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListMenuBoardsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateMenuBoardResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *struct {
+		Data MenuBoard `json:"data"`
+	}
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateMenuBoardResponse) GetJSON201() *struct {
+	Data MenuBoard `json:"data"`
+} {
+	return r.JSON201
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateMenuBoardResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateMenuBoardResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateMenuBoardResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateMenuBoardResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteMenuBoardResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteMenuBoardResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteMenuBoardResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteMenuBoardResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteMenuBoardResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetMenuBoardResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data MenuBoard `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetMenuBoardResponse) GetJSON200() *struct {
+	Data MenuBoard `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetMenuBoardResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetMenuBoardResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetMenuBoardResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetMenuBoardResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdateMenuBoardResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data MenuBoard `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdateMenuBoardResponse) GetJSON200() *struct {
+	Data MenuBoard `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateMenuBoardResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateMenuBoardResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateMenuBoardResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateMenuBoardResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListRoomSignsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Items *[]RoomSign `json:"items,omitempty"`
+			Total *int        `json:"total,omitempty"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListRoomSignsResponse) GetJSON200() *struct {
+	Data struct {
+		Items *[]RoomSign `json:"items,omitempty"`
+		Total *int        `json:"total,omitempty"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListRoomSignsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListRoomSignsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListRoomSignsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListRoomSignsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateRoomSignResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *struct {
+		Data RoomSign `json:"data"`
+	}
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateRoomSignResponse) GetJSON201() *struct {
+	Data RoomSign `json:"data"`
+} {
+	return r.JSON201
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateRoomSignResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateRoomSignResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateRoomSignResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateRoomSignResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteRoomSignResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteRoomSignResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteRoomSignResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteRoomSignResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteRoomSignResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetRoomSignResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data RoomSign `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetRoomSignResponse) GetJSON200() *struct {
+	Data RoomSign `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetRoomSignResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetRoomSignResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetRoomSignResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetRoomSignResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdateRoomSignResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data RoomSign `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdateRoomSignResponse) GetJSON200() *struct {
+	Data RoomSign `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateRoomSignResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateRoomSignResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateRoomSignResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateRoomSignResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetPluginAutomationResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -74262,6 +79616,689 @@ func (r GetPluginAutomationResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetPluginAutomationResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListPluginConnectionsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Items []PluginConnection `json:"items"`
+			Total int                `json:"total"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListPluginConnectionsResponse) GetJSON200() *struct {
+	Data struct {
+		Items []PluginConnection `json:"items"`
+		Total int                `json:"total"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListPluginConnectionsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListPluginConnectionsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListPluginConnectionsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListPluginConnectionsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreatePluginConnectionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *struct {
+		Data PluginConnection `json:"data"`
+	}
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreatePluginConnectionResponse) GetJSON201() *struct {
+	Data PluginConnection `json:"data"`
+} {
+	return r.JSON201
+}
+
+// GetBody returns the raw response body bytes
+func (r CreatePluginConnectionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreatePluginConnectionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreatePluginConnectionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreatePluginConnectionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeletePluginConnectionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *PluginConnectionInUseError
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r DeletePluginConnectionResponse) GetJSON409() *PluginConnectionInUseError {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r DeletePluginConnectionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeletePluginConnectionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeletePluginConnectionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeletePluginConnectionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetPluginConnectionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data PluginConnection `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetPluginConnectionResponse) GetJSON200() *struct {
+	Data PluginConnection `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetPluginConnectionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetPluginConnectionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetPluginConnectionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetPluginConnectionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdatePluginConnectionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data PluginConnection `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdatePluginConnectionResponse) GetJSON200() *struct {
+	Data PluginConnection `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdatePluginConnectionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdatePluginConnectionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdatePluginConnectionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdatePluginConnectionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// PluginConnectionOAuthCallbackResponse303Headers the declared response headers of an HTTP 303 response for PluginConnectionOAuthCallback
+type PluginConnectionOAuthCallbackResponse303Headers struct {
+	Location *string
+}
+
+type PluginConnectionOAuthCallbackResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// Headers303 the parsed response headers for an HTTP 303 response
+	Headers303 *PluginConnectionOAuthCallbackResponse303Headers
+}
+
+// GetBody returns the raw response body bytes
+func (r PluginConnectionOAuthCallbackResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PluginConnectionOAuthCallbackResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PluginConnectionOAuthCallbackResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PluginConnectionOAuthCallbackResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetPluginConnectionConsentsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data PluginConnection `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetPluginConnectionConsentsResponse) GetJSON200() *struct {
+	Data PluginConnection `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r SetPluginConnectionConsentsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetPluginConnectionConsentsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetPluginConnectionConsentsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetPluginConnectionConsentsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CompletePluginConnectionOAuthResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data PluginConnection `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CompletePluginConnectionOAuthResponse) GetJSON200() *struct {
+	Data PluginConnection `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r CompletePluginConnectionOAuthResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CompletePluginConnectionOAuthResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CompletePluginConnectionOAuthResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CompletePluginConnectionOAuthResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DisconnectPluginConnectionOAuthResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data PluginConnection `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DisconnectPluginConnectionOAuthResponse) GetJSON200() *struct {
+	Data PluginConnection `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r DisconnectPluginConnectionOAuthResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DisconnectPluginConnectionOAuthResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DisconnectPluginConnectionOAuthResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DisconnectPluginConnectionOAuthResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type StartPluginConnectionOAuthResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			AuthorizationUrl string `json:"authorizationUrl"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r StartPluginConnectionOAuthResponse) GetJSON200() *struct {
+	Data struct {
+		AuthorizationUrl string `json:"authorizationUrl"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r StartPluginConnectionOAuthResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r StartPluginConnectionOAuthResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r StartPluginConnectionOAuthResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r StartPluginConnectionOAuthResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DiscardPluginDeliveryResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data PluginParkedDelivery `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DiscardPluginDeliveryResponse) GetJSON200() *struct {
+	Data PluginParkedDelivery `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r DiscardPluginDeliveryResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DiscardPluginDeliveryResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DiscardPluginDeliveryResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DiscardPluginDeliveryResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RetryPluginDeliveryResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data PluginParkedDelivery `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r RetryPluginDeliveryResponse) GetJSON200() *struct {
+	Data PluginParkedDelivery `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r RetryPluginDeliveryResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RetryPluginDeliveryResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RetryPluginDeliveryResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RetryPluginDeliveryResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListPluginFeedsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Items []PluginFeedDataset `json:"items"`
+			Total int                 `json:"total"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListPluginFeedsResponse) GetJSON200() *struct {
+	Data struct {
+		Items []PluginFeedDataset `json:"items"`
+		Total int                 `json:"total"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListPluginFeedsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListPluginFeedsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListPluginFeedsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListPluginFeedsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetPluginFeedOverrideResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data PluginFeedRecord `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetPluginFeedOverrideResponse) GetJSON200() *struct {
+	Data PluginFeedRecord `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r SetPluginFeedOverrideResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetPluginFeedOverrideResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetPluginFeedOverrideResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetPluginFeedOverrideResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListPluginFeedRecordsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data PluginFeedRecords `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListPluginFeedRecordsResponse) GetJSON200() *struct {
+	Data PluginFeedRecords `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListPluginFeedRecordsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListPluginFeedRecordsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListPluginFeedRecordsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListPluginFeedRecordsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -74359,6 +80396,208 @@ func (r RemovePluginResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r RemovePluginResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetPluginStatusResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data PluginStatus `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetPluginStatusResponse) GetJSON200() *struct {
+	Data PluginStatus `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetPluginStatusResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetPluginStatusResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetPluginStatusResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetPluginStatusResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListPluginWebhooksResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data []PluginWebhookState `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListPluginWebhooksResponse) GetJSON200() *struct {
+	Data []PluginWebhookState `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListPluginWebhooksResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListPluginWebhooksResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListPluginWebhooksResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListPluginWebhooksResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreatePluginWebhookTokenResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *struct {
+		Data struct {
+			CreatedAt  time.Time           `json:"createdAt"`
+			CreatedBy  *openapi_types.UUID `json:"createdBy,omitempty"`
+			Id         openapi_types.UUID  `json:"id"`
+			LastUsedAt *time.Time          `json:"lastUsedAt,omitempty"`
+			Name       string              `json:"name"`
+			PublicId   string              `json:"publicId"`
+			RevokedAt  *time.Time          `json:"revokedAt,omitempty"`
+
+			// Token tch_<public id>.<secret>. Shown once.
+			Token string `json:"token"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreatePluginWebhookTokenResponse) GetJSON201() *struct {
+	Data struct {
+		CreatedAt  time.Time           `json:"createdAt"`
+		CreatedBy  *openapi_types.UUID `json:"createdBy,omitempty"`
+		Id         openapi_types.UUID  `json:"id"`
+		LastUsedAt *time.Time          `json:"lastUsedAt,omitempty"`
+		Name       string              `json:"name"`
+		PublicId   string              `json:"publicId"`
+		RevokedAt  *time.Time          `json:"revokedAt,omitempty"`
+
+		// Token tch_<public id>.<secret>. Shown once.
+		Token string `json:"token"`
+	} `json:"data"`
+} {
+	return r.JSON201
+}
+
+// GetBody returns the raw response body bytes
+func (r CreatePluginWebhookTokenResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreatePluginWebhookTokenResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreatePluginWebhookTokenResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreatePluginWebhookTokenResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RevokePluginWebhookTokenResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data PluginWebhookToken `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r RevokePluginWebhookTokenResponse) GetJSON200() *struct {
+	Data PluginWebhookToken `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r RevokePluginWebhookTokenResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RevokePluginWebhookTokenResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RevokePluginWebhookTokenResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RevokePluginWebhookTokenResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -81207,6 +87446,96 @@ func (r SendMosaicReportResponse) ContentType() string {
 	return ""
 }
 
+type GetPluginSecretStatusResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data PluginSecretStatus `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetPluginSecretStatusResponse) GetJSON200() *struct {
+	Data PluginSecretStatus `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetPluginSecretStatusResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetPluginSecretStatusResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetPluginSecretStatusResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetPluginSecretStatusResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ConfirmPluginSecretExportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data PluginSecretStatus `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ConfirmPluginSecretExportResponse) GetJSON200() *struct {
+	Data PluginSecretStatus `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ConfirmPluginSecretExportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ConfirmPluginSecretExportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ConfirmPluginSecretExportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ConfirmPluginSecretExportResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type SystemResourcesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -83419,7 +89748,7 @@ func (c *ClientWithResponses) StopAirplaySessionWithResponse(ctx context.Context
 	return ParseStopAirplaySessionResponse(rsp)
 }
 
-// GetNwsMonitorWithResponse Read the NWS monitor, rules, active matches, and poll health
+// GetNwsMonitorWithResponse Read the NWS monitor settings, poll health, and active matches
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -83430,19 +89759,6 @@ func (c *ClientWithResponses) GetNwsMonitorWithResponse(ctx context.Context, req
 		return nil, err
 	}
 	return ParseGetNwsMonitorResponse(rsp)
-}
-
-// UpdateNwsMonitorWithResponse Configure NWS area and zone monitoring
-//
-// Returns a wrapper object for the known response body format(s).
-//
-// Corresponds with PUT /api/v1/alerts/nws/monitor (the `UpdateNwsMonitor` operationId).
-func (c *ClientWithResponses) UpdateNwsMonitorWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*UpdateNwsMonitorResponse, error) {
-	rsp, err := c.UpdateNwsMonitor(ctx, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseUpdateNwsMonitorResponse(rsp)
 }
 
 // PollNwsAlertsWithResponse Retrieve and apply active NWS alerts now
@@ -83458,43 +89774,134 @@ func (c *ClientWithResponses) PollNwsAlertsWithResponse(ctx context.Context, req
 	return ParsePollNwsAlertsResponse(rsp)
 }
 
-// CreateNwsRuleWithResponse Create an automatic NWS rule answering with a takeover or a ticker bar
+// ListNwsRulesWithResponse performs a GET /api/v1/alerts/nws/rules (the `ListNwsRules` operationId) request.
+//
+// List alert rules, strongest priority first.
 //
 // Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListNwsRulesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListNwsRulesResponse, error) {
+	rsp, err := c.ListNwsRules(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListNwsRulesResponse(rsp)
+}
+
+// CreateNwsRuleWithBodyWithResponse performs a POST /api/v1/alerts/nws/rules (the `CreateNwsRule` operationId) request,
+// with any type of body and a specified content type.
 //
-// Corresponds with POST /api/v1/alerts/nws/rules (the `CreateNwsRule` operationId).
-func (c *ClientWithResponses) CreateNwsRuleWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*CreateNwsRuleResponse, error) {
-	rsp, err := c.CreateNwsRule(ctx, reqEditors...)
+// Create a alert rule. Requires plugins.manage and screen access to its targets.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CreateNwsRuleWithBodyWithResponse(ctx context.Context, params *CreateNwsRuleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateNwsRuleResponse, error) {
+	rsp, err := c.CreateNwsRuleWithBody(ctx, params, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
 	return ParseCreateNwsRuleResponse(rsp)
 }
 
-// DeleteNwsRuleWithResponse Delete a rule, ending Takeovers it raised and withdrawing its ticker
+// CreateNwsRuleWithResponse performs a POST /api/v1/alerts/nws/rules (the `CreateNwsRule` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Create a alert rule. Requires plugins.manage and screen access to its targets.
+func (c *ClientWithResponses) CreateNwsRuleWithResponse(ctx context.Context, params *CreateNwsRuleParams, body CreateNwsRuleJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateNwsRuleResponse, error) {
+	rsp, err := c.CreateNwsRule(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateNwsRuleResponse(rsp)
+}
+
+// DeleteNwsRuleWithResponse performs a DELETE /api/v1/alerts/nws/rules/{id} (the `DeleteNwsRule` operationId) request.
+//
+// Delete a alert rule and remove it from its screens.
 //
 // Returns a wrapper object for the known response body format(s).
-//
-// Corresponds with DELETE /api/v1/alerts/nws/rules/{id} (the `DeleteNwsRule` operationId).
-func (c *ClientWithResponses) DeleteNwsRuleWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*DeleteNwsRuleResponse, error) {
-	rsp, err := c.DeleteNwsRule(ctx, id, reqEditors...)
+func (c *ClientWithResponses) DeleteNwsRuleWithResponse(ctx context.Context, id ResourceID, params *DeleteNwsRuleParams, reqEditors ...RequestEditorFn) (*DeleteNwsRuleResponse, error) {
+	rsp, err := c.DeleteNwsRule(ctx, id, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
 	return ParseDeleteNwsRuleResponse(rsp)
 }
 
-// UpdateNwsRuleWithResponse Replace an automatic NWS rule
+// GetNwsRuleWithResponse performs a GET /api/v1/alerts/nws/rules/{id} (the `GetNwsRule` operationId) request.
+//
+// Get one alert rule with its current revision, to send back as expectedRevision when updating it.
 //
 // Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetNwsRuleWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetNwsRuleResponse, error) {
+	rsp, err := c.GetNwsRule(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetNwsRuleResponse(rsp)
+}
+
+// UpdateNwsRuleWithBodyWithResponse performs a PUT /api/v1/alerts/nws/rules/{id} (the `UpdateNwsRule` operationId) request,
+// with any type of body and a specified content type.
 //
-// Corresponds with PUT /api/v1/alerts/nws/rules/{id} (the `UpdateNwsRule` operationId).
-func (c *ClientWithResponses) UpdateNwsRuleWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*UpdateNwsRuleResponse, error) {
-	rsp, err := c.UpdateNwsRule(ctx, id, reqEditors...)
+// Replace a alert rule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) UpdateNwsRuleWithBodyWithResponse(ctx context.Context, id ResourceID, params *UpdateNwsRuleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateNwsRuleResponse, error) {
+	rsp, err := c.UpdateNwsRuleWithBody(ctx, id, params, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
 	return ParseUpdateNwsRuleResponse(rsp)
+}
+
+// UpdateNwsRuleWithResponse performs a PUT /api/v1/alerts/nws/rules/{id} (the `UpdateNwsRule` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Replace a alert rule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+func (c *ClientWithResponses) UpdateNwsRuleWithResponse(ctx context.Context, id ResourceID, params *UpdateNwsRuleParams, body UpdateNwsRuleJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateNwsRuleResponse, error) {
+	rsp, err := c.UpdateNwsRule(ctx, id, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateNwsRuleResponse(rsp)
+}
+
+// GetEmergencyAlertsOrganizationSettingsWithResponse performs a GET /api/v1/alerts/nws/settings/organization (the `GetEmergencyAlertsOrganizationSettings` operationId) request.
+//
+// Read the Emergency Alerts organization settings. Secrets report only whether each is set.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetEmergencyAlertsOrganizationSettingsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetEmergencyAlertsOrganizationSettingsResponse, error) {
+	rsp, err := c.GetEmergencyAlertsOrganizationSettings(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetEmergencyAlertsOrganizationSettingsResponse(rsp)
+}
+
+// UpdateEmergencyAlertsOrganizationSettingsWithBodyWithResponse performs a PUT /api/v1/alerts/nws/settings/organization (the `UpdateEmergencyAlertsOrganizationSettings` operationId) request,
+// with any type of body and a specified content type.
+//
+// Replace the Emergency Alerts organization settings. Requires plugins.manage.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) UpdateEmergencyAlertsOrganizationSettingsWithBodyWithResponse(ctx context.Context, params *UpdateEmergencyAlertsOrganizationSettingsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateEmergencyAlertsOrganizationSettingsResponse, error) {
+	rsp, err := c.UpdateEmergencyAlertsOrganizationSettingsWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateEmergencyAlertsOrganizationSettingsResponse(rsp)
+}
+
+// UpdateEmergencyAlertsOrganizationSettingsWithResponse performs a PUT /api/v1/alerts/nws/settings/organization (the `UpdateEmergencyAlertsOrganizationSettings` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Replace the Emergency Alerts organization settings. Requires plugins.manage.
+func (c *ClientWithResponses) UpdateEmergencyAlertsOrganizationSettingsWithResponse(ctx context.Context, params *UpdateEmergencyAlertsOrganizationSettingsParams, body UpdateEmergencyAlertsOrganizationSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateEmergencyAlertsOrganizationSettingsResponse, error) {
+	rsp, err := c.UpdateEmergencyAlertsOrganizationSettings(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateEmergencyAlertsOrganizationSettingsResponse(rsp)
 }
 
 // ListNwsZonesWithResponse List official NWS counties and forecast zones for an area
@@ -85485,6 +91892,20 @@ func (c *ClientWithResponses) CreateFormWithResponse(ctx context.Context, body C
 		return nil, err
 	}
 	return ParseCreateFormResponse(rsp)
+}
+
+// ReceivePluginWebhookWithBodyWithResponse performs a POST /api/v1/hooks/{pluginId}/{webhookId} (the `ReceivePluginWebhook` operationId) request,
+// with any type of body and a specified content type.
+//
+// The inbound endpoint of a webhook that a Plugin Manifest API 3 plugin declares. It takes no session and no CSRF token. The host authenticates the request in the declared mode: a tch_ webhook token in the Authorization header, a signature it verifies with the plugin's organization signing secret, or the event ID of a fetch-back request. The raw body is at most 64 KiB, and the host stops reading at one byte more. The host answers a declared echo-query handshake (before authentication) or echo-json handshake (after a valid signature) with the value as text/plain, and runs no plugin code. Otherwise it stores a replay receipt and queues the request in one transaction, and only after that commits answers the declared acknowledgement status, 200 or 202, with no body. A repeated delivery ID answers the same status and queues nothing. Every authentication failure answers the same 401. The endpoint address used for a url.body signature is built from TILECAST_PUBLIC_URL, never from Host or forwarding headers. Other methods answer 405. See docs/plugin-webhooks.md.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ReceivePluginWebhookWithBodyWithResponse(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReceivePluginWebhookResponse, error) {
+	rsp, err := c.ReceivePluginWebhookWithBody(ctx, pluginId, webhookId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReceivePluginWebhookResponse(rsp)
 }
 
 // InstallableUxPlayArtifactWithResponse performs a GET /api/v1/install/airplay/uxplay (the `InstallableUxPlayArtifact` operationId) request.
@@ -87760,8 +94181,8 @@ func (c *ClientWithResponses) DeletePlaylistWithResponse(ctx context.Context, id
 // Get playlist. Requires an authenticated dashboard user.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) GetPlaylistWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetPlaylistResponse, error) {
-	rsp, err := c.GetPlaylist(ctx, id, reqEditors...)
+func (c *ClientWithResponses) GetPlaylistWithResponse(ctx context.Context, id ResourceID, params *GetPlaylistParams, reqEditors ...RequestEditorFn) (*GetPlaylistResponse, error) {
+	rsp, err := c.GetPlaylist(ctx, id, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -88147,7 +94568,7 @@ func (c *ClientWithResponses) ListPluginsWithResponse(ctx context.Context, reqEd
 
 // ListCountdownBarInstancesWithResponse performs a GET /api/v1/plugins/countdown-bar/instances (the `ListCountdownBarInstances` operationId) request.
 //
-// List configured Countdown Bar instances.
+// List countdown bars, strongest priority first.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) ListCountdownBarInstancesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListCountdownBarInstancesResponse, error) {
@@ -88161,7 +94582,7 @@ func (c *ClientWithResponses) ListCountdownBarInstancesWithResponse(ctx context.
 // CreateCountdownBarInstanceWithBodyWithResponse performs a POST /api/v1/plugins/countdown-bar/instances (the `CreateCountdownBarInstance` operationId) request,
 // with any type of body and a specified content type.
 //
-// Create a Countdown Bar instance. Requires an Owner or Administrator.
+// Create a countdown bar. Requires plugins.manage and screen access to its targets.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) CreateCountdownBarInstanceWithBodyWithResponse(ctx context.Context, params *CreateCountdownBarInstanceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateCountdownBarInstanceResponse, error) {
@@ -88175,7 +94596,7 @@ func (c *ClientWithResponses) CreateCountdownBarInstanceWithBodyWithResponse(ctx
 // CreateCountdownBarInstanceWithResponse performs a POST /api/v1/plugins/countdown-bar/instances (the `CreateCountdownBarInstance` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Create a Countdown Bar instance. Requires an Owner or Administrator.
+// Create a countdown bar. Requires plugins.manage and screen access to its targets.
 func (c *ClientWithResponses) CreateCountdownBarInstanceWithResponse(ctx context.Context, params *CreateCountdownBarInstanceParams, body CreateCountdownBarInstanceJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateCountdownBarInstanceResponse, error) {
 	rsp, err := c.CreateCountdownBarInstance(ctx, params, body, reqEditors...)
 	if err != nil {
@@ -88186,7 +94607,7 @@ func (c *ClientWithResponses) CreateCountdownBarInstanceWithResponse(ctx context
 
 // DeleteCountdownBarInstanceWithResponse performs a DELETE /api/v1/plugins/countdown-bar/instances/{id} (the `DeleteCountdownBarInstance` operationId) request.
 //
-// Delete a Countdown Bar instance. Requires an Owner or Administrator.
+// Delete a countdown bar and remove it from its screens.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) DeleteCountdownBarInstanceWithResponse(ctx context.Context, id ResourceID, params *DeleteCountdownBarInstanceParams, reqEditors ...RequestEditorFn) (*DeleteCountdownBarInstanceResponse, error) {
@@ -88199,7 +94620,7 @@ func (c *ClientWithResponses) DeleteCountdownBarInstanceWithResponse(ctx context
 
 // GetCountdownBarInstanceWithResponse performs a GET /api/v1/plugins/countdown-bar/instances/{id} (the `GetCountdownBarInstance` operationId) request.
 //
-// Get a Countdown Bar instance.
+// Get one countdown bar with its current revision, to send back as expectedRevision when updating it.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) GetCountdownBarInstanceWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetCountdownBarInstanceResponse, error) {
@@ -88213,7 +94634,7 @@ func (c *ClientWithResponses) GetCountdownBarInstanceWithResponse(ctx context.Co
 // UpdateCountdownBarInstanceWithBodyWithResponse performs a PUT /api/v1/plugins/countdown-bar/instances/{id} (the `UpdateCountdownBarInstance` operationId) request,
 // with any type of body and a specified content type.
 //
-// Replace a Countdown Bar instance. Requires an Owner or Administrator.
+// Replace a countdown bar when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) UpdateCountdownBarInstanceWithBodyWithResponse(ctx context.Context, id ResourceID, params *UpdateCountdownBarInstanceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateCountdownBarInstanceResponse, error) {
@@ -88227,7 +94648,7 @@ func (c *ClientWithResponses) UpdateCountdownBarInstanceWithBodyWithResponse(ctx
 // UpdateCountdownBarInstanceWithResponse performs a PUT /api/v1/plugins/countdown-bar/instances/{id} (the `UpdateCountdownBarInstance` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Replace a Countdown Bar instance. Requires an Owner or Administrator.
+// Replace a countdown bar when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
 func (c *ClientWithResponses) UpdateCountdownBarInstanceWithResponse(ctx context.Context, id ResourceID, params *UpdateCountdownBarInstanceParams, body UpdateCountdownBarInstanceJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateCountdownBarInstanceResponse, error) {
 	rsp, err := c.UpdateCountdownBarInstance(ctx, id, params, body, reqEditors...)
 	if err != nil {
@@ -88249,6 +94670,188 @@ func (c *ClientWithResponses) GetDependencyGraphWithResponse(ctx context.Context
 	return ParseGetDependencyGraphResponse(rsp)
 }
 
+// ListMenuBoardsWithResponse performs a GET /api/v1/plugins/menu-board/menus (the `ListMenuBoards` operationId) request.
+//
+// List menus, strongest priority first.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListMenuBoardsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListMenuBoardsResponse, error) {
+	rsp, err := c.ListMenuBoards(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListMenuBoardsResponse(rsp)
+}
+
+// CreateMenuBoardWithBodyWithResponse performs a POST /api/v1/plugins/menu-board/menus (the `CreateMenuBoard` operationId) request,
+// with any type of body and a specified content type.
+//
+// Create a menu. Requires plugins.manage and screen access to its targets.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CreateMenuBoardWithBodyWithResponse(ctx context.Context, params *CreateMenuBoardParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateMenuBoardResponse, error) {
+	rsp, err := c.CreateMenuBoardWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateMenuBoardResponse(rsp)
+}
+
+// CreateMenuBoardWithResponse performs a POST /api/v1/plugins/menu-board/menus (the `CreateMenuBoard` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Create a menu. Requires plugins.manage and screen access to its targets.
+func (c *ClientWithResponses) CreateMenuBoardWithResponse(ctx context.Context, params *CreateMenuBoardParams, body CreateMenuBoardJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateMenuBoardResponse, error) {
+	rsp, err := c.CreateMenuBoard(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateMenuBoardResponse(rsp)
+}
+
+// DeleteMenuBoardWithResponse performs a DELETE /api/v1/plugins/menu-board/menus/{id} (the `DeleteMenuBoard` operationId) request.
+//
+// Delete a menu and remove it from its screens.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) DeleteMenuBoardWithResponse(ctx context.Context, id ResourceID, params *DeleteMenuBoardParams, reqEditors ...RequestEditorFn) (*DeleteMenuBoardResponse, error) {
+	rsp, err := c.DeleteMenuBoard(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteMenuBoardResponse(rsp)
+}
+
+// GetMenuBoardWithResponse performs a GET /api/v1/plugins/menu-board/menus/{id} (the `GetMenuBoard` operationId) request.
+//
+// Get one menu with its current revision, to send back as expectedRevision when updating it.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetMenuBoardWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetMenuBoardResponse, error) {
+	rsp, err := c.GetMenuBoard(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetMenuBoardResponse(rsp)
+}
+
+// UpdateMenuBoardWithBodyWithResponse performs a PUT /api/v1/plugins/menu-board/menus/{id} (the `UpdateMenuBoard` operationId) request,
+// with any type of body and a specified content type.
+//
+// Replace a menu when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) UpdateMenuBoardWithBodyWithResponse(ctx context.Context, id ResourceID, params *UpdateMenuBoardParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateMenuBoardResponse, error) {
+	rsp, err := c.UpdateMenuBoardWithBody(ctx, id, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateMenuBoardResponse(rsp)
+}
+
+// UpdateMenuBoardWithResponse performs a PUT /api/v1/plugins/menu-board/menus/{id} (the `UpdateMenuBoard` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Replace a menu when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+func (c *ClientWithResponses) UpdateMenuBoardWithResponse(ctx context.Context, id ResourceID, params *UpdateMenuBoardParams, body UpdateMenuBoardJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateMenuBoardResponse, error) {
+	rsp, err := c.UpdateMenuBoard(ctx, id, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateMenuBoardResponse(rsp)
+}
+
+// ListRoomSignsWithResponse performs a GET /api/v1/plugins/room-sign/rooms (the `ListRoomSigns` operationId) request.
+//
+// List rooms, strongest priority first.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListRoomSignsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListRoomSignsResponse, error) {
+	rsp, err := c.ListRoomSigns(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListRoomSignsResponse(rsp)
+}
+
+// CreateRoomSignWithBodyWithResponse performs a POST /api/v1/plugins/room-sign/rooms (the `CreateRoomSign` operationId) request,
+// with any type of body and a specified content type.
+//
+// Create a room. Requires plugins.manage and screen access to its targets.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CreateRoomSignWithBodyWithResponse(ctx context.Context, params *CreateRoomSignParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateRoomSignResponse, error) {
+	rsp, err := c.CreateRoomSignWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateRoomSignResponse(rsp)
+}
+
+// CreateRoomSignWithResponse performs a POST /api/v1/plugins/room-sign/rooms (the `CreateRoomSign` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Create a room. Requires plugins.manage and screen access to its targets.
+func (c *ClientWithResponses) CreateRoomSignWithResponse(ctx context.Context, params *CreateRoomSignParams, body CreateRoomSignJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateRoomSignResponse, error) {
+	rsp, err := c.CreateRoomSign(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateRoomSignResponse(rsp)
+}
+
+// DeleteRoomSignWithResponse performs a DELETE /api/v1/plugins/room-sign/rooms/{id} (the `DeleteRoomSign` operationId) request.
+//
+// Delete a room and remove it from its screens.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) DeleteRoomSignWithResponse(ctx context.Context, id ResourceID, params *DeleteRoomSignParams, reqEditors ...RequestEditorFn) (*DeleteRoomSignResponse, error) {
+	rsp, err := c.DeleteRoomSign(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteRoomSignResponse(rsp)
+}
+
+// GetRoomSignWithResponse performs a GET /api/v1/plugins/room-sign/rooms/{id} (the `GetRoomSign` operationId) request.
+//
+// Get one room with its current revision, to send back as expectedRevision when updating it.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetRoomSignWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetRoomSignResponse, error) {
+	rsp, err := c.GetRoomSign(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetRoomSignResponse(rsp)
+}
+
+// UpdateRoomSignWithBodyWithResponse performs a PUT /api/v1/plugins/room-sign/rooms/{id} (the `UpdateRoomSign` operationId) request,
+// with any type of body and a specified content type.
+//
+// Replace a room when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) UpdateRoomSignWithBodyWithResponse(ctx context.Context, id ResourceID, params *UpdateRoomSignParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateRoomSignResponse, error) {
+	rsp, err := c.UpdateRoomSignWithBody(ctx, id, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateRoomSignResponse(rsp)
+}
+
+// UpdateRoomSignWithResponse performs a PUT /api/v1/plugins/room-sign/rooms/{id} (the `UpdateRoomSign` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Replace a room when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+func (c *ClientWithResponses) UpdateRoomSignWithResponse(ctx context.Context, id ResourceID, params *UpdateRoomSignParams, body UpdateRoomSignJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateRoomSignResponse, error) {
+	rsp, err := c.UpdateRoomSign(ctx, id, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateRoomSignResponse(rsp)
+}
+
 // GetPluginAutomationWithResponse performs a GET /api/v1/plugins/{pluginId}/automation (the `GetPluginAutomation` operationId) request.
 //
 // A known, installed plugin's resolved automation document. Readable by any signed-in account. Operator clients dispatch generic commands on it without naming the plugin. Unknown plugins answer plugin_not_found, known-but-uninstalled ones plugin_not_installed, and plugins with no automation mapping plugin_automation_not_found.
@@ -88260,6 +94863,266 @@ func (c *ClientWithResponses) GetPluginAutomationWithResponse(ctx context.Contex
 		return nil, err
 	}
 	return ParseGetPluginAutomationResponse(rsp)
+}
+
+// ListPluginConnectionsWithResponse performs a GET /api/v1/plugins/{pluginId}/connections (the `ListPluginConnections` operationId) request.
+//
+// Lists the connection records of a Plugin Manifest API 3 plugin that declares connections. Requires plugins.use. A record never holds a credential. Each record states whether it can be used now and why not.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListPluginConnectionsWithResponse(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*ListPluginConnectionsResponse, error) {
+	rsp, err := c.ListPluginConnections(ctx, pluginId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListPluginConnectionsResponse(rsp)
+}
+
+// CreatePluginConnectionWithBodyWithResponse performs a POST /api/v1/plugins/{pluginId}/connections (the `CreatePluginConnection` operationId) request,
+// with any type of body and a specified content type.
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a record for one declared connection. An operator connection needs its origin; a connection with fixed origins takes none. A new record has no consent.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CreatePluginConnectionWithBodyWithResponse(ctx context.Context, pluginId PluginID, params *CreatePluginConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreatePluginConnectionResponse, error) {
+	rsp, err := c.CreatePluginConnectionWithBody(ctx, pluginId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreatePluginConnectionResponse(rsp)
+}
+
+// CreatePluginConnectionWithResponse performs a POST /api/v1/plugins/{pluginId}/connections (the `CreatePluginConnection` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a record for one declared connection. An operator connection needs its origin; a connection with fixed origins takes none. A new record has no consent.
+func (c *ClientWithResponses) CreatePluginConnectionWithResponse(ctx context.Context, pluginId PluginID, params *CreatePluginConnectionParams, body CreatePluginConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*CreatePluginConnectionResponse, error) {
+	rsp, err := c.CreatePluginConnection(ctx, pluginId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreatePluginConnectionResponse(rsp)
+}
+
+// DeletePluginConnectionWithResponse performs a DELETE /api/v1/plugins/{pluginId}/connections/{connectionId} (the `DeletePluginConnection` operationId) request.
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Deletes a record that no setting or instance references. A connected oauth2 connection must be disconnected first.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) DeletePluginConnectionWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *DeletePluginConnectionParams, reqEditors ...RequestEditorFn) (*DeletePluginConnectionResponse, error) {
+	rsp, err := c.DeletePluginConnection(ctx, pluginId, connectionId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeletePluginConnectionResponse(rsp)
+}
+
+// GetPluginConnectionWithResponse performs a GET /api/v1/plugins/{pluginId}/connections/{connectionId} (the `GetPluginConnection` operationId) request.
+//
+// Reads one connection record. Requires plugins.use.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetPluginConnectionWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, reqEditors ...RequestEditorFn) (*GetPluginConnectionResponse, error) {
+	rsp, err := c.GetPluginConnection(ctx, pluginId, connectionId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetPluginConnectionResponse(rsp)
+}
+
+// UpdatePluginConnectionWithBodyWithResponse performs a PUT /api/v1/plugins/{pluginId}/connections/{connectionId} (the `UpdatePluginConnection` operationId) request,
+// with any type of body and a specified content type.
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Changes the name or the origin. expectedRevision is required. A changed origin clears every consent, because a consent never carries to another destination. Consents change only through the consents operation.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) UpdatePluginConnectionWithBodyWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdatePluginConnectionResponse, error) {
+	rsp, err := c.UpdatePluginConnectionWithBody(ctx, pluginId, connectionId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdatePluginConnectionResponse(rsp)
+}
+
+// UpdatePluginConnectionWithResponse performs a PUT /api/v1/plugins/{pluginId}/connections/{connectionId} (the `UpdatePluginConnection` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Changes the name or the origin. expectedRevision is required. A changed origin clears every consent, because a consent never carries to another destination. Consents change only through the consents operation.
+func (c *ClientWithResponses) UpdatePluginConnectionWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *UpdatePluginConnectionParams, body UpdatePluginConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdatePluginConnectionResponse, error) {
+	rsp, err := c.UpdatePluginConnection(ctx, pluginId, connectionId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdatePluginConnectionResponse(rsp)
+}
+
+// PluginConnectionOAuthCallbackWithResponse performs a GET /api/v1/plugins/{pluginId}/connections/{connectionId}/callback (the `PluginConnectionOAuthCallback` operationId) request.
+//
+// The redirect URI an operator registers with the OAuth provider. It is a browser navigation from the provider and carries no Tilecast credential: the Studio session cookie is SameSite=Strict and does not arrive on a cross-site navigation. The route changes nothing. It redirects to the fixed Studio page of the connection and puts state, code, and a provider error code in the URL fragment, where Studio completes the attempt. No parameter chooses the destination. The response has Referrer-Policy no-referrer and Cache-Control no-store.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) PluginConnectionOAuthCallbackWithResponse(ctx context.Context, pluginId PluginID, connectionId string, params *PluginConnectionOAuthCallbackParams, reqEditors ...RequestEditorFn) (*PluginConnectionOAuthCallbackResponse, error) {
+	rsp, err := c.PluginConnectionOAuthCallback(ctx, pluginId, connectionId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePluginConnectionOAuthCallbackResponse(rsp)
+}
+
+// SetPluginConnectionConsentsWithBodyWithResponse performs a PUT /api/v1/plugins/{pluginId}/connections/{connectionId}/consents (the `SetPluginConnectionConsents` operationId) request,
+// with any type of body and a specified content type.
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the three separate consents to the states in the request. A consent the declaration does not make possible is refused. Plain HTTP needs the private network consent, and a plaintext secret needs plain HTTP. A consent applies only to the declaration and the origin it was given for.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SetPluginConnectionConsentsWithBodyWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetPluginConnectionConsentsResponse, error) {
+	rsp, err := c.SetPluginConnectionConsentsWithBody(ctx, pluginId, connectionId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetPluginConnectionConsentsResponse(rsp)
+}
+
+// SetPluginConnectionConsentsWithResponse performs a PUT /api/v1/plugins/{pluginId}/connections/{connectionId}/consents (the `SetPluginConnectionConsents` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the three separate consents to the states in the request. A consent the declaration does not make possible is refused. Plain HTTP needs the private network consent, and a plaintext secret needs plain HTTP. A consent applies only to the declaration and the origin it was given for.
+func (c *ClientWithResponses) SetPluginConnectionConsentsWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *SetPluginConnectionConsentsParams, body SetPluginConnectionConsentsJSONRequestBody, reqEditors ...RequestEditorFn) (*SetPluginConnectionConsentsResponse, error) {
+	rsp, err := c.SetPluginConnectionConsents(ctx, pluginId, connectionId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetPluginConnectionConsentsResponse(rsp)
+}
+
+// CompletePluginConnectionOAuthWithBodyWithResponse performs a POST /api/v1/plugins/{pluginId}/connections/{connectionId}/oauth/complete (the `CompletePluginConnectionOAuth` operationId) request,
+// with any type of body and a specified content type.
+//
+// Requires a Studio session, plugins.manage, the admin scope, and CSRF. A bearer grant cannot complete an attempt. Consumes the attempt the state names before anything else, so a state is single use across every Server process. The attempt must belong to this plugin, this connection, and the signed-in operator, and must not have expired. The Server exchanges the code with the PKCE verifier at the declared token endpoint through the outbound engine and stores the tokens as encrypted connection secrets. No response holds a token.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CompletePluginConnectionOAuthWithBodyWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *CompletePluginConnectionOAuthParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CompletePluginConnectionOAuthResponse, error) {
+	rsp, err := c.CompletePluginConnectionOAuthWithBody(ctx, pluginId, connectionId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCompletePluginConnectionOAuthResponse(rsp)
+}
+
+// CompletePluginConnectionOAuthWithResponse performs a POST /api/v1/plugins/{pluginId}/connections/{connectionId}/oauth/complete (the `CompletePluginConnectionOAuth` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Requires a Studio session, plugins.manage, the admin scope, and CSRF. A bearer grant cannot complete an attempt. Consumes the attempt the state names before anything else, so a state is single use across every Server process. The attempt must belong to this plugin, this connection, and the signed-in operator, and must not have expired. The Server exchanges the code with the PKCE verifier at the declared token endpoint through the outbound engine and stores the tokens as encrypted connection secrets. No response holds a token.
+func (c *ClientWithResponses) CompletePluginConnectionOAuthWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *CompletePluginConnectionOAuthParams, body CompletePluginConnectionOAuthJSONRequestBody, reqEditors ...RequestEditorFn) (*CompletePluginConnectionOAuthResponse, error) {
+	rsp, err := c.CompletePluginConnectionOAuth(ctx, pluginId, connectionId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCompletePluginConnectionOAuthResponse(rsp)
+}
+
+// DisconnectPluginConnectionOAuthWithResponse performs a POST /api/v1/plugins/{pluginId}/connections/{connectionId}/oauth/disconnect (the `DisconnectPluginConnectionOAuth` operationId) request.
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Asks the provider to revoke the grant (RFC 7009) when the declaration has a revocation endpoint, then deletes the local tokens in every case. oauth.revocation records confirmed, failed, or not_declared.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) DisconnectPluginConnectionOAuthWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *DisconnectPluginConnectionOAuthParams, reqEditors ...RequestEditorFn) (*DisconnectPluginConnectionOAuthResponse, error) {
+	rsp, err := c.DisconnectPluginConnectionOAuth(ctx, pluginId, connectionId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDisconnectPluginConnectionOAuthResponse(rsp)
+}
+
+// StartPluginConnectionOAuthWithResponse performs a POST /api/v1/plugins/{pluginId}/connections/{connectionId}/oauth/start (the `StartPluginConnectionOAuth` operationId) request.
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Begins an OAuth 2.0 authorization code attempt with PKCE S256 for an oauth2 connection and returns the provider URL to open. The attempt is bound to this plugin, this connection, and the signed-in operator, expires after ten minutes, and replaces an earlier attempt of the connection. Needs an https TILECAST_PUBLIC_URL, a client ID, and a client secret when the declaration authenticates the client.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) StartPluginConnectionOAuthWithResponse(ctx context.Context, pluginId PluginID, connectionId PluginConnectionID, params *StartPluginConnectionOAuthParams, reqEditors ...RequestEditorFn) (*StartPluginConnectionOAuthResponse, error) {
+	rsp, err := c.StartPluginConnectionOAuth(ctx, pluginId, connectionId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseStartPluginConnectionOAuthResponse(rsp)
+}
+
+// DiscardPluginDeliveryWithResponse performs a DELETE /api/v1/plugins/{pluginId}/deliveries/{deliveryId} (the `DiscardPluginDelivery` operationId) request.
+//
+// Requires the Owner-reserved plugins.deliveries.manage and the admin scope. Cookie requests also require CSRF. Deletes a parked delivery. The plugin never receives it. The audit event names the delivery, its kind, and its subject, never its payload.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) DiscardPluginDeliveryWithResponse(ctx context.Context, pluginId PluginID, deliveryId PluginDeliveryID, params *DiscardPluginDeliveryParams, reqEditors ...RequestEditorFn) (*DiscardPluginDeliveryResponse, error) {
+	rsp, err := c.DiscardPluginDelivery(ctx, pluginId, deliveryId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDiscardPluginDeliveryResponse(rsp)
+}
+
+// RetryPluginDeliveryWithResponse performs a POST /api/v1/plugins/{pluginId}/deliveries/{deliveryId}/retry (the `RetryPluginDelivery` operationId) request.
+//
+// Requires the Owner-reserved plugins.deliveries.manage and the admin scope. Cookie requests also require CSRF. Returns a parked delivery to the end of its subject's queue with the same delivery ID; its attempts start again. The audit event names the delivery, its kind, and its subject, never its payload.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) RetryPluginDeliveryWithResponse(ctx context.Context, pluginId PluginID, deliveryId PluginDeliveryID, params *RetryPluginDeliveryParams, reqEditors ...RequestEditorFn) (*RetryPluginDeliveryResponse, error) {
+	rsp, err := c.RetryPluginDelivery(ctx, pluginId, deliveryId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRetryPluginDeliveryResponse(rsp)
+}
+
+// ListPluginFeedsWithResponse performs a GET /api/v1/plugins/{pluginId}/feeds (the `ListPluginFeeds` operationId) request.
+//
+// Lists the feed datasets of a Plugin Manifest API 3 plugin that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListPluginFeedsWithResponse(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*ListPluginFeedsResponse, error) {
+	rsp, err := c.ListPluginFeeds(ctx, pluginId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListPluginFeedsResponse(rsp)
+}
+
+// SetPluginFeedOverrideWithBodyWithResponse performs a PUT /api/v1/plugins/{pluginId}/feeds/{datasetId}/overrides (the `SetPluginFeedOverride` operationId) request,
+// with any type of body and a specified content type.
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the operator override of one record field, or removes it with a null value. Only a field with the local or local_until_changed policy takes an override. The value is validated like the field's upstream value. The host never rewrites the upstream value.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SetPluginFeedOverrideWithBodyWithResponse(ctx context.Context, pluginId PluginID, datasetId openapi_types.UUID, params *SetPluginFeedOverrideParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetPluginFeedOverrideResponse, error) {
+	rsp, err := c.SetPluginFeedOverrideWithBody(ctx, pluginId, datasetId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetPluginFeedOverrideResponse(rsp)
+}
+
+// SetPluginFeedOverrideWithResponse performs a PUT /api/v1/plugins/{pluginId}/feeds/{datasetId}/overrides (the `SetPluginFeedOverride` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the operator override of one record field, or removes it with a null value. Only a field with the local or local_until_changed policy takes an override. The value is validated like the field's upstream value. The host never rewrites the upstream value.
+func (c *ClientWithResponses) SetPluginFeedOverrideWithResponse(ctx context.Context, pluginId PluginID, datasetId openapi_types.UUID, params *SetPluginFeedOverrideParams, body SetPluginFeedOverrideJSONRequestBody, reqEditors ...RequestEditorFn) (*SetPluginFeedOverrideResponse, error) {
+	rsp, err := c.SetPluginFeedOverride(ctx, pluginId, datasetId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetPluginFeedOverrideResponse(rsp)
+}
+
+// ListPluginFeedRecordsWithResponse performs a GET /api/v1/plugins/{pluginId}/feeds/{datasetId}/records (the `ListPluginFeedRecords` operationId) request.
+//
+// Requires plugins.use. One page of a dataset's records: for each field the upstream value the plugin published, the operator's override, and the effective value Players show, with the reason the host removed an override and the code of a failed image import.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListPluginFeedRecordsWithResponse(ctx context.Context, pluginId PluginID, datasetId openapi_types.UUID, params *ListPluginFeedRecordsParams, reqEditors ...RequestEditorFn) (*ListPluginFeedRecordsResponse, error) {
+	rsp, err := c.ListPluginFeedRecords(ctx, pluginId, datasetId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListPluginFeedRecordsResponse(rsp)
 }
 
 // InstallPluginWithResponse performs a POST /api/v1/plugins/{pluginId}/install (the `InstallPlugin` operationId) request.
@@ -88286,6 +95149,71 @@ func (c *ClientWithResponses) RemovePluginWithResponse(ctx context.Context, plug
 		return nil, err
 	}
 	return ParseRemovePluginResponse(rsp)
+}
+
+// GetPluginStatusWithResponse performs a GET /api/v1/plugins/{pluginId}/status (the `GetPluginStatus` operationId) request.
+//
+// Requires plugins.use. The operational status of a Plugin Manifest API 3 plugin: its delivery queue (pending, running, and parked deliveries, expired deliveries, and the last stable failure code). The status never holds a payload, a secret, or an error text. See docs/plugin-delivery.md.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetPluginStatusWithResponse(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*GetPluginStatusResponse, error) {
+	rsp, err := c.GetPluginStatus(ctx, pluginId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetPluginStatusResponse(rsp)
+}
+
+// ListPluginWebhooksWithResponse performs a GET /api/v1/plugins/{pluginId}/webhooks (the `ListPluginWebhooks` operationId) request.
+//
+// Requires plugins.use. The webhooks a Plugin Manifest API 3 plugin declares, with the exact endpoint address, its reachability, the state of the signing secret, the latest accepted, repeated, and refused requests, and, for a token webhook, its tokens without secrets.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListPluginWebhooksWithResponse(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*ListPluginWebhooksResponse, error) {
+	rsp, err := c.ListPluginWebhooks(ctx, pluginId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListPluginWebhooksResponse(rsp)
+}
+
+// CreatePluginWebhookTokenWithBodyWithResponse performs a POST /api/v1/plugins/{pluginId}/webhooks/{webhookId}/tokens (the `CreatePluginWebhookToken` operationId) request,
+// with any type of body and a specified content type.
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a token for one token webhook. The answer holds the token tch_<public id>.<secret> once; it is never shown again. The Server stores only the SHA-256 digest of the secret. A webhook has at most 10 active tokens.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CreatePluginWebhookTokenWithBodyWithResponse(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, params *CreatePluginWebhookTokenParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreatePluginWebhookTokenResponse, error) {
+	rsp, err := c.CreatePluginWebhookTokenWithBody(ctx, pluginId, webhookId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreatePluginWebhookTokenResponse(rsp)
+}
+
+// CreatePluginWebhookTokenWithResponse performs a POST /api/v1/plugins/{pluginId}/webhooks/{webhookId}/tokens (the `CreatePluginWebhookToken` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a token for one token webhook. The answer holds the token tch_<public id>.<secret> once; it is never shown again. The Server stores only the SHA-256 digest of the secret. A webhook has at most 10 active tokens.
+func (c *ClientWithResponses) CreatePluginWebhookTokenWithResponse(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, params *CreatePluginWebhookTokenParams, body CreatePluginWebhookTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*CreatePluginWebhookTokenResponse, error) {
+	rsp, err := c.CreatePluginWebhookToken(ctx, pluginId, webhookId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreatePluginWebhookTokenResponse(rsp)
+}
+
+// RevokePluginWebhookTokenWithResponse performs a DELETE /api/v1/plugins/{pluginId}/webhooks/{webhookId}/tokens/{tokenId} (the `RevokePluginWebhookToken` operationId) request.
+//
+// Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Revokes a token for good. A revoked token never authenticates again.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) RevokePluginWebhookTokenWithResponse(ctx context.Context, pluginId PluginID, webhookId PluginWebhookID, tokenId openapi_types.UUID, params *RevokePluginWebhookTokenParams, reqEditors ...RequestEditorFn) (*RevokePluginWebhookTokenResponse, error) {
+	rsp, err := c.RevokePluginWebhookToken(ctx, pluginId, webhookId, tokenId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRevokePluginWebhookTokenResponse(rsp)
 }
 
 // ListPresentationNetworksWithResponse List Presentation Networks
@@ -91145,7 +98073,7 @@ func (c *ClientWithResponses) DeleteMosaicDataWithResponse(ctx context.Context, 
 
 // PutMosaicPreferencesWithBodyWithResponse Save Mosaic preferences
 //
-// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Starting or resuming reporting requires explicit acknowledgement of the current reporting policy. An ordinary save without reviewedPolicyVersion preserves an enabled installation's accepted policy. Requires the system.manage capability, the admin scope and the CSRF token.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -91160,7 +98088,7 @@ func (c *ClientWithResponses) PutMosaicPreferencesWithBodyWithResponse(ctx conte
 
 // PutMosaicPreferencesWithResponse Save Mosaic preferences
 //
-// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Starting or resuming reporting requires explicit acknowledgement of the current reporting policy. An ordinary save without reviewedPolicyVersion preserves an enabled installation's accepted policy. Requires the system.manage capability, the admin scope and the CSRF token.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -91216,6 +98144,32 @@ func (c *ClientWithResponses) SendMosaicReportWithResponse(ctx context.Context, 
 		return nil, err
 	}
 	return ParseSendMosaicReportResponse(rsp)
+}
+
+// GetPluginSecretStatusWithResponse performs a GET /api/v1/system/plugin-secrets (the `GetPluginSecretStatus` operationId) request.
+//
+// Read the plugin secret key status: the current and held key encryption key IDs (never key bytes), whether an Owner confirmed exporting exactly this key set, how many secrets exist, and how many this server cannot read. Studio warns Owners until the export is confirmed. Requires system.backups with the admin scope.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetPluginSecretStatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetPluginSecretStatusResponse, error) {
+	rsp, err := c.GetPluginSecretStatus(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetPluginSecretStatusResponse(rsp)
+}
+
+// ConfirmPluginSecretExportWithResponse performs a POST /api/v1/system/plugin-secrets/export-confirmations (the `ConfirmPluginSecretExport` operationId) request.
+//
+// Record that the current key set was exported with `tilecast-server secrets export-kek` and stored apart from backups. A key rotation changes the set, so the warning returns. Requires system.backups with the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ConfirmPluginSecretExportWithResponse(ctx context.Context, params *ConfirmPluginSecretExportParams, reqEditors ...RequestEditorFn) (*ConfirmPluginSecretExportResponse, error) {
+	rsp, err := c.ConfirmPluginSecretExport(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseConfirmPluginSecretExportResponse(rsp)
 }
 
 // SystemResourcesWithResponse performs a GET /api/v1/system/resources (the `SystemResources` operationId) request.
@@ -92741,22 +99695,6 @@ func ParseGetNwsMonitorResponse(rsp *http.Response) (*GetNwsMonitorResponse, err
 	return response, nil
 }
 
-// ParseUpdateNwsMonitorResponse parses an HTTP response from a UpdateNwsMonitorWithResponse call
-func ParseUpdateNwsMonitorResponse(rsp *http.Response) (*UpdateNwsMonitorResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &UpdateNwsMonitorResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	return response, nil
-}
-
 // ParsePollNwsAlertsResponse parses an HTTP response from a PollNwsAlertsWithResponse call
 func ParsePollNwsAlertsResponse(rsp *http.Response) (*PollNwsAlertsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -92773,6 +99711,37 @@ func ParsePollNwsAlertsResponse(rsp *http.Response) (*PollNwsAlertsResponse, err
 	return response, nil
 }
 
+// ParseListNwsRulesResponse parses an HTTP response from a ListNwsRulesWithResponse call
+func ParseListNwsRulesResponse(rsp *http.Response) (*ListNwsRulesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListNwsRulesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Items *[]NwsRule `json:"items,omitempty"`
+				Total *int       `json:"total,omitempty"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseCreateNwsRuleResponse parses an HTTP response from a CreateNwsRuleWithResponse call
 func ParseCreateNwsRuleResponse(rsp *http.Response) (*CreateNwsRuleResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -92784,6 +99753,27 @@ func ParseCreateNwsRuleResponse(rsp *http.Response) (*CreateNwsRuleResponse, err
 	response := &CreateNwsRuleResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data NwsRule `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
 	}
 
 	return response, nil
@@ -92805,6 +99795,37 @@ func ParseDeleteNwsRuleResponse(rsp *http.Response) (*DeleteNwsRuleResponse, err
 	return response, nil
 }
 
+// ParseGetNwsRuleResponse parses an HTTP response from a GetNwsRuleWithResponse call
+func ParseGetNwsRuleResponse(rsp *http.Response) (*GetNwsRuleResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetNwsRuleResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data NwsRule `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
 // ParseUpdateNwsRuleResponse parses an HTTP response from a UpdateNwsRuleWithResponse call
 func ParseUpdateNwsRuleResponse(rsp *http.Response) (*UpdateNwsRuleResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -92814,6 +99835,86 @@ func ParseUpdateNwsRuleResponse(rsp *http.Response) (*UpdateNwsRuleResponse, err
 	}
 
 	response := &UpdateNwsRuleResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data NwsRule `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 428:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetEmergencyAlertsOrganizationSettingsResponse parses an HTTP response from a GetEmergencyAlertsOrganizationSettingsWithResponse call
+func ParseGetEmergencyAlertsOrganizationSettingsResponse(rsp *http.Response) (*GetEmergencyAlertsOrganizationSettingsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetEmergencyAlertsOrganizationSettingsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Revision *int `json:"revision,omitempty"`
+
+				// Secrets For each secret field: set, not_set, or needs_value (stored but unreadable on this server after a restore without its key).
+				Secrets *map[string]interface{}              `json:"secrets,omitempty"`
+				Values  *EmergencyAlertsOrganizationSettings `json:"values,omitempty"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateEmergencyAlertsOrganizationSettingsResponse parses an HTTP response from a UpdateEmergencyAlertsOrganizationSettingsWithResponse call
+func ParseUpdateEmergencyAlertsOrganizationSettingsResponse(rsp *http.Response) (*UpdateEmergencyAlertsOrganizationSettingsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateEmergencyAlertsOrganizationSettingsResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
@@ -95762,6 +102863,35 @@ func ParseCreateFormResponse(rsp *http.Response) (*CreateFormResponse, error) {
 	response := &CreateFormResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseReceivePluginWebhookResponse parses an HTTP response from a ReceivePluginWebhookWithResponse call
+func ParseReceivePluginWebhookResponse(rsp *http.Response) (*ReceivePluginWebhookResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ReceivePluginWebhookResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers ReceivePluginWebhookResponse200Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		response.Headers200 = &headers
 	}
 
 	return response, nil
@@ -100224,6 +107354,21 @@ func ParseListCountdownBarInstancesResponse(rsp *http.Response) (*ListCountdownB
 		HTTPResponse: rsp,
 	}
 
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Items *[]CountdownBarInstance `json:"items,omitempty"`
+				Total *int                    `json:"total,omitempty"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
 	return response, nil
 }
 
@@ -100238,6 +107383,27 @@ func ParseCreateCountdownBarInstanceResponse(rsp *http.Response) (*CreateCountdo
 	response := &CreateCountdownBarInstanceResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data CountdownBarInstance `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
 	}
 
 	return response, nil
@@ -100272,6 +107438,21 @@ func ParseGetCountdownBarInstanceResponse(rsp *http.Response) (*GetCountdownBarI
 		HTTPResponse: rsp,
 	}
 
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data CountdownBarInstance `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
 	return response, nil
 }
 
@@ -100286,6 +107467,33 @@ func ParseUpdateCountdownBarInstanceResponse(rsp *http.Response) (*UpdateCountdo
 	response := &UpdateCountdownBarInstanceResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data CountdownBarInstance `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 428:
+		break // No content-type
+
 	}
 
 	return response, nil
@@ -100313,6 +107521,322 @@ func ParseGetDependencyGraphResponse(rsp *http.Response) (*GetDependencyGraphRes
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListMenuBoardsResponse parses an HTTP response from a ListMenuBoardsWithResponse call
+func ParseListMenuBoardsResponse(rsp *http.Response) (*ListMenuBoardsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListMenuBoardsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Items *[]MenuBoard `json:"items,omitempty"`
+				Total *int         `json:"total,omitempty"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateMenuBoardResponse parses an HTTP response from a CreateMenuBoardWithResponse call
+func ParseCreateMenuBoardResponse(rsp *http.Response) (*CreateMenuBoardResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateMenuBoardResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data MenuBoard `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteMenuBoardResponse parses an HTTP response from a DeleteMenuBoardWithResponse call
+func ParseDeleteMenuBoardResponse(rsp *http.Response) (*DeleteMenuBoardResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteMenuBoardResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseGetMenuBoardResponse parses an HTTP response from a GetMenuBoardWithResponse call
+func ParseGetMenuBoardResponse(rsp *http.Response) (*GetMenuBoardResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetMenuBoardResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data MenuBoard `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateMenuBoardResponse parses an HTTP response from a UpdateMenuBoardWithResponse call
+func ParseUpdateMenuBoardResponse(rsp *http.Response) (*UpdateMenuBoardResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateMenuBoardResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data MenuBoard `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 428:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseListRoomSignsResponse parses an HTTP response from a ListRoomSignsWithResponse call
+func ParseListRoomSignsResponse(rsp *http.Response) (*ListRoomSignsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListRoomSignsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Items *[]RoomSign `json:"items,omitempty"`
+				Total *int        `json:"total,omitempty"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateRoomSignResponse parses an HTTP response from a CreateRoomSignWithResponse call
+func ParseCreateRoomSignResponse(rsp *http.Response) (*CreateRoomSignResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateRoomSignResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data RoomSign `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteRoomSignResponse parses an HTTP response from a DeleteRoomSignWithResponse call
+func ParseDeleteRoomSignResponse(rsp *http.Response) (*DeleteRoomSignResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteRoomSignResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseGetRoomSignResponse parses an HTTP response from a GetRoomSignWithResponse call
+func ParseGetRoomSignResponse(rsp *http.Response) (*GetRoomSignResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetRoomSignResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data RoomSign `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateRoomSignResponse parses an HTTP response from a UpdateRoomSignWithResponse call
+func ParseUpdateRoomSignResponse(rsp *http.Response) (*UpdateRoomSignResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateRoomSignResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data RoomSign `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 428:
+		break // No content-type
 
 	}
 
@@ -100349,6 +107873,568 @@ func ParseGetPluginAutomationResponse(rsp *http.Response) (*GetPluginAutomationR
 		break // No content-type
 
 	case rsp.StatusCode == 409:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseListPluginConnectionsResponse parses an HTTP response from a ListPluginConnectionsWithResponse call
+func ParseListPluginConnectionsResponse(rsp *http.Response) (*ListPluginConnectionsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListPluginConnectionsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Items []PluginConnection `json:"items"`
+				Total int                `json:"total"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseCreatePluginConnectionResponse parses an HTTP response from a CreatePluginConnectionWithResponse call
+func ParseCreatePluginConnectionResponse(rsp *http.Response) (*CreatePluginConnectionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreatePluginConnectionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data PluginConnection `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseDeletePluginConnectionResponse parses an HTTP response from a DeletePluginConnectionWithResponse call
+func ParseDeletePluginConnectionResponse(rsp *http.Response) (*DeletePluginConnectionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeletePluginConnectionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest PluginConnectionInUseError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetPluginConnectionResponse parses an HTTP response from a GetPluginConnectionWithResponse call
+func ParseGetPluginConnectionResponse(rsp *http.Response) (*GetPluginConnectionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetPluginConnectionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data PluginConnection `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdatePluginConnectionResponse parses an HTTP response from a UpdatePluginConnectionWithResponse call
+func ParseUpdatePluginConnectionResponse(rsp *http.Response) (*UpdatePluginConnectionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdatePluginConnectionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data PluginConnection `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 428:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParsePluginConnectionOAuthCallbackResponse parses an HTTP response from a PluginConnectionOAuthCallbackWithResponse call
+func ParsePluginConnectionOAuthCallbackResponse(rsp *http.Response) (*PluginConnectionOAuthCallbackResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PluginConnectionOAuthCallbackResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 303:
+		var headers PluginConnectionOAuthCallbackResponse303Headers
+		if values := rsp.Header.Values("Location"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Location", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Location = &value
+		}
+		response.Headers303 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseSetPluginConnectionConsentsResponse parses an HTTP response from a SetPluginConnectionConsentsWithResponse call
+func ParseSetPluginConnectionConsentsResponse(rsp *http.Response) (*SetPluginConnectionConsentsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetPluginConnectionConsentsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data PluginConnection `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 428:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseCompletePluginConnectionOAuthResponse parses an HTTP response from a CompletePluginConnectionOAuthWithResponse call
+func ParseCompletePluginConnectionOAuthResponse(rsp *http.Response) (*CompletePluginConnectionOAuthResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CompletePluginConnectionOAuthResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data PluginConnection `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseDisconnectPluginConnectionOAuthResponse parses an HTTP response from a DisconnectPluginConnectionOAuthWithResponse call
+func ParseDisconnectPluginConnectionOAuthResponse(rsp *http.Response) (*DisconnectPluginConnectionOAuthResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DisconnectPluginConnectionOAuthResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data PluginConnection `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseStartPluginConnectionOAuthResponse parses an HTTP response from a StartPluginConnectionOAuthWithResponse call
+func ParseStartPluginConnectionOAuthResponse(rsp *http.Response) (*StartPluginConnectionOAuthResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &StartPluginConnectionOAuthResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				AuthorizationUrl string `json:"authorizationUrl"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseDiscardPluginDeliveryResponse parses an HTTP response from a DiscardPluginDeliveryWithResponse call
+func ParseDiscardPluginDeliveryResponse(rsp *http.Response) (*DiscardPluginDeliveryResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DiscardPluginDeliveryResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data PluginParkedDelivery `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseRetryPluginDeliveryResponse parses an HTTP response from a RetryPluginDeliveryWithResponse call
+func ParseRetryPluginDeliveryResponse(rsp *http.Response) (*RetryPluginDeliveryResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RetryPluginDeliveryResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data PluginParkedDelivery `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseListPluginFeedsResponse parses an HTTP response from a ListPluginFeedsWithResponse call
+func ParseListPluginFeedsResponse(rsp *http.Response) (*ListPluginFeedsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListPluginFeedsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Items []PluginFeedDataset `json:"items"`
+				Total int                 `json:"total"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseSetPluginFeedOverrideResponse parses an HTTP response from a SetPluginFeedOverrideWithResponse call
+func ParseSetPluginFeedOverrideResponse(rsp *http.Response) (*SetPluginFeedOverrideResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetPluginFeedOverrideResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data PluginFeedRecord `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseListPluginFeedRecordsResponse parses an HTTP response from a ListPluginFeedRecordsWithResponse call
+func ParseListPluginFeedRecordsResponse(rsp *http.Response) (*ListPluginFeedRecordsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListPluginFeedRecordsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data PluginFeedRecords `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 404:
 		break // No content-type
 
 	}
@@ -100431,6 +108517,150 @@ func ParseRemovePluginResponse(rsp *http.Response) (*RemovePluginResponse, error
 			return nil, err
 		}
 		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetPluginStatusResponse parses an HTTP response from a GetPluginStatusWithResponse call
+func ParseGetPluginStatusResponse(rsp *http.Response) (*GetPluginStatusResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetPluginStatusResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data PluginStatus `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseListPluginWebhooksResponse parses an HTTP response from a ListPluginWebhooksWithResponse call
+func ParseListPluginWebhooksResponse(rsp *http.Response) (*ListPluginWebhooksResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListPluginWebhooksResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []PluginWebhookState `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseCreatePluginWebhookTokenResponse parses an HTTP response from a CreatePluginWebhookTokenWithResponse call
+func ParseCreatePluginWebhookTokenResponse(rsp *http.Response) (*CreatePluginWebhookTokenResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreatePluginWebhookTokenResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data struct {
+				CreatedAt  time.Time           `json:"createdAt"`
+				CreatedBy  *openapi_types.UUID `json:"createdBy,omitempty"`
+				Id         openapi_types.UUID  `json:"id"`
+				LastUsedAt *time.Time          `json:"lastUsedAt,omitempty"`
+				Name       string              `json:"name"`
+				PublicId   string              `json:"publicId"`
+				RevokedAt  *time.Time          `json:"revokedAt,omitempty"`
+
+				// Token tch_<public id>.<secret>. Shown once.
+				Token string `json:"token"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseRevokePluginWebhookTokenResponse parses an HTTP response from a RevokePluginWebhookTokenWithResponse call
+func ParseRevokePluginWebhookTokenResponse(rsp *http.Response) (*RevokePluginWebhookTokenResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RevokePluginWebhookTokenResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data PluginWebhookToken `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
 
 	}
 
@@ -103918,6 +112148,9 @@ func ParseRestoreBackupResponse(rsp *http.Response) (*RestoreBackupResponse, err
 	case rsp.StatusCode == 404:
 		break // No content-type
 
+	case rsp.StatusCode == 409:
+		break // No content-type
+
 	}
 
 	return response, nil
@@ -105712,6 +113945,80 @@ func ParseSendMosaicReportResponse(rsp *http.Response) (*SendMosaicReportRespons
 		break // No content-type
 
 	case rsp.StatusCode == 429:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetPluginSecretStatusResponse parses an HTTP response from a GetPluginSecretStatusWithResponse call
+func ParseGetPluginSecretStatusResponse(rsp *http.Response) (*GetPluginSecretStatusResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetPluginSecretStatusResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data PluginSecretStatus `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseConfirmPluginSecretExportResponse parses an HTTP response from a ConfirmPluginSecretExportWithResponse call
+func ParseConfirmPluginSecretExportResponse(rsp *http.Response) (*ConfirmPluginSecretExportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ConfirmPluginSecretExportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data PluginSecretStatus `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
 		break // No content-type
 
 	}

@@ -2,6 +2,7 @@ import { env, exports } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { resetConfigCache } from "../src/config";
 import { meter, resetMeter } from "../src/db";
+import { MAX_REPORT_BYTES } from "../src/registry";
 import {
   newInstallation,
   ORIGIN,
@@ -263,11 +264,22 @@ describe("report ingestion", () => {
 
   it("refuses oversized bodies before reading them", async () => {
     const installation = await newInstallation();
-    const big = JSON.stringify({
+    const document = JSON.stringify({
       ...report(installation),
-      padding: "x".repeat(20_000),
+      policy: 2,
     });
+    const big = document.padEnd(MAX_REPORT_BYTES + 1, " ");
     expect((await send(installation, "/v1/reports", big)).status).toBe(413);
+    expect(await count("installations")).toBe(0);
+    expect(
+      (
+        await send(
+          installation,
+          "/v1/reports",
+          document.padEnd(MAX_REPORT_BYTES, " "),
+        )
+      ).status,
+    ).toBe(202);
     const declared = await exports.default.fetch(`${ORIGIN}/v1/reports`, {
       method: "POST",
       headers: {
@@ -277,6 +289,40 @@ describe("report ingestion", () => {
       body: "{}",
     });
     expect(declared.status).toBe(413);
+  });
+
+  it("accepts family-only policy 2 diagnostics but requires policy 3 for named releases", async () => {
+    const first = await newInstallation();
+    const named = {
+      family: "edge",
+      version: "1.6.0",
+      events: { "renderer.failure": 1 },
+      failureCodes: { renderer_failure: 1 },
+    };
+    const diagnosticsReport = (policy: number, version: string) => ({
+      ...report(first),
+      policy,
+      reliability: { failureDiagnostics: [{ ...named, version }] },
+    });
+    resetMeter();
+    expect(
+      (await send(first, "/v1/reports", diagnosticsReport(1, "other"))).status,
+    ).toBe(400);
+    expect(
+      (await send(first, "/v1/reports", diagnosticsReport(2, named.version)))
+        .status,
+    ).toBe(400);
+    expect(meter.rowsWritten).toBe(0);
+    expect(
+      (await send(first, "/v1/reports", diagnosticsReport(2, "other"))).status,
+    ).toBe(202);
+    const second = await newInstallation();
+    const upgraded = {
+      ...diagnosticsReport(3, named.version),
+      installationId: second.id,
+    };
+    expect((await send(second, "/v1/reports", upgraded)).status).toBe(202);
+    expect(await count("windows")).toBe(2);
   });
 
   it("pauses ingestion with the kill switch and caps daily reports", async () => {

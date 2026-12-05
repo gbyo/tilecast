@@ -2,6 +2,8 @@ package deployment
 
 import (
 	"context"
+	"crypto/mldsa"
+	"encoding/base64"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -139,6 +141,59 @@ func TestRenderCarriesSettings(t *testing.T) {
 	delete(server.Environment, "TILECAST_MEDIA_WORKERS")
 	if err := CheckProject(project, desired, DefaultPolicy()); err == nil || !strings.Contains(err.Error(), "missing setting") {
 		t.Fatalf("CheckProject without the setting = %v", err)
+	}
+}
+
+func TestPlayerReleasePolicySetting(t *testing.T) {
+	const name = "TILECAST_PLAYER_RELEASE_ML_DSA_POLICY"
+	key, err := mldsa.GenerateKey(mldsa.MLDSA65())
+	if err != nil {
+		t.Fatal(err)
+	}
+	encoded := base64.StdEncoding.EncodeToString(key.PublicKey().Bytes())
+	policy := "ML-DSA-65:2099999999:" + encoded
+	setting, ok := LookupServerSetting(name)
+	if !ok {
+		t.Fatal("Player release policy is not carried")
+	}
+	if err := setting.Validate(policy); err != nil {
+		t.Fatalf("valid full-length policy: %v", err)
+	}
+	for _, invalid := range []string{
+		"ML-DSA-44:1:" + encoded,
+		"ML-DSA-65:0:" + encoded,
+		"ML-DSA-65:01:" + encoded,
+		"ML-DSA-65:2100000000:" + encoded,
+		"ML-DSA-65:1:" + encoded[:len(encoded)-4],
+		"ML-DSA-65:1:" + encoded + "AAAA",
+		"ML-DSA-65:1:" + strings.Repeat("!", len(encoded)),
+		"ML-DSA-65:1:" + encoded[:4] + "\n" + encoded[4:],
+		policy + "\x00",
+	} {
+		if err := setting.Validate(invalid); err == nil {
+			t.Error("accepted invalid Player release policy")
+		}
+	}
+	opaque, _ := LookupServerSetting("TILECAST_UPDATE_MANIFEST_PUBLIC_KEY")
+	if err := opaque.Validate(strings.Repeat("A", 2049)); err == nil {
+		t.Fatal("increased the size limit of an unrelated setting")
+	}
+	desired := testDesired()
+	desired.Settings = map[string]string{name: policy}
+	project, err := Render(t.Context(), desired, testSecrets(), DefaultPolicy(), t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := project.Services[ServiceServer].Environment[name]; got == nil || *got != policy {
+		t.Fatal("Managed render did not preserve the full policy")
+	}
+	env := exportEnvironment(t, ExportContainer(desired, ContainerSecrets{PostgresPassword: testSecrets().PostgresPassword}))
+	if env[name] != policy {
+		t.Fatal("return to Container did not preserve the full policy")
+	}
+	container := loadContainerCompose(t, env)
+	if got := container.Services[ServiceServer].Environment[name]; got == nil || *got != policy {
+		t.Fatal("Container render did not preserve the full policy")
 	}
 }
 

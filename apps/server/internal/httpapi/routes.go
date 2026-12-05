@@ -151,6 +151,16 @@ func (s *server) routes() chi.Router {
 		api.With(s.operationsRateLimit, s.requireIntegrationToken(integrations.ScopeActivityRead)).
 			Get("/integration/metrics", s.integrationMetrics)
 
+		// The OAuth provider's redirect of a plugin connection. It carries no
+		// credential and changes nothing; it returns the connection's fixed
+		// Studio page (see plugin_connections.go).
+		api.Get("/plugins/{pluginId}/connections/{connectionId}/callback", s.pluginConnectionOAuthCallback)
+
+		// Inbound plugin webhooks: no session and no CSRF token. The plugin
+		// host authenticates each request as the webhook declares (see
+		// plugin_webhooks.go). Other methods answer 405.
+		api.Post("/hooks/{pluginId}/{webhookId}", s.receivePluginWebhook)
+
 		api.Group(func(dashboard chi.Router) {
 			// Every dashboard route is registered through the guarded
 			// router, which applies the route's declared object rule (see
@@ -204,6 +214,24 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Post("/plugins/{pluginId}/install", s.installPlugin)
 			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Delete("/plugins/{pluginId}/installation", s.removePlugin)
 			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugins/{pluginId}/automation", s.getPluginAutomation)
+			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugins/{pluginId}/connections", s.listPluginConnections)
+			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugins/{pluginId}/connections/{connectionId}", s.getPluginConnection)
+			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Post("/plugins/{pluginId}/connections", s.createPluginConnection)
+			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Put("/plugins/{pluginId}/connections/{connectionId}", s.updatePluginConnection)
+			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Put("/plugins/{pluginId}/connections/{connectionId}/consents", s.setPluginConnectionConsents)
+			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Delete("/plugins/{pluginId}/connections/{connectionId}", s.deletePluginConnection)
+			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Post("/plugins/{pluginId}/connections/{connectionId}/oauth/start", s.startPluginConnectionOAuth)
+			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.operationsRateLimit, s.requireCSRF, s.requireSession, s.requireScope("admin")).Post("/plugins/{pluginId}/connections/{connectionId}/oauth/complete", s.completePluginConnectionOAuth)
+			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Post("/plugins/{pluginId}/connections/{connectionId}/oauth/disconnect", s.disconnectPluginConnectionOAuth)
+			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugins/{pluginId}/feeds", s.listPluginFeeds)
+			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugins/{pluginId}/feeds/{datasetId}/records", s.listPluginFeedRecords)
+			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Put("/plugins/{pluginId}/feeds/{datasetId}/overrides", s.setPluginFeedOverride)
+			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugins/{pluginId}/status", s.getPluginStatus)
+			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugins/{pluginId}/webhooks", s.listPluginWebhooks)
+			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Post("/plugins/{pluginId}/webhooks/{webhookId}/tokens", s.createPluginWebhookToken)
+			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Delete("/plugins/{pluginId}/webhooks/{webhookId}/tokens/{tokenId}", s.revokePluginWebhookToken)
+			dashboard.With(s.requireCapability(auth.CapPluginDeliveriesManage), s.requireCSRF, s.requireScope("admin")).Post("/plugins/{pluginId}/deliveries/{deliveryId}/retry", s.retryPluginDelivery)
+			dashboard.With(s.requireCapability(auth.CapPluginDeliveriesManage), s.requireCSRF, s.requireScope("admin")).Delete("/plugins/{pluginId}/deliveries/{deliveryId}", s.discardPluginDelivery)
 			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugin-store", s.listPluginStore)
 			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugin-store/{packageId}", s.getPluginStoreEntry)
 			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugin-store/{packageId}/artwork/icon", s.getMarketplaceIcon)
@@ -326,6 +354,8 @@ func (s *server) routes() chi.Router {
 			studioBackups.With(s.operationsRateLimit, s.requireCSRF).Post("/system/managed/backups/offsite/snapshots/{id}/stage", s.stageManagedSnapshot)
 			studioBackups.With(s.operationsRateLimit, s.requireCSRF).Post("/system/managed/backups/offsite/prune", s.pruneManagedOffsite)
 			if s.backups != nil {
+				dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireScope("admin")).Get("/system/plugin-secrets", s.pluginSecretStatus)
+				dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireCSRF, s.requireScope("admin")).Post("/system/plugin-secrets/export-confirmations", s.confirmPluginSecretExport)
 				dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireScope("admin")).Get("/system/backups", s.listBackups)
 				dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireCSRF, s.requireScope("admin")).Post("/system/backups", s.createBackup)
 				dashboard.With(s.requireCapability(auth.CapSystemBackups), s.requireScope("admin")).Get("/system/backups/jobs/current", s.currentBackupJob)

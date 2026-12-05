@@ -1,8 +1,10 @@
 # GitHub Player updates
 
-Tilecast distributes Android APK and Linux AppImage Player builds, Tilecast
-Edge release archives, and Windows Player MSIX packages, through signed
-published releases at `gbyo/tilecast`. No Google Play, Amazon Developer,
+Tilecast distributes Android APKs, Tilecast Edge release archives, and
+Windows Player MSIX packages through signed published releases at
+`gbyo/tilecast`. The Linux AppImage Player is retired starting with Tilecast
+1.6. Historical signed AppImage releases remain importable for recovery of
+existing installations. No Google Play, Amazon Developer,
 or paid Android developer account is required. Unknown-app installation remains
 an optional, one-time local Android permission. On Android 12 and newer, eligible
 signed self-updates request Android's supported unattended-update mode. Older
@@ -56,7 +58,9 @@ release names the envelope `tilecast-windows-update.json` and its signature
 The schema-1 JSON identifies `tilecast-player`, its platform, version code/name,
 stable or beta channel, artifact name/size/SHA-256, and release notes. Android
 also carries application ID `org.tilecast.player`, minimum SDK 23, and signing
-certificate SHA-256. The signature is base64 Ed25519 over the exact JSON bytes.
+certificate SHA-256. Historical releases carry a base64 Ed25519 signature over
+the exact JSON bytes. With a pinned [ML-DSA-65 release policy](release-process.md#ml-dsa-65-qualification),
+releases above the bridge version require ML-DSA-65 instead.
 Official Tilecast Server builds include the public release-verification key.
 `TILECAST_UPDATE_MANIFEST_PUBLIC_KEY` may override it for custom Player builds;
 the private key is never installed on Tilecast Server.
@@ -162,7 +166,16 @@ openssl pkey -pubin -in tilecast-update-public.pem -outform DER | tail -c 32 | o
 
 Never rotate the Android signing key casually: Android accepts an APK update only when its signing identity matches the installed application. Never commit either private key, keystore, aliases, passwords, signed APKs, or GitHub tokens.
 
-For a local signed build, set `TILECAST_ANDROID_KEYSTORE_PATH`, `TILECAST_ANDROID_KEYSTORE_PASSWORD`, `TILECAST_ANDROID_KEY_ALIAS`, `TILECAST_ANDROID_KEY_PASSWORD`, `TILECAST_UPDATE_MANIFEST_PRIVATE_KEY`, `TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_FILE`, `ANDROID_HOME`, and run `scripts/build-player-release.sh`. Outputs go to ignored `release-output/` unless overridden.
+For a local signed build, install the Go toolchain specified in `apps/server/go.mod`.
+Set `TILECAST_ANDROID_KEYSTORE_PATH`, `TILECAST_ANDROID_KEYSTORE_PASSWORD`,
+`TILECAST_ANDROID_KEY_ALIAS`, `TILECAST_ANDROID_KEY_PASSWORD`,
+`TILECAST_UPDATE_MANIFEST_PRIVATE_KEY`, `TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_FILE`,
+and `ANDROID_HOME`. For versions above the pinned signing cutoff, also set
+`TILECAST_PLAYER_RELEASE_ML_DSA_PRIVATE_KEY` to the ML-DSA-65 private key file.
+Run `scripts/build-player-release.sh`. The script builds the policy-aware release
+verifier from the current checkout before it starts Gradle. To use a verifier
+already built from this checkout, set `TILECAST_RELEASE_VERIFIER` to its path.
+Outputs go to ignored `release-output/` unless overridden.
 
 ## Release builds
 

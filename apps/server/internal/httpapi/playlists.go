@@ -9,6 +9,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/tilecast/tilecast/apps/server/internal/approvals"
+	"github.com/tilecast/tilecast/apps/server/internal/auth"
 	"github.com/tilecast/tilecast/apps/server/internal/playlists"
 )
 
@@ -66,10 +67,19 @@ func (s *server) getPlaylist(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	result, err := s.playlists.GetDraft(r.Context(), id)
+	var result playlists.Playlist
+	var err error
+	if r.URL.Query().Get("view") == "published" {
+		result, err = s.playlists.Get(r.Context(), id)
+	} else {
+		result, err = s.playlists.GetDraft(r.Context(), id)
+	}
 	if err != nil {
 		s.writePlaylistError(w, r, err)
 		return
+	}
+	if principal, ok := principalOf(r); !ok || !principal.Can(auth.CapDataSourceRead) {
+		result.DataSourceIDs = []uuid.UUID{}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"data": result})
 }

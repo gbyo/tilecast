@@ -1,6 +1,6 @@
 {
   "$schema": "../../../schema/tilecast-plugin.schema.json",
-  "apiVersion": 1,
+  "apiVersion": 2,
   "id": "transit_alerts",
   "definitionVersion": 3,
   "name": "Transit Alerts",
@@ -26,7 +26,6 @@
   ],
   "uses": ["Background polling", "Player manifest plugin state"],
   "capabilities": {
-    "playerManifest": true,
     "backgroundWorkers": true,
     "network": ["api.transit.example.org"]
   },
@@ -42,11 +41,28 @@
     "route": "/plugins/transit-alerts",
     "entrypoint": "./studio/index.tsx"
   },
-  "runtime": {
-    "entrypoint": "./runtime/index.ts",
-    "manifestTypes": ["transit_alert"],
-    "surfaces": ["strip.bottom"],
-    "tier": "scheduled"
+  "player": {
+    "state": [
+      {
+        "type": "transit_alert",
+        "version": 1
+      }
+    ],
+    "v1ManifestTypes": ["transit_alert"],
+    "runtime": {
+      "entrypoint": "./runtime/index.ts",
+      "services": {
+        "required": ["player.clock@1", "player.surface@1"],
+        "optional": []
+      },
+      "surfaces": [
+        {
+          "id": "bar",
+          "slots": ["strip.bottom"],
+          "tier": "scheduled"
+        }
+      ]
+    }
   },
   "docs": {
     "reference": "docs/plugins.md#transit-alerts",

@@ -1,6 +1,8 @@
 package adoption
 
 import (
+	"crypto/mldsa"
+	"encoding/base64"
 	"encoding/json"
 	"net/netip"
 	"slices"
@@ -40,7 +42,7 @@ func containerFixture() Snapshot {
 			"TILECAST_DATABASE_URL=postgres://tilecast:"+testPassword+"@postgres:5432/tilecast?sslmode=disable",
 			"TILECAST_PUBLIC_URL=http://192.168.1.20:8080", "TILECAST_COOKIE_SECURE=false",
 			"TILECAST_SESSION_TTL=24h", "TILECAST_PRESENTATION_NETWORK_KEY="+testKeyBase64,
-			"TILECAST_WEBAUTHN_RP_ID=", "TILECAST_LOG_LEVEL=info", "TILECAST_MDNS_ENABLED=false",
+			"TILECAST_SECRETS_KEY_FILE=/data/secrets/kek.json", "TILECAST_WEBAUTHN_RP_ID=", "TILECAST_LOG_LEVEL=info", "TILECAST_MDNS_ENABLED=false",
 			"TILECAST_MEDIA_ROOT=/data/media", "TILECAST_MEDIA_WORKERS=4", "TILECAST_FFMPEG_PATH=/usr/bin/ffmpeg",
 			"TILECAST_FFPROBE_PATH=/usr/bin/ffprobe", "TILECAST_UPDATE_ROOT=/data/updates",
 			"TILECAST_GITHUB_TOKEN=", "TILECAST_RELEASE_PUBLISH_TOKEN=", "TILECAST_SMTP_HOST=",
@@ -215,6 +217,9 @@ func TestPlanBlockers(t *testing.T) {
 		"file secret": {func(s *Snapshot, _ *Inputs) {
 			s.Containers[0].Env = append(s.Containers[0].Env, "TILECAST_SMTP_PASSWORD_FILE=/run/secrets/smtp")
 		}, "file_secret"},
+		"custom secrets key file": {func(s *Snapshot, _ *Inputs) {
+			s.Containers[0].Env = replaceEnv(s.Containers[0].Env, "TILECAST_SECRETS_KEY_FILE", "/srv/kek.json")
+		}, "custom_fixed_setting"},
 		"custom root": {func(s *Snapshot, _ *Inputs) {
 			s.Containers[0].Env = replaceEnv(s.Containers[0].Env, "TILECAST_MEDIA_ROOT", "/media")
 		}, "custom_fixed_setting"},
@@ -433,6 +438,30 @@ func TestSettingsAndCredentialsAreAccountedFor(t *testing.T) {
 	encoded, _ := json.Marshal(result)
 	if strings.Contains(string(encoded), "mail-secret-value") || strings.Contains(string(encoded), "ghp_secretvalue") {
 		t.Fatal("the plan contains a credential")
+	}
+}
+
+func TestAdoptCustomPlayerReleasePolicy(t *testing.T) {
+	const name = "TILECAST_PLAYER_RELEASE_ML_DSA_POLICY"
+	key, err := mldsa.GenerateKey(mldsa.MLDSA65())
+	if err != nil {
+		t.Fatal(err)
+	}
+	policy := "ML-DSA-65:2800099:" + base64.StdEncoding.EncodeToString(key.PublicKey().Bytes())
+	snapshot := containerFixture()
+	server := &snapshot.Containers[0]
+	server.Env = append(server.Env, name+"="+policy)
+	result := plan(t, snapshot, testInputs())
+	if !result.Ready || result.Desired == nil {
+		t.Fatalf("adoption blocked: %+v", result.Blockers)
+	}
+	if result.Desired.Settings[name] != policy || result.Translation.Settings[name] != policy {
+		t.Fatal("adoption did not preserve the policy")
+	}
+	server.Env = replaceEnv(server.Env, name, "ML-DSA-65:2800099:invalid")
+	result = plan(t, snapshot, testInputs())
+	if result.Ready || result.Desired != nil || !slices.Contains(codes(result.Blockers), "invalid_setting") {
+		t.Fatalf("invalid signing policy was not blocked: %+v", result.Blockers)
 	}
 }
 

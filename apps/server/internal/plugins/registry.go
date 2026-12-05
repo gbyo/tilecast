@@ -51,6 +51,25 @@ type Definition struct {
 	// PlayerFacing plugins contribute manifest entries, so installing or
 	// removing one changes what a screen should receive.
 	PlayerFacing bool
+
+	// Connections are the outbound connections a Plugin Manifest API 3
+	// plugin declares, for the install review.
+	Connections []ConnectionReview
+	// Feeds are the datasets a Plugin Manifest API 3 plugin publishes.
+	Feeds []FeedReview
+	// Events are the Server events a Plugin Manifest API 3 plugin publishes
+	// and receives.
+	Events EventReview
+	// Webhooks are the inbound endpoints of a Plugin Manifest API 3
+	// plugin.
+	Webhooks []WebhookReview
+	// Providers are the provider slots of a Plugin Manifest API 3 plugin.
+	Providers ProviderReview
+	// Services are the Server services a Plugin Manifest API 3 plugin
+	// declares.
+	Services []ServiceReview
+	// AccessCapabilities are the plugin capabilities the plugin declares.
+	AccessCapabilities []CapabilityReview
 }
 
 // Requirement is declarative context shown before installation. It is never
@@ -89,6 +108,7 @@ func mustDefinitions(bundle []plugin.Plugin) []Definition {
 	for _, p := range bundle {
 		definitions = append(definitions, definitionFromManifest(p.Manifest()))
 	}
+	namePublishers(definitions)
 	sort.SliceStable(definitions, func(i, j int) bool {
 		return strings.ToLower(definitions[i].Name) < strings.ToLower(definitions[j].Name)
 	})
@@ -113,7 +133,10 @@ func definitionFromManifest(m plugin.Manifest) Definition {
 		InstanceNounSingular: m.InstanceNoun.Singular, InstanceNounPlural: m.InstanceNoun.Plural,
 		Requirements: requirements, Capabilities: append([]string{}, m.Uses...),
 		Documentation: documentation, Installable: m.IsInstallable(),
-		PlayerFacing: m.PlayerFacing(),
+		PlayerFacing: m.PlayerFacing(), Connections: connectionReviews(m), Feeds: feedReviews(m),
+		Events: eventReview(m), Webhooks: webhookReviews(m),
+		Providers: providerReview(m), Services: serviceReviews(m),
+		AccessCapabilities: capabilityReviews(m),
 	}
 }
 

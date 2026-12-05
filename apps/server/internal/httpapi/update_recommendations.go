@@ -81,6 +81,7 @@ func (s *server) listUpdateRecommendations(w http.ResponseWriter, r *http.Reques
 			s.internalError(w, r, err)
 			return
 		}
+		v.minimumBridgeCode = s.updates.RequiredNativeBridge(v.family, v.versionCode)
 		releases = append(releases, v)
 	}
 	rows.Close()

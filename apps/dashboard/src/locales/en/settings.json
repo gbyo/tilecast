@@ -1223,6 +1223,7 @@
     "restoreTitle": "Restore {{fileName}}?",
     "restoreBody": "Tilecast will become temporarily unavailable and current database and media state will be replaced. A pre-restore backup will be created first.",
     "restoreBodyMismatch": "Tilecast will become temporarily unavailable and current database and media state will be replaced. A pre-restore backup will be created first. WARNING: This backup belongs to a different installation. Enrolled players will need to be reset and paired again.",
+    "restoreBodySecrets": "WARNING: {{count}} plugin secret(s) in this backup need keys this server does not have. After the restore they show “needs a new value” until someone enters them again:\n{{list}}\n(and {{more}} more)",
     "restoreAction": "Restore",
     "deleteTitle": "Delete {{fileName}}? This cannot be undone.",
     "deleteLastTitle": "This is the last complete backup. Delete it anyway?",
@@ -1364,7 +1365,7 @@
       "playerFamily": "Player family",
       "families": {
         "android": "Android",
-        "linux": "Linux Legacy",
+        "linux": "Linux Legacy (retired)",
         "edge": "Tilecast Edge",
         "windows": "Windows"
       },
@@ -2162,13 +2163,15 @@
     "categories": {
       "legend": "Information to share",
       "requiresInstallation": "Requires installation statistics.",
+      "reliabilityDisabledTitle": "Crash reporting is disabled",
+      "reliabilityDisabledBody": "Tilecast won't receive automatic crash and reliability reports from this installation, which may make it harder to diagnose crashes and resolve issues. Local diagnostics still work.",
       "installation": {
         "title": "Installation statistics",
         "description": "Software versions, screen counts and platforms."
       },
       "reliability": {
         "title": "Reliability and performance",
-        "description": "Playback stability, hardware compatibility and update outcomes."
+        "description": "Playback stability, hardware compatibility, update outcomes, and categorized crash and failure statistics."
       },
       "features": {
         "title": "Feature usage",
@@ -2215,6 +2218,7 @@
     },
     "review": {
       "title": "Mosaic has changed",
+      "releaseAttribution": "Reliability reports may include counts of failure codes and recovery reasons grouped by the Player release that produced them. Raw errors and individual events are not shared.",
       "body": "Newer reports can include information you have not reviewed. It is not sent until you review it.",
       "action": "Review changes"
     },

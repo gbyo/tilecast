@@ -212,7 +212,8 @@ build check. They never publish.
 
 `apps/server/cmd/tilecast-release-verify` runs the importer of the Tilecast
 Server over the directory of release assets. It reads every manifest, checks its
-Ed25519 signature against `apps/edge/release/tilecast-update-key.pem`, checks the
+signature against the pinned release policy (Ed25519 uses
+`apps/edge/release/tilecast-update-key.pem`), checks the
 asset names, the version, and the channel, and checks the size and SHA-256 of
 each artifact. For Android it checks the APK signing certificate and the package
 metadata. The workflow also pins the Android signing certificate.
@@ -221,15 +222,151 @@ A release that this check accepts is a release that the Server discovers and
 imports. The check runs twice: on the assembled directory, and on the draft as
 GitHub holds it.
 
+### ML-DSA-65 qualification
+
+The Server, Windows Player, and Edge verify a pinned Player release policy.
+The qualification policy line has the format
+`ML-DSA-65:<last legacy version code>:<base64 raw public key>`. The file
+`apps/server/internal/releasesignature/player-release-policy.txt` supplies
+the official policy and is empty before the key ceremony. Custom builds can
+use `TILECAST_PLAYER_RELEASE_ML_DSA_POLICY` at native build time and at Server
+start when the official file is empty. The signing key is independent of
+Managed TUF and the OS package signing keys.
+
+The bridge uses the existing Ed25519 detached signature. It carries the new
+public key and the bridge's own release code. Each subsequent version above
+that code requires one detached signature with the text form
+`ML-DSA-65:<base64 signature>`. The signature covers the exact manifest or
+envelope bytes. A missing, invalid, or classical signature fails for newer
+versions. Historical release versions keep their original signatures and
+files. Existing updater version checks still apply before installation.
+The Server refreshes the GitHub release listing when its verification keys or
+cutoff change. An interrupted or incomplete import does not mark the listing
+as verified under the new policy. An Owner can also upload the exact signed Edge
+or Windows bridge after importing a newer release; this does not authorize
+downgrading a screen.
+Studio recommends the compatible bridge before an ML-DSA-65 update.
+
+For disposable qualification, the existing verifier can write a signature
+with `--manifest FILE --sign-key KEY.pem --ml-dsa-policy POLICY`. The key
+must be a seed-only PEM PKCS#8 private key for the policy and release code
+(Go `x509.MarshalPKCS8PrivateKey`, or OpenSSL 3.5+ with
+`-provparam ml-dsa.output_formats=seed-only`). The same
+tool accepts `--manifest FILE --signature FILE.sig --ml-dsa-policy POLICY`
+for independent verification. Obtain the policy from a trusted checkout or
+other authenticated source. Use `--dir` to check the complete release assets.
+
+The three platform build workflows use the same Go signer with both key
+paths; it selects the algorithm from the pinned policy and re-verifies each
+signature. Edge signs both the tree inventory and the archive envelope. The
+first release above the cutoff rebuilds all Player components instead of
+inheriting a historical Ed25519-signed component. The Debian 13 Edge
+bootstrap uses system OpenSSL with the pinned ML-DSA-65 public key before
+extracting or executing the migrator. For manual bootstrap, build the verifier
+from an independently trusted checkout with the pinned policy.
+
+Before populating the official policy, qualify an ephemeral pair of keys and
+run the coordinated bridge and subsequent release on each platform. Choose
+the bridge version, record its exact version code and public key in the
+policy file, and store the private key only in protected release secrets.
+Publish the classical bridge and confirm installed Players have reached it
+before publishing or offering a release requiring ML-DSA-65. The release planner
+requires fresh Player builds at the cutoff and again when moving past it.
+Server deployment preflight blocks Edge and Windows Players below the pinned
+bridge code and waits for Edge confirmation. Verify recovery and rollback and
+retain the immutable historical artifacts. Existing APK and MSIX platform
+signatures stay in place.
+
+### Provision the Player signing key
+
+Use a trusted maintainer checkout, OpenSSL 3.5 or later, and a new private
+directory outside the repository. The key must be different from the Managed
+TUF keys. Select the next unpublished coordinated Stable as the bridge; do not
+change an already published release. For example, for 1.6.0:
+
+```bash
+(
+  set -euo pipefail
+  umask 077
+  keydir="$HOME/tilecast-player-signing"
+  mkdir -m 700 "$keydir"
+  code="$(python3 scripts/release/release_version.py code 1.6.0)"
+  openssl genpkey -algorithm ML-DSA-65 \
+    -provparam ml-dsa.output_formats=seed-only -aes-256-cbc \
+    -out "$keydir/player-release.pem"
+  openssl pkey -in "$keydir/player-release.pem" -pubout -out "$keydir/player-public.pem"
+  openssl pkey -pubin -in "$keydir/player-public.pem" -outform DER -out "$keydir/player-public.der"
+  # The canonical ML-DSA-65 SPKI contains a 1952-byte public key BIT STRING.
+  openssl asn1parse -inform DER -in "$keydir/player-public.der" \
+    -strparse 17 -out "$keydir/player-public.raw" -noout
+  test "$(wc -c < "$keydir/player-public.raw" | tr -d '[:space:]')" = 1952
+  printf 'ML-DSA-65:%s:%s\n' "$code" "$(openssl base64 -A -in "$keydir/player-public.raw")" \
+    > "$keydir/player-release-policy.txt"
+  printf 'Tilecast Player key possession check\n' > "$keydir/challenge"
+  openssl pkeyutl -sign -rawin -inkey "$keydir/player-release.pem" \
+    -in "$keydir/challenge" -out "$keydir/challenge.sig"
+  openssl pkeyutl -verify -rawin -pubin -inkey "$keydir/player-public.pem" \
+    -in "$keydir/challenge" -sigfile "$keydir/challenge.sig"
+)
+```
+
+Keep encrypted, tested offline recovery copies of `player-release.pem` and
+its passphrase separately. Only `player-release-policy.txt` goes into the
+repository at the official policy path; it contains no private material.
+
+In GitHub repository settings, create the `player-release-signing` environment,
+allow deployments from the `main` branch only (no tags), and disable bypass
+of configured protection rules. A maintainer can require review of the signing
+jobs; a sole maintainer dispatching the coordinated release must be able to
+approve their own run if reviews are required. Signed standalone platform
+build checks also use this environment and run from `main`. Use disposable
+keys in CI qualification instead of exporting the production key to a branch.
+
+Decrypt the seed-only PEM in a subshell. Check that it is nonempty and that
+its public key matches the ceremony key before uploading it. A failed
+decryption must not start the secret upload. The command does not print the
+private key or write a plaintext key to disk:
+
+```bash
+(
+  set +x
+  set +a
+  set -euo pipefail
+  keydir="$HOME/tilecast-player-signing"
+  unset pem
+  pem="$(openssl pkey -in "$keydir/player-release.pem" \
+    -provparam ml-dsa.output_formats=seed-only)"
+  test -n "$pem"
+  printf '%s\n' "$pem" |
+    openssl pkey -pubout -outform DER |
+    cmp -s "$keydir/player-public.der" -
+  printf '%s\n' "$pem" |
+    gh secret set TILECAST_PLAYER_RELEASE_ML_DSA_PRIVATE_KEY_PEM \
+      --repo gbyo/tilecast --env player-release-signing
+  unset pem
+)
+```
+
+If decryption or the public key check fails, correct the problem and run the
+command again. Do not generate a different key after you commit the policy.
+
+Review and merge the official public policy before dispatching the bridge.
+Keep the existing Ed25519 key and OS package signing identities. Verify the
+bridge assets and the next release with the policy-aware verifier; the first
+release above the cutoff is not authorized by Ed25519.
+
 ### Secrets
 
-| Secret                                                                                                                                  | Used by                |
-| --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| `TILECAST_UPDATE_MANIFEST_PRIVATE_KEY_PEM`, `TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_PEM`                                                   | Edge, Windows, Android |
-| `TILECAST_ANDROID_KEYSTORE_BASE64`, `TILECAST_ANDROID_KEYSTORE_PASSWORD`, `TILECAST_ANDROID_KEY_ALIAS`, `TILECAST_ANDROID_KEY_PASSWORD` | Android                |
-| `TILECAST_MSIX_PFX_BASE64`, `TILECAST_MSIX_PFX_PASSWORD`, `TILECAST_MSIX_PUBLISHER`                                                     | Windows                |
+| Secret                                                                                                                                  | Used by                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `TILECAST_UPDATE_MANIFEST_PRIVATE_KEY_PEM`, `TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_PEM`                                                   | Edge, Windows, Android                                                      |
+| `TILECAST_PLAYER_RELEASE_ML_DSA_PRIVATE_KEY_PEM`                                                                                        | Edge, Windows, Android (after cutoff; `player-release-signing` environment) |
+| `TILECAST_ANDROID_KEYSTORE_BASE64`, `TILECAST_ANDROID_KEYSTORE_PASSWORD`, `TILECAST_ANDROID_KEY_ALIAS`, `TILECAST_ANDROID_KEY_PASSWORD` | Android                                                                     |
+| `TILECAST_MSIX_PFX_BASE64`, `TILECAST_MSIX_PFX_PASSWORD`, `TILECAST_MSIX_PUBLISHER`                                                     | Windows                                                                     |
 
-A missing secret fails that platform build. The public key must equal the key in
+A missing required secret fails that platform build. The ML-DSA-65 secret is
+only required for releases above the pinned cutoff; the signer refuses to
+fall back to Ed25519. The public key must equal the key in
 the repository. A build never prints a secret and never writes one outside the
 runner temporary directory.
 
@@ -349,7 +486,7 @@ each file. `release.yml` calls it as the `managed` job when
 | `release`       | The files are required in every Stable and Beta release. The package build stops when the production trust anchor is not embedded. |
 | `enabled`       | One qualified release, the launch record, is the public Tilecast Managed installation. The website offers its bootstrap installer. |
 
-The current stage is `qualification`. `scripts/release/contract.json` lists
+The current stage is `release`. `scripts/release/contract.json` lists
 the files as the `managed-amd64`, `managed-arm64`, and `managed-installer`
 components. `release_assemble.py` makes them required only from the `release`
 stage. `managed_release.py` verifies the package metadata, the SBOMs, and the
@@ -447,13 +584,13 @@ required.
 
 ## Releases that shipped earlier
 
-| Release line          | Behavior                                                                                  |
-| --------------------- | ----------------------------------------------------------------------------------------- |
-| `player-v*` (Android) | Import as before. Their `versionCode` values (46 and lower) are below every unified code. |
-| `player-linux-v*`     | Import as before. The workflow `linux-player-release.yml` stays for that line only.       |
-| `edge-v0.*-preview.*` | Import as before. The legacy code rule applies to them.                                   |
-| `server-v*`           | None exists. The tag trigger is removed.                                                  |
-| `wpe-*` releases      | Replaced by GHCR. See [WPE WebKit prebuilds](#wpe-webkit-prebuilds).                      |
+| Release line          | Behavior                                                                                            |
+| --------------------- | --------------------------------------------------------------------------------------------------- |
+| `player-v*` (Android) | Import as before. Their `versionCode` values (46 and lower) are below every unified code.           |
+| `player-linux-v*`     | Import as before for recovery. Legacy Linux is retired; no new releases are published on this line. |
+| `edge-v0.*-preview.*` | Import as before. The legacy code rule applies to them.                                             |
+| `server-v*`           | None exists. The tag trigger is removed.                                                            |
+| `wpe-*` releases      | Replaced by GHCR. See [WPE WebKit prebuilds](#wpe-webkit-prebuilds).                                |
 
 The old tag triggers for `player-v*` and `server-v*` are removed. A new tag with
 those names does nothing. Download links to existing release assets continue to

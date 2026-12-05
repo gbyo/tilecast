@@ -416,7 +416,7 @@ export const STEPS = {
     id: "install-linux",
     title: "Choose and install the Linux Player",
     summary:
-      "Use Tilecast Edge for a compatible dedicated screen. Keep the maintained AppImage Player for graphical desktop sessions or Display Group AirPlay.",
+      "Use Tilecast Edge for a compatible dedicated screen. Legacy Linux is retired; check Edge desktop and AirPlay limitations before choosing hardware.",
     href: "edge/requirements/",
   },
   "install-windows": {
@@ -920,7 +920,7 @@ function considerations(
     items.push({
       id: "edge-hardware",
       placement: "install-linux",
-      text: "Tilecast Edge is recommended for compatible dedicated Linux signage. Check the requirements and pilot your content before rollout. Keep the AppImage Player for desktop sessions or Display Group AirPlay.",
+      text: "Tilecast Edge is recommended for compatible dedicated Linux signage. Check the requirements and pilot your content before rollout. Legacy Linux is retired; Edge desktop mode is experimental and Display Group AirPlay is unavailable.",
     });
   }
   if (!f.platformKnown) {

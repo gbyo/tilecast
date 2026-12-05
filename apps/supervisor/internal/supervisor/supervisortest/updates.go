@@ -51,6 +51,11 @@ type Maintenance struct {
 	// CurrentInstallationID models the database identity independently
 	// from the command response and the running Server.
 	CurrentInstallationID string
+	// MissingSecretKeys are the plugin secret keys an archive needs that the
+	// Server does not hold. A restore then needs --confirm-unreadable-secrets.
+	MissingSecretKeys []string
+	// RestoreArgs are the arguments of the last restore apply.
+	RestoreArgs []string
 	// LoseRestoreResult simulates committing a restore and losing its response.
 	LoseRestoreResult bool
 	Imported          map[string]map[string]any
@@ -234,7 +239,12 @@ func (m *Maintenance) RunMaintenance(ctx context.Context, project *types.Project
 			entry["verification"] = "verified"
 			m.Imported[fileName] = entry
 		}
-		emit(map[string]any{"type": "result", "archive": entry, "currentInstallationId": m.CurrentInstallationID, "currentSchemaVersion": m.Schema, "binarySchemaVersion": build.Schema})
+		result := map[string]any{"type": "result", "archive": entry, "currentInstallationId": m.CurrentInstallationID, "currentSchemaVersion": m.Schema, "binarySchemaVersion": build.Schema}
+		if name == "restore verify" && slices.Contains(build.Features, deployment.FeatureUnreadableSecrets) {
+			missing := append([]string{}, m.MissingSecretKeys...)
+			result["pluginSecrets"] = map[string]any{"requiredKekIds": missing, "missingKekIds": missing, "unreadable": []any{}}
+		}
+		emit(result)
 	case "restore apply":
 		fileName := strings.TrimPrefix(args[len(args)-1], deployment.BackupRootInServer+"/")
 		data, ok := m.Volume[fileName]
@@ -242,10 +252,15 @@ func (m *Maintenance) RunMaintenance(ctx context.Context, project *types.Project
 			emit(map[string]any{"type": "error", "code": "restore_failed", "message": "archive missing"})
 			return runtime.MaintenanceResult{ExitCode: 1}, nil
 		}
+		m.RestoreArgs = slices.Clone(args)
 		for _, arg := range args {
 			if arg == "--force" || arg == "--confirm-identity-mismatch" {
 				return runtime.MaintenanceResult{}, errors.New("a restore must never be forced")
 			}
+		}
+		if len(m.MissingSecretKeys) > 0 && !slices.Contains(args, "--confirm-unreadable-secrets") {
+			emit(map[string]any{"type": "error", "code": "unreadable_secrets", "message": "the archive's plugin secrets need keys this server does not hold"})
+			return runtime.MaintenanceResult{ExitCode: 1}, nil
 		}
 		installation := InstallationID
 		if id, ok := m.Archives[fileName]; ok {

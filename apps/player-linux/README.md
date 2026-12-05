@@ -1,4 +1,6 @@
-# Tilecast Player for Linux
+# Tilecast Player for Linux (retired)
+
+Retired starting with Tilecast 1.6. This source is retained for compatibility, regression testing, and recovery of existing deployments. No new AppImage releases or security updates are planned. Use [Tilecast Edge](https://tilecast.org/edge/install/) for new Linux screens; see [migration](https://tilecast.org/edge/migrate/) and [recovery guidance](https://tilecast.org/players/install-linux/). The instructions below are historical development and recovery context, not a new-install guide.
 
 Tilecast Player for Linux kiosk devices (Intel NUCs, thin clients, Raspberry
 Pi-class boxes running a minimal desktop or a Wayland kiosk compositor). It

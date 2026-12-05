@@ -1,0 +1,44 @@
+{
+  "apiVersion": 3,
+  "id": "provider_hooks",
+  "definitionVersion": 1,
+  "name": "Provider Hooks",
+  "description": "Inbound webhooks.",
+  "category": "Workflow",
+  "icon": "puzzle",
+  "maintainers": ["@gbyo"],
+  "instanceNoun": {
+    "singular": "item",
+    "plural": "items"
+  },
+  "api": {
+    "basePaths": ["/plugins/provider-hooks"]
+  },
+  "settings": {
+    "organization": [
+      {
+        "key": "signingSecret",
+        "label": "Signing secret",
+        "control": "secret"
+      }
+    ]
+  },
+  "webhooks": [
+    {
+      "id": "changes",
+      "title": "Changes",
+      "authentication": "signature",
+      "signature": {
+        "scheme": "hmac-sha256",
+        "secret": "signingSecret",
+        "header": "X-Signature",
+        "format": "plain",
+        "encoding": "hex",
+        "signedPayload": "body"
+      },
+      "deliveryId": {
+        "pointer": "/id"
+      }
+    }
+  ]
+}

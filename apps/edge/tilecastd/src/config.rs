@@ -27,19 +27,13 @@ pub struct EdgeConfig {
 
 /// Phone setup (docs/phone-setup.md): while the node has no server, the setup
 /// surface shows a QR code a phone can use to send the server address.
-#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Default, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct PairingConfig {
-    /// `false` shows discovery and manual entry only.
+    /// Off by default until the post-quantum phone setup protocol is qualified.
     pub phone_setup: bool,
     /// The setup relay. Default: the public Tilecast relay.
     pub setup_relay_url: Option<String>,
-}
-
-impl Default for PairingConfig {
-    fn default() -> Self {
-        Self { phone_setup: true, setup_relay_url: None }
-    }
 }
 
 #[derive(Debug, Clone, Default, Deserialize, PartialEq)]
@@ -271,6 +265,17 @@ mod tests {
         let config = EdgeConfig::load(Path::new("/nonexistent/tilecast/edge.toml"), false).expect("defaults");
         assert_eq!(config, EdgeConfig::default());
         assert!(EdgeConfig::load(Path::new("/nonexistent/tilecast/edge.toml"), true).is_err());
+    }
+
+    #[test]
+    fn classical_phone_setup_requires_explicit_opt_in() {
+        for text in ["", "[pairing]", "[pairing]\nsetup_relay_url = 'http://localhost:8787'"] {
+            let config: EdgeConfig = toml::from_str(text).expect("config");
+            assert!(!config.pairing.phone_setup);
+            assert!(crate::pairing::setup_relay(&config.pairing).is_none());
+        }
+        let config: EdgeConfig = toml::from_str("[pairing]\nphone_setup = true").expect("explicit opt-in");
+        assert!(crate::pairing::setup_relay(&config.pairing).is_some());
     }
 
     #[test]

@@ -56,7 +56,8 @@ The target has five shared crates:
 crates/player-types       no I/O
 crates/player-state       -> player-types
 crates/player-cas         -> player-types, player-state
-crates/player-client      -> player-types
+crates/player-release     -> (no Tilecast dependencies)
+crates/player-client      -> player-types, player-release
 crates/player-core        -> player-types, player-state, player-cas, player-client
 
 apps/edge                 -> shared Player crates

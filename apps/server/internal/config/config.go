@@ -4,8 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/netip"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -38,8 +40,13 @@ type Config struct {
 	Updates            UpdatesConfig
 	Backup             BackupConfig
 	WebAuthn           WebAuthnConfig
-	Notifications      NotificationsConfig
-	Demo               DemoConfig
+	// TrustedProxies are the reverse proxies whose X-Forwarded-For header the
+	// Server believes, for the address limits of inbound plugin webhooks and
+	// nothing else. Empty, the default, means no header is read and every
+	// request counts against the address of its own connection.
+	TrustedProxies []netip.Prefix
+	Notifications  NotificationsConfig
+	Demo           DemoConfig
 	// PresentationNetworkKey seals Wi-Fi credentials for Presentation Networks.
 	// Empty is a supported state: the server starts normally and every other
 	// feature works, but creating or provisioning a Presentation Network
@@ -52,7 +59,11 @@ type Config struct {
 	// Empty keeps the open first-run setup of Tilecast Container.
 	SetupCodeFile string
 	Packages      PackagesConfig
-	Mosaic        MosaicConfig
+	// SecretsKeyFile holds the key encryption keys of plugin secrets
+	// (TILECAST_SECRETS_KEY_FILE). It must be outside every directory a
+	// backup, a package, or the media library includes.
+	SecretsKeyFile string
+	Mosaic         MosaicConfig
 	// Supervisor is the restricted socket of the Tilecast Supervisor in a
 	// Managed installation. Both values are empty in Tilecast Container.
 	Supervisor SupervisorConfig
@@ -128,6 +139,7 @@ type BackupConfig struct {
 type UpdatesConfig struct {
 	Root             string
 	TrustedPublicKey string
+	MLDSAPolicy      string
 	GitHubToken      string
 	GitHubClientID   string
 	PublishToken     string
@@ -371,6 +383,7 @@ func Load() (Config, error) {
 	cfg.Updates = UpdatesConfig{
 		Root:             get("TILECAST_UPDATE_ROOT", "/data/updates"),
 		TrustedPublicKey: get("TILECAST_UPDATE_MANIFEST_PUBLIC_KEY", DefaultUpdateManifestPublicKey),
+		MLDSAPolicy:      os.Getenv("TILECAST_PLAYER_RELEASE_ML_DSA_POLICY"),
 		GitHubToken:      cfg.Updates.GitHubToken,
 		GitHubClientID:   os.Getenv("TILECAST_GITHUB_CLIENT_ID"),
 		PublishToken:     cfg.Updates.PublishToken,
@@ -429,6 +442,11 @@ func Load() (Config, error) {
 	}
 	cfg.Packages.AllowUnsigned = allowUnsigned
 
+	cfg.SecretsKeyFile = get("TILECAST_SECRETS_KEY_FILE", "/data/secrets/kek.json")
+	if err := checkSecretsKeyFile(cfg); err != nil {
+		return Config{}, err
+	}
+
 	// The marketplace needs no configuration: the server knows the
 	// official catalog address itself. The retired
 	// TILECAST_MARKETPLACE_CATALOG_URL and TILECAST_MARKETPLACE_PUBLIC_KEY
@@ -442,9 +460,51 @@ func Load() (Config, error) {
 	if err := validateLocalPlayerURL(cfg.LocalPlayerURL); err != nil {
 		return Config{}, err
 	}
+	trusted, err := ParseTrustedProxies(get("TILECAST_TRUSTED_PROXIES", ""))
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.TrustedProxies = trusted
 
 	cfg.Inventory = effectiveInventory(cfg)
 	return cfg, nil
+}
+
+// ParseTrustedProxies reads a comma-separated list of proxy addresses and CIDR
+// ranges. A range that covers every address is refused: it would let any
+// sender choose the address it is counted under.
+func ParseTrustedProxies(value string) ([]netip.Prefix, error) {
+	var out []netip.Prefix
+	for _, entry := range strings.Split(value, ",") {
+		entry = strings.TrimSpace(entry)
+		if entry == "" {
+			continue
+		}
+		prefix, err := netip.ParsePrefix(entry)
+		if err != nil {
+			addr, addrErr := netip.ParseAddr(entry)
+			if addrErr != nil {
+				return nil, fmt.Errorf("TILECAST_TRUSTED_PROXIES entry %q is not an address or a CIDR range such as 10.0.0.0/8", entry)
+			}
+			prefix = netip.PrefixFrom(addr, addr.BitLen())
+		}
+		if prefix.Bits() == 0 {
+			return nil, fmt.Errorf("TILECAST_TRUSTED_PROXIES entry %q trusts every address; name the proxy instead", entry)
+		}
+		if prefix.Addr().Is4In6() {
+			// The Server compares IPv4 addresses unmapped, so "::ffff:10.0.0.1"
+			// and "::ffff:10.0.0.0/104" mean the IPv4 address and range.
+			if prefix.Bits() < 96 {
+				return nil, fmt.Errorf("TILECAST_TRUSTED_PROXIES entry %q covers more than one IPv4 range; write the IPv4 range instead", entry)
+			}
+			prefix = netip.PrefixFrom(prefix.Addr().Unmap(), prefix.Bits()-96)
+			if prefix.Bits() == 0 {
+				return nil, fmt.Errorf("TILECAST_TRUSTED_PROXIES entry %q trusts every address; name the proxy instead", entry)
+			}
+		}
+		out = append(out, prefix.Masked())
+	}
+	return out, nil
 }
 
 // validateLocalPlayerURL accepts an empty value or a plain HTTP or HTTPS
@@ -518,4 +578,33 @@ func get(key, fallback string) string {
 		return value
 	}
 	return fallback
+}
+
+// checkSecretsKeyFile refuses a key file inside a directory that a backup,
+// an extension package, or the media library includes: the key must never
+// travel with the encrypted data it protects.
+func checkSecretsKeyFile(cfg Config) error {
+	key, err := filepath.Abs(cfg.SecretsKeyFile)
+	if err != nil {
+		return fmt.Errorf("TILECAST_SECRETS_KEY_FILE: %w", err)
+	}
+	for name, root := range map[string]string{
+		"TILECAST_MEDIA_ROOT":    cfg.Media.Root,
+		"TILECAST_UPDATE_ROOT":   cfg.Updates.Root,
+		"TILECAST_BACKUP_ROOT":   cfg.Backup.Root,
+		"TILECAST_PACKAGES_ROOT": cfg.Packages.Root,
+	} {
+		if root == "" {
+			continue
+		}
+		absolute, err := filepath.Abs(root)
+		if err != nil {
+			continue
+		}
+		relative, err := filepath.Rel(absolute, key)
+		if err == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+			return fmt.Errorf("TILECAST_SECRETS_KEY_FILE must not be inside %s (%s)", name, root)
+		}
+	}
+	return nil
 }

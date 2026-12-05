@@ -83,6 +83,8 @@ import {
   useOpenNativeWorkflow,
 } from "@/native-presentation/openNativePresentation";
 import { ScreenDetailPanel } from "../screens/detail/ScreenDetailPanel";
+import { GuidanceNotice } from "../guidance/GuidanceNotice";
+import { legacyScreen } from "../guidance/model";
 import { EdgeInstallGuidance } from "../screens/EdgeInstallGuidance";
 import { ScreenUpdateAction } from "../settings/player-updates/ScreenUpdateAction";
 import { ScreenPlaybackCard } from "../screens/detail/ScreenPlaybackCard";
@@ -2759,11 +2761,17 @@ export function ScreenGridCard({
   );
 }
 
-export function ScreensPairRoute({ guided = false }: { guided?: boolean }) {
+export function ScreensPairRoute({
+  guided = false,
+  phoneSetup = false,
+}: {
+  guided?: boolean;
+  phoneSetup?: boolean;
+}) {
   return (
     <>
       <ScreensPage />
-      <PairScreenDialog guided={guided} />
+      <PairScreenDialog guided={guided} phoneSetup={phoneSetup} />
     </>
   );
 }
@@ -3609,7 +3617,22 @@ export function ScreenDetailPage() {
                   csrfToken={auth.status?.csrfToken ?? ""}
                 />
               )}
+              {canManageScreens(auth.status) && legacyScreen(screen) && (
+                <GuidanceNotice
+                  id="legacy"
+                  count={1}
+                  href="https://tilecast.org/edge/migrate/"
+                  warning
+                />
+              )}
               <ScreenPlaybackCard
+                compatibilityProfile={
+                  isBrowserPlayer
+                    ? "browser"
+                    : screenFleetPlatform(screen) === "edge"
+                      ? "edge"
+                      : undefined
+                }
                 screenId={id}
                 screenName={screen.name}
                 screenStatus={screen.status}

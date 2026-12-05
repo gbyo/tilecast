@@ -19,6 +19,7 @@ test-util = ["install"]
 base64.workspace = true
 edge-platform.workspace = true
 edge-protocol.workspace = true
+player-release.workspace = true
 ring.workspace = true
 rustix = { workspace = true, features = ["fs"], optional = true }
 ruzstd = { workspace = true, optional = true }

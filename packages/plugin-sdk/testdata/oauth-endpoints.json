@@ -1,0 +1,24 @@
+{
+  "$comment": "Shared OAuth endpoint cases for the Go SDK (validateOAuthEndpoint) and the TypeScript SDK (oauthEndpointProblem). valid says whether a manifest may declare the endpoint.",
+  "cases": [
+    { "input": "https://auth.example.com/authorize", "valid": true },
+    { "input": "https://auth.example.com", "valid": true },
+    { "input": "https://auth.example.com:8443/oauth2/token", "valid": true },
+    { "input": "https://auth.example.com/o%2Fauth/token", "valid": true },
+    { "input": "https://auth.example.com/token%zz", "valid": false },
+    { "input": "https://auth.example.com/token%2", "valid": false },
+    { "input": "https://auth.example.com/token%", "valid": false },
+    { "input": "https://auth.example.com/to\tken", "valid": false },
+    { "input": "https://auth.example.com/to\nken", "valid": false },
+    { "input": "https://auth.example.com/to\u007fken", "valid": false },
+    { "input": "HTTPS://auth.example.com/token", "valid": false },
+    { "input": "http://auth.example.com/token", "valid": false },
+    { "input": "https://auth.example.com/token?x=1", "valid": false },
+    { "input": "https://auth.example.com/token?", "valid": false },
+    { "input": "https://auth.example.com/token#top", "valid": false },
+    { "input": "https://user@auth.example.com/token", "valid": false },
+    { "input": "https:///token", "valid": false },
+    { "input": "https://localhost/token", "valid": false },
+    { "input": "auth.example.com/token", "valid": false }
+  ]
+}

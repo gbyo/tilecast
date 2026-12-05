@@ -175,7 +175,7 @@ describe("guided Add screen", () => {
       screen.getByRole("textbox", { name: "Pairing code" }),
     ).toBeInTheDocument();
   });
-  it("uses the signed Edge bootstrap and hides desktop/Legacy until explicitly expanded", async () => {
+  it("uses the signed Edge bootstrap and offers migration, not Legacy installation", async () => {
     const { user, options, edge } = renderFlow();
     await user.click(screen.getByRole("radio", { name: /Tilecast Edge/ }));
     await user.click(screen.getByRole("button", { name: "Continue" }));
@@ -193,17 +193,12 @@ describe("guided Add screen", () => {
     expect(
       screen.queryByRole("link", { name: "Continue with Linux Legacy" }),
     ).not.toBeInTheDocument();
-    await user.click(
-      screen.getByRole("button", {
-        name: "Desktop or Legacy Linux (advanced)",
-      }),
-    );
     expect(
-      await screen.findByRole("link", { name: "Continue with Linux Legacy" }),
-    ).toHaveAttribute("href", "https://tilecast.org/players/install-linux/");
+      screen.getByRole("link", { name: "Migrate an existing player" }),
+    ).toHaveAttribute("href", "https://tilecast.org/edge/migrate/");
     expect(
-      screen.getByText(/Desktop-session support in Edge is not available/),
-    ).toBeVisible();
+      screen.queryByRole("button", { name: /Desktop or Legacy Linux/ }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText(/curl.*\/install\.sh/)).not.toBeInTheDocument();
   });
   it("does not offer an Edge command when no signed stable release is cached", async () => {

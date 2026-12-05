@@ -10,6 +10,10 @@ function svgOf(dataUri: string): string {
 }
 
 describe("pairingQrDataUri", () => {
+  it("encodes a full hybrid phone setup URL without truncation", () => {
+    const url = `https://setup.tilecast.org/#v=2&r=${"A".repeat(22)}&k=${"A".repeat(1622)}`;
+    expect(svgOf(pairingQrDataUri(url))).toContain("<svg");
+  });
   it("encodes the approval URL as a crisp dark-on-light SVG", () => {
     const svg = svgOf(pairingQrDataUri(APPROVAL_URL));
     expect(svg).toContain('shape-rendering="crispEdges"');
@@ -49,7 +53,6 @@ describe("pairingQrDataUri", () => {
     const bounded = pairingQrDataUri(
       `https://signage.example.org/${"a".repeat(5000)}`,
     );
-    expect(bounded).not.toBe("");
-    expect(svgOf(bounded)).toContain("<svg");
+    expect(bounded).toBe("");
   });
 });

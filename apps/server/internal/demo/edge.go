@@ -72,9 +72,11 @@ func edgeCapabilities() map[string]int {
 	return capabilities
 }
 
-// edgeWidgetComponents lists the core Widget components. Edge generates the
-// same list from widgets/*/tilecast.widget.json at build time; plugin-owned
-// Widgets are not compiled into its runtime.
+// edgeWidgetComponents lists the Widget components compiled into the Player
+// Runtime: the core Widgets and the Widgets of bundled plugins. Edge
+// generates the same list from widgets/*/tilecast.widget.json and
+// plugins/*/widgets/*/tilecast.widget.json at build time. Installed packages
+// are not compiled into the runtime.
 func edgeWidgetComponents() map[string]int {
 	components := map[string]int{}
 	catalog, err := contentdefs.Load()
@@ -82,7 +84,7 @@ func edgeWidgetComponents() map[string]int {
 		return components
 	}
 	for _, definition := range catalog.Widgets {
-		if definition.Component == nil || definition.Source.Kind != contentdefs.SourceKindCore {
+		if definition.Component == nil || (definition.Source.Kind != contentdefs.SourceKindCore && definition.Source.Kind != contentdefs.SourceKindPlugin) {
 			continue
 		}
 		components[definition.Component.Capability()] = definition.Component.Version

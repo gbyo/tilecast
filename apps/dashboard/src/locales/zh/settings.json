@@ -1223,6 +1223,7 @@
     "restoreTitle": "恢复{{fileName}}？",
     "restoreBody": "Tilecast 将暂时不可用，当前数据库和媒体状态将被替换。将首先创建预恢复备份。",
     "restoreBodyMismatch": "Tilecast 将暂时不可用，当前数据库和媒体状态将被替换。将首先创建预恢复备份。警告：此备份属于不同的安装。已注册的玩家需要重置并再次配对。",
+    "restoreBodySecrets": "WARNING: {{count}} plugin secret(s) in this backup need keys this server does not have. After the restore they show “needs a new value” until someone enters them again:\n{{list}}\n(and {{more}} more)",
     "restoreAction": "恢复",
     "deleteTitle": "删除{{fileName}}？此操作无法撤消。",
     "deleteLastTitle": "这是最后一次完整备份。还是删掉吧？",
@@ -1362,7 +1363,7 @@
       "playerFamily": "Player家族",
       "families": {
         "android": "安卓",
-        "linux": "Linux 遗产",
+        "linux": "Linux Legacy（已停止维护）",
         "edge": "Tilecast 边缘",
         "windows": "窗户"
       },
@@ -2141,13 +2142,15 @@
     "categories": {
       "legend": "要共享的信息",
       "requiresInstallation": "需要启用安装统计。",
+      "reliabilityDisabledTitle": "崩溃报告已关闭",
+      "reliabilityDisabledBody": "Tilecast 将不会收到此安装的自动崩溃和可靠性报告，这可能增加诊断崩溃和解决问题的难度。本地诊断仍可正常使用。",
       "installation": {
         "title": "安装统计",
         "description": "软件版本、屏幕数量和平台。"
       },
       "reliability": {
         "title": "可靠性与性能",
-        "description": "播放稳定性、硬件兼容性和更新结果。"
+        "description": "播放稳定性、硬件兼容性、更新结果以及按类别汇总的崩溃和故障统计数据。"
       },
       "features": {
         "title": "功能使用情况",
@@ -2194,6 +2197,7 @@
     },
     "review": {
       "title": "Mosaic 已更新",
+      "releaseAttribution": "可靠性报告可能包含按产生这些数据的 Player 版本分组的故障代码和恢复原因计数。不会共享原始错误或单个事件。",
       "body": "较新的报告可能包含您尚未查看的信息。在您查看之前不会发送这些信息。",
       "action": "查看更改"
     },

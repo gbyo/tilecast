@@ -86,9 +86,11 @@ in development. See [Tilecast Managed](tilecast-managed.md).
 
 Set `TILECAST_PUBLIC_URL` to the external URL and `TILECAST_COOKIE_SECURE=true`. Forward HTTP to `server:8080` on a private Docker network. Preserve WebSocket upgrade headers for the existing Player and Studio realtime connections.
 
-When Players stay on the local network and staff use the public URL, Players use the local address of the Server. The optional `TILECAST_LOCAL_PLAYER_URL` (an HTTP or HTTPS origin) lets `GET /install.sh?network=local` write that address into a Linux Player. It changes no cookie, CSRF, or passkey behavior. Tilecast Managed sets it from its network settings.
+When Players stay on the local network and staff use the public URL, Players use the local address of the Server. The optional `TILECAST_LOCAL_PLAYER_URL` (an HTTP or HTTPS origin) lets `GET /install-edge.sh?network=local` write that address into an Edge Player. The former Legacy endpoint remains for recovery only. It changes no cookie, CSRF, or passkey behavior. Tilecast Managed sets it from its network settings.
 
 This is also what makes passkeys possible. Browsers refuse WebAuthn outside a secure context and reject an IP address as a relying party identifier, so a plain-HTTP LAN installation can offer authenticator apps and recovery codes but not passkeys. `TILECAST_PUBLIC_URL` must be the address browsers actually use. When the proxy's external hostname differs from what the server sees, set `TILECAST_WEBAUTHN_RP_ID` (a bare hostname) and `TILECAST_WEBAUTHN_ORIGINS` (comma-separated, with scheme) together. The server logs the reason at startup whenever passkeys are disabled. See [multi-factor-authentication.md](multi-factor-authentication.md).
+
+Behind a proxy, every sender shares the proxy's address, and the address limits of inbound plugin webhooks would count them together. Set `TILECAST_TRUSTED_PROXIES` to the proxy addresses or CIDR ranges, such as the Docker network of the proxy. The Server then counts a webhook request under the client address that a listed proxy reports in `X-Forwarded-For`. It reads that header from no other peer, and it uses the setting for no other limit. See [plugin-webhooks.md](plugin-webhooks.md).
 
 ### TLS key agreement
 
@@ -151,6 +153,31 @@ backup, and settings export; the example environment file includes the empty
 placeholder for clarity. The database stores only AES-256-GCM ciphertext, so a
 database restore without the same external key requires every saved Wi-Fi
 credential to be entered again in Studio. See [Presentation Networks](presentation-networks.md).
+
+## Plugin secrets
+
+A plugin can store a secret, such as an API token, in its settings. The Server
+encrypts it with a key in `TILECAST_SECRETS_KEY_FILE`. The default is
+`/data/secrets/kek.json`, in the `tilecast_data` volume. The Server creates the
+file at first start with mode `0600`. Keep the file across container
+recreation. The path must not be inside `TILECAST_MEDIA_ROOT`,
+`TILECAST_UPDATE_ROOT`, `TILECAST_BACKUP_ROOT`, or `TILECAST_PACKAGES_ROOT`. The
+Server refuses to start when it is.
+
+Tilecast backups never contain the key. A file-level copy of the whole
+`tilecast_data` volume does contain it. To prevent that, mount the key file from
+a separate secret or volume and set `TILECAST_SECRETS_KEY_FILE`.
+
+After the first start, export the keys and store the file apart from your
+backups:
+
+```sh
+tilecast-server secrets export-kek /secure/location/keys.json
+```
+
+Studio warns Owners until an Owner confirms the export. A restore without the
+keys starts, and each lost secret shows `needs a new value`. See
+[Plugin secrets](plugin-secrets.md).
 
 ## Marketplace
 
@@ -225,6 +252,10 @@ Backup format version 2 requires this reconciliation. Older servers reject
 version 2 archives. Servers that support version 2 can still restore version 1
 archives.
 
+Also preserve the exported plugin secret keys (see
+[Plugin secrets](plugin-secrets.md)) when any plugin stores a secret. A Tilecast
+backup holds the encrypted secrets and never the keys.
+
 Also preserve the external `TILECAST_PRESENTATION_NETWORK_KEY` separately when
 Presentation Networks are in use. It is not stored in Tilecast backups. A
 database/media restore is incomplete until the key is restored and assigned
@@ -258,4 +289,4 @@ Automated NWS monitoring is configured in Studio under Plugins → Emergency Ale
 
 Database URLs, bind addresses, storage roots, executable paths, worker limits, logging, tunnel tokens, signing keys, and hard security limits remain deployment configuration. Studio shows only safe configured/healthy status and cannot read or edit secret values. Runtime settings may narrow but never exceed these hard limits.
 
-Player updates use `TILECAST_UPDATE_MANIFEST_PUBLIC_KEY` (base64 raw Ed25519 public key), `TILECAST_UPDATE_ROOT` (default `/data/updates`), `TILECAST_UPDATE_MAX_APK_BYTES` (default 512 MiB), and `TILECAST_UPDATE_RETENTION_DAYS` (default 90). Set `TILECAST_GITHUB_CLIENT_ID` to the public client ID of a device-flow-enabled GitHub OAuth App to let an Owner connect GitHub from Studio. `TILECAST_GITHUB_TOKEN` remains an optional environment-managed alternative for higher API limits and takes precedence over Studio authorization. GitHub synchronization itself is optional because Owners can upload signed release bundles directly. `TILECAST_RELEASE_PUBLISH_TOKEN` optionally enables the narrowly scoped CI release-upload endpoint. Tokens are not returned by diagnostics. Never install an OAuth client secret, update-manifest private key, or Android keystore on Tilecast Server. Preserve `/data/updates` through the existing `/data` volume because it contains verified APKs and any locally authorized GitHub credential.
+Player updates use `TILECAST_UPDATE_MANIFEST_PUBLIC_KEY` (base64 raw Ed25519 public key), `TILECAST_UPDATE_ROOT` (default `/data/updates`), `TILECAST_UPDATE_MAX_APK_BYTES` (default 512 MiB), and `TILECAST_UPDATE_RETENTION_DAYS` (default 90). Custom Player builds can supply `TILECAST_PLAYER_RELEASE_ML_DSA_POLICY` through the Container `.env` file while the official policy is empty; see [Release verification](release-process.md#ml-dsa-65-qualification). Set `TILECAST_GITHUB_CLIENT_ID` to the public client ID of a device-flow-enabled GitHub OAuth App to let an Owner connect GitHub from Studio. `TILECAST_GITHUB_TOKEN` remains an optional environment-managed alternative for higher API limits and takes precedence over Studio authorization. GitHub synchronization itself is optional because Owners can upload signed release bundles directly. `TILECAST_RELEASE_PUBLISH_TOKEN` optionally enables the narrowly scoped CI release-upload endpoint. Tokens are not returned by diagnostics. Never install an OAuth client secret, update-manifest private key, or Android keystore on Tilecast Server. Preserve `/data/updates` through the existing `/data` volume because it contains verified APKs and any locally authorized GitHub credential.

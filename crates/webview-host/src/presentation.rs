@@ -615,6 +615,26 @@ impl PresentationEngine {
     /// health from evidence, never from this report.
     pub fn renderer_process_failed(&mut self, session: uuid::Uuid, kind: &str) {
         tracing::warn!(component = "presentation", event = "renderer_process_failed", kind);
+        if self.renderer_session() != Some(session) {
+            return;
+        }
+        // Keep actual host process failures separate from item playback errors.
+        let failure_code = match kind.rsplit_once(':').map(|(_, reason)| reason) {
+            Some("crashed") => "renderer_process_crashed",
+            Some("out-of-memory") => "renderer_process_oom",
+            Some("launch-failed") => "renderer_process_launch_failed",
+            Some("unresponsive") => "renderer_process_unresponsive",
+            Some("terminated") => "renderer_process_terminated",
+            Some("profile-deleted") => "renderer_process_profile_deleted",
+            Some("unexpected") => "renderer_process_unexpected",
+            _ => "renderer_process_unknown",
+        };
+        let event = player_core::ActivityEvent::new("renderer.process_failed", "reliability").with(|event| {
+            event.severity = Some("error".into());
+            event.result = Some("failed".into());
+            event.failure_code = Some(failure_code.into());
+        });
+        self.signal(player_core::ActivitySignal::Event(Box::new(event)));
         let Some(current) = self.current.as_ref() else {
             return;
         };

@@ -90,41 +90,26 @@ own evidence is recorded. A release must still pass its automated
 release gates. Continue the signed-artifact, physical acceptance and
 instrumented soak procedures to expand the supported profile.
 
-Computers that must keep a graphical desktop session, or depend on
-Legacy-only features, continue to use the AppImage Player.
+## Tilecast 1.6 Legacy retirement decision
 
-## Requirements for discontinuing Linux Legacy
+The maintainer has elected to retire the Electron Linux Player starting with
+Tilecast 1.6. This supersedes the maintenance-mode policy. It does not broaden
+Edge hardware qualification or certify a missing feature.
 
-Production qualification is not the same as ending Legacy support.
+- Stop publishing new Legacy releases and remove Legacy from installation
+  recommendations and the Add screen wizard. The Server's old installer is
+  recovery-only and refuses new installations and account creation.
+- Keep existing pairing credentials, release-family targeting, historical
+  signed assets, Server compatibility, import, and rollback. No automatic
+  migration, credential revocation, or removal of installed files occurs.
+- The retired Player receives no new maintenance or security releases.
+  There is no scheduled Server protocol cutoff.
+- The Wayland desktop profile remains experimental. Edge does not support X11
+  or Display Group AirPlay. Operators with these requirements must plan a
+  compatible replacement before migrating. They can temporarily retain an
+  existing installation at their own risk.
+- Keep qualification results unchanged. Stock signed-artifact migration and
+  induced rollback, wider hardware coverage, and physical desktop and AirPlay
+  tests remain open.
 
-The AppImage Player enters maintenance mode. Security, critical reliability,
-and compatibility fixes remain in scope. Existing installations can keep
-using the Player and its Server installer. Do not force a migration.
-
-1. Record migration and settlement rollback with stock signed artifacts
-   on the affected kiosk hardware classes.
-2. Provide a supported path for installations that must retain their
-   graphical desktop session and for other remaining compatibility gaps.
-3. AirPlay-dependent screens have a documented path. Single-screen AirPlay
-   is an opt-in Edge Beta while physical hardware qualification is pending.
-   It is off by default (`beta_disabled`) and can be enabled per screen in
-   Studio; do not present it as production-qualified until hardware evidence
-   is recorded ([`tilecast-edge-airplay.md`](tilecast-edge-airplay.md) §12).
-   Group sessions stay on the Electron Player.
-4. Record the Server compatibility period for existing AppImage
-   installations and give operators time to plan the change. Set an end
-   date only after the migration and compatibility evidence is available.
-5. Keep past artifacts, historical instructions, and Legacy state import
-   available after active development ends.
-
-Publish the transition announcement in Tilecast News after a Stable
-release contains the bootstrap and a stock signed install and migration
-have been verified. Explain the qualified hardware scope and the cases
-that still need the AppImage Player.
-
-## Current blockers
-
-- To broader hardware support: the outstanding reference-device and
-  optional-feature tests in the qualification ledger.
-- To Legacy retirement: stock-artifact migration/rollback proof and a
-  path for desktop-session and AirPlay-dependent screens.
+The public retirement notice and recovery guide describe these limitations.

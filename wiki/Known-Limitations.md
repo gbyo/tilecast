@@ -53,17 +53,11 @@ Depending on device and provisioning, a person may need to:
 
 Tilecast does not use root, ADB deployment, simulated taps, or hidden APIs to bypass these prompts.
 
-Linux updates replace the active AppImage without a prompt. This operation requires a managed AppImage.
-
-The supported `--appimage-extract-and-run` mode keeps the managed state. Development runs and manually unpacked AppImages report an unsupported installation mode.
+Edge installs signed releases with rollback. See the [current Player Updates guide](https://tilecast.org/administration/player-updates/).
 
 ## Linux hardware and session limits
 
-- Only an **x86_64 AppImage** is published and validated. ARM and Raspberry Pi-class hardware can be evaluated with a source build, but there is no published or broadly validated ARM release. Do not assume a Raspberry Pi model is supported until it has been tested with the intended desktop, GPU driver, video formats, and resolution.
-- Tilecast does not create or manage the Linux graphical session. The computer must already start X11, Wayland, a desktop environment, or a kiosk compositor before the player launches.
-- Live screen preview is best on X11. On Wayland it depends on the screen-capture portal and may fall back to window capture that misses hardware-overlay video and website frames.
-- Secure sandboxing for remote `web` declarative presentations is not yet implemented on Linux.
-- Tilecast does not provide HDMI-CEC or TV sleep/wake assistance on Linux.
+Legacy AppImage is retired. Use [Tilecast Edge hardware requirements](https://tilecast.org/edge/requirements/). The Wayland desktop profile is experimental, X11 is unsupported, and Display Group AirPlay has no Edge replacement. Existing Legacy screens can migrate when compatible.
 
 ## Standard Reliability is not a hard kiosk
 

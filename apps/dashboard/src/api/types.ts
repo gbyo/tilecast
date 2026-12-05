@@ -1147,6 +1147,27 @@ export type BackupRestorePlan = {
   components: BackupComponent[];
   identityMismatch: boolean;
   currentInstallationId: string;
+  /** Plugin secrets the archive holds and whether this server can read them. */
+  pluginSecrets?: {
+    requiredKekIds: string[];
+    missingKekIds: string[];
+    unreadable: {
+      pluginId: string;
+      ownerType: "organization" | "instance" | "screen";
+      settingKey: string;
+      kekId: string;
+      count: number;
+    }[];
+  };
+};
+/** The plugin secret key status: key IDs and counts, never key material. */
+export type PluginSecretStatus = {
+  currentKekId: string;
+  kekIds: string[];
+  exportAcknowledged: boolean;
+  secrets: number;
+  pendingMigration: number;
+  unreadable: number;
 };
 export type ScreenGroup = {
   id: string;
@@ -1285,7 +1306,40 @@ export type PluginSummary = {
   active: boolean;
   instanceCount: number;
   attention: PluginAttention[];
+  /** Outbound connections a Plugin Manifest API 3 plugin declares. */
+  connections?: PluginConnectionReview[];
+  /** Feeds a Plugin Manifest API 3 plugin publishes as Data Sources. */
+  feeds?: PluginFeedReview[];
+  /** Server events a Plugin Manifest API 3 plugin publishes and receives. */
+  events?: PluginEventReview;
+  webhooks?: PluginWebhookReview[];
+  /** Notification channels and Content Health checks the plugin provides. */
+  providers?: PluginProviderReview;
+  /** Server services a Plugin Manifest API 3 plugin declares. */
+  services?: PackageServiceGrant[];
+  /** Plugin capabilities a Plugin Manifest API 3 plugin declares. */
+  accessCapabilities?: PluginCapabilityReview[];
+  /** Custom roles that still hold a capability of a plugin not installed. */
+  capabilityHolders?: PluginCapabilityHolder[];
 };
+
+export type PluginCapabilityReview =
+  import("@tilecast/api-schema/generated/openapi").components["schemas"]["PluginCapabilityReview"];
+export type PluginCapabilityHolder =
+  import("@tilecast/api-schema/generated/openapi").components["schemas"]["PluginCapabilityHolder"];
+
+export type PluginEventReview =
+  import("@tilecast/api-schema/generated/openapi").components["schemas"]["PluginEventReview"];
+export type PluginProviderReview =
+  import("@tilecast/api-schema/generated/openapi").components["schemas"]["PluginProviderReview"];
+export type PluginWebhookReview =
+  import("@tilecast/api-schema/generated/openapi").components["schemas"]["PluginWebhookReview"];
+
+export type PluginFeedReview =
+  import("@tilecast/api-schema/generated/openapi").components["schemas"]["PluginFeedReview"];
+
+export type PluginConnectionReview =
+  import("@tilecast/api-schema/generated/openapi").components["schemas"]["PluginConnectionReview"];
 
 export type UnsupportedPluginInstallation = {
   pluginId: string;
@@ -1449,19 +1503,33 @@ export type PackageRuntime = {
  * entry is a request the host reviews before installation; nothing here
  * grants itself.
  */
+/**
+ * Where a service operation may run: `studio` acts for the signed-in person;
+ * `background` and `system` run without one, under the installation-wide
+ * access the grant approves. The vocabulary may grow, so Studio treats an
+ * unknown value as a string it does not describe.
+ */
+export type ServiceInvocationContext = string;
+
 export type PackageServiceOperation = {
   name: string;
   title: string;
   description: string;
   mutating: boolean;
+  contexts?: ServiceInvocationContext[];
 };
 
+/**
+ * One Server service grant with registry-resolved display metadata. Packages
+ * and Plugin Manifest API 3 plugins share this shape.
+ */
 export type PackageServiceGrant = {
   id: string;
   version: number;
   name: string;
   description: string;
   category: string;
+  contexts?: ServiceInvocationContext[];
   operations: PackageServiceOperation[];
 };
 
@@ -2122,7 +2190,15 @@ export type ContentDefinitionField = {
     | "media_asset"
     | "repeating_group"
     | "string_list"
-    | "font";
+    | "font"
+    | "time"
+    | "weekdays"
+    // Plugin Manifest API 3 only; a Widget schema never carries them.
+    | "secret"
+    | "connection"
+    | "playlist";
+  /** Plugin Manifest API 3 only: the field holds personal data. */
+  personal?: { retentionDays: number };
   required?: boolean;
   default?: unknown;
   minimum?: number;
@@ -2155,6 +2231,8 @@ export type ContentDefinitionField = {
     semanticRole?: string;
     legacyKeys?: string[];
     typeFallback?: boolean;
+    /** An integer stored in seconds that a person enters in whole minutes. */
+    inputUnit?: "minutes";
   };
   mediaTypes?: string[];
   maximumItems?: number;
@@ -2926,7 +3004,11 @@ export type NotificationDelivery = {
   eventKey: string;
   category: NotificationCategory;
   severity: "info" | "warning" | "error" | "critical";
-  channel: "email" | "webhook";
+  /**
+   * email, webhook, or plugin. A plugin delivery's target is
+   * <plugin id>:<channel id>. The contract may add channels.
+   */
+  channel: string;
   target: string;
   subject: string;
   status: "pending" | "sent" | "failed" | "cancelled";
@@ -3234,7 +3316,8 @@ export type CapabilityGroup =
   | "schedules"
   | "activity"
   | "plugins"
-  | "administration";
+  | "administration"
+  | "plugin";
 
 /** One entry of the server's closed capability vocabulary. */
 export type CapabilityDefinition = {
@@ -3247,6 +3330,15 @@ export type CapabilityDefinition = {
   delegable: boolean;
   /** Whether the signed-in account may put it in a custom role. */
   grantable: boolean;
+  /** The plugin that declares a plugin capability (group "plugin"). */
+  plugin?: string;
+  /** The plugin's name, for grouping in the role editor. */
+  pluginName?: string;
+  /** The plugin's own text for a plugin capability. */
+  title?: string;
+  description?: string;
+  /** False while the plugin that declares the key is not installed. */
+  active?: boolean;
 };
 
 export type Role = {
@@ -3255,6 +3347,16 @@ export type Role = {
   description: string;
   builtin: boolean;
   capabilities: string[];
+  /**
+   * Plugin capabilities the role holds whose plugin is not installed. They
+   * grant nothing, and saving the role keeps them.
+   */
+  inactiveCapabilities: string[];
+  /**
+   * Active plugin capabilities the role holds that grant nothing because a
+   * prerequisite is missing. The editor starts with them selected.
+   */
+  pendingCapabilities: string[];
   /** Active accounts on the role. */
   userCount: number;
   createdAt: string;

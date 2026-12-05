@@ -17,6 +17,7 @@ import {
   NativeSelectOption,
 } from "../components/ui/native-select";
 import { copyText } from "../lib/clipboard";
+import { edgeInstallCommand } from "../lib/edgeInstallCommand";
 import { useNativePresentation } from "../native-presentation/presentationContext";
 import { screenPlayerLabel } from "../playerPlatform";
 
@@ -157,10 +158,8 @@ function EdgeInstallCommand({
       </div>
     );
   }
-  // Disable personal curl configuration and URL globbing; authenticate HTTPS.
-  const address = url.origin.replaceAll("'", "'\\''");
-  const args = migrate ? " -s -- --migrate" : "";
-  const command = `curl --disable --globoff --proto '=https' -fsS '${address}/install-edge.sh' | sudo bash${args}`;
+  const command = edgeInstallCommand(url.origin, { migrate });
+  if (!command) return <p>{t("edgeInstall.invalidUrl")}</p>;
   return (
     <div className="space-y-2">
       <p className="text-muted-foreground">

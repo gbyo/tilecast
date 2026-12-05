@@ -1223,6 +1223,7 @@
     "restoreTitle": "{{fileName}} herstellen?",
     "restoreBody": "Tilecast wordt tijdelijk niet beschikbaar en de huidige database- en mediastatus wordt vervangen. Er wordt eerst een back-up vóór herstel gemaakt.",
     "restoreBodyMismatch": "Tilecast zal tijdelijk niet beschikbaar zijn en de huidige database- en mediastatus zal worden vervangen. Er wordt eerst een back-up vóór herstel gemaakt. WAARSCHUWING: Deze back-up behoort tot een andere installatie. Ingeschreven spelers moeten worden gereset en opnieuw worden gekoppeld.",
+    "restoreBodySecrets": "WARNING: {{count}} plugin secret(s) in this backup need keys this server does not have. After the restore they show “needs a new value” until someone enters them again:\n{{list}}\n(and {{more}} more)",
     "restoreAction": "Herstellen",
     "deleteTitle": "{{fileName}} verwijderen? Dit kan niet ongedaan worden gemaakt.",
     "deleteLastTitle": "Dit is de laatste volledige back-up. Toch verwijderen?",
@@ -1364,7 +1365,7 @@
       "playerFamily": "Player-familie",
       "families": {
         "android": "Android",
-        "linux": "Linux-erfenis",
+        "linux": "Linux Legacy (beëindigd)",
         "edge": "Tilecast Rand",
         "windows": "Ramen"
       },
@@ -2162,13 +2163,15 @@
     "categories": {
       "legend": "Te delen informatie",
       "requiresInstallation": "Vereist installatiestatistieken.",
+      "reliabilityDisabledTitle": "Crashrapportage is uitgeschakeld",
+      "reliabilityDisabledBody": "Tilecast ontvangt geen automatische crash- en betrouwbaarheidsrapporten van deze installatie, waardoor het moeilijker kan zijn om crashes te diagnosticeren en problemen op te lossen. Lokale diagnostiek blijft werken.",
       "installation": {
         "title": "Installatiestatistieken",
         "description": "Softwareversies, aantallen schermen en platforms."
       },
       "reliability": {
         "title": "Betrouwbaarheid en prestaties",
-        "description": "Afspeelstabiliteit, hardwarecompatibiliteit en resultaten van updates."
+        "description": "Afspeelstabiliteit, hardwarecompatibiliteit, resultaten van updates en gecategoriseerde crash- en foutstatistieken."
       },
       "features": {
         "title": "Gebruik van functies",
@@ -2215,6 +2218,7 @@
     },
     "review": {
       "title": "Mosaic is gewijzigd",
+      "releaseAttribution": "Betrouwbaarheidsrapporten kunnen aantallen foutcodes en herstelredenen bevatten, gegroepeerd op de Player-versie die ze heeft veroorzaakt. Ruwe fouten en afzonderlijke gebeurtenissen worden niet gedeeld.",
       "body": "Nieuwere rapporten kunnen informatie bevatten die u nog niet hebt bekeken. Die wordt pas verstuurd nadat u ze hebt bekeken.",
       "action": "Wijzigingen bekijken"
     },

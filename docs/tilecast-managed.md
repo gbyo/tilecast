@@ -8,10 +8,10 @@ Supervisor. The decision record is
 Release verification is in
 [`tilecast-managed-release-trust.md`](tilecast-managed-release-trust.md).
 
-Status: Phase 6 (development, qualification pending). The Supervisor, its state, its management protocol,
+Status: Release readiness (qualification pending). The Supervisor, its state, its management protocol,
 `tilecast-admin`, the Debian package, the bootstrap installer, release
 verification with TUF and Sigstore, and the first-run setup code exist.
-There is no TUF repository yet, so no host can install a verified release.
+The production TUF root exists. A signed release inventory is still pending.
 Studio can guide first-run setup and show system status, configuration,
 resources, and maintenance jobs. Owners can repair, restart, and change
 mail relay settings and network settings. Network changes are transactions
@@ -23,7 +23,7 @@ Container, and restore onto a fresh host. See
 [Managed adoption and recovery](tilecast-managed-adoption.md) and
 [Phase 6 qualification](tilecast-managed-phase6-qualification.md).
 Managed is not an available public
-installation method. Production trust metadata, signed releases, an ARM64
+installation method. Signed releases, an ARM64
 Server image, and Linux VM and reboot qualification are release blockers.
 
 ## Components
@@ -101,7 +101,7 @@ The Server receives its secrets as files:
 
 The Server also receives `TILECAST_LOCAL_PLAYER_URL` when the network
 settings publish a local Player address. It is not a secret. The Server
-uses it only to choose the address that `GET /install.sh?network=local`
+uses it only to choose the address that `GET /install-edge.sh?network=local`
 writes into a Player.
 
 PostgreSQL receives `POSTGRES_PASSWORD_FILE`. Each file has mode 0400 and the

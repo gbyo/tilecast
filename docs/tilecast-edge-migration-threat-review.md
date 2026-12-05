@@ -49,13 +49,13 @@ The compatibility input is copied into `/run/tilecast-edge-migrate/compat` (root
 
 ### 3.3 The release
 
-- **Signature.** Ed25519 over the exact bytes of `tilecast-edge-release.json`, with the same key and the same `openssl pkeyutl -sign -rawin` step as the Linux Player update manifest. The trusted key is compiled in. A root-owned override file (`/etc/tilecast-edge/release-signing-key`) that is not writable by group or others replaces it for custom builds.
+- **Signature.** The release policy selects Ed25519 for historical versions and ML-DSA-65 after the pinned bridge, over the exact bytes of `tilecast-edge-release.json`. Both the archive envelope and inventory use this policy. The trusted keys are compiled in. A root-owned override file (`/etc/tilecast-edge/release-signing-key`) that is not writable by group or others replaces the legacy key for custom builds; it cannot disable the official ML-DSA-65 policy.
 - **Domain separation.** The manifest must say `product: "tilecast-edge"` and `platform: "linux"` and name this machine's architecture, so a signed Linux Player manifest is never an Edge release.
 - **Paths.** Only paths in the signed manifest are installed. Each is relative with plain components, at most 12 deep. No file may also be a directory of another file. The required files and units must be present.
 - **Bytes.** Each source file is opened without following links, must be a regular file of the signed size, and is hashed while it is copied. A mismatch stops the install before `current` changes. Modes are only 0644 or 0755 and are set explicitly.
 - **Atomicity.** The tree is built in `<version>.staging`, renamed into place, and `current` is switched with one `rename(2)`. An installed version directory is never overwritten.
 - **Before each migration.** The installed tree is verified again: the signature, every file's size, digest and mode, and no extra entry or link in the tree.
-- **Bootstrap.** The first verifier cannot verify itself. The operator verifies the downloaded manifest with `openssl pkeyutl -verify` before the first `install` (the command is in the packaging README).
+- **Bootstrap.** The first verifier cannot verify itself. The Debian 13 bootstrap verifies the detached envelope with system OpenSSL and the pinned policy before executing the migrator. A manual installation verifies it with a separately trusted verifier, or OpenSSL for a historical Ed25519 release (see the packaging README).
 
 #### 3.3.1 Server-delivered bootstrap
 

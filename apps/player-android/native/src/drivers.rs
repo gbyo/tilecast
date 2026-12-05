@@ -333,6 +333,7 @@ impl Drivers {
                 let core = self.reporting.core.clone();
                 let clocks = self.reporting.clocks.clone();
                 let timezone = self.reporting.timezone.clone();
+                let player_version = self.link.player_version.clone();
                 let handle = self.reporting.activity.clone();
                 let server = self.reporting.signals.command_server.subscribe();
                 let report_wake = self.reporting.report_wake.clone();
@@ -342,6 +343,8 @@ impl Drivers {
                     core.run_activity(player_core::ActivityServices {
                         clocks: &clocks,
                         timezone: &timezone,
+                        player_family: "android",
+                        player_version: &player_version,
                         handle: &handle,
                         signals,
                         server,

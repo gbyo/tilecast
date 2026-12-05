@@ -1226,7 +1226,8 @@
     "restoreAction": "Restaurar",
     "deleteTitle": "Excluir {{fileName}}? Isto não pode ser desfeito.",
     "deleteLastTitle": "Este é o último backup completo. Excluir mesmo assim?",
-    "deleteLastBody": "Você não terá nenhum backup em bom estado para restaurar."
+    "deleteLastBody": "Você não terá nenhum backup em bom estado para restaurar.",
+    "restoreBodySecrets": "WARNING: {{count}} plugin secret(s) in this backup need keys this server does not have. After the restore they show “needs a new value” until someone enters them again:\n{{list}}\n(and {{more}} more)"
   },
   "integrations": {
     "ownerOnly": "Somente o Proprietário pode gerenciar tokens de integração.",
@@ -1366,7 +1367,7 @@
       "playerFamily": "Família Player",
       "families": {
         "android": "Android",
-        "linux": "Legado Linux",
+        "linux": "Linux Legacy (descontinuado)",
         "edge": "Borda Tilecast",
         "windows": "Janelas"
       },
@@ -2183,13 +2184,15 @@
     "categories": {
       "legend": "Informações a compartilhar",
       "requiresInstallation": "Requer as estatísticas de instalação.",
+      "reliabilityDisabledTitle": "Os relatórios de falhas estão desativados",
+      "reliabilityDisabledBody": "O Tilecast não receberá relatórios automáticos de falhas e confiabilidade desta instalação, o que pode dificultar o diagnóstico e a resolução de problemas. Os diagnósticos locais continuam funcionando.",
       "installation": {
         "title": "Estatísticas de instalação",
         "description": "Versões de software, quantidade de telas e plataformas."
       },
       "reliability": {
         "title": "Confiabilidade e desempenho",
-        "description": "Estabilidade de reprodução, compatibilidade de hardware e resultados de atualizações."
+        "description": "Estabilidade de reprodução, compatibilidade de hardware, resultados de atualizações e estatísticas de falhas por categoria."
       },
       "features": {
         "title": "Uso de recursos",
@@ -2236,6 +2239,7 @@
     },
     "review": {
       "title": "O Mosaic mudou",
+      "releaseAttribution": "Os relatórios de confiabilidade podem incluir contagens de códigos de falha e motivos de recuperação agrupados pela versão do Player que os gerou. Erros brutos e eventos individuais não são compartilhados.",
       "body": "Relatórios mais recentes podem incluir informações que você não revisou. Elas só são enviadas depois da sua revisão.",
       "action": "Revisar as mudanças"
     },

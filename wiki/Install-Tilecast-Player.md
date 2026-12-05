@@ -1,11 +1,11 @@
 # Install Tilecast Player
 
-Tilecast Player runs on two kinds of device:
+Tilecast Player runs on several device types; find the current options on the [Player guide](https://tilecast.org/players/):
 
 - **Android TV devices:** Fire TV, Google TV, and Android TV without Google Play Services. Install the APK with package ID `org.tilecast.player`.
-- **Linux computers:** 64-bit Intel or AMD computers with a graphical session. Install the AppImage.
+- **Linux computers:** Install Tilecast Edge on compatible dedicated hardware.
 
-Both builds pair, play, schedule, and update the same way. Pick your platform below. First-launch pairing is shared and described at the end of this page.
+Players share the Server and screen assignments. Pick your platform below. First-launch pairing is shared and described at the end of this page.
 
 ---
 
@@ -80,164 +80,15 @@ Tilecast does not use ADB, simulated clicks, root, or hidden APIs to bypass the 
 
 # Linux
 
-This installs the published AppImage on an Intel or AMD Linux computer. The player needs a working graphical session and network access to the Tilecast server.
+Use [Tilecast Edge](https://tilecast.org/edge/install/) for new Linux signage installations on compatible hardware. Review the [hardware requirements](https://tilecast.org/edge/requirements/) before installing.
 
-The automated release process publishes an **x86_64 AppImage** named `tilecast-player.AppImage`. Use this format for Intel and AMD Linux signage computers.
-
-You can evaluate ARM hardware with a source build. Tilecast does not publish or fully validate a separate ARM release.
-
-See [[Known Limitations]].
-
-## Before you begin
-
-You need:
-
-- A 64-bit x86 Linux installation
-- An X11 or Wayland graphical session
-- A keyboard for initial setup, unless the server URL is supplied in advance
-- The HTTPS or local HTTP address of the Tilecast server
-- Permission in Tilecast Studio to approve and configure a screen
-
-X11 is currently the simplest choice for unattended signage because live screen previews do not require the Wayland screen-capture portal.
-
-## Install from your Tilecast server
-
-Your server publishes an installer for the release it has cached. On the signage computer, run:
-
-```sh
-curl -fsSL https://your-tilecast-server/install.sh | sudo bash
-```
-
-This installs the player for the kiosk account, points it at the server it came from, installs and enables the managed service with linger so it starts at boot, and provisions AirPlay support. The AppImage, its checksum, the service unit, and the UxPlay source archive come from your Tilecast Server. AirPlay build dependencies come from Debian package mirrors. The installer does not contact GitHub or another source-code host.
-
-Re-running it upgrades the player in place.
-
-Useful options:
-
-| Option              | Purpose                                                                        |
-| ------------------- | ------------------------------------------------------------------------------ |
-| `--user NAME`       | Install for a specific kiosk account. Defaults to the account that ran `sudo`. |
-| `--create-user`     | Create the kiosk account if it does not exist.                                 |
-| `--without-airplay` | Skip AirPlay dependency provisioning.                                          |
-
-If the installer reports that no Linux release is cached, open **Settings → Player releases** in Studio and download the newest Linux release, then run it again.
-
-AirPlay provisioning never blocks the install. If it fails — usually no route to the Debian mirrors — the player still installs and pairs, and Studio reports which AirPlay dependency is missing. Add it later with:
-
-```sh
-curl -fsSL https://your-tilecast-server/install-airplay.sh | sudo bash
-```
-
-UxPlay 1.73.6 comes from a SHA-256-verified source archive embedded in
-Tilecast Server. The signage machine does not clone GitHub or contact another
-source-code host; it only needs the Tilecast server and normal Debian/APT
-mirrors.
-
-## Install by hand
-
-Download `tilecast-player.AppImage` from the latest **Tilecast Player for Linux** release, then place it in a permanent location:
-
-```sh
-mkdir -p ~/tilecast
-mv ~/Downloads/tilecast-player.AppImage ~/tilecast/
-chmod +x ~/tilecast/tilecast-player.AppImage
-~/tilecast/tilecast-player.AppImage --appimage-extract-and-run
-```
-
-Do not run the player as root.
-
-### FUSE-independent startup
-
-Current Tilecast releases use a static AppImage runtime and do not depend on the older FUSE 2 compatibility library. The managed service also uses AppImage's supported `--appimage-extract-and-run` mode as a safety net for older artifacts and hosts where filesystem mounting is unavailable. The runtime still identifies the original artifact through `$APPIMAGE`, so signed Studio updates can replace it normally.
-
-The managed service cleans stale AppImage FUSE mountpoints before each retry.
-This is intentionally limited to FUSE filesystems mounted below
-`/tmp/.mount_*`; it removes only empty directories after an unmount attempt.
-
-Tilecast Linux Player 0.5.0 and older used the legacy runtime. If one of those releases reports a FUSE error, launch it with the managed command above once, then update to a newer release. Installing `libfuse2` or, on newer Ubuntu releases, `libfuse2t64` remains an alternative for legacy artifacts.
-
-Do not manually unpack `squashfs-root` and run `AppRun`. This action removes the managed AppImage identity that updates require.
-
-## Supply the server address without typing
-
-Set the server URL before launch:
-
-```sh
-TILECAST_SERVER_URL=https://signage.example.org \
-  ~/tilecast/tilecast-player.AppImage --appimage-extract-and-run
-```
-
-The player validates and saves the address. The same value can be placed in the systemd service environment for unattended provisioning (see [[Reliability and Kiosk]]).
-
-The command-line equivalent is:
-
-```sh
-~/tilecast/tilecast-player.AppImage \
-  --appimage-extract-and-run \
-  --server-url https://signage.example.org
-```
-
-## Player data
-
-By default, state and cached content are stored in:
-
-```text
-~/.local/share/tilecast-player
-```
-
-This directory contains the installation identity, server address, credential, pairing state, cached manifest, downloaded media, configuration, command state, and watchdog state. Keep it when upgrading the AppImage.
-
-To use another location:
-
-```sh
-TILECAST_DATA_DIR=/path/to/player-data \
-  ~/tilecast/tilecast-player.AppImage --appimage-extract-and-run
-```
-
-The player creates sensitive state files with owner-only permissions. Protect the entire data directory as a device credential store.
-
-## Environment variables (Linux)
-
-| Variable                            | Purpose                                                      |
-| ----------------------------------- | ------------------------------------------------------------ |
-| `TILECAST_SERVER_URL`               | Server address. The Player saves it after first use.         |
-| `TILECAST_DATA_DIR`                 | State and media-cache directory                              |
-| `TILECAST_LOG_LEVEL=debug`          | Verbose structured logs                                      |
-| `TILECAST_WINDOWED=1`               | Disable kiosk fullscreen for testing                         |
-| `TILECAST_HW_DECODE=0`              | Disable Intel VA-API video decode                            |
-| `TILECAST_DISABLE_GPU=1`            | Force software rendering                                     |
-| `TILECAST_MAX_FPS=30`               | Set the frame-rate cap                                       |
-| `TILECAST_PREVIEW_SCREEN_CAPTURE=0` | Disable framebuffer capture for live previews                |
-| `TILECAST_PREVIEW_SCREEN_CAPTURE=1` | Force framebuffer capture. Wayland can show a portal prompt. |
-
-## Build from source
-
-A source build is useful for development and hardware evaluation. Node.js 22 or later and npm are required.
-
-```sh
-git clone https://github.com/Gibsonmb71/tilecast.git
-cd tilecast
-npm ci
-npm run player:linux
-```
-
-Create local Linux packages with:
-
-```sh
-npm run player:linux:dist
-```
-
-Electron Builder writes the AppImage and Debian package under `apps/player-linux/dist/`.
-
-A development run is not a managed AppImage, so Studio-driven AppImage replacement reports an unsupported installation mode. Use a packaged AppImage for update testing.
-
-After first launch and pairing, configure the systemd service and kiosk session in [[Reliability and Kiosk]].
+The Electron AppImage is retired starting with Tilecast 1.6. Existing screens are not disconnected. Use the [migration guide](https://tilecast.org/edge/migrate/) or [Legacy recovery guide](https://tilecast.org/players/install-linux/) for existing installations. Do not install a new AppImage screen.
 
 ---
 
 # First launch and pairing
 
-On first launch, both builds:
+On first launch, Players:
 
 1. Create a stable local installation identity.
 2. Let you select a discovered Tilecast server or enter one manually.
@@ -260,4 +111,4 @@ If LAN discovery fails, enter the URL manually. Discovery is only a convenience.
 
 Installing successfully does not verify launch after power restoration, kiosk lockdown, standby and wake, HDMI input selection, unattended updates, or firmware-specific recovery.
 
-Complete [[Reliability and Kiosk]] on each device model and firmware family. For Linux screens, complete the systemd and kiosk-session setup.
+Complete [[Reliability and Kiosk]] on each device model and firmware family. For Edge screens, follow the [Edge installation guide](https://tilecast.org/edge/install/).

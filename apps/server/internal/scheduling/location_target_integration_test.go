@@ -8,13 +8,25 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
+	"github.com/tilecast/tilecast/apps/server/internal/coreevents"
 	"github.com/tilecast/tilecast/apps/server/internal/database"
 	"github.com/tilecast/tilecast/apps/server/internal/devices"
 	"github.com/tilecast/tilecast/apps/server/internal/displaycontrol"
 	"github.com/tilecast/tilecast/apps/server/internal/scheduling"
 )
+
+// scheduleEvents records the schedule.changed@1 events of one test.
+type scheduleEvents struct{ changes []string }
+
+func (r *scheduleEvents) Emit(_ context.Context, _ pgx.Tx, event coreevents.Event) error {
+	if payload, ok := event.Payload.(coreevents.Schedule); ok {
+		r.changes = append(r.changes, payload.Change)
+	}
+	return nil
+}
 
 func TestScheduleLocationTargets(t *testing.T) {
 	databaseURL := os.Getenv("TEST_DATABASE_URL")
@@ -78,6 +90,9 @@ func TestScheduleLocationTargets(t *testing.T) {
 
 	service := scheduling.NewService(pool, nil, scheduling.Limits{MaxSchedules: 10, MaxTargetsPerSchedule: 10, MaxGroupsPerScreen: 10, PrefetchDays: 1})
 	deviceService := devices.NewService(pool, devices.NewPresenceHub(), "")
+	events := &scheduleEvents{}
+	service.SetEvents(events)
+	deviceService.SetEvents(events)
 	input := func(targets ...scheduling.Target) scheduling.Input {
 		start, end := "07:00", "08:00"
 		return scheduling.Input{Name: "Morning", PlaylistID: playlist, Type: scheduling.Weekly, Timezone: "UTC", Enabled: true,
@@ -110,6 +125,17 @@ func TestScheduleLocationTargets(t *testing.T) {
 	}
 	if relevant(annexWall) != 0 {
 		t.Fatal("schedule reached a screen at another location")
+	}
+	// Changing only the location target is a change subscribers hear about.
+	events.changes = nil
+	if _, err = service.Update(ctx, record.ID, user, input(scheduling.Target{Type: "location", ID: annex})); err != nil {
+		t.Fatalf("retarget to the Annex: %v", err)
+	}
+	if len(events.changes) != 1 || events.changes[0] != coreevents.ScheduleUpdated {
+		t.Fatalf("retargeting only the location emitted %v, want one updated event", events.changes)
+	}
+	if _, err = service.Update(ctx, record.ID, user, input(scheduling.Target{Type: "location", ID: library})); err != nil {
+		t.Fatalf("retarget back to the Library: %v", err)
 	}
 	reached, err := service.Relevant(ctx, desk)
 	if err != nil {
@@ -182,8 +208,12 @@ func TestScheduleLocationTargets(t *testing.T) {
 		t.Fatal(err)
 	}
 	before = manifestVersion(lobby)
+	events.changes = nil
 	if err = deviceService.DeleteLocation(ctx, empty, user); err != nil {
 		t.Fatal(err)
+	}
+	if len(events.changes) != 1 || events.changes[0] != coreevents.ScheduleDisabled {
+		t.Fatalf("deleting the location emitted %v, want one disabled event", events.changes)
 	}
 	var enabled bool
 	if err = pool.QueryRow(ctx, `SELECT enabled FROM schedules WHERE id=$1`, emptyRecord.ID).Scan(&enabled); err != nil {

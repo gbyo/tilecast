@@ -28,6 +28,8 @@ If a reverse proxy, ingress service, or Cloudflare Tunnel provides HTTPS:
 
 The repository includes a reverse-proxy Compose example and an optional Cloudflare Tunnel profile. [Set up Tilecast with Cloudflare Tunnel](../../setup/cloudflare-tunnel/) walks through the tunnel, including why you shouldn't put a Cloudflare Access login on the Player hostname.
 
+If plugins receive webhooks through the proxy, also set `TILECAST_TRUSTED_PROXIES` to the proxy's address or network, for example `172.18.0.0/16`. Without it, every sender shares the proxy's address, and Tilecast counts their webhook requests together when it limits requests per address. Tilecast reads the sender's address from `X-Forwarded-For` only when the request comes from a listed proxy, and uses it for nothing but that limit.
+
 A tunnel hostname is not advertised through LAN mDNS, so enter it manually on the Player.
 
 Passkeys use the HTTPS hostname visible in the browser. See [Sign-in and passkeys](../../troubleshooting/sign-in/) if WebAuthn is unavailable behind a proxy.

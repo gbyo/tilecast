@@ -18,6 +18,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
 	"github.com/tilecast/tilecast/apps/server/internal/externalplugins"
 	"github.com/tilecast/tilecast/apps/server/internal/ids"
+	"github.com/tilecast/tilecast/apps/server/internal/keyset"
 	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 	"github.com/tilecast/tilecast/apps/server/internal/scheduling"
@@ -25,6 +26,9 @@ import (
 )
 
 type Service struct {
+	// takeoverExpirer owns the Takeover lifecycle. A manifest build asks it
+	// to expire the due Takeovers of its screen.
+	takeoverExpirer       TakeoverExpirer
 	db                    *pgxpool.Pool
 	notifier              Notifier
 	scheduling            *scheduling.Service
@@ -187,7 +191,55 @@ func (s *Service) List(ctx context.Context, search string, page, pageSize int) (
 	if err := s.db.QueryRow(ctx, `SELECT count(*) FROM playlists p LEFT JOIN playlist_drafts d ON d.playlist_id=p.id WHERE p.deleted_at IS NULL AND p.system_managed=FALSE AND ($1='' OR COALESCE(d.name,p.name) ILIKE '%'||$1||'%')`, search).Scan(&total); err != nil {
 		return ListResult{}, err
 	}
-	rows, err := s.db.Query(ctx, `SELECT p.id,COALESCE(d.name,p.name),COALESCE(d.description,p.description),p.revision,COALESCE(d.revision,p.revision),COALESCE(d.revision,p.revision)<>COALESCE(d.published_draft_revision,p.revision),p.created_at,COALESCE(d.updated_at,p.updated_at),COALESCE(d.source_type,p.source_type),
+	rows, err := s.db.Query(ctx, playlistSummarySelect+`		WHERE p.deleted_at IS NULL AND p.system_managed=FALSE AND ($1='' OR COALESCE(d.name,p.name) ILIKE '%'||$1||'%')
+		ORDER BY COALESCE(d.updated_at,p.updated_at) DESC,p.id LIMIT $2 OFFSET $3`, search, pageSize, (page-1)*pageSize)
+	if err != nil {
+		return ListResult{}, err
+	}
+	defer rows.Close()
+	items, err := scanPlaylistSummaries(rows)
+	if err != nil {
+		return ListResult{}, err
+	}
+	return ListResult{Items: items, Total: total, Page: page, PageSize: pageSize}, nil
+}
+
+// ListAfter is the keyset form of List for callers that need stable
+// continuation: oldest first by creation, the id as the final tie-breaker,
+// at most limit rows after the position. It reads the same summary as List.
+func (s *Service) ListAfter(ctx context.Context, search string, after *keyset.After, limit int) ([]Playlist, error) {
+	args := []any{strings.TrimSpace(search)}
+	position := keyset.Ascending(after, "p.created_at", "p.id", &args)
+	args = append(args, limit)
+	rows, err := s.db.Query(ctx, playlistSummarySelect+`
+		WHERE p.deleted_at IS NULL AND p.system_managed=FALSE AND ($1='' OR COALESCE(d.name,p.name) ILIKE '%'||$1||'%') AND `+position+`
+		ORDER BY p.created_at,p.id LIMIT $`+strconv.Itoa(len(args)), args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return scanPlaylistSummaries(rows)
+}
+
+func scanPlaylistSummaries(rows pgx.Rows) ([]Playlist, error) {
+	items := []Playlist{}
+	for rows.Next() {
+		var p Playlist
+		if err := rows.Scan(&p.ID, &p.Name, &p.Description, &p.Revision, &p.DraftRevision, &p.HasUnpublishedChanges, &p.CreatedAt, &p.UpdatedAt, &p.SourceType, &p.ItemCount); err != nil {
+			return nil, err
+		}
+		p.PublishedRevision = p.Revision
+		p.Items = []Item{}
+		p.Warnings = []string{}
+		p.LayoutUsage = []LayoutUsage{}
+		items = append(items, p)
+	}
+	return items, rows.Err()
+}
+
+// playlistSummarySelect is the one summary read of the playlist library:
+// the draft name and description, the revisions, and the item count.
+const playlistSummarySelect = `SELECT p.id,COALESCE(d.name,p.name),COALESCE(d.description,p.description),p.revision,COALESCE(d.revision,p.revision),COALESCE(d.revision,p.revision)<>COALESCE(d.published_draft_revision,p.revision),p.created_at,COALESCE(d.updated_at,p.updated_at),COALESCE(d.source_type,p.source_type),
 		CASE WHEN COALESCE(d.source_type,p.source_type)='static' THEN
 			CASE WHEN d.playlist_id IS NULL
 				THEN (SELECT count(*) FROM playlist_items pi WHERE pi.playlist_id=p.id)
@@ -219,26 +271,7 @@ func (s *Service) List(ctx context.Context, search string, page, pageSize int) (
 			  )))
 		) END END
 		FROM playlists p LEFT JOIN playlist_drafts d ON d.playlist_id=p.id
-		WHERE p.deleted_at IS NULL AND p.system_managed=FALSE AND ($1='' OR COALESCE(d.name,p.name) ILIKE '%'||$1||'%')
-		ORDER BY COALESCE(d.updated_at,p.updated_at) DESC,p.id LIMIT $2 OFFSET $3`, search, pageSize, (page-1)*pageSize)
-	if err != nil {
-		return ListResult{}, err
-	}
-	defer rows.Close()
-	items := []Playlist{}
-	for rows.Next() {
-		var p Playlist
-		if err := rows.Scan(&p.ID, &p.Name, &p.Description, &p.Revision, &p.DraftRevision, &p.HasUnpublishedChanges, &p.CreatedAt, &p.UpdatedAt, &p.SourceType, &p.ItemCount); err != nil {
-			return ListResult{}, err
-		}
-		p.PublishedRevision = p.Revision
-		p.Items = []Item{}
-		p.Warnings = []string{}
-		p.LayoutUsage = []LayoutUsage{}
-		items = append(items, p)
-	}
-	return ListResult{Items: items, Total: total, Page: page, PageSize: pageSize}, rows.Err()
-}
+`
 
 func (s *Service) Get(ctx context.Context, id uuid.UUID) (Playlist, error) {
 	var p Playlist
@@ -343,8 +376,11 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (Playlist, error) {
 	if p.Usage, err = s.usage(ctx, id); err != nil {
 		return Playlist{}, err
 	}
-	if p.DataSourceIDs, err = s.reachableDataSources(ctx, id); err != nil {
-		return Playlist{}, err
+	p.DataSourceIDs = []uuid.UUID{}
+	if p.SourceType != "tag" {
+		if p.DataSourceIDs, err = s.reachableDataSources(ctx, id, "playlist_items"); err != nil {
+			return Playlist{}, err
+		}
 	}
 	return p, nil
 }
@@ -420,10 +456,12 @@ func (s *Service) SetTagRule(ctx context.Context, id, userID uuid.UUID, input Ta
 // including Data Source selectors in repeating groups and App-managed sources. A Layout
 // contributes its stored dependencies, including Sources reached through a text binding.
 //
-// Embedded Layouts contribute their draft dependencies, matching what Studio shows for a Layout
-// assigned to a screen directly; the two legs would otherwise disagree about the same Layout.
-func (s *Service) reachableDataSources(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error) {
-	widgets, err := s.db.Query(ctx, `SELECT DISTINCT w.provider,w.configuration FROM playlist_items i JOIN widgets w ON w.asset_id=i.asset_id WHERE i.playlist_id=$1`, id)
+// Embedded Layouts contribute their published dependencies for published reads
+// and their draft dependencies for authoring reads.
+// itemsTable is playlist_items for the published playlist and
+// playlist_draft_items for the draft. It is one of those two names, never input.
+func (s *Service) reachableDataSources(ctx context.Context, id uuid.UUID, itemsTable string) ([]uuid.UUID, error) {
+	widgets, err := s.db.Query(ctx, `SELECT DISTINCT w.provider,w.configuration FROM `+itemsTable+` i JOIN widgets w ON w.asset_id=i.asset_id WHERE i.playlist_id=$1`, id)
 	if err != nil {
 		return nil, err
 	}
@@ -441,11 +479,16 @@ func (s *Service) reachableDataSources(ctx context.Context, id uuid.UUID) ([]uui
 	if err = widgets.Err(); err != nil {
 		return nil, err
 	}
+	layoutDependencies := `JOIN layout_draft_dependencies d ON d.layout_id=i.layout_id AND d.dependency_type='data_source'`
+	if itemsTable == "playlist_items" {
+		layoutDependencies = `JOIN layouts l ON l.id=i.layout_id AND l.deleted_at IS NULL
+		JOIN layout_revision_dependencies d ON d.revision_id=l.published_revision_id AND d.dependency_type='data_source'`
+	}
 	rows, err := s.db.Query(ctx, `
 		SELECT ds.id FROM data_sources ds WHERE ds.id=ANY($2::uuid[]) AND ds.deleted_at IS NULL
 		UNION
-		SELECT ds.id FROM playlist_items i
-		JOIN layout_draft_dependencies d ON d.layout_id=i.layout_id AND d.dependency_type='data_source'
+		SELECT ds.id FROM `+itemsTable+` i
+		`+layoutDependencies+`
 		JOIN data_sources ds ON ds.id=d.dependency_id AND ds.deleted_at IS NULL
 		WHERE i.playlist_id=$1 ORDER BY id`, id, uniqueUUIDs(sourceIDs))
 	if err != nil {
@@ -1631,6 +1674,17 @@ func (s *Service) projectSpanVideo(ctx context.Context, screenID, assetID, sourc
 	return panel.ID, nil
 }
 
+// TakeoverExpirer is the owner of the Takeover lifecycle: the Takeover
+// service. A Takeover ends as a whole there, on every screen it targets,
+// with one takeover.ended@1.
+type TakeoverExpirer interface {
+	ExpireDueOnScreen(ctx context.Context, screenID uuid.UUID, now time.Time) error
+}
+
+// SetTakeoverExpirer wires the Takeover lifecycle owner. The Takeover
+// service calls it when it is constructed.
+func (s *Service) SetTakeoverExpirer(expirer TakeoverExpirer) { s.takeoverExpirer = expirer }
+
 func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manifest, string, error) {
 	if err := s.reconcilePresentationCatalog(ctx); err != nil {
 		return Manifest{}, "", err
@@ -1642,36 +1696,15 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 	}
 	now := time.Now().UTC()
 	// Expiration is persisted during reconciliation so an unchanged ETag can never
-	// hide the removal of a takeover from a player. The takeover state transition
-	// and manifest version bump share one transaction; a failed bump cannot leave
-	// an expired takeover with an old conditional-response identity.
-	tx, err := s.db.Begin(ctx)
-	if err != nil {
-		return Manifest{}, "", err
-	}
-	defer tx.Rollback(ctx)
-	var expired bool
-	if err = tx.QueryRow(ctx, `WITH changed AS (
-		UPDATE takeovers e SET status='expired',updated_at=now()
-		WHERE e.status='active' AND e.expires_at<=now() AND EXISTS(SELECT 1 FROM takeover_screen_states es WHERE es.takeover_id=e.id AND es.screen_id=$1)
-		RETURNING e.id),
-		updated AS (
-		UPDATE takeover_screen_states es SET state='expired',restored_at=now(),last_updated_at=now()
-		WHERE es.screen_id=$1 AND es.takeover_id IN(SELECT id FROM changed) RETURNING true)
-		SELECT EXISTS(SELECT 1 FROM changed) OR EXISTS(SELECT 1 FROM updated)`, screenID).Scan(&expired); err != nil {
-		return Manifest{}, "", err
-	}
-	expirationNotes := []notification{}
-	if expired {
-		expirationNotes, err = bumpScreensInTx(ctx, tx, []uuid.UUID{screenID}, "takeover.expired")
-		if err != nil {
+	// hide the removal of a takeover from a player. The Takeover service ends
+	// each due Takeover of this screen as a whole and bumps the manifest
+	// version of every screen it showed on in the same transaction; this
+	// build then reads the bumped version.
+	if s.takeoverExpirer != nil {
+		if err := s.takeoverExpirer.ExpireDueOnScreen(ctx, screenID, now); err != nil {
 			return Manifest{}, "", err
 		}
 	}
-	if err = tx.Commit(ctx); err != nil {
-		return Manifest{}, "", err
-	}
-	s.notify(expirationNotes)
 	assignment, err := s.Assignment(ctx, screenID)
 	if err != nil {
 		return Manifest{}, "", err
@@ -2801,6 +2834,11 @@ func (s *Service) projectComponentDataSourceMedia(ctx context.Context, manifest 
 			}
 			asset, resolveErr := s.resolveImageVariant(ctx, assetID)
 			if resolveErr != nil {
+				// A plugin feed image is a private asset: it is granted only
+				// while a current record of this Data Source names it.
+				asset, resolveErr = s.resolveFeedImageVariant(ctx, assetID, sourceID)
+			}
+			if resolveErr != nil {
 				continue
 			}
 			presentation.Component.Media = append(presentation.Component.Media, ComponentMediaRef{AssetID: asset.AssetID.String(), VariantID: asset.VariantID.String()})
@@ -2977,6 +3015,25 @@ func (s *Service) resolveImageVariant(ctx context.Context, assetID uuid.UUID) (M
 	}
 	if !strings.HasPrefix(asset.MIMEType, "image/") {
 		return ManifestAsset{}, fmt.Errorf("asset is not an image")
+	}
+	asset.DownloadPath = "/api/v1/player/assets/" + asset.AssetID.String() + "/variants/" + asset.VariantID.String()
+	return asset, nil
+}
+
+// resolveFeedImageVariant resolves a private plugin asset that a current
+// record of the feed Data Source names (docs/plugin-feeds.md). The asset is
+// never a Media library item, and the grant ends when no current record of
+// that Data Source names it.
+func (s *Service) resolveFeedImageVariant(ctx context.Context, assetID, dataSourceID uuid.UUID) (ManifestAsset, error) {
+	var asset ManifestAsset
+	err := s.db.QueryRow(ctx, `SELECT v.asset_id,v.id,v.mime_type,encode(v.sha256,'hex'),v.file_size,v.width,v.height,v.duration_seconds,a.available_from,a.expires_at
+		FROM asset_variants v JOIN assets a ON a.id=v.asset_id AND a.deleted_at IS NULL AND a.origin='form_attachment' AND a.processing_status='ready'
+		WHERE v.asset_id=$1 AND v.deleted_at IS NULL AND v.player_compatible=TRUE AND v.mime_type LIKE 'image/%'
+		  AND EXISTS (SELECT 1 FROM plugin_feed_assets f WHERE f.asset_id=a.id AND f.dataset_id=$2)
+		ORDER BY CASE v.kind WHEN 'playback' THEN 0 WHEN 'original' THEN 1 ELSE 2 END,v.id LIMIT 1`, assetID, dataSourceID).
+		Scan(&asset.AssetID, &asset.VariantID, &asset.MIMEType, &asset.SHA256, &asset.FileSize, &asset.Width, &asset.Height, &asset.DurationSeconds, &asset.AvailableFrom, &asset.ExpiresAt)
+	if err != nil {
+		return ManifestAsset{}, err
 	}
 	asset.DownloadPath = "/api/v1/player/assets/" + asset.AssetID.String() + "/variants/" + asset.VariantID.String()
 	return asset, nil

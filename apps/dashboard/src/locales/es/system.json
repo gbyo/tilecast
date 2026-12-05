@@ -630,7 +630,7 @@
       "remote": "Para pantallas de otros centros. Se conectan a través de la dirección HTTPS pública."
     },
     "connectAddress": "Dirección del servidor",
-    "connectLinux": "Reproductor para Linux",
+    "connectLinux": "Tilecast Edge",
     "copy": "Copiar {{label}}",
     "copied": "Copiado",
     "copyFailed": "No se pudo copiar. Selecciona el texto y cópialo.",
@@ -1059,7 +1059,8 @@
       "TILECAST_MOSAIC_DISABLED": "Desactivar los informes de uso",
       "TILECAST_DATABASE_URL": "conexión de base de datos",
       "TILECAST_PRESENTATION_NETWORK_KEY": "Clave de Presentation Network",
-      "TILECAST_SUPERVISOR_TOKEN": "Credencial de Supervisor"
+      "TILECAST_SUPERVISOR_TOKEN": "Credencial de Supervisor",
+      "TILECAST_SECRETS_KEY_FILE": "Archivo de claves de secretos de plugins"
     }
   },
   "email": {

@@ -1240,6 +1240,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/system/plugin-secrets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Read the plugin secret key status: the current and held key encryption key IDs (never key bytes), whether an Owner confirmed exporting exactly this key set, how many secrets exist, and how many this server cannot read. Studio warns Owners until the export is confirmed. Requires system.backups with the admin scope. */
+    get: operations["getPluginSecretStatus"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/plugin-secrets/export-confirmations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Record that the current key set was exported with `tilecast-server secrets export-kek` and stored apart from backups. A key rotation changes the set, so the warning returns. Requires system.backups with the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token. */
+    post: operations["confirmPluginSecretExport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/system/backups/{id}/verify": {
     parameters: {
       query?: never;
@@ -3115,6 +3149,298 @@ export interface paths {
     get: operations["getPluginAutomation"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/connections": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Lists the connection records of a Plugin Manifest API 3 plugin that declares connections. Requires plugins.use. A record never holds a credential. Each record states whether it can be used now and why not. */
+    get: operations["listPluginConnections"];
+    put?: never;
+    /** @description Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a record for one declared connection. An operator connection needs its origin; a connection with fixed origins takes none. A new record has no consent. */
+    post: operations["createPluginConnection"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/connections/{connectionId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Reads one connection record. Requires plugins.use. */
+    get: operations["getPluginConnection"];
+    /** @description Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Changes the name or the origin. expectedRevision is required. A changed origin clears every consent, because a consent never carries to another destination. Consents change only through the consents operation. */
+    put: operations["updatePluginConnection"];
+    post?: never;
+    /** @description Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Deletes a record that no setting or instance references. A connected oauth2 connection must be disconnected first. */
+    delete: operations["deletePluginConnection"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/connections/{connectionId}/consents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** @description Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the three separate consents to the states in the request. A consent the declaration does not make possible is refused. Plain HTTP needs the private network consent, and a plaintext secret needs plain HTTP. A consent applies only to the declaration and the origin it was given for. */
+    put: operations["setPluginConnectionConsents"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/connections/{connectionId}/oauth/start": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Begins an OAuth 2.0 authorization code attempt with PKCE S256 for an oauth2 connection and returns the provider URL to open. The attempt is bound to this plugin, this connection, and the signed-in operator, expires after ten minutes, and replaces an earlier attempt of the connection. Needs an https TILECAST_PUBLIC_URL, a client ID, and a client secret when the declaration authenticates the client. */
+    post: operations["startPluginConnectionOAuth"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/connections/{connectionId}/callback": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description The redirect URI an operator registers with the OAuth provider. It is a browser navigation from the provider and carries no Tilecast credential: the Studio session cookie is SameSite=Strict and does not arrive on a cross-site navigation. The route changes nothing. It redirects to the fixed Studio page of the connection and puts state, code, and a provider error code in the URL fragment, where Studio completes the attempt. No parameter chooses the destination. The response has Referrer-Policy no-referrer and Cache-Control no-store. */
+    get: operations["pluginConnectionOAuthCallback"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/connections/{connectionId}/oauth/complete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Requires a Studio session, plugins.manage, the admin scope, and CSRF. A bearer grant cannot complete an attempt. Consumes the attempt the state names before anything else, so a state is single use across every Server process. The attempt must belong to this plugin, this connection, and the signed-in operator, and must not have expired. The Server exchanges the code with the PKCE verifier at the declared token endpoint through the outbound engine and stores the tokens as encrypted connection secrets. No response holds a token. */
+    post: operations["completePluginConnectionOAuth"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/feeds": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Lists the feed datasets of a Plugin Manifest API 3 plugin that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID. */
+    get: operations["listPluginFeeds"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/feeds/{datasetId}/records": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Requires plugins.use. One page of a dataset's records: for each field the upstream value the plugin published, the operator's override, and the effective value Players show, with the reason the host removed an override and the code of a failed image import. */
+    get: operations["listPluginFeedRecords"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/feeds/{datasetId}/overrides": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** @description Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the operator override of one record field, or removes it with a null value. Only a field with the local or local_until_changed policy takes an override. The value is validated like the field's upstream value. The host never rewrites the upstream value. */
+    put: operations["setPluginFeedOverride"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/hooks/{pluginId}/{webhookId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description The inbound endpoint of a webhook that a Plugin Manifest API 3 plugin declares. It takes no session and no CSRF token. The host authenticates the request in the declared mode: a tch_ webhook token in the Authorization header, a signature it verifies with the plugin's organization signing secret, or the event ID of a fetch-back request. The raw body is at most 64 KiB, and the host stops reading at one byte more. The host answers a declared echo-query handshake (before authentication) or echo-json handshake (after a valid signature) with the value as text/plain, and runs no plugin code. Otherwise it stores a replay receipt and queues the request in one transaction, and only after that commits answers the declared acknowledgement status, 200 or 202, with no body. A repeated delivery ID answers the same status and queues nothing. Every authentication failure answers the same 401. The endpoint address used for a url.body signature is built from TILECAST_PUBLIC_URL, never from Host or forwarding headers. Other methods answer 405. See docs/plugin-webhooks.md. */
+    post: operations["receivePluginWebhook"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/webhooks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Requires plugins.use. The webhooks a Plugin Manifest API 3 plugin declares, with the exact endpoint address, its reachability, the state of the signing secret, the latest accepted, repeated, and refused requests, and, for a token webhook, its tokens without secrets. */
+    get: operations["listPluginWebhooks"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/webhooks/{webhookId}/tokens": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a token for one token webhook. The answer holds the token tch_<public id>.<secret> once; it is never shown again. The Server stores only the SHA-256 digest of the secret. A webhook has at most 10 active tokens. */
+    post: operations["createPluginWebhookToken"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/webhooks/{webhookId}/tokens/{tokenId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** @description Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Revokes a token for good. A revoked token never authenticates again. */
+    delete: operations["revokePluginWebhookToken"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Requires plugins.use. The operational status of a Plugin Manifest API 3 plugin: its delivery queue (pending, running, and parked deliveries, expired deliveries, and the last stable failure code). The status never holds a payload, a secret, or an error text. See docs/plugin-delivery.md. */
+    get: operations["getPluginStatus"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/deliveries/{deliveryId}/retry": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Requires the Owner-reserved plugins.deliveries.manage and the admin scope. Cookie requests also require CSRF. Returns a parked delivery to the end of its subject's queue with the same delivery ID; its attempts start again. The audit event names the delivery, its kind, and its subject, never its payload. */
+    post: operations["retryPluginDelivery"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/deliveries/{deliveryId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** @description Requires the Owner-reserved plugins.deliveries.manage and the admin scope. Cookie requests also require CSRF. Deletes a parked delivery. The plugin never receives it. The audit event names the delivery, its kind, and its subject, never its payload. */
+    delete: operations["discardPluginDelivery"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{pluginId}/connections/{connectionId}/oauth/disconnect": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Asks the provider to revoke the grant (RFC 7009) when the declaration has a revocation endpoint, then deletes the local tokens in every case. oauth.revocation records confirmed, failed, or not_declared. */
+    post: operations["disconnectPluginConnectionOAuth"];
     delete?: never;
     options?: never;
     head?: never;
@@ -6218,7 +6544,7 @@ export interface paths {
     get?: never;
     /**
      * Save Mosaic preferences
-     * @description Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+     * @description Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Starting or resuming reporting requires explicit acknowledgement of the current reporting policy. An ordinary save without reviewedPolicyVersion preserves an enabled installation's accepted policy. Requires the system.manage capability, the admin scope and the CSRF token.
      */
     put: operations["putMosaicPreferences"];
     post?: never;
@@ -6721,10 +7047,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description List configured Countdown Bar instances. */
+    /** @description List countdown bars, strongest priority first. */
     get: operations["listCountdownBarInstances"];
     put?: never;
-    /** @description Create a Countdown Bar instance. Requires an Owner or Administrator. */
+    /** @description Create a countdown bar. Requires plugins.manage and screen access to its targets. */
     post: operations["createCountdownBarInstance"];
     delete?: never;
     options?: never;
@@ -6739,12 +7065,12 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description Get a Countdown Bar instance. */
+    /** @description Get one countdown bar with its current revision, to send back as expectedRevision when updating it. */
     get: operations["getCountdownBarInstance"];
-    /** @description Replace a Countdown Bar instance. Requires an Owner or Administrator. */
+    /** @description Replace a countdown bar when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets. */
     put: operations["updateCountdownBarInstance"];
     post?: never;
-    /** @description Delete a Countdown Bar instance. Requires an Owner or Administrator. */
+    /** @description Delete a countdown bar and remove it from its screens. */
     delete: operations["deleteCountdownBarInstance"];
     options?: never;
     head?: never;
@@ -6758,7 +7084,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Read the NWS monitor, rules, active matches, and poll health */
+    /** Read the NWS monitor settings, poll health, and active matches */
     get: operations["getNwsMonitor"];
     put?: never;
     post?: never;
@@ -6785,23 +7111,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/v1/alerts/nws/monitor": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    /** Configure NWS area and zone monitoring */
-    put: operations["updateNwsMonitor"];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   "/api/v1/alerts/nws/poll": {
     parameters: {
       query?: never;
@@ -6819,6 +7128,24 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/alerts/nws/settings/organization": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Read the Emergency Alerts organization settings. Secrets report only whether each is set. */
+    get: operations["getEmergencyAlertsOrganizationSettings"];
+    /** @description Replace the Emergency Alerts organization settings. Requires plugins.manage. */
+    put: operations["updateEmergencyAlertsOrganizationSettings"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/alerts/nws/rules": {
     parameters: {
       query?: never;
@@ -6826,9 +7153,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get?: never;
+    /** @description List alert rules, strongest priority first. */
+    get: operations["listNwsRules"];
     put?: never;
-    /** Create an automatic NWS rule answering with a takeover or a ticker bar */
+    /** @description Create a alert rule. Requires plugins.manage and screen access to its targets. */
     post: operations["createNwsRule"];
     delete?: never;
     options?: never;
@@ -6840,16 +7168,15 @@ export interface paths {
     parameters: {
       query?: never;
       header?: never;
-      path: {
-        id: string;
-      };
+      path?: never;
       cookie?: never;
     };
-    get?: never;
-    /** Replace an automatic NWS rule */
+    /** @description Get one alert rule with its current revision, to send back as expectedRevision when updating it. */
+    get: operations["getNwsRule"];
+    /** @description Replace a alert rule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets. */
     put: operations["updateNwsRule"];
     post?: never;
-    /** Delete a rule, ending Takeovers it raised and withdrawing its ticker */
+    /** @description Delete a alert rule and remove it from its screens. */
     delete: operations["deleteNwsRule"];
     options?: never;
     head?: never;
@@ -7249,6 +7576,80 @@ export interface paths {
     put?: never;
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/menu-board/menus": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description List menus, strongest priority first. */
+    get: operations["listMenuBoards"];
+    put?: never;
+    /** @description Create a menu. Requires plugins.manage and screen access to its targets. */
+    post: operations["createMenuBoard"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/menu-board/menus/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Get one menu with its current revision, to send back as expectedRevision when updating it. */
+    get: operations["getMenuBoard"];
+    /** @description Replace a menu when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets. */
+    put: operations["updateMenuBoard"];
+    post?: never;
+    /** @description Delete a menu and remove it from its screens. */
+    delete: operations["deleteMenuBoard"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/room-sign/rooms": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description List rooms, strongest priority first. */
+    get: operations["listRoomSigns"];
+    put?: never;
+    /** @description Create a room. Requires plugins.manage and screen access to its targets. */
+    post: operations["createRoomSign"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/room-sign/rooms/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Get one room with its current revision, to send back as expectedRevision when updating it. */
+    get: operations["getRoomSign"];
+    /** @description Replace a room when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets. */
+    put: operations["updateRoomSign"];
+    post?: never;
+    /** @description Delete a room and remove it from its screens. */
+    delete: operations["deleteRoomSign"];
     options?: never;
     head?: never;
     patch?: never;
@@ -8536,6 +8937,16 @@ export interface components {
       /** Format: date-time */
       nextRunAt?: string;
     };
+    PluginSecretStatus: {
+      currentKekId: string;
+      kekIds: string[];
+      exportAcknowledged: boolean;
+      secrets: number;
+      /** @description Secrets not yet moved to the current data encryption key. */
+      pendingMigration: number;
+      /** @description Secrets this server holds no key for. They need new values. */
+      unreadable: number;
+    };
     BackupList: {
       backups: components["schemas"]["BackupArchive"][];
       /** @description Null when no job is active or known. */
@@ -8569,6 +8980,19 @@ export interface components {
       components: components["schemas"]["BackupComponent"][];
       identityMismatch: boolean;
       currentInstallationId: string;
+      /** @description Compares the archive's encrypted plugin secrets with the keys this server holds, so an operator sees which settings would need new values before confirming. It never names a value. */
+      pluginSecrets?: {
+        requiredKekIds: string[];
+        missingKekIds: string[];
+        unreadable: {
+          pluginId: string;
+          /** @enum {unknown} */
+          ownerType: "organization" | "instance" | "screen";
+          settingKey: string;
+          kekId: string;
+          count: number;
+        }[];
+      };
     };
     SystemHealth: {
       /** @enum {string} */
@@ -8593,6 +9017,8 @@ export interface components {
       /** @enum {string} */
       decision: "share" | "decline";
       categories: components["schemas"]["MosaicCategories"];
+      /** @description The policy version reviewed in the consent dialog. Omit on ordinary category saves and when stopping reporting. */
+      reviewedPolicyVersion?: number;
     };
     MosaicStatus: {
       /** @enum {string} */
@@ -9728,8 +10154,8 @@ export interface components {
       category: components["schemas"]["NotificationCategory"];
       /** @enum {string} */
       severity: "info" | "warning" | "error" | "critical";
-      /** @enum {string} */
-      channel: "email" | "webhook";
+      /** @description email, webhook, or plugin. A plugin delivery's target is <plugin id>:<channel id>, a notification channel that a Plugin Manifest API 3 plugin declares (docs/plugin-providers.md). */
+      channel: string;
       target: string;
       subject: string;
       /** @enum {string} */
@@ -9803,6 +10229,197 @@ export interface components {
       active: boolean;
       instanceCount: number;
       attention: components["schemas"]["PluginAttention"][];
+      /** @description Outbound connections a Plugin Manifest API 3 plugin declares. Empty for other plugins. */
+      connections: components["schemas"]["PluginConnectionReview"][];
+      /** @description Feeds a Plugin Manifest API 3 plugin publishes as Data Sources. Empty for other plugins. */
+      feeds?: components["schemas"]["PluginFeedReview"][];
+      events?: components["schemas"]["PluginEventReview"];
+      /** @description Inbound webhooks a Plugin Manifest API 3 plugin declares. Empty for other plugins. */
+      webhooks?: components["schemas"]["PluginWebhookReview"][];
+      providers?: components["schemas"]["PluginProviderReview"];
+      /** @description Server services a Plugin Manifest API 3 plugin declares, with registry-resolved display metadata. Empty for other plugins. */
+      services?: components["schemas"]["ServiceGrantReview"][];
+      /** @description Plugin capabilities a Plugin Manifest API 3 plugin declares. Owner and Administrator hold each one while the plugin is installed; custom roles hold those an operator grants. Empty for other plugins. */
+      accessCapabilities?: components["schemas"]["PluginCapabilityReview"][];
+      /** @description Custom roles that still hold a capability of a plugin that is not installed. Installing the plugin again returns their grants. Empty for an installed plugin. */
+      capabilityHolders?: components["schemas"]["PluginCapabilityHolder"][];
+    };
+    PluginCapabilityReview: {
+      key: components["schemas"]["Capability"];
+      name: string;
+      title: string;
+      description: string;
+      /** @description Capabilities that must accompany this one. plugins.use is always required as well. */
+      requires: components["schemas"]["Capability"][];
+    };
+    PluginCapabilityHolder: {
+      roleKey: string;
+      roleName: string;
+      capabilities: components["schemas"]["Capability"][];
+    };
+    /** @description The core provider slots a Plugin Manifest API 3 plugin fills. Empty lists for other plugins. A notification channel delivers notifications Tilecast already decided to send; a Content Health check reads one item of the listed kinds at a time. */
+    PluginProviderReview: {
+      channels: {
+        id: string;
+        title: string;
+        description?: string;
+      }[];
+      checks: {
+        id: string;
+        title: string;
+        description?: string;
+        kinds: string[];
+      }[];
+    };
+    PluginProviderStatus: {
+      channels: {
+        id: string;
+        title: string;
+        /** @description False when the channel is intentionally off or not configured; notifications skip it. */
+        ready: boolean;
+        sent: number;
+        pending: number;
+        failed: number;
+        /** Format: date-time */
+        lastSentAt?: string;
+        /** Format: date-time */
+        lastFailedAt?: string;
+      }[];
+      checks: {
+        id: string;
+        title: string;
+        kinds: string[];
+        checkedItems: number;
+        /** @description Items whose latest check failed. Their earlier conditions stay open. */
+        failingItems: number;
+        openConditions: number;
+        lastFailure?: string;
+        /** Format: date-time */
+        lastFailedAt?: string;
+      }[];
+    };
+    PluginWebhookReview: {
+      id: string;
+      title: string;
+      description?: string;
+      authentication: string;
+      scheme?: string;
+      /** @enum {integer} */
+      ackStatus: 200 | 202;
+      handshake?: string;
+      /** @description The endpoint below the Server's public address, /api/v1/hooks/<plugin>/<webhook>. */
+      path: string;
+      /** @description A SaaS provider sends the requests, so the Server needs a public HTTPS address. */
+      requiresPublicHttps: boolean;
+      /** @description The organization secret setting the operator fills in. */
+      signingSecretKey?: string;
+    };
+    PluginWebhookToken: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      publicId: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: uuid */
+      createdBy?: string;
+      /** Format: date-time */
+      lastUsedAt?: string;
+      /** Format: date-time */
+      revokedAt?: string;
+    };
+    PluginWebhookState: {
+      id: string;
+      title: string;
+      description?: string;
+      authentication: string;
+      scheme?: string;
+      /** @enum {integer} */
+      ackStatus: 200 | 202;
+      handshake?: string;
+      /** @description The exact endpoint, built from TILECAST_PUBLIC_URL. */
+      endpointUrl?: string;
+      /** @description available (the public address is HTTPS; the Server cannot prove that it is reachable from outside), public_https_required (a SaaS provider needs a public HTTPS address), local_network (a token webhook on a plain HTTP address), or public_url_missing. */
+      reachability: string;
+      requiresPublicHttps: boolean;
+      signingSecret?: string;
+      signingSecretKey?: string;
+      acceptedCount: number;
+      duplicateCount: number;
+      pending: number;
+      /** Format: date-time */
+      lastAcceptedAt?: string;
+      /** Format: date-time */
+      lastDuplicateAt?: string;
+      /** Format: date-time */
+      lastRefusedAt?: string;
+      /** @description The stable code of the latest refused request. Never a detail of the request. */
+      lastRefusal?: string;
+      /** @description The tokens of a token webhook, on the Webhooks list only. Never a secret. */
+      tokens?: components["schemas"]["PluginWebhookToken"][];
+    };
+    /** @description Server events a Plugin Manifest API 3 plugin publishes and receives. Empty lists for other plugins. */
+    PluginEventReview: {
+      publishes: {
+        /** @description The full name, plugin.<plugin id>.<name>@<version>. */
+        event: string;
+        title: string;
+        fields: number;
+      }[];
+      subscribes: {
+        event: string;
+        /** @description core, or the ID of the publishing plugin. */
+        publisher: string;
+        /** @description The publishing plugin's name, when this release includes it. */
+        publisherName?: string;
+      }[];
+    };
+    PluginFeedReview: {
+      id: string;
+      title: string;
+      /** @description The Data Source provider, <plugin id>.<feed id>. */
+      provider: string;
+      dataset: string;
+      fields: number;
+      /** @description The feed downloads remote images through a connection. */
+      images: boolean;
+      /** @description Fields that hold personal data, deleted after their retention. */
+      personal: {
+        key: string;
+        label: string;
+        retentionDays: number;
+      }[];
+    };
+    PluginConnectionReview: {
+      id: string;
+      title: string;
+      description?: string;
+      type: string;
+      /** @description An Owner or Administrator enters the one origin. */
+      operatorOrigin: boolean;
+      /** @description The fixed https origins. Empty for an operator connection. */
+      origins: string[];
+      /** @description Private addresses are possible after a separate consent. */
+      privateNetwork: boolean;
+      /** @description Plain HTTP on the local network is possible after its own consent. */
+      plainHttp: boolean;
+      /** @description A secret header over plain HTTP is possible after a third consent. */
+      plaintextSecret: boolean;
+      maxResponseBytes: number;
+      timeoutSeconds: number;
+      /** @description The provider side of an oauth2 connection. */
+      oauth?: {
+        /** Format: uri */
+        authorizationEndpoint: string;
+        /** Format: uri */
+        tokenEndpoint: string;
+        /** Format: uri */
+        revocationEndpoint?: string;
+        scopes: string[];
+        /** @enum {string} */
+        tokenEndpointAuthMethod:
+          "client_secret_basic" | "client_secret_post" | "none";
+      };
     };
     PluginAutomationOperation: {
       operationId: string;
@@ -10092,20 +10709,301 @@ export interface components {
         entry: string;
       };
       /** @description Requested Tilecast service grants with registry-resolved display metadata. */
-      services?: {
-        id: string;
-        version: number;
+      services?: components["schemas"]["ServiceGrantReview"][];
+    };
+    /** @description One requested Server service grant with registry-resolved display metadata. Contexts say where it may run: studio calls act for the signed-in operator; background and system calls run without one, under the installation-wide view this grant approves. */
+    ServiceGrantReview: {
+      id: string;
+      version: number;
+      name: string;
+      description: string;
+      /** @enum {string} */
+      category: "read" | "directory" | "manage" | "audit";
+      contexts: components["schemas"]["ServiceInvocationContext"][];
+      operations: {
         name: string;
+        title: string;
         description: string;
-        /** @enum {string} */
-        category: "read" | "directory" | "manage" | "audit";
-        operations: {
-          name: string;
-          title: string;
-          description: string;
-          mutating: boolean;
-        }[];
+        mutating: boolean;
+        contexts: components["schemas"]["ServiceInvocationContext"][];
       }[];
+    };
+    /** @description studio runs for a signed-in operator; background runs a scheduled or queued job; system runs a host callback such as an event or webhook. */
+    ServiceInvocationContext: string;
+    PluginConnectionConsent: {
+      /** @description The declaration makes this consent possible. */
+      available: boolean;
+      /** @description The consent applies now. */
+      given: boolean;
+      /** Format: date-time */
+      givenAt?: string;
+      /** Format: uuid */
+      givenBy?: string;
+    };
+    PluginConnection: {
+      /** Format: uuid */
+      id: string;
+      plugin: string;
+      /** @description The connection declaration of the plugin manifest. */
+      definition: string;
+      name: string;
+      /** @description The configured origin of an operator connection. */
+      origin?: string;
+      /** @description The approved origins now. */
+      origins: string[];
+      consents: {
+        privateNetwork: components["schemas"]["PluginConnectionConsent"];
+        plainHttp: components["schemas"]["PluginConnectionConsent"];
+        plaintextSecret: components["schemas"]["PluginConnectionConsent"];
+      };
+      /** @description ready, or the first reason the connection cannot be used. */
+      status: string;
+      /** @description Reasons grow with new connection types; a client shows an unknown reason as not ready. */
+      reasons: string[];
+      notices: string[];
+      references: components["schemas"]["PluginConnectionReference"][];
+      oauth?: components["schemas"]["PluginConnectionOAuth"];
+      revision: number;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    /** @description The OAuth 2.0 state of an oauth2 connection. It never holds a token or the client secret. */
+    PluginConnectionOAuth: {
+      /** @enum {string} */
+      status: "not_connected" | "connected" | "reconnect_required";
+      clientId?: string;
+      /** @description The declaration authenticates the client with a secret. */
+      clientSecretRequired: boolean;
+      /**
+       * @description The state of the write-only client secret.
+       * @enum {string}
+       */
+      clientSecret: "set" | "not_set" | "needs_value" | "not_required";
+      /**
+       * Format: uri
+       * @description The exact redirect URI to register with the provider. Absent without an https TILECAST_PUBLIC_URL.
+       */
+      callbackUrl?: string;
+      connectAvailable: boolean;
+      /** @enum {string} */
+      connectUnavailableReason?:
+        | "public_url_https_required"
+        | "client_id_required"
+        | "client_secret_required";
+      /** Format: uri */
+      authorizationEndpoint: string;
+      scopes: string[];
+      /** Format: date-time */
+      connectedAt?: string;
+      /** Format: uuid */
+      connectedBy?: string;
+      /** Format: date-time */
+      accessExpiresAt?: string;
+      /** Format: date-time */
+      refreshedAt?: string;
+      /** @description The stable code of the last failed refresh, such as invalid_grant, token_rejected, or token_endpoint_unavailable. */
+      lastError?: string;
+      /** Format: date-time */
+      lastErrorAt?: string;
+      /**
+       * @description What the last disconnect learned from the provider. Tilecast deletes its tokens in every case.
+       * @enum {string}
+       */
+      revocation?: "confirmed" | "failed" | "not_declared";
+      /** Format: date-time */
+      disconnectedAt?: string;
+    };
+    PluginConnectionOAuthCallback: {
+      state: string;
+      code?: string;
+      /** @description The provider's error code. Never the provider's description. */
+      error?: string;
+    };
+    PluginStatus: {
+      providers: components["schemas"]["PluginProviderStatus"];
+      /** @description The plugin's inbound webhooks, without tokens. */
+      webhooks: components["schemas"]["PluginWebhookState"][];
+      pluginId: string;
+      installed: boolean;
+      deliveries: components["schemas"]["PluginDeliveryStatus"];
+      /** @description The events the plugin receives. An inactive subscription receives nothing and says why. */
+      subscriptions: {
+        event: string;
+        state: string;
+        reason?: string;
+        /** @description core, or the ID of the publishing plugin. */
+        publisher: string;
+        /** @description The publishing plugin's name, when this release includes it. */
+        publisherName?: string;
+      }[];
+      publishedEvents: {
+        event: string;
+        title: string;
+        /** @description Installed plugins that receive it. */
+        subscribers: number;
+        /** @description The declared payload differs from the one this installation recorded for the same version; the host refuses to publish it. */
+        schemaChanged: boolean;
+      }[];
+    };
+    PluginDeliveryStatus: {
+      /** @description Deliveries that wait or run now. */
+      pending: number;
+      running: number;
+      parkedCount: number;
+      /** @description The newest parked deliveries. */
+      parked: components["schemas"]["PluginParkedDelivery"][];
+      /** @description Deliveries the host expired: pending 7 days after they became due, or parked 14 days. */
+      expiredCount: number;
+      /** Format: date-time */
+      lastExpiredAt: string | null;
+      lastFailure: null | {
+        /** @description A stable failure code, for example handler_error, handler_timeout, handler_panic, or lease_expired. */
+        code: string;
+        kind?: string;
+        /** Format: date-time */
+        at: string;
+      };
+    };
+    PluginParkedDelivery: {
+      /**
+       * Format: uuid
+       * @description The stable delivery ID the plugin receives on every attempt.
+       */
+      id: string;
+      kind: string;
+      /** @description The timer key, the event name, or the webhook ID. */
+      source: string;
+      /** @description The order key within the kind. */
+      subject: string;
+      attempts: number;
+      lastError: string;
+      /** Format: date-time */
+      dueAt: string;
+      /** Format: date-time */
+      parkedAt: string;
+      /** Format: date-time */
+      expiresAt: string;
+    };
+    PluginFeedDataset: {
+      /**
+       * Format: uuid
+       * @description The dataset ID, which is also its Data Source ID.
+       */
+      id: string;
+      feed: string;
+      feedVersion: number;
+      title: string;
+      /** @description <plugin id>.<feed id> */
+      provider: string;
+      name: string;
+      /** Format: uuid */
+      instanceId?: string;
+      revision: number;
+      records: number;
+      /** Format: date-time */
+      publishedAt?: string;
+      /** Format: date-time */
+      validUntil?: string;
+      /** @description No publication for twice the feed's expected refresh interval. */
+      stale: boolean;
+      imageIssues: number;
+      overrides: number;
+      widgetsUsing: number;
+    };
+    PluginFeedField: {
+      key: string;
+      label: string;
+      control: string;
+      /** @description The Player Data Document type. */
+      type: string;
+      /** @enum {string} */
+      override: "upstream" | "local" | "local_until_changed";
+      personal: boolean;
+      image: boolean;
+      required: boolean;
+      maxLength?: number;
+      options?: {
+        value: string;
+        label: string;
+        labelKey?: string;
+      }[];
+    };
+    PluginFeedRecord: {
+      id: string;
+      upstream: {
+        [key: string]: unknown;
+      };
+      overrides: {
+        [key: string]: unknown;
+      };
+      effective: {
+        [key: string]: string;
+      };
+      removedOverrides: {
+        [key: string]: {
+          reason: string;
+          /** Format: date-time */
+          removedAt: string;
+        };
+      };
+      imageFailures: {
+        [key: string]: string;
+      };
+    };
+    PluginFeedRecords: {
+      dataset: components["schemas"]["PluginFeedDataset"];
+      fields: components["schemas"]["PluginFeedField"][];
+      items: components["schemas"]["PluginFeedRecord"][];
+      total: number;
+    };
+    PluginConnectionReference: {
+      /** @enum {string} */
+      ownerType: "settings" | "instance";
+      /** Format: uuid */
+      ownerId: string;
+      fieldKey: string;
+      label: string;
+    };
+    PluginConnectionCreate: {
+      definition: string;
+      name: string;
+      /** @description Required for an operator connection; refused otherwise. */
+      origin?: string;
+      /** @description The OAuth client ID of an oauth2 connection. Refused otherwise. */
+      clientId?: string;
+      /** @description The OAuth client secret. Write-only. */
+      clientSecret?: string;
+      clearClientSecret?: boolean;
+    };
+    PluginConnectionUpdate: {
+      /** @description Optional. A record's declaration never changes. */
+      definition?: string;
+      name: string;
+      origin?: string;
+      /** @description An oauth2 connection's client ID. An empty string removes it. A new client ID deletes the tokens and an attempt in progress. */
+      clientId?: string;
+      /** @description Replaces the write-only client secret. The tokens stay. */
+      clientSecret?: string;
+      clearClientSecret?: boolean;
+      expectedRevision: number;
+    };
+    PluginConnectionConsentsWrite: {
+      privateNetwork: boolean;
+      plainHttp: boolean;
+      plaintextSecret: boolean;
+      expectedRevision: number;
+    };
+    PluginConnectionInUseError: {
+      error: {
+        /** @constant */
+        code: "plugin_connection_in_use";
+        message: string;
+        details: {
+          references: components["schemas"]["PluginConnectionReference"][];
+        };
+      };
     };
     PluginInUseError: {
       error: {
@@ -14077,24 +14975,12 @@ export interface components {
      * @example custom.classroom-media
      */
     UserRole: string;
-    /** @description One capability from the server's closed vocabulary, such as media.upload or playlist.publish. GET /api/v1/roles/capabilities lists them. */
+    /** @description One capability from the server's closed vocabulary, such as media.upload or playlist.publish, or a plugin capability, plugin.<plugin id>.<name>, that an installed plugin declares. GET /api/v1/roles/capabilities lists them. */
     Capability: string;
     CapabilityDefinition: {
       key: components["schemas"]["Capability"];
-      /** @enum {string} */
-      group:
-        | "media"
-        | "widgets"
-        | "dataSources"
-        | "playlists"
-        | "layouts"
-        | "campaigns"
-        | "review"
-        | "screens"
-        | "schedules"
-        | "activity"
-        | "plugins"
-        | "administration";
+      /** @description The Studio group of the capability. plugin marks a plugin capability. A later version can add a group. */
+      group: string;
       requires: components["schemas"]["Capability"][];
       /** @description Held only by the built-in Owner role. */
       ownerReserved: boolean;
@@ -14102,6 +14988,16 @@ export interface components {
       delegable: boolean;
       /** @description Whether the caller may include it in a custom role. */
       grantable: boolean;
+      /** @description The plugin that declares a plugin capability. */
+      plugin?: string;
+      /** @description The display name of that plugin. */
+      pluginName?: string;
+      /** @description The plugin's title for a plugin capability. */
+      title?: string;
+      /** @description The plugin's description for a plugin capability. */
+      description?: string;
+      /** @description For a plugin capability: false while its plugin is not installed. An inactive capability grants nothing and is never grantable. */
+      active?: boolean;
     };
     Role: {
       key: components["schemas"]["UserRole"];
@@ -14109,6 +15005,10 @@ export interface components {
       description: string;
       builtin: boolean;
       capabilities: components["schemas"]["Capability"][];
+      /** @description Plugin capabilities the role holds whose plugin is not installed. They grant nothing. Saving the role keeps them, so they return to effect when the plugin is installed again. */
+      inactiveCapabilities: components["schemas"]["Capability"][];
+      /** @description Active plugin capabilities the role holds that grant nothing because a prerequisite is missing. A save that keeps one must include its prerequisites. */
+      pendingCapabilities: components["schemas"]["Capability"][];
       /** @description Active accounts on the role. */
       userCount: number;
       /** Format: date-time */
@@ -14331,72 +15231,722 @@ export interface components {
       assetId?: string | null;
       imageUrl: string;
     };
-    CountdownBarInput: {
+    CountdownBarInstanceInput: {
       name: string;
-      message: string;
-      /** @enum {unknown} */
-      scheduleType: "weekly" | "one_time";
-      targetTime?: string;
-      daysOfWeek: number[];
-      /** Format: date-time */
-      oneTimeAt?: string;
-      timezone: string;
-      leadTimeSeconds: number;
-      completionText: string;
+      /** @description Defaults to true on create and keeps its value on update. */
+      enabled?: boolean;
       /**
-       * @description Show a short confetti fall from the top of the Player when the countdown reaches zero. This does not require completion text.
+       * @description Message
+       * @default Lunch ends in
+       */
+      message: string;
+      /** @description Shown for one minute after the target; leave blank to hide at zero. */
+      completionText?: string;
+      /**
+       * @description Show confetti when the countdown reaches zero
        * @default false
        */
       showConfetti: boolean;
-      /** @enum {unknown} */
+      /**
+       * @description Schedule
+       * @default weekly
+       * @enum {unknown}
+       */
+      scheduleType: "weekly" | "one_time";
+      /** @description Target time */
+      targetTime?: string;
+      /**
+       * @description Days of the week
+       * @default [
+       *       1,
+       *       2,
+       *       3,
+       *       4,
+       *       5
+       *     ]
+       */
+      daysOfWeek: number[];
+      /**
+       * Format: date-time
+       * @description The Player counts down to this instant.
+       */
+      oneTimeAt?: string;
+      /** @description Timezone */
+      timezone: string;
+      /**
+       * @description Appear this many minutes before
+       * @default 900
+       */
+      leadTimeSeconds: number;
+      /**
+       * @description Mode
+       * @default overlay
+       * @enum {unknown}
+       */
       displayMode: "overlay" | "push";
+      /**
+       * @description Bottom-bar height (px)
+       * @default 72
+       */
       heightPx: number;
       /**
-       * @description Background treatment behind the bar text. "drain" starts the bar fully tinted when the lead window opens and retreats the tint leftward as the target approaches, leaving only the bar background at zero. Omitted means "none".
+       * @description Drain empties the bar from right to left as the target approaches.
        * @default none
        * @enum {unknown}
        */
       progressFill: "none" | "drain";
       /**
-       * @description Share of each side left as a gutter, as a percentage of the bar width. Lowering it gives a long message or a larger type size more room. The default 4 matches the bar's original gutters.
+       * @description Lower padding gives the message and countdown more room.
        * @default 4
        */
       contentPadding: number;
       /**
-       * @description Percentage applied to the height-derived type size, so a bar can carry larger text without changing its height. 100 is the original appearance.
+       * @description Increase the type size without changing the bar height.
        * @default 100
        */
       textScale: number;
       /**
        * Format: uuid
-       * @description An organization font library family the bar draws with, from `GET /api/v1/fonts`. Omit it, or send null, to keep the Player's own face. A Player draws the library family only when it hosts Plugin API 2 and the font service; every other Player keeps its own face. A family that is not in the library is rejected, and the library refuses to remove a family a bar uses.
+       * @description Add fonts in Settings. Screens that cannot load the font keep the default.
        */
       fontId?: string;
       /**
-       * @description Enable automatic starting-soon, urgent, and final pulse stages.
+       * @description Change the bar automatically as the target approaches.
        * @default false
        */
       urgencyEnabled: boolean;
-      /** @default 300 */
+      /**
+       * @description Starting soon (orange), minutes before
+       * @default 300
+       */
       startingSoonSeconds: number;
-      /** @default 60 */
+      /**
+       * @description Urgent (red), seconds before
+       * @default 60
+       */
       urgentSeconds: number;
       /**
-       * @description Final seconds during which the urgent bar pulses and grows by 25 percent.
+       * @description The bar and text grow by 25% during this final stage.
        * @default 10
        */
       pulseSeconds: number;
-      enabled: boolean;
+      /** @default 0 */
       priority: number;
       /** @enum {unknown} */
       targetScope: "all" | "screens" | "sync_groups" | "locations";
       targetIds: string[];
+    };
+    CountdownBarInstanceUpdate: {
+      name: string;
+      /** @description Defaults to true on create and keeps its value on update. */
+      enabled?: boolean;
+      /**
+       * @description Message
+       * @default Lunch ends in
+       */
+      message: string;
+      /** @description Shown for one minute after the target; leave blank to hide at zero. */
+      completionText?: string;
+      /**
+       * @description Show confetti when the countdown reaches zero
+       * @default false
+       */
+      showConfetti: boolean;
+      /**
+       * @description Schedule
+       * @default weekly
+       * @enum {unknown}
+       */
+      scheduleType: "weekly" | "one_time";
+      /** @description Target time */
+      targetTime?: string;
+      /**
+       * @description Days of the week
+       * @default [
+       *       1,
+       *       2,
+       *       3,
+       *       4,
+       *       5
+       *     ]
+       */
+      daysOfWeek: number[];
+      /**
+       * Format: date-time
+       * @description The Player counts down to this instant.
+       */
+      oneTimeAt?: string;
+      /** @description Timezone */
+      timezone: string;
+      /**
+       * @description Appear this many minutes before
+       * @default 900
+       */
+      leadTimeSeconds: number;
+      /**
+       * @description Mode
+       * @default overlay
+       * @enum {unknown}
+       */
+      displayMode: "overlay" | "push";
+      /**
+       * @description Bottom-bar height (px)
+       * @default 72
+       */
+      heightPx: number;
+      /**
+       * @description Drain empties the bar from right to left as the target approaches.
+       * @default none
+       * @enum {unknown}
+       */
+      progressFill: "none" | "drain";
+      /**
+       * @description Lower padding gives the message and countdown more room.
+       * @default 4
+       */
+      contentPadding: number;
+      /**
+       * @description Increase the type size without changing the bar height.
+       * @default 100
+       */
+      textScale: number;
+      /**
+       * Format: uuid
+       * @description Add fonts in Settings. Screens that cannot load the font keep the default.
+       */
+      fontId?: string;
+      /**
+       * @description Change the bar automatically as the target approaches.
+       * @default false
+       */
+      urgencyEnabled: boolean;
+      /**
+       * @description Starting soon (orange), minutes before
+       * @default 300
+       */
+      startingSoonSeconds: number;
+      /**
+       * @description Urgent (red), seconds before
+       * @default 60
+       */
+      urgentSeconds: number;
+      /**
+       * @description The bar and text grow by 25% during this final stage.
+       * @default 10
+       */
+      pulseSeconds: number;
+      /** @default 0 */
+      priority: number;
+      /** @enum {unknown} */
+      targetScope: "all" | "screens" | "sync_groups" | "locations";
+      targetIds: string[];
+      /** @description The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428. */
+      expectedRevision: number;
+    };
+    CountdownBarInstance: {
+      name: string;
+      enabled: boolean;
+      /**
+       * @description Message
+       * @default Lunch ends in
+       */
+      message: string;
+      /** @description Shown for one minute after the target; leave blank to hide at zero. */
+      completionText?: string;
+      /**
+       * @description Show confetti when the countdown reaches zero
+       * @default false
+       */
+      showConfetti: boolean;
+      /**
+       * @description Schedule
+       * @default weekly
+       * @enum {unknown}
+       */
+      scheduleType: "weekly" | "one_time";
+      /** @description Target time */
+      targetTime?: string;
+      /**
+       * @description Days of the week
+       * @default [
+       *       1,
+       *       2,
+       *       3,
+       *       4,
+       *       5
+       *     ]
+       */
+      daysOfWeek: number[];
+      /**
+       * Format: date-time
+       * @description The Player counts down to this instant.
+       */
+      oneTimeAt?: string;
+      /** @description Timezone */
+      timezone: string;
+      /**
+       * @description Appear this many minutes before
+       * @default 900
+       */
+      leadTimeSeconds: number;
+      /**
+       * @description Mode
+       * @default overlay
+       * @enum {unknown}
+       */
+      displayMode: "overlay" | "push";
+      /**
+       * @description Bottom-bar height (px)
+       * @default 72
+       */
+      heightPx: number;
+      /**
+       * @description Drain empties the bar from right to left as the target approaches.
+       * @default none
+       * @enum {unknown}
+       */
+      progressFill: "none" | "drain";
+      /**
+       * @description Lower padding gives the message and countdown more room.
+       * @default 4
+       */
+      contentPadding: number;
+      /**
+       * @description Increase the type size without changing the bar height.
+       * @default 100
+       */
+      textScale: number;
+      /**
+       * Format: uuid
+       * @description Add fonts in Settings. Screens that cannot load the font keep the default.
+       */
+      fontId?: string;
+      /**
+       * @description Change the bar automatically as the target approaches.
+       * @default false
+       */
+      urgencyEnabled: boolean;
+      /**
+       * @description Starting soon (orange), minutes before
+       * @default 300
+       */
+      startingSoonSeconds: number;
+      /**
+       * @description Urgent (red), seconds before
+       * @default 60
+       */
+      urgentSeconds: number;
+      /**
+       * @description The bar and text grow by 25% during this final stage.
+       * @default 10
+       */
+      pulseSeconds: number;
+      /** @default 0 */
+      priority: number;
+      /** @enum {unknown} */
+      targetScope: "all" | "screens" | "sync_groups" | "locations";
+      targetIds: string[];
+      /** Format: uuid */
+      id: string;
+      /** @constant */
+      kind: "instance";
+      revision: number;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    EmergencyAlertsOrganizationSettings: {
+      /**
+       * @description Automated NWS monitoring
+       * @default false
+       */
+      enabled: boolean;
+      /**
+       * Format: uuid
+       * @description Monitoring reaches api.weather.gov through this connection. The ID of a connection of this plugin (nws).
+       */
+      connection?: string;
+      /** @description Two-letter NWS area codes, for example OH. */
+      areas?: string[];
+      /** @description Six-character NWS zone codes, for example OHC049. */
+      zones?: string[];
+      /**
+       * @description Poll interval (seconds)
+       * @default 120
+       */
+      pollIntervalSeconds: number;
+    };
+    NwsRuleInput: {
+      name: string;
+      /** @description Defaults to true on create and keeps its value on update. */
+      enabled?: boolean;
+      /** @description For example Tornado Warning. Leave empty to answer every event at or above the thresholds. */
+      eventNames?: string[];
+      /**
+       * @description Minimum severity
+       * @default Severe
+       * @enum {unknown}
+       */
+      minimumSeverity: "Minor" | "Moderate" | "Severe" | "Extreme";
+      /**
+       * @description Minimum urgency
+       * @default Expected
+       * @enum {unknown}
+       */
+      minimumUrgency: "Unknown" | "Future" | "Expected" | "Immediate";
+      /**
+       * @description Response
+       * @default takeover
+       * @enum {unknown}
+       */
+      responseMode: "takeover" | "ticker";
+      /**
+       * @description Takeover content
+       * @default builtin
+       * @enum {unknown}
+       */
+      presentationMode: "builtin" | "playlist";
+      /**
+       * Format: uuid
+       * @description Only non-empty playlists can be activated.
+       */
+      playlistId?: string;
+      /**
+       * @description Applies when an alert has no end or its end is too far away.
+       * @default 360
+       */
+      maximumDurationMinutes: number;
+      /**
+       * @description Ticker placement
+       * @default push
+       * @enum {unknown}
+       */
+      tickerDisplayMode: "push" | "overlay";
+      /**
+       * @description Ticker height (px)
+       * @default 96
+       */
+      tickerHeightPx: number;
+      /**
+       * @description Ticker speed
+       * @default medium
+       * @enum {unknown}
+       */
+      tickerSpeed: "slow" | "medium" | "fast";
+      /** @enum {unknown} */
+      targetScope: "all" | "screens" | "sync_groups" | "locations";
+      targetIds: string[];
+    };
+    NwsRuleUpdate: {
+      name: string;
+      /** @description Defaults to true on create and keeps its value on update. */
+      enabled?: boolean;
+      /** @description For example Tornado Warning. Leave empty to answer every event at or above the thresholds. */
+      eventNames?: string[];
+      /**
+       * @description Minimum severity
+       * @default Severe
+       * @enum {unknown}
+       */
+      minimumSeverity: "Minor" | "Moderate" | "Severe" | "Extreme";
+      /**
+       * @description Minimum urgency
+       * @default Expected
+       * @enum {unknown}
+       */
+      minimumUrgency: "Unknown" | "Future" | "Expected" | "Immediate";
+      /**
+       * @description Response
+       * @default takeover
+       * @enum {unknown}
+       */
+      responseMode: "takeover" | "ticker";
+      /**
+       * @description Takeover content
+       * @default builtin
+       * @enum {unknown}
+       */
+      presentationMode: "builtin" | "playlist";
+      /**
+       * Format: uuid
+       * @description Only non-empty playlists can be activated.
+       */
+      playlistId?: string;
+      /**
+       * @description Applies when an alert has no end or its end is too far away.
+       * @default 360
+       */
+      maximumDurationMinutes: number;
+      /**
+       * @description Ticker placement
+       * @default push
+       * @enum {unknown}
+       */
+      tickerDisplayMode: "push" | "overlay";
+      /**
+       * @description Ticker height (px)
+       * @default 96
+       */
+      tickerHeightPx: number;
+      /**
+       * @description Ticker speed
+       * @default medium
+       * @enum {unknown}
+       */
+      tickerSpeed: "slow" | "medium" | "fast";
+      /** @enum {unknown} */
+      targetScope: "all" | "screens" | "sync_groups" | "locations";
+      targetIds: string[];
+      /** @description The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428. */
+      expectedRevision: number;
+    };
+    NwsRule: {
+      name: string;
+      enabled: boolean;
+      /** @description For example Tornado Warning. Leave empty to answer every event at or above the thresholds. */
+      eventNames?: string[];
+      /**
+       * @description Minimum severity
+       * @default Severe
+       * @enum {unknown}
+       */
+      minimumSeverity: "Minor" | "Moderate" | "Severe" | "Extreme";
+      /**
+       * @description Minimum urgency
+       * @default Expected
+       * @enum {unknown}
+       */
+      minimumUrgency: "Unknown" | "Future" | "Expected" | "Immediate";
+      /**
+       * @description Response
+       * @default takeover
+       * @enum {unknown}
+       */
+      responseMode: "takeover" | "ticker";
+      /**
+       * @description Takeover content
+       * @default builtin
+       * @enum {unknown}
+       */
+      presentationMode: "builtin" | "playlist";
+      /**
+       * Format: uuid
+       * @description Only non-empty playlists can be activated.
+       */
+      playlistId?: string;
+      /**
+       * @description Applies when an alert has no end or its end is too far away.
+       * @default 360
+       */
+      maximumDurationMinutes: number;
+      /**
+       * @description Ticker placement
+       * @default push
+       * @enum {unknown}
+       */
+      tickerDisplayMode: "push" | "overlay";
+      /**
+       * @description Ticker height (px)
+       * @default 96
+       */
+      tickerHeightPx: number;
+      /**
+       * @description Ticker speed
+       * @default medium
+       * @enum {unknown}
+       */
+      tickerSpeed: "slow" | "medium" | "fast";
+      /** @enum {unknown} */
+      targetScope: "all" | "screens" | "sync_groups" | "locations";
+      targetIds: string[];
+      /** Format: uuid */
+      id: string;
+      /** @constant */
+      kind: "rule";
+      revision: number;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    MenuBoardInput: {
+      name: string;
+      /** @description Defaults to true on create and keeps its value on update. */
+      enabled?: boolean;
+      /**
+       * Format: uuid
+       * @description Square connection. The ID of a connection of this plugin (square).
+       */
+      connection?: string;
+      /**
+       * Format: uuid
+       * @description Optional. Without it the menu shows no pictures. The ID of a connection of this plugin (square_images).
+       */
+      imagesConnection?: string;
+      /** @description Optional. With a location, items that location does not sell are left out and sold-out items show as unavailable. */
+      locationId?: string;
+      /**
+       * @description Publish a fixed sample menu instead of reading Square.
+       * @default false
+       */
+      sample: boolean;
+    };
+    MenuBoardUpdate: {
+      name: string;
+      /** @description Defaults to true on create and keeps its value on update. */
+      enabled?: boolean;
+      /**
+       * Format: uuid
+       * @description Square connection. The ID of a connection of this plugin (square).
+       */
+      connection?: string;
+      /**
+       * Format: uuid
+       * @description Optional. Without it the menu shows no pictures. The ID of a connection of this plugin (square_images).
+       */
+      imagesConnection?: string;
+      /** @description Optional. With a location, items that location does not sell are left out and sold-out items show as unavailable. */
+      locationId?: string;
+      /**
+       * @description Publish a fixed sample menu instead of reading Square.
+       * @default false
+       */
+      sample: boolean;
+      /** @description The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428. */
+      expectedRevision: number;
+    };
+    MenuBoard: {
+      name: string;
+      enabled: boolean;
+      /**
+       * Format: uuid
+       * @description Square connection. The ID of a connection of this plugin (square).
+       */
+      connection?: string;
+      /**
+       * Format: uuid
+       * @description Optional. Without it the menu shows no pictures. The ID of a connection of this plugin (square_images).
+       */
+      imagesConnection?: string;
+      /** @description Optional. With a location, items that location does not sell are left out and sold-out items show as unavailable. */
+      locationId?: string;
+      /**
+       * @description Publish a fixed sample menu instead of reading Square.
+       * @default false
+       */
+      sample: boolean;
+      /** Format: uuid */
+      id: string;
+      /** @constant */
+      kind: "menu";
+      revision: number;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    RoomSignInput: {
+      name: string;
+      /** @description Defaults to true on create and keeps its value on update. */
+      enabled?: boolean;
+      /**
+       * Format: uuid
+       * @description The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
+       */
+      connection?: string;
+      /** @description The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar. */
+      calendarId?: string;
+      /**
+       * @description How many days of meetings to publish.
+       * @default 2
+       */
+      lookAheadDays: number;
+      /**
+       * @description Off shows every meeting as Busy, for rooms where titles are private.
+       * @default true
+       */
+      showTitles: boolean;
+      /**
+       * @description Publish a fixed set of sample meetings instead of reading Google. Use it to try a sign before you connect a calendar.
+       * @default false
+       */
+      sample: boolean;
+    };
+    RoomSignUpdate: {
+      name: string;
+      /** @description Defaults to true on create and keeps its value on update. */
+      enabled?: boolean;
+      /**
+       * Format: uuid
+       * @description The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
+       */
+      connection?: string;
+      /** @description The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar. */
+      calendarId?: string;
+      /**
+       * @description How many days of meetings to publish.
+       * @default 2
+       */
+      lookAheadDays: number;
+      /**
+       * @description Off shows every meeting as Busy, for rooms where titles are private.
+       * @default true
+       */
+      showTitles: boolean;
+      /**
+       * @description Publish a fixed set of sample meetings instead of reading Google. Use it to try a sign before you connect a calendar.
+       * @default false
+       */
+      sample: boolean;
+      /** @description The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428. */
+      expectedRevision: number;
+    };
+    RoomSign: {
+      name: string;
+      enabled: boolean;
+      /**
+       * Format: uuid
+       * @description The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
+       */
+      connection?: string;
+      /** @description The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar. */
+      calendarId?: string;
+      /**
+       * @description How many days of meetings to publish.
+       * @default 2
+       */
+      lookAheadDays: number;
+      /**
+       * @description Off shows every meeting as Busy, for rooms where titles are private.
+       * @default true
+       */
+      showTitles: boolean;
+      /**
+       * @description Publish a fixed set of sample meetings instead of reading Google. Use it to try a sign before you connect a calendar.
+       * @default false
+       */
+      sample: boolean;
+      /** Format: uuid */
+      id: string;
+      /** @constant */
+      kind: "room";
+      revision: number;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
     };
   };
   responses: never;
   parameters: {
     /** @description Registry identifier such as countdown_bar. */
     PluginID: string;
+    /** @description The webhook ID a plugin declares. */
+    PluginWebhookID: string;
+    PluginDeliveryID: string;
+    /** @description A connection record of the plugin. */
+    PluginConnectionID: string;
     /** @description Store package identifier such as countdown_bar. */
     PackageID: string;
     ResourceID: string;
@@ -17704,6 +19254,95 @@ export interface operations {
       };
     };
   };
+  getPluginSecretStatus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Plugin secret key status */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginSecretStatus"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Insufficient role */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Plugin secrets are unavailable on this server */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  confirmPluginSecretExport: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Updated plugin secret key status */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginSecretStatus"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Insufficient role */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Plugin secrets are unavailable on this server */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   verifyBackup: {
     parameters: {
       query?: never;
@@ -17821,6 +19460,8 @@ export interface operations {
       content: {
         "application/json": {
           confirmIdentityMismatch?: boolean;
+          /** @description Confirms that plugin secrets protected by a key this server does not hold will show "needs a new value" after the restore. Without it, such a restore answers 409 restore_unreadable_secrets and changes nothing. */
+          confirmUnreadableSecrets?: boolean;
         };
       };
     };
@@ -17859,6 +19500,13 @@ export interface operations {
       };
       /** @description Backup not found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The archive's plugin secrets need keys this server does not hold (restore_unreadable_secrets). The details name the missing key IDs and each affected plugin setting, never a value. */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -23602,6 +25250,1036 @@ export interface operations {
       };
     };
   };
+  listPluginConnections: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Connection records */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              items: components["schemas"]["PluginConnection"][];
+              total: number;
+            };
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found — the plugin is unknown, is not on Plugin Manifest API 3, or declares no connections */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  createPluginConnection: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PluginConnectionCreate"];
+      };
+    };
+    responses: {
+      /** @description Record created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginConnection"];
+          };
+        };
+      };
+      /** @description invalid_plugin_connection — unknown declaration, or an origin the declaration does not accept */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugins.manage and CSRF token required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_installed, or plugin_connection_limit — a plugin has at most 50 records */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getPluginConnection: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        /** @description A connection record of the plugin. */
+        connectionId: components["parameters"]["PluginConnectionID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Connection record */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginConnection"];
+          };
+        };
+      };
+      /** @description plugin_not_found or plugin_connection_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  updatePluginConnection: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        /** @description A connection record of the plugin. */
+        connectionId: components["parameters"]["PluginConnectionID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PluginConnectionUpdate"];
+      };
+    };
+    responses: {
+      /** @description Record updated */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginConnection"];
+          };
+        };
+      };
+      /** @description invalid_plugin_connection */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugins.manage and CSRF token required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found or plugin_connection_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_connection_revision_conflict, with error.details.currentRevision */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description expected_revision_required */
+      428: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  deletePluginConnection: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        /** @description A connection record of the plugin. */
+        connectionId: components["parameters"]["PluginConnectionID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Record deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugins.manage and CSRF token required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found or plugin_connection_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_connection_in_use — error.details.references lists the settings and instances that use it; plugin_connection_connected — disconnect the OAuth connection first */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PluginConnectionInUseError"];
+        };
+      };
+    };
+  };
+  setPluginConnectionConsents: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        /** @description A connection record of the plugin. */
+        connectionId: components["parameters"]["PluginConnectionID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PluginConnectionConsentsWrite"];
+      };
+    };
+    responses: {
+      /** @description Consents written */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginConnection"];
+          };
+        };
+      };
+      /** @description invalid_plugin_connection */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugins.manage and CSRF token required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found or plugin_connection_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_connection_revision_conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description expected_revision_required */
+      428: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  startPluginConnectionOAuth: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        /** @description A connection record of the plugin. */
+        connectionId: components["parameters"]["PluginConnectionID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The provider authorization URL. The response is not cached. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              /** Format: uri */
+              authorizationUrl: string;
+            };
+          };
+        };
+      };
+      /** @description invalid_plugin_connection — the connection does not use OAuth */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugins.manage and CSRF token required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found or plugin_connection_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_connection_oauth_unavailable — error.details.reason is public_url_https_required, client_id_required, or client_secret_required */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description secrets_unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  pluginConnectionOAuthCallback: {
+    parameters: {
+      query?: {
+        state?: string;
+        code?: string;
+        error?: string;
+      };
+      header?: never;
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        connectionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Redirect to the Studio connection page, or to /plugins for an unknown plugin or connection. */
+      303: {
+        headers: {
+          Location?: string;
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  completePluginConnectionOAuth: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        /** @description A connection record of the plugin. */
+        connectionId: components["parameters"]["PluginConnectionID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PluginConnectionOAuthCallback"];
+      };
+    };
+    responses: {
+      /** @description The connection is connected. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginConnection"];
+          };
+        };
+      };
+      /** @description plugin_oauth_failed — error.details.reason is invalid_state, provider_denied, invalid_response, connection_changed, invalid_grant, token_rejected, token_endpoint_unavailable, invalid_token_response, or client_secret_unavailable. invalid_json for a body with an unknown member. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A Studio session is required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugins.manage and CSRF token required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_connection_oauth_unavailable */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description rate_limited */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description secrets_unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listPluginFeeds: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Feed datasets */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              items: components["schemas"]["PluginFeedDataset"][];
+              total: number;
+            };
+          };
+        };
+      };
+      /** @description plugin_not_found — the plugin is unknown, is not on Plugin Manifest API 3, or declares no feeds */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listPluginFeedRecords: {
+    parameters: {
+      query?: {
+        offset?: number;
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        datasetId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Records */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginFeedRecords"];
+          };
+        };
+      };
+      /** @description plugin_not_found or plugin_feed_dataset_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  setPluginFeedOverride: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        datasetId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          recordId: string;
+          field: string;
+          /** @description The override value, or null to remove the override. */
+          value: unknown;
+        };
+      };
+    };
+    responses: {
+      /** @description The record after the change */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginFeedRecord"];
+          };
+        };
+      };
+      /** @description invalid_plugin_feed — the field takes no override or the value is invalid; invalid_json */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugins.manage and CSRF token required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found, plugin_feed_dataset_not_found, or plugin_feed_record_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  receivePluginWebhook: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        /** @description The webhook ID a plugin declares. */
+        webhookId: components["parameters"]["PluginWebhookID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/octet-stream": string;
+      };
+    };
+    responses: {
+      /** @description The request was queued durably (a webhook that declares ackStatus 200), it repeated an accepted delivery, or the host answered a handshake. A handshake answer is the value as text/plain. */
+      200: {
+        headers: {
+          "Cache-Control"?: "no-store";
+          [name: string]: unknown;
+        };
+        content: {
+          "text/plain": string;
+        };
+      };
+      /** @description The request was queued durably, or it repeated an accepted delivery. No body. */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description invalid_body, invalid_handshake, invalid_event_id, delivery_id_missing, or header_too_large */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description unauthenticated — the same answer for every authentication failure */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description not_found — the plugin is not installed or does not declare this webhook */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description method_not_allowed — the endpoint takes POST */
+      405: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description body_too_large — the body is larger than 64 KiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description rate_limited — too many requests from this address; see Retry-After */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description webhook_unavailable — the signing secret is not set or cannot be used, the webhook has 500 undelivered requests, or the Server cannot queue now; see Retry-After */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listPluginWebhooks: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Webhooks */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginWebhookState"][];
+          };
+        };
+      };
+      /** @description plugin_not_found — the plugin is unknown or is not on Plugin Manifest API 3 */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  createPluginWebhookToken: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        /** @description The webhook ID a plugin declares. */
+        webhookId: components["parameters"]["PluginWebhookID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          name: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The token, with its secret this one time */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginWebhookToken"] & {
+              /** @description tch_<public id>.<secret>. Shown once. */
+              token: string;
+            };
+          };
+        };
+      };
+      /** @description invalid_plugin_webhook_token — the name is empty or too long */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found or plugin_webhook_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_webhook_not_token, plugin_webhook_token_limit, or plugin_not_found when the plugin is not installed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  revokePluginWebhookToken: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        /** @description The webhook ID a plugin declares. */
+        webhookId: components["parameters"]["PluginWebhookID"];
+        tokenId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The revoked token */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginWebhookToken"];
+          };
+        };
+      };
+      /** @description plugin_webhook_token_not_found — no active token with this ID */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_webhook_not_token */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getPluginStatus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Plugin status */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginStatus"];
+          };
+        };
+      };
+      /** @description plugin_not_found — the plugin is unknown or is not on Plugin Manifest API 3 */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  retryPluginDelivery: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        deliveryId: components["parameters"]["PluginDeliveryID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The delivery as it was parked */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginParkedDelivery"];
+          };
+        };
+      };
+      /** @description plugins.deliveries.manage and CSRF token required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found or plugin_delivery_not_found — no parked delivery of the plugin has the ID */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  discardPluginDelivery: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        deliveryId: components["parameters"]["PluginDeliveryID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The discarded delivery */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginParkedDelivery"];
+          };
+        };
+      };
+      /** @description plugins.deliveries.manage and CSRF token required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found or plugin_delivery_not_found — no parked delivery of the plugin has the ID */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  disconnectPluginConnectionOAuth: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Registry identifier such as countdown_bar. */
+        pluginId: components["parameters"]["PluginID"];
+        /** @description A connection record of the plugin. */
+        connectionId: components["parameters"]["PluginConnectionID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The connection is not connected. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PluginConnection"];
+          };
+        };
+      };
+      /** @description invalid_plugin_connection — the connection does not use OAuth */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugins.manage and CSRF token required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found or plugin_connection_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description secrets_unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   getDependencyGraph: {
     parameters: {
       query?: never;
@@ -25627,7 +28305,10 @@ export interface operations {
   };
   getPlaylist: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Select the published playlist instead of the authoring draft. */
+        view?: "published";
+      };
       header?: never;
       path: {
         id: components["parameters"]["ResourceID"];
@@ -32589,7 +35270,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Preferences changed since they were read, or Mosaic is disabled by deployment policy */
+      /** @description Preferences changed, the current policy needs review, or Mosaic is disabled by deployment policy */
       409: {
         headers: {
           [name: string]: unknown;
@@ -33575,12 +36256,19 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description Configured Countdown Bar instances */
+      /** @description countdown bars */
       200: {
         headers: {
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          "application/json": {
+            data: {
+              items?: components["schemas"]["CountdownBarInstance"][];
+              total?: number;
+            };
+          };
+        };
       };
     };
   };
@@ -33596,26 +36284,37 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["CountdownBarInput"];
+        "application/json": components["schemas"]["CountdownBarInstanceInput"];
       };
     };
     responses: {
-      /** @description Countdown Bar instance created */
+      /** @description countdown bar created */
       201: {
         headers: {
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          "application/json": {
+            data: components["schemas"]["CountdownBarInstance"];
+          };
+        };
       };
-      /** @description Typed configuration or targets are invalid */
+      /** @description Configuration or targets are invalid */
       400: {
         headers: {
           [name: string]: unknown;
         };
         content?: never;
       };
-      /** @description Owner or Administrator required */
+      /** @description Capability or screen access missing */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The plugin is not installed */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -33634,14 +36333,18 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description Countdown Bar instance */
+      /** @description countdown bar */
       200: {
         headers: {
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          "application/json": {
+            data: components["schemas"]["CountdownBarInstance"];
+          };
+        };
       };
-      /** @description Instance not found */
+      /** @description Not found */
       404: {
         headers: {
           [name: string]: unknown;
@@ -33664,33 +36367,51 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["CountdownBarInput"];
+        "application/json": components["schemas"]["CountdownBarInstanceUpdate"];
       };
     };
     responses: {
-      /** @description Countdown Bar instance replaced */
+      /** @description countdown bar replaced */
       200: {
         headers: {
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          "application/json": {
+            data: components["schemas"]["CountdownBarInstance"];
+          };
+        };
       };
-      /** @description Typed configuration or targets are invalid */
+      /** @description Configuration or targets are invalid */
       400: {
         headers: {
           [name: string]: unknown;
         };
         content?: never;
       };
-      /** @description Owner or Administrator required */
+      /** @description Capability or screen access missing */
       403: {
         headers: {
           [name: string]: unknown;
         };
         content?: never;
       };
-      /** @description Instance not found */
+      /** @description Not found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Stale revision; nothing changed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description expectedRevision is missing */
+      428: {
         headers: {
           [name: string]: unknown;
         };
@@ -33712,21 +36433,21 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description Countdown Bar instance deleted */
+      /** @description countdown bar deleted */
       204: {
         headers: {
           [name: string]: unknown;
         };
         content?: never;
       };
-      /** @description Owner or Administrator required */
+      /** @description Capability or screen access missing */
       403: {
         headers: {
           [name: string]: unknown;
         };
         content?: never;
       };
-      /** @description Instance not found */
+      /** @description Not found */
       404: {
         headers: {
           [name: string]: unknown;
@@ -33744,7 +36465,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description NWS alert settings */
+      /** @description NWS monitor overview */
       200: {
         headers: {
           [name: string]: unknown;
@@ -33787,31 +36508,6 @@ export interface operations {
       };
     };
   };
-  updateNwsMonitor: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Monitor updated */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Invalid area, zone, or interval */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-    };
-  };
   pollNwsAlerts: {
     parameters: {
       query?: never;
@@ -33828,6 +36524,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description The plugin is not installed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description NWS retrieval failed */
       502: {
         headers: {
@@ -33837,7 +36540,7 @@ export interface operations {
       };
     };
   };
-  createNwsRule: {
+  getEmergencyAlertsOrganizationSettings: {
     parameters: {
       query?: never;
       header?: never;
@@ -33846,15 +36549,182 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description Rule created */
-      201: {
+      /** @description Settings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              values?: components["schemas"]["EmergencyAlertsOrganizationSettings"];
+              /** @description For each secret field: set, not_set, or needs_value (stored but unreadable on this server after a restore without its key). */
+              secrets?: {
+                [key: string]: "set" | "not_set" | "needs_value";
+              };
+              revision?: number;
+            };
+          };
+        };
+      };
+      /** @description Not found */
+      404: {
         headers: {
           [name: string]: unknown;
         };
         content?: never;
       };
-      /** @description Invalid rule, response mode, or ticker geometry */
-      422: {
+    };
+  };
+  updateEmergencyAlertsOrganizationSettings: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          values: components["schemas"]["EmergencyAlertsOrganizationSettings"];
+          /** @description 0 for settings never saved. */
+          expectedRevision: number;
+        };
+      };
+    };
+    responses: {
+      /** @description Settings replaced */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A value is invalid */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Stale revision; nothing changed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description expectedRevision is missing */
+      428: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listNwsRules: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description alert rules */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              items?: components["schemas"]["NwsRule"][];
+              total?: number;
+            };
+          };
+        };
+      };
+    };
+  };
+  createNwsRule: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NwsRuleInput"];
+      };
+    };
+    responses: {
+      /** @description alert rule created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["NwsRule"];
+          };
+        };
+      };
+      /** @description Configuration or targets are invalid */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability or screen access missing */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The plugin is not installed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getNwsRule: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description alert rule */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["NwsRule"];
+          };
+        };
+      };
+      /** @description Not found */
+      404: {
         headers: {
           [name: string]: unknown;
         };
@@ -33865,23 +36735,62 @@ export interface operations {
   updateNwsRule: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
       path: {
-        id: string;
+        id: components["parameters"]["ResourceID"];
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NwsRuleUpdate"];
+      };
+    };
     responses: {
-      /** @description Rule updated */
+      /** @description alert rule replaced */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["NwsRule"];
+          };
+        };
+      };
+      /** @description Configuration or targets are invalid */
+      400: {
         headers: {
           [name: string]: unknown;
         };
         content?: never;
       };
-      /** @description Invalid rule, response mode, or ticker geometry */
-      422: {
+      /** @description Capability or screen access missing */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Stale revision; nothing changed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description expectedRevision is missing */
+      428: {
         headers: {
           [name: string]: unknown;
         };
@@ -33892,16 +36801,33 @@ export interface operations {
   deleteNwsRule: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
       path: {
-        id: string;
+        id: components["parameters"]["ResourceID"];
       };
       cookie?: never;
     };
     requestBody?: never;
     responses: {
-      /** @description Rule deleted */
-      200: {
+      /** @description alert rule deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability or screen access missing */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not found */
+      404: {
         headers: {
           [name: string]: unknown;
         };
@@ -34904,6 +37830,424 @@ export interface operations {
       };
       /** @description Manage capability required */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listMenuBoards: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description menus */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              items?: components["schemas"]["MenuBoard"][];
+              total?: number;
+            };
+          };
+        };
+      };
+    };
+  };
+  createMenuBoard: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MenuBoardInput"];
+      };
+    };
+    responses: {
+      /** @description menu created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MenuBoard"];
+          };
+        };
+      };
+      /** @description Configuration or targets are invalid */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability or screen access missing */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The plugin is not installed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getMenuBoard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description menu */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MenuBoard"];
+          };
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  updateMenuBoard: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MenuBoardUpdate"];
+      };
+    };
+    responses: {
+      /** @description menu replaced */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MenuBoard"];
+          };
+        };
+      };
+      /** @description Configuration or targets are invalid */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability or screen access missing */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Stale revision; nothing changed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description expectedRevision is missing */
+      428: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  deleteMenuBoard: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description menu deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability or screen access missing */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listRoomSigns: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description rooms */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              items?: components["schemas"]["RoomSign"][];
+              total?: number;
+            };
+          };
+        };
+      };
+    };
+  };
+  createRoomSign: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RoomSignInput"];
+      };
+    };
+    responses: {
+      /** @description room created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["RoomSign"];
+          };
+        };
+      };
+      /** @description Configuration or targets are invalid */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability or screen access missing */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The plugin is not installed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getRoomSign: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description room */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["RoomSign"];
+          };
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  updateRoomSign: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RoomSignUpdate"];
+      };
+    };
+    responses: {
+      /** @description room replaced */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["RoomSign"];
+          };
+        };
+      };
+      /** @description Configuration or targets are invalid */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability or screen access missing */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Stale revision; nothing changed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description expectedRevision is missing */
+      428: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  deleteRoomSign: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description room deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability or screen access missing */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not found */
+      404: {
         headers: {
           [name: string]: unknown;
         };

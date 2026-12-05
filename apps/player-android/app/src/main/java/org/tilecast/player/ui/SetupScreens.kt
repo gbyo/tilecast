@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -40,12 +41,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.zxing.BarcodeFormat
@@ -176,13 +179,13 @@ private fun localAddress(context: Context): String? = runCatching {
 
 /** A quiet surface that groups one screen's content. */
 @Composable
-private fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+private fun Panel(modifier: Modifier = Modifier, padding: Dp = 24.dp, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier
             .clip(RoundedCornerShape(SignalDimensions.PanelRadius))
             .background(SignalSurface)
             .border(1.dp, SignalBorder, RoundedCornerShape(SignalDimensions.PanelRadius))
-            .padding(24.dp),
+            .padding(padding),
         content = content,
     )
 }
@@ -214,7 +217,7 @@ private fun ScreenTitle(title: String, body: String? = null) {
 fun WithPhoneSetup(phone: CorePhoneSetup?, resume: () -> Unit, content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
         content()
-        val side = Modifier.align(Alignment.CenterEnd).fillMaxWidth(.32f)
+        val side = Modifier.align(Alignment.CenterEnd).fillMaxWidth(.34f)
         when (phone) {
             is CorePhoneSetup.Ready -> PhoneSetupPanel(phone, side)
             CorePhoneSetup.Paused -> PhoneSetupPaused(resume, side)
@@ -226,17 +229,17 @@ fun WithPhoneSetup(phone: CorePhoneSetup?, resume: () -> Unit, content: @Composa
 @Composable
 private fun PhoneSetupPanel(phone: CorePhoneSetup.Ready, modifier: Modifier) {
     val qr = remember(phone.url) { qrCode(phone.url) }
-    Panel(modifier) {
-        Image(
-            qr.asImageBitmap(),
-            "QR code for phone setup",
-            Modifier
-                .align(Alignment.CenterHorizontally)
-                .size(200.dp)
-                .clip(RoundedCornerShape(SignalDimensions.PanelRadius))
-                .background(Color.White)
-                .padding(12.dp),
-        )
+    Panel(modifier, padding = 16.dp) {
+        // The encoder already includes the white quiet zone. Do not shrink
+        // or blur the dense hybrid setup QR with extra padding/interpolation.
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f, fill = false), contentAlignment = Alignment.Center) {
+            Image(
+                qr.asImageBitmap(),
+                "QR code for phone setup",
+                Modifier.size(minOf(maxWidth, maxHeight)),
+                filterQuality = FilterQuality.None,
+            )
+        }
         Spacer(Modifier.height(16.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             TvIcon(TvIcons.QrCode, SignalBlue, size = 18.dp)
@@ -245,7 +248,7 @@ private fun PhoneSetupPanel(phone: CorePhoneSetup.Ready, modifier: Modifier) {
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            "Scan this code with your phone's camera, then continue in Tilecast Studio.",
+            "Scan with your phone's camera. Enter your Studio address and approve this display on your phone.",
             color = SignalMuted,
             style = MaterialTheme.typography.bodyMedium,
         )

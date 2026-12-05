@@ -1487,7 +1487,7 @@
       "playerFamily": "প্লেয়ারের পরিবার",
       "families": {
         "android": "Android",
-        "linux": "Linux Legacy",
+        "linux": "Linux Legacy (অবসরপ্রাপ্ত)",
         "edge": "Tilecast Edge",
         "windows": "Windows"
       },
@@ -2069,7 +2069,8 @@
     "restoreAction": "পুনরুদ্ধার করুন",
     "deleteTitle": "{{fileName}} মুছবেন? এটি পূর্বাবস্থায় ফেরানো যাবে না।",
     "deleteLastTitle": "এটি সর্বশেষ সম্পূর্ণ ব্যাকআপ। তবুও মুছবেন?",
-    "deleteLastBody": "পুনরুদ্ধারের জন্য কোনো নিশ্চিত ভালো ব্যাকআপ থাকবে না।"
+    "deleteLastBody": "পুনরুদ্ধারের জন্য কোনো নিশ্চিত ভালো ব্যাকআপ থাকবে না।",
+    "restoreBodySecrets": "WARNING: {{count}} plugin secret(s) in this backup need keys this server does not have. After the restore they show “needs a new value” until someone enters them again:\n{{list}}\n(and {{more}} more)"
   },
   "policies": {
     "title": {
@@ -2162,13 +2163,15 @@
     "categories": {
       "legend": "যে তথ্য শেয়ার করা হবে",
       "requiresInstallation": "ইনস্টলেশন পরিসংখ্যান প্রয়োজন।",
+      "reliabilityDisabledTitle": "ক্র্যাশ রিপোর্টিং বন্ধ আছে",
+      "reliabilityDisabledBody": "Tilecast এই ইনস্টলেশন থেকে স্বয়ংক্রিয় ক্র্যাশ ও নির্ভরযোগ্যতার রিপোর্ট পাবে না, ফলে ক্র্যাশের কারণ নির্ণয় ও সমস্যা সমাধান করা কঠিন হতে পারে। স্থানীয় ডায়াগনস্টিকস কাজ করতে থাকবে।",
       "installation": {
         "title": "ইনস্টলেশন পরিসংখ্যান",
         "description": "সফটওয়্যার সংস্করণ, স্ক্রিনের সংখ্যা ও প্ল্যাটফর্ম।"
       },
       "reliability": {
         "title": "নির্ভরযোগ্যতা ও পারফরম্যান্স",
-        "description": "প্লেব্যাকের স্থিতিশীলতা, হার্ডওয়্যার সামঞ্জস্য ও আপডেটের ফলাফল।"
+        "description": "প্লেব্যাকের স্থিতিশীলতা, হার্ডওয়্যার সামঞ্জস্য, আপডেটের ফলাফল এবং শ্রেণিভিত্তিক ক্র্যাশ ও ব্যর্থতার পরিসংখ্যান।"
       },
       "features": {
         "title": "ফিচারের ব্যবহার",
@@ -2215,6 +2218,7 @@
     },
     "review": {
       "title": "Mosaic পরিবর্তিত হয়েছে",
+      "releaseAttribution": "নির্ভরযোগ্যতার রিপোর্টে সংশ্লিষ্ট Player রিলিজ অনুযায়ী ব্যর্থতার কোড ও পুনরুদ্ধারের কারণের সংখ্যা থাকতে পারে। কাঁচা ত্রুটি ও পৃথক ইভেন্ট শেয়ার করা হয় না।",
       "body": "নতুন রিপোর্টে এমন তথ্য থাকতে পারে যা আপনি দেখেননি। আপনি না দেখা পর্যন্ত তা পাঠানো হয় না।",
       "action": "পরিবর্তন দেখুন"
     },

@@ -1890,6 +1890,44 @@ paths:
         "401": { description: Dashboard authentication required }
         "403": { description: Insufficient role }
         "404": { description: Backup job not found }
+  /api/v1/system/plugin-secrets:
+    get:
+      operationId: getPluginSecretStatus
+      description: >-
+        Read the plugin secret key status: the current and held key encryption key IDs (never key bytes), whether an Owner confirmed exporting exactly this key set, how many secrets exist, and how many this server cannot read. Studio warns Owners until the export is confirmed. Requires system.backups with the admin scope.
+      responses:
+        "200":
+          description: Plugin secret key status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/PluginSecretStatus" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Insufficient role }
+        "503": { description: Plugin secrets are unavailable on this server }
+  /api/v1/system/plugin-secrets/export-confirmations:
+    post:
+      operationId: confirmPluginSecretExport
+      description: >-
+        Record that the current key set was exported with `tilecast-server secrets export-kek` and stored apart from backups. A key rotation changes the set, so the warning returns. Requires system.backups with the admin scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
+      parameters:
+        - { $ref: "#/components/parameters/CSRFToken" }
+      responses:
+        "200":
+          description: Updated plugin secret key status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/PluginSecretStatus" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: Insufficient role }
+        "503": { description: Plugin secrets are unavailable on this server }
   /api/v1/system/backups/{id}/verify:
     post:
       operationId: verifyBackup
@@ -1950,6 +1988,10 @@ paths:
               type: object
               properties:
                 confirmIdentityMismatch: { type: boolean }
+                confirmUnreadableSecrets:
+                  type: boolean
+                  description: >-
+                    Confirms that plugin secrets protected by a key this server does not hold will show "needs a new value" after the restore. Without it, such a restore answers 409 restore_unreadable_secrets and changes nothing.
       responses:
         "202":
           description: Restore job started
@@ -1964,6 +2006,9 @@ paths:
         "401": { description: Dashboard authentication required }
         "403": { description: Insufficient role }
         "404": { description: Backup not found }
+        "409":
+          description: >-
+            The archive's plugin secrets need keys this server does not hold (restore_unreadable_secrets). The details name the missing key IDs and each affected plugin setting, never a value.
   /api/v1/system/backups/{id}/download:
     get:
       operationId: downloadBackup
@@ -5406,6 +5451,640 @@ paths:
             description: plugin_not_found — the release does not define this plugin — or plugin_automation_not_found — it maps no operations into automation,
           }
         "409": { description: plugin_not_installed }
+  /api/v1/plugins/{pluginId}/connections:
+    get:
+      operationId: listPluginConnections
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: Lists the connection records of a Plugin Manifest API 3 plugin that declares connections. Requires plugins.use. A record never holds a credential. Each record states whether it can be used now and why not.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+      responses:
+        "200":
+          description: Connection records
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [items, total]
+                    properties:
+                      items:
+                        {
+                          type: array,
+                          items:
+                            { $ref: "#/components/schemas/PluginConnection" },
+                        }
+                      total: { type: integer, minimum: 0 }
+        "401": { description: Dashboard authentication required }
+        "404":
+          {
+            description: "plugin_not_found — the plugin is unknown, is not on Plugin Manifest API 3, or declares no connections",
+          }
+    post:
+      operationId: createPluginConnection
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a record for one declared connection. An operator connection needs its origin; a connection with fixed origins takes none. A new record has no consent.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/CSRFToken" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PluginConnectionCreate" }
+      responses:
+        "201":
+          description: Record created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/PluginConnection" }
+        "400":
+          {
+            description: "invalid_plugin_connection — unknown declaration, or an origin the declaration does not accept",
+          }
+        "403": { description: plugins.manage and CSRF token required }
+        "404": { description: plugin_not_found }
+        "409":
+          {
+            description: "plugin_not_installed, or plugin_connection_limit — a plugin has at most 50 records",
+          }
+  /api/v1/plugins/{pluginId}/connections/{connectionId}:
+    get:
+      operationId: getPluginConnection
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: Reads one connection record. Requires plugins.use.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/PluginConnectionID" }
+      responses:
+        "200":
+          description: Connection record
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/PluginConnection" }
+        "404": { description: plugin_not_found or plugin_connection_not_found }
+    put:
+      operationId: updatePluginConnection
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Changes the name or the origin. expectedRevision is required. A changed origin clears every consent, because a consent never carries to another destination. Consents change only through the consents operation.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/PluginConnectionID" }
+        - { $ref: "#/components/parameters/CSRFToken" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PluginConnectionUpdate" }
+      responses:
+        "200":
+          description: Record updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/PluginConnection" }
+        "400": { description: invalid_plugin_connection }
+        "403": { description: plugins.manage and CSRF token required }
+        "404": { description: plugin_not_found or plugin_connection_not_found }
+        "409":
+          {
+            description: "plugin_connection_revision_conflict, with error.details.currentRevision",
+          }
+        "428": { description: expected_revision_required }
+    delete:
+      operationId: deletePluginConnection
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Deletes a record that no setting or instance references. A connected oauth2 connection must be disconnected first.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/PluginConnectionID" }
+        - { $ref: "#/components/parameters/CSRFToken" }
+      responses:
+        "204": { description: Record deleted }
+        "403": { description: plugins.manage and CSRF token required }
+        "404": { description: plugin_not_found or plugin_connection_not_found }
+        "409":
+          description: plugin_connection_in_use — error.details.references lists the settings and instances that use it; plugin_connection_connected — disconnect the OAuth connection first
+          content:
+            application/json:
+              schema:
+                { $ref: "#/components/schemas/PluginConnectionInUseError" }
+  /api/v1/plugins/{pluginId}/connections/{connectionId}/consents:
+    put:
+      operationId: setPluginConnectionConsents
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the three separate consents to the states in the request. A consent the declaration does not make possible is refused. Plain HTTP needs the private network consent, and a plaintext secret needs plain HTTP. A consent applies only to the declaration and the origin it was given for.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/PluginConnectionID" }
+        - { $ref: "#/components/parameters/CSRFToken" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              { $ref: "#/components/schemas/PluginConnectionConsentsWrite" }
+      responses:
+        "200":
+          description: Consents written
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/PluginConnection" }
+        "400": { description: invalid_plugin_connection }
+        "403": { description: plugins.manage and CSRF token required }
+        "404": { description: plugin_not_found or plugin_connection_not_found }
+        "409": { description: plugin_connection_revision_conflict }
+        "428": { description: expected_revision_required }
+  /api/v1/plugins/{pluginId}/connections/{connectionId}/oauth/start:
+    post:
+      operationId: startPluginConnectionOAuth
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Begins an OAuth 2.0 authorization code attempt with PKCE S256 for an oauth2 connection and returns the provider URL to open. The attempt is bound to this plugin, this connection, and the signed-in operator, expires after ten minutes, and replaces an earlier attempt of the connection. Needs an https TILECAST_PUBLIC_URL, a client ID, and a client secret when the declaration authenticates the client.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/PluginConnectionID" }
+        - { $ref: "#/components/parameters/CSRFToken" }
+      responses:
+        "200":
+          description: The provider authorization URL. The response is not cached.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [authorizationUrl]
+                    properties:
+                      authorizationUrl: { type: string, format: uri }
+        "400":
+          {
+            description: "invalid_plugin_connection — the connection does not use OAuth",
+          }
+        "403": { description: plugins.manage and CSRF token required }
+        "404": { description: plugin_not_found or plugin_connection_not_found }
+        "409":
+          {
+            description: "plugin_connection_oauth_unavailable — error.details.reason is public_url_https_required, client_id_required, or client_secret_required",
+          }
+        "503": { description: secrets_unavailable }
+  /api/v1/plugins/{pluginId}/connections/{connectionId}/callback:
+    get:
+      operationId: pluginConnectionOAuthCallback
+      description: >-
+        The redirect URI an operator registers with the OAuth provider. It is a browser navigation from the provider and carries no Tilecast credential: the Studio session cookie is SameSite=Strict and does not arrive on a cross-site navigation. The route changes nothing. It redirects to the fixed Studio page of the connection and puts state, code, and a provider error code in the URL fragment, where Studio completes the attempt. No parameter chooses the destination. The response has Referrer-Policy no-referrer and Cache-Control no-store.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - {
+            in: path,
+            name: connectionId,
+            required: true,
+            schema: { type: string },
+          }
+        - {
+            in: query,
+            name: state,
+            required: false,
+            schema: { type: string, maxLength: 256 },
+          }
+        - {
+            in: query,
+            name: code,
+            required: false,
+            schema: { type: string, maxLength: 4096 },
+          }
+        - { in: query, name: error, required: false, schema: { type: string } }
+      responses:
+        "303":
+          description: Redirect to the Studio connection page, or to /plugins for an unknown plugin or connection.
+          headers:
+            Location: { schema: { type: string } }
+  /api/v1/plugins/{pluginId}/connections/{connectionId}/oauth/complete:
+    post:
+      operationId: completePluginConnectionOAuth
+      security: [{ sessionCookie: [] }]
+      description: >-
+        Requires a Studio session, plugins.manage, the admin scope, and CSRF. A bearer grant cannot complete an attempt. Consumes the attempt the state names before anything else, so a state is single use across every Server process. The attempt must belong to this plugin, this connection, and the signed-in operator, and must not have expired. The Server exchanges the code with the PKCE verifier at the declared token endpoint through the outbound engine and stores the tokens as encrypted connection secrets. No response holds a token.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/PluginConnectionID" }
+        - { $ref: "#/components/parameters/CSRFToken" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              { $ref: "#/components/schemas/PluginConnectionOAuthCallback" }
+      responses:
+        "200":
+          description: The connection is connected.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/PluginConnection" }
+        "400":
+          description: >-
+            plugin_oauth_failed — error.details.reason is invalid_state, provider_denied, invalid_response, connection_changed, invalid_grant, token_rejected, token_endpoint_unavailable, invalid_token_response, or client_secret_unavailable. invalid_json for a body with an unknown member.
+        "401": { description: A Studio session is required }
+        "403": { description: plugins.manage and CSRF token required }
+        "404": { description: plugin_not_found }
+        "409": { description: plugin_connection_oauth_unavailable }
+        "429": { description: rate_limited }
+        "503": { description: secrets_unavailable }
+  /api/v1/plugins/{pluginId}/feeds:
+    get:
+      operationId: listPluginFeeds
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Lists the feed datasets of a Plugin Manifest API 3 plugin that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+      responses:
+        "200":
+          description: Feed datasets
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [items, total]
+                    properties:
+                      items:
+                        {
+                          type: array,
+                          items:
+                            { $ref: "#/components/schemas/PluginFeedDataset" },
+                        }
+                      total: { type: integer, minimum: 0 }
+        "404":
+          {
+            description: "plugin_not_found — the plugin is unknown, is not on Plugin Manifest API 3, or declares no feeds",
+          }
+  /api/v1/plugins/{pluginId}/feeds/{datasetId}/records:
+    get:
+      operationId: listPluginFeedRecords
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.use. One page of a dataset's records: for each field the upstream value the plugin published, the operator's override, and the effective value Players show, with the reason the host removed an override and the code of a failed image import.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - {
+            in: path,
+            name: datasetId,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - {
+            in: query,
+            name: offset,
+            required: false,
+            schema: { type: integer, minimum: 0 },
+          }
+        - {
+            in: query,
+            name: limit,
+            required: false,
+            schema: { type: integer, minimum: 1, maximum: 200 },
+          }
+      responses:
+        "200":
+          description: Records
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/PluginFeedRecords" }
+        "404":
+          { description: plugin_not_found or plugin_feed_dataset_not_found }
+  /api/v1/plugins/{pluginId}/feeds/{datasetId}/overrides:
+    put:
+      operationId: setPluginFeedOverride
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Sets the operator override of one record field, or removes it with a null value. Only a field with the local or local_until_changed policy takes an override. The value is validated like the field's upstream value. The host never rewrites the upstream value.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - {
+            in: path,
+            name: datasetId,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - { $ref: "#/components/parameters/CSRFToken" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [recordId, field, value]
+              properties:
+                recordId: { type: string, minLength: 1, maxLength: 80 }
+                field: { type: string }
+                value:
+                  {
+                    description: "The override value, or null to remove the override.",
+                  }
+      responses:
+        "200":
+          description: The record after the change
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/PluginFeedRecord" }
+        "400":
+          {
+            description: "invalid_plugin_feed — the field takes no override or the value is invalid; invalid_json",
+          }
+        "403": { description: plugins.manage and CSRF token required }
+        "404":
+          {
+            description: "plugin_not_found, plugin_feed_dataset_not_found, or plugin_feed_record_not_found",
+          }
+  /api/v1/hooks/{pluginId}/{webhookId}:
+    post:
+      operationId: receivePluginWebhook
+      description: >-
+        The inbound endpoint of a webhook that a Plugin Manifest API 3 plugin declares. It takes no session and no CSRF token. The host authenticates the request in the declared mode: a tch_ webhook token in the Authorization header, a signature it verifies with the plugin's organization signing secret, or the event ID of a fetch-back request. The raw body is at most 64 KiB, and the host stops reading at one byte more. The host answers a declared echo-query handshake (before authentication) or echo-json handshake (after a valid signature) with the value as text/plain, and runs no plugin code. Otherwise it stores a replay receipt and queues the request in one transaction, and only after that commits answers the declared acknowledgement status, 200 or 202, with no body. A repeated delivery ID answers the same status and queues nothing. Every authentication failure answers the same 401. The endpoint address used for a url.body signature is built from TILECAST_PUBLIC_URL, never from Host or forwarding headers. Other methods answer 405. See docs/plugin-webhooks.md.
+      security: []
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/PluginWebhookID" }
+      requestBody:
+        required: false
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary, maxLength: 65536 }
+      responses:
+        "200":
+          description: >-
+            The request was queued durably (a webhook that declares ackStatus 200), it repeated an accepted delivery, or the host answered a handshake. A handshake answer is the value as text/plain.
+          headers:
+            Cache-Control: { schema: { type: string, enum: [no-store] } }
+          content:
+            text/plain:
+              schema: { type: string, maxLength: 512 }
+        "202":
+          description: The request was queued durably, or it repeated an accepted delivery. No body.
+        "400":
+          description: >-
+            invalid_body, invalid_handshake, invalid_event_id, delivery_id_missing, or header_too_large
+        "401":
+          {
+            description: "unauthenticated — the same answer for every authentication failure",
+          }
+        "404":
+          {
+            description: "not_found — the plugin is not installed or does not declare this webhook",
+          }
+        "405": { description: "method_not_allowed — the endpoint takes POST" }
+        "413":
+          { description: "body_too_large — the body is larger than 64 KiB" }
+        "429":
+          {
+            description: "rate_limited — too many requests from this address; see Retry-After",
+          }
+        "503":
+          description: >-
+            webhook_unavailable — the signing secret is not set or cannot be used, the webhook has 500 undelivered requests, or the Server cannot queue now; see Retry-After
+  /api/v1/plugins/{pluginId}/webhooks:
+    get:
+      operationId: listPluginWebhooks
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.use. The webhooks a Plugin Manifest API 3 plugin declares, with the exact endpoint address, its reachability, the state of the signing secret, the latest accepted, repeated, and refused requests, and, for a token webhook, its tokens without secrets.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+      responses:
+        "200":
+          description: Webhooks
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/PluginWebhookState" }
+        "404":
+          {
+            description: "plugin_not_found — the plugin is unknown or is not on Plugin Manifest API 3",
+          }
+  /api/v1/plugins/{pluginId}/webhooks/{webhookId}/tokens:
+    post:
+      operationId: createPluginWebhookToken
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Creates a token for one token webhook. The answer holds the token tch_<public id>.<secret> once; it is never shown again. The Server stores only the SHA-256 digest of the secret. A webhook has at most 10 active tokens.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/PluginWebhookID" }
+        - { $ref: "#/components/parameters/CSRFToken" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 80 }
+      responses:
+        "201":
+          description: The token, with its secret this one time
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    allOf:
+                      - { $ref: "#/components/schemas/PluginWebhookToken" }
+                      - type: object
+                        required: [token]
+                        properties:
+                          token:
+                            {
+                              type: string,
+                              description: "tch_<public id>.<secret>. Shown once.",
+                            }
+        "400":
+          {
+            description: "invalid_plugin_webhook_token — the name is empty or too long",
+          }
+        "404": { description: "plugin_not_found or plugin_webhook_not_found" }
+        "409":
+          {
+            description: "plugin_webhook_not_token, plugin_webhook_token_limit, or plugin_not_found when the plugin is not installed",
+          }
+  /api/v1/plugins/{pluginId}/webhooks/{webhookId}/tokens/{tokenId}:
+    delete:
+      operationId: revokePluginWebhookToken
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Revokes a token for good. A revoked token never authenticates again.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/PluginWebhookID" }
+        - {
+            in: path,
+            name: tokenId,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - { $ref: "#/components/parameters/CSRFToken" }
+      responses:
+        "200":
+          description: The revoked token
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/PluginWebhookToken" }
+        "404":
+          {
+            description: "plugin_webhook_token_not_found — no active token with this ID",
+          }
+        "409": { description: plugin_webhook_not_token }
+  /api/v1/plugins/{pluginId}/status:
+    get:
+      operationId: getPluginStatus
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.use. The operational status of a Plugin Manifest API 3 plugin: its delivery queue (pending, running, and parked deliveries, expired deliveries, and the last stable failure code). The status never holds a payload, a secret, or an error text. See docs/plugin-delivery.md.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+      responses:
+        "200":
+          description: Plugin status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/PluginStatus" }
+        "404":
+          {
+            description: "plugin_not_found — the plugin is unknown or is not on Plugin Manifest API 3",
+          }
+  /api/v1/plugins/{pluginId}/deliveries/{deliveryId}/retry:
+    post:
+      operationId: retryPluginDelivery
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires the Owner-reserved plugins.deliveries.manage and the admin scope. Cookie requests also require CSRF. Returns a parked delivery to the end of its subject's queue with the same delivery ID; its attempts start again. The audit event names the delivery, its kind, and its subject, never its payload.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/PluginDeliveryID" }
+        - { $ref: "#/components/parameters/CSRFToken" }
+      responses:
+        "200":
+          description: The delivery as it was parked
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/PluginParkedDelivery" }
+        "403":
+          { description: plugins.deliveries.manage and CSRF token required }
+        "404":
+          {
+            description: "plugin_not_found or plugin_delivery_not_found — no parked delivery of the plugin has the ID",
+          }
+  /api/v1/plugins/{pluginId}/deliveries/{deliveryId}:
+    delete:
+      operationId: discardPluginDelivery
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires the Owner-reserved plugins.deliveries.manage and the admin scope. Cookie requests also require CSRF. Deletes a parked delivery. The plugin never receives it. The audit event names the delivery, its kind, and its subject, never its payload.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/PluginDeliveryID" }
+        - { $ref: "#/components/parameters/CSRFToken" }
+      responses:
+        "200":
+          description: The discarded delivery
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/PluginParkedDelivery" }
+        "403":
+          { description: plugins.deliveries.manage and CSRF token required }
+        "404":
+          {
+            description: "plugin_not_found or plugin_delivery_not_found — no parked delivery of the plugin has the ID",
+          }
+  /api/v1/plugins/{pluginId}/connections/{connectionId}/oauth/disconnect:
+    post:
+      operationId: disconnectPluginConnectionOAuth
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Requires plugins.manage and the admin scope. Cookie requests also require CSRF. Asks the provider to revoke the grant (RFC 7009) when the declaration has a revocation endpoint, then deletes the local tokens in every case. oauth.revocation records confirmed, failed, or not_declared.
+      parameters:
+        - { $ref: "#/components/parameters/PluginID" }
+        - { $ref: "#/components/parameters/PluginConnectionID" }
+        - { $ref: "#/components/parameters/CSRFToken" }
+      responses:
+        "200":
+          description: The connection is not connected.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/PluginConnection" }
+        "400":
+          {
+            description: "invalid_plugin_connection — the connection does not use OAuth",
+          }
+        "403": { description: plugins.manage and CSRF token required }
+        "404": { description: plugin_not_found or plugin_connection_not_found }
+        "503": { description: secrets_unavailable }
   /api/v1/plugins/dependency-graph:
     get:
       operationId: getDependencyGraph
@@ -6580,6 +7259,11 @@ paths:
       operationId: getPlaylist
       description: "Get playlist. Requires an authenticated dashboard user."
       security: [{ sessionCookie: [] }, { userBearer: [] }]
+      parameters:
+        - name: view
+          in: query
+          description: Select the published playlist instead of the authoring draft.
+          schema: { type: string, enum: [published] }
       responses:
         "200":
           description: Playlist and ordered items
@@ -10889,7 +11573,7 @@ paths:
       operationId: putMosaicPreferences
       summary: Save Mosaic preferences
       description: >-
-        Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+        Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Starting or resuming reporting requires explicit acknowledgement of the current reporting policy. An ordinary save without reviewedPolicyVersion preserves an enabled installation's accepted policy. Requires the system.manage capability, the admin scope and the CSRF token.
       requestBody:
         required: true
         content:
@@ -10909,7 +11593,7 @@ paths:
         "401": { description: Dashboard authentication required }
         "403": { description: Missing capability or CSRF token }
         "409":
-          description: "Preferences changed since they were read, or Mosaic is disabled by deployment policy"
+          description: "Preferences changed, the current policy needs review, or Mosaic is disabled by deployment policy"
         "422": { description: Invalid decision or category combination }
   /api/v1/system/mosaic/prompt:
     post:
@@ -11525,124 +12209,342 @@ paths:
   /api/v1/plugins/countdown-bar/instances:
     get:
       operationId: listCountdownBarInstances
-      description: List configured Countdown Bar instances.
+      description: List countdown bars, strongest priority first.
       responses:
-        "200": { description: Configured Countdown Bar instances }
+        "200":
+          description: countdown bars
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/CountdownBarInstance"
+                      total:
+                        type: integer
     post:
       operationId: createCountdownBarInstance
-      description: >-
-        Create a Countdown Bar instance. Requires an Owner or Administrator.
+      description: Create a countdown bar. Requires plugins.manage and screen access to its targets.
       parameters:
-        - { $ref: "#/components/parameters/CSRFToken" }
+        - $ref: "#/components/parameters/CSRFToken"
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/CountdownBarInput" }
+            schema:
+              $ref: "#/components/schemas/CountdownBarInstanceInput"
       responses:
-        "201": { description: Countdown Bar instance created }
-        "400": { description: Typed configuration or targets are invalid }
-        "403": { description: Owner or Administrator required }
+        "201":
+          description: countdown bar created
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CountdownBarInstance"
+        "400":
+          description: Configuration or targets are invalid
+        "403":
+          description: Capability or screen access missing
+        "409":
+          description: The plugin is not installed
   /api/v1/plugins/countdown-bar/instances/{id}:
     get:
       operationId: getCountdownBarInstance
-      description: Get a Countdown Bar instance.
+      description: Get one countdown bar with its current revision, to send back as expectedRevision when updating it.
       parameters:
-        - { $ref: "#/components/parameters/ResourceID" }
+        - $ref: "#/components/parameters/ResourceID"
       responses:
-        "200": { description: Countdown Bar instance }
-        "404": { description: Instance not found }
+        "200":
+          description: countdown bar
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CountdownBarInstance"
+        "404":
+          description: Not found
     put:
       operationId: updateCountdownBarInstance
-      description: >-
-        Replace a Countdown Bar instance. Requires an Owner or Administrator.
+      description: Replace a countdown bar when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
       parameters:
-        - { $ref: "#/components/parameters/ResourceID" }
-        - { $ref: "#/components/parameters/CSRFToken" }
+        - $ref: "#/components/parameters/ResourceID"
+        - $ref: "#/components/parameters/CSRFToken"
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/CountdownBarInput" }
+            schema:
+              $ref: "#/components/schemas/CountdownBarInstanceUpdate"
       responses:
-        "200": { description: Countdown Bar instance replaced }
-        "400": { description: Typed configuration or targets are invalid }
-        "403": { description: Owner or Administrator required }
-        "404": { description: Instance not found }
+        "200":
+          description: countdown bar replaced
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CountdownBarInstance"
+        "400":
+          description: Configuration or targets are invalid
+        "403":
+          description: Capability or screen access missing
+        "404":
+          description: Not found
+        "409":
+          description: Stale revision; nothing changed
+        "428":
+          description: expectedRevision is missing
     delete:
       operationId: deleteCountdownBarInstance
-      description: >-
-        Delete a Countdown Bar instance. Requires an Owner or Administrator.
+      description: Delete a countdown bar and remove it from its screens.
       parameters:
-        - { $ref: "#/components/parameters/ResourceID" }
-        - { $ref: "#/components/parameters/CSRFToken" }
+        - $ref: "#/components/parameters/ResourceID"
+        - $ref: "#/components/parameters/CSRFToken"
       responses:
-        "204": { description: Countdown Bar instance deleted }
-        "403": { description: Owner or Administrator required }
-        "404": { description: Instance not found }
+        "204":
+          description: countdown bar deleted
+        "403":
+          description: Capability or screen access missing
+        "404":
+          description: Not found
   /api/v1/alerts/nws:
     get:
       operationId: getNwsMonitor
-      summary: Read the NWS monitor, rules, active matches, and poll health
+      summary: Read the NWS monitor settings, poll health, and active matches
       responses:
-        "200": { description: NWS alert settings }
+        "200":
+          description: NWS monitor overview
   /api/v1/alerts/nws/zones:
     get:
       operationId: listNwsZones
       summary: List official NWS counties and forecast zones for an area
       parameters:
-        - {
-            in: query,
-            name: area,
-            required: true,
-            schema: { type: string, minLength: 2, maxLength: 2 },
-          }
+        - in: query
+          name: area
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 2
       responses:
-        "200": { description: County and forecast-zone choices }
-        "422": { description: Invalid state or territory }
-        "502": { description: NWS zone catalog unavailable }
-  /api/v1/alerts/nws/monitor:
-    put:
-      operationId: updateNwsMonitor
-      summary: Configure NWS area and zone monitoring
-      responses:
-        "200": { description: Monitor updated }
-        "422": { description: "Invalid area, zone, or interval" }
+        "200":
+          description: County and forecast-zone choices
+        "422":
+          description: Invalid state or territory
+        "502":
+          description: NWS zone catalog unavailable
   /api/v1/alerts/nws/poll:
     post:
       operationId: pollNwsAlerts
       summary: Retrieve and apply active NWS alerts now
       responses:
-        "200": { description: Poll completed }
-        "502": { description: NWS retrieval failed }
+        "200":
+          description: Poll completed
+        "409":
+          description: The plugin is not installed
+        "502":
+          description: NWS retrieval failed
+  /api/v1/alerts/nws/settings/organization:
+    get:
+      operationId: getEmergencyAlertsOrganizationSettings
+      description: Read the Emergency Alerts organization settings. Secrets report only whether each is set.
+      parameters: []
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      values:
+                        $ref: "#/components/schemas/EmergencyAlertsOrganizationSettings"
+                      secrets:
+                        type: object
+                        description: "For each secret field: set, not_set, or needs_value (stored but unreadable on this server after a restore without its key)."
+                        additionalProperties:
+                          enum:
+                            - set
+                            - not_set
+                            - needs_value
+                      revision:
+                        type: integer
+                        minimum: 0
+        "404":
+          description: Not found
+    put:
+      operationId: updateEmergencyAlertsOrganizationSettings
+      description: Replace the Emergency Alerts organization settings. Requires plugins.manage.
+      parameters:
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - values
+                - expectedRevision
+              properties:
+                values:
+                  $ref: "#/components/schemas/EmergencyAlertsOrganizationSettings"
+                expectedRevision:
+                  type: integer
+                  minimum: 0
+                  description: 0 for settings never saved.
+      responses:
+        "200":
+          description: Settings replaced
+        "400":
+          description: A value is invalid
+        "409":
+          description: Stale revision; nothing changed
+        "428":
+          description: expectedRevision is missing
   /api/v1/alerts/nws/rules:
+    get:
+      operationId: listNwsRules
+      description: List alert rules, strongest priority first.
+      responses:
+        "200":
+          description: alert rules
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/NwsRule"
+                      total:
+                        type: integer
     post:
       operationId: createNwsRule
-      summary: Create an automatic NWS rule answering with a takeover or a ticker bar
+      description: Create a alert rule. Requires plugins.manage and screen access to its targets.
+      parameters:
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NwsRuleInput"
       responses:
-        "201": { description: Rule created }
-        "422":
-          { description: "Invalid rule, response mode, or ticker geometry" }
+        "201":
+          description: alert rule created
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/NwsRule"
+        "400":
+          description: Configuration or targets are invalid
+        "403":
+          description: Capability or screen access missing
+        "409":
+          description: The plugin is not installed
   /api/v1/alerts/nws/rules/{id}:
-    parameters:
-      - {
-          in: path,
-          name: id,
-          required: true,
-          schema: { type: string, format: uuid },
-        }
+    get:
+      operationId: getNwsRule
+      description: Get one alert rule with its current revision, to send back as expectedRevision when updating it.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+      responses:
+        "200":
+          description: alert rule
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/NwsRule"
+        "404":
+          description: Not found
     put:
       operationId: updateNwsRule
-      summary: Replace an automatic NWS rule
+      description: Replace a alert rule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NwsRuleUpdate"
       responses:
-        "200": { description: Rule updated }
-        "422":
-          { description: "Invalid rule, response mode, or ticker geometry" }
+        "200":
+          description: alert rule replaced
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/NwsRule"
+        "400":
+          description: Configuration or targets are invalid
+        "403":
+          description: Capability or screen access missing
+        "404":
+          description: Not found
+        "409":
+          description: Stale revision; nothing changed
+        "428":
+          description: expectedRevision is missing
     delete:
       operationId: deleteNwsRule
-      summary: Delete a rule, ending Takeovers it raised and withdrawing its ticker
+      description: Delete a alert rule and remove it from its screens.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+        - $ref: "#/components/parameters/CSRFToken"
       responses:
-        "200": { description: Rule deleted }
+        "204":
+          description: alert rule deleted
+        "403":
+          description: Capability or screen access missing
+        "404":
+          description: Not found
   /api/v1/forms:
     get:
       operationId: listForms
@@ -12260,6 +13162,244 @@ paths:
       responses:
         "200": { description: Matching users under data.items }
         "403": { description: Manage capability required }
+  /api/v1/plugins/menu-board/menus:
+    get:
+      operationId: listMenuBoards
+      description: List menus, strongest priority first.
+      responses:
+        "200":
+          description: menus
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/MenuBoard"
+                      total:
+                        type: integer
+    post:
+      operationId: createMenuBoard
+      description: Create a menu. Requires plugins.manage and screen access to its targets.
+      parameters:
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MenuBoardInput"
+      responses:
+        "201":
+          description: menu created
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/MenuBoard"
+        "400":
+          description: Configuration or targets are invalid
+        "403":
+          description: Capability or screen access missing
+        "409":
+          description: The plugin is not installed
+  /api/v1/plugins/menu-board/menus/{id}:
+    get:
+      operationId: getMenuBoard
+      description: Get one menu with its current revision, to send back as expectedRevision when updating it.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+      responses:
+        "200":
+          description: menu
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/MenuBoard"
+        "404":
+          description: Not found
+    put:
+      operationId: updateMenuBoard
+      description: Replace a menu when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MenuBoardUpdate"
+      responses:
+        "200":
+          description: menu replaced
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/MenuBoard"
+        "400":
+          description: Configuration or targets are invalid
+        "403":
+          description: Capability or screen access missing
+        "404":
+          description: Not found
+        "409":
+          description: Stale revision; nothing changed
+        "428":
+          description: expectedRevision is missing
+    delete:
+      operationId: deleteMenuBoard
+      description: Delete a menu and remove it from its screens.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+        - $ref: "#/components/parameters/CSRFToken"
+      responses:
+        "204":
+          description: menu deleted
+        "403":
+          description: Capability or screen access missing
+        "404":
+          description: Not found
+  /api/v1/plugins/room-sign/rooms:
+    get:
+      operationId: listRoomSigns
+      description: List rooms, strongest priority first.
+      responses:
+        "200":
+          description: rooms
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/RoomSign"
+                      total:
+                        type: integer
+    post:
+      operationId: createRoomSign
+      description: Create a room. Requires plugins.manage and screen access to its targets.
+      parameters:
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoomSignInput"
+      responses:
+        "201":
+          description: room created
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/RoomSign"
+        "400":
+          description: Configuration or targets are invalid
+        "403":
+          description: Capability or screen access missing
+        "409":
+          description: The plugin is not installed
+  /api/v1/plugins/room-sign/rooms/{id}:
+    get:
+      operationId: getRoomSign
+      description: Get one room with its current revision, to send back as expectedRevision when updating it.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+      responses:
+        "200":
+          description: room
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/RoomSign"
+        "404":
+          description: Not found
+    put:
+      operationId: updateRoomSign
+      description: Replace a room when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoomSignUpdate"
+      responses:
+        "200":
+          description: room replaced
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/RoomSign"
+        "400":
+          description: Configuration or targets are invalid
+        "403":
+          description: Capability or screen access missing
+        "404":
+          description: Not found
+        "409":
+          description: Stale revision; nothing changed
+        "428":
+          description: expectedRevision is missing
+    delete:
+      operationId: deleteRoomSign
+      description: Delete a room and remove it from its screens.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+        - $ref: "#/components/parameters/CSRFToken"
+      responses:
+        "204":
+          description: room deleted
+        "403":
+          description: Capability or screen access missing
+        "404":
+          description: Not found
 components:
   parameters:
     PluginID:
@@ -12268,6 +13408,23 @@ components:
       required: true
       schema: { type: string, pattern: "^[a-z][a-z0-9_]{0,79}$" }
       description: Registry identifier such as countdown_bar.
+    PluginWebhookID:
+      in: path
+      name: webhookId
+      required: true
+      schema: { type: string, pattern: "^[a-z][a-z0-9_]{0,39}$" }
+      description: The webhook ID a plugin declares.
+    PluginDeliveryID:
+      in: path
+      name: deliveryId
+      required: true
+      schema: { type: string, format: uuid }
+    PluginConnectionID:
+      in: path
+      name: connectionId
+      required: true
+      schema: { type: string, format: uuid }
+      description: A connection record of the plugin.
     PackageID:
       in: path
       name: packageId
@@ -14059,6 +15216,30 @@ components:
       properties:
         lastRunAt: { type: string, format: date-time }
         nextRunAt: { type: string, format: date-time }
+    PluginSecretStatus:
+      type: object
+      required:
+        [
+          currentKekId,
+          kekIds,
+          exportAcknowledged,
+          secrets,
+          pendingMigration,
+          unreadable,
+        ]
+      properties:
+        currentKekId: { type: string }
+        kekIds: { type: array, items: { type: string } }
+        exportAcknowledged: { type: boolean }
+        secrets: { type: integer, minimum: 0 }
+        pendingMigration:
+          type: integer
+          minimum: 0
+          description: Secrets not yet moved to the current data encryption key.
+        unreadable:
+          type: integer
+          minimum: 0
+          description: Secrets this server holds no key for. They need new values.
     BackupList:
       type: object
       additionalProperties: false
@@ -14125,6 +15306,25 @@ components:
           items: { $ref: "#/components/schemas/BackupComponent" }
         identityMismatch: { type: boolean }
         currentInstallationId: { type: string }
+        pluginSecrets:
+          type: object
+          description: >-
+            Compares the archive's encrypted plugin secrets with the keys this server holds, so an operator sees which settings would need new values before confirming. It never names a value.
+          required: [requiredKekIds, missingKekIds, unreadable]
+          properties:
+            requiredKekIds: { type: array, items: { type: string } }
+            missingKekIds: { type: array, items: { type: string } }
+            unreadable:
+              type: array
+              items:
+                type: object
+                required: [pluginId, ownerType, settingKey, kekId, count]
+                properties:
+                  pluginId: { type: string }
+                  ownerType: { enum: [organization, instance, screen] }
+                  settingKey: { type: string }
+                  kekId: { type: string }
+                  count: { type: integer, minimum: 1 }
     SystemHealth:
       type: object
       additionalProperties: false
@@ -14165,6 +15365,10 @@ components:
         revision: { type: integer, minimum: 1 }
         decision: { type: string, enum: [share, decline] }
         categories: { $ref: "#/components/schemas/MosaicCategories" }
+        reviewedPolicyVersion:
+          type: integer
+          minimum: 1
+          description: The policy version reviewed in the consent dialog. Omit on ordinary category saves and when stopping reporting.
     MosaicStatus:
       type: object
       additionalProperties: false
@@ -16015,7 +17219,11 @@ components:
         eventKey: { type: string }
         category: { $ref: "#/components/schemas/NotificationCategory" }
         severity: { type: string, enum: [info, warning, error, critical] }
-        channel: { type: string, enum: [email, webhook] }
+        channel:
+          type: string
+          description: >-
+            email, webhook, or plugin. A plugin delivery's target is <plugin id>:<channel id>, a notification channel that a Plugin Manifest API 3 plugin declares (docs/plugin-providers.md).
+          x-extensible-enum: [email, webhook, plugin]
         target: { type: string }
         subject: { type: string }
         status: { type: string, enum: [pending, sent, failed, cancelled] }
@@ -16097,6 +17305,7 @@ components:
           active,
           instanceCount,
           attention,
+          connections,
         ]
       properties:
         id: { type: string, pattern: "^[a-z][a-z0-9_]{0,79}$" }
@@ -16139,6 +17348,392 @@ components:
             type: array,
             items: { $ref: "#/components/schemas/PluginAttention" },
           }
+        connections:
+          type: array
+          description: Outbound connections a Plugin Manifest API 3 plugin declares. Empty for other plugins.
+          items: { $ref: "#/components/schemas/PluginConnectionReview" }
+        feeds:
+          type: array
+          description: Feeds a Plugin Manifest API 3 plugin publishes as Data Sources. Empty for other plugins.
+          items: { $ref: "#/components/schemas/PluginFeedReview" }
+        events: { $ref: "#/components/schemas/PluginEventReview" }
+        webhooks:
+          type: array
+          description: Inbound webhooks a Plugin Manifest API 3 plugin declares. Empty for other plugins.
+          items: { $ref: "#/components/schemas/PluginWebhookReview" }
+        providers: { $ref: "#/components/schemas/PluginProviderReview" }
+        services:
+          type: array
+          description: Server services a Plugin Manifest API 3 plugin declares, with registry-resolved display metadata. Empty for other plugins.
+          items: { $ref: "#/components/schemas/ServiceGrantReview" }
+        accessCapabilities:
+          type: array
+          description: >-
+            Plugin capabilities a Plugin Manifest API 3 plugin declares. Owner and Administrator hold each one while the plugin is installed; custom roles hold those an operator grants. Empty for other plugins.
+          items: { $ref: "#/components/schemas/PluginCapabilityReview" }
+        capabilityHolders:
+          type: array
+          description: >-
+            Custom roles that still hold a capability of a plugin that is not installed. Installing the plugin again returns their grants. Empty for an installed plugin.
+          items: { $ref: "#/components/schemas/PluginCapabilityHolder" }
+    PluginCapabilityReview:
+      type: object
+      additionalProperties: false
+      required: [key, name, title, description, requires]
+      properties:
+        key: { $ref: "#/components/schemas/Capability" }
+        name: { type: string, pattern: "^[a-z][a-z0-9_]{0,31}$" }
+        title: { type: string }
+        description: { type: string }
+        requires:
+          type: array
+          description: Capabilities that must accompany this one. plugins.use is always required as well.
+          items: { $ref: "#/components/schemas/Capability" }
+    PluginCapabilityHolder:
+      type: object
+      additionalProperties: false
+      required: [roleKey, roleName, capabilities]
+      properties:
+        roleKey: { type: string }
+        roleName: { type: string }
+        capabilities:
+          type: array
+          items: { $ref: "#/components/schemas/Capability" }
+    PluginProviderReview:
+      type: object
+      description: >-
+        The core provider slots a Plugin Manifest API 3 plugin fills. Empty lists for other plugins. A notification channel delivers notifications Tilecast already decided to send; a Content Health check reads one item of the listed kinds at a time.
+      required: [channels, checks]
+      properties:
+        channels:
+          type: array
+          items:
+            type: object
+            required: [id, title]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              description: { type: string }
+        checks:
+          type: array
+          items:
+            type: object
+            required: [id, title, kinds]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              description: { type: string }
+              kinds:
+                type: array
+                items:
+                  {
+                    type: string,
+                    x-extensible-enum:
+                      [playlist, layout, widget_instance, media_item],
+                  }
+    PluginProviderStatus:
+      type: object
+      required: [channels, checks]
+      properties:
+        channels:
+          type: array
+          items:
+            type: object
+            required: [id, title, ready, sent, pending, failed]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              ready:
+                {
+                  type: boolean,
+                  description: "False when the channel is intentionally off or not configured; notifications skip it.",
+                }
+              sent: { type: integer, minimum: 0 }
+              pending: { type: integer, minimum: 0 }
+              failed: { type: integer, minimum: 0 }
+              lastSentAt: { type: string, format: date-time }
+              lastFailedAt: { type: string, format: date-time }
+        checks:
+          type: array
+          items:
+            type: object
+            required:
+              [id, title, kinds, checkedItems, failingItems, openConditions]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              kinds: { type: array, items: { type: string } }
+              checkedItems: { type: integer, minimum: 0 }
+              failingItems:
+                {
+                  type: integer,
+                  minimum: 0,
+                  description: "Items whose latest check failed. Their earlier conditions stay open.",
+                }
+              openConditions: { type: integer, minimum: 0 }
+              lastFailure:
+                {
+                  type: string,
+                  x-extensible-enum:
+                    [
+                      check_failed,
+                      check_timeout,
+                      check_panic,
+                      invalid_result,
+                      item_too_large,
+                    ],
+                }
+              lastFailedAt: { type: string, format: date-time }
+    PluginWebhookReview:
+      type: object
+      required:
+        [id, title, authentication, ackStatus, path, requiresPublicHttps]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        authentication:
+          { type: string, x-extensible-enum: [token, signature, fetch-back] }
+        scheme:
+          {
+            type: string,
+            x-extensible-enum: [standard-webhooks, hmac-sha256, verify],
+          }
+        ackStatus: { type: integer, enum: [200, 202] }
+        handshake: { type: string, x-extensible-enum: [echo-query, echo-json] }
+        path:
+          {
+            type: string,
+            description: "The endpoint below the Server's public address, /api/v1/hooks/<plugin>/<webhook>.",
+          }
+        requiresPublicHttps:
+          {
+            type: boolean,
+            description: "A SaaS provider sends the requests, so the Server needs a public HTTPS address.",
+          }
+        signingSecretKey:
+          {
+            type: string,
+            description: "The organization secret setting the operator fills in.",
+          }
+    PluginWebhookToken:
+      type: object
+      required: [id, name, publicId, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        publicId: { type: string }
+        createdAt: { type: string, format: date-time }
+        createdBy: { type: string, format: uuid }
+        lastUsedAt: { type: string, format: date-time }
+        revokedAt: { type: string, format: date-time }
+    PluginWebhookState:
+      type: object
+      required:
+        [
+          id,
+          title,
+          authentication,
+          ackStatus,
+          reachability,
+          requiresPublicHttps,
+          acceptedCount,
+          duplicateCount,
+          pending,
+        ]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        authentication:
+          { type: string, x-extensible-enum: [token, signature, fetch-back] }
+        scheme:
+          {
+            type: string,
+            x-extensible-enum: [standard-webhooks, hmac-sha256, verify],
+          }
+        ackStatus: { type: integer, enum: [200, 202] }
+        handshake: { type: string, x-extensible-enum: [echo-query, echo-json] }
+        endpointUrl:
+          {
+            type: string,
+            description: "The exact endpoint, built from TILECAST_PUBLIC_URL.",
+          }
+        reachability:
+          type: string
+          description: >-
+            available (the public address is HTTPS; the Server cannot prove that it is reachable from outside), public_https_required (a SaaS provider needs a public HTTPS address), local_network (a token webhook on a plain HTTP address), or public_url_missing.
+          x-extensible-enum:
+            [
+              available,
+              public_https_required,
+              local_network,
+              public_url_missing,
+            ]
+        requiresPublicHttps: { type: boolean }
+        signingSecret:
+          { type: string, x-extensible-enum: [set, not_set, needs_value] }
+        signingSecretKey: { type: string }
+        acceptedCount: { type: integer, minimum: 0 }
+        duplicateCount: { type: integer, minimum: 0 }
+        pending: { type: integer, minimum: 0 }
+        lastAcceptedAt: { type: string, format: date-time }
+        lastDuplicateAt: { type: string, format: date-time }
+        lastRefusedAt: { type: string, format: date-time }
+        lastRefusal:
+          type: string
+          description: The stable code of the latest refused request. Never a detail of the request.
+          x-extensible-enum:
+            [
+              token_invalid,
+              signing_secret_unavailable,
+              signing_secret_unusable,
+              signature_missing,
+              signature_invalid,
+              timestamp_missing,
+              timestamp_out_of_range,
+              delivery_id_missing,
+              verify_failed,
+              verify_timeout,
+              verify_panic,
+              event_id_invalid,
+              rate_limited,
+              queue_full,
+              header_too_large,
+              body_too_large,
+              handshake_value_too_large,
+            ]
+        tokens:
+          type: array
+          description: The tokens of a token webhook, on the Webhooks list only. Never a secret.
+          items: { $ref: "#/components/schemas/PluginWebhookToken" }
+    PluginEventReview:
+      type: object
+      description: Server events a Plugin Manifest API 3 plugin publishes and receives. Empty lists for other plugins.
+      required: [publishes, subscribes]
+      properties:
+        publishes:
+          type: array
+          items:
+            type: object
+            required: [event, title, fields]
+            properties:
+              event:
+                {
+                  type: string,
+                  description: "The full name, plugin.<plugin id>.<name>@<version>.",
+                }
+              title: { type: string }
+              fields: { type: integer, minimum: 1 }
+        subscribes:
+          type: array
+          items:
+            type: object
+            required: [event, publisher]
+            properties:
+              event: { type: string }
+              publisher:
+                {
+                  type: string,
+                  description: "core, or the ID of the publishing plugin.",
+                }
+              publisherName:
+                {
+                  type: string,
+                  description: "The publishing plugin's name, when this release includes it.",
+                }
+    PluginFeedReview:
+      type: object
+      required: [id, title, provider, dataset, fields, personal, images]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        provider:
+          type: string
+          description: "The Data Source provider, <plugin id>.<feed id>."
+        dataset: { type: string, x-extensible-enum: [organization, instance] }
+        fields: { type: integer, minimum: 1, maximum: 16 }
+        images:
+          type: boolean
+          description: The feed downloads remote images through a connection.
+        personal:
+          type: array
+          description: Fields that hold personal data, deleted after their retention.
+          items:
+            type: object
+            required: [key, label, retentionDays]
+            properties:
+              key: { type: string }
+              label: { type: string }
+              retentionDays: { type: integer, minimum: 1 }
+    PluginConnectionReview:
+      type: object
+      required:
+        [
+          id,
+          title,
+          type,
+          operatorOrigin,
+          origins,
+          privateNetwork,
+          plainHttp,
+          plaintextSecret,
+          maxResponseBytes,
+          timeoutSeconds,
+        ]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        type: { type: string, x-extensible-enum: [http, oauth2] }
+        operatorOrigin:
+          {
+            type: boolean,
+            description: An Owner or Administrator enters the one origin.,
+          }
+        origins:
+          {
+            type: array,
+            items: { type: string },
+            description: The fixed https origins. Empty for an operator connection.,
+          }
+        privateNetwork:
+          {
+            type: boolean,
+            description: "Private addresses are possible after a separate consent.",
+          }
+        plainHttp:
+          {
+            type: boolean,
+            description: "Plain HTTP on the local network is possible after its own consent.",
+          }
+        plaintextSecret:
+          {
+            type: boolean,
+            description: "A secret header over plain HTTP is possible after a third consent.",
+          }
+        maxResponseBytes: { type: integer, minimum: 1024, maximum: 16777216 }
+        timeoutSeconds: { type: integer, minimum: 1, maximum: 60 }
+        oauth:
+          type: object
+          description: The provider side of an oauth2 connection.
+          required:
+            [
+              authorizationEndpoint,
+              tokenEndpoint,
+              scopes,
+              tokenEndpointAuthMethod,
+            ]
+          properties:
+            authorizationEndpoint: { type: string, format: uri }
+            tokenEndpoint: { type: string, format: uri }
+            revocationEndpoint: { type: string, format: uri }
+            scopes: { type: array, items: { type: string } }
+            tokenEndpointAuthMethod:
+              {
+                type: string,
+                enum: [client_secret_basic, client_secret_post, none],
+              }
     PluginAutomationOperation:
       type: object
       required: [operationId, method, path, risk, cliPath, mcpAction]
@@ -16633,25 +18228,552 @@ components:
         services:
           type: array
           description: Requested Tilecast service grants with registry-resolved display metadata.
+          items: { $ref: "#/components/schemas/ServiceGrantReview" }
+    ServiceGrantReview:
+      type: object
+      description: >-
+        One requested Server service grant with registry-resolved display metadata. Contexts say where it may run: studio calls act for the signed-in operator; background and system calls run without one, under the installation-wide view this grant approves.
+      required: [id, version, name, description, category, contexts, operations]
+      properties:
+        id: { type: string }
+        version: { type: integer }
+        name: { type: string }
+        description: { type: string }
+        category: { type: string, enum: [read, directory, manage, audit] }
+        contexts:
+          type: array
+          items: { $ref: "#/components/schemas/ServiceInvocationContext" }
+        operations:
+          type: array
           items:
             type: object
-            required: [id, version, name, description, category, operations]
+            required: [name, title, description, mutating, contexts]
             properties:
-              id: { type: string }
-              version: { type: integer }
               name: { type: string }
+              title: { type: string }
               description: { type: string }
-              category: { type: string, enum: [read, directory, manage, audit] }
-              operations:
+              mutating: { type: boolean }
+              contexts:
                 type: array
-                items:
-                  type: object
-                  required: [name, title, description, mutating]
-                  properties:
-                    name: { type: string }
-                    title: { type: string }
-                    description: { type: string }
-                    mutating: { type: boolean }
+                items: { $ref: "#/components/schemas/ServiceInvocationContext" }
+    ServiceInvocationContext:
+      type: string
+      description: >-
+        studio runs for a signed-in operator; background runs a scheduled or queued job; system runs a host callback such as an event or webhook.
+      x-extensible-enum: [studio, background, system]
+    PluginConnectionConsent:
+      type: object
+      required: [available, given]
+      properties:
+        available:
+          {
+            type: boolean,
+            description: The declaration makes this consent possible.,
+          }
+        given: { type: boolean, description: The consent applies now. }
+        givenAt: { type: string, format: date-time }
+        givenBy: { type: string, format: uuid }
+    PluginConnection:
+      type: object
+      required:
+        [
+          id,
+          plugin,
+          definition,
+          name,
+          origins,
+          consents,
+          status,
+          reasons,
+          notices,
+          references,
+          revision,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        plugin: { type: string }
+        definition:
+          {
+            type: string,
+            description: The connection declaration of the plugin manifest.,
+          }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        origin:
+          {
+            type: string,
+            description: The configured origin of an operator connection.,
+          }
+        origins:
+          {
+            type: array,
+            items: { type: string },
+            description: The approved origins now.,
+          }
+        consents:
+          type: object
+          required: [privateNetwork, plainHttp, plaintextSecret]
+          properties:
+            privateNetwork:
+              { $ref: "#/components/schemas/PluginConnectionConsent" }
+            plainHttp: { $ref: "#/components/schemas/PluginConnectionConsent" }
+            plaintextSecret:
+              { $ref: "#/components/schemas/PluginConnectionConsent" }
+        status:
+          type: string
+          description: ready, or the first reason the connection cannot be used.
+        reasons:
+          type: array
+          description: Reasons grow with new connection types; a client shows an unknown reason as not ready.
+          items:
+            type: string
+            x-extensible-enum:
+              [
+                origin_required,
+                private_network_consent_required,
+                plain_http_consent_required,
+                declaration_removed,
+                oauth_client_required,
+                oauth_not_connected,
+                oauth_reconnect_required,
+              ]
+        notices:
+          type: array
+          items:
+            type: string
+            x-extensible-enum:
+              [
+                consents_need_confirmation,
+                private_addresses_need_consent,
+                oauth_refresh_failing,
+                oauth_revocation_failed,
+              ]
+        references:
+          type: array
+          items: { $ref: "#/components/schemas/PluginConnectionReference" }
+        oauth: { $ref: "#/components/schemas/PluginConnectionOAuth" }
+        revision: { type: integer, minimum: 1 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    PluginConnectionOAuth:
+      type: object
+      description: The OAuth 2.0 state of an oauth2 connection. It never holds a token or the client secret.
+      required:
+        [
+          status,
+          clientSecretRequired,
+          clientSecret,
+          connectAvailable,
+          authorizationEndpoint,
+          scopes,
+        ]
+      properties:
+        status:
+          { type: string, enum: [not_connected, connected, reconnect_required] }
+        clientId: { type: string, maxLength: 256 }
+        clientSecretRequired:
+          {
+            type: boolean,
+            description: The declaration authenticates the client with a secret.,
+          }
+        clientSecret:
+          type: string
+          enum: [set, not_set, needs_value, not_required]
+          description: The state of the write-only client secret.
+        callbackUrl:
+          type: string
+          format: uri
+          description: The exact redirect URI to register with the provider. Absent without an https TILECAST_PUBLIC_URL.
+        connectAvailable: { type: boolean }
+        connectUnavailableReason:
+          {
+            type: string,
+            enum:
+              [
+                public_url_https_required,
+                client_id_required,
+                client_secret_required,
+              ],
+          }
+        authorizationEndpoint: { type: string, format: uri }
+        scopes: { type: array, items: { type: string } }
+        connectedAt: { type: string, format: date-time }
+        connectedBy: { type: string, format: uuid }
+        accessExpiresAt: { type: string, format: date-time }
+        refreshedAt: { type: string, format: date-time }
+        lastError:
+          type: string
+          description: The stable code of the last failed refresh, such as invalid_grant, token_rejected, or token_endpoint_unavailable.
+        lastErrorAt: { type: string, format: date-time }
+        revocation:
+          type: string
+          enum: [confirmed, failed, not_declared]
+          description: What the last disconnect learned from the provider. Tilecast deletes its tokens in every case.
+        disconnectedAt: { type: string, format: date-time }
+    PluginConnectionOAuthCallback:
+      type: object
+      additionalProperties: false
+      required: [state]
+      properties:
+        state: { type: string, maxLength: 256 }
+        code: { type: string, maxLength: 4096 }
+        error:
+          {
+            type: string,
+            maxLength: 64,
+            description: The provider's error code. Never the provider's description.,
+          }
+    PluginStatus:
+      type: object
+      required:
+        [
+          pluginId,
+          installed,
+          deliveries,
+          subscriptions,
+          publishedEvents,
+          webhooks,
+          providers,
+        ]
+      properties:
+        providers: { $ref: "#/components/schemas/PluginProviderStatus" }
+        webhooks:
+          type: array
+          description: The plugin's inbound webhooks, without tokens.
+          items: { $ref: "#/components/schemas/PluginWebhookState" }
+        pluginId: { type: string }
+        installed: { type: boolean }
+        deliveries: { $ref: "#/components/schemas/PluginDeliveryStatus" }
+        subscriptions:
+          type: array
+          description: The events the plugin receives. An inactive subscription receives nothing and says why.
+          items:
+            type: object
+            required: [event, state, publisher]
+            properties:
+              event: { type: string }
+              state: { type: string, x-extensible-enum: [active, inactive] }
+              reason:
+                type: string
+                x-extensible-enum:
+                  [
+                    publisher_unknown,
+                    publisher_not_installed,
+                    event_not_declared,
+                    no_own_feeds,
+                    no_own_instances,
+                  ]
+              publisher:
+                {
+                  type: string,
+                  description: "core, or the ID of the publishing plugin.",
+                }
+              publisherName:
+                {
+                  type: string,
+                  description: "The publishing plugin's name, when this release includes it.",
+                }
+        publishedEvents:
+          type: array
+          items:
+            type: object
+            required: [event, title, subscribers, schemaChanged]
+            properties:
+              event: { type: string }
+              title: { type: string }
+              subscribers:
+                {
+                  type: integer,
+                  minimum: 0,
+                  description: "Installed plugins that receive it.",
+                }
+              schemaChanged:
+                type: boolean
+                description: The declared payload differs from the one this installation recorded for the same version; the host refuses to publish it.
+    PluginDeliveryStatus:
+      type: object
+      required:
+        [
+          pending,
+          running,
+          parkedCount,
+          parked,
+          expiredCount,
+          lastExpiredAt,
+          lastFailure,
+        ]
+      properties:
+        pending:
+          {
+            type: integer,
+            minimum: 0,
+            description: "Deliveries that wait or run now.",
+          }
+        running: { type: integer, minimum: 0 }
+        parkedCount: { type: integer, minimum: 0 }
+        parked:
+          type: array
+          maxItems: 50
+          description: The newest parked deliveries.
+          items: { $ref: "#/components/schemas/PluginParkedDelivery" }
+        expiredCount:
+          {
+            type: integer,
+            minimum: 0,
+            description: "Deliveries the host expired: pending 7 days after they became due, or parked 14 days.",
+          }
+        lastExpiredAt: { type: [string, "null"], format: date-time }
+        lastFailure:
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [code, at]
+              properties:
+                code:
+                  {
+                    type: string,
+                    description: "A stable failure code, for example handler_error, handler_timeout, handler_panic, or lease_expired.",
+                  }
+                kind:
+                  { type: string, x-extensible-enum: [timer, event, webhook] }
+                at: { type: string, format: date-time }
+    PluginParkedDelivery:
+      type: object
+      required:
+        [
+          id,
+          kind,
+          source,
+          subject,
+          attempts,
+          lastError,
+          dueAt,
+          parkedAt,
+          expiresAt,
+        ]
+      properties:
+        id:
+          {
+            type: string,
+            format: uuid,
+            description: "The stable delivery ID the plugin receives on every attempt.",
+          }
+        kind: { type: string, x-extensible-enum: [timer, event, webhook] }
+        source:
+          {
+            type: string,
+            description: "The timer key, the event name, or the webhook ID.",
+          }
+        subject: { type: string, description: "The order key within the kind." }
+        attempts: { type: integer, minimum: 0 }
+        lastError: { type: string }
+        dueAt: { type: string, format: date-time }
+        parkedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+    PluginFeedDataset:
+      type: object
+      required:
+        [
+          id,
+          feed,
+          feedVersion,
+          title,
+          provider,
+          name,
+          revision,
+          records,
+          stale,
+          imageIssues,
+          overrides,
+          widgetsUsing,
+        ]
+      properties:
+        id:
+          {
+            type: string,
+            format: uuid,
+            description: "The dataset ID, which is also its Data Source ID.",
+          }
+        feed: { type: string }
+        feedVersion: { type: integer, minimum: 1 }
+        title: { type: string }
+        provider: { type: string, description: "<plugin id>.<feed id>" }
+        name: { type: string }
+        instanceId: { type: string, format: uuid }
+        revision: { type: integer, minimum: 0 }
+        records: { type: integer, minimum: 0 }
+        publishedAt: { type: string, format: date-time }
+        validUntil: { type: string, format: date-time }
+        stale:
+          {
+            type: boolean,
+            description: No publication for twice the feed's expected refresh interval.,
+          }
+        imageIssues: { type: integer, minimum: 0 }
+        overrides: { type: integer, minimum: 0 }
+        widgetsUsing: { type: integer, minimum: 0 }
+    PluginFeedField:
+      type: object
+      required: [key, label, control, type, override, personal, image, required]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        control: { type: string }
+        type: { type: string, description: The Player Data Document type. }
+        override: { type: string, enum: [upstream, local, local_until_changed] }
+        personal: { type: boolean }
+        image: { type: boolean }
+        required: { type: boolean }
+        maxLength: { type: integer }
+        options:
+          type: array
+          items:
+            type: object
+            required: [value, label]
+            properties:
+              value: { type: string }
+              label: { type: string }
+              labelKey: { type: string }
+    PluginFeedRecord:
+      type: object
+      required:
+        [id, upstream, overrides, effective, removedOverrides, imageFailures]
+      properties:
+        id: { type: string }
+        upstream: { type: object, additionalProperties: true }
+        overrides: { type: object, additionalProperties: true }
+        effective: { type: object, additionalProperties: { type: string } }
+        removedOverrides:
+          type: object
+          additionalProperties:
+            type: object
+            required: [reason, removedAt]
+            properties:
+              reason:
+                {
+                  type: string,
+                  x-extensible-enum:
+                    [upstream_changed, feed_version_changed, retention],
+                }
+              removedAt: { type: string, format: date-time }
+        imageFailures:
+          type: object
+          additionalProperties:
+            type: string
+            x-extensible-enum:
+              [
+                http_refused,
+                auth_required,
+                fetch_failed,
+                invalid_image,
+                image_too_large,
+                processing_failed,
+                quota_exceeded,
+              ]
+    PluginFeedRecords:
+      type: object
+      required: [dataset, fields, items, total]
+      properties:
+        dataset: { $ref: "#/components/schemas/PluginFeedDataset" }
+        fields:
+          {
+            type: array,
+            items: { $ref: "#/components/schemas/PluginFeedField" },
+          }
+        items:
+          {
+            type: array,
+            items: { $ref: "#/components/schemas/PluginFeedRecord" },
+          }
+        total: { type: integer, minimum: 0 }
+    PluginConnectionReference:
+      type: object
+      required: [ownerType, ownerId, fieldKey, label]
+      properties:
+        ownerType: { type: string, enum: [settings, instance] }
+        ownerId: { type: string, format: uuid }
+        fieldKey: { type: string }
+        label: { type: string }
+    PluginConnectionCreate:
+      type: object
+      additionalProperties: false
+      required: [definition, name]
+      properties:
+        definition: { type: string }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        origin:
+          {
+            type: string,
+            maxLength: 300,
+            description: Required for an operator connection; refused otherwise.,
+          }
+        clientId:
+          {
+            type: string,
+            maxLength: 256,
+            description: The OAuth client ID of an oauth2 connection. Refused otherwise.,
+          }
+        clientSecret:
+          {
+            type: string,
+            maxLength: 4096,
+            writeOnly: true,
+            description: The OAuth client secret. Write-only.,
+          }
+        clearClientSecret: { type: boolean }
+    PluginConnectionUpdate:
+      type: object
+      additionalProperties: false
+      required: [name, expectedRevision]
+      properties:
+        definition:
+          {
+            type: string,
+            description: Optional. A record's declaration never changes.,
+          }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        origin: { type: string, maxLength: 300 }
+        clientId:
+          type: string
+          maxLength: 256
+          description: An oauth2 connection's client ID. An empty string removes it. A new client ID deletes the tokens and an attempt in progress.
+        clientSecret:
+          {
+            type: string,
+            maxLength: 4096,
+            writeOnly: true,
+            description: Replaces the write-only client secret. The tokens stay.,
+          }
+        clearClientSecret: { type: boolean }
+        expectedRevision: { type: integer, minimum: 1 }
+    PluginConnectionConsentsWrite:
+      type: object
+      additionalProperties: false
+      required: [privateNetwork, plainHttp, plaintextSecret, expectedRevision]
+      properties:
+        privateNetwork: { type: boolean }
+        plainHttp: { type: boolean }
+        plaintextSecret: { type: boolean }
+        expectedRevision: { type: integer, minimum: 1 }
+    PluginConnectionInUseError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, details]
+          properties:
+            code: { type: string, const: plugin_connection_in_use }
+            message: { type: string }
+            details:
+              type: object
+              required: [references]
+              properties:
+                references:
+                  type: array
+                  items:
+                    { $ref: "#/components/schemas/PluginConnectionReference" }
     PluginInUseError:
       type: object
       required: [error]
@@ -22280,9 +24402,9 @@ components:
         ]
     Capability:
       type: string
-      pattern: "^[a-z][a-z0-9_.]{1,63}$"
+      pattern: "^([a-z][a-z0-9_.]{1,63}|plugin\\.[a-z0-9][a-z0-9._-]{0,126})$"
       description: >-
-        One capability from the server's closed vocabulary, such as media.upload or playlist.publish. GET /api/v1/roles/capabilities lists them.
+        One capability from the server's closed vocabulary, such as media.upload or playlist.publish, or a plugin capability, plugin.<plugin id>.<name>, that an installed plugin declares. GET /api/v1/roles/capabilities lists them.
     CapabilityDefinition:
       type: object
       additionalProperties: false
@@ -22291,7 +24413,9 @@ components:
         key: { $ref: "#/components/schemas/Capability" }
         group:
           type: string
-          enum:
+          description: >-
+            The Studio group of the capability. plugin marks a plugin capability. A later version can add a group.
+          x-extensible-enum:
             [
               media,
               widgets,
@@ -22305,6 +24429,7 @@ components:
               activity,
               plugins,
               administration,
+              plugin,
             ]
         requires:
           type: array
@@ -22319,6 +24444,22 @@ components:
         grantable:
           type: boolean
           description: Whether the caller may include it in a custom role.
+        plugin:
+          type: string
+          description: The plugin that declares a plugin capability.
+        pluginName:
+          type: string
+          description: The display name of that plugin.
+        title:
+          type: string
+          description: The plugin's title for a plugin capability.
+        description:
+          type: string
+          description: The plugin's description for a plugin capability.
+        active:
+          type: boolean
+          description: >-
+            For a plugin capability: false while its plugin is not installed. An inactive capability grants nothing and is never grantable.
     Role:
       type: object
       additionalProperties: false
@@ -22329,6 +24470,8 @@ components:
           description,
           builtin,
           capabilities,
+          inactiveCapabilities,
+          pendingCapabilities,
           userCount,
           createdAt,
           updatedAt,
@@ -22343,6 +24486,16 @@ components:
         capabilities:
           type: array
           items: { $ref: "#/components/schemas/Capability" }
+        inactiveCapabilities:
+          type: array
+          items: { $ref: "#/components/schemas/Capability" }
+          description: >-
+            Plugin capabilities the role holds whose plugin is not installed. They grant nothing. Saving the role keeps them, so they return to effect when the plugin is installed again.
+        pendingCapabilities:
+          type: array
+          items: { $ref: "#/components/schemas/Capability" }
+          description: >-
+            Active plugin capabilities the role holds that grant nothing because a prerequisite is missing. A save that keeps one must include its prerequisites.
         userCount:
           type: integer
           minimum: 0
@@ -22677,99 +24830,1005 @@ components:
           description: >-
             Chosen image asset, or null when no background is set and the login page falls back to its default artwork.
         imageUrl: { type: string }
-    CountdownBarInput:
+    CountdownBarInstanceInput:
       type: object
       additionalProperties: false
       required:
-        [
-          name,
-          message,
-          scheduleType,
-          daysOfWeek,
-          timezone,
-          leadTimeSeconds,
-          completionText,
-          showConfetti,
-          displayMode,
-          heightPx,
-          urgencyEnabled,
-          startingSoonSeconds,
-          urgentSeconds,
-          pulseSeconds,
-          enabled,
-          priority,
-          targetScope,
-          targetIds,
-        ]
+        - name
+        - targetScope
+        - targetIds
+        - timezone
       properties:
-        name: { type: string, minLength: 1, maxLength: 180 }
-        message: { type: string, minLength: 1, maxLength: 280 }
-        scheduleType: { enum: [weekly, one_time] }
-        targetTime: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$" }
-        daysOfWeek:
-          type: array
-          uniqueItems: true
-          items: { type: integer, minimum: 0, maximum: 6 }
-        oneTimeAt: { type: string, format: date-time }
-        timezone: { type: string, minLength: 1, maxLength: 100 }
-        leadTimeSeconds: { type: integer, minimum: 60, maximum: 2592000 }
-        completionText: { type: string, maxLength: 280 }
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+          description: Defaults to true on create and keeps its value on update.
+        message:
+          description: Message
+          type: string
+          maxLength: 1120
+          default: Lunch ends in
+        completionText:
+          description: Shown for one minute after the target; leave blank to hide at zero.
+          type: string
+          maxLength: 1120
         showConfetti:
+          description: Show confetti when the countdown reaches zero
           type: boolean
           default: false
-          description: >-
-            Show a short confetti fall from the top of the Player when the countdown reaches zero. This does not require completion text.
-        displayMode: { enum: [overlay, push] }
-        heightPx: { type: integer, minimum: 40, maximum: 320 }
+        scheduleType:
+          description: Schedule
+          enum:
+            - weekly
+            - one_time
+          default: weekly
+        targetTime:
+          description: Target time
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+        daysOfWeek:
+          description: Days of the week
+          type: array
+          uniqueItems: true
+          items:
+            type: integer
+            minimum: 0
+            maximum: 6
+          default: &a1
+            - 1
+            - 2
+            - 3
+            - 4
+            - 5
+        oneTimeAt:
+          description: The Player counts down to this instant.
+          type: string
+          format: date-time
+        timezone:
+          description: Timezone
+          type: string
+        leadTimeSeconds:
+          description: Appear this many minutes before
+          type: integer
+          minimum: 60
+          maximum: 2592000
+          default: 900
+        displayMode:
+          description: Mode
+          enum:
+            - overlay
+            - push
+          default: overlay
+        heightPx:
+          description: Bottom-bar height (px)
+          type: integer
+          minimum: 40
+          maximum: 320
+          default: 72
         progressFill:
-          enum: [none, drain]
+          description: Drain empties the bar from right to left as the target approaches.
+          enum:
+            - none
+            - drain
           default: none
-          description: >-
-            Background treatment behind the bar text. "drain" starts the bar fully tinted when the lead window opens and retreats the tint leftward as the target approaches, leaving only the bar background at zero. Omitted means "none".
         contentPadding:
+          description: Lower padding gives the message and countdown more room.
           type: integer
           minimum: 0
           maximum: 40
           default: 4
-          description: >-
-            Share of each side left as a gutter, as a percentage of the bar width. Lowering it gives a long message or a larger type size more room. The default 4 matches the bar's original gutters.
         textScale:
+          description: Increase the type size without changing the bar height.
           type: integer
           minimum: 25
           maximum: 500
           default: 100
-          description: >-
-            Percentage applied to the height-derived type size, so a bar can carry larger text without changing its height. 100 is the original appearance.
         fontId:
+          description: Add fonts in Settings. Screens that cannot load the font keep the default.
           type: string
           format: uuid
-          description: >-
-            An organization font library family the bar draws with, from `GET /api/v1/fonts`. Omit it, or send null, to keep the Player's own face. A Player draws the library family only when it hosts Plugin API 2 and the font service; every other Player keeps its own face. A family that is not in the library is rejected, and the library refuses to remove a family a bar uses.
         urgencyEnabled:
+          description: Change the bar automatically as the target approaches.
           type: boolean
           default: false
-          description: Enable automatic starting-soon, urgent, and final pulse stages.
         startingSoonSeconds:
+          description: Starting soon (orange), minutes before
           type: integer
           minimum: 2
           maximum: 86400
           default: 300
         urgentSeconds:
+          description: Urgent (red), seconds before
           type: integer
           minimum: 2
           maximum: 3600
           default: 60
         pulseSeconds:
+          description: The bar and text grow by 25% during this final stage.
           type: integer
           minimum: 1
           maximum: 60
           default: 10
-          description: Final seconds during which the urgent bar pulses and grows by 25 percent.
-        enabled: { type: boolean }
-        priority: { type: integer, minimum: -1000, maximum: 1000 }
-        targetScope: { enum: [all, screens, sync_groups, locations] }
+        priority:
+          type: integer
+          minimum: -1000
+          maximum: 1000
+          default: 0
+        targetScope:
+          enum:
+            - all
+            - screens
+            - sync_groups
+            - locations
         targetIds:
           type: array
           uniqueItems: true
           maxItems: 250
-          items: { type: string, format: uuid }
+          items:
+            type: string
+            format: uuid
+    CountdownBarInstanceUpdate:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - targetScope
+        - targetIds
+        - expectedRevision
+        - timezone
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+          description: Defaults to true on create and keeps its value on update.
+        message:
+          description: Message
+          type: string
+          maxLength: 1120
+          default: Lunch ends in
+        completionText:
+          description: Shown for one minute after the target; leave blank to hide at zero.
+          type: string
+          maxLength: 1120
+        showConfetti:
+          description: Show confetti when the countdown reaches zero
+          type: boolean
+          default: false
+        scheduleType:
+          description: Schedule
+          enum:
+            - weekly
+            - one_time
+          default: weekly
+        targetTime:
+          description: Target time
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+        daysOfWeek:
+          description: Days of the week
+          type: array
+          uniqueItems: true
+          items:
+            type: integer
+            minimum: 0
+            maximum: 6
+          default: *a1
+        oneTimeAt:
+          description: The Player counts down to this instant.
+          type: string
+          format: date-time
+        timezone:
+          description: Timezone
+          type: string
+        leadTimeSeconds:
+          description: Appear this many minutes before
+          type: integer
+          minimum: 60
+          maximum: 2592000
+          default: 900
+        displayMode:
+          description: Mode
+          enum:
+            - overlay
+            - push
+          default: overlay
+        heightPx:
+          description: Bottom-bar height (px)
+          type: integer
+          minimum: 40
+          maximum: 320
+          default: 72
+        progressFill:
+          description: Drain empties the bar from right to left as the target approaches.
+          enum:
+            - none
+            - drain
+          default: none
+        contentPadding:
+          description: Lower padding gives the message and countdown more room.
+          type: integer
+          minimum: 0
+          maximum: 40
+          default: 4
+        textScale:
+          description: Increase the type size without changing the bar height.
+          type: integer
+          minimum: 25
+          maximum: 500
+          default: 100
+        fontId:
+          description: Add fonts in Settings. Screens that cannot load the font keep the default.
+          type: string
+          format: uuid
+        urgencyEnabled:
+          description: Change the bar automatically as the target approaches.
+          type: boolean
+          default: false
+        startingSoonSeconds:
+          description: Starting soon (orange), minutes before
+          type: integer
+          minimum: 2
+          maximum: 86400
+          default: 300
+        urgentSeconds:
+          description: Urgent (red), seconds before
+          type: integer
+          minimum: 2
+          maximum: 3600
+          default: 60
+        pulseSeconds:
+          description: The bar and text grow by 25% during this final stage.
+          type: integer
+          minimum: 1
+          maximum: 60
+          default: 10
+        priority:
+          type: integer
+          minimum: -1000
+          maximum: 1000
+          default: 0
+        targetScope:
+          enum:
+            - all
+            - screens
+            - sync_groups
+            - locations
+        targetIds:
+          type: array
+          uniqueItems: true
+          maxItems: 250
+          items:
+            type: string
+            format: uuid
+        expectedRevision:
+          type: integer
+          minimum: 1
+          description: The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428.
+    CountdownBarInstance:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - targetScope
+        - targetIds
+        - id
+        - kind
+        - enabled
+        - revision
+        - createdAt
+        - updatedAt
+        - priority
+        - timezone
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+        message:
+          description: Message
+          type: string
+          maxLength: 1120
+          default: Lunch ends in
+        completionText:
+          description: Shown for one minute after the target; leave blank to hide at zero.
+          type: string
+          maxLength: 1120
+        showConfetti:
+          description: Show confetti when the countdown reaches zero
+          type: boolean
+          default: false
+        scheduleType:
+          description: Schedule
+          enum:
+            - weekly
+            - one_time
+          default: weekly
+        targetTime:
+          description: Target time
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+        daysOfWeek:
+          description: Days of the week
+          type: array
+          uniqueItems: true
+          items:
+            type: integer
+            minimum: 0
+            maximum: 6
+          default: *a1
+        oneTimeAt:
+          description: The Player counts down to this instant.
+          type: string
+          format: date-time
+        timezone:
+          description: Timezone
+          type: string
+        leadTimeSeconds:
+          description: Appear this many minutes before
+          type: integer
+          minimum: 60
+          maximum: 2592000
+          default: 900
+        displayMode:
+          description: Mode
+          enum:
+            - overlay
+            - push
+          default: overlay
+        heightPx:
+          description: Bottom-bar height (px)
+          type: integer
+          minimum: 40
+          maximum: 320
+          default: 72
+        progressFill:
+          description: Drain empties the bar from right to left as the target approaches.
+          enum:
+            - none
+            - drain
+          default: none
+        contentPadding:
+          description: Lower padding gives the message and countdown more room.
+          type: integer
+          minimum: 0
+          maximum: 40
+          default: 4
+        textScale:
+          description: Increase the type size without changing the bar height.
+          type: integer
+          minimum: 25
+          maximum: 500
+          default: 100
+        fontId:
+          description: Add fonts in Settings. Screens that cannot load the font keep the default.
+          type: string
+          format: uuid
+        urgencyEnabled:
+          description: Change the bar automatically as the target approaches.
+          type: boolean
+          default: false
+        startingSoonSeconds:
+          description: Starting soon (orange), minutes before
+          type: integer
+          minimum: 2
+          maximum: 86400
+          default: 300
+        urgentSeconds:
+          description: Urgent (red), seconds before
+          type: integer
+          minimum: 2
+          maximum: 3600
+          default: 60
+        pulseSeconds:
+          description: The bar and text grow by 25% during this final stage.
+          type: integer
+          minimum: 1
+          maximum: 60
+          default: 10
+        priority:
+          type: integer
+          minimum: -1000
+          maximum: 1000
+          default: 0
+        targetScope:
+          enum:
+            - all
+            - screens
+            - sync_groups
+            - locations
+        targetIds:
+          type: array
+          uniqueItems: true
+          maxItems: 250
+          items:
+            type: string
+            format: uuid
+        id:
+          type: string
+          format: uuid
+        kind:
+          const: instance
+        revision:
+          type: integer
+          minimum: 1
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    EmergencyAlertsOrganizationSettings:
+      type: object
+      additionalProperties: false
+      properties:
+        enabled:
+          description: Automated NWS monitoring
+          type: boolean
+          default: false
+        connection:
+          description: Monitoring reaches api.weather.gov through this connection. The ID of a connection of this plugin (nws).
+          type: string
+          format: uuid
+        areas:
+          description: Two-letter NWS area codes, for example OH.
+          type: array
+          maxItems: 60
+          items:
+            type: string
+        zones:
+          description: Six-character NWS zone codes, for example OHC049.
+          type: array
+          maxItems: 100
+          items:
+            type: string
+        pollIntervalSeconds:
+          description: Poll interval (seconds)
+          type: integer
+          minimum: 60
+          maximum: 3600
+          default: 120
+    NwsRuleInput:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - targetScope
+        - targetIds
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+          description: Defaults to true on create and keeps its value on update.
+        eventNames:
+          description: For example Tornado Warning. Leave empty to answer every event at or above the thresholds.
+          type: array
+          maxItems: 50
+          items:
+            type: string
+        minimumSeverity:
+          description: Minimum severity
+          enum:
+            - Minor
+            - Moderate
+            - Severe
+            - Extreme
+          default: Severe
+        minimumUrgency:
+          description: Minimum urgency
+          enum:
+            - Unknown
+            - Future
+            - Expected
+            - Immediate
+          default: Expected
+        responseMode:
+          description: Response
+          enum:
+            - takeover
+            - ticker
+          default: takeover
+        presentationMode:
+          description: Takeover content
+          enum:
+            - builtin
+            - playlist
+          default: builtin
+        playlistId:
+          description: Only non-empty playlists can be activated.
+          type: string
+          format: uuid
+        maximumDurationMinutes:
+          description: Applies when an alert has no end or its end is too far away.
+          type: integer
+          minimum: 5
+          maximum: 10080
+          default: 360
+        tickerDisplayMode:
+          description: Ticker placement
+          enum:
+            - push
+            - overlay
+          default: push
+        tickerHeightPx:
+          description: Ticker height (px)
+          type: integer
+          minimum: 40
+          maximum: 320
+          default: 96
+        tickerSpeed:
+          description: Ticker speed
+          enum:
+            - slow
+            - medium
+            - fast
+          default: medium
+        targetScope:
+          enum:
+            - all
+            - screens
+            - sync_groups
+            - locations
+        targetIds:
+          type: array
+          uniqueItems: true
+          maxItems: 250
+          items:
+            type: string
+            format: uuid
+    NwsRuleUpdate:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - targetScope
+        - targetIds
+        - expectedRevision
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+          description: Defaults to true on create and keeps its value on update.
+        eventNames:
+          description: For example Tornado Warning. Leave empty to answer every event at or above the thresholds.
+          type: array
+          maxItems: 50
+          items:
+            type: string
+        minimumSeverity:
+          description: Minimum severity
+          enum:
+            - Minor
+            - Moderate
+            - Severe
+            - Extreme
+          default: Severe
+        minimumUrgency:
+          description: Minimum urgency
+          enum:
+            - Unknown
+            - Future
+            - Expected
+            - Immediate
+          default: Expected
+        responseMode:
+          description: Response
+          enum:
+            - takeover
+            - ticker
+          default: takeover
+        presentationMode:
+          description: Takeover content
+          enum:
+            - builtin
+            - playlist
+          default: builtin
+        playlistId:
+          description: Only non-empty playlists can be activated.
+          type: string
+          format: uuid
+        maximumDurationMinutes:
+          description: Applies when an alert has no end or its end is too far away.
+          type: integer
+          minimum: 5
+          maximum: 10080
+          default: 360
+        tickerDisplayMode:
+          description: Ticker placement
+          enum:
+            - push
+            - overlay
+          default: push
+        tickerHeightPx:
+          description: Ticker height (px)
+          type: integer
+          minimum: 40
+          maximum: 320
+          default: 96
+        tickerSpeed:
+          description: Ticker speed
+          enum:
+            - slow
+            - medium
+            - fast
+          default: medium
+        targetScope:
+          enum:
+            - all
+            - screens
+            - sync_groups
+            - locations
+        targetIds:
+          type: array
+          uniqueItems: true
+          maxItems: 250
+          items:
+            type: string
+            format: uuid
+        expectedRevision:
+          type: integer
+          minimum: 1
+          description: The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428.
+    NwsRule:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - targetScope
+        - targetIds
+        - id
+        - kind
+        - enabled
+        - revision
+        - createdAt
+        - updatedAt
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+        eventNames:
+          description: For example Tornado Warning. Leave empty to answer every event at or above the thresholds.
+          type: array
+          maxItems: 50
+          items:
+            type: string
+        minimumSeverity:
+          description: Minimum severity
+          enum:
+            - Minor
+            - Moderate
+            - Severe
+            - Extreme
+          default: Severe
+        minimumUrgency:
+          description: Minimum urgency
+          enum:
+            - Unknown
+            - Future
+            - Expected
+            - Immediate
+          default: Expected
+        responseMode:
+          description: Response
+          enum:
+            - takeover
+            - ticker
+          default: takeover
+        presentationMode:
+          description: Takeover content
+          enum:
+            - builtin
+            - playlist
+          default: builtin
+        playlistId:
+          description: Only non-empty playlists can be activated.
+          type: string
+          format: uuid
+        maximumDurationMinutes:
+          description: Applies when an alert has no end or its end is too far away.
+          type: integer
+          minimum: 5
+          maximum: 10080
+          default: 360
+        tickerDisplayMode:
+          description: Ticker placement
+          enum:
+            - push
+            - overlay
+          default: push
+        tickerHeightPx:
+          description: Ticker height (px)
+          type: integer
+          minimum: 40
+          maximum: 320
+          default: 96
+        tickerSpeed:
+          description: Ticker speed
+          enum:
+            - slow
+            - medium
+            - fast
+          default: medium
+        targetScope:
+          enum:
+            - all
+            - screens
+            - sync_groups
+            - locations
+        targetIds:
+          type: array
+          uniqueItems: true
+          maxItems: 250
+          items:
+            type: string
+            format: uuid
+        id:
+          type: string
+          format: uuid
+        kind:
+          const: rule
+        revision:
+          type: integer
+          minimum: 1
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    MenuBoardInput:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+          description: Defaults to true on create and keeps its value on update.
+        connection:
+          description: Square connection. The ID of a connection of this plugin (square).
+          type: string
+          format: uuid
+        imagesConnection:
+          description: Optional. Without it the menu shows no pictures. The ID of a connection of this plugin (square_images).
+          type: string
+          format: uuid
+        locationId:
+          description: Optional. With a location, items that location does not sell are left out and sold-out items show as unavailable.
+          type: string
+          maxLength: 64
+        sample:
+          description: Publish a fixed sample menu instead of reading Square.
+          type: boolean
+          default: false
+    MenuBoardUpdate:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - expectedRevision
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+          description: Defaults to true on create and keeps its value on update.
+        connection:
+          description: Square connection. The ID of a connection of this plugin (square).
+          type: string
+          format: uuid
+        imagesConnection:
+          description: Optional. Without it the menu shows no pictures. The ID of a connection of this plugin (square_images).
+          type: string
+          format: uuid
+        locationId:
+          description: Optional. With a location, items that location does not sell are left out and sold-out items show as unavailable.
+          type: string
+          maxLength: 64
+        sample:
+          description: Publish a fixed sample menu instead of reading Square.
+          type: boolean
+          default: false
+        expectedRevision:
+          type: integer
+          minimum: 1
+          description: The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428.
+    MenuBoard:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - id
+        - kind
+        - enabled
+        - revision
+        - createdAt
+        - updatedAt
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+        connection:
+          description: Square connection. The ID of a connection of this plugin (square).
+          type: string
+          format: uuid
+        imagesConnection:
+          description: Optional. Without it the menu shows no pictures. The ID of a connection of this plugin (square_images).
+          type: string
+          format: uuid
+        locationId:
+          description: Optional. With a location, items that location does not sell are left out and sold-out items show as unavailable.
+          type: string
+          maxLength: 64
+        sample:
+          description: Publish a fixed sample menu instead of reading Square.
+          type: boolean
+          default: false
+        id:
+          type: string
+          format: uuid
+        kind:
+          const: menu
+        revision:
+          type: integer
+          minimum: 1
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    RoomSignInput:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+          description: Defaults to true on create and keeps its value on update.
+        connection:
+          description: The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
+          type: string
+          format: uuid
+        calendarId:
+          description: The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar.
+          type: string
+          maxLength: 254
+        lookAheadDays:
+          description: How many days of meetings to publish.
+          type: integer
+          minimum: 1
+          maximum: 14
+          default: 2
+        showTitles:
+          description: Off shows every meeting as Busy, for rooms where titles are private.
+          type: boolean
+          default: true
+        sample:
+          description: Publish a fixed set of sample meetings instead of reading Google. Use it to try a sign before you connect a calendar.
+          type: boolean
+          default: false
+    RoomSignUpdate:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - expectedRevision
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+          description: Defaults to true on create and keeps its value on update.
+        connection:
+          description: The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
+          type: string
+          format: uuid
+        calendarId:
+          description: The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar.
+          type: string
+          maxLength: 254
+        lookAheadDays:
+          description: How many days of meetings to publish.
+          type: integer
+          minimum: 1
+          maximum: 14
+          default: 2
+        showTitles:
+          description: Off shows every meeting as Busy, for rooms where titles are private.
+          type: boolean
+          default: true
+        sample:
+          description: Publish a fixed set of sample meetings instead of reading Google. Use it to try a sign before you connect a calendar.
+          type: boolean
+          default: false
+        expectedRevision:
+          type: integer
+          minimum: 1
+          description: The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428.
+    RoomSign:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - id
+        - kind
+        - enabled
+        - revision
+        - createdAt
+        - updatedAt
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+        connection:
+          description: The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
+          type: string
+          format: uuid
+        calendarId:
+          description: The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar.
+          type: string
+          maxLength: 254
+        lookAheadDays:
+          description: How many days of meetings to publish.
+          type: integer
+          minimum: 1
+          maximum: 14
+          default: 2
+        showTitles:
+          description: Off shows every meeting as Busy, for rooms where titles are private.
+          type: boolean
+          default: true
+        sample:
+          description: Publish a fixed set of sample meetings instead of reading Google. Use it to try a sign before you connect a calendar.
+          type: boolean
+          default: false
+        id:
+          type: string
+          format: uuid
+        kind:
+          const: room
+        revision:
+          type: integer
+          minimum: 1
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time

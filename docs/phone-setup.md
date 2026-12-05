@@ -5,13 +5,15 @@ phone. The person does not type the address with a remote.
 
 Status:
 
-- The setup relay in `apps/setup-relay` is implemented and tested.
-- The Edge, Windows, and Android Players show the setup QR code and accept an
-  envelope. Player Core implements the Player requirements once for all three.
-- The Studio route `/screens/setup` is not implemented. Until it is, no phone
-  can complete a setup.
-- The legacy Electron Linux Player does not implement phone setup. It gets the
-  server address from [LAN discovery](mdns-discovery.md) or from manual entry.
+- The relay and the Studio setup route are implemented. Edge, Android, and
+  the shared Windows/macOS host use Player Core to display and receive a setup code.
+- Protocol version 2 uses the draft hybrid HPKE suite. Version 1 is removed;
+  there is no downgrade or compatibility path.
+- Phone setup stays off by default until the hybrid HPKE specification is final,
+  the relay is deployed, and qualification on physical phones and Players passes.
+  Use the host settings below for explicit protocol tests only.
+- LAN discovery and manual entry do not depend on phone setup. Browser Player
+  and retired Electron Player do not implement phone setup.
 
 ## Why a relay
 
@@ -49,7 +51,7 @@ not available, those methods continue to operate.
 
 ## Sequence
 
-1. The Player makes a P-256 ECDH key pair and a setup code. The setup code is
+1. The Player makes a X-Wing key pair and a setup code. The setup code is
    16 random bytes.
 2. The Player opens a WebSocket to the relay with the setup code.
 3. The Player shows a QR code with the setup page URL.
@@ -71,14 +73,14 @@ not available, those methods continue to operate.
 The QR code contains this URL:
 
 ```text
-https://setup.tilecast.org/#v=1&r=<setup-code>&k=<player-key>
+https://setup.tilecast.org/#v=2&r=<setup-code>&k=<player-key>
 ```
 
-| Field | Value                                                                       |
-| ----- | --------------------------------------------------------------------------- |
-| `v`   | `1`                                                                         |
-| `r`   | Setup code. 16 random bytes, base64url without padding, 22 characters.      |
-| `k`   | Player public key. Uncompressed P-256 point, base64url, 87 characters (`B`) |
+| Field | Value                                                                      |
+| ----- | -------------------------------------------------------------------------- |
+| `v`   | `2`                                                                        |
+| `r`   | Setup code. 16 random bytes, base64url without padding, 22 characters.     |
+| `k`   | Player public key. X-Wing, 1216 bytes, unpadded base64url, 1622 characters |
 
 The values are in the fragment. A browser does not send the fragment to a
 server. Thus the relay does not get the setup code or the key from the setup
@@ -94,10 +96,11 @@ The setup page is static. It does not send a request to the relay.
 - It applies the shared server address policy to the Studio address. The
   corpus in `packages/player-contracts/fixtures/server-url-policy.json` pins
   the page implementation.
-- It keeps the last accepted address in the phone browser `localStorage`. The
-  next setup shows this address.
-- It opens `<address>/screens/setup#v=1&r=<setup-code>&k=<player-key>`.
-- It shows English, Spanish, or Russian text, from the browser language.
+- It lets the person select whether to keep the address in the phone browser
+  `localStorage`. If selected, the next setup shows this address. Clear the
+  selection to remove the saved address.
+- It opens `<address>/screens/setup#v=2&r=<setup-code>&k=<player-key>`.
+- It uses the browser language and supports the nine Studio languages.
 - Its Content Security Policy permits only its own scripts and styles.
 - It has the appearance of the Studio sign-in page. `scripts/build.mjs` takes
   the logo from `apps/dashboard/src/components/TilecastLogo.tsx` and the Geist
@@ -106,29 +109,31 @@ The setup page is static. It does not send a request to the relay.
 
 ## Envelope
 
-Studio seals the payload with ECIES on P-256:
+Studio uses HPKE base mode with X-Wing (ML-KEM-768 + X25519, KEM ID
+`0x647a`), HKDF-SHA-256 (`0x0001`), and AES-256-GCM (`0x0002`).
+The application context (HPKE `info`) is UTF-8 `tilecast-setup-v2`.
+The authenticated additional data is the UTF-8 setup code. Only one message
+uses the HPKE context. The relay knows the setup code; it is not a secret
+input to the key derivation function.
 
-1. Make an ephemeral P-256 ECDH key pair.
-2. Derive 256 shared bits with ECDH from the ephemeral private key and the
-   Player public key.
-3. Derive an AES-256-GCM key with HKDF-SHA-256:
-   - input key material: the shared bits;
-   - salt: the raw ephemeral public key, then the raw Player public key
-     (130 bytes);
-   - info: the UTF-8 bytes of `tilecast-setup-v1`.
-4. Encrypt the payload with a random 12-byte nonce. The additional data is the
-   UTF-8 bytes of the setup code.
+The implementations are Rust `hpke` 0.15.2 and browser `@hpke/core` 1.10.1
+with `@hpke/hybridkem-x-wing` 0.7.1. They use the current draft X-Wing suite;
+this is not a claim of compliance with a future final HPKE specification.
+Do not implement a KEM combiner or HPKE in Tilecast.
 
 The envelope is a JSON object:
 
 ```json
 {
-  "v": 1,
-  "epk": "<ephemeral public key, uncompressed, base64url>",
-  "iv": "<nonce, base64url>",
-  "ct": "<ciphertext and tag, base64url>"
+  "v": 2,
+  "enc": "<1120 byte encapsulation, base64url without padding>",
+  "ct": "<ciphertext and tag, base64url without padding>"
 }
 ```
+
+The encrypted plaintext is at most 1024 bytes, with a 16-byte tag. The relay
+limits the wire envelope to 4096 bytes. The QR URL is at most 4096 bytes.
+Neither the relay nor the Player accepts a version 1 envelope.
 
 The payload is a JSON object:
 
@@ -139,19 +144,19 @@ The payload is a JSON object:
 }
 ```
 
-`apps/setup-relay/test/envelope.test.ts` is a reference implementation with
-WebCrypto. The additional data binds the envelope to one setup code. The
-Player must reject an envelope that does not open.
+The shared fixture in `packages/player-contracts/fixtures/phone-setup-envelope.json`
+contains a JavaScript-sealed envelope that the Rust Player opens. Studio tests
+also seal and open new envelopes. The relay test checks transport without decryption.
 
 ## Relay API
 
-The relay has one endpoint, `/v1/rendezvous`. The setup code is in the
+The relay has one endpoint, `/v2/rendezvous`. The setup code is in the
 `Authorization` header as `Rendezvous <setup-code>`. The setup code is never in
 a URL path or a query string.
 
 ### Player connection
 
-The Player sends `GET /v1/rendezvous` with a WebSocket upgrade.
+The Player sends `GET /v2/rendezvous` with a WebSocket upgrade.
 
 - The relay sends one text message: the envelope. Then it closes with code
   `1000`.
@@ -166,7 +171,7 @@ The Player sends `GET /v1/rendezvous` with a WebSocket upgrade.
 
 ### Studio delivery
 
-Studio sends `PUT /v1/rendezvous` with the envelope as the body. The relay
+Studio sends `PUT /v2/rendezvous` with the envelope as the body. The relay
 permits this request from all origins. The request carries no cookies.
 
 | Status | Body or `error.code`           | Meaning                                                    |
@@ -177,7 +182,7 @@ permits this request from all origins. The request carries no cookies.
 | `401`  | `invalid_rendezvous`           | The `Authorization` header has no valid setup code.        |
 | `409`  | `rendezvous_occupied`          | The setup code already has an envelope.                    |
 | `410`  | `rendezvous_closed`            | The setup code expired or the Player received an envelope. |
-| `413`  | `envelope_too_large`           | The body is larger than 2048 bytes.                        |
+| `413`  | `envelope_too_large`           | The body is larger than 4096 bytes.                        |
 | `429`  | `rate_limited`                 | Too many requests from this client address.                |
 
 A Player connection also gets `410`, `401`, or `429` with the same codes.
@@ -238,16 +243,15 @@ connection and the envelope in `crates/player-client/src/phone_setup.rs`.
 - `PairingStatus::Waiting` carries the session server address, so a host that
   did not start the session can show it.
 - `packages/player-contracts/fixtures/phone-setup-envelope.json` pins the
-  envelope. `player-client` opens it with the shared secret, and the relay
-  tests open it with WebCrypto.
+  envelope. `player-client` and Studio open it. The relay tests carry it unchanged.
 
 Each host draws the session and supplies the relay address:
 
-| Host    | Surface                                                              | Relay setting                                                                          |
-| ------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Edge    | Runtime setup surface through `phoneSetup` in the setup presentation | `[pairing] phone_setup` and `setup_relay_url` in `/etc/tilecast-edge/edge.toml`        |
-| Windows | Runtime setup surface through `phoneSetup` in the setup presentation | `[pairing] phone_setup` and `setup_relay_url` in `tilecast-windows.toml`               |
-| Android | Compose panel beside the search and manual entry screens             | Build property `TILECAST_PLAYER_SETUP_RELAY_URL`; an empty value turns phone setup off |
+| Host    | Surface                                                              | Relay setting                                                                   |
+| ------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Edge    | Runtime setup surface through `phoneSetup` in the setup presentation | `[pairing] phone_setup` and `setup_relay_url` in `/etc/tilecast-edge/edge.toml` |
+| Windows | Runtime setup surface through `phoneSetup` in the setup presentation | `[pairing] phone_setup` and `setup_relay_url` in `tilecast-windows.toml`        |
+| Android | Compose panel beside the search and manual entry screens             | Build property `TILECAST_PLAYER_SETUP_RELAY_URL`; empty by default              |
 
 The Runtime shows the QR code when the setup presentation has
 `phoneSetup.state` `ready`. It shows a "Show setup code" control for `paused`
@@ -257,14 +261,22 @@ the IPC method `setup.resume_phone_setup`.
 
 ## Studio requirements
 
-- `/screens/setup` requires a signed-in Owner or Administrator.
+- `/screens/setup` requires a signed-in account with `screen.pair`. The login
+  redirect keeps the setup fragment out of the query string.
+- Phone setup requires HTTPS for Studio because the sender uses Web Crypto.
+  Local HTTP installations can use LAN discovery or manual entry.
 - Studio sends its own origin as `serverUrl`. The phone reached Studio at this
   address, so the screen can often reach it too.
 - Studio sends its installation ID as `installationId`.
 - Studio uses a fixed relay address. Studio does not get the relay address from
   the fragment.
-- After delivery, Studio tells the person to look at the screen. The person
-  approves the screen with the existing approval flow.
+- Studio asks the person to confirm the address before delivery. After relay
+  acceptance, it tells the person to look at the screen and enter or scan the
+  pairing code. The person approves it with the existing approval flow.
+  If delivery fails or the code expires, Studio tells the person to look at the
+  screen before trying again. It gives the person a way to use a pairing code
+  without sending a second envelope. Studio removes the used setup fragment
+  from the current history entry when the person continues.
 - The QR scanner in the Pair screen dialog accepts a setup QR code. Studio
   reads the fragment with the same rules as the setup page. Then it seals and
   delivers the envelope directly, without the setup page. The scanner must not
@@ -278,19 +290,32 @@ the IPC method `setup.resume_phone_setup`.
 | The relay or its operator is hostile     | The relay cannot open the envelope. It can drop or delay an envelope. It cannot make an envelope that the Player accepts without the Player key from the QR code. |
 | A person repeats an old envelope         | The slot accepts one envelope. The additional data binds the envelope to one setup code. The Player makes a new key for each QR code.                             |
 | A person guesses a setup code            | The setup code has 128 random bits.                                                                                                                               |
-| A person sends too many requests         | The relay limits connections to 60 and deliveries to 20 each minute for each client address. An envelope is at most 2048 bytes.                                   |
+| A person sends too many requests         | The relay limits connections to 60 and deliveries to 20 each minute for each client address. An envelope is at most 4096 bytes.                                   |
 
 The relay sees client IP addresses and the time of each setup. It does not see
 the server address or the installation ID.
 
-The Player's WSS connection can use hybrid TLS key agreement. This protects
-that connection. The version 1 envelope uses classical P-256 key agreement
-and has no protection against future quantum decryption of recorded
-envelopes. To add this protection, define a new envelope version after the
-[hybrid HPKE specification](https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/)
-is final and maintained Rust and browser JavaScript implementations support
-the same suite. Check those implementations against shared vectors and test
-the QR delivery flow and envelope size limit before enabling the new version.
+The Player WSS connection can negotiate hybrid TLS key agreement. The version 2
+HPKE envelope also uses hybrid key agreement independent of TLS. The payload
+contains a server address and installation ID, not a device credential or
+enrollment token. The relay operator can drop or delay a message; the static
+setup page must also be served with its specified security headers.
+
+### Post-quantum migration gate
+
+Version 2 implements the draft suite for interoperability and protocol tests.
+Do not enable it by default until the [hybrid HPKE specification](https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/)
+is final and the maintained implementations agree with the published suite.
+If the final suite changes, use a new wire version instead of changing version 2.
+Before enabling it:
+
+1. Confirm the final specification and library versions; run the cross-language
+   fixtures and negative tests with those versions.
+2. Test scanning the full QR on physical displays and iOS and Android phones.
+   Test login, MFA, approval, expiry, invalid messages, and manual entry fallback.
+3. Deploy the relay and setup page with the matching version and rate limits.
+4. Qualify the full delivery and installation identity check on each supported
+   Player. Enable the feature only after these checks pass.
 
 ## Operation
 
@@ -299,7 +324,7 @@ assets serve the setup page. The relay does not need a database or secrets.
 
 - The Player socket uses WebSocket hibernation. A waiting Player does not use
   Durable Object duration between pings.
-- Static asset requests are free and have no limit. Only `/v1/rendezvous`
+- Static asset requests are free and have no limit. Only `/v2/rendezvous`
   requests use the Worker and Durable Object allowances.
 - The rate limits use the Workers rate limiting binding.
 - The production address is `setup.tilecast.org`. Add this custom domain to
@@ -325,7 +350,7 @@ Before the first Player release that shows the QR code:
 
 1. Move the account to Workers Paid. On this plan the allowances are monthly
    and an overage has a cost. An overage does not stop the relay.
-2. Add a Cloudflare rate limiting rule for `/v1/rendezvous` on the relay
+2. Add a Cloudflare rate limiting rule for `/v2/rendezvous` on the relay
    hostname. A zone rule stops a request before the Worker runs, so the
    request does not count as a Worker request. This rule needs the domain DNS
    on Cloudflare.
@@ -333,7 +358,7 @@ Before the first Player release that shows the QR code:
 To deploy, run `npm ci` and `npm run deploy` in `apps/setup-relay`. Wrangler
 must be signed in to the Cloudflare account that owns the domain.
 
-An operator can run a separate relay. Each Player and Studio must then use
-that relay address. A new Player cannot learn a relay address before setup, so
-an operator must configure it on each Player. Most installations use the
-public relay.
+An operator can run a separate relay for protocol tests. The Player settings
+can select that relay. A custom Studio build must use the same fixed origin
+and allow it in the Server content security policy. Most installations use
+the public relay.

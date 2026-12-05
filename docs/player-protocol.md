@@ -123,6 +123,14 @@ heartbeat field ships server-first: the strict HTTP fallback rejects a
 heartbeat with unknown fields, so the server accepts a field before any
 player sends it.
 
+Native Players capture the producing release family and version when a
+telemetry sample is queued. They send them as optional
+`Tilecast-Player-Family` and `Tilecast-Player-Version` headers on
+`POST /api/v1/player/telemetry`, leaving the JSON body compatible with
+older Servers. The Server attributes only recognized release identities;
+missing or invalid headers never prevent ingestion and leave the sample
+unattributed. A late sample is not stamped with the uploading Player's version.
+
 Edge reports `renderer_startup_failed` or `drm_display_unavailable` when
 the renderer fails before IPC startup. These are stable, bounded tokens,
 not raw system logs. They use the existing `lastRendererFailure` heartbeat

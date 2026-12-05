@@ -11,7 +11,7 @@ The public SDKs and Hello Services sample are available under Apache-2.0. Your i
 
 Use Package API v3 or v4 and list each service in `capabilities.services` with its `{id, version}`. The install review shows every grant and the operations it unlocks before anything installs. Unknown services fail the review.
 
-Services cover organization facts, installation facts, screen and target directories, content, managed presentations, takeovers, the basic user directory, audit events, Player display control, and external Player plugin state. Each grant names its exact supported version. For the full inventory, see the [package service capabilities engineering reference](https://github.com/gbyo/tilecast/blob/main/docs/package-services.md).
+Services cover organization facts, installation facts, screen and target directories, content, managed presentations, takeovers, the basic user directory, audit events, package storage, Player display control, and external Player plugin state. Each grant names its exact supported version. For the full inventory, see the [package service capabilities engineering reference](https://github.com/gbyo/tilecast/blob/main/docs/package-services.md).
 
 ## Call services from Wasm
 
@@ -19,7 +19,28 @@ Guests call `tilecast.call_v1` with an operation token such as `screens.read@1/l
 
 The reference guest SDK (`packages/package-guest-sdk`) owns the unsafe boundary, envelope parsing, and typed shapes. The Hello Services sample (`packages/package-samples/hello-services`) shows a scheduled job that reads screens and writes one audit event.
 
-Background jobs run as the system with no user actor. Studio interface calls run as the signed-in account with that operation's dashboard role policy.
+Background jobs run with no user actor. They read the installation-wide view that the service grant approves, and never borrow the access of the person who installed the package. Studio interface calls run as the signed-in account with that operation's dashboard role policy.
+
+`content.read@2` and `activity.read@1` are the current read services for content and Activity, with cursor pagination. `content.read@1` keeps working exactly as before, but it is a different grant: moving a package to `content.read@2` shows up as a permission change in the update review. See the [plugin read services reference](https://github.com/gbyo/tilecast/blob/main/docs/plugin-read-services.md).
+
+## Keep state in package storage
+
+Set `capabilities.storage` to `true` for the `kv_get` and `kv_set` imports. Add the `storage.kv@1` service grant when you also need to delete a key or write only if the current value is what you expect (`compareAndSet`). Both use the same package namespace: a value you write with `kv_set` reads back through `storage.kv@1`, and the reverse. Keys hold up to 128 bytes, values up to 64 KiB, and the whole package up to 1 MiB. The Rust guest SDK's `storage` module wraps the service with the right buffer sizes:
+
+```rust
+use tilecast_package_guest::storage;
+
+let cursor = storage::get("cursor")?;
+if storage::compare_and_set("cursor", cursor.as_deref(), b"next-page")? {
+    // This run moved the cursor; another run did not get there first.
+}
+```
+
+Bundled plugins call the same service and get the same answers. The [installed parity reference](https://github.com/gbyo/tilecast/blob/main/docs/plugin-installed-parity.md) lists which services packages and bundled plugins share, and why the rest differ.
+
+## Fetch from approved hosts
+
+List each HTTPS host in `capabilities.network.hosts`. The `http_fetch` import makes one GET to a listed host on the default port. Tilecast refuses any other URL before it looks the name up. The request then goes through the same outbound engine that bundled plugins use: it refuses private, loopback, and other non-public addresses, follows no redirects, and stops after 1 MiB or 10 seconds. A response outside the 2xx range is an error.
 
 ## Poll a source every few seconds
 

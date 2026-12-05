@@ -629,7 +629,7 @@
       "remote": "For screens at other sites. They connect through the public HTTPS address."
     },
     "connectAddress": "Server address",
-    "connectLinux": "Linux Player",
+    "connectLinux": "Tilecast Edge",
     "copy": "Copy {{label}}",
     "copied": "Copied",
     "copyFailed": "Could not copy. Select the text and copy it.",
@@ -1055,7 +1055,8 @@
       "TILECAST_MOSAIC_DISABLED": "Usage reporting turned off",
       "TILECAST_DATABASE_URL": "Database connection",
       "TILECAST_PRESENTATION_NETWORK_KEY": "Presentation Network key",
-      "TILECAST_SUPERVISOR_TOKEN": "Supervisor credential"
+      "TILECAST_SUPERVISOR_TOKEN": "Supervisor credential",
+      "TILECAST_SECRETS_KEY_FILE": "Plugin secret key file"
     }
   },
   "email": {

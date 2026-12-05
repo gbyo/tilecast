@@ -4,6 +4,8 @@ import { CircleCheck, QrCode } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
+import { hasCapability } from "../auth/capabilities";
+import { GuidanceNotice } from "../guidance/GuidanceNotice";
 import { useMyAccess } from "../content/mediaPermissions";
 import { api } from "../api/client";
 import type { PairingRequest, Screen } from "../api/types";
@@ -38,6 +40,11 @@ import {
   type ApprovalForm,
 } from "./pairingFlow";
 import { normalizePairingCode, parsePairingQr } from "./pairingQr";
+import { parsePhoneSetupQr, type PhoneSetupCode } from "./phoneSetup";
+import {
+  PhoneSetupDelivery,
+  type PhoneSetupProgress,
+} from "./PhoneSetupDelivery";
 
 /** Focuses a stage heading once, when its stage mounts. */
 function StageHeading({ children }: { children: string }) {
@@ -261,6 +268,7 @@ function PairingSuccessStage({
   onClose: () => void;
 }) {
   const { t } = useTranslation("screens");
+  const auth = useAuth();
   return (
     <div className="space-y-4">
       <div className="flex items-start gap-3">
@@ -275,6 +283,10 @@ function PairingSuccessStage({
           <p className="text-sm text-muted-foreground">{t("success.body")}</p>
         </div>
       </div>
+      {!screen.nowPlayingName &&
+        hasCapability(auth.status, "screen.assign") && (
+          <GuidanceNotice id="pairNext" />
+        )}
       <div className="flex flex-wrap items-center justify-end gap-2">
         <Button type="button" variant="outline" onClick={onClose}>
           {t("success.done")}
@@ -294,6 +306,9 @@ function PairingSuccessStage({
  */
 export function PairScreenFlow({
   initialCode,
+  initialPhoneSetup,
+  initialPhoneSetupProgress,
+  onPhoneSetupContinue,
   requestId,
   canManage,
   onClose,
@@ -302,6 +317,9 @@ export function PairScreenFlow({
 }: {
   onBack?: () => void;
   initialCode?: string;
+  initialPhoneSetup?: PhoneSetupCode | null;
+  initialPhoneSetupProgress?: PhoneSetupProgress;
+  onPhoneSetupContinue?: (progress: PhoneSetupProgress) => void;
   requestId?: string;
   canManage: boolean;
   onClose: () => void;
@@ -317,6 +335,10 @@ export function PairScreenFlow({
   const [codeError, setCodeError] = useState<string>();
   const [resolving, setResolving] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [phoneSetup, setPhoneSetup] = useState(initialPhoneSetup);
+  const [phoneSetupProgress, setPhoneSetupProgress] = useState(
+    initialPhoneSetupProgress,
+  );
   const scannerAvailable = useNativeQrScannerAvailable();
   const scanQr = useNativeQrScanner();
   const identity = useQuery({
@@ -349,6 +371,14 @@ export function PairScreenFlow({
     try {
       const result = await scanQr();
       if (!result || result.outcome !== "scanned" || !result.value) return;
+      const setup = parsePhoneSetupQr(result.value);
+      if (setup) {
+        setPhoneSetup(setup);
+        setCodeError(undefined);
+        setPhoneSetupProgress(undefined);
+        setCode("");
+        return;
+      }
       const installationId = identity.data?.installationId;
       if (!installationId) {
         setCodeError(t("pair.resolveError"));
@@ -406,6 +436,23 @@ export function PairScreenFlow({
     );
   }
 
+  if (phoneSetup) {
+    return (
+      <PhoneSetupDelivery
+        setup={phoneSetup}
+        onContinue={(progress) => {
+          if (onPhoneSetupContinue) {
+            onPhoneSetupContinue(progress);
+            return;
+          }
+          setPhoneSetup(undefined);
+          setPhoneSetupProgress(progress);
+          setCode("");
+        }}
+      />
+    );
+  }
+
   if (paired) {
     return (
       <PairingSuccessStage
@@ -436,6 +483,26 @@ export function PairScreenFlow({
         void lookup(code);
       }}
     >
+      {phoneSetupProgress && (
+        <div className="space-y-1.5">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            {t("phoneSetup.approveStep")}
+          </p>
+          <StageHeading>{t("phoneSetup.continueTitle")}</StageHeading>
+          <p role="status" className="text-sm text-muted-foreground">
+            {t(
+              phoneSetupProgress === "sent"
+                ? "phoneSetup.sent"
+                : "phoneSetup.check",
+            )}
+          </p>
+        </div>
+      )}
+      {phoneSetup === null && (
+        <Alert variant="destructive">
+          <AlertDescription>{t("phoneSetup.invalid")}</AlertDescription>
+        </Alert>
+      )}
       {scannerAvailable ? (
         <div className="space-y-3">
           <p className="text-sm text-muted-foreground">{t("qr.scanHint")}</p>
@@ -455,13 +522,18 @@ export function PairScreenFlow({
           </div>
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">{t("pair.body")}</p>
+        !phoneSetupProgress && (
+          <p className="text-sm text-muted-foreground">{t("pair.body")}</p>
+        )
       )}
       <PairingCodeInput
         value={code}
-        onChange={setCode}
+        onChange={(value) => {
+          setCode(value);
+          setCodeError(undefined);
+        }}
         error={codeError}
-        autoFocus
+        autoFocus={!phoneSetupProgress}
       />
       <div className="flex flex-wrap items-center justify-end gap-2">
         <Button type="button" variant="outline" onClick={onBack ?? onClose}>

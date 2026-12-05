@@ -88,6 +88,21 @@ impl WindowCapture for GraphicsCapture {
     fn capture_bgra(&self, window: usize, wait: Duration) -> Result<CapturedBgra, &'static str> {
         crate::win32::capture_window_bgra(window as *mut std::ffi::c_void, wait)
     }
+    fn probe_live_encoder(&self) {
+        crate::live_encoder::probe();
+    }
+    fn watch_live_capabilities(&self) -> player_core::WatchLiveCapabilities {
+        crate::live_encoder::capabilities()
+    }
+    fn start_live_encoder(
+        &self,
+        window: usize,
+        config: player_core::EncoderConfig,
+        sink: player_core::EncodedChunkSink,
+        protected: Box<dyn Fn() -> bool + Send>,
+    ) -> Result<Box<dyn player_core::LiveEncoder>, player_core::CaptureError> {
+        Ok(Box::new(crate::live_encoder::start(window, config, sink, protected)?))
+    }
 }
 
 /// Signed MSIX updates (`crate::update`).

@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SetupBridge, StatusSurface } from "./status-surface";
 import "./status-surface";
+import fixture from "../../../player-contracts/fixtures/phone-setup-envelope.json";
 
 function renderSetup(submit: SetupBridge["submit"]) {
   const view = document.createElement(
@@ -81,7 +82,7 @@ describe("status-surface phone setup", () => {
   it("shows the setup QR code beside manual entry", async () => {
     const view = renderPhone({
       state: "ready",
-      url: "https://setup.tilecast.org/#v=1&r=AAAAAAAAAAAAAAAAAAAAAA&k=B",
+      url: `https://setup.tilecast.org/#v=2&r=${fixture.player.setupCode}&k=${fixture.player.publicKey}`,
     });
     await view.updateComplete;
     const qr = view.querySelector<HTMLImageElement>(".phone-setup__qr");
@@ -90,7 +91,11 @@ describe("status-surface phone setup", () => {
       "Set up with your phone",
     );
     expect(view.querySelector(".phone-setup__notice")).toBeNull();
-    expect(view.querySelector("#setup-input")).not.toBeNull();
+    expect(view.querySelector(".setup-address #setup-input")).not.toBeNull();
+    expect(view.querySelector(".setup-layout .phone-setup")).not.toBeNull();
+    expect(view.querySelector(".setup-address h2")?.textContent?.trim()).toBe(
+      "Or connect on this display",
+    );
     view.remove();
   });
 

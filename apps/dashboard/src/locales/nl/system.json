@@ -629,7 +629,7 @@
       "remote": "Voor schermen op andere locaties. Ze maken verbinding via het openbare HTTPS-adres."
     },
     "connectAddress": "Serveradres",
-    "connectLinux": "Linux-player",
+    "connectLinux": "Tilecast Edge",
     "copy": "{{label}} kopiëren",
     "copied": "Gekopieerd",
     "copyFailed": "Kopiëren is mislukt. Selecteer de tekst en kopieer die.",
@@ -1055,7 +1055,8 @@
       "TILECAST_MOSAIC_DISABLED": "Gebruiksrapportage uitgeschakeld",
       "TILECAST_DATABASE_URL": "Database verbinding",
       "TILECAST_PRESENTATION_NETWORK_KEY": "Presentation Network-sleutel",
-      "TILECAST_SUPERVISOR_TOKEN": "Supervisor-referentie"
+      "TILECAST_SUPERVISOR_TOKEN": "Supervisor-referentie",
+      "TILECAST_SECRETS_KEY_FILE": "Sleutelbestand voor pluginsecrets"
     }
   },
   "email": {

@@ -20,8 +20,10 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/backup"
 	"github.com/tilecast/tilecast/apps/server/internal/campaigns"
 	"github.com/tilecast/tilecast/apps/server/internal/config"
+	"github.com/tilecast/tilecast/apps/server/internal/connectivity"
 	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
 	"github.com/tilecast/tilecast/apps/server/internal/contenthealth"
+	"github.com/tilecast/tilecast/apps/server/internal/contentmodel"
 	"github.com/tilecast/tilecast/apps/server/internal/database"
 	"github.com/tilecast/tilecast/apps/server/internal/demo"
 	"github.com/tilecast/tilecast/apps/server/internal/devices"
@@ -48,7 +50,9 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/notify"
 	"github.com/tilecast/tilecast/apps/server/internal/playbackplan"
 	"github.com/tilecast/tilecast/apps/server/internal/playlists"
+	"github.com/tilecast/tilecast/apps/server/internal/pluginproviders"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
+	"github.com/tilecast/tilecast/apps/server/internal/pluginsecrets"
 	"github.com/tilecast/tilecast/apps/server/internal/presentations"
 	"github.com/tilecast/tilecast/apps/server/internal/presentnet"
 	"github.com/tilecast/tilecast/apps/server/internal/previews"
@@ -161,7 +165,24 @@ func serve() {
 	}
 	takeoverService := takeovers.NewService(db, playlistService, deviceService, time.Duration(cfg.Operations.MaxTakeoverDurationHours)*time.Hour)
 	managedPresentationService := managedpresentations.NewService(db)
-	pluginService := plugins.NewService(db, deviceService, plugins.WithLogger(logger), plugins.WithTakeovers(takeoverService), plugins.WithManagedPresentations(managedPresentationService), plugins.WithBackgroundJobsAllowed(backupGuard.BackgroundJobsAllowed), plugins.WithPublicURL(cfg.PublicURL), plugins.WithScreens(deviceService), plugins.WithDataSourceInvalidator(playlistService), plugins.WithAttachments(mediaService))
+	// Plugin secrets use envelope encryption under the KEKs in
+	// TILECAST_SECRETS_KEY_FILE. A missing file is created at first start;
+	// a file that exists but cannot be used stops startup, because replacing
+	// it would make every stored secret unreadable.
+	secretRing, secretRingCreated, secretRingErr := pluginsecrets.LoadOrCreate(cfg.SecretsKeyFile)
+	if secretRingErr != nil {
+		fail("load "+pluginsecrets.KeyFileEnvironmentVariable, secretRingErr)
+	}
+	if secretRingCreated {
+		logger.Warn("created a new plugin secrets key file; export it with tilecast-server secrets export-kek and store it apart from backups", "path", cfg.SecretsKeyFile)
+	}
+	pluginSecrets := pluginsecrets.NewStore(db, secretRing, logger)
+	pluginService := plugins.NewService(db, deviceService, plugins.WithSecrets(pluginSecrets), plugins.WithLogger(logger), plugins.WithTakeovers(takeoverService), plugins.WithManagedPresentations(managedPresentationService), plugins.WithBackgroundJobsAllowed(backupGuard.BackgroundJobsAllowed), plugins.WithPublicURL(cfg.PublicURL), plugins.WithScreens(deviceService), plugins.WithDataSourceInvalidator(playlistService), plugins.WithAttachments(mediaService))
+	// Plugin capabilities resolve through roles from the stored
+	// definitions, so they are current before the first request.
+	if err := pluginService.SyncCapabilities(ctx); err != nil {
+		fail("plugin capabilities failed to load", err)
+	}
 	// The marketplace joins cached catalog listings into the plugin
 	// store. The server knows the official catalog address itself, so the
 	// marketplace is always on and needs no operator configuration.
@@ -287,14 +308,18 @@ func serve() {
 	playlistService.SetScheduling(schedulingService)
 	settingsService := settings.NewService(db, deviceService, settings.HardLimits{MaxUploadBytes: cfg.Media.MaxUploadBytes, MaxTakeoverMinutes: cfg.Operations.MaxTakeoverDurationHours * 60, MaxWebsiteTimeout: cfg.Website.MaxTimeoutSeconds, MaxPrefetchDays: cfg.Scheduling.PrefetchDays, PrivateHTTPAllowed: cfg.Website.AllowPrivateHTTP})
 	schedulingService.SetOrganizationSettingsProvider(settingsService)
-	wasmService.SetServiceCaller(services.NewDispatcher(services.Dependencies{
+	// One service registry for packages (tilecast.call_v1) and bundled
+	// Plugin Manifest API 3 plugins (the SDK's typed Go client).
+	serviceDispatcher := services.NewDispatcher(services.Dependencies{
 		DB: db, Devices: deviceService, Playlists: playlistService,
 		Layouts: layoutService, Media: mediaService, Scheduling: schedulingService,
 		Takeovers: takeoverService, Managed: managedPresentationService,
 		Settings: settingsService, Shared: pluginService.Shared(),
-		ExternalPlugins: externalPluginService,
-		Limits:          services.Limits{MaxTakeoverTargets: cfg.Operations.MaxTakeoverTargets, MaxPendingCommands: cfg.Operations.MaxPendingCommands, DefaultCommandExpiryMinutes: cfg.Operations.DefaultCommandExpiryMinutes},
-	}))
+		ExternalPlugins: externalPluginService, Plugins: pluginService, PackageKV: wasmStore,
+		Limits: services.Limits{MaxTakeoverTargets: cfg.Operations.MaxTakeoverTargets, MaxPendingCommands: cfg.Operations.MaxPendingCommands, DefaultCommandExpiryMinutes: cfg.Operations.DefaultCommandExpiryMinutes},
+	})
+	wasmService.SetServiceCaller(serviceDispatcher)
+	pluginService.SetServiceCaller(serviceDispatcher)
 	// Presentation Networks seal Wi-Fi credentials with an environment-backed
 	// key. A missing key must not stop the server: signage, AirPlay without a
 	// Presentation Network, and every other feature keep working, and Studio
@@ -315,7 +340,7 @@ func serve() {
 	campaignService.SetPresentationChecker(playlistService)
 	campaignService.SetScheduler(schedulingService)
 	campaignService.SetSchedulingLimits(scheduleLimits)
-	updateService, updateErr := updates.NewService(db, updates.NewGitHubProvider(cfg.Updates.GitHubToken), updates.Config{Root: cfg.Updates.Root, TrustedPublicKey: cfg.Updates.TrustedPublicKey, MaxAPKBytes: cfg.Updates.MaxAPKBytes, GitHubClientID: cfg.Updates.GitHubClientID, GitHubTokenConfigured: strings.TrimSpace(cfg.Updates.GitHubToken) != ""})
+	updateService, updateErr := updates.NewService(db, updates.NewGitHubProvider(cfg.Updates.GitHubToken), updates.Config{Root: cfg.Updates.Root, TrustedPublicKey: cfg.Updates.TrustedPublicKey, MLDSAPolicy: cfg.Updates.MLDSAPolicy, MaxAPKBytes: cfg.Updates.MaxAPKBytes, GitHubClientID: cfg.Updates.GitHubClientID, GitHubTokenConfigured: strings.TrimSpace(cfg.Updates.GitHubToken) != ""})
 	if updateErr != nil {
 		fail("initialize player update service", updateErr)
 	}
@@ -330,6 +355,8 @@ func serve() {
 		ReservedFreeBytes: cfg.Backup.ReservedFreeBytes,
 		Limits:            backup.Limits{MaxFiles: cfg.Backup.MaxArchiveFiles, MaxExpandedBytes: cfg.Backup.MaxArchiveBytes},
 		Build:             version.CurrentBuild(),
+		SecretKEKIDs:      pluginSecrets.AvailableKEKIDs,
+		AfterRestore:      pluginSecrets.ResetCache,
 	}, logger)
 	backupWorker.Start(ctx)
 	defer backupWorker.Stop()
@@ -405,9 +432,33 @@ func serve() {
 	playlistService.SetApprovalGate(approvalService.GateTx)
 	fleetService.SetApprovalGate(approvalService.Gate)
 	fleetService.SetScopeAuthorizer(authz.New(db))
+	// Core events (docs/plugin-events.md): each domain service emits in the
+	// transaction of its change, and the plugin service queues a delivery
+	// for each subscriber.
+	deviceService.SetEvents(pluginService)
+	takeoverService.SetEvents(pluginService)
+	schedulingService.SetEvents(pluginService)
+	contentHealthService.SetEvents(pluginService)
+	// Provider slots (docs/plugin-providers.md): plugin notification
+	// channels are a sender of the notification outbox, and plugin Content
+	// Health checks run in the content sweep, each through a narrow
+	// interface of the core feature.
+	notifyService.SetChannelProvider(pluginproviders.Channels{Plugins: pluginService})
+	contentHealthService.SetPluginChecks(pluginproviders.Checks{Plugins: pluginService},
+		contentmodel.NewBuilder(db, playlistService, layoutService, mediaService), logger)
 	notifyWorker := notify.NewWorker(notifyService, logger)
+	// Sweeps run before the outbox scan, so an outage they record in this
+	// pass is notified in the same pass.
+	notifyWorker.AddSweeper(connectivity.NewSweeper(db, pluginService))
+	notifyWorker.AddSweeper(takeoverService)
 	notifyWorker.AddSweeper(contentHealthService)
 	notifyWorker.SetGate(backupGuard.BackgroundJobsAllowed)
+	// Plugin checks run on their own schedule: the notification worker waits
+	// for its sweepers, and a check must never delay an alert.
+	pluginCheckWorker := contenthealth.NewPluginCheckWorker(contentHealthService, logger)
+	pluginCheckWorker.SetGate(backupGuard.BackgroundJobsAllowed)
+	pluginCheckWorker.Start(ctx)
+	defer pluginCheckWorker.Stop()
 	notifyWorker.Start(ctx)
 	defer notifyWorker.Stop()
 	// Mosaic is the opt-in project usage and reliability reporting. It sends
@@ -430,7 +481,18 @@ func serve() {
 	workerCtx, stopWorkers := context.WithCancel(ctx)
 	workersDone := make(chan struct{})
 	go func() { defer close(workersDone); pluginService.RunWorkers(workerCtx) }()
-	defer func() { stopWorkers(); <-workersDone }()
+	maintenanceDone := make(chan struct{})
+	go func() { defer close(maintenanceDone); pluginService.RunMaintenance(workerCtx) }()
+	secretsDone := make(chan struct{})
+	go func() {
+		defer close(secretsDone)
+		pluginSecrets.RunMigrationWorker(workerCtx, func() <-chan struct{} {
+			done := make(chan struct{})
+			time.AfterFunc(10*time.Minute, func() { close(done) })
+			return done
+		})
+	}()
+	defer func() { stopWorkers(); <-workersDone; <-maintenanceDone; <-secretsDone }()
 	if cfg.MDNSEnabled {
 		identity, identityErr := deviceService.Identity(ctx)
 		if identityErr != nil {
@@ -476,6 +538,7 @@ func serve() {
 	handler := httpapi.New(httpapi.Dependencies{
 		Auth:                 authService,
 		PublicURL:            cfg.PublicURL,
+		TrustedProxies:       cfg.TrustedProxies,
 		LocalPlayerURL:       cfg.LocalPlayerURL,
 		WebAuthn:             cfg.WebAuthn,
 		Devices:              deviceService,
@@ -509,6 +572,7 @@ func serve() {
 		SecureCookies:        cfg.CookieSecure,
 		ReleasePublishToken:  cfg.Updates.PublishToken,
 		Backups:              backupService,
+		PluginSecrets:        pluginSecrets,
 		BackupWorker:         backupWorker,
 		BackupLimits:         backup.Limits{MaxFiles: cfg.Backup.MaxArchiveFiles, MaxExpandedBytes: cfg.Backup.MaxArchiveBytes},
 		Operations: httpapi.OperationsConfig{
@@ -602,17 +666,9 @@ func serve() {
 				_, _ = db.Exec(shutdownCtx, `UPDATE player_commands SET state='expired',completed_at=now(),updated_at=now() WHERE state IN ('pending','delivered','acknowledged','running') AND expires_at<=now()`)
 				_, _ = db.Exec(shutdownCtx, `DELETE FROM player_commands WHERE completed_at<now()-make_interval(days=>COALESCE((SELECT (settings->>'retention.command_history_days')::int FROM organization_runtime_settings),$1))`, cfg.Operations.CommandRetentionDays)
 				_, _ = db.Exec(shutdownCtx, `DELETE FROM audit_logs WHERE created_at<now()-make_interval(days=>COALESCE((SELECT (settings->>'retention.audit_days')::int FROM organization_runtime_settings),365))`)
-				rows, err := db.Query(shutdownCtx, `WITH expired AS (UPDATE takeovers SET status='expired',updated_at=now() WHERE status='active' AND expires_at<=now() RETURNING id), affected AS (UPDATE takeover_screen_states SET state='expired',restored_at=now(),last_updated_at=now() WHERE takeover_id IN(SELECT id FROM expired) RETURNING screen_id), bumped AS (UPDATE screen_manifest_state SET manifest_version=manifest_version+1,changed_at=now(),change_reason='takeover.expired' WHERE screen_id IN(SELECT DISTINCT screen_id FROM affected) RETURNING screen_id,manifest_version) SELECT screen_id,manifest_version FROM bumped`)
-				if err == nil {
-					for rows.Next() {
-						var screen uuid.UUID
-						var version int64
-						if rows.Scan(&screen, &version) == nil {
-							deviceService.Notify(screen, map[string]any{"type": "takeover.changed", "manifestVersion": version})
-							deviceService.Notify(screen, map[string]any{"type": "manifest.changed", "manifestVersion": version})
-						}
-					}
-					rows.Close()
+				// One transition ends a Takeover: it also emits takeover.ended@1.
+				if _, err := takeoverService.ExpireDue(shutdownCtx, time.Now().UTC()); err != nil {
+					logger.Error("takeover expiry failed", "error", err)
 				}
 			}
 		}

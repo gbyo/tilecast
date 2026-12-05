@@ -8,7 +8,7 @@ import { Rendezvous } from "./rendezvous";
 
 export { Rendezvous };
 
-const RENDEZVOUS_PATH = "/v1/rendezvous";
+const RENDEZVOUS_PATH = "/v2/rendezvous";
 
 // Studio sends the envelope from whatever origin the installation uses. No
 // cookies are involved, so any origin may call it.

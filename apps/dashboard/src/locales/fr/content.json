@@ -543,6 +543,7 @@
       "playlistDepsError": "Les dépendances de la playlist n'ont pas pu être chargées",
       "widgetKind": "Widget",
       "playlistNoSources": "Rien dans cette playlist ne lit une source de données.",
+      "playlistSourcesHidden": "Votre rôle ne peut pas voir les sources de données, donc cette liste ne peut pas les afficher.",
       "sourceKind": "Source de données",
       "sourceFailed": "La dernière actualisation a échoué",
       "sourceMissing": "La source de données liée {{id}} n'est pas disponible.",

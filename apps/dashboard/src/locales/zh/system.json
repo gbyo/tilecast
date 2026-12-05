@@ -628,7 +628,7 @@
       "remote": "用于其他地点的屏幕。它们通过公共 HTTPS 地址连接。"
     },
     "connectAddress": "服务器地址",
-    "connectLinux": "Linux 播放器",
+    "connectLinux": "Tilecast Edge",
     "copy": "复制{{label}}",
     "copied": "已复制",
     "copyFailed": "无法复制。请选中文本后复制。",
@@ -1051,7 +1051,8 @@
       "TILECAST_MOSAIC_DISABLED": "已关闭使用情况报告",
       "TILECAST_DATABASE_URL": "数据库连接",
       "TILECAST_PRESENTATION_NETWORK_KEY": "Presentation Network 密钥",
-      "TILECAST_SUPERVISOR_TOKEN": "Supervisor 凭据"
+      "TILECAST_SUPERVISOR_TOKEN": "Supervisor 凭据",
+      "TILECAST_SECRETS_KEY_FILE": "插件密钥文件"
     }
   },
   "email": {

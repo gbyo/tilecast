@@ -1,7 +1,7 @@
-// Package sampleplugin is a test-only plugin that implements a
-// representative subset of the Plugin API v1 surface: manifest and bundle,
-// initialization, status, removal guard, routes, manifest projection, and one
-// background worker. It is never bundled with a release: the host's tests
+// Package sampleplugin is a test-only Plugin API v2 plugin that implements a
+// representative subset of the shared Server contract: manifest and bundle,
+// initialization, status, removal guard, routes, Player state with Plugin API
+// 1 manifest entries for older Players, and one background worker. It is never bundled with a release: the host's tests
 // load it to prove that a plugin nobody special-cased works through the
 // generic paths alone. Its state lives in memory, so it needs no tables;
 // installation, audit, and manifest revisions go through the real host.
@@ -23,7 +23,7 @@ import (
 const ID = "sample_tally"
 
 const manifest = `{
-  "apiVersion": 1,
+  "apiVersion": 2,
   "id": "sample_tally",
   "definitionVersion": 2,
   "name": "Sample Tally",
@@ -34,13 +34,19 @@ const manifest = `{
   "instanceNoun": { "singular": "item", "plural": "items" },
   "uses": ["Player manifest plugin state"],
   "capabilities": {
-    "playerManifest": true,
     "backgroundWorkers": true
   },
   "server": { "entrypoint": "./plugin.go" },
   "api": { "basePaths": ["/plugins/sample-tally"], "openapi": "./api/openapi.yaml" },
   "studio": { "route": "/plugins/sample-tally", "entrypoint": "./studio/index.tsx" },
-  "runtime": { "entrypoint": "./runtime/index.ts", "manifestTypes": ["sample_tally"], "surfaces": ["corner.top-left"], "tier": "ambient" },
+  "player": {
+    "state": [{ "type": "sample_tally", "version": 1 }],
+    "v1ManifestTypes": ["sample_tally"],
+    "runtime": {
+      "entrypoint": "./runtime/index.ts",
+      "services": { "required": ["player.clock@1"], "optional": [] }
+    }
+  },
   "docs": { "reference": "packages/plugin-sdk/go/plugintest/sampleplugin" }
 }`
 
@@ -67,12 +73,13 @@ type Plugin struct {
 }
 
 var (
-	_ plugin.Initializer       = (*Plugin)(nil)
-	_ plugin.StatusReporter    = (*Plugin)(nil)
-	_ plugin.RemovalGuard      = (*Plugin)(nil)
-	_ plugin.RouteProvider     = (*Plugin)(nil)
-	_ plugin.ManifestProjector = (*Plugin)(nil)
-	_ plugin.WorkerProvider    = (*Plugin)(nil)
+	_ plugin.Initializer          = (*Plugin)(nil)
+	_ plugin.StatusReporter       = (*Plugin)(nil)
+	_ plugin.RemovalGuard         = (*Plugin)(nil)
+	_ plugin.RouteProvider        = (*Plugin)(nil)
+	_ plugin.ManifestProjector    = (*Plugin)(nil)
+	_ plugin.PlayerStateProjector = (*Plugin)(nil)
+	_ plugin.WorkerProvider       = (*Plugin)(nil)
 )
 
 func New() *Plugin {
@@ -229,6 +236,16 @@ func (p *Plugin) ProjectManifest(context.Context, uuid.UUID) ([]plugin.ManifestE
 			Config: &Config{Label: item.Label}})
 	}
 	return entries, nil
+}
+
+// ProjectPlayerState is the Plugin API 2 form of the same items.
+func (p *Plugin) ProjectPlayerState(context.Context, uuid.UUID) ([]plugin.PlayerState, error) {
+	states := []plugin.PlayerState{}
+	for _, item := range p.Items() {
+		states = append(states, plugin.PlayerState{ID: item.ID, Type: "sample_tally", Version: 1,
+			State: map[string]any{"label": item.Label}})
+	}
+	return states, nil
 }
 
 func (p *Plugin) Workers() []plugin.Worker {

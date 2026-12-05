@@ -967,7 +967,26 @@ impl PresentationEngine {
                 }
                 _ => {}
             }
-            return before != link.remote_web_restarting;
+            let changed = before != link.remote_web_restarting;
+            if let Some(code) = health.reason_code.as_ref().map(ShortToken::as_str) {
+                let failure_code = match code {
+                    "web_process_terminated" => Some("renderer_process_unknown"),
+                    "renderer_process_crashed"
+                    | "renderer_process_oom"
+                    | "renderer_process_terminated"
+                    | "renderer_process_unknown" => Some(code),
+                    _ => None,
+                };
+                if let Some(failure_code) = failure_code {
+                    let event = crate::activity::Event::new("renderer.process_failed", "reliability").with(|event| {
+                        event.severity = Some("error".into());
+                        event.result = Some("failed".into());
+                        event.failure_code = Some(failure_code.into());
+                    });
+                    self.signal(crate::activity::Signal::Event(Box::new(event)));
+                }
+            }
+            return changed;
         }
         false
     }

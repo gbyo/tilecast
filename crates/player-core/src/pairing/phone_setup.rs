@@ -223,7 +223,6 @@ mod tests {
     use player_client::{CredentialError, CredentialStore, DeviceCredential, PairingSession, PairingStore};
     use player_state::{OpenOptions, StateDb};
     use player_types::{InstallationId, PlayerId, Timestamp, time::ManualClock};
-    use ring::{aead, agreement, hkdf, rand::SecureRandom as _};
     use std::sync::Mutex;
     use tokio::sync::mpsc;
 
@@ -364,35 +363,14 @@ mod tests {
             fragment.split('&').map(|pair| pair.split_once('=').unwrap()).collect();
         let code = params["r"];
         let player = URL_SAFE_NO_PAD.decode(params["k"]).unwrap();
-        let rng = ring::rand::SystemRandom::new();
-        let ephemeral = agreement::EphemeralPrivateKey::generate(&agreement::ECDH_P256, &rng).unwrap();
-        let epk = ephemeral.compute_public_key().unwrap().as_ref().to_vec();
-        let mut salt = epk.clone();
-        salt.extend_from_slice(&player);
-        let key: aead::UnboundKey = agreement::agree_ephemeral(
-            ephemeral,
-            &agreement::UnparsedPublicKey::new(&agreement::ECDH_P256, &player),
-            |shared| {
-                hkdf::Salt::new(hkdf::HKDF_SHA256, &salt)
-                    .extract(shared)
-                    .expand(&[b"tilecast-setup-v1".as_slice()], &aead::AES_256_GCM)
-                    .unwrap()
-                    .into()
-            },
-        )
-        .unwrap();
-        let mut iv = [0u8; 12];
-        rng.fill(&mut iv).unwrap();
-        let mut ct = payload.to_string().into_bytes();
-        aead::LessSafeKey::new(key)
-            .seal_in_place_append_tag(aead::Nonce::assume_unique_for_key(iv), aead::Aad::from(code.as_bytes()), &mut ct)
-            .unwrap();
-        Envelope::parse(
-            &serde_json::json!({"v": 1, "epk": URL_SAFE_NO_PAD.encode(epk), "iv": URL_SAFE_NO_PAD.encode(iv),
-                "ct": URL_SAFE_NO_PAD.encode(ct)})
-            .to_string(),
-        )
-        .unwrap()
+        use hpke::{Deserializable, Kem, Serializable, aead::AesGcm256, kdf::HkdfSha256, kem::XWing};
+        let player = <XWing as Kem>::PublicKey::from_bytes(&player).unwrap();
+        let (enc, mut sender) =
+            hpke::setup_sender::<AesGcm256, HkdfSha256, XWing>(&hpke::OpModeS::Base, &player, b"tilecast-setup-v2")
+                .unwrap();
+        let ct = sender.seal(payload.to_string().as_bytes(), code.as_bytes()).unwrap();
+        let envelope = serde_json::json!({"v": 2, "enc": URL_SAFE_NO_PAD.encode(enc.to_bytes()), "ct": URL_SAFE_NO_PAD.encode(ct)});
+        Envelope::parse(&envelope.to_string()).unwrap()
     }
 
     struct Running {
@@ -458,7 +436,7 @@ mod tests {
         let server = server().await;
         let (url, rejected) = until(&running.host, ready_url).await;
         assert!(!rejected);
-        assert!(url.starts_with("https://setup.tilecast.org/#v=1&r="));
+        assert!(url.starts_with("https://setup.tilecast.org/#v=2&r="));
         let envelope = seal(&url, serde_json::json!({"serverUrl": server, "installationId": installation()}));
         running.script.send(Ok(RelayOutcome::Envelope(envelope))).unwrap();
         until(&running.host, |host| {

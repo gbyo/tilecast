@@ -109,9 +109,14 @@ export function listPlaylists(search = ""): Promise<PlaylistList> {
   return fetchAllPages((page) => listPlaylistsPage(search, page));
 }
 
-export async function getPlaylist(id: string): Promise<Playlist> {
+export async function getPlaylist(
+  id: string,
+  view?: "published",
+): Promise<Playlist> {
   return normalizePlaylist(
-    await apiGet("/api/v1/playlists/{id}", { params: { path: { id } } }),
+    await apiGet("/api/v1/playlists/{id}", {
+      params: { path: { id }, ...(view ? { query: { view } } : {}) },
+    }),
   );
 }
 

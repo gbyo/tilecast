@@ -125,6 +125,14 @@ export interface StudioPluginStandaloneRoute {
    * operator sidebar.
    */
   topLevel: boolean;
+  /**
+   * Optional capability the page needs: a plugin capability of this plugin
+   * (`plugin.<id>.<name>`) or a core capability. The host shows the page only
+   * to an account whose role holds it, so a staff page such as a counter
+   * keypad opens for a clerk and nobody else. Each API route still decides
+   * on its own.
+   */
+  capability?: string;
   /** The route's content below `path`, as relative child routes. */
   children: RouteObject[];
 }

@@ -65,15 +65,11 @@ test("a coordinated release is a manual dispatch, never a tag push", () => {
     "version",
   ]);
   // No other workflow may publish a release from a tag: separate release
-  // trains were exactly what the coordinated release replaces. The legacy
-  // Electron Linux Player keeps its own tag workflow for its historical line.
+  // trains were exactly what the coordinated release replaces. Legacy Linux
+  // is retired; its historical releases remain available without a publisher.
   for (const file of readdirSync(".github/workflows")) {
     if (!file.endsWith(".yml")) continue;
     const tags = releaseTriggerTags(file);
-    if (file === "linux-player-release.yml") {
-      assert.deepEqual(tags, ["player-linux-v*"]);
-      continue;
-    }
     assert.deepEqual(tags, [], `${file} must not start a release from a tag`);
   }
 });
@@ -232,6 +228,12 @@ test("platform builds are reusable workflows that never publish", () => {
     );
     const called = workflow(uses.replace("./.github/workflows/", ""));
     assert.ok(Object.hasOwn(called.on, "workflow_call"), uses);
+    // The production ML-DSA key is scoped to this protected environment.
+    assert.equal(
+      called.jobs.release.environment,
+      "player-release-signing",
+      uses,
+    );
     const raw = readFileSync(uses, "utf8");
     // Building is read-only; the assembled release is the only thing published.
     assert.doesNotMatch(raw, /gh release (create|upload)|--publish\b/);
@@ -344,7 +346,7 @@ test("publication is the commit point and needs a verified draft", () => {
   );
   // No other workflow creates a public release.
   for (const file of readdirSync(".github/workflows")) {
-    if (!file.endsWith(".yml") || file === "linux-player-release.yml") continue;
+    if (!file.endsWith(".yml")) continue;
     const raw = readFileSync(`.github/workflows/${file}`, "utf8");
     assert.doesNotMatch(raw, /gh release create/, file);
     assert.doesNotMatch(raw, /\bgh release upload\b/, file);

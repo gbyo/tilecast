@@ -9,8 +9,13 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"strings"
+	"sync"
 	"time"
+
+	"github.com/tilecast/tilecast/apps/server/internal/connectivity"
+	"github.com/tilecast/tilecast/apps/server/internal/coreevents"
 
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/google/uuid"
@@ -29,6 +34,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/pipeline"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/wasm"
 	"github.com/tilecast/tilecast/apps/server/internal/fleetops"
+	"github.com/tilecast/tilecast/apps/server/internal/pluginsecrets"
 
 	"github.com/tilecast/tilecast/apps/server/internal/fonts"
 	"github.com/tilecast/tilecast/apps/server/internal/integrations"
@@ -85,6 +91,9 @@ type Dependencies struct {
 	SecureCookies        bool
 	ReleasePublishToken  string
 	PublicURL            string
+	// TrustedProxies are the reverse proxies whose X-Forwarded-For header the
+	// webhook address limits believe.
+	TrustedProxies []netip.Prefix
 	// LocalPlayerURL is the optional local Player origin of the same
 	// Server. It only selects the address installers write.
 	LocalPlayerURL string
@@ -93,7 +102,10 @@ type Dependencies struct {
 	Operations   OperationsConfig
 	Backups      *backup.Service
 	BackupWorker *backup.Worker
-	BackupLimits backup.Limits
+	// PluginSecrets is the plugin secret store, for the key status, the
+	// export confirmation, and the restore check.
+	PluginSecrets *pluginsecrets.Store
+	BackupLimits  backup.Limits
 	// Demo is set only when TILECAST_ENV is demo. It is the single switch for
 	// every Demo Mode behavior in the request layer.
 	Demo *demo.Runtime
@@ -117,36 +129,45 @@ type OperationsConfig struct {
 }
 
 type server struct {
-	auth                          *auth.Service
-	authz                         *authz.Authorizer
-	registeredObjectRules         map[string]bool
-	devices                       *devices.Service
-	media                         *media.Service
-	fonts                         *fonts.Service
-	playlists                     *playlists.Service
-	playbackPlan                  *playbackplan.Inspector
-	playbackAgenda                *playbackplan.SnapshotCurrent
-	campaigns                     *campaigns.Service
-	presentations                 *presentations.Service
-	plugins                       *plugins.Service
-	marketplace                   *catalog.Service
-	installer                     *installer.Service
-	packages                      *pipeline.Service
-	wasm                          *wasm.Service
-	layouts                       *layouts.Service
-	scheduling                    *scheduling.Service
-	db                            *pgxpool.Pool
-	logger                        *slog.Logger
-	cookieName                    string
-	secureCookies                 bool
-	authLimiter                   *rateLimiter
-	pairingLimiter                *rateLimiter
-	codeLimiter                   *rateLimiter
-	operationsLimiter             *rateLimiter
-	operations                    OperationsConfig
-	settings                      *settings.Service
-	updates                       *updates.Service
-	takeovers                     *takeovers.Service
+	auth                  *auth.Service
+	authz                 *authz.Authorizer
+	registeredObjectRules map[string]bool
+	devices               *devices.Service
+	media                 *media.Service
+	fonts                 *fonts.Service
+	playlists             *playlists.Service
+	playbackPlan          *playbackplan.Inspector
+	playbackAgenda        *playbackplan.SnapshotCurrent
+	campaigns             *campaigns.Service
+	presentations         *presentations.Service
+	plugins               *plugins.Service
+	marketplace           *catalog.Service
+	installer             *installer.Service
+	packages              *pipeline.Service
+	wasm                  *wasm.Service
+	layouts               *layouts.Service
+	scheduling            *scheduling.Service
+	db                    *pgxpool.Pool
+	logger                *slog.Logger
+	cookieName            string
+	secureCookies         bool
+	authLimiter           *rateLimiter
+	pairingLimiter        *rateLimiter
+	codeLimiter           *rateLimiter
+	operationsLimiter     *rateLimiter
+	webhookLimiter        *rateLimiter
+	trustedProxies        []netip.Prefix
+	operations            OperationsConfig
+	settings              *settings.Service
+	updates               *updates.Service
+	takeovers             *takeovers.Service
+	// events receives core events in the transaction of each change; the
+	// plugin service implements it. Nil drops them.
+	events coreevents.Sink
+	// connectivity records screen connectivity transitions; see
+	// connectivitySweeper. Concurrent incident reads build it once.
+	connectivity                  *connectivity.Sweeper
+	connectivityOnce              sync.Once
 	notifications                 *notify.Service
 	contentHealthService          *contenthealth.Service
 	fleet                         *fleetops.Service
@@ -162,6 +183,7 @@ type server struct {
 	releasePublishTokenConfigured bool
 	startedAt                     time.Time
 	backups                       *backup.Service
+	pluginSecrets                 *pluginsecrets.Store
 	backupWorker                  *backup.Worker
 	backupLimits                  backup.Limits
 	publicURL                     string
@@ -220,11 +242,13 @@ func New(deps Dependencies) *API {
 		pairingLimiter:        newRateLimiter(10, time.Minute),
 		codeLimiter:           newRateLimiter(30, 10*time.Minute),
 		operationsLimiter:     newRateLimiter(60, time.Minute),
+		webhookLimiter:        newRateLimiter(webhookAddressLimit, webhookAddressWindow),
 		// Provisioning is unauthenticated by necessity — the box has no
 		// credential until it pairs — so it gets its own budget, generous
 		// enough for a cart of machines behind one NAT.
 		installLimiter:       newRateLimiter(60, time.Minute),
 		publicURL:            deps.PublicURL,
+		trustedProxies:       deps.TrustedProxies,
 		localPlayerURL:       deps.LocalPlayerURL,
 		webAuthnOverride:     deps.WebAuthn,
 		operations:           deps.Operations,
@@ -244,6 +268,7 @@ func New(deps Dependencies) *API {
 		liveStreams:          livestream.NewService(deps.Devices),
 		startedAt:            time.Now(),
 		backups:              deps.Backups,
+		pluginSecrets:        deps.PluginSecrets,
 		backupWorker:         deps.BackupWorker,
 		backupLimits:         deps.BackupLimits,
 		demo:                 deps.Demo,
@@ -251,6 +276,9 @@ func New(deps Dependencies) *API {
 		deploymentInventory:  deploymentSettings(deps.Deployment),
 		storageRoots:         deps.StorageRoots,
 		storage:              &storageCache{},
+	}
+	if deps.Plugins != nil {
+		s.events = deps.Plugins
 	}
 	if s.fleet != nil {
 		// The command path lives on the server, so bulk sending and single
@@ -289,6 +317,15 @@ func New(deps Dependencies) *API {
 		s.playbackPlan = playbackplan.NewInspector(s.playbackAgenda, playbackplan.NewHistory(s.db))
 	}
 	return &API{Handler: s.routes(), server: s}
+}
+
+// connectivitySweeper is the connectivity sweep of incident reads. The
+// notify worker runs the same sweep in the background.
+func (s *server) connectivitySweeper() *connectivity.Sweeper {
+	s.connectivityOnce.Do(func() {
+		s.connectivity = connectivity.NewSweeper(s.db, s.events)
+	})
+	return s.connectivity
 }
 
 // requireCapability refuses a request whose principal's role does not grant
