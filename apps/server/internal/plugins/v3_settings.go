@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"slices"
 	"time"
 
@@ -24,7 +25,12 @@ import (
 // written through the instance API.
 
 func (s *Service) settingsFields(ctx context.Context, pluginID, scope string) (hostedPlugin, []configschema.Field, error) {
-	hosted, err := s.declared(ctx, s.db, pluginID)
+	return s.settingsFieldsIn(ctx, s.db, pluginID, scope)
+}
+
+// settingsFieldsIn is settingsFields on a pool or an open transaction.
+func (s *Service) settingsFieldsIn(ctx context.Context, q queryer, pluginID, scope string) (hostedPlugin, []configschema.Field, error) {
+	hosted, err := s.declared(ctx, q, pluginID)
 	if err != nil {
 		return hostedPlugin{}, nil, err
 	}
@@ -68,6 +74,43 @@ func (s *Service) authorizeScreenSettings(ctx context.Context, q authz.Querier, 
 	}
 }
 
+// activeValues keeps the values of the fields a manifest declares now.
+func activeValues(values map[string]any, fields []configschema.Field) map[string]any {
+	active := make(map[string]any, len(values))
+	for _, field := range fields {
+		if value, ok := values[field.Key]; ok {
+			active[field.Key] = value
+		}
+	}
+	return active
+}
+
+// retainRetiredValues adds the stored values of fields the manifest no
+// longer declares, so a rollback to the version that declared them finds
+// them again.
+func retainRetiredValues(written, stored map[string]any, fields []configschema.Field) map[string]any {
+	kept := make(map[string]any, len(written))
+	for key, value := range written {
+		kept[key] = value
+	}
+	declared := make(map[string]bool, len(fields))
+	for _, field := range fields {
+		declared[field.Key] = true
+	}
+	for key, value := range stored {
+		if _, ok := kept[key]; !ok && !declared[key] {
+			kept[key] = value
+		}
+	}
+	return kept
+}
+
+// packageChangedError answers a settings write that raced an update or
+// rollback of its package.
+func packageChangedError() error {
+	return &plugin.APIError{Status: 409, Code: "package_changed", Message: "The package changed while you were editing. Reload its settings and try again."}
+}
+
 func ownerFor(scope string, organizationID, screenID uuid.UUID) (string, uuid.UUID) {
 	if scope == scopeScreen {
 		return pluginsecrets.OwnerScreen, screenID
@@ -101,6 +144,12 @@ func (s *Service) readSettings(ctx context.Context, q queryer, pluginID, scope s
 	document, err := readSettingsValues(ctx, q, pluginID, scope, screenID, fields)
 	if err != nil {
 		return SettingsDocument{}, err
+	}
+	if isPackageID(pluginID) {
+		// An update or rollback can retire a field. The stored value stays
+		// for a rollback, but no reader sees a key the active manifest does
+		// not declare: Studio would send it back and fail validation.
+		document.Values = activeValues(document.Values, fields)
 	}
 	if keys := configschema.SecretKeys(fields); len(keys) > 0 {
 		organizationID, err := organizationService{service: s}.ID(ctx)
@@ -222,6 +271,14 @@ func (s *Service) UpdateSettings(ctx context.Context, pluginID, scope string, sc
 		if err := s.lockInstallation(ctx, tx, pluginID); err != nil {
 			return nil, err
 		}
+		if isPackageID(pluginID) {
+			// An update or rollback that committed after the fields were read
+			// leaves the write validated against a retired schema.
+			_, current, err := s.settingsFieldsIn(ctx, tx, pluginID, scope)
+			if err != nil || !reflect.DeepEqual(current, fields) {
+				return nil, packageChangedError()
+			}
+		}
 		if scope == scopeScreen {
 			var exists bool
 			if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM screens WHERE id=$1 AND archived_at IS NULL)`, screenID).Scan(&exists); err != nil {
@@ -265,7 +322,11 @@ func (s *Service) UpdateSettings(ctx context.Context, pluginID, scope string, sc
 		if err := s.requiredSecretsSet(ctx, tx, pluginID, ownerType, ownerID, fields, secrets, write.ClearSecrets); err != nil {
 			return nil, err
 		}
-		encoded, err := json.Marshal(normalized)
+		document := normalized
+		if isPackageID(pluginID) {
+			document = retainRetiredValues(normalized, before, fields)
+		}
+		encoded, err := json.Marshal(document)
 		if err != nil {
 			return nil, err
 		}

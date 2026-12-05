@@ -117,6 +117,13 @@ Plugin Manifest API 3 plugin. Studio shows **Settings** and
 **Connections** on the package page and reuses the generated plugin pages.
 An account with `plugins.use` reads the settings document.
 
+An update can retire a settings field. The host keeps the stored value for
+a rollback, but no reader gets it, so Studio never sends it back. A save
+that races an update or rollback of its package answers `409` with the code
+`package_changed`. A request from a guest that an update replaced answers
+`connection_unavailable`: the host prepares each request with the
+declarations of the activation that the guest runs under.
+
 Update and rollback keep the settings, the secrets, and the connection
 records. Removal deletes them in the removal transaction. A reinstall
 starts with none. Migration `00161` lets the host tables hold a package

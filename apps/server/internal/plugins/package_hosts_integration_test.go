@@ -145,6 +145,78 @@ func TestPackageSettingsAndConnections(t *testing.T) {
 	})
 }
 
+// An update can retire a field. Its stored value stays for a rollback, but
+// no reader sees it, and a save never carries it forward as live input.
+func TestPackageSettingsHideAndRetainRetiredFields(t *testing.T) {
+	withPackageHost(t, func(e packageHostEnvironment) {
+		e.configure(t, statusPackageID)
+		setManifest := func(from, to string) {
+			t.Helper()
+			if _, err := e.pool.Exec(e.ctx, `UPDATE installed_packages SET manifest=replace(manifest::text,$2,$3)::jsonb WHERE package_id=$1`,
+				statusPackageID, from, to); err != nil {
+				t.Fatal(err)
+			}
+		}
+		// The next version renames the field.
+		setManifest(`"key": "repositories"`, `"key": "targets"`)
+		setManifest(`"key":"repositories"`, `"key":"targets"`)
+		document, err := e.service.GetPackageSettings(e.ctx, statusPackageID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, present := document.Values["repositories"]; present {
+			t.Fatalf("a retired field reached the reader: %+v", document.Values)
+		}
+		if _, err := e.service.UpdatePackageSettings(e.ctx, statusPackageID, e.userID, SettingsWrite{
+			Values:           map[string]any{"github": document.Values["github"], "targets": []any{"example/signs"}},
+			ExpectedRevision: &document.Revision,
+		}); err != nil {
+			t.Fatalf("save after the field was renamed: %v", err)
+		}
+		// A rollback finds the earlier value again.
+		setManifest(`"key": "targets"`, `"key": "repositories"`)
+		setManifest(`"key":"targets"`, `"key":"repositories"`)
+		rolledBack, err := e.service.GetPackageSettings(e.ctx, statusPackageID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if list, _ := rolledBack.Values["repositories"].([]any); len(list) != 1 {
+			t.Fatalf("the retired value was not kept: %+v", rolledBack.Values)
+		}
+	})
+}
+
+// A guest that an update retired never prepares a request with the
+// declarations of its replacement.
+func TestPackageFetchIsBoundToItsActivation(t *testing.T) {
+	withPackageHost(t, func(e packageHostEnvironment) {
+		connection := e.configure(t, statusPackageID)
+		var digest string
+		var epoch uuid.UUID
+		if err := e.pool.QueryRow(e.ctx, `SELECT digest,execution_epoch FROM installed_packages WHERE package_id=$1`, statusPackageID).Scan(&digest, &epoch); err != nil {
+			t.Fatal(err)
+		}
+		fetch := func(binding *ActivationBinding) error {
+			_, err := e.service.FetchThroughConnection(e.ctx, statusPackageID, ConnectionRequest{
+				Connection: connection.ID, Method: http.MethodGet, URL: "/repos/example/signs", Headers: []ConnectionHeader{bearer()}, Activation: binding,
+			})
+			return err
+		}
+		if err := fetch(&ActivationBinding{Digest: digest, Epoch: epoch}); err != nil {
+			t.Fatalf("the current activation: %v", err)
+		}
+		for name, binding := range map[string]*ActivationBinding{
+			"another digest": {Digest: "sha256:" + strings.Repeat("d", 64), Epoch: epoch},
+			"another epoch":  {Digest: digest, Epoch: uuid.New()},
+		} {
+			var failure *FetchFailure
+			if err := fetch(binding); !errors.As(err, &failure) || failure.Code != outbound.CodeConnectionUnavailable {
+				t.Fatalf("%s: %v", name, err)
+			}
+		}
+	})
+}
+
 func TestPackageFetchInjectsTheSecretAndKeepsPackageRules(t *testing.T) {
 	withPackageHost(t, func(e packageHostEnvironment) {
 		connection := e.configure(t, statusPackageID)

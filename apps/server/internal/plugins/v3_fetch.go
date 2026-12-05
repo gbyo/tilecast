@@ -47,6 +47,9 @@ type ConnectionRequest struct {
 	URL     string
 	Headers []ConnectionHeader
 	Body    []byte
+	// Activation binds a package request to the activation its guest runs
+	// under. It is nil for a bundled plugin.
+	Activation *ActivationBinding
 }
 
 // ConnectionHeader is a plain header or a secret reference. Value and
@@ -114,8 +117,8 @@ type resolvedConnection struct {
 // resolveConnection loads a record of the plugin and decides whether it
 // can be used now. A record of another plugin reads as unavailable, the
 // same as a missing one.
-func (s *Service) resolveConnection(ctx context.Context, pluginID string, id uuid.UUID) (resolvedConnection, *FetchFailure) {
-	hosted, err := s.declared(ctx, s.db, pluginID)
+func (s *Service) resolveConnection(ctx context.Context, pluginID string, id uuid.UUID, binding *ActivationBinding) (resolvedConnection, *FetchFailure) {
+	hosted, err := s.declaredFor(ctx, s.db, pluginID, binding)
 	if err != nil || hosted.manifest.APIVersion < 3 {
 		return resolvedConnection{}, fetchFailure(outbound.CodeConnectionUnavailable)
 	}
@@ -178,7 +181,7 @@ func (c resolvedConnection) requestURL(raw string) (*url.URL, *FetchFailure) {
 // FetchThroughConnection sends one http.fetch@1 request.
 func (s *Service) FetchThroughConnection(ctx context.Context, pluginID string, request ConnectionRequest) (ConnectionResponse, error) {
 	started := time.Now()
-	connection, refusal := s.resolveConnection(ctx, pluginID, request.Connection)
+	connection, refusal := s.resolveConnection(ctx, pluginID, request.Connection, request.Activation)
 	if refusal != nil {
 		s.logFetch(pluginID, request.Connection, "", request.Method, 0, started, refusal.Code)
 		return ConnectionResponse{}, refusal

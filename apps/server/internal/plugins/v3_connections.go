@@ -225,8 +225,8 @@ func (row connectionRow) approvedOrigins(declaration plugin.Connection) []plugin
 	return declaration.FixedOrigins()
 }
 
-func (s *Service) connectionDeclaration(ctx context.Context, pluginID, definition string) (hostedPlugin, plugin.Connection, error) {
-	hosted, err := s.declared(ctx, s.db, pluginID)
+func (s *Service) connectionDeclaration(ctx context.Context, q queryer, pluginID, definition string) (hostedPlugin, plugin.Connection, error) {
+	hosted, err := s.declared(ctx, q, pluginID)
 	if err != nil {
 		return hostedPlugin{}, plugin.Connection{}, err
 	}
@@ -445,7 +445,7 @@ func normalizeConnectionOrigin(declaration plugin.Connection, value *string) (*s
 
 // CreateConnection adds a record.
 func (s *Service) CreateConnection(ctx context.Context, pluginID string, userID uuid.UUID, write ConnectionWrite) (ConnectionDocument, error) {
-	hosted, declaration, err := s.connectionDeclaration(ctx, pluginID, write.Definition)
+	hosted, declaration, err := s.connectionDeclaration(ctx, s.db, pluginID, write.Definition)
 	if err != nil {
 		return ConnectionDocument{}, err
 	}
@@ -539,7 +539,7 @@ func (s *Service) UpdateConnection(ctx context.Context, pluginID string, id, use
 		if write.Definition != "" && write.Definition != row.definition {
 			return nil, invalidConnection("The declaration of a connection never changes.")
 		}
-		_, declaration, err := s.connectionDeclaration(ctx, pluginID, row.definition)
+		_, declaration, err := s.connectionDeclaration(ctx, tx, pluginID, row.definition)
 		if err != nil {
 			return nil, err
 		}
@@ -609,7 +609,7 @@ func (s *Service) SetConsents(ctx context.Context, pluginID string, id, userID u
 		if row.revision != *write.ExpectedRevision {
 			return nil, connectionConflict(row.revision)
 		}
-		_, declaration, err := s.connectionDeclaration(ctx, pluginID, row.definition)
+		_, declaration, err := s.connectionDeclaration(ctx, tx, pluginID, row.definition)
 		if err != nil {
 			return nil, err
 		}

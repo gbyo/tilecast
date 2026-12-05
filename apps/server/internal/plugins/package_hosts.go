@@ -57,6 +57,31 @@ func (s *Service) declared(ctx context.Context, q queryer, id string) (hostedPlu
 	}
 	var raw []byte
 	err := q.QueryRow(ctx, `SELECT manifest FROM installed_packages WHERE package_id=$1`, id).Scan(&raw)
+	return s.parseDeclared(id, raw, err)
+}
+
+// ActivationBinding names the package activation a guest invocation runs
+// under. A request prepared for it uses the declarations of that activation
+// or none.
+type ActivationBinding struct {
+	Digest string
+	Epoch  uuid.UUID
+}
+
+// declaredFor is declared for the activation a guest runs under. An update,
+// rollback, or removal that commits first answers ErrPluginNotFound, so a
+// retired guest never reads the declarations of its replacement.
+func (s *Service) declaredFor(ctx context.Context, q queryer, id string, binding *ActivationBinding) (hostedPlugin, error) {
+	if binding == nil || !isPackageID(id) {
+		return s.declared(ctx, q, id)
+	}
+	var raw []byte
+	err := q.QueryRow(ctx, `SELECT manifest FROM installed_packages WHERE package_id=$1 AND digest=$2 AND execution_epoch=$3`,
+		id, binding.Digest, binding.Epoch).Scan(&raw)
+	return s.parseDeclared(id, raw, err)
+}
+
+func (s *Service) parseDeclared(id string, raw []byte, err error) (hostedPlugin, error) {
 	if errors.Is(err, pgx.ErrNoRows) {
 		return hostedPlugin{}, ErrPluginNotFound
 	}

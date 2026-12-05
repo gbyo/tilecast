@@ -62,6 +62,13 @@ func removalBlockers(ctx context.Context, tx pgx.Tx, packageID string) ([]InUseR
 	if err != nil || managed == nil {
 		return resources, err
 	}
+	// Lock the playlist as playlists.Delete does, so the count and the
+	// delete below see one state. An assignment row takes a key-share lock
+	// on the playlist, so one that is still committing finishes before this
+	// count, and the use check of a later one waits for this transaction.
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM playlists WHERE id=$1 FOR UPDATE`, managed.playlist); err != nil {
+		return nil, err
+	}
 	uses, err := playlists.UsesInTx(ctx, tx, managed.playlist)
 	if err != nil {
 		return nil, err

@@ -65,6 +65,9 @@ func (d *Dispatcher) httpFetch(ctx context.Context, call Call) (any, *Denial, *C
 		}
 		request.Headers = append(request.Headers, item)
 	}
+	if call.PackageID != "" && call.ExecutionEpoch != uuid.Nil {
+		request.Activation = &plugins.ActivationBinding{Digest: call.PackageDigest, Epoch: call.ExecutionEpoch}
+	}
 	response, err := d.deps.Plugins.FetchThroughConnection(ctx, owner, request)
 	var refusal *plugins.FetchFailure
 	switch {
