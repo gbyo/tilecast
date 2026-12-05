@@ -1,4 +1,13 @@
 {
+  "phoneSetup": {
+    "title": "Configurer avec votre téléphone",
+    "body": "Envoyez cette adresse Studio à l’écran. Vous devrez encore approuver l’écran après sa connexion.",
+    "send": "Envoyer l’adresse",
+    "sent": "Adresse envoyée au relais. Regardez l’écran et saisissez ou scannez son code d’association.",
+    "expired": "Ce code a déjà été utilisé ou a expiré. Scannez un nouveau code sur l’écran.",
+    "failed": "Impossible d’envoyer l’adresse. Réessayez ou saisissez-la sur l’écran.",
+    "httpsRequired": "La configuration par téléphone nécessite HTTPS. Saisissez plutôt l’adresse sur l’écran."
+  },
   "edgeInstall": {
     "installTitle": "Installer un Player Linux",
     "migrationTitle": "Passer à Tilecast Edge",

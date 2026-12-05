@@ -24,6 +24,8 @@ const STRINGS = {
     scheme: "The address must start with https:// or http://.",
     credentials: "Remove the user name and password from the address.",
     path: "Enter only the address, without a path such as /screens.",
+    httpsRequired:
+      "Phone setup requires HTTPS. Enter a local HTTP address on the screen instead.",
     insecure:
       "A public address must use https://. Plain http:// works only on a local network.",
   },
@@ -42,6 +44,8 @@ const STRINGS = {
     scheme: "La dirección debe empezar por https:// o http://.",
     credentials: "Quita el usuario y la contraseña de la dirección.",
     path: "Escribe solo la dirección, sin una ruta como /screens.",
+    httpsRequired:
+      "La configuración con el teléfono requiere HTTPS. Introduce una dirección HTTP local en la pantalla.",
     insecure:
       "Una dirección pública debe usar https://. http:// solo funciona en una red local.",
   },
@@ -60,6 +64,8 @@ const STRINGS = {
     scheme: "Адрес должен начинаться с https:// или http://.",
     credentials: "Удалите имя пользователя и пароль из адреса.",
     path: "Введите только адрес, без пути вроде /screens.",
+    httpsRequired:
+      "Для настройки с телефона требуется HTTPS. Локальный HTTP-адрес введите на экране.",
     insecure:
       "Публичный адрес должен использовать https://. http:// работает только в локальной сети.",
   },
@@ -116,6 +122,11 @@ if (fragment === null) {
     const result = normalizeServerUrl(input.value);
     if (!result.ok) {
       message.textContent = strings[result.error] ?? "";
+      input.setAttribute("aria-invalid", "true");
+      return;
+    }
+    if (!result.url.startsWith("https://")) {
+      message.textContent = strings.httpsRequired ?? "";
       input.setAttribute("aria-invalid", "true");
       return;
     }

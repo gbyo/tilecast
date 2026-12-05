@@ -48,7 +48,9 @@ export function AuthPage({ mode }: { mode: "setup" | "login" }) {
   const requestedReturn = new URLSearchParams(location.search).get("returnTo");
   const returnTo =
     requestedReturn?.startsWith("/") && !requestedReturn.startsWith("//")
-      ? requestedReturn
+      ? requestedReturn === "/screens/setup"
+        ? `${requestedReturn}${location.hash}`
+        : requestedReturn
       : "/";
   useEffect(() => {
     // A Managed installation continues with the guided onboarding after

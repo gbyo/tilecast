@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -232,7 +233,8 @@ private fun PhoneSetupPanel(phone: CorePhoneSetup.Ready, modifier: Modifier) {
             "QR code for phone setup",
             Modifier
                 .align(Alignment.CenterHorizontally)
-                .size(200.dp)
+                .fillMaxWidth()
+                .aspectRatio(1f)
                 .clip(RoundedCornerShape(SignalDimensions.PanelRadius))
                 .background(Color.White)
                 .padding(12.dp),

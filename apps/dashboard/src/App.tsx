@@ -273,6 +273,14 @@ export const studioRoutes: RouteObject[] = [
                 },
               },
               {
+                path: "setup",
+                element: <ScreensPairRoute phoneSetup />,
+                handle: {
+                  breadcrumb: "Pair screen",
+                  capabilities: ["screen.pair"],
+                },
+              },
+              {
                 path: "pair",
                 element: <ScreensPairRoute />,
                 handle: {

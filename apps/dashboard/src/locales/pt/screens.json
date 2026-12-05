@@ -1,4 +1,13 @@
 {
+  "phoneSetup": {
+    "title": "Configurar com o seu telefone",
+    "body": "Envie este endereço do Studio ao ecrã. Ainda terá de aprovar o ecrã após a ligação.",
+    "send": "Enviar endereço",
+    "sent": "Endereço enviado ao relay. Veja o ecrã e introduza ou leia o código de emparelhamento.",
+    "expired": "Este código já foi usado ou expirou. Leia um novo código no ecrã.",
+    "failed": "Não foi possível enviar o endereço. Tente novamente ou introduza-o no ecrã.",
+    "httpsRequired": "A configuração pelo telefone requer HTTPS. Introduza o endereço no ecrã."
+  },
   "edgeInstall": {
     "installTitle": "Instalar um Player para Linux",
     "migrationTitle": "Migrar para o Tilecast Edge",

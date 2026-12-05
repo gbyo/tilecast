@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useNavigate, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
 import {
   Dialog,
@@ -16,6 +16,7 @@ import {
 import { canPairScreens } from "../data/screens";
 import { usePhoneLayout } from "../hooks/use-phone-layout";
 import { AddScreenFlow } from "./AddScreenFlow";
+import { parsePhoneSetupFragment } from "./phoneSetup";
 import { PairScreenFlow } from "./PairScreenFlow";
 
 /**
@@ -23,8 +24,15 @@ import { PairScreenFlow } from "./PairScreenFlow";
  * near-full-height Drawer only on phone-sized content. The flow is identical,
  * and the choice follows available width rather than device detection.
  */
-export function PairScreenDialog({ guided = false }: { guided?: boolean }) {
+export function PairScreenDialog({
+  guided = false,
+  phoneSetup = false,
+}: {
+  guided?: boolean;
+  phoneSetup?: boolean;
+}) {
   const { code, requestId } = useParams();
+  const location = useLocation();
   const { t } = useTranslation("screens");
   const auth = useAuth();
   const navigate = useNavigate();
@@ -34,7 +42,16 @@ export function PairScreenDialog({ guided = false }: { guided?: boolean }) {
   const Flow = guided ? AddScreenFlow : PairScreenFlow;
   const flow = (
     <Flow
-      {...(!guided ? { initialCode: code, requestId } : {})}
+      key={phoneSetup ? location.hash : undefined}
+      {...(!guided
+        ? {
+            initialCode: code,
+            requestId,
+            initialPhoneSetup: phoneSetup
+              ? parsePhoneSetupFragment(location.hash)
+              : undefined,
+          }
+        : {})}
       canManage={canPairScreens(auth.status)}
       onClose={close}
       onOpenScreen={(screenId) => void navigate(`/screens/${screenId}`)}

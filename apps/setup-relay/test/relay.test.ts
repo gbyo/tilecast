@@ -6,10 +6,9 @@ import { slotName } from "../src/protocol";
 const ORIGIN = "https://relay.test";
 
 const envelope = {
-  v: 1,
-  epk: `B${"A".repeat(86)}`,
-  iv: "A".repeat(16),
-  ct: "C".repeat(40),
+  v: 2,
+  enc: "A".repeat(1494),
+  ct: "A".repeat(40),
 };
 
 function newId(): string {
@@ -26,7 +25,7 @@ function put(id: string | null, body: string, ip = "198.51.100.1") {
     "CF-Connecting-IP": ip,
   };
   if (id !== null) headers.Authorization = `Rendezvous ${id}`;
-  return exports.default.fetch(`${ORIGIN}/v1/rendezvous`, {
+  return exports.default.fetch(`${ORIGIN}/v2/rendezvous`, {
     method: "PUT",
     headers,
     body,
@@ -40,7 +39,7 @@ interface PlayerSocket {
 }
 
 async function connect(id: string): Promise<PlayerSocket> {
-  const response = await exports.default.fetch(`${ORIGIN}/v1/rendezvous`, {
+  const response = await exports.default.fetch(`${ORIGIN}/v2/rendezvous`, {
     headers: { Upgrade: "websocket", Authorization: `Rendezvous ${id}` },
   });
   expect(response.status).toBe(101);
@@ -79,7 +78,7 @@ describe("routing", () => {
   });
 
   it("answers the CORS preflight", async () => {
-    const response = await exports.default.fetch(`${ORIGIN}/v1/rendezvous`, {
+    const response = await exports.default.fetch(`${ORIGIN}/v2/rendezvous`, {
       method: "OPTIONS",
     });
     expect(response.status).toBe(204);
@@ -90,7 +89,7 @@ describe("routing", () => {
   });
 
   it("refuses other methods", async () => {
-    const response = await exports.default.fetch(`${ORIGIN}/v1/rendezvous`, {
+    const response = await exports.default.fetch(`${ORIGIN}/v2/rendezvous`, {
       method: "DELETE",
     });
     expect(response.status).toBe(405);
@@ -98,7 +97,7 @@ describe("routing", () => {
   });
 
   it("requires a WebSocket upgrade for the Player", async () => {
-    const response = await exports.default.fetch(`${ORIGIN}/v1/rendezvous`, {
+    const response = await exports.default.fetch(`${ORIGIN}/v2/rendezvous`, {
       headers: { Authorization: `Rendezvous ${newId()}` },
     });
     expect(response.status).toBe(426);
@@ -122,9 +121,15 @@ describe("delivery validation", () => {
     ["an array", "[]"],
     ["an unknown field", JSON.stringify({ ...envelope, extra: 1 })],
     ["a missing field", JSON.stringify({ ...envelope, ct: undefined })],
-    ["another version", JSON.stringify({ ...envelope, v: 2 })],
-    ["a compressed key", JSON.stringify({ ...envelope, epk: "A".repeat(44) })],
-    ["a short nonce", JSON.stringify({ ...envelope, iv: "A".repeat(15) })],
+    ["another version", JSON.stringify({ ...envelope, v: 1 })],
+    [
+      "a short encapsulation",
+      JSON.stringify({ ...envelope, enc: "A".repeat(44) }),
+    ],
+    [
+      "an invalid encapsulation",
+      JSON.stringify({ ...envelope, enc: "B".repeat(1494) }),
+    ],
     ["padding", JSON.stringify({ ...envelope, ct: `${"C".repeat(38)}==` })],
   ])("rejects %s", async (_, body) => {
     const response = await put(newId(), body);
@@ -135,7 +140,7 @@ describe("delivery validation", () => {
   });
 
   it("rejects an envelope larger than the limit", async () => {
-    const response = await put(newId(), "x".repeat(2049));
+    const response = await put(newId(), "x".repeat(4097));
     expect(response.status).toBe(413);
   });
 });
@@ -184,7 +189,7 @@ describe("rendezvous", () => {
 
     const again = await put(id, JSON.stringify(envelope));
     expect(again.status).toBe(410);
-    const reconnect = await exports.default.fetch(`${ORIGIN}/v1/rendezvous`, {
+    const reconnect = await exports.default.fetch(`${ORIGIN}/v2/rendezvous`, {
       headers: { Upgrade: "websocket", Authorization: `Rendezvous ${id}` },
     });
     expect(reconnect.status).toBe(410);

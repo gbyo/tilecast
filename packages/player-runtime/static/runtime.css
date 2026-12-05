@@ -483,7 +483,8 @@ body {
   text-align: left;
 }
 #message .phone-setup__qr {
-  width: clamp(160px, 26vmin, 300px);
+  width: clamp(224px, 40vmin, 480px);
+  flex-shrink: 0;
   height: auto;
   image-rendering: crisp-edges;
 }

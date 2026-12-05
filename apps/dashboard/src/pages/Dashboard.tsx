@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { accountQueries } from "@/data/account";
 import type { User } from "@/api/types";
 import { useAuth } from "@/auth/AuthProvider";
-import { authReturnTo } from "@/auth/returnTo";
+import { authReturnTo, isPhoneSetupPath } from "@/auth/returnTo";
 import { AppSidebar } from "@/components/studio/AppSidebar";
 import { ThemeProvider } from "@/components/studio/ThemeProvider";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
@@ -137,7 +137,7 @@ export function DashboardShell() {
       void navigate(
         auth.status?.setupRequired
           ? "/setup"
-          : `/login?returnTo=${encodeURIComponent(returnTo)}`,
+          : `/login?returnTo=${encodeURIComponent(returnTo)}${isPhoneSetupPath(location.pathname) ? location.hash : ""}`,
         { replace: true },
       );
     }

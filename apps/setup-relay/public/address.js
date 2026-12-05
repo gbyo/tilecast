@@ -85,10 +85,12 @@ export function setupFragment(hash) {
   const params = new URLSearchParams(hash.replace(/^#/, ""));
   const r = params.get("r");
   const k = params.get("k");
-  if (params.get("v") !== "1") return null;
-  if (r === null || !/^[A-Za-z0-9_-]{22}$/.test(r)) return null;
-  if (k === null || !/^B[A-Za-z0-9_-]{86}$/.test(k)) return null;
-  return `v=1&r=${r}&k=${k}`;
+  if (hash.length > 2048 || params.get("v") !== "2") return null;
+  if (["v", "r", "k"].some((key) => params.getAll(key).length !== 1))
+    return null;
+  if (r === null || !/^[A-Za-z0-9_-]{21}[AQgw]$/.test(r)) return null;
+  if (k === null || !/^[A-Za-z0-9_-]{1621}[AQgw]$/.test(k)) return null;
+  return `v=2&r=${r}&k=${k}`;
 }
 
 /**

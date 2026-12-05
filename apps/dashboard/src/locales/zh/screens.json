@@ -1,4 +1,13 @@
 {
+  "phoneSetup": {
+    "title": "使用手机设置",
+    "body": "将此 Studio 地址发送到屏幕。屏幕连接后仍需批准。",
+    "send": "发送地址",
+    "sent": "地址已发送到中继服务。请查看屏幕并输入或扫描配对码。",
+    "expired": "此设置码已使用或过期。请扫描屏幕上的新码。",
+    "failed": "无法发送地址。请重试或在屏幕上输入地址。",
+    "httpsRequired": "手机设置需要 HTTPS。请改为在屏幕上输入地址。"
+  },
   "edgeInstall": {
     "installTitle": "安装 Linux Player",
     "migrationTitle": "升级到 Tilecast Edge",

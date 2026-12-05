@@ -2761,11 +2761,17 @@ export function ScreenGridCard({
   );
 }
 
-export function ScreensPairRoute({ guided = false }: { guided?: boolean }) {
+export function ScreensPairRoute({
+  guided = false,
+  phoneSetup = false,
+}: {
+  guided?: boolean;
+  phoneSetup?: boolean;
+}) {
   return (
     <>
       <ScreensPage />
-      <PairScreenDialog guided={guided} />
+      <PairScreenDialog guided={guided} phoneSetup={phoneSetup} />
     </>
   );
 }

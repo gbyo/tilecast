@@ -40,6 +40,8 @@ import {
   type ApprovalForm,
 } from "./pairingFlow";
 import { normalizePairingCode, parsePairingQr } from "./pairingQr";
+import { parsePhoneSetupQr, type PhoneSetupCode } from "./phoneSetup";
+import { PhoneSetupDelivery } from "./PhoneSetupDelivery";
 
 /** Focuses a stage heading once, when its stage mounts. */
 function StageHeading({ children }: { children: string }) {
@@ -301,6 +303,7 @@ function PairingSuccessStage({
  */
 export function PairScreenFlow({
   initialCode,
+  initialPhoneSetup,
   requestId,
   canManage,
   onClose,
@@ -309,6 +312,7 @@ export function PairScreenFlow({
 }: {
   onBack?: () => void;
   initialCode?: string;
+  initialPhoneSetup?: PhoneSetupCode | null;
   requestId?: string;
   canManage: boolean;
   onClose: () => void;
@@ -324,6 +328,8 @@ export function PairScreenFlow({
   const [codeError, setCodeError] = useState<string>();
   const [resolving, setResolving] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [phoneSetup, setPhoneSetup] = useState(initialPhoneSetup);
+  const [addressSent, setAddressSent] = useState(false);
   const scannerAvailable = useNativeQrScannerAvailable();
   const scanQr = useNativeQrScanner();
   const identity = useQuery({
@@ -356,6 +362,13 @@ export function PairScreenFlow({
     try {
       const result = await scanQr();
       if (!result || result.outcome !== "scanned" || !result.value) return;
+      const setup = parsePhoneSetupQr(result.value);
+      if (setup) {
+        setPhoneSetup(setup);
+        setCodeError(undefined);
+        setAddressSent(false);
+        return;
+      }
       const installationId = identity.data?.installationId;
       if (!installationId) {
         setCodeError(t("pair.resolveError"));
@@ -413,6 +426,19 @@ export function PairScreenFlow({
     );
   }
 
+  if (phoneSetup) {
+    return (
+      <PhoneSetupDelivery
+        setup={phoneSetup}
+        onCancel={() => setPhoneSetup(undefined)}
+        onSent={() => {
+          setPhoneSetup(undefined);
+          setAddressSent(true);
+        }}
+      />
+    );
+  }
+
   if (paired) {
     return (
       <PairingSuccessStage
@@ -443,6 +469,16 @@ export function PairScreenFlow({
         void lookup(code);
       }}
     >
+      {addressSent && (
+        <Alert>
+          <AlertDescription>{t("phoneSetup.sent")}</AlertDescription>
+        </Alert>
+      )}
+      {phoneSetup === null && (
+        <Alert variant="destructive">
+          <AlertDescription>{t("qr.invalid")}</AlertDescription>
+        </Alert>
+      )}
       {scannerAvailable ? (
         <div className="space-y-3">
           <p className="text-sm text-muted-foreground">{t("qr.scanHint")}</p>

@@ -1,4 +1,13 @@
 {
+  "phoneSetup": {
+    "title": "Set up with your phone",
+    "body": "Send this Studio address to the screen. You will still need to approve the screen after it connects.",
+    "send": "Send address",
+    "sent": "Address sent to the relay. Look at the screen and enter or scan its pairing code.",
+    "expired": "This setup code was already used or expired. Scan a new code on the screen.",
+    "failed": "Could not send the address. Try again or enter the address on the screen.",
+    "httpsRequired": "Phone setup requires HTTPS. Enter the address on the screen instead."
+  },
   "edgeInstall": {
     "installTitle": "Install a Linux Player",
     "migrationTitle": "Upgrade to Tilecast Edge",
