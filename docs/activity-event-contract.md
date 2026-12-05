@@ -95,34 +95,35 @@ behavior.
 
 Both players emit the version 2 name. The version 1 column is what the server still accepts.
 
-| Version 2 name           | Category       | Default severity | Default result | Session boundary      | Version 1 aliases accepted                                                                                      |
-| ------------------------ | -------------- | ---------------- | -------------- | --------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `presentation.started`   | `manifest`     | info             | playing        | starts `presentation` | `presentation.activated`, `playlist.started`, `layout.activated`                                                |
-| `presentation.stopped`   | `manifest`     | info             | partial        | ends `presentation`   | `presentation.completed`                                                                                        |
-| `presentation.failed`    | `manifest`     | error            | failed         | ends `presentation`   | —                                                                                                               |
-| `presentation.recovered` | `manifest`     | warning          | recovered      | ends `presentation`   | —                                                                                                               |
-| `content.started`        | `playback`     | info             | playing        | starts child          | `playlist_item.started`, `media.started`, `widget.started`, `layout_zone_item.started`, `data_widget.activated` |
-| `content.completed`      | `playback`     | info             | completed      | ends child            | `playlist_item.completed`, `media.completed`, `widget.completed`                                                |
-| `content.failed`         | `playback`     | error            | failed         | ends child            | `playlist_item.failed`, `media.failed`, `widget.failed`                                                         |
-| `content.skipped`        | `playback`     | info             | skipped        | ends child            | `playlist_item.skipped`                                                                                         |
-| `connection.lost`        | `connectivity` | warning          | unknown        | —                     | —                                                                                                               |
-| `connection.restored`    | `connectivity` | info             | recovered      | —                     | `connection.recovered`                                                                                          |
-| `heartbeat.gap_detected` | `connectivity` | warning          | unknown        | closes open sessions  | —                                                                                                               |
-| `renderer.failure`       | `playback`     | error            | failed         | —                     | —                                                                                                               |
-| `renderer.recovered`     | `playback`     | warning          | recovered      | —                     | —                                                                                                               |
-| `decoder.failure`        | `playback`     | error            | failed         | —                     | —                                                                                                               |
-| `safe_mode.entered`      | `reliability`  | error            | failed         | —                     | `reliability.safe_mode`                                                                                         |
-| `safe_mode.exited`       | `reliability`  | info             | recovered      | —                     | —                                                                                                               |
-| `self_heal.attempted`    | `reliability`  | warning          | unknown        | —                     | `reliability.self_heal`                                                                                         |
-| `self_heal.succeeded`    | `reliability`  | info             | recovered      | —                     | —                                                                                                               |
-| `storage.pressure`       | `reliability`  | warning          | failed         | —                     | —                                                                                                               |
-| `manifest.activated`     | `manifest`     | info             | success        | —                     | —                                                                                                               |
-| `schedule.became_active` | `scheduling`   | info             | success        | —                     | —                                                                                                               |
-| `schedule.ended`         | `scheduling`   | info             | success        | —                     | —                                                                                                               |
-| `takeover.active`        | `takeovers`    | critical         | playing        | —                     | `emergency.active`                                                                                              |
-| `takeover.restored`      | `takeovers`    | info             | recovered      | —                     | `emergency.restored`                                                                                            |
-| `update.*`               | `updates`      | varies           | varies         | —                     | —                                                                                                               |
-| `command.*`              | `commands`     | varies           | varies         | —                     | —                                                                                                               |
+| Version 2 name            | Category       | Default severity | Default result | Session boundary      | Version 1 aliases accepted                                                                                      |
+| ------------------------- | -------------- | ---------------- | -------------- | --------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `presentation.started`    | `manifest`     | info             | playing        | starts `presentation` | `presentation.activated`, `playlist.started`, `layout.activated`                                                |
+| `presentation.stopped`    | `manifest`     | info             | partial        | ends `presentation`   | `presentation.completed`                                                                                        |
+| `presentation.failed`     | `manifest`     | error            | failed         | ends `presentation`   | —                                                                                                               |
+| `presentation.recovered`  | `manifest`     | warning          | recovered      | ends `presentation`   | —                                                                                                               |
+| `content.started`         | `playback`     | info             | playing        | starts child          | `playlist_item.started`, `media.started`, `widget.started`, `layout_zone_item.started`, `data_widget.activated` |
+| `content.completed`       | `playback`     | info             | completed      | ends child            | `playlist_item.completed`, `media.completed`, `widget.completed`                                                |
+| `content.failed`          | `playback`     | error            | failed         | ends child            | `playlist_item.failed`, `media.failed`, `widget.failed`                                                         |
+| `content.skipped`         | `playback`     | info             | skipped        | ends child            | `playlist_item.skipped`                                                                                         |
+| `connection.lost`         | `connectivity` | warning          | unknown        | —                     | —                                                                                                               |
+| `connection.restored`     | `connectivity` | info             | recovered      | —                     | `connection.recovered`                                                                                          |
+| `heartbeat.gap_detected`  | `connectivity` | warning          | unknown        | closes open sessions  | —                                                                                                               |
+| `renderer.failure`        | `playback`     | error            | failed         | —                     | —                                                                                                               |
+| `renderer.process_failed` | `reliability`  | error            | failed         | —                     | —                                                                                                               |
+| `renderer.recovered`      | `playback`     | warning          | recovered      | —                     | —                                                                                                               |
+| `decoder.failure`         | `playback`     | error            | failed         | —                     | —                                                                                                               |
+| `safe_mode.entered`       | `reliability`  | error            | failed         | —                     | `reliability.safe_mode`                                                                                         |
+| `safe_mode.exited`        | `reliability`  | info             | recovered      | —                     | —                                                                                                               |
+| `self_heal.attempted`     | `reliability`  | warning          | unknown        | —                     | `reliability.self_heal`                                                                                         |
+| `self_heal.succeeded`     | `reliability`  | info             | recovered      | —                     | —                                                                                                               |
+| `storage.pressure`        | `reliability`  | warning          | failed         | —                     | —                                                                                                               |
+| `manifest.activated`      | `manifest`     | info             | success        | —                     | —                                                                                                               |
+| `schedule.became_active`  | `scheduling`   | info             | success        | —                     | —                                                                                                               |
+| `schedule.ended`          | `scheduling`   | info             | success        | —                     | —                                                                                                               |
+| `takeover.active`         | `takeovers`    | critical         | playing        | —                     | `emergency.active`                                                                                              |
+| `takeover.restored`       | `takeovers`    | info             | recovered      | —                     | `emergency.restored`                                                                                            |
+| `update.*`                | `updates`      | varies           | varies         | —                     | —                                                                                                               |
+| `command.*`               | `commands`     | varies           | varies         | —                     | —                                                                                                               |
 
 ## Obligations on both players
 

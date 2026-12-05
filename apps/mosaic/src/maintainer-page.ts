@@ -182,6 +182,11 @@ function renderReliability(data) {
     const hours = (m.observed || 0) / 3600;
     return [row.dimensions[0], row.dimensions[1], number(row.installations), number(hours, 1), percent(m.observed ? m.healthy / m.observed : null), percent(m.observed ? m.stalled / m.observed : null), percent(m.observed ? m.black / m.observed : null), number(hours ? ((m.rendererCrashes || 0) * 1000) / hours : null, 2), number(hours ? (m.jankFrames || 0) / hours : null, 1), number(hours ? (((m.events || {})["renderer.failure"] || 0) * 1000) / hours : null, 2)];
   });
+  const diagnostics = rowsOf(rel, "reliability.failureDiagnostics").map((row) => {
+    const m = row.measures;
+    const fmt = (counts) => Object.entries(counts || {}).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k, v]) => k + " " + number(v)).join(", ") || "—";
+    return [row.dimensions[0], row.dimensions[1], number(row.installations), fmt(m.events), fmt(m.failureCodes), fmt(m.stallReasons)];
+  });
   const updates = rowsOf(rel, "reliability.updates").map((row) => {
     const o = row.measures.outcomes || {};
     const f = row.measures.failedAt || {};
@@ -200,6 +205,7 @@ function renderReliability(data) {
       "Playback by Player family and version. Rates use observed seconds of the same rows as the denominator. Counts are installation-days across the range.",
       table(["Family", "Version", "Installation-days", "Observed hours", "Healthy", "Stalled", "Black", "Renderer crashes / 1000 h", "Jank frames / h", "Renderer failures / 1000 h"], playback, [2, 3, 4, 5, 6, 7, 8, 9]),
     ),
+    section("Failure diagnostics", "Allowlisted Activity failure codes and recovery causes. Counts are event observations, not unique crashes. Only installations accepting policy 2 contribute; historical Player versions are unknown.", table(["Family", "Version", "Installation-days", "Failure events", "Failure codes", "Stall reasons"], diagnostics, [2])),
     section("Update outcomes", "Terminal update states by source family, target version and channel. Stage is the last durable step a failed update reached.", table(["Family", "Target", "Channel", "Installation-days", "Succeeded", "Failed", "Success rate", "Failed at"], updates, [3, 4, 5, 6])),
     section("Hardware and renderer", "Device state from each screen's latest diagnostics, by Player family.", table(["Family", "Installation-days", "Screens", "Safe mode", "Unexpected reboots", "Decode path", "Network link", "Refresh rate", "Last shutdown"], devices, [1, 2, 3, 4])),
     section("Observation coverage", "How many windows contributed to each reliability metric. Missing metrics were not observed, which is different from zero. Partial windows: " + number(rel.partialWindows) + " of " + number(rel.installations) + ".", table(["Metric", "Contributing windows"], coverage, [1])),

@@ -2,6 +2,7 @@ import { env, exports } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { resetConfigCache } from "../src/config";
 import { meter, resetMeter } from "../src/db";
+import { MAX_REPORT_BYTES } from "../src/registry";
 import {
   newInstallation,
   ORIGIN,
@@ -263,11 +264,22 @@ describe("report ingestion", () => {
 
   it("refuses oversized bodies before reading them", async () => {
     const installation = await newInstallation();
-    const big = JSON.stringify({
+    const document = JSON.stringify({
       ...report(installation),
-      padding: "x".repeat(20_000),
+      policy: 2,
     });
+    const big = document.padEnd(MAX_REPORT_BYTES + 1, " ");
     expect((await send(installation, "/v1/reports", big)).status).toBe(413);
+    expect(await count("installations")).toBe(0);
+    expect(
+      (
+        await send(
+          installation,
+          "/v1/reports",
+          document.padEnd(MAX_REPORT_BYTES, " "),
+        )
+      ).status,
+    ).toBe(202);
     const declared = await exports.default.fetch(`${ORIGIN}/v1/reports`, {
       method: "POST",
       headers: {

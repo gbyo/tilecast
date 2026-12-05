@@ -115,6 +115,29 @@ administrator accepted in `mosaic_state.policy_version`.
 A material change to the collected data or to its purpose must increase
 `policy`.
 
+### Failure diagnostics (policy 2)
+
+Reliability and performance reporting includes bounded counts of Activity
+failure events, failure codes and recovery stall reasons, grouped by last
+known Player family. These distinguish frozen video, missing first render,
+silent layout zones, unresponsive renderers and recovery escalation. These
+counts describe observations, not unique process crashes. Edge WPE, Android
+WebView and Windows WebView2 additionally report host-observed process
+failures as a separate Activity event. Known causes include crashes, memory
+limit or out-of-memory exits, termination, launch failure and
+unresponsiveness, according to each host's available evidence. Android
+system kills are not assumed to be out-of-memory. Historical events
+do not carry the producing release, so their version is reported as other.
+
+Only fixed registry vocabulary values are transmitted. Unknown nonempty
+codes and reasons become other; missing values are omitted. Raw error
+messages, stack traces, arbitrary metadata, content identifiers and individual
+event times are never transmitted. The new metric is maintainer-only and is
+excluded from public statistics. Accepting the expanded policy restarts the
+reliability observation window so no newly eligible historical observations
+are shared before acceptance. The existing report preview displays the new
+metric when available. Deploy the updated collector before policy-2 Servers.
+
 ### Prompt and concurrency
 
 The first account with `system.manage` that opens Studio calls
@@ -252,7 +275,7 @@ window, the report leaves out its window counters.
 
 1. The Server claims a two-minute lease on `mosaic_state`. With several Server replicas on one database, only the replica that holds the lease sends.
 2. The Server stores one pending report: an identifier and a window. A retry uses the same identifier and window.
-3. The Server builds the report, validates it against the registry, and checks the 16 KiB size limit.
+3. The Server builds the report, validates it against the registry, and checks the 32 KiB size limit.
 4. The Server reads the consent revision again. If it changed, the Server cancels the report.
 5. The Server sends the report with a 30-second limit.
 
@@ -364,11 +387,17 @@ The Server and the collector both refuse:
 - a dependent category without installation statistics,
 - a metric that the report's policy version does not cover,
 - a window that is longer than 7 days, not a whole UTC minute, or ends in the future,
-- a body larger than 16,384 bytes.
+- a body larger than 32,768 bytes.
 
 The registry's row and key limits keep the largest possible valid report below
 the size limit. `TestWorstCaseReportFitsTheSizeLimit` builds that report and
 checks the bound.
+
+Policy 2 increases the hard limit from 16 KiB to 32 KiB to allow all bounded
+failure diagnostics by Player family at the same time as the existing metrics.
+The target report size remains 5 KiB. The collector still checks the body size
+before it reads the full body, and the metric allowlist and individual limits
+remain in effect. The larger body limit does not enable additional fields.
 
 ### Missing, unknown and zero
 

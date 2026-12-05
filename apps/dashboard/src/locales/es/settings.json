@@ -2184,13 +2184,15 @@
     "categories": {
       "legend": "Información que se compartirá",
       "requiresInstallation": "Requiere las estadísticas de instalación.",
+      "reliabilityDisabledTitle": "Los informes de fallos están desactivados",
+      "reliabilityDisabledBody": "Tilecast no recibirá informes automáticos de fallos y fiabilidad de esta instalación, lo que puede dificultar el diagnóstico y la resolución de problemas. Los diagnósticos locales siguen funcionando.",
       "installation": {
         "title": "Estadísticas de instalación",
         "description": "Versiones de software, número de pantallas y plataformas."
       },
       "reliability": {
         "title": "Fiabilidad y rendimiento",
-        "description": "Estabilidad de reproducción, compatibilidad de hardware y resultados de actualizaciones."
+        "description": "Estabilidad de reproducción, compatibilidad de hardware, resultados de actualizaciones y estadísticas de fallos clasificadas."
       },
       "features": {
         "title": "Uso de funciones",

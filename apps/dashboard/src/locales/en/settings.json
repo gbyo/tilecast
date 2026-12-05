@@ -2163,13 +2163,15 @@
     "categories": {
       "legend": "Information to share",
       "requiresInstallation": "Requires installation statistics.",
+      "reliabilityDisabledTitle": "Crash reporting is disabled",
+      "reliabilityDisabledBody": "Tilecast won't receive automatic crash and reliability reports from this installation, which may make it harder to diagnose crashes and resolve issues. Local diagnostics still work.",
       "installation": {
         "title": "Installation statistics",
         "description": "Software versions, screen counts and platforms."
       },
       "reliability": {
         "title": "Reliability and performance",
-        "description": "Playback stability, hardware compatibility and update outcomes."
+        "description": "Playback stability, hardware compatibility, update outcomes, and categorized crash and failure statistics."
       },
       "features": {
         "title": "Feature usage",

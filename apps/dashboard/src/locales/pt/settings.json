@@ -2184,13 +2184,15 @@
     "categories": {
       "legend": "Informações a compartilhar",
       "requiresInstallation": "Requer as estatísticas de instalação.",
+      "reliabilityDisabledTitle": "Os relatórios de falhas estão desativados",
+      "reliabilityDisabledBody": "O Tilecast não receberá relatórios automáticos de falhas e confiabilidade desta instalação, o que pode dificultar o diagnóstico e a resolução de problemas. Os diagnósticos locais continuam funcionando.",
       "installation": {
         "title": "Estatísticas de instalação",
         "description": "Versões de software, quantidade de telas e plataformas."
       },
       "reliability": {
         "title": "Confiabilidade e desempenho",
-        "description": "Estabilidade de reprodução, compatibilidade de hardware e resultados de atualizações."
+        "description": "Estabilidade de reprodução, compatibilidade de hardware, resultados de atualizações e estatísticas de falhas por categoria."
       },
       "features": {
         "title": "Uso de recursos",

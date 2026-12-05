@@ -747,6 +747,10 @@ impl AndroidHost {
             let now = engine.clock().now();
             let applied = match kind {
                 "connected" => engine.renderer_connected(generation, now),
+                "process-failed" => match report.get("code").and_then(serde_json::Value::as_str) {
+                    Some(code) => engine.renderer_process_failed(generation, code),
+                    None => return MALFORMED,
+                },
                 "disconnected" => {
                     engine.renderer_disconnected(generation);
                     true
