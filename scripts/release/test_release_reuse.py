@@ -212,6 +212,18 @@ class HotfixTests(World):
         self.assertEqual({e["origin"] for e in inventory["components"] if e["group"] != "managed"}, {"built"})
         self.assertEqual(plan["baseline"], None)
 
+    def test_player_trust_bridge_rebuilds_every_player_even_with_identical_inputs(self):
+        from release_version import version_code
+        cutoff = version_code("0.26.1")
+        self.write("apps/server/internal/releasesignature/player-release-policy.txt", f"ML-DSA-65:{cutoff}:qualification-key")
+        self.head = self.commit("pin future cutoff")
+        self.first()
+        plan = self.plan("0.26.1", baseline="v0.26.0")
+        self.assertEqual(self.decisions(plan), {**{c: "build" for c in PLAYERS}, "server": "inherit"})
+        for decision in plan["components"]:
+            if decision["id"] in PLAYERS:
+                self.assertIn("trust bridge", decision["reason"])
+
     def test_first_post_quantum_release_rebuilds_every_player_even_with_identical_inputs(self):
         from release_version import version_code
         cutoff = version_code("0.26.0")
