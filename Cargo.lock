@@ -2176,6 +2176,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "shared-storage"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "tilecast-package-guest",
+]
+
+[[package]]
 name = "shlex"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2484,6 +2492,7 @@ dependencies = [
 name = "tilecast-package-guest"
 version = "0.1.0"
 dependencies = [
+ "base64 0.23.1",
  "serde",
  "serde_json",
 ]

@@ -181,6 +181,22 @@ describe("feed pages", () => {
     expect(screen.getByText(/Used by 2 Widgets/)).toBeInTheDocument();
   });
 
+  it("links to the other generated pages of a plugin that lands on Feeds", async () => {
+    stub();
+    const landing = {
+      ...manifest,
+      webhooks: [{ id: "changes", title: "Changes", authentication: "token" }],
+    } as unknown as PluginManifestV3;
+    renderPluginRoute(
+      <HostedFeedsPage pluginId="menu_board" manifest={landing} />,
+      { path: "/plugins/menu-board/feeds" },
+    );
+    expect(
+      await screen.findByRole("link", { name: /Webhooks/ }),
+    ).toHaveAttribute("href", "/plugins/menu-board/webhooks");
+    expect(screen.queryByRole("link", { name: /^Feeds$/ })).toBeNull();
+  });
+
   it("shows upstream and effective values and saves an override", async () => {
     const sent = stub();
     renderPluginRoute(

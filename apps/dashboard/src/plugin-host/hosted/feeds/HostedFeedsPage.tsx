@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/item";
 import { useFormatLocale } from "@/i18n";
 import { PluginPage } from "../../PluginPage";
+import { HostedPluginLinks } from "../HostedPluginLinks";
 import { feedsClient, feedsKey } from "./api";
 import { feedsRoute } from "./model";
 
@@ -49,6 +50,7 @@ export function HostedFeedsPage({ pluginId, manifest }: HostedFeedsProps) {
       pluginId={pluginId}
       title={t("hosted.feeds.title")}
       description={t("hosted.feeds.description")}
+      actions={<HostedPluginLinks manifest={manifest} current="feeds" />}
     >
       {feeds.isError && (
         <Alert variant="destructive">

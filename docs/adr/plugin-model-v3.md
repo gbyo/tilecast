@@ -1,12 +1,13 @@
 # ADR: Plugin Model V3
 
-Status: proposed. Each phase below changes the related contracts in the same
-change as its implementation.
+Status: proposed, with phases 1–3 implemented for bundled plugins. This
+revision changes future scope and order. The implemented contracts stay
+in effect. A design note does not authorize implementation.
 
 Implementation: phase 1 is implemented. See
 [Plugin Manifest API 3](../plugin-api-v3.md),
 [configuration schema](../config-schema.md), and
-[plugin secrets](../plugin-secrets.md). Phase 2 is in progress: host
+[plugin secrets](../plugin-secrets.md). Phase 2 is implemented for bundled plugins: host
 connections, local `http` origins, `http.fetch@1`, and OAuth 2.0 connections
 are implemented, and so are `storage.kv@1`, durable timers, feeds with
 overrides and remote images, and the proof plugins Room Sign (Google
@@ -18,7 +19,7 @@ instances, because a timer callback carries only its key and payload. See [plugi
 OAuth callback hands the provider's answer to Studio, which completes the
 attempt with the session, because the Studio session cookie is
 `SameSite=Strict`. Phase 3 is implemented for bundled plugins. Installed
-plugin parity for its members stays in phase 6:
+plugin parity for its members is the next architectural priority:
 
 - Phase 3A is implemented: the shared delivery engine of section 9, and
   durable timers on it. See [plugin delivery](../plugin-delivery.md). An
@@ -32,26 +33,29 @@ plugin parity for its members stays in phase 6:
   the Status page and the install review. See
   [plugin events](../plugin-events.md). `events.publish@1` opens its own host
   transaction. It does not share a transaction with the other writes of the
-  plugin. The `handle_event` export of an installed plugin stays in phase 6.
+  plugin. The `handle_event` export of an installed plugin is deferred to
+  installed parity.
 - Phase 3C is implemented for bundled plugins: inbound webhooks with
   `token`, `signature`, and `fetch-back` authentication, host handshakes,
   replay receipts, a declared acknowledgement status of 200 or 202, and the
   Webhooks page. See [plugin webhooks](../plugin-webhooks.md). The
-  `handle_webhook` and `verify_webhook` exports of an installed plugin stay
-  in phase 6, and the `public` mode stays in phase 4.
+  `handle_webhook` and `verify_webhook` exports of an installed plugin
+  are deferred to installed parity. The `public` mode needs a concrete
+  public-input consumer.
 - Phase 3D is implemented for bundled plugins: the `notifications.channels`
   and `contenthealth.checks` provider slots in the `providers` manifest
   member. A channel is a sender of the existing notification outbox, and a
   check receives one changed, read-only content model at a time. See
   [plugin provider slots](../plugin-providers.md). Installed
-  `check_content` and installed notification providers stay in phase 6.
-- The phase 3 proof plugins of the table in "Phases" (Planning Center sync,
+  `check_content` and installed notification providers are deferred to
+  installed parity.
+- The historical phase 3 proof plugins (Planning Center sync,
   an offline notifier, and bell schedule events) are not part of this
   delivery. The maintainer deferred them. Test-only plugins in the plugin
   harness prove each contract instead, including a screen that goes offline
   and reaches a plugin notification channel through a core incident.
 
-The platform validation stage between phases 3 and 4 is in progress. It
+The stabilization milestone (historical phase 3V) is in progress. It
 adds no product feature and no example plugin:
 
 - One rule for unattended Server service calls is implemented for packages
@@ -63,8 +67,17 @@ adds no product feature and no example plugin:
   [plugin read services](../plugin-read-services.md).
 - The install review shows the contexts of each service grant, for packages
   and bundled plugins.
+- A plugin declares up to sixteen instance kinds, up from four. Studio
+  shows two to four kinds as tabs and more as a selector. Routes, schemas,
+  automation and the Studio pages of every kind come from the manifest
+  definition. A plugin without instance kinds lands on its first generated
+  page, and `npm run plugins:new -- <id> --plugin-api 3 --no-instances`
+  scaffolds one.
 
-Later phases are not implemented. The current contracts are [Plugin API v1](../plugin-api.md),
+The remaining designs are not release requirements. At this revision,
+#1983, #2221, #2222 and #2223 are open. Their merge and qualification
+status must be checked separately. The current contracts are
+[Plugin API v1](../plugin-api.md),
 [Plugin API v2](../plugin-api-v2.md), [Extension packages](../packages.md),
 [External package service capabilities](../package-services.md), and
 [External Player plugins](../external-player-plugins.md).
@@ -73,7 +86,7 @@ Companion records:
 
 - [ADR: Takeover priority classes](takeover-priority.md). Phase 0 needs it.
 - [ADR: Plugin capabilities and plugin sessions](plugin-access-and-sessions.md).
-  Phase 4 needs it.
+  It governs restricted interaction surfaces.
 
 ## Terminology
 
@@ -163,6 +176,52 @@ arbitration, scheduling, or localization. Their correct behavior depends on
 semantics that only core can own.
 
 ## Decision
+
+The objective is to support materially different plugins with the smallest
+set of stable, composable host contracts. Measure the total maintenance
+cost of the host and its consumers, not the line count of one plugin.
+Prefer one domain implementation and small compatibility adapters.
+The same contract does not imply the same privilege or transport.
+
+### Design references
+
+These references supply design precedents, not dependencies:
+
+- [VS Code extension capabilities](https://code.visualstudio.com/api/extension-capabilities/overview)
+  and [common capabilities](https://code.visualstudio.com/api/extension-capabilities/common-capabilities):
+  use declarative contributions and host-owned settings and storage.
+  Keep common tasks simple; do not copy its API surface.
+- [Grafana backend plugins](https://grafana.com/developers/plugin-tools/key-concepts/backend-plugins):
+  a small set of host-owned extension points supports many integrations.
+  A provider slot belongs to the core feature that owns its semantics.
+- [Terraform plugin protocol](https://developer.hashicorp.com/terraform/plugin/terraform-plugin-protocol):
+  keep protocol versions distinct from SDK conveniences. Adapt old
+  contracts at the boundary instead of duplicating domain implementations.
+- [WebAssembly Component Model](https://component-model.bytecodealliance.org/reference/faq.html):
+  explicit imports and exports make host contracts visible. Keep wazero
+  and `tilecast.call_v1`; this is not a proposal to change the ABI.
+
+### Scope and contract review
+
+Before adding a primitive, identify an actual consumer and the missing
+operation. Show why existing settings, instances, state, feeds, events,
+connections, services or provider slots cannot meet the need. Describe
+a materially different use to test the abstraction. A second
+implementation is not required. Prefer an existing domain service, then
+a small addition to its contract. Keep domain rules and provider-specific
+parsing in the plugin.
+
+Specify ownership, caller classes, grants, contexts, limits, failure
+behavior, lifecycle, compatibility and conformance evidence. Specify
+only what the consumer and trust boundary require. Do not reserve API
+names, fields, routes, tables, hooks, recipes or limits for speculative
+features. Use measured budgets where available. Do not remove necessary
+limits, authorization, isolation, privacy or offline guarantees.
+
+Group operations with the same authority and lifecycle. Separate grants
+when authority differs. Preserve published service identities and meanings.
+Do not rename an interface only to make its naming consistent. Compare
+migration cost with the benefit of consolidation.
 
 ### 1. Plugin or core
 
@@ -296,7 +355,8 @@ The host owns:
 
 The plugin implements `validate(instance)` and `project(instance, screen)`.
 
-`plugin-runtime.state@1` maps onto instances in phase 6. A plugin that needs
+Evaluate instance integration with the existing `plugin-runtime.state@1`
+contract during installed parity. Do not add a parallel state model. A plugin that needs
 its own domain tables, such as Forms, keeps them.
 
 ### 6. Secrets
@@ -405,97 +465,39 @@ declare the scheme `http` with these rules:
 | Response body    | 1 MiB by default. A connection can declare up to 16 MiB. The install review shows a larger limit. |
 | Time             | 10 seconds by default. A connection can declare up to 60 seconds.                                 |
 
-A large download, such as a weekly transit file, uses `blob.fetch@1`. It
+A large download can require a bounded host-owned resource reference. It
 writes the response to plugin blob storage, up to 256 MiB, and returns a blob
-reference. Phase 6 adds it.
+reference. This is a design note, not a service commitment.
 
 #### Other protocols
 
-- Phase 6 adds `tcp` and `tls` origins for request and response protocols
-  such as SIP2 and PJLink, with the same address rules.
-- UDP and multicast, such as SNMP traps, sACN, and paging, are not Server
-  protocols. They belong to native Player services on Edge. BACnet/IP is an
-  example.
-- A `tcp` origin follows the plain HTTP rules above: `operator` origin,
-  private addresses only, and the same consents. A `tls` origin follows the
-  address rules of `https`.
-- Long-lived streams use stream connections. See below.
+HTTP and OAuth remain the implemented V3 connection types. For a
+consumer that cannot use HTTP, evaluate a typed request/response or
+host-managed stream adapter in the existing outbound engine. TCP, TLS,
+MQTT and WebSocket are candidates, not requirements. Use maintained
+protocol libraries. Do not give a package raw sockets or unrestricted
+network access.
+
+Reuse origin consent, address validation, DNS and redirect protections,
+secret handling, cancellation, status and cleanup. Unencrypted private
+origins and plaintext secrets require distinct consent. Device buses
+and local device access belong to the relevant Player host.
 
 #### Stream connections
 
-Some systems send live values on a connection that stays open. Examples are
-an MQTT broker with door counters, and the WebSocket API of presentation
-software in a worship hall. A plugin cannot hold such a connection, because
-a hook runs for at most 30 seconds. The host holds it.
-
-- A stream connection declares the scheme `wss`, `mqtts`, `ws`, or `mqtt`.
-- `wss` and `mqtts` follow the address rules of `https`. `ws` and `mqtt`
-  follow the plain HTTP rules above: `operator` origin, private addresses
-  only, and the same consents.
-- A WebSocket stream can send headers with secret references, as
-  `http.fetch@1` does. An MQTT stream can take its user name and password
-  from `secret` settings. MQTT 3.1.1 and MQTT 5 are in scope.
-- An MQTT stream declares its topic filters. A filter is fixed in the
-  manifest, or it is an operator setting below a fixed prefix. The host
-  subscribes with QoS 0 or 1 and never publishes.
-- A WebSocket stream can send a text message with `streams.send@1`. A message
-  is at most 16 KiB, and the host allows 4 messages each second for each
-  stream.
-- The host keeps one connection for each stream and owner (`organization` or
-  an instance). It reconnects with exponential backoff from 1 second to
-  5 minutes.
-
-**Delivery.** Stream messages are live values. They do not use the durable
-delivery queue of section 9, because a busy broker would fill the database.
-
-- An inbound message is at most 16 KiB. The host drops a larger message and
-  counts it.
-- Each message has a key: the MQTT topic, or a JSON Pointer into a WebSocket
-  message that the stream declares.
-- The host keeps only the latest message for each key in memory. It delivers
-  keys to the stream hook in the order of their first arrival, with one call
-  in progress for each stream. A bundled plugin implements
-  `HandleStreamMessage(ctx, plugin.StreamMessage) error`. An installed
-  plugin exports `handle_stream_message`. A message that arrives during a call
-  replaces the waiting message of its key. A slow plugin therefore receives
-  fewer messages, not older messages.
-- A stream holds at most 256 keys. A message with a new key after that limit
-  is dropped and counted.
-- After a connection opens again, the plugin receives `stream.connected`. It
-  must read the current values again, for example from MQTT retained
-  messages or with `http.fetch@1`. Messages during an interruption are lost.
-- The plugin status shows the connection state, the last message time, and
-  the dropped message counts.
-- A plugin that must keep a value writes it to state, storage, or a feed.
-
-Stream connections run on the Server. UDP, multicast, and device buses stay
-native Player services.
-
-#### OAuth 2.0
-
-- OAuth connections require `TILECAST_PUBLIC_URL` with the `https` scheme.
-  RFC 9700, section 2.6, does not permit an authorization response on an
-  unencrypted connection, except a loopback redirect for a native client.
-  Without HTTPS, Studio hides the connect control and shows the reason.
-- The host runs the authorization code flow with PKCE. RFC 9700 recommends
-  PKCE for confidential clients.
-- The redirect address is
-  `<public URL>/api/v1/plugins/{pluginId}/connections/{connectionId}/callback`.
-  Providers match it exactly, so Studio shows the exact string to register.
-- The operator registers the OAuth client with the provider and enters the
-  client ID, and the client secret when the provider requires one. Tilecast
-  ships no shared client and uses no relay.
-- The connection declares the endpoints, the scopes, the token endpoint
-  authentication method (`client_secret_basic`, `client_secret_post`, or
-  `none`), and additional authorization parameters from a bounded list.
-- The host stores tokens as secrets. One process refreshes one connection at
-  a time under a row lock. A new refresh token replaces the old one in the
-  same transaction.
-- A refresh that fails with `invalid_grant` sets `reconnect_required`.
-- Disconnect calls the revocation endpoint when one exists, then deletes the
-  tokens.
+If a consumer needs a long-lived connection, the host owns its lifecycle.
+Bound connection counts, message size, queues, memory and delivery rate.
+Reconnect with backoff. Distinguish transient values from durable events.
+A live-value source must read current state after reconnect. Do not
+promise delivery of messages lost during interruption. Do not route
+high-volume streams through the durable delivery queue by default.
+Define the exact protocol contract when a consumer needs it.
 
 ### 8. Inbound webhooks
+
+The `public` mode below is a deferred design. The other modes are
+implemented for bundled plugins. Do not expose unauthenticated input
+until the applicable moderation, abuse and revocation controls exist.
 
 A webhook declares one inbound endpoint at
 `/api/v1/hooks/{pluginId}/{webhookId}`.
@@ -611,60 +613,19 @@ have none.
 
 ### 8a. Public links
 
-A QR code on a screen often needs a short address that the Server counts and
-then sends on, for example to a sign-up page. A webhook cannot do this,
-because a webhook is a `POST` request that receives `202`. A participant
-route needs a join code. The host owns public links.
+**Deferred design.** A plugin can display a QR code for a known address
+without a new host service. Existing operator and participant entry
+points serve their own purposes. A short-link service needs a consumer
+that requires controlled redirects, expiry or revocation that existing
+paths cannot provide.
 
-**Declaration.** A plugin declares each link kind with:
-
-- the target origins: a fixed list of `https` origins, or `operator`;
-- the counting granularity: total, or by screen;
-- a maximum lifetime, at most 400 days.
-
-**Creation.**
-
-- `links.create@1` takes a link kind, a target address, an optional instance,
-  an optional screen, and an expiry. It returns a code and the complete
-  public address.
-- The target must be an `https` address on an approved origin of the link
-  kind. The host stores the target with the code. A request cannot change it.
-  This prevents an open redirect.
-- The code is 10 random Base62 characters. A code is not a secret, because
-  it is on a screen.
-- The public address is `<public URL>/api/v1/links/{code}`. It holds no
-  plugin identity, so the QR code stays small.
-- A plugin shows one code for each screen when it projects the instance for
-  that screen. `links.create@1` with the same kind, target, instance, and
-  screen returns the same code.
-
-**Request.**
-
-- The host answers `GET` with `303` and the stored target. No plugin code
-  runs, so a scan cannot cause plugin work.
-- The host sets no cookie and adds `Referrer-Policy: no-referrer` and
-  `Cache-Control: no-store`.
-- An expired or deleted code receives a `404` page that names the
-  installation and nothing else.
-- The host applies a rate limit for each client address and for each code.
-
-**Counts.**
-
-- The host adds one to a counter for each code and hour.
-- The host counts one request for each client address, code, and 10 minutes.
-  It keeps the addresses for this rule in memory only.
-- The host stores no client address, user agent, referrer, or other request
-  data.
-- `links.stats@1` returns the counters for a period. Studio labels them
-  "scans". A scan is not a view, and Studio does not show a scan rate as a
-  rate of viewers.
-- The host deletes counters after 400 days. Removal keeps them, as for all
-  plugin data. An explicit purge deletes them.
-- A removed plugin's codes receive the `404` page.
-
-**Reachability.** Phones off the local network can open a link only when the
-installation has a public address. Studio shows the address that the QR code
-will contain.
+Do not make scan analytics, counters, per-screen attribution or public
+redirect routes platform prerequisites. If a redirect service is justified,
+validate the stored target against an approved origin, prevent open
+redirects, rate-limit requests, expire and revoke links, and avoid
+persistent request identifiers. A link must not confer authority. A scan
+is not a view or an Activity metric. Review the proposed public-link
+work in #2222 before merging it. Preserve any released contract.
 
 ### 9. Events
 
@@ -743,7 +704,7 @@ provider subscription, and take the next step of a recovery sequence.
   plugins and adds `compareAndSet(key, expected, value)`. The current limits stay:
   128-byte keys, 64 KiB values, 1 MiB for each plugin.
 - `storage.blob@1` stores large objects for a plugin with a quota that the
-  install review shows. Phase 6 adds it.
+  install review shows. Evaluate it during installed parity.
 
 ### 12. Feeds
 
@@ -800,7 +761,11 @@ plugin asset by its ID. Plugin state can name one too.
 - The 24-hour discard rule above applies to every plugin asset.
 
 **Withdrawal.** Content from outside can be wrong, and an operator must be
-able to remove it from every screen.
+able to remove it from every screen. The purge-list wire format and the
+untrusted-input expiry policy below are candidate designs for future public
+input. Verify the implemented feed withdrawal behavior against its contract.
+Do not enable a new untrusted-input path without effective withdrawal,
+offline expiry and cache revocation. Select protocol bounds at that time.
 
 - A publication without a record, or plugin state without a value, removes
   it at the next plugin-only revision. An online Player stops showing it
@@ -819,6 +784,11 @@ able to remove it from every screen.
   this limit, an offline Player could show withdrawn content for weeks.
 
 ### 13. Personal data
+
+Keep the implemented retention and purge rules. Subject export and erase,
+participant fields and the sensitive Player-state mechanism below are
+candidate designs. Do not expose new personal data on a Player unless the
+host can enforce the necessary retention, cache, capture and access rules.
 
 - A setting, instance field, feed field, or participant field can be marked
   `personal`.
@@ -839,6 +809,14 @@ before)`. The host calls it daily and records the result.
   documentation must say this.
 
 ### 13a. Moderation
+
+**Deferred design, not a contract.** The details below record one candidate
+approach. Reuse existing resource, media, approval and lifecycle owners
+where their semantics match. Do not commit to these API names, schemas
+or numeric limits before a consumer justifies them. If public input can
+reach a screen, enforce moderation or an explicitly safe bounded aggregate,
+retention and revocation before enabling that path. Safety controls for
+an enabled feature are not optional.
 
 Content Review and moderation review different things:
 
@@ -924,6 +902,9 @@ approved item.
 
 ### 14. Notifications and other provider slots
 
+The two implemented provider slots remain. Other slots are examples,
+not requirements. Add a slot only for a concrete extension need.
+
 A provider slot is a typed interface of a core feature. Core owns the
 semantics. The plugin supplies one function.
 
@@ -955,118 +936,51 @@ goes through moderation. See section 13a.
 
 ### 15. Player contribution
 
-The Player model keeps `player.state`, surfaces, `player.clock@1`,
-`player.fonts@1`, `player.media@1`, and `player.presentation.observe@1`.
-Native services stay in the authoring guide. Plugin events and presentation
-providers leave the authoring guide until a plugin uses them.
+Keep `player.state`, surfaces, `player.clock@1`, `player.fonts@1`,
+`player.media@1` and `player.presentation.observe@1`. Reuse the Player
+Capability registry, Player Core, Shared Runtime and native service
+boundary. Do not introduce a second presentation implementation.
 
-**Time.** A clock, such as a game clock, is state: the value, the moment it
-started, and whether it runs. Players count with their corrected clock.
-Clocks need no fast path.
+**State and time.** A clock is state: its value, start time and running
+state. Players use their corrected clock. Use the existing plugin-only
+revision path for live changes.
 
-**`player.report@1`.** The Runtime part of a plugin sends a bounded report
-to the Server part of the same plugin. A native contribution can do the same.
+**Reports (candidate).** If a consumer needs a Player-to-Server result
+that existing state and Activity cannot represent, define a bounded,
+versioned report service. Bind it to the authenticated screen, active
+installation, declared plugin and current generation. Enforce ownership,
+payload and rate limits. Reuse shared delivery for durable callbacks
+where applicable. A report does not invent Activity vocabulary or grant
+management access.
 
-- Player Core sends reports on the device credential to one endpoint.
-- The Server accepts a report only for a plugin whose state the screen
-  holds.
-- A report is at most 2 KiB. A rate limit applies for each plugin and screen.
-- The delivery engine delivers it to `HandlePlayerReport`.
+**Audio (candidate).** Reuse media playback first. If it cannot play a
+required short sound, define a narrow one-shot playback operation with
+cached, authorized assets, bounded volume and existing sleep, priority,
+accessibility and offline policy. Audio sequences, gapless concatenation,
+custom queues and speech synthesis are not prerequisites. Speech synthesis
+is a separate core presentation decision.
 
-**`player.audio.cue@1`.** The plugin plays a sequence of 1 to 16 declared
-audio items once, at a declared volume. A chime is one item. "Now serving 42
-at counter 3" is a sequence of recorded phrase items and number items.
+**Device resources (candidate).** A consumer can justify a typed service
+on a supported Player host. Define the smallest operations on an
+operator-assigned resource. The host owns I/O, capabilities, permissions,
+sandbox access, failure behavior and qualification. Serial, USB printers,
+GPIO, UDP and multicast are examples, not requirements. Do not expose
+arbitrary paths, raw device enumeration or general native execution.
+Preserve Edge privilege and isolation constraints.
 
-- Each item is a plugin asset or the value of a `media_asset` setting.
-- A Player accepts a cue only when it holds every item of the sequence in
-  its cache. Otherwise it refuses the cue with `audio_item_missing`.
-- A Player plays the items one after the other and adds no gap.
-- One sequence plays at a time on a screen. The host holds at most 4 waiting
-  sequences for each plugin and screen. When the limit is full, the host drops
-  the oldest waiting sequence.
-- The host refuses a cue while the screen is asleep.
-- A plugin surface must show the same information as text while the cue
-  plays. Audio is never the only signal.
-- Device speech synthesis is not a plugin service. See section 1.
-
-`player.audio-bed@1` follows the existing design.
-
-**First native service.** `player.serial@1` on Edge reads and writes one
-serial device that an Owner assigns to the screen. Edge adds a udev rule, a
-group, and `DeviceAllow` entries for `ttyUSB` and `ttyACM`, with the same
-pattern as HDMI-CEC and I2C. The capability matrix records it. Hardware
-qualification is required.
-
-**Printing.** A plugin prints in one of three ways. Use the first one that
-works for the device:
-
-1. A kiosk page or a staff page opens the browser print dialog of its own
-   device. This method needs no host service.
-2. The Server part of the plugin sends raw printer data, such as ZPL or
-   ESC/POS, to a network printer through a `tcp` origin, usually port 9100.
-   The local network rules of section 7 apply.
-3. `player.printer@1` on Edge writes raw printer data to one USB printer
-   device (`/dev/usb/lp*`, kernel driver `usblp`) that an Owner assigns to the
-   screen. Edge adds a udev rule, a group, and a `DeviceAllow` entry, as for
-   `player.serial@1`. Some printers do not accept raw data through `usblp`.
-   The capability matrix lists each qualified model. No phase includes this
-   service. This description is a non-normative design note, not a roadmap
-   commitment. It is added only with a concrete consumer, after a
-   threat-boundary review, hardware qualification, and a decision on Player
-   ownership.
-
-For the third method, a print job is plugin state with a job ID. A native
-contribution prints each
-job ID once and sends the result with `player.report@1`. A job with personal
-data, such as a visitor badge, is `sensitive` state.
-
-**Digital inputs (design note).** `player.gpio@1` on Edge reads digital
-input lines, such as a door counter, a beam sensor, or a push button. This
-description records architectural constraints. It is not a roadmap
-commitment.
-
-- An Owner assigns lines of one GPIO chip to the screen in Studio. The
-  plugin names a line by its setting, never by a chip path.
-- Edge uses the Linux GPIO character device (`/dev/gpiochipN`) through the
-  version 2 interface. It does not use the deprecated sysfs GPIO interface.
-- Edge adds a udev rule, a group, and `DeviceAllow=char-gpiochip rw`, as for
-  `player.serial@1`. Only `tilecast-edge.service` joins the group.
-- The service reports edges with a debounce time from 1 to 1,000
-  milliseconds, and it keeps a count of edges for each line. The plugin
-  receives counts and the current level. It does not receive each edge.
-- The service sets no output line. An output, such as a relay or a beacon,
-  needs a separate decision, because it acts on the physical world.
-- No phase includes this service. It is added only with a concrete
-  consumer, after a threat-boundary review, hardware qualification, and a
-  decision on Player ownership. The capability matrix lists each qualified
-  board.
-
-**Gateway pattern.** One Player owns a device, such as a scoreboard console.
-It sends decoded values with `player.report@1`. The Server part of the plugin
-writes state, and other screens receive it.
-
-**Fast path: measure first.** Plugin API v2 already sends plugin-only
-revisions without a playback restart. Phase 5 measures that path with 100
-screens at one change each second and at 10 changes each second: Server CPU,
-database writes, bytes for each screen, and the 95th percentile time to the
-screen. A fast path is added only when a measured case misses a 95th
-percentile of one second at an acceptable cost.
-
-If a fast path is needed:
-
-- `live.publish@1` on the Server and `player.live@1` in the Runtime.
-- A value that must survive a reconnect is written as durable state first.
-- Each `plugin_state` entry carries a plugin generation. A value carries the
-  generation and a sequence for its key. A Player drops older generations,
-  applies the current generation in sequence order, and holds the latest
-  value of a newer generation for up to 10 seconds.
-- On reconnect, the Server sends the latest value of each key again from
-  memory.
-- Budgets: 2 KiB for each value, 8 keys and 4 values each second for each
-  plugin and screen, 16 KiB each second for each screen, and a configured
-  Server total. When a budget is full, the Server drops intermediate values.
+**Performance.** Measure the existing state path with a representative
+consumer. Record latency, Server CPU, database writes, traffic and
+reconnect behavior under expected load. A fast path needs evidence
+that the current path misses a documented requirement. If justified,
+preserve generation ordering, bounded memory, backpressure, reconnect
+state and durable state ownership. Do not reserve a transport API.
 
 ### 16. Content and media from plugins
+
+The read services are implemented. Writes, media ingestion and editor
+actions below are deferred candidate contracts. Add them only when
+existing domain operations cannot meet an actual consumer need. Preserve
+the authorization and review rules if implemented.
 
 - `media.ingest@1` adds a file to the Media library through the media
   pipeline, as the acting operator.
@@ -1098,78 +1012,137 @@ If a fast path is needed:
 
 ### 17. Studio
 
-- The host generates the settings page, the instance pages, the connections
-  page, the webhook page, the moderation queue pages, the public link page
-  with its scan counts, the personal-data page, and the status page. The
-  status page shows stream connections, parked deliveries, and inactive
-  event subscriptions.
-- A bundled plugin can add React pages. An installed plugin can add a
-  sandbox frame page.
-- Staff pages, kiosks, and participant pages follow the companion access
-  record.
+Use generated settings, instance, connection, feed, webhook and status
+pages where they apply. A plugin with no instances can have a useful
+landing page. Use the existing Studio UI kit and standalone routes for
+custom operator interfaces. Installed plugins use their sandbox frame.
+
+The companion access record owns restricted principal and session
+boundaries. Add a surface only when an existing route cannot serve the
+consumer. Do not add separate shells, settings pages, status panels or
+role editors for each plugin domain.
 
 ### 18. Installed plugin entry points
 
-Each entry point is a WebAssembly export that the manifest declares and the
-install review shows:
+Keep `tilecast.call_v1` and the existing guest ABI. Expose an implemented
+service to installed plugins only when the host can enforce its grants,
+ownership, lifecycle, transport bounds and failure behavior. Adapt
+bundled Go hooks and installed Wasm exports to the same domain owner
+and callback envelope where semantics match. Parity means equivalent
+supported behavior, not equal privilege.
 
-- `validate_instance` and `project_state`
-- `handle_event`, `handle_webhook`, `verify_webhook`
-- `handle_player_report`, `handle_timer`, `handle_moderation`
-- `handle_stream_message` and `check_content`
-- `run_job` and `handle_ui_request`, as today
+Current installed entry points remain supported. Add exports for
+implemented callbacks only as needed, with explicit declaration and
+install review. Use the real verifier and guest host in conformance
+tests. Compare the same fixture for bundled and installed callers.
+Do not require a new ABI or runtime.
 
 ### 19. Tooling
 
-- `npm run plugins:new` takes a recipe: `overlay`, `integration`, `feed`,
-  `operator`, or `automation`.
-- A local development loop runs a plugin against a demo Server and reloads
-  Studio and Runtime code.
-- The public plugin guide uses plugins from this record as worked examples.
+Keep the existing scaffold, generated schemas, typed SDK and conformance
+harness. Defaults must cover common cases without granting authority.
+Derive route, API and automation metadata from one definition. Do not
+add a recipe for each domain. Use a small package fixture to exercise
+install, update, rollback and removal. Keep examples with product
+value; do not ship a proof plugin for each capability.
+
+The scaffold offers `--plugin-api 3 --no-instances` for a plugin without
+instance kinds. That scaffold grants no read service.
 
 ## Phases
 
-A phase ends when conformance tests prove its contracts and the contracts
-describe the new members. The plugins in the Proof column are useful
-demonstrations. Shipping one is not a phase-completion requirement.
+The old phase numbers identify historical work. They do not define a
+required sequence of future features. These milestones replace the
+previous phases 4–7 as release commitments.
 
-| Phase | Scope                                                                                                                                                         | Proof                                                                      |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| 0     | Takeover priority classes. Terminology and the rename. One extension overview.                                                                                | Emergency Alerts survives an operator Takeover                             |
-| 1     | `config-schema`, settings, secrets, instances, personal-data declarations, the registry Go client                                                             | Countdown Bar on Plugin Manifest API 3, with line counts                   |
-| 2     | `http.fetch@1`, connections, local `http` origins, OAuth, feeds with overrides and images, `storage.kv@1`, timers                                             | Room sign display; POS menu board                                          |
-| 3     | Core and plugin events, `token`, `signature`, and `fetch-back` webhooks, the delivery engine, notification channels, `contenthealth` checks                   | Planning Center sync; offline notifier; bell schedule events               |
-| 3V    | Platform validation: one unattended-call rule, `content.read@2`, `activity.read@1`, a larger bounded instance-kind surface, zero-instance routing and tooling | Conformance tests                                                          |
-| 4     | Plugin capabilities, staff pages, kiosks, moderation with plugin assets and takedown, the purge list, `public` webhooks, public links                         | "Now serving" keypad; scorekeeper page; community flyer wall with QR links |
-| 5     | `player.report@1`, `player.audio.cue@1` with sequences, `player.serial@1` on Edge, the fast-path measurement                                                  | Scoreboard gateway; spoken queue call                                      |
-| 6     | Installed parity: every member for packages, `plugin-runtime.state@1` on instances, Player frame ABI 2 on services, blobs, TCP, stream connections            | One plugin shipped as a package; transit arrivals; MQTT occupancy sign     |
-| 7     | Participant sessions; `content.write@1` and `media.ingest@1`; participant-driven content actions; editor action slots                                         | Live poll; Slack publishing through moderation                             |
+| Milestone                           | Scope                                                                                                                  | Completion evidence                                                                              |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Foundation (historical phases 1–3)  | Existing settings, instances, secrets, connections, storage, feeds, delivery, events, webhooks and provider contracts. | Existing contract and regression suites.                                                         |
+| Stabilization (historical phase 3V) | Shared reads, zero-instance routes, bounded generated instance kinds, bundled migration where safe.                    | Plugin and Player compatibility, upgrade and rollback tests.                                     |
+| Installed parity (before expansion) | Audit and converge existing capabilities in order of package needs.                                                    | Real installed package and bundled conformance through shared host services.                     |
+| Optional extensions                 | Restricted interaction, Player operations, protocols, moderation, content writes and editor actions when justified.    | Concrete consumer, contract review and applicable security, compatibility and platform evidence. |
 
-Emergency Alerts and Forms move to Plugin Manifest API 3 after phase 3.
-Plugin API v1 is deleted after both move.
+Stabilization is the target for 1.6, subject to release validation.
+Do not hold 1.6 for optional extensions. Do not describe Plugin Manifest
+API 3 as full installed parity until verified. The API version is
+independent of the product release number.
+
+### Stabilization and current work
+
+- Finish #1983 where it fixes zero-instance navigation and the artificial
+  four-tab restriction. Keep bounded instance kinds. Confirm that routes,
+  schemas, automation and UI derive from one definition.
+- Finish #2223 or equivalent shared-read corrections before claiming
+  compatibility and authorization parity.
+- Finish #2221 only after verifying migrated IDs, targeting, content,
+  alerts, forms, audit, upgrades and old Player wire compatibility.
+  Retire API v1 authoring only when no supported consumer needs it.
+  Preserve old Player wire entries and published contracts.
+- Review #2222 before expanding it. Keep plugin-defined capabilities
+  and existing staff routes where narrower permissions are needed.
+  Keep kiosk work only for a concrete consumer and with complete
+  security and lifecycle tests. Separate or defer public links and
+  analytics without such a requirement. Do not start the remaining
+  old Phase 4 features solely because the old table lists them.
+- Do not rewrite shipped migrations or change published contracts or
+  stored authorization without a compatibility plan.
+
+### Installed parity and consolidation
+
+Audit the implementation before changing code. The package ABI still
+exposes `kv_get`, `kv_set` and `http_fetch`, while bundled API 3 uses
+`storage.kv@1` and `http.fetch@1`. Different interfaces do not prove
+duplicated code. Trace storage, quotas, networking, caller identity and
+lifecycle to their owners. Where behavior is duplicated, share the
+owner and retain thin adapters that preserve old namespace, data,
+limits, errors and security policy. Do not silently expand package
+grants or change stored data.
+
+Use the existing registry, generated SDK and dispatcher. Inventory
+each service and callback as shared, bundled-only, package-only or
+intentionally host-specific. Prioritize settings and instances,
+storage, connections, timers and delivery, feeds and events according
+to package needs. For each shared capability, test explicit grants,
+unattended and actor contexts, scope, activation epoch, cancellation,
+budgets, install, update, rollback and removal. Do not force equal
+implementation language, wire size or privileges. Keep secret
+references opaque where possible; do not expose raw secret reads to
+untrusted guests for parity. Use canonical domain operations, not
+a generic database or content API.
+
+Review service families, including separate timer schedule and cancel
+grants, for cohesive operations and meaningful permission boundaries.
+Do not rename existing service IDs for consistency alone. Retain
+frozen `content.read@1` and its successor. Version actual contract
+changes only.
+
+Completion means a documented common plugin model with a real
+installed package that exercises supported shared capabilities and
+a compatibility matrix of intentional exceptions. It does not require
+every future Player service, network protocol or participant feature.
 
 ### Need before primitive
 
-A new Plugin Model primitive starts from a concrete product or extension
-requirement. Before a new primitive is added, the authors check whether an
-existing general service or provider slot can satisfy the requirement. When
-a new primitive is necessary, its contract describes a reusable capability.
-It does not encode the domain of one plugin. The design identifies at least
-one materially different plausible use.
-
-This rule does not permit speculative primitives. Design ahead where
-architectural compatibility matters. Implement when a need exists.
+A proposal must identify the actual consumer, alternatives tested,
+contract owner, trust boundary and maintenance cost. Compare code
+and operational complexity before and after. Prefer a test fixture
+over a new maintained demonstration plugin. Add only missing
+operations. A design note is not a backlog item or a release gate.
 
 ## Consequences
+
+Consequences below apply to implemented contracts, or to optional
+extensions only if a separate review approves them. They do not require
+those extensions to be implemented.
 
 - A typical plugin declares settings and instances and writes two hooks.
 - A first-party plugin and an installed plugin use one vocabulary. The
   security boundary changes when a plugin moves between trust classes.
-- Plugin API v1, Plugin API v2, and Plugin Manifest API 3 exist together until
-  the bundled plugins move.
-- The Server gains tables for settings, instances, secrets, DEKs,
-  connections, webhook tokens, the delivery queue, timers, feeds, overrides,
-  moderation items, and capability definitions.
+- Keep legacy contracts until their supported consumers migrate. Retire
+  authoring surfaces only after compatibility verification.
+- The host owns tables for settings, instances, secrets, DEKs, connections,
+  webhook tokens, delivery, timers, feeds and overrides. Optional features
+  need their own justified storage changes.
 - The installation gains a KEK. An operator who loses the KEK and its export
   must enter each secret again.
 - Operator-approved private origins let the Server reach the local network.
@@ -1186,22 +1159,18 @@ architectural compatibility matters. Implement when a need exists.
   does not change the result.
 - OAuth connections need an HTTPS public URL and an OAuth client that the
   operator registers.
-- `player.serial@1` widens the Edge device policy. It needs hardware
-  qualification.
-- `player.gpio@1`, `player.printer@1`, and the other hardware services that
-  section 15 discusses are design notes, not roadmap commitments. A name in
-  this record does not commit Tilecast to build the service. Implementation
-  needs a concrete consumer, a threat-boundary review, hardware
-  qualification, and clear Player ownership.
+- A device service that widens Edge permissions needs hardware
+  qualification and a separate threat-boundary review.
+- Device services are optional. Do not reserve service names or expand
+  hardware permissions without a concrete consumer.
 - Stream connections keep sockets open from the Server to brokers and local
   systems. Messages during an interruption are lost, so a plugin must read
   current values again after each reconnect.
-- Public links accept requests from the internet. They run no plugin code
-  and store no request data, but a scan count can be inflated within the
-  rate limits. Studio presents it as an indication, not a measurement.
-- Manifests carry a bounded purge list, and every Player host must delete
-  purged objects from its cache. An untrusted feed needs a publication at
-  least every 72 hours.
+- If a future public-link consumer needs counts, they are not viewer
+  measurements. A public redirect must not execute plugin code.
+- A future untrusted-input path must support effective takedown and
+  bounded offline validity on every supported Player. Select the purge
+  format and expiry bound with the consumer.
 
 ## Rejected alternatives
 
@@ -1256,6 +1225,9 @@ architectural compatibility matters. Implement when a need exists.
   could collide, and core would need to know plugin names.
 
 ## Open questions
+
+Resolve these questions when a consumer requires the optional feature.
+They do not block stabilization or installed parity.
 
 - Which abuse controls must public webhooks, public links, and participant
   sessions have beyond rate limits? Tilecast must not require a proprietary service.

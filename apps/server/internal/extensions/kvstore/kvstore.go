@@ -6,6 +6,7 @@
 package kvstore
 
 import (
+	"bytes"
 	"context"
 	"errors"
 
@@ -51,6 +52,24 @@ func CheckEntry(key string, value []byte) error {
 		return ErrValueTooLarge
 	}
 	return nil
+}
+
+// CheckExpected validates the expected value of a compare-and-set. A nil
+// expected value means the key must not exist.
+func CheckExpected(expected *[]byte) error {
+	if expected != nil && len(*expected) > MaxValueBytes {
+		return ErrValueTooLarge
+	}
+	return nil
+}
+
+// Matches reports whether a compare-and-set may write: the key is absent
+// and expected is nil, or the key holds exactly the expected bytes.
+func Matches(exists bool, current []byte, expected *[]byte) bool {
+	if expected == nil {
+		return !exists
+	}
+	return exists && bytes.Equal(current, *expected)
 }
 
 // CheckQuota reports whether a namespace whose other keys hold others bytes
