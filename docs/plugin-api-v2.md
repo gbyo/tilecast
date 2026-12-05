@@ -716,7 +716,8 @@ A future external API can use the same service vocabulary:
 
 ## Tooling
 
-- `npm run plugins:new -- <id>` scaffolds Plugin API v2. Options:
+- `npm run plugins:new -- <id> --plugin-api 2` scaffolds Plugin API v2. The
+  default is Plugin Manifest API 3. Options:
   - `--no-studio` for a Server-only plugin;
   - `--player` with `--services`, `--optional`, and `--surface id:slots:tier`;
 - A plugin without `--player` gets no Player files.

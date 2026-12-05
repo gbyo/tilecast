@@ -446,12 +446,15 @@ field.
   former unsupported-version fixture.
 - The Player protocol does not change. A Player that hosts Plugin API 2 receives
   `plugin_state`. A Player without it receives the Plugin API 1 entry.
-- `npm run plugins:new -- <id> --plugin-api 3` scaffolds a version 3 plugin.
+- `npm run plugins:new -- <id>` scaffolds a version 3 plugin. This is the
+  default. `--plugin-api 2` scaffolds a version 2 plugin.
   `--no-instances` scaffolds one without instance kinds: it declares one
   organization setting, so Studio has a landing page, and no instance hooks.
   Add `--no-studio` to it for a Server-only plugin: the scaffold then
-  declares no Studio route and no setting. `--no-studio` without
+  declares no Studio route, no setting, and no API. `--no-studio` without
   `--no-instances` is an error, because instances need their Studio pages.
+  `--api` adds `api.openapi` and an empty fragment for routes that the
+  plugin writes itself. The host routes need no fragment.
   A scaffold declares no Server service. An analysis-style plugin adds only
   the read services it needs, `content.read@2` or `activity.read@1`. See
   [Plugin read services](plugin-read-services.md).
