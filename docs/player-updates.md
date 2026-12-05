@@ -166,7 +166,16 @@ openssl pkey -pubin -in tilecast-update-public.pem -outform DER | tail -c 32 | o
 
 Never rotate the Android signing key casually: Android accepts an APK update only when its signing identity matches the installed application. Never commit either private key, keystore, aliases, passwords, signed APKs, or GitHub tokens.
 
-For a local signed build, set `TILECAST_ANDROID_KEYSTORE_PATH`, `TILECAST_ANDROID_KEYSTORE_PASSWORD`, `TILECAST_ANDROID_KEY_ALIAS`, `TILECAST_ANDROID_KEY_PASSWORD`, `TILECAST_UPDATE_MANIFEST_PRIVATE_KEY`, `TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_FILE`, `ANDROID_HOME`, and run `scripts/build-player-release.sh`. Outputs go to ignored `release-output/` unless overridden.
+For a local signed build, install the Go toolchain specified in `apps/server/go.mod`.
+Set `TILECAST_ANDROID_KEYSTORE_PATH`, `TILECAST_ANDROID_KEYSTORE_PASSWORD`,
+`TILECAST_ANDROID_KEY_ALIAS`, `TILECAST_ANDROID_KEY_PASSWORD`,
+`TILECAST_UPDATE_MANIFEST_PRIVATE_KEY`, `TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_FILE`,
+and `ANDROID_HOME`. For versions above the pinned signing cutoff, also set
+`TILECAST_PLAYER_RELEASE_ML_DSA_PRIVATE_KEY` to the ML-DSA-65 private key file.
+Run `scripts/build-player-release.sh`. The script builds the policy-aware release
+verifier from the current checkout before it starts Gradle. To use a verifier
+already built from this checkout, set `TILECAST_RELEASE_VERIFIER` to its path.
+Outputs go to ignored `release-output/` unless overridden.
 
 ## Release builds
 

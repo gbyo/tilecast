@@ -82,6 +82,8 @@ Release builds need the update signing keys, the Android keystore, and the Windo
 
 The 1.6.0 Player release is the signing bridge: it retains Ed25519 signatures and includes the new public trust anchor. Later Player release metadata requires ML-DSA-65 signatures from the protected `player-release-signing` environment. See the [Player signing procedure](https://github.com/gbyo/tilecast/blob/main/docs/release-process.md#provision-the-player-signing-key).
 
+For local signed Android builds, install the Go toolchain specified in `apps/server/go.mod`. The build script compiles the release verifier from your checkout before it starts Gradle. See the [local signing instructions](https://github.com/gbyo/tilecast/blob/main/docs/player-updates.md#permanent-signing-keys) for the required environment variables.
+
 Managed uses separate ML-DSA-65 keys for TUF release metadata: three offline recovery keys and two protected GitHub environment secrets. See the [Managed signing and recovery guide](https://github.com/gbyo/tilecast/blob/main/deploy/managed/tuf/README.md) before activating its production trust anchor.
 
 ## WebKit prebuilds
