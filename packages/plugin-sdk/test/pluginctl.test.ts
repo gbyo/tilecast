@@ -1,5 +1,6 @@
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -396,44 +397,36 @@ describe("pluginctl", () => {
     );
   });
 
-  it("requires runtime/index.ts for declared surfaces and scoped runtime CSS", async () => {
+  it("scopes runtime CSS to the plugin", async () => {
     scaffold(root, {
       id: "transit_alerts",
       category: "Display",
       maintainer: "@gbyo",
       api: false,
-      pluginApi: 1,
+      player: { required: ["player.clock@1"] },
     });
-    editManifest(root, "transit-alerts", (manifest) => {
-      manifest.capabilities = { playerManifest: true };
-      manifest.runtime = {
-        manifestTypes: ["transit_alert"],
-        surfaces: ["strip.bottom"],
-        tier: "live",
-      };
-    });
-    await generateInto(root);
-    expect(await problems(root)).toContain(
-      "a plugin that declares runtime.surfaces must render them in ./runtime/index.ts",
-    );
-
-    mkdirSync(join(root, "plugins/transit-alerts/runtime"));
-    writeFileSync(join(root, "plugins/transit-alerts/runtime/index.ts"), "");
     writeFileSync(
       join(root, "plugins/transit-alerts/runtime/transit.css"),
       ".tc-transit-alerts { color: red; }\n#content-stage { bottom: 0; }\n",
     );
-    editManifest(root, "transit-alerts", (manifest) => {
-      (manifest.runtime as Record<string, unknown>).entrypoint =
-        "./runtime/index.ts";
-    });
     await generateInto(root);
-    const found = await problems(root);
-    expect(found).not.toContain(
-      "a plugin that declares runtime.surfaces must render them in ./runtime/index.ts",
-    );
-    expect(found).toContain(
+    expect(await problems(root)).toContain(
       'runtime/transit.css: selector "#content-stage" must start with .tc-transit-alerts',
+    );
+  });
+
+  it("refuses a Plugin API v1 manifest", async () => {
+    scaffold(root, {
+      id: "transit_alerts",
+      category: "Display",
+      maintainer: "@gbyo",
+      api: false,
+    });
+    editManifest(root, "transit-alerts", (manifest) => {
+      manifest.apiVersion = 1;
+    });
+    expect(await problems(root)).toContain(
+      "Plugin API v1 is retired; use Plugin Manifest API 3 (apiVersion 3).",
     );
   });
 
@@ -808,6 +801,90 @@ operations:
       expect(automation.operations).toHaveLength(5);
     });
 
+    it("scaffolds a plugin without instance kinds that still conforms", async () => {
+      const created = scaffold(root, {
+        id: "usage_report",
+        category: "Automation",
+        maintainer: "@gbyo",
+        api: false,
+        pluginApi: 3,
+        noInstances: true,
+      });
+      expect(created.some((path) => path.includes("/studio/"))).toBe(false);
+      const manifest = manifestOf("usage-report");
+      expect(manifest.apiVersion).toBe(3);
+      expect(manifest.instances).toEqual([]);
+      // One organization setting gives Studio a generated landing page.
+      expect(manifest.settings.organization).toHaveLength(1);
+      // A scaffold never grants a read service on its own.
+      expect(manifest.services).toEqual([]);
+      const source = readFileSync(
+        join(root, "plugins/usage-report/plugin.go"),
+        "utf8",
+      );
+      expect(source).not.toContain("ValidateInstance");
+      await generateInto(root);
+      expect(await problems(root)).toEqual([]);
+      // No kinds, so no generated automation operations.
+      expect(
+        existsSync(join(root, "plugins/usage-report/automation.gen.json")),
+      ).toBe(false);
+    });
+
+    it("scaffolds a Server-only Plugin Manifest API 3 plugin without a Studio route or setting", async () => {
+      scaffold(root, {
+        id: "usage_report",
+        category: "Automation",
+        maintainer: "@gbyo",
+        api: false,
+        pluginApi: 3,
+        noInstances: true,
+        studio: false,
+      });
+      const manifest = manifestOf("usage-report");
+      expect(manifest.studio).toBeUndefined();
+      expect(manifest.settings).toBeUndefined();
+      expect(manifest.instances).toEqual([]);
+      await generateInto(root);
+      expect(await problems(root)).toEqual([]);
+    });
+
+    it("refuses --no-studio with instances on Plugin Manifest API 3", () => {
+      expect(() =>
+        scaffold(root, {
+          id: "usage_report",
+          category: "Automation",
+          maintainer: "@gbyo",
+          api: false,
+          pluginApi: 3,
+          studio: false,
+        }),
+      ).toThrow(/--no-instances/);
+    });
+
+    it("refuses --no-instances outside Plugin Manifest API 3 or with a Player contribution", () => {
+      expect(() =>
+        scaffold(root, {
+          id: "usage_report",
+          category: "Automation",
+          maintainer: "@gbyo",
+          api: false,
+          noInstances: true,
+        }),
+      ).toThrow(/--plugin-api 3/);
+      expect(() =>
+        scaffold(root, {
+          id: "usage_report",
+          category: "Automation",
+          maintainer: "@gbyo",
+          api: false,
+          pluginApi: 3,
+          noInstances: true,
+          player: { required: ["player.clock@1"] },
+        }),
+      ).toThrow(/projects instances/);
+    });
+
     it("refuses a plugin that opens its own network connection", async () => {
       scaffold(root, {
         id: "room_sign",
@@ -1090,17 +1167,18 @@ operations:
       });
     });
 
-    it("shares one Player entry type namespace across v1 and v2 plugins", async () => {
+    it("shares one Player entry type namespace across plugins", async () => {
       scaffold(root, {
         id: "transit_alerts",
         category: "Display",
         maintainer: "@gbyo",
         api: false,
-        pluginApi: 1,
+        player: { required: ["player.clock@1"] },
       });
       editManifest(root, "transit-alerts", (manifest) => {
-        manifest.capabilities = { playerManifest: true };
-        manifest.runtime = { manifestTypes: ["shared_type"], tier: "live" };
+        (manifest.player as { v1ManifestTypes?: string[] }).v1ManifestTypes = [
+          "shared_type",
+        ];
       });
       scaffold(root, {
         id: "shared_type",

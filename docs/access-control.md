@@ -288,6 +288,43 @@ write transaction, for the stored target and for the new target. The decision
 needs `screen.assign` and follows the stored-target rule of
 [Screen access](screen-scopes.md).
 
+### Plugin capabilities
+
+A Plugin Manifest API 3 plugin can declare plugin capabilities in
+`access.capabilities`. The key of a plugin capability is
+`plugin.<plugin id>.<name>`. See
+[ADR: Plugin capabilities and plugin sessions](adr/plugin-access-and-sessions.md).
+
+- The Server stores each definition in `plugin_capability_definitions`. A key
+  is active while a plugin that declares it is installed.
+- An inactive key grants nothing. Its role rows stay. When the plugin is
+  installed again, each role gets the key back. The install review shows the
+  roles that hold a key of the plugin.
+- Owner and Administrator hold every active plugin capability. Editor,
+  Contributor, and Viewer hold none. A manifest cannot give a capability to a
+  built-in role.
+- Every plugin capability requires `plugins.use`. A declaration can also
+  require other capabilities of the same plugin and core capabilities that a
+  custom role can hold.
+- A plugin capability is never Owner-reserved, and the delegation rule does
+  not change: a non-Owner grants only the capabilities that it holds.
+- Saving a role keeps the rows of inactive keys. Only the rows of core keys
+  and active plugin keys change.
+- An active key that a role holds without one of its prerequisites grants
+  nothing. This occurs when a prerequisite was removed while the plugin was not
+  installed, or when a plugin update adds a prerequisite. The role reports the
+  key in `pendingCapabilities`. The role editor shows it as selected, without
+  its prerequisites, and with a note. The person adds the prerequisites or
+  clears the key. Until then, the Server refuses the save, so a save never
+  activates the key by itself. A duplicate of the role leaves the key out.
+- A plugin route declares `plugin.AccessCapability("<name>")` with a
+  capability of the same plugin, or with a core capability key. The host
+  requires `plugins.use` and that capability. An unsafe request also needs the
+  CSRF token and the `write` grant scope.
+
+The meaning of a key does not change. A plugin that needs another meaning
+declares another name.
+
 The Forms plugin keeps its own per-form grant lattice. Core capabilities decide
 whether an account reaches the Forms area. Forms then enforces its form-level
 grants. The capabilities are not merged.
@@ -306,6 +343,14 @@ installation Settings.
 Studio code must test a capability with `useCapabilities().can(...)`. Do not
 compare a role name for authorization. The Owner identity checks are the only
 exception.
+
+The role editor shows plugin capabilities in one group for each plugin. An
+inactive key that a role holds shows as checked and locked, with the text
+"Inactive: the plugin is not installed." A plugin page calls
+`useStudioSession().can("plugin.<id>.<name>")`. A standalone plugin page can
+declare `capability`. Then the host shows the page only to an account that
+holds the capability. A staff page, such as a counter keypad, uses this with
+`topLevel: true`.
 
 ## Compatibility and migration
 

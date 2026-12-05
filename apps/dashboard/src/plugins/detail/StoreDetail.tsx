@@ -1,6 +1,7 @@
 import { ConnectionReviewSection } from "./ConnectionReviewSection";
 import { EventReviewSection } from "./EventReviewSection";
 import { WebhookReviewSection } from "./WebhookReviewSection";
+import { CapabilityReviewSection } from "./CapabilityReviewSection";
 import { ProviderReviewSection } from "./ProviderReviewSection";
 import { FeedReviewSection } from "./FeedReviewSection";
 import {
@@ -342,6 +343,7 @@ export function StoreDetail({
           <EventReviewSection view={view} />
           <WebhookReviewSection view={view} />
           <ProviderReviewSection view={view} />
+          <CapabilityReviewSection view={view} />
           <RequirementsSection view={view} />
         </div>
 

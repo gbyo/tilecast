@@ -31,6 +31,11 @@ const (
 	CoreScheduleChanged     = "schedule.changed@1"
 	// CoreFeedStale reaches only the plugin that owns the feed.
 	CoreFeedStale = "feed.stale@1"
+	// CoreInstanceChanged reaches only the plugin that owns the instance.
+	// The host emits it after it creates, changes, or deletes a host-owned
+	// instance, so a plugin can act outside its Player state, for example
+	// end a Takeover that a deleted instance started.
+	CoreInstanceChanged = "instance.changed@1"
 )
 
 // CoreEvents is the closed core vocabulary, in documentation order.
@@ -40,6 +45,7 @@ var CoreEvents = []string{
 	CoreIncidentOpened, CoreIncidentRecovered,
 	CoreScheduleChanged,
 	CoreFeedStale,
+	CoreInstanceChanged,
 }
 
 // IsCoreEvent reports whether name is in the closed core vocabulary.

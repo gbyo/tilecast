@@ -18,6 +18,7 @@ export const CORE_EVENTS = [
   "incident.recovered@1",
   "schedule.changed@1",
   "feed.stale@1",
+  "instance.changed@1",
 ] as const;
 
 export const MAX_PUBLISHED_EVENTS = 16;

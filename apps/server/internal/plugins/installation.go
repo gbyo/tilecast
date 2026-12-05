@@ -17,6 +17,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/tilecast/tilecast/apps/server/internal/auth"
 	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
 )
 
@@ -231,9 +232,19 @@ func (s *Service) Install(ctx context.Context, id string, userID uuid.UUID) (Cat
 				return CatalogPlugin{}, false, err
 			}
 		}
+		// The plugin's capabilities become active with the installation,
+		// and roles that held them before regain them.
+		if err = syncCapabilities(ctx, tx, s.hosted); err != nil {
+			return CatalogPlugin{}, false, err
+		}
 	}
 	if err = tx.Commit(ctx); err != nil {
 		return CatalogPlugin{}, false, err
+	}
+	if created {
+		if err = auth.LoadPluginCapabilities(ctx, s.db); err != nil {
+			return CatalogPlugin{}, false, err
+		}
 	}
 	s.notify(notes)
 	item, err := s.CatalogItem(ctx, id)
@@ -274,6 +285,8 @@ func (s *Service) Remove(ctx context.Context, id string, userID uuid.UUID) error
 		}
 		return tx.Commit(ctx)
 	}
+	// Removal leaves role rows in place. The plugin's capabilities become
+	// inactive and grant nothing until it is installed again.
 	// Lock the installation row so a concurrent install/remove serializes here.
 	var locked string
 	err = tx.QueryRow(ctx, `SELECT plugin_id FROM plugin_installations WHERE plugin_id=$1 FOR UPDATE`, id).Scan(&locked)
@@ -315,7 +328,13 @@ func (s *Service) Remove(ctx context.Context, id string, userID uuid.UUID) error
 			return err
 		}
 	}
+	if err = syncCapabilities(ctx, tx, s.hosted); err != nil {
+		return err
+	}
 	if err = tx.Commit(ctx); err != nil {
+		return err
+	}
+	if err = auth.LoadPluginCapabilities(ctx, s.db); err != nil {
 		return err
 	}
 	s.notify(notes)

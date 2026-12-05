@@ -137,7 +137,6 @@ function harness(
   expect(discovery.problems).toEqual([]);
   const composition = new PlayerPlugins({
     clock,
-    runtimePlugins: [],
     playerPlugins: discovery.plugins,
     pluginState: true,
     pluginEvents:

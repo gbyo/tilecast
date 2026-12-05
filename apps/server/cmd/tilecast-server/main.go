@@ -178,6 +178,11 @@ func serve() {
 	}
 	pluginSecrets := pluginsecrets.NewStore(db, secretRing, logger)
 	pluginService := plugins.NewService(db, deviceService, plugins.WithSecrets(pluginSecrets), plugins.WithLogger(logger), plugins.WithTakeovers(takeoverService), plugins.WithManagedPresentations(managedPresentationService), plugins.WithBackgroundJobsAllowed(backupGuard.BackgroundJobsAllowed), plugins.WithPublicURL(cfg.PublicURL), plugins.WithScreens(deviceService), plugins.WithDataSourceInvalidator(playlistService), plugins.WithAttachments(mediaService))
+	// Plugin capabilities resolve through roles from the stored
+	// definitions, so they are current before the first request.
+	if err := pluginService.SyncCapabilities(ctx); err != nil {
+		fail("plugin capabilities failed to load", err)
+	}
 	// The marketplace joins cached catalog listings into the plugin
 	// store. The server knows the official catalog address itself, so the
 	// marketplace is always on and needs no operator configuration.
@@ -310,7 +315,7 @@ func serve() {
 		Layouts: layoutService, Media: mediaService, Scheduling: schedulingService,
 		Takeovers: takeoverService, Managed: managedPresentationService,
 		Settings: settingsService, Shared: pluginService.Shared(),
-		ExternalPlugins: externalPluginService, Plugins: pluginService,
+		ExternalPlugins: externalPluginService, Plugins: pluginService, PackageKV: wasmStore,
 		Limits: services.Limits{MaxTakeoverTargets: cfg.Operations.MaxTakeoverTargets, MaxPendingCommands: cfg.Operations.MaxPendingCommands, DefaultCommandExpiryMinutes: cfg.Operations.DefaultCommandExpiryMinutes},
 	})
 	wasmService.SetServiceCaller(serviceDispatcher)

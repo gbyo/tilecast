@@ -545,6 +545,7 @@
       "playlistDepsError": "No se pudieron cargar las dependencias de la lista",
       "widgetKind": "Widget",
       "playlistNoSources": "Nada en esta lista lee una fuente de datos.",
+      "playlistSourcesHidden": "Su rol no puede ver fuentes de datos, así que esta lista no puede mostrarlas.",
       "sourceKind": "Fuente de datos",
       "sourceFailed": "Falló la última actualización.",
       "sourceMissing": "La fuente de datos vinculada {{id}} no está disponible.",

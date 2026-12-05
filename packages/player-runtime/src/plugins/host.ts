@@ -2,11 +2,11 @@
  * The runtime surface host: the generic half of every Player plugin surface,
  * and the implementation behind the `player.surface@1` service.
  *
- * It is not the Player plugin host. Plugin API v1 plugins are surface-only,
- * so their whole lifecycle (the polled `update` and `render`) is hosted here
- * as the v1 compatibility path. Plugin API v2 surface contributions join the
- * same arbitration through `attachContribution`: they push claims instead of
- * being polled, and the Player Plugin Host owns their lifecycle.
+ * It is not the Player plugin host. Plugin surface contributions join the
+ * arbitration through `attachContribution`: they push claims instead of being
+ * polled, and the Player Plugin Host owns their lifecycle. Plugin API v1 is
+ * retired; the polled `update` and `render` path stays only for the surface
+ * host's own tests and installed-package frames.
  *
  * It owns everything around a plugin's drawing: one long-lived container per
  * declared surface, one coalescing evaluation scheduler, claim validation,
@@ -83,7 +83,8 @@ const MAX_CHAINED_PASSES = 4;
 
 export interface SurfaceHostOptions {
   clock: RuntimeClock;
-  plugins: readonly DiscoveredRuntimePlugin[];
+  /** Surface-only definitions; see DiscoveredRuntimePlugin. */
+  plugins?: readonly DiscoveredRuntimePlugin[];
   /** 0 freezes motion at a deterministic frame (conformance snapshots). */
   animationScale: number;
   reducedMotion(): boolean;
@@ -192,7 +193,7 @@ export class RuntimeSurfaceHost {
     this.element.id = "plugin-surfaces";
     this.element.className = "tc-surfaces";
 
-    for (const discovered of options.plugins) {
+    for (const discovered of options.plugins ?? []) {
       const { definition } = discovered;
       const hosted: Hosted = {
         id: definition.id,

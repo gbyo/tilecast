@@ -264,7 +264,8 @@
       "schedules": "计划",
       "activity": "活动记录",
       "plugins": "插件",
-      "administration": "管理"
+      "administration": "管理",
+      "plugin": "插件权限"
     },
     "capabilities": {
       "media_read": {
@@ -504,7 +505,10 @@
       "ownerOnly": "只有所有者可以授予此权限。",
       "notYours": "您自己的角色不包含此权限。",
       "createAction": "创建角色",
-      "copyName": "{{name}} 副本"
+      "copyName": "{{name}} 副本",
+      "pluginInactive": "未启用：插件未安装。",
+      "pluginPending": "等待中：该角色缺少此项所需的权限。请添加该权限，或取消勾选此项。",
+      "pluginGroup": "插件：{{name}}"
     }
   },
   "contentAccess": {

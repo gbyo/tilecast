@@ -57,8 +57,15 @@ urgency, a response of takeover or ticker, a built-in live display or custom
 ready playlist for a takeover, bar placement, height, and speed for a ticker,
 explicit screen/group targets, and a duration ceiling.
 
+The monitor is the plugin's organization settings. It names the `nws`
+connection that reaches `api.weather.gov`; an operator adds that connection
+once. The rules are Plugin Manifest API 3 instances. A rule targets screens or
+groups, not both.
+
 The server requests the official NWS zone catalog for the selected area and
-caches the result in Studio. The background worker requests the official
+caches the result in Studio. A durable plugin timer runs each poll at the
+monitor's interval, and a change to the monitor or a rule brings the next poll
+forward. Each poll requests the official
 active-alert GeoJSON feed using an identifying User-Agent. Area and zone scopes
 are fetched separately and unioned by NWS alert ID. Repeated polls update both
 the existing `(alert, rule)` activation and its built-in live data rather than

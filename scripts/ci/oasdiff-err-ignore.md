@@ -139,3 +139,15 @@ PATCH /api/v1/users/{id} added the pattern `^[a-z][a-z0-9.-]{1,63}$` to the requ
 PUT /api/v1/users/{id}/screen-scopes added the new required request property `mode`: deliberate security change. The old contract read an empty grant list as the whole fleet, so the Server can no longer infer the mode from the grants; a caller that omits it receives 422 screen_access_mode_required instead of a silent widening. Studio sends the mode.
 
 PUT /api/v1/plugins/countdown-bar/instances/{id} added the new required request property `expectedRevision`: deliberate compatibility change of Plugin Model V3 phase 1. The host now owns Countdown Bar instances and refuses an update that does not name the revision it read (428 `expected_revision_required`) so a stale edit can never overwrite a newer one. A client must send the `revision` from its last read. See docs/plugin-api-v3.md.
+
+PUT /api/v1/alerts/nws/monitor api path removed without deprecation: deliberate compatibility change of the Plugin Model V3 legacy migration. Emergency Alerts moved to Plugin Manifest API 3, and the host now owns the monitor settings at `PUT /api/v1/alerts/nws/settings/organization` with an `expectedRevision`. The upgrade migration copies the monitor there. See docs/plugin-api-v3.md and docs/plugins.md.
+
+POST /api/v1/alerts/nws/rules added required request body: spec correction. The route always required a rule document; the host-generated operation now describes it.
+
+PUT /api/v1/alerts/nws/rules/{id} added required request body: spec correction. The route always required a rule document; the host-generated operation now describes it, with the `expectedRevision` the host requires since Emergency Alerts moved to Plugin Manifest API 3.
+
+PUT /api/v1/alerts/nws/rules/{id} added the new path request parameter `id`: spec correction. The path always had the `id` parameter; the host-generated operation declares it on the operation instead of the path item.
+
+DELETE /api/v1/alerts/nws/rules/{id} added the new path request parameter `id`: spec correction. The path always had the `id` parameter; the host-generated operation declares it on the operation instead of the path item.
+
+DELETE /api/v1/alerts/nws/rules/{id} removed the success response with the status `200`: deliberate compatibility change of the Plugin Model V3 legacy migration. The host deletes an instance with `204 No Content`, as for every Plugin Manifest API 3 plugin.

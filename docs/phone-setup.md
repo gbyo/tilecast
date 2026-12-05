@@ -9,7 +9,11 @@ Status:
 - The Edge, Windows, and Android Players show the setup QR code and accept an
   envelope. Player Core implements the Player requirements once for all three.
 - The Studio route `/screens/setup` is not implemented. Until it is, no phone
-  can complete a setup.
+  can complete a setup in Studio.
+- Phone setup is off by default on all native Players until a post-quantum
+  envelope is implemented and qualified. For protocol tests only, enable it
+  explicitly with the host settings below. LAN discovery and manual entry
+  do not depend on phone setup.
 - The legacy Electron Linux Player does not implement phone setup. It gets the
   server address from [LAN discovery](mdns-discovery.md) or from manual entry.
 
@@ -118,6 +122,10 @@ Studio seals the payload with ECIES on P-256:
    - info: the UTF-8 bytes of `tilecast-setup-v1`.
 4. Encrypt the payload with a random 12-byte nonce. The additional data is the
    UTF-8 bytes of the setup code.
+
+The setup code is authenticated additional data, not a secret input to HKDF.
+The relay receives the code in the authorization header. It does not add
+post-quantum protection to the envelope.
 
 The envelope is a JSON object:
 
@@ -243,11 +251,11 @@ connection and the envelope in `crates/player-client/src/phone_setup.rs`.
 
 Each host draws the session and supplies the relay address:
 
-| Host    | Surface                                                              | Relay setting                                                                          |
-| ------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Edge    | Runtime setup surface through `phoneSetup` in the setup presentation | `[pairing] phone_setup` and `setup_relay_url` in `/etc/tilecast-edge/edge.toml`        |
-| Windows | Runtime setup surface through `phoneSetup` in the setup presentation | `[pairing] phone_setup` and `setup_relay_url` in `tilecast-windows.toml`               |
-| Android | Compose panel beside the search and manual entry screens             | Build property `TILECAST_PLAYER_SETUP_RELAY_URL`; an empty value turns phone setup off |
+| Host    | Surface                                                              | Relay setting                                                                   |
+| ------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Edge    | Runtime setup surface through `phoneSetup` in the setup presentation | `[pairing] phone_setup` and `setup_relay_url` in `/etc/tilecast-edge/edge.toml` |
+| Windows | Runtime setup surface through `phoneSetup` in the setup presentation | `[pairing] phone_setup` and `setup_relay_url` in `tilecast-windows.toml`        |
+| Android | Compose panel beside the search and manual entry screens             | Build property `TILECAST_PLAYER_SETUP_RELAY_URL`; empty by default              |
 
 The Runtime shows the QR code when the setup presentation has
 `phoneSetup.state` `ready`. It shows a "Show setup code" control for `paused`
@@ -284,13 +292,38 @@ The relay sees client IP addresses and the time of each setup. It does not see
 the server address or the installation ID.
 
 The Player's WSS connection can use hybrid TLS key agreement. This protects
-that connection. The version 1 envelope uses classical P-256 key agreement
-and has no protection against future quantum decryption of recorded
-envelopes. To add this protection, define a new envelope version after the
-[hybrid HPKE specification](https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/)
+that connection if the two endpoints negotiate a hybrid group. The version 1
+envelope uses classical P-256 key agreement. It has no protection against
+future quantum decryption of recorded envelopes with the setup code. The
+payload contains a server address and installation ID, not a device
+credential or enrollment token.
+
+### Post-quantum migration gate
+
+Keep version 1 for explicit protocol tests only. Do not enable phone setup
+by default until the [hybrid HPKE specification](https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/)
 is final and maintained Rust and browser JavaScript implementations support
-the same suite. Check those implementations against shared vectors and test
-the QR delivery flow and envelope size limit before enabling the new version.
+the same suite. Prefer the ML-KEM-768 and X25519 hybrid suite with AES-256-GCM.
+Do not implement a private KEM combiner or HPKE implementation in Tilecast.
+
+Before enabling the new protocol:
+
+1. Define a new QR and envelope version. Bind the setup code, version and
+   context to the authenticated envelope. A Player that makes a new-version
+   key must reject version 1 envelopes without a retry or downgrade.
+2. Update the setup page, Studio, relay and Player together. Set explicit
+   limits on QR length, encapsulation length, ciphertext and request size.
+   The larger public key and encapsulation cannot fit the current version 1
+   field limits. Test the new QR on real displays and phones.
+3. Add cross-language fixtures that check the complete envelope. Include
+   incorrect keys, codes, versions, malformed encapsulations, modified
+   ciphertext, replay and size limits. Test the complete relay delivery and
+   installation identity validation flow.
+4. Deploy the compatible relay and setup page before the new Player and
+   Studio. Do not make an old setup session switch to a new version. Keep
+   manual entry and LAN discovery available throughout the transition.
+5. Remove version 1 acceptance from the relay after the transition. Do not
+   make the version 1 path a permanent compatibility mode.
 
 ## Operation
 

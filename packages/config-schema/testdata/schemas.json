@@ -659,5 +659,74 @@
         "control": "data_source"
       }
     ]
+  },
+  {
+    "name": "plugin playlist",
+    "profile": "plugin",
+    "valid": true,
+    "fields": [
+      {
+        "key": "playlist",
+        "label": "Playlist",
+        "control": "playlist",
+        "required": true
+      }
+    ]
+  },
+  {
+    "name": "widget refuses playlist",
+    "profile": "widget",
+    "valid": false,
+    "fields": [
+      {
+        "key": "playlist",
+        "label": "Playlist",
+        "control": "playlist"
+      }
+    ]
+  },
+  {
+    "name": "event refuses playlist",
+    "profile": "event",
+    "valid": false,
+    "fields": [
+      {
+        "key": "playlist",
+        "label": "Playlist",
+        "control": "playlist"
+      }
+    ]
+  },
+  {
+    "name": "plugin playlist with a default",
+    "profile": "plugin",
+    "valid": false,
+    "fields": [
+      {
+        "key": "playlist",
+        "label": "Playlist",
+        "control": "playlist",
+        "default": "00000000-0000-4000-8000-000000000001"
+      }
+    ]
+  },
+  {
+    "name": "nested plugin playlist",
+    "profile": "plugin",
+    "valid": false,
+    "fields": [
+      {
+        "key": "rows",
+        "label": "Rows",
+        "control": "repeating_group",
+        "itemFields": [
+          {
+            "key": "playlist",
+            "label": "Playlist",
+            "control": "playlist"
+          }
+        ]
+      }
+    ]
   }
 ]

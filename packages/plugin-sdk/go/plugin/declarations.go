@@ -41,19 +41,8 @@ func CheckDeclarations(p Plugin) error {
 		if m.Player != nil && !projectsState {
 			return fail("declares a player contribution but does not implement PlayerStateProjector, so no Player would ever activate it")
 		}
-	} else {
-		if projectsState {
-			return fail("implements PlayerStateProjector, which needs Plugin API 2")
-		}
-		if projectsManifest {
-			if !m.Capabilities.PlayerManifest {
-				return fail("projects Player manifest entries without declaring capabilities.playerManifest")
-			}
-			if len(m.ManifestTypes()) == 0 {
-				return fail("projects Player manifest entries without declaring runtime.manifestTypes")
-			}
-		}
 	}
+
 	if ceiling, ok := p.(TakeoverClassCeiling); ok {
 		class := ceiling.MaximumTakeoverClass()
 		if !class.Valid() {
@@ -129,9 +118,15 @@ func (c *routeRecorder) HandleWithRateLimit(method, pattern string, access Acces
 		fail("unsupported method")
 		return
 	}
-	if access < AccessViewer || access > AccessSession {
+	if !access.Valid() {
 		fail("no access level")
 		return
+	}
+	if access.IsCapability() {
+		if err := c.manifest.checkRouteCapability(access.Capability()); err != nil {
+			fail("%v", err)
+			return
+		}
 	}
 	if access == AccessViewer && method != http.MethodGet && method != http.MethodHead {
 		fail("changes state with viewer access")
@@ -287,6 +282,8 @@ func checkV3Declarations(p Plugin, m Manifest) error {
 	_, projectsState := p.(PlayerStateProjector)
 	_, projectsInstances := p.(InstanceProjector)
 	_, validates := p.(InstanceValidator)
+	_, validatesSettings := p.(SettingsValidator)
+	declaresSettings := m.Settings != nil && (len(m.Settings.Organization) > 0 || len(m.Settings.Screen) > 0)
 	_, consumes := p.(ServiceConsumer)
 	_, handlesEvents := p.(EventHandler)
 	subscribes := m.Events != nil && len(m.Events.Subscribes) > 0
@@ -321,6 +318,8 @@ func checkV3Declarations(p Plugin, m Manifest) error {
 		return fmt.Errorf("implements InstanceDemoSeeder without declaring instances")
 	case validates && len(m.Instances) == 0:
 		return fmt.Errorf("implements InstanceValidator without declaring instances")
+	case validatesSettings && !declaresSettings:
+		return fmt.Errorf("implements SettingsValidator without declaring settings")
 	case consumes && len(m.Services) == 0:
 		return fmt.Errorf("implements ServiceConsumer without declaring services")
 	case !consumes && len(m.Services) > 0:

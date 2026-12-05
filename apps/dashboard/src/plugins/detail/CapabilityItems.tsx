@@ -150,9 +150,8 @@ function serviceCategoryLabel(
 }
 
 /**
- * Where a service grant may run, in words. Unattended access is
- * installation-wide and approved here; it is never borrowed from the person
- * who installs or configures the plugin.
+ * Where a service grant may run, in words. Only the shared read services
+ * have an installation-wide unattended view.
  */
 function ServiceAccessLine({ grant }: { grant: PackageServiceGrant }) {
   const { t } = useTranslation("plugins");
@@ -166,7 +165,8 @@ function ServiceAccessLine({ grant }: { grant: PackageServiceGrant }) {
   ].filter(Boolean);
   const summary = !access.unattended
     ? t("storeDetail.capabilities.service.studioOnly")
-    : grant.category === "read"
+    : (grant.id === "content.read" && grant.version === 2) ||
+        (grant.id === "activity.read" && grant.version === 1)
       ? t("storeDetail.capabilities.service.unattendedRead")
       : t("storeDetail.capabilities.service.unattended");
   return (

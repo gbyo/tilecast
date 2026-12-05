@@ -376,8 +376,11 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (Playlist, error) {
 	if p.Usage, err = s.usage(ctx, id); err != nil {
 		return Playlist{}, err
 	}
-	if p.DataSourceIDs, err = s.reachableDataSources(ctx, id, "playlist_items"); err != nil {
-		return Playlist{}, err
+	p.DataSourceIDs = []uuid.UUID{}
+	if p.SourceType != "tag" {
+		if p.DataSourceIDs, err = s.reachableDataSources(ctx, id, "playlist_items"); err != nil {
+			return Playlist{}, err
+		}
 	}
 	return p, nil
 }
@@ -453,8 +456,8 @@ func (s *Service) SetTagRule(ctx context.Context, id, userID uuid.UUID, input Ta
 // including Data Source selectors in repeating groups and App-managed sources. A Layout
 // contributes its stored dependencies, including Sources reached through a text binding.
 //
-// Embedded Layouts contribute their draft dependencies, matching what Studio shows for a Layout
-// assigned to a screen directly; the two legs would otherwise disagree about the same Layout.
+// Embedded Layouts contribute their published dependencies for published reads
+// and their draft dependencies for authoring reads.
 // itemsTable is playlist_items for the published playlist and
 // playlist_draft_items for the draft. It is one of those two names, never input.
 func (s *Service) reachableDataSources(ctx context.Context, id uuid.UUID, itemsTable string) ([]uuid.UUID, error) {
@@ -476,11 +479,16 @@ func (s *Service) reachableDataSources(ctx context.Context, id uuid.UUID, itemsT
 	if err = widgets.Err(); err != nil {
 		return nil, err
 	}
+	layoutDependencies := `JOIN layout_draft_dependencies d ON d.layout_id=i.layout_id AND d.dependency_type='data_source'`
+	if itemsTable == "playlist_items" {
+		layoutDependencies = `JOIN layouts l ON l.id=i.layout_id AND l.deleted_at IS NULL
+		JOIN layout_revision_dependencies d ON d.revision_id=l.published_revision_id AND d.dependency_type='data_source'`
+	}
 	rows, err := s.db.Query(ctx, `
 		SELECT ds.id FROM data_sources ds WHERE ds.id=ANY($2::uuid[]) AND ds.deleted_at IS NULL
 		UNION
 		SELECT ds.id FROM `+itemsTable+` i
-		JOIN layout_draft_dependencies d ON d.layout_id=i.layout_id AND d.dependency_type='data_source'
+		`+layoutDependencies+`
 		JOIN data_sources ds ON ds.id=d.dependency_id AND ds.deleted_at IS NULL
 		WHERE i.playlist_id=$1 ORDER BY id`, id, uniqueUUIDs(sourceIDs))
 	if err != nil {

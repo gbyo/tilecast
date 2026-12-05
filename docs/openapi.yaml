@@ -7259,6 +7259,11 @@ paths:
       operationId: getPlaylist
       description: "Get playlist. Requires an authenticated dashboard user."
       security: [{ sessionCookie: [] }, { userBearer: [] }]
+      parameters:
+        - name: view
+          in: query
+          description: Select the published playlist instead of the authoring draft.
+          schema: { type: string, enum: [published] }
       responses:
         "200":
           description: Playlist and ordered items
@@ -12323,66 +12328,223 @@ paths:
   /api/v1/alerts/nws:
     get:
       operationId: getNwsMonitor
-      summary: Read the NWS monitor, rules, active matches, and poll health
+      summary: Read the NWS monitor settings, poll health, and active matches
       responses:
-        "200": { description: NWS alert settings }
+        "200":
+          description: NWS monitor overview
   /api/v1/alerts/nws/zones:
     get:
       operationId: listNwsZones
       summary: List official NWS counties and forecast zones for an area
       parameters:
-        - {
-            in: query,
-            name: area,
-            required: true,
-            schema: { type: string, minLength: 2, maxLength: 2 },
-          }
+        - in: query
+          name: area
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 2
       responses:
-        "200": { description: County and forecast-zone choices }
-        "422": { description: Invalid state or territory }
-        "502": { description: NWS zone catalog unavailable }
-  /api/v1/alerts/nws/monitor:
-    put:
-      operationId: updateNwsMonitor
-      summary: Configure NWS area and zone monitoring
-      responses:
-        "200": { description: Monitor updated }
-        "422": { description: "Invalid area, zone, or interval" }
+        "200":
+          description: County and forecast-zone choices
+        "422":
+          description: Invalid state or territory
+        "502":
+          description: NWS zone catalog unavailable
   /api/v1/alerts/nws/poll:
     post:
       operationId: pollNwsAlerts
       summary: Retrieve and apply active NWS alerts now
       responses:
-        "200": { description: Poll completed }
-        "502": { description: NWS retrieval failed }
+        "200":
+          description: Poll completed
+        "409":
+          description: The plugin is not installed
+        "502":
+          description: NWS retrieval failed
+  /api/v1/alerts/nws/settings/organization:
+    get:
+      operationId: getEmergencyAlertsOrganizationSettings
+      description: Read the Emergency Alerts organization settings. Secrets report only whether each is set.
+      parameters: []
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      values:
+                        $ref: "#/components/schemas/EmergencyAlertsOrganizationSettings"
+                      secrets:
+                        type: object
+                        description: "For each secret field: set, not_set, or needs_value (stored but unreadable on this server after a restore without its key)."
+                        additionalProperties:
+                          enum:
+                            - set
+                            - not_set
+                            - needs_value
+                      revision:
+                        type: integer
+                        minimum: 0
+        "404":
+          description: Not found
+    put:
+      operationId: updateEmergencyAlertsOrganizationSettings
+      description: Replace the Emergency Alerts organization settings. Requires plugins.manage.
+      parameters:
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - values
+                - expectedRevision
+              properties:
+                values:
+                  $ref: "#/components/schemas/EmergencyAlertsOrganizationSettings"
+                expectedRevision:
+                  type: integer
+                  minimum: 0
+                  description: 0 for settings never saved.
+      responses:
+        "200":
+          description: Settings replaced
+        "400":
+          description: A value is invalid
+        "409":
+          description: Stale revision; nothing changed
+        "428":
+          description: expectedRevision is missing
   /api/v1/alerts/nws/rules:
+    get:
+      operationId: listNwsRules
+      description: List alert rules, strongest priority first.
+      responses:
+        "200":
+          description: alert rules
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/NwsRule"
+                      total:
+                        type: integer
     post:
       operationId: createNwsRule
-      summary: Create an automatic NWS rule answering with a takeover or a ticker bar
+      description: Create a alert rule. Requires plugins.manage and screen access to its targets.
+      parameters:
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NwsRuleInput"
       responses:
-        "201": { description: Rule created }
-        "422":
-          { description: "Invalid rule, response mode, or ticker geometry" }
+        "201":
+          description: alert rule created
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/NwsRule"
+        "400":
+          description: Configuration or targets are invalid
+        "403":
+          description: Capability or screen access missing
+        "409":
+          description: The plugin is not installed
   /api/v1/alerts/nws/rules/{id}:
-    parameters:
-      - {
-          in: path,
-          name: id,
-          required: true,
-          schema: { type: string, format: uuid },
-        }
+    get:
+      operationId: getNwsRule
+      description: Get one alert rule with its current revision, to send back as expectedRevision when updating it.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+      responses:
+        "200":
+          description: alert rule
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/NwsRule"
+        "404":
+          description: Not found
     put:
       operationId: updateNwsRule
-      summary: Replace an automatic NWS rule
+      description: Replace a alert rule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NwsRuleUpdate"
       responses:
-        "200": { description: Rule updated }
-        "422":
-          { description: "Invalid rule, response mode, or ticker geometry" }
+        "200":
+          description: alert rule replaced
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/NwsRule"
+        "400":
+          description: Configuration or targets are invalid
+        "403":
+          description: Capability or screen access missing
+        "404":
+          description: Not found
+        "409":
+          description: Stale revision; nothing changed
+        "428":
+          description: expectedRevision is missing
     delete:
       operationId: deleteNwsRule
-      summary: Delete a rule, ending Takeovers it raised and withdrawing its ticker
+      description: Delete a alert rule and remove it from its screens.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+        - $ref: "#/components/parameters/CSRFToken"
       responses:
-        "200": { description: Rule deleted }
+        "204":
+          description: alert rule deleted
+        "403":
+          description: Capability or screen access missing
+        "404":
+          description: Not found
   /api/v1/forms:
     get:
       operationId: listForms
@@ -17200,6 +17362,39 @@ components:
           type: array
           description: Server services a Plugin Manifest API 3 plugin declares, with registry-resolved display metadata. Empty for other plugins.
           items: { $ref: "#/components/schemas/ServiceGrantReview" }
+        accessCapabilities:
+          type: array
+          description: >-
+            Plugin capabilities a Plugin Manifest API 3 plugin declares. Owner and Administrator hold each one while the plugin is installed; custom roles hold those an operator grants. Empty for other plugins.
+          items: { $ref: "#/components/schemas/PluginCapabilityReview" }
+        capabilityHolders:
+          type: array
+          description: >-
+            Custom roles that still hold a capability of a plugin that is not installed. Installing the plugin again returns their grants. Empty for an installed plugin.
+          items: { $ref: "#/components/schemas/PluginCapabilityHolder" }
+    PluginCapabilityReview:
+      type: object
+      additionalProperties: false
+      required: [key, name, title, description, requires]
+      properties:
+        key: { $ref: "#/components/schemas/Capability" }
+        name: { type: string, pattern: "^[a-z][a-z0-9_]{0,31}$" }
+        title: { type: string }
+        description: { type: string }
+        requires:
+          type: array
+          description: Capabilities that must accompany this one. plugins.use is always required as well.
+          items: { $ref: "#/components/schemas/Capability" }
+    PluginCapabilityHolder:
+      type: object
+      additionalProperties: false
+      required: [roleKey, roleName, capabilities]
+      properties:
+        roleKey: { type: string }
+        roleName: { type: string }
+        capabilities:
+          type: array
+          items: { $ref: "#/components/schemas/Capability" }
     PluginProviderReview:
       type: object
       description: >-
@@ -18263,6 +18458,7 @@ components:
                     publisher_not_installed,
                     event_not_declared,
                     no_own_feeds,
+                    no_own_instances,
                   ]
               publisher:
                 {
@@ -24202,9 +24398,9 @@ components:
         ]
     Capability:
       type: string
-      pattern: "^[a-z][a-z0-9_.]{1,63}$"
+      pattern: "^([a-z][a-z0-9_.]{1,63}|plugin\\.[a-z0-9][a-z0-9._-]{0,126})$"
       description: >-
-        One capability from the server's closed vocabulary, such as media.upload or playlist.publish. GET /api/v1/roles/capabilities lists them.
+        One capability from the server's closed vocabulary, such as media.upload or playlist.publish, or a plugin capability, plugin.<plugin id>.<name>, that an installed plugin declares. GET /api/v1/roles/capabilities lists them.
     CapabilityDefinition:
       type: object
       additionalProperties: false
@@ -24213,7 +24409,9 @@ components:
         key: { $ref: "#/components/schemas/Capability" }
         group:
           type: string
-          enum:
+          description: >-
+            The Studio group of the capability. plugin marks a plugin capability. A later version can add a group.
+          x-extensible-enum:
             [
               media,
               widgets,
@@ -24227,6 +24425,7 @@ components:
               activity,
               plugins,
               administration,
+              plugin,
             ]
         requires:
           type: array
@@ -24241,6 +24440,22 @@ components:
         grantable:
           type: boolean
           description: Whether the caller may include it in a custom role.
+        plugin:
+          type: string
+          description: The plugin that declares a plugin capability.
+        pluginName:
+          type: string
+          description: The display name of that plugin.
+        title:
+          type: string
+          description: The plugin's title for a plugin capability.
+        description:
+          type: string
+          description: The plugin's description for a plugin capability.
+        active:
+          type: boolean
+          description: >-
+            For a plugin capability: false while its plugin is not installed. An inactive capability grants nothing and is never grantable.
     Role:
       type: object
       additionalProperties: false
@@ -24251,6 +24466,8 @@ components:
           description,
           builtin,
           capabilities,
+          inactiveCapabilities,
+          pendingCapabilities,
           userCount,
           createdAt,
           updatedAt,
@@ -24265,6 +24482,16 @@ components:
         capabilities:
           type: array
           items: { $ref: "#/components/schemas/Capability" }
+        inactiveCapabilities:
+          type: array
+          items: { $ref: "#/components/schemas/Capability" }
+          description: >-
+            Plugin capabilities the role holds whose plugin is not installed. They grant nothing. Saving the role keeps them, so they return to effect when the plugin is installed again.
+        pendingCapabilities:
+          type: array
+          items: { $ref: "#/components/schemas/Capability" }
+          description: >-
+            Active plugin capabilities the role holds that grant nothing because a prerequisite is missing. A save that keeps one must include its prerequisites.
         userCount:
           type: integer
           minimum: 0
@@ -25025,6 +25252,333 @@ components:
           format: uuid
         kind:
           const: instance
+        revision:
+          type: integer
+          minimum: 1
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    EmergencyAlertsOrganizationSettings:
+      type: object
+      additionalProperties: false
+      properties:
+        enabled:
+          description: Automated NWS monitoring
+          type: boolean
+          default: false
+        connection:
+          description: Monitoring reaches api.weather.gov through this connection. The ID of a connection of this plugin (nws).
+          type: string
+          format: uuid
+        areas:
+          description: Two-letter NWS area codes, for example OH.
+          type: array
+          maxItems: 60
+          items:
+            type: string
+        zones:
+          description: Six-character NWS zone codes, for example OHC049.
+          type: array
+          maxItems: 100
+          items:
+            type: string
+        pollIntervalSeconds:
+          description: Poll interval (seconds)
+          type: integer
+          minimum: 60
+          maximum: 3600
+          default: 120
+    NwsRuleInput:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - targetScope
+        - targetIds
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+          description: Defaults to true on create and keeps its value on update.
+        eventNames:
+          description: For example Tornado Warning. Leave empty to answer every event at or above the thresholds.
+          type: array
+          maxItems: 50
+          items:
+            type: string
+        minimumSeverity:
+          description: Minimum severity
+          enum:
+            - Minor
+            - Moderate
+            - Severe
+            - Extreme
+          default: Severe
+        minimumUrgency:
+          description: Minimum urgency
+          enum:
+            - Unknown
+            - Future
+            - Expected
+            - Immediate
+          default: Expected
+        responseMode:
+          description: Response
+          enum:
+            - takeover
+            - ticker
+          default: takeover
+        presentationMode:
+          description: Takeover content
+          enum:
+            - builtin
+            - playlist
+          default: builtin
+        playlistId:
+          description: Only non-empty playlists can be activated.
+          type: string
+          format: uuid
+        maximumDurationMinutes:
+          description: Applies when an alert has no end or its end is too far away.
+          type: integer
+          minimum: 5
+          maximum: 10080
+          default: 360
+        tickerDisplayMode:
+          description: Ticker placement
+          enum:
+            - push
+            - overlay
+          default: push
+        tickerHeightPx:
+          description: Ticker height (px)
+          type: integer
+          minimum: 40
+          maximum: 320
+          default: 96
+        tickerSpeed:
+          description: Ticker speed
+          enum:
+            - slow
+            - medium
+            - fast
+          default: medium
+        targetScope:
+          enum:
+            - all
+            - screens
+            - sync_groups
+            - locations
+        targetIds:
+          type: array
+          uniqueItems: true
+          maxItems: 250
+          items:
+            type: string
+            format: uuid
+    NwsRuleUpdate:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - targetScope
+        - targetIds
+        - expectedRevision
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+          description: Defaults to true on create and keeps its value on update.
+        eventNames:
+          description: For example Tornado Warning. Leave empty to answer every event at or above the thresholds.
+          type: array
+          maxItems: 50
+          items:
+            type: string
+        minimumSeverity:
+          description: Minimum severity
+          enum:
+            - Minor
+            - Moderate
+            - Severe
+            - Extreme
+          default: Severe
+        minimumUrgency:
+          description: Minimum urgency
+          enum:
+            - Unknown
+            - Future
+            - Expected
+            - Immediate
+          default: Expected
+        responseMode:
+          description: Response
+          enum:
+            - takeover
+            - ticker
+          default: takeover
+        presentationMode:
+          description: Takeover content
+          enum:
+            - builtin
+            - playlist
+          default: builtin
+        playlistId:
+          description: Only non-empty playlists can be activated.
+          type: string
+          format: uuid
+        maximumDurationMinutes:
+          description: Applies when an alert has no end or its end is too far away.
+          type: integer
+          minimum: 5
+          maximum: 10080
+          default: 360
+        tickerDisplayMode:
+          description: Ticker placement
+          enum:
+            - push
+            - overlay
+          default: push
+        tickerHeightPx:
+          description: Ticker height (px)
+          type: integer
+          minimum: 40
+          maximum: 320
+          default: 96
+        tickerSpeed:
+          description: Ticker speed
+          enum:
+            - slow
+            - medium
+            - fast
+          default: medium
+        targetScope:
+          enum:
+            - all
+            - screens
+            - sync_groups
+            - locations
+        targetIds:
+          type: array
+          uniqueItems: true
+          maxItems: 250
+          items:
+            type: string
+            format: uuid
+        expectedRevision:
+          type: integer
+          minimum: 1
+          description: The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428.
+    NwsRule:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - targetScope
+        - targetIds
+        - id
+        - kind
+        - enabled
+        - revision
+        - createdAt
+        - updatedAt
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+        eventNames:
+          description: For example Tornado Warning. Leave empty to answer every event at or above the thresholds.
+          type: array
+          maxItems: 50
+          items:
+            type: string
+        minimumSeverity:
+          description: Minimum severity
+          enum:
+            - Minor
+            - Moderate
+            - Severe
+            - Extreme
+          default: Severe
+        minimumUrgency:
+          description: Minimum urgency
+          enum:
+            - Unknown
+            - Future
+            - Expected
+            - Immediate
+          default: Expected
+        responseMode:
+          description: Response
+          enum:
+            - takeover
+            - ticker
+          default: takeover
+        presentationMode:
+          description: Takeover content
+          enum:
+            - builtin
+            - playlist
+          default: builtin
+        playlistId:
+          description: Only non-empty playlists can be activated.
+          type: string
+          format: uuid
+        maximumDurationMinutes:
+          description: Applies when an alert has no end or its end is too far away.
+          type: integer
+          minimum: 5
+          maximum: 10080
+          default: 360
+        tickerDisplayMode:
+          description: Ticker placement
+          enum:
+            - push
+            - overlay
+          default: push
+        tickerHeightPx:
+          description: Ticker height (px)
+          type: integer
+          minimum: 40
+          maximum: 320
+          default: 96
+        tickerSpeed:
+          description: Ticker speed
+          enum:
+            - slow
+            - medium
+            - fast
+          default: medium
+        targetScope:
+          enum:
+            - all
+            - screens
+            - sync_groups
+            - locations
+        targetIds:
+          type: array
+          uniqueItems: true
+          maxItems: 250
+          items:
+            type: string
+            format: uuid
+        id:
+          type: string
+          format: uuid
+        kind:
+          const: rule
         revision:
           type: integer
           minimum: 1

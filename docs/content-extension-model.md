@@ -12,7 +12,8 @@ Use these documents for detailed contracts:
 - [Widget authoring](widget-authoring.md) for Studio authoring and field
   mapping.
 - [Data Source modules](data-source-modules.md) for declarative Data Sources.
-- [Plugin API v1](plugin-api.md) and [Plugin API v2](plugin-api-v2.md) for trusted bundled plugins.
+- [Plugin API](plugin-api.md), [Plugin API v2](plugin-api-v2.md), and
+  [Plugin Manifest API 3](plugin-api-v3.md) for trusted bundled plugins.
 - [Extension packages](packages.md) for package format, installation, runtime
   capabilities, updates, rollback, and restore.
 - [Marketplace](marketplace.md) for the curated catalog.
@@ -77,8 +78,8 @@ the Server. Package-owned Data Sources use the supported declarative adapters.
 ## 3. Plugin is the application and integration unit
 
 A bundled plugin is trusted release code below `plugins/`. Plugin API v1 is
-frozen. Plugin API v2 is the contract for new bundled plugins. Both are
-separate from the external package runtime.
+retired. Plugin Manifest API 3 is the contract for new bundled plugins, and
+Plugin API v2 stays supported. Both are separate from the external package runtime.
 
 A bundled plugin may contribute Studio routes, Server routes, migrations,
 background behavior, Widgets, and Data Sources through the Plugin API
@@ -426,7 +427,7 @@ new contribution appear.
 
 The following are current product capabilities:
 
-- bundled Plugin API v1 and v2 plugins;
+- bundled Plugin API v2 and Plugin Manifest API 3 plugins;
 - core and bundled-plugin Widgets and Data Sources;
 - package format, OCI resolution, provenance verification, install, update,
   rollback, removal, and backup metadata;

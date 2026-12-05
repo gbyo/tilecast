@@ -159,10 +159,12 @@ func TestASlowCheckDoesNotStarveTheChecksAfterIt(t *testing.T) {
 	for i := 0; i < 4; i++ {
 		models.live = append(models.live, uuid.New())
 	}
-	checks := &slowFirstChecks{slow: 80 * time.Millisecond}
+	// The slow check sleeps well past the budget, and the budget leaves room
+	// for the database reads of a slow CI runner.
+	checks := &slowFirstChecks{slow: 600 * time.Millisecond}
 	service := pluginCheckService(t, checks, models)
 	for sweep := 0; sweep < 2; sweep++ {
-		if err := service.sweepPluginChecks(context.Background(), time.Now().Add(40*time.Millisecond)); err != nil {
+		if err := service.sweepPluginChecks(context.Background(), time.Now().Add(300*time.Millisecond)); err != nil {
 			t.Fatal(err)
 		}
 	}

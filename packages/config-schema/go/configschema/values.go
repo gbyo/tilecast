@@ -36,6 +36,13 @@ type ConnectionReferences interface {
 	Connection(ctx context.Context, field Field, id uuid.UUID) error
 }
 
+// PlaylistReferences checks a playlist value: the playlist exists in the
+// library and the writer may use it. A non-nil References that does not
+// implement it refuses every playlist value.
+type PlaylistReferences interface {
+	Playlist(ctx context.Context, field Field, id uuid.UUID) error
+}
+
 // Normalize validates a configuration document against fields and returns
 // the normalized document: defaults applied, text trimmed, identifiers and
 // colors canonical, datetimes in UTC, integers as int, weekdays sorted. It
@@ -85,7 +92,7 @@ func normalizeObject(ctx context.Context, fields []Field, input map[string]any, 
 
 func normalizeField(ctx context.Context, field Field, value any, path string, refs References) (any, error) {
 	switch field.Control {
-	case "text", "multiline_text", "color", "date", "datetime", "local_datetime", "time", "timezone", "currency_code", "url", "data_source", "data_source_field", "media_asset", "font", ControlConnection:
+	case "text", "multiline_text", "color", "date", "datetime", "local_datetime", "time", "timezone", "currency_code", "url", "data_source", "data_source_field", "media_asset", "font", ControlConnection, ControlPlaylist:
 		text, ok := value.(string)
 		if !ok {
 			return nil, fmt.Errorf("%s must be text", field.Label)
@@ -279,6 +286,24 @@ func normalizeText(ctx context.Context, field Field, text string, refs Reference
 		}
 		if refs != nil {
 			if err := refs.Font(ctx, field, id); err != nil {
+				return nil, err
+			}
+		}
+		text = id.String()
+	case ControlPlaylist:
+		if text == "" && !field.Required {
+			break
+		}
+		id, err := uuid.Parse(text)
+		if err != nil || id == uuid.Nil {
+			return nil, fmt.Errorf("%s must identify a playlist", field.Label)
+		}
+		if refs != nil {
+			checker, ok := refs.(PlaylistReferences)
+			if !ok {
+				return nil, fmt.Errorf("%s names a playlist, which this configuration does not accept", field.Label)
+			}
+			if err := checker.Playlist(ctx, field, id); err != nil {
 				return nil, err
 			}
 		}

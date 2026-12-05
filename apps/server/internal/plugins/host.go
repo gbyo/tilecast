@@ -351,6 +351,37 @@ func (targetService) ResolveScreensInTx(ctx context.Context, tx pgx.Tx, targets 
 	return targeting.Resolve(ctx, tx, targeting.Definition{Mode: "selected", ScreenIDs: targets.ScreenIDs, GroupIDs: targets.GroupIDs})
 }
 
+func (targetService) ScreenTargetsInTx(ctx context.Context, tx pgx.Tx, target plugin.Target) (plugin.ScreenTargets, error) {
+	out := plugin.ScreenTargets{ScreenIDs: []uuid.UUID{}, GroupIDs: []uuid.UUID{}}
+	if err := target.Validate(); err != nil {
+		return out, err
+	}
+	switch target.Scope {
+	case plugin.TargetScreens:
+		out.ScreenIDs = append(out.ScreenIDs, target.IDs...)
+		return out, nil
+	case plugin.TargetSyncGroups:
+		out.GroupIDs = append(out.GroupIDs, target.IDs...)
+		return out, nil
+	}
+	query := `SELECT id FROM screens WHERE archived_at IS NULL ORDER BY id`
+	args := []any{}
+	if target.Scope == plugin.TargetLocations {
+		query = `SELECT id FROM screens WHERE location_id=ANY($1) AND archived_at IS NULL ORDER BY id`
+		args = append(args, target.IDs)
+	}
+	rows, err := tx.Query(ctx, query, args...)
+	if err != nil {
+		return out, err
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return out, err
+	}
+	out.ScreenIDs = append(out.ScreenIDs, ids...)
+	return out, nil
+}
+
 func (t targetService) AppliesToScreen(ctx context.Context, screenID uuid.UUID, targets plugin.ScreenTargets) (bool, error) {
 	return targeting.Applies(ctx, t.db, targeting.Definition{Mode: "selected", ScreenIDs: targets.ScreenIDs, GroupIDs: targets.GroupIDs}, screenID)
 }
@@ -446,12 +477,14 @@ func (s *Service) Shared() SharedHost {
 
 // Route is one plugin HTTP route for the API layer to mount below /api/v1.
 type Route struct {
-	PluginID  string
-	Method    string
-	Pattern   string
-	Access    plugin.Access
-	RateLimit plugin.RateLimit
-	Handler   plugin.Handler
+	PluginID string
+	Method   string
+	Pattern  string
+	Access   plugin.Access
+	// Capability is the role key an AccessCapability route requires.
+	Capability auth.Capability
+	RateLimit  plugin.RateLimit
+	Handler    plugin.Handler
 }
 
 // Routes collects every plugin's routes. Routes are mounted whether or not
@@ -475,7 +508,13 @@ func (s *Service) Routes() ([]Route, error) {
 				if hosted.manifest.APIVersion >= 3 {
 					handler = s.invokeRoute(hosted.manifest.ID, handler)
 				}
-				routes = append(routes, Route{PluginID: hosted.manifest.ID, Method: route.Method, Pattern: route.Pattern, Access: route.Access, RateLimit: route.RateLimit, Handler: handler})
+				next := Route{PluginID: hosted.manifest.ID, Method: route.Method, Pattern: route.Pattern, Access: route.Access, RateLimit: route.RateLimit, Handler: handler}
+				if route.Access.IsCapability() {
+					if next.Capability, err = capabilityRoute(hosted.manifest, route.Access); err != nil {
+						return nil, fmt.Errorf("plugin %s: route %s %s: %w", hosted.manifest.ID, route.Method, route.Pattern, err)
+					}
+				}
+				routes = append(routes, next)
 			}
 		}
 		for _, route := range routes {

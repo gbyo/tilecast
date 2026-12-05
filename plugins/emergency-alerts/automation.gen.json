@@ -1,0 +1,276 @@
+{
+  "apiVersion": 1,
+  "plugin": "emergency_alerts",
+  "operations": [
+    {
+      "operationId": "listNwsRules",
+      "method": "get",
+      "path": "/api/v1/alerts/nws/rules",
+      "risk": "read",
+      "cliPath": ["emergency-alerts", "rule", "list"],
+      "mcpAction": "list_rules",
+      "pathParams": [],
+      "queryParams": [],
+      "description": "List the alert rules."
+    },
+    {
+      "operationId": "getNwsRule",
+      "method": "get",
+      "path": "/api/v1/alerts/nws/rules/{id}",
+      "risk": "read",
+      "cliPath": ["emergency-alerts", "rule", "get"],
+      "mcpAction": "get_rule",
+      "pathParams": [
+        {
+          "name": "id",
+          "required": true,
+          "type": "string",
+          "format": "uuid"
+        }
+      ],
+      "queryParams": [],
+      "description": "Show one alert rule."
+    },
+    {
+      "operationId": "createNwsRule",
+      "method": "post",
+      "path": "/api/v1/alerts/nws/rules",
+      "risk": "routine",
+      "cliPath": ["emergency-alerts", "rule", "create"],
+      "mcpAction": "create_rule",
+      "pathParams": [],
+      "queryParams": [],
+      "input": "document",
+      "description": "Create a alert rule from a JSON document.",
+      "requestBody": {
+        "required": true,
+        "schema": {
+          "type": "object",
+          "required": ["name", "targetScope", "targetIds"],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "Defaults to true on create and keeps its value on update."
+            },
+            "eventNames": {
+              "type": "array",
+              "description": "For example Tornado Warning. Leave empty to answer every event at or above the thresholds.",
+              "maxItems": 50,
+              "items": {
+                "type": "string"
+              }
+            },
+            "minimumSeverity": {
+              "type": "string",
+              "description": "Minimum severity",
+              "default": "Severe",
+              "enum": ["Minor", "Moderate", "Severe", "Extreme"]
+            },
+            "minimumUrgency": {
+              "type": "string",
+              "description": "Minimum urgency",
+              "default": "Expected",
+              "enum": ["Unknown", "Future", "Expected", "Immediate"]
+            },
+            "responseMode": {
+              "type": "string",
+              "description": "Response",
+              "default": "takeover",
+              "enum": ["takeover", "ticker"]
+            },
+            "presentationMode": {
+              "type": "string",
+              "description": "Takeover content",
+              "default": "builtin",
+              "enum": ["builtin", "playlist"]
+            },
+            "playlistId": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Only non-empty playlists can be activated."
+            },
+            "maximumDurationMinutes": {
+              "type": "integer",
+              "description": "Applies when an alert has no end or its end is too far away.",
+              "minimum": 5,
+              "maximum": 10080
+            },
+            "tickerDisplayMode": {
+              "type": "string",
+              "description": "Ticker placement",
+              "default": "push",
+              "enum": ["push", "overlay"]
+            },
+            "tickerHeightPx": {
+              "type": "integer",
+              "description": "Ticker height (px)",
+              "minimum": 40,
+              "maximum": 320
+            },
+            "tickerSpeed": {
+              "type": "string",
+              "description": "Ticker speed",
+              "default": "medium",
+              "enum": ["slow", "medium", "fast"]
+            },
+            "targetScope": {
+              "type": "string",
+              "enum": ["all", "screens", "sync_groups", "locations"]
+            },
+            "targetIds": {
+              "type": "array",
+              "maxItems": 250,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "operationId": "updateNwsRule",
+      "method": "put",
+      "path": "/api/v1/alerts/nws/rules/{id}",
+      "risk": "routine",
+      "cliPath": ["emergency-alerts", "rule", "update"],
+      "mcpAction": "update_rule",
+      "pathParams": [
+        {
+          "name": "id",
+          "required": true,
+          "type": "string",
+          "format": "uuid"
+        }
+      ],
+      "queryParams": [],
+      "input": "document",
+      "description": "Replace a alert rule from a JSON document that names the expectedRevision it read.",
+      "requestBody": {
+        "required": true,
+        "schema": {
+          "type": "object",
+          "required": ["name", "targetScope", "targetIds", "expectedRevision"],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "Defaults to true on create and keeps its value on update."
+            },
+            "eventNames": {
+              "type": "array",
+              "description": "For example Tornado Warning. Leave empty to answer every event at or above the thresholds.",
+              "maxItems": 50,
+              "items": {
+                "type": "string"
+              }
+            },
+            "minimumSeverity": {
+              "type": "string",
+              "description": "Minimum severity",
+              "default": "Severe",
+              "enum": ["Minor", "Moderate", "Severe", "Extreme"]
+            },
+            "minimumUrgency": {
+              "type": "string",
+              "description": "Minimum urgency",
+              "default": "Expected",
+              "enum": ["Unknown", "Future", "Expected", "Immediate"]
+            },
+            "responseMode": {
+              "type": "string",
+              "description": "Response",
+              "default": "takeover",
+              "enum": ["takeover", "ticker"]
+            },
+            "presentationMode": {
+              "type": "string",
+              "description": "Takeover content",
+              "default": "builtin",
+              "enum": ["builtin", "playlist"]
+            },
+            "playlistId": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Only non-empty playlists can be activated."
+            },
+            "maximumDurationMinutes": {
+              "type": "integer",
+              "description": "Applies when an alert has no end or its end is too far away.",
+              "minimum": 5,
+              "maximum": 10080
+            },
+            "tickerDisplayMode": {
+              "type": "string",
+              "description": "Ticker placement",
+              "default": "push",
+              "enum": ["push", "overlay"]
+            },
+            "tickerHeightPx": {
+              "type": "integer",
+              "description": "Ticker height (px)",
+              "minimum": 40,
+              "maximum": 320
+            },
+            "tickerSpeed": {
+              "type": "string",
+              "description": "Ticker speed",
+              "default": "medium",
+              "enum": ["slow", "medium", "fast"]
+            },
+            "targetScope": {
+              "type": "string",
+              "enum": ["all", "screens", "sync_groups", "locations"]
+            },
+            "targetIds": {
+              "type": "array",
+              "maxItems": 250,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "expectedRevision": {
+              "type": "integer",
+              "description": "The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428.",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "operationId": "deleteNwsRule",
+      "method": "delete",
+      "path": "/api/v1/alerts/nws/rules/{id}",
+      "risk": "sensitive",
+      "cliPath": ["emergency-alerts", "rule", "delete"],
+      "mcpAction": "delete_rule",
+      "pathParams": [
+        {
+          "name": "id",
+          "required": true,
+          "type": "string",
+          "format": "uuid"
+        }
+      ],
+      "queryParams": [],
+      "description": "Delete a alert rule from its target screens."
+    }
+  ],
+  "exclusions": []
+}

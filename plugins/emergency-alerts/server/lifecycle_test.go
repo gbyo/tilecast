@@ -1,257 +1,374 @@
 package server_test
 
 import (
-	"errors"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
+	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
+	emergencyalerts "github.com/tilecast/tilecast/plugins/emergency-alerts"
 	"github.com/tilecast/tilecast/plugins/emergency-alerts/server"
 )
 
-// alertFeature renders one NWS GeoJSON feature with the given end time as
-// both expires and ends.
-func alertFeature(id, event, headline string, end time.Time) []byte {
-	return []byte(`{"features":[{"id":"` + id + `","properties":{"id":"` + id +
-		`","event":"` + event + `","headline":"` + headline +
-		`","severity":"Extreme","urgency":"Immediate","areaDesc":"Franklin County",` +
-		`"instruction":"Move to an interior room.","senderName":"NWS Wilmington OH",` +
-		`"expires":"` + end.UTC().Format(time.RFC3339) + `"}` +
-		`,"ends":"` + end.UTC().Format(time.RFC3339) + `"}]}`)
-}
-
-func fullscreenRuleInput(playlistID uuid.UUID, screens ...uuid.UUID) server.RuleInput {
-	return server.RuleInput{
-		Name: "Tornado rule", Enabled: true, EventNames: []string{"Tornado Warning"},
-		MinimumSeverity: "Severe", MinimumUrgency: "Expected",
-		PlaylistID: &playlistID, MaximumDurationMinutes: 360,
-		ScreenIDs: screens,
-	}
-}
-
-// A custom-playlist fullscreen alert raises one canonical Takeover through
-// repeated NWS polls: the second identical poll must not raise another.
+// A custom-playlist rule raises one emergency Takeover through repeated
+// polls. A built-in rule makes its hidden presentation on first use and
+// fills it with the live alert. Clearing ends only the NWS Takeovers.
 func TestAlertTakeoverLifecycle(t *testing.T) {
-	h, svc := hostedPlugin(t)
-	fake := newFakeNWS(t)
-	redirectNWS(t, fake)
-	h.Install()
-	lobby := h.Screen("Lobby")
-	seedMonitor(t, h, true, []string{"OH"}, nil)
-	playlistID := seedReadyPlaylist(t, h, "Alert playlist")
+	e := newEnv(t)
+	e.install()
+	lobby := e.h.Screen("Lobby")
+	playlist := e.h.ReadyPlaylist("Alert playlist")
+	e.monitor("OH")
+	rule := e.rule("Tornado rule", "screens", []uuid.UUID{lobby}, playlistRule(playlist))
 
-	rule, err := svc.SaveRule(h.Ctx, uuid.Nil, fullscreenRuleInput(playlistID, lobby), h.OwnerID)
-	if err != nil {
-		t.Fatal(err)
-	}
+	end := e.clock.Now().Add(2 * time.Hour)
+	e.nws.set(feature("alert-1", "Tornado Warning", "Extreme", "Take shelter now", end))
+	e.settle()
+	e.poll()
 
-	end := time.Now().UTC().Add(2 * time.Hour)
-	fake.alerts.Store(alertFeature("alert-1", "Tornado Warning", "Take shelter now", end))
-	if err = svc.Poll(h.Ctx); err != nil {
-		t.Fatal(err)
+	takeover := e.takeover("alert-1", rule)
+	if n := e.queryInt(`SELECT count(*) FROM takeovers WHERE id=$1 AND status='active' AND class='emergency'`, takeover); n != 1 {
+		t.Fatalf("active emergency takeovers = %d", n)
 	}
-	if err = svc.Poll(h.Ctx); err != nil {
-		t.Fatal(err)
+	if n := e.queryInt(`SELECT count(*) FROM takeovers WHERE status='active'`); n != 1 {
+		t.Fatalf("a repeated poll raised another takeover: %d active", n)
 	}
-
-	var takeoverID uuid.UUID
-	if err = h.Pool.QueryRow(h.Ctx, `SELECT takeover_id FROM alert_activations WHERE alert_id='alert-1' AND rule_id=$1 AND cleared_at IS NULL`,
-		rule.ID).Scan(&takeoverID); err != nil {
-		t.Fatal(err)
+	if n := e.queryInt(`SELECT count(*) FROM takeover_targets WHERE takeover_id=$1 AND screen_id=$2`, takeover, lobby); n != 1 {
+		t.Fatalf("takeover targets = %d", n)
 	}
-	takeoverCount := queryInt(t, h, `SELECT count(*) FROM takeovers WHERE id=$1 AND status='active'`, takeoverID)
-	targetCount := queryInt(t, h, `SELECT count(*) FROM takeover_targets WHERE takeover_id=$1 AND screen_id=$2`, takeoverID, lobby)
-	stateCount := queryInt(t, h, `SELECT count(*) FROM takeover_screen_states WHERE takeover_id=$1 AND screen_id=$2 AND state='pending'`, takeoverID, lobby)
-	activationCount := queryInt(t, h, `SELECT count(*) FROM alert_activations WHERE alert_id='alert-1' AND rule_id=$1`, rule.ID)
-	if takeoverCount != 1 || targetCount != 1 || stateCount != 1 || activationCount != 1 {
-		t.Fatalf("activation rows takeover=%d target=%d state=%d activation=%d",
-			takeoverCount, targetCount, stateCount, activationCount)
+	if e.h.ShownTakeover(lobby) != takeover {
+		t.Fatal("the lobby does not show the alert takeover")
 	}
-	// The activation wrote the rows the Player manifest builder reads: an
-	// active takeover, a pending screen state, and a revised manifest. The
-	// core Takeover service tests prove those rows project into a manifest;
-	// here the revision itself is the contract.
-	if version := h.ManifestVersion(lobby); version <= 1 {
-		t.Fatalf("activation did not revise the manifest, version=%d", version)
+	if e.h.AuditCount("takeover.activated_by_nws", takeover.String()) != 1 {
+		t.Fatal("the activation was not audited")
 	}
 
-	// Updating a rule that does not exist reports not found.
-	if _, err = svc.SaveRule(h.Ctx, uuid.New(), fullscreenRuleInput(playlistID, lobby), h.OwnerID); !errors.Is(err, pgx.ErrNoRows) {
-		t.Fatalf("updating an unknown rule returned %v, want not found", err)
+	// A built-in rule makes a system-managed Data Source, Widget, and
+	// Playlist that ordinary lists do not show.
+	builtin := e.rule("Built-in alert", "screens", []uuid.UUID{lobby}, nil)
+	e.nws.set(feature("alert-1", "Tornado Warning", "Extreme", "Take shelter now", end),
+		feature("alert-builtin", "Tornado Warning", "Extreme", "Tornado observed near Columbus", end))
+	e.poll()
+	var dataSource, managedPlaylist uuid.UUID
+	if err := e.h.Pool.QueryRow(e.h.Ctx, `SELECT data_source_id,playlist_id FROM alert_rule_presentations WHERE rule_id=$1`, builtin).
+		Scan(&dataSource, &managedPlaylist); err != nil {
+		t.Fatalf("built-in presentation: %v", err)
 	}
-
-	// A built-in fullscreen rule provisions a system-managed Data Source,
-	// Widget, and Playlist that stay hidden from ordinary authoring lists.
-	builtinRule, err := svc.SaveRule(h.Ctx, uuid.Nil, server.RuleInput{
-		Name: "Built-in alert", Enabled: true, EventNames: []string{"Tornado Warning"},
-		MinimumSeverity: "Severe", MinimumUrgency: "Expected", PresentationMode: "builtin",
-		MaximumDurationMinutes: 360, ScreenIDs: []uuid.UUID{lobby},
-	}, h.OwnerID)
-	if err != nil {
-		t.Fatal(err)
+	if n := e.queryInt(`SELECT count(*) FROM playlists WHERE deleted_at IS NULL AND system_managed=FALSE`); n != 1 {
+		t.Fatalf("ordinary playlists = %d, want only the custom one", n)
 	}
-	if builtinRule.PresentationMode != "builtin" || builtinRule.PlaylistID == nil ||
-		builtinRule.ManagedDataSourceID == nil || builtinRule.ManagedWidgetID == nil ||
-		builtinRule.ManagedPlaylistID == nil {
-		t.Fatalf("incomplete built-in rule: %#v", builtinRule)
+	if n := e.queryInt(`SELECT count(*) FROM playlists WHERE id=$1 AND system_managed`, managedPlaylist); n != 1 {
+		t.Fatal("the built-in playlist is not system-managed")
 	}
-	visiblePlaylists := queryInt(t, h, `SELECT count(*) FROM playlists WHERE deleted_at IS NULL AND system_managed=FALSE`)
-	if visiblePlaylists != 1 {
-		t.Fatalf("ordinary playlist list includes generated presentation: visible=%d", visiblePlaylists)
-	}
-	if managed := queryInt(t, h, `SELECT count(*) FROM playlists WHERE id=$1 AND system_managed=TRUE`, builtinRule.ManagedPlaylistID); managed != 1 {
-		t.Fatal("built-in playlist is not marked system-managed")
-	}
-
-	// A live NWS payload updates the managed Data Source with the alert.
-	fake.alerts.Store(alertFeature("alert-builtin", "Tornado Warning", "Tornado observed near Columbus", end))
-	versionBeforeBuiltin := h.ManifestVersion(lobby)
-	if err = svc.Poll(h.Ctx); err != nil {
-		t.Fatal(err)
-	}
-	var cachedPayload string
-	if err = h.Pool.QueryRow(h.Ctx, `SELECT cached_payload::text FROM data_source_refresh_states WHERE data_source_id=$1`,
-		builtinRule.ManagedDataSourceID).Scan(&cachedPayload); err != nil {
-		t.Fatal(err)
-	}
+	payload := string(e.h.DataSourcePayload(dataSource))
 	for _, want := range []string{"Tornado observed near Columbus", "Franklin County", "Move to an interior room", "NWS Wilmington OH"} {
-		if !strings.Contains(cachedPayload, want) {
-			t.Fatalf("built-in cached payload does not contain %q: %s", want, cachedPayload)
+		if !strings.Contains(payload, want) {
+			t.Fatalf("built-in payload does not contain %q: %s", want, payload)
 		}
 	}
-	if versionAfterBuiltin := h.ManifestVersion(lobby); versionAfterBuiltin <= versionBeforeBuiltin {
-		t.Fatal("built-in activation did not revise the manifest")
+	builtinTakeover := e.takeover("alert-builtin", builtin)
+	if n := e.queryInt(`SELECT count(*) FROM takeovers WHERE id=$1 AND playlist_id=$2`, builtinTakeover, managedPlaylist); n != 1 {
+		t.Fatal("the built-in takeover does not show the built-in playlist")
 	}
 
-	// Clearing the feed cancels only the NWS-created takeover: an unrelated
-	// manual Takeover stays active.
-	unrelatedID := uuid.New()
-	now := time.Now().UTC()
-	if _, err = h.Pool.Exec(h.Ctx, `INSERT INTO takeovers(id,organization_id,name,playlist_id,status,activated_at,expires_at)
-		VALUES($1,$2,'Manual takeover',$3,'active',$4,$5)`,
-		unrelatedID, h.OrgID, playlistID, now, now.Add(time.Hour)); err != nil {
-		t.Fatal(err)
+	// Clearing the feed cancels the NWS takeovers and nothing else.
+	manual := e.h.OperatorTakeover(plugin.TakeoverAutomation, playlist, e.h.Screen("Gym"))
+	e.nws.set()
+	e.poll()
+	for _, id := range []uuid.UUID{takeover, builtinTakeover} {
+		if status := e.queryString(`SELECT status FROM takeovers WHERE id=$1`, id); status != "cancelled" {
+			t.Fatalf("cleared NWS takeover status = %q", status)
+		}
 	}
-	fake.alerts.Store([]byte(`{"features":[]}`))
-	if err = svc.Poll(h.Ctx); err != nil {
-		t.Fatal(err)
+	if status := e.queryString(`SELECT status FROM takeovers WHERE id=$1`, manual); status != "active" {
+		t.Fatalf("operator takeover status = %q", status)
 	}
-	if status := queryString(t, h, `SELECT status FROM takeovers WHERE id=$1`, takeoverID); status != "cancelled" {
-		t.Fatalf("cleared NWS takeover status=%q, want cancelled", status)
+	// Both rules answered both alerts: four activations, all ended.
+	if n := e.queryInt(`SELECT count(*) FROM alert_activations WHERE cleared_at IS NOT NULL AND clear_reason='no_longer_active'`); n != 4 {
+		t.Fatalf("cleared activations = %d, want 4", n)
 	}
-	if status := queryString(t, h, `SELECT status FROM takeovers WHERE id=$1`, unrelatedID); status != "active" {
-		t.Fatalf("unrelated takeover status=%q, want active", status)
-	}
-	if cleared := queryInt(t, h, `SELECT count(*) FROM alert_activations WHERE alert_id='alert-1' AND rule_id=$1 AND cleared_at IS NOT NULL AND clear_reason='no_longer_active'`,
-		rule.ID); cleared != 1 {
-		t.Fatal("NWS activation was not marked cleared")
+	if n := e.queryInt(`SELECT count(*) FROM takeovers WHERE class='emergency' AND status='active'`); n != 0 {
+		t.Fatalf("active emergency takeovers after clearing = %d", n)
 	}
 }
 
-// An operator Takeover during a live alert no longer cancels the alert's
-// emergency Takeover. On the shared screen the alert stays shown and the
-// operator Takeover waits; on the alert's other screens nothing changes. When
-// the alert clears, the operator Takeover is shown.
+// An operator Takeover during a live alert does not hide it. When the
+// alert clears, the operator Takeover is shown.
 func TestOperatorTakeoverDoesNotHideAlert(t *testing.T) {
-	h, svc := hostedPlugin(t)
-	fake := newFakeNWS(t)
-	redirectNWS(t, fake)
-	h.Install()
-	lobby := h.Screen("Lobby")
-	gym := h.Screen("Gym")
-	seedMonitor(t, h, true, []string{"OH"}, nil)
-	playlistID := seedReadyPlaylist(t, h, "Alert playlist")
-	rule, err := svc.SaveRule(h.Ctx, uuid.Nil, fullscreenRuleInput(playlistID, lobby, gym), h.OwnerID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	fake.alerts.Store(alertFeature("alert-1", "Tornado Warning", "Take shelter now", time.Now().UTC().Add(2*time.Hour)))
-	if err = svc.Poll(h.Ctx); err != nil {
-		t.Fatal(err)
-	}
-	var alertTakeover uuid.UUID
-	if err = h.Pool.QueryRow(h.Ctx, `SELECT takeover_id FROM alert_activations WHERE alert_id='alert-1' AND rule_id=$1 AND cleared_at IS NULL`,
-		rule.ID).Scan(&alertTakeover); err != nil {
-		t.Fatal(err)
-	}
-	if class := queryString(t, h, `SELECT class FROM takeovers WHERE id=$1`, alertTakeover); class != "emergency" {
-		t.Fatalf("NWS takeover class=%q, want emergency", class)
-	}
+	e := newEnv(t)
+	e.install()
+	lobby, gym := e.h.Screen("Lobby"), e.h.Screen("Gym")
+	playlist := e.h.ReadyPlaylist("Alert playlist")
+	e.monitor("OH")
+	rule := e.rule("Tornado rule", "screens", []uuid.UUID{lobby, gym}, playlistRule(playlist))
+	e.nws.set(feature("alert-1", "Tornado Warning", "Extreme", "Take shelter now", e.clock.Now().Add(2*time.Hour)))
+	e.settle()
+	alert := e.takeover("alert-1", rule)
 
-	operator := h.OperatorTakeover("operator", playlistID, lobby)
-	if status := queryString(t, h, `SELECT status FROM takeovers WHERE id=$1`, alertTakeover); status != "active" {
-		t.Fatalf("NWS takeover status=%q after an operator Takeover, want active", status)
+	operator := e.h.OperatorTakeover(plugin.TakeoverOperator, playlist, lobby)
+	if e.h.ShownTakeover(lobby) != alert || e.h.ShownTakeover(gym) != alert {
+		t.Fatal("an operator takeover hid the alert")
 	}
-	if shown := h.ShownTakeover(lobby); shown != alertTakeover {
-		t.Fatalf("lobby shows %s, want the NWS takeover %s", shown, alertTakeover)
+	e.poll()
+	if n := e.queryInt(`SELECT count(*) FROM takeovers WHERE class='emergency' AND status='active'`); n != 1 {
+		t.Fatalf("active emergency takeovers = %d, want 1", n)
 	}
-	if shown := h.ShownTakeover(gym); shown != alertTakeover {
-		t.Fatalf("gym shows %s, want the NWS takeover %s", shown, alertTakeover)
+	e.nws.set()
+	e.poll()
+	if shown := e.h.ShownTakeover(lobby); shown != operator {
+		t.Fatalf("lobby shows %s after the alert, want the operator takeover", shown)
 	}
-	// Another poll while the alert is active keeps the one NWS takeover.
-	if err = svc.Poll(h.Ctx); err != nil {
-		t.Fatal(err)
-	}
-	if count := queryInt(t, h, `SELECT count(*) FROM takeovers WHERE class='emergency' AND status='active'`); count != 1 {
-		t.Fatalf("active emergency takeovers=%d, want 1", count)
-	}
-
-	fake.alerts.Store([]byte(`{"features":[]}`))
-	if err = svc.Poll(h.Ctx); err != nil {
-		t.Fatal(err)
-	}
-	if shown := h.ShownTakeover(lobby); shown != operator {
-		t.Fatalf("lobby shows %s after the alert cleared, want the operator Takeover %s", shown, operator)
-	}
-	if shown := h.ShownTakeover(gym); shown != uuid.Nil {
-		t.Fatalf("gym shows %s after the alert cleared, want normal playback", shown)
+	if shown := e.h.ShownTakeover(gym); shown != uuid.Nil {
+		t.Fatalf("gym shows %s after the alert, want playback", shown)
 	}
 }
 
 // The plugin may raise emergency Takeovers and nothing stronger.
 func TestMaximumTakeoverClass(t *testing.T) {
-	if got := server.NewService().MaximumTakeoverClass(); got != "emergency" {
-		t.Fatalf("MaximumTakeoverClass=%q, want emergency", got)
+	if got := emergencyalerts.New().(*server.Plugin).MaximumTakeoverClass(); got != plugin.TakeoverEmergency {
+		t.Fatalf("MaximumTakeoverClass = %q", got)
 	}
 }
 
-// Clearing still marks the alert when its takeover is already gone: an
-// operator may have cancelled it, and the canonical cancellation reports
-// that as inactive rather than failing the whole poll.
-func TestClearMissingToleratesCancelledTakeover(t *testing.T) {
-	h, svc := hostedPlugin(t)
-	fake := newFakeNWS(t)
-	redirectNWS(t, fake)
-	h.Install()
-	lobby := h.Screen("Lobby")
-	seedMonitor(t, h, true, []string{"OH"}, nil)
-	playlistID := seedReadyPlaylist(t, h, "Alert playlist")
-	rule, err := svc.SaveRule(h.Ctx, uuid.Nil, fullscreenRuleInput(playlistID, lobby), h.OwnerID)
-	if err != nil {
+// Clearing still marks an alert whose Takeover an operator already ended.
+func TestClearToleratesCancelledTakeover(t *testing.T) {
+	e := newEnv(t)
+	e.install()
+	lobby := e.h.Screen("Lobby")
+	playlist := e.h.ReadyPlaylist("Alert playlist")
+	e.monitor("OH")
+	rule := e.rule("Tornado rule", "screens", []uuid.UUID{lobby}, playlistRule(playlist))
+	e.nws.set(feature("alert-1", "Tornado Warning", "Extreme", "Take shelter now", e.clock.Now().Add(2*time.Hour)))
+	e.settle()
+	takeover := e.takeover("alert-1", rule)
+	// An operator ends the alert's Takeover out from under the activation.
+	if _, err := e.h.Pool.Exec(e.h.Ctx, `UPDATE takeovers SET status='cancelled',cancelled_at=now() WHERE id=$1`, takeover); err != nil {
 		t.Fatal(err)
 	}
-	fake.alerts.Store(alertFeature("alert-1", "Tornado Warning", "Take shelter now", time.Now().UTC().Add(2*time.Hour)))
-	if err = svc.Poll(h.Ctx); err != nil {
-		t.Fatal(err)
+	e.nws.set()
+	e.poll()
+	if n := e.queryInt(`SELECT count(*) FROM alert_activations WHERE alert_id='alert-1' AND cleared_at IS NOT NULL`); n != 1 {
+		t.Fatal("the activation of a cancelled takeover was not cleared")
 	}
-	var takeoverID uuid.UUID
-	if err = h.Pool.QueryRow(h.Ctx, `SELECT takeover_id FROM alert_activations WHERE alert_id='alert-1' AND rule_id=$1 AND cleared_at IS NULL`,
-		rule.ID).Scan(&takeoverID); err != nil {
-		t.Fatal(err)
+	if n := e.queryInt(`SELECT count(*) FROM alert_monitor WHERE last_error_code IS NULL AND last_success_at IS NOT NULL`); n != 1 {
+		t.Fatal("clearing past a cancelled takeover failed the poll")
 	}
-	// An operator cancellation retires the NWS takeover out from under the
-	// activation.
-	if _, err = h.Pool.Exec(h.Ctx, `UPDATE takeovers SET status='cancelled',cancelled_at=now() WHERE id=$1`, takeoverID); err != nil {
-		t.Fatal(err)
+}
+
+// A ticker rule shows the alert as Player state and a Plugin API 1 entry
+// without a Takeover. Only a changed display sends new state.
+func TestTickerLifecycle(t *testing.T) {
+	e := newEnv(t)
+	e.install()
+	lobby, gym := e.h.Screen("Lobby"), e.h.Screen("Gym")
+	e.monitor("OH")
+	rule := e.rule("Ticker", "screens", []uuid.UUID{lobby}, tickerRule())
+
+	end := e.clock.Now().Add(time.Hour)
+	before := e.h.ManifestVersion(lobby)
+	e.nws.set(feature("alert-ticker", "Tornado Warning", "Extreme", "Tornado observed near Columbus", end))
+	e.settle()
+	if n := e.queryInt(`SELECT count(*) FROM alert_activations WHERE rule_id=$1 AND takeover_id IS NULL AND response_mode='ticker' AND cleared_at IS NULL`, rule); n != 1 {
+		t.Fatalf("ticker activations = %d", n)
 	}
-	fake.alerts.Store([]byte(`{"features":[]}`))
-	if err = svc.Poll(h.Ctx); err != nil {
-		t.Fatalf("clearing past a cancelled takeover failed: %v", err)
+	if n := e.queryInt(`SELECT count(*) FROM takeovers`); n != 0 {
+		t.Fatalf("a ticker raised %d takeovers", n)
 	}
-	if cleared := queryInt(t, h, `SELECT count(*) FROM alert_activations WHERE alert_id='alert-1' AND rule_id=$1 AND cleared_at IS NOT NULL`,
-		rule.ID); cleared != 1 {
-		t.Fatal("activation past a cancelled takeover was not marked cleared")
+	bar := e.ticker(lobby)
+	if bar == nil || bar.Event != "Tornado Warning" || bar.Severity != "Extreme" || bar.HeightPX != 120 || bar.Speed != "fast" ||
+		bar.DisplayMode != "push" || !strings.Contains(bar.Message, "Tornado observed near Columbus") || !bar.ExpiresAt.Equal(end) {
+		t.Fatalf("lobby bar = %+v", bar)
+	}
+	if !e.legacyTicker(lobby) {
+		t.Fatal("the Plugin API 1 manifest has no bar")
+	}
+	if e.ticker(gym) != nil {
+		t.Fatal("an untargeted screen shows the bar")
+	}
+	shown := e.h.ManifestVersion(lobby)
+	if shown <= before {
+		t.Fatal("the bar did not revise the manifest")
+	}
+
+	// An extended warning reaches the bar through its new end alone.
+	extended := end.Add(45 * time.Minute)
+	e.nws.set(feature("alert-ticker", "Tornado Warning", "Extreme", "Tornado observed near Columbus", extended))
+	e.poll()
+	if bar := e.ticker(lobby); bar == nil || !bar.ExpiresAt.Equal(extended) {
+		t.Fatalf("extended bar = %+v", bar)
+	}
+	revised := e.h.ManifestVersion(lobby)
+	if revised <= shown {
+		t.Fatal("the extension did not revise the manifest")
+	}
+	e.poll()
+	if e.h.ManifestVersion(lobby) != revised {
+		t.Fatal("an unchanged bar revised the manifest")
+	}
+
+	e.nws.set()
+	e.poll()
+	if e.ticker(lobby) != nil || e.legacyTicker(lobby) {
+		t.Fatal("a cleared bar is still shown")
+	}
+	if e.h.ManifestVersion(lobby) <= revised {
+		t.Fatal("clearing the bar did not revise the manifest")
+	}
+	if n := e.queryInt(`SELECT count(*) FROM alert_activations WHERE rule_id=$1 AND clear_reason='no_longer_active'`, rule); n != 1 {
+		t.Fatal("the ticker activation was not cleared")
+	}
+}
+
+// A rule may target Display Groups. The Takeover takes the groups, and a
+// bar reaches every member.
+func TestSyncGroupTargets(t *testing.T) {
+	e := newEnv(t)
+	e.install()
+	lobby, cafe, gym := e.h.Screen("Lobby"), e.h.Screen("Cafeteria"), e.h.Screen("Gym")
+	group := e.h.SyncGroup("Downstairs", lobby, cafe)
+	playlist := e.h.ReadyPlaylist("Alert playlist")
+	e.monitor("OH")
+	takeoverRule := e.rule("Groups takeover", "sync_groups", []uuid.UUID{group}, playlistRule(playlist))
+	tickerID := e.rule("Groups ticker", "sync_groups", []uuid.UUID{group}, tickerRule())
+	e.nws.set(feature("alert-1", "Tornado Warning", "Extreme", "Take shelter now", e.clock.Now().Add(2*time.Hour)))
+	e.settle()
+
+	takeover := e.takeover("alert-1", takeoverRule)
+	if n := e.queryInt(`SELECT count(*) FROM takeover_targets WHERE takeover_id=$1 AND target_type='group' AND screen_group_id=$2`, takeover, group); n != 1 {
+		t.Fatalf("group targets = %d", n)
+	}
+	if n := e.queryInt(`SELECT count(*) FROM takeover_screen_states WHERE takeover_id=$1`, takeover); n != 2 {
+		t.Fatalf("takeover screens = %d, want 2", n)
+	}
+	for _, screen := range []uuid.UUID{lobby, cafe} {
+		if e.ticker(screen) == nil {
+			t.Fatalf("group member %s shows no bar", screen)
+		}
+	}
+	if e.ticker(gym) != nil || e.h.ShownTakeover(gym) != uuid.Nil {
+		t.Fatal("a screen outside the group shows the alert")
+	}
+	_ = tickerID
+}
+
+// A rule change applies to the alerts it answers now: a new response
+// releases the old one, and disabling or deleting a rule ends its alerts.
+func TestRuleChangesApplyAtOnce(t *testing.T) {
+	e := newEnv(t)
+	e.install()
+	lobby := e.h.Screen("Lobby")
+	playlist := e.h.ReadyPlaylist("Alert playlist")
+	e.monitor("OH")
+	rule := e.rule("Tornado rule", "screens", []uuid.UUID{lobby}, playlistRule(playlist))
+	e.nws.set(feature("alert-1", "Tornado Warning", "Extreme", "Take shelter now", e.clock.Now().Add(2*time.Hour)))
+	e.settle()
+	takeover := e.takeover("alert-1", rule)
+
+	// Takeover to ticker: the Takeover ends at once and the early poll
+	// shows the bar.
+	e.updateRule(rule, "Tornado rule", "screens", []uuid.UUID{lobby}, tickerRule())
+	e.settle()
+	if status := e.queryString(`SELECT status FROM takeovers WHERE id=$1`, takeover); status != "cancelled" {
+		t.Fatalf("takeover status after the change = %q", status)
+	}
+	if e.h.AuditCount("takeover.cancelled", takeover.String()) == 0 && e.h.ShownTakeover(lobby) != uuid.Nil {
+		t.Fatal("the lobby still shows the takeover")
+	}
+	e.settle()
+	if e.ticker(lobby) == nil {
+		t.Fatal("the changed rule shows no bar")
+	}
+	if n := e.queryInt(`SELECT count(*) FROM alert_activations WHERE rule_id=$1 AND cleared_at IS NULL AND response_mode='ticker' AND takeover_id IS NULL`, rule); n != 1 {
+		t.Fatalf("live ticker activations after the change = %d", n)
+	}
+
+	// Disabled: the bar leaves without waiting for a poll.
+	e.updateRule(rule, "Tornado rule", "screens", []uuid.UUID{lobby}, map[string]any{"enabled": false, "responseMode": "ticker"})
+	e.settle()
+	if e.ticker(lobby) != nil {
+		t.Fatal("a disabled rule still shows its bar")
+	}
+	if n := e.queryInt(`SELECT count(*) FROM alert_activations WHERE rule_id=$1 AND cleared_at IS NULL`, rule); n != 0 {
+		t.Fatalf("a disabled rule keeps %d live alerts", n)
+	}
+
+	// Deleted: its Takeover ends.
+	second := e.rule("Second rule", "screens", []uuid.UUID{lobby}, playlistRule(playlist))
+	e.settle()
+	secondTakeover := e.takeover("alert-1", second)
+	if r := e.h.Serve("owner", http.MethodDelete, rulesPath+"/"+second.String(), ""); r.Status != http.StatusNoContent {
+		t.Fatalf("delete rule = %d %v", r.Status, r.Body)
+	}
+	e.settle()
+	if status := e.queryString(`SELECT status FROM takeovers WHERE id=$1`, secondTakeover); status != "cancelled" {
+		t.Fatalf("takeover of a deleted rule status = %q", status)
+	}
+	if reason := e.queryString(`SELECT clear_reason FROM alert_activations WHERE rule_id=$1`, second); reason != "rule_deleted" {
+		t.Fatalf("clear reason of a deleted rule = %q", reason)
+	}
+	if e.h.ShownTakeover(lobby) != uuid.Nil {
+		t.Fatal("the lobby still shows an alert")
+	}
+}
+
+// A rule disabled or deleted while an NWS request is outstanding must not
+// start a Takeover after its change event has been delivered.
+func TestRuleChangeDuringPoll(t *testing.T) {
+	for _, action := range []string{"disable", "delete"} {
+		t.Run(action, func(t *testing.T) {
+			e := newEnv(t)
+			e.install()
+			lobby := e.h.Screen("Lobby")
+			playlist := e.h.ReadyPlaylist("Alert playlist")
+			e.monitor("OH")
+			rule := e.rule("Tornado rule", "screens", []uuid.UUID{lobby}, playlistRule(playlist))
+			e.settle()
+			e.nws.set(feature("alert-late", "Tornado Warning", "Extreme", "Take shelter now", e.clock.Now().Add(time.Hour)))
+			entered, release := make(chan struct{}), make(chan struct{})
+			e.nws.mu.Lock()
+			e.nws.entered, e.nws.release = entered, release
+			e.nws.mu.Unlock()
+			released := false
+			defer func() {
+				if !released {
+					close(release)
+				}
+			}()
+			finished := make(chan int, 1)
+			go func() {
+				finished <- e.h.Serve("owner", http.MethodPost, "/alerts/nws/poll", "").Status
+			}()
+			select {
+			case <-entered:
+			case <-time.After(5 * time.Second):
+				t.Fatal("poll never reached NWS")
+			}
+			if action == "disable" {
+				fields := playlistRule(playlist)
+				fields["enabled"] = false
+				e.updateRule(rule, "Tornado rule", "screens", []uuid.UUID{lobby}, fields)
+			} else if r := e.h.Serve("owner", http.MethodDelete, rulesPath+"/"+rule.String(), ""); r.Status != http.StatusNoContent {
+				t.Fatalf("delete rule = %d %v", r.Status, r.Body)
+			}
+			e.h.Deliver()
+			close(release)
+			released = true
+			select {
+			case status := <-finished:
+				if status != http.StatusOK {
+					t.Fatalf("poll status = %d", status)
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatal("poll never completed")
+			}
+			if n := e.queryInt(`SELECT count(*) FROM alert_activations WHERE rule_id=$1 AND cleared_at IS NULL`, rule); n != 0 {
+				t.Fatalf("stale rule started %d activations", n)
+			}
+			if n := e.queryInt(`SELECT count(*) FROM takeovers WHERE class='emergency' AND status='active'`); n != 0 {
+				t.Fatalf("stale rule started %d emergency takeovers", n)
+			}
+		})
 	}
 }

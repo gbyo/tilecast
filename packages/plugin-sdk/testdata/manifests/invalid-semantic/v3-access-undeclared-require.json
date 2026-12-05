@@ -1,5 +1,5 @@
 {
-  "apiVersion": 1,
+  "apiVersion": 3,
   "id": "minimal_plugin",
   "definitionVersion": 1,
   "name": "Minimal",
@@ -11,9 +11,14 @@
     "singular": "item",
     "plural": "items"
   },
-  "runtime": {
-    "entrypoint": "./runtime/index.ts",
-    "manifestTypes": [],
-    "tier": "scheduled"
+  "access": {
+    "capabilities": [
+      {
+        "name": "reset",
+        "title": "Reset",
+        "description": "Start again.",
+        "requires": ["call"]
+      }
+    ]
   }
 }

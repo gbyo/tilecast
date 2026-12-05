@@ -3,7 +3,9 @@ package httpapi
 import (
 	"encoding/csv"
 	"errors"
+	"io"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/google/uuid"
@@ -197,24 +199,58 @@ func (s *server) exportProofOfPlay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer cursor.Close()
+	file, err := os.CreateTemp("", "tilecast-proof-*.csv")
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	defer os.Remove(file.Name())
+	defer file.Close()
+	if err := writeProofCSV(file, cursor); err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	cursor.Close()
+	if _, err := file.Seek(0, 0); err != nil {
+		s.internalError(w, r, err)
+		return
+	}
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="tilecast-proof-of-play.csv"`)
-	writer := csv.NewWriter(w)
-	_ = writer.Write([]string{"Started at", "Ended at", "Screen", "Group", "Session type", "Presentation", "Presentation type", "Revision", "Content", "Content type", "Playlist item ID", "Layout placement ID", "Actual duration ms", "Expected duration ms", "Result", "Terminal reason", "Trigger", "Schedule ID", "Takeover ID", "Manifest version", "Failure code", "Source ID", "Selected record ID", "Selection date", "Source cached at", "Source revision", "Snapshot hash"})
+	http.ServeContent(w, r, "tilecast-proof-of-play.csv", time.Time{}, file)
+}
+
+type proofExportCursor interface {
+	Next() bool
+	Session() (activityreport.ProofSession, error)
+	Err() error
+}
+
+func writeProofCSV(dst io.Writer, cursor proofExportCursor) error {
+	writer := csv.NewWriter(dst)
+	if err := writer.Write([]string{"Started at", "Ended at", "Screen", "Group", "Session type", "Presentation", "Presentation type", "Revision", "Content", "Content type", "Playlist item ID", "Layout placement ID", "Actual duration ms", "Expected duration ms", "Result", "Terminal reason", "Trigger", "Schedule ID", "Takeover ID", "Manifest version", "Failure code", "Source ID", "Selected record ID", "Selection date", "Source cached at", "Source revision", "Snapshot hash"}); err != nil {
+		return err
+	}
 	for cursor.Next() {
 		session, err := cursor.Session()
 		if err != nil {
-			continue
+			return err
 		}
 		item := proofRecord(session, activityVisibility{sensitive: true})
-		_ = writer.Write([]string{
+		if err := writer.Write([]string{
 			item.StartedAt.UTC().Format(time.RFC3339), optionalTime(item.EndedAt), item.ScreenName, item.GroupName, item.SessionType,
 			firstNonEmpty(item.PresentationName, item.PresentationID), item.PresentationType, item.PresentationRevision,
 			firstNonEmpty(item.ContentName, item.ContentID), item.ContentType, item.PlaylistItemID, item.LayoutPlacementID,
 			optionalInt64(item.ActualDurationMS), optionalInt64(item.ExpectedDurationMS), item.Result, item.TerminalReason, item.Trigger,
 			item.ScheduleID, item.TakeoverID, optionalInt64(item.ManifestVersion), item.FailureCode, item.SourceID,
 			item.SelectedRecordID, optionalDate(item.SelectionDate), optionalTime(item.SourceCachedAt), item.SourceRevision, item.SnapshotHash,
-		})
+		}); err != nil {
+			return err
+		}
+	}
+	if err := cursor.Err(); err != nil {
+		return err
 	}
 	writer.Flush()
+	return writer.Error()
 }

@@ -194,6 +194,16 @@ type CatalogPlugin struct {
 	// Services are the Server services the plugin declares, with the
 	// contexts each may run in.
 	Services []ServiceReview `json:"services"`
+
+	// AccessCapabilities are the plugin capabilities the plugin declares.
+	// Owner and Administrator hold each one while the plugin is installed;
+	// custom roles hold those an operator grants.
+	AccessCapabilities []CapabilityReview `json:"accessCapabilities"`
+
+	// CapabilityHolders are the custom roles that still hold a capability
+	// of a plugin that is not installed. Installing it again returns their
+	// grants, so the install review lists them.
+	CapabilityHolders []CapabilityHolder `json:"capabilityHolders"`
 }
 
 // PluginAttention is a bounded, advisory status note. It never blocks
@@ -250,7 +260,11 @@ func (s *Service) Catalog(ctx context.Context) (Catalog, error) {
 			// installation state alone.
 			status = pluginStatus{}
 		}
-		items = append(items, catalogEntry(hosted.definition, installed[hosted.manifest.ID], status))
+		entry := catalogEntry(hosted.definition, installed[hosted.manifest.ID], status)
+		if err = s.fillCapabilityHolders(ctx, &entry); err != nil {
+			return Catalog{}, err
+		}
+		items = append(items, entry)
 	}
 	return Catalog{Items: items, UnsupportedInstallations: unsupported}, nil
 }
@@ -335,7 +349,9 @@ func catalogEntry(d Definition, installed bool, status pluginStatus) CatalogPlug
 		Attention: attention, Connections: append([]ConnectionReview{}, d.Connections...),
 		Feeds: append([]FeedReview{}, d.Feeds...), Events: d.Events.clone(),
 		Webhooks: append([]WebhookReview{}, d.Webhooks...), Providers: d.Providers.clone(),
-		Services: cloneServiceReviews(d.Services),
+		Services:           cloneServiceReviews(d.Services),
+		AccessCapabilities: append([]CapabilityReview{}, d.AccessCapabilities...),
+		CapabilityHolders:  []CapabilityHolder{},
 	}
 }
 
@@ -454,8 +470,8 @@ func (s *Service) ManifestForScreen(ctx context.Context, screenID uuid.UUID) ([]
 }
 
 // ManifestForPluginHost projects v1 entries for a Player that reports the
-// Plugin API v2 host. A v2 plugin's v1 compatibility entries are left out:
-// that Player receives the same data as plugin_state.
+// Plugin API v2 host. A v2 plugin's v1 compatibility entries are left out,
+// except for a plugin that keeps its legacy Player wire (plugin.LegacyPlayerWire).
 func (s *Service) ManifestForPluginHost(ctx context.Context, screenID uuid.UUID) ([]ManifestPlugin, error) {
 	return s.manifestForScreen(ctx, screenID, true)
 }
@@ -468,7 +484,7 @@ func (s *Service) manifestForScreen(ctx context.Context, screenID uuid.UUID, plu
 	out := []ManifestPlugin{}
 	for _, hosted := range s.hosted {
 		id := hosted.manifest.ID
-		if !installed[id] || (pluginHost && hosted.manifest.APIVersion >= 2) {
+		if !installed[id] || (pluginHost && hosted.manifest.APIVersion >= 2 && !keepsLegacyPlayerWire(hosted)) {
 			continue
 		}
 		var items []ManifestPlugin
@@ -512,6 +528,11 @@ func (s *Service) PlayerStateForScreen(ctx context.Context, screenID uuid.UUID, 
 		if (!projectsState && !projectsInstances) || !installed[hosted.manifest.ID] || hosted.manifest.Player == nil {
 			continue
 		}
+		// A plugin on its legacy wire reaches every Player through its v1
+		// entries; Player state would duplicate them.
+		if keepsLegacyPlayerWire(hosted) {
+			continue
+		}
 		player := hosted.manifest.Player
 		if len(player.Native) == 0 && !plugin.ServicesAvailable(reported, player.RequiredServices()) {
 			continue
@@ -538,6 +559,13 @@ func (s *Service) PlayerStateForScreen(ctx context.Context, screenID uuid.UUID, 
 		out = append(out, entries...)
 	}
 	return out, nil
+}
+
+// keepsLegacyPlayerWire reports whether a bundled plugin sends its v1
+// manifest entries to every Player during rolling upgrades.
+func keepsLegacyPlayerWire(hosted hostedPlugin) bool {
+	legacy, ok := hosted.plugin.(plugin.LegacyPlayerWire)
+	return ok && legacy.LegacyPlayerWire()
 }
 
 // checkManifestTypes keeps a projector to the entry types its manifest

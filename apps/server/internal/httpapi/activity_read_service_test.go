@@ -500,6 +500,53 @@ func TestActivityReadScreensCurrentMatchesTheFleet(t *testing.T) {
 	})
 }
 
+func TestActivityReadCurrentContentIgnoresDelayedOldPresentation(t *testing.T) {
+	withActivityDatabase(t, func(env activityTestEnvironment) {
+		seedActivityEvidence(t, env)
+		ctx := context.Background()
+		now := time.Now().UTC()
+		var root uuid.UUID
+		if err := env.pool.QueryRow(ctx, `SELECT id FROM playback_sessions WHERE screen_id=$1 AND activity_session_id='open-root'`, env.screenID).Scan(&root); err != nil {
+			t.Fatal(err)
+		}
+		old := uuid.New()
+		if _, err := env.pool.Exec(ctx, `INSERT INTO playback_sessions(id,screen_id,activity_session_id,started_at,ended_at,result,session_type) VALUES($1,$2,'old-root',$3,$4,'completed','presentation')`, old, env.screenID, now.Add(-time.Hour), now.Add(-20*time.Minute)); err != nil {
+			t.Fatal(err)
+		}
+		// The old presentation ran before the current one. Inserting a root
+		// session closes every open session on the screen (the
+		// playback_sessions_close_replaced trigger), so reopen the current
+		// root as it was before this late insert.
+		if _, err := env.pool.Exec(ctx, `UPDATE playback_sessions SET ended_at=NULL,result='playing',actual_duration_ms=NULL,metadata=metadata-'closedReason' WHERE id=$1`, root); err != nil {
+			t.Fatal(err)
+		}
+		for _, row := range []struct {
+			parent uuid.UUID
+			name   string
+			at     time.Time
+		}{
+			{root, "current-content", now.Add(-2 * time.Minute)},
+			{old, "delayed-old-content", now.Add(-time.Minute)},
+		} {
+			if _, err := env.pool.Exec(ctx, `INSERT INTO playback_sessions(id,screen_id,parent_session_id,activity_session_id,started_at,result,session_type,content_type,content_name) VALUES($1,$2,$3,$4,$5,'playing','content','image',$4)`, uuid.New(), env.screenID, row.parent, row.name, row.at); err != nil {
+				t.Fatal(err)
+			}
+		}
+		answer := callActivity(t, activityDispatcher(env), services.ContextBackground, nil, "activity.read@1/screens.current", map[string]any{}).must(t)
+		for _, item := range answer["items"].([]any) {
+			screen := item.(map[string]any)
+			if screen["screenId"] == env.screenID.String() {
+				content, _ := screen["currentContent"].(map[string]any)
+				if content == nil || content["name"] != "current-content" {
+					t.Fatalf("current content = %v", content)
+				}
+				return
+			}
+		}
+		t.Fatal("screen not found")
+	})
+}
+
 func TestActivityReadStudioNeedsActivityRead(t *testing.T) {
 	withActivityDatabase(t, func(env activityTestEnvironment) {
 		d := activityDispatcher(env)

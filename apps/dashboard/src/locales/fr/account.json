@@ -266,7 +266,8 @@
       "schedules": "Horaires",
       "activity": "Activité",
       "plugins": "Plugins",
-      "administration": "Administration"
+      "administration": "Administration",
+      "plugin": "Capacités des plugins"
     },
     "capabilities": {
       "media_read": {
@@ -512,7 +513,10 @@
       "ownerOnly": "Seul un propriétaire peut l'accorder.",
       "notYours": "Votre propre rôle n’inclut pas cela.",
       "createAction": "Créer un rôle",
-      "copyName": "Copie {{name}}"
+      "copyName": "Copie {{name}}",
+      "pluginInactive": "Inactive : le plugin n’est pas installé.",
+      "pluginPending": "En attente : il manque au rôle une capacité dont celle-ci a besoin. Ajoutez-la ou décochez celle-ci.",
+      "pluginGroup": "Plugin : {{name}}"
     }
   },
   "contentAccess": {

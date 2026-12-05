@@ -189,7 +189,9 @@
     "installDescription": "Installeer {{name}} om het te gaan gebruiken. {{description}}",
     "lockedDescription": "{{description}} Een eigenaar of beheerder kan het installeren.",
     "installAction": "Installeer {{name}}",
-    "backToPlugins": "Terug naar Plug-ins"
+    "backToPlugins": "Terug naar Plug-ins",
+    "notAllowedTitle": "Je kunt deze pagina niet openen",
+    "notAllowedDescription": "Je rol bevat niet de bevoegdheid die deze pagina nodig heeft. Vraag een Eigenaar of Beheerder om die aan je rol toe te voegen."
   },
   "shared": {
     "scope": {
@@ -424,14 +426,14 @@
           "manage": "Beheer",
           "audit": "Controle"
         },
-        "runsIn": "Runs in: {{places}}",
-        "studioOnly": "Only while a signed-in person uses it in Studio, with that person's access.",
-        "unattendedRead": "Can read this while the plugin runs automatically. That access covers the whole installation and is approved here; it does not come from a signed-in person.",
-        "unattended": "Can use this while the plugin runs automatically, without a signed-in person.",
+        "runsIn": "Wordt uitgevoerd in: {{places}}",
+        "studioOnly": "Alleen wanneer een aangemelde persoon dit in Studio gebruikt, met de toegang van die persoon.",
+        "unattendedRead": "Kan dit lezen wanneer de plug-in automatisch wordt uitgevoerd. Die toegang geldt voor de hele installatie en wordt hier goedgekeurd; ze komt niet van een aangemelde persoon.",
+        "unattended": "Kan dit gebruiken wanneer de plug-in automatisch wordt uitgevoerd, zonder aangemelde persoon.",
         "contexts": {
           "studio": "Studio",
           "background": "Achtergrond banen",
-          "system": "System callbacks"
+          "system": "Systeemcallbacks"
         }
       }
     },
@@ -874,7 +876,8 @@
         "incidentOpened": "An incident opens",
         "incidentRecovered": "An incident closes",
         "scheduleChanged": "A schedule changes",
-        "feedStale": "One of this plugin's feeds stops updating"
+        "feedStale": "One of this plugin's feeds stops updating",
+        "instanceChanged": "Een van de instanties van deze plug-in wordt gemaakt, gewijzigd of verwijderd"
       },
       "status": {
         "subscriptions": {
@@ -888,7 +891,8 @@
           "publisher_not_installed": "{{publisher}} is not installed. Install it to receive this event.",
           "event_not_declared": "{{publisher}} does not publish this event version.",
           "no_own_feeds": "This event reports only this plugin's own feeds, and the plugin has none.",
-          "other": "Tilecast does not deliver this event now."
+          "other": "Tilecast does not deliver this event now.",
+          "no_own_instances": "Deze gebeurtenis meldt alleen de eigen instanties van de plug-in, en de plug-in declareert geen instantiesoorten."
         },
         "published": {
           "title": "Events this plugin publishes",
@@ -1048,6 +1052,18 @@
         "channel": "Notification channel: delivers the notifications Tilecast already sends, under your notification settings.",
         "check": "Content Health check: reads one item at a time when it changes ({{kinds}}) and reports problems as incidents."
       }
+    },
+    "kindSelectorLabel": "Type",
+    "playlistField": {
+      "loading": "Laden…",
+      "missing": "Afspeellijst niet gevonden",
+      "none": "Geen afspeellijst",
+      "change": "Wijzigen",
+      "choose": "Afspeellijst kiezen",
+      "clear": "Wissen",
+      "missingHint": "De gekozen afspeellijst is verwijderd. Kies een andere afspeellijst.",
+      "pickerTitle": "{{label}} kiezen",
+      "confirm": "Afspeellijst gebruiken"
     }
   },
   "secrets": {
@@ -1067,5 +1083,13 @@
     "confirm": "I exported and stored the keys",
     "unreadableTitle": "Some plugin secrets need a new value",
     "unreadableBody": "{{count}} stored secret(s) cannot be read on this server, for example after a restore without the original keys. Enter them again where they are set."
+  },
+  "accessCapabilities": {
+    "review": {
+      "title": "Rolbevoegdheden",
+      "description": "Eigenaar en Beheerder hebben elk van deze zolang de plug-in is geïnstalleerd. Je kunt ze op de pagina Rollen aan aangepaste rollen toekennen.",
+      "holders": "Als je deze plug-in opnieuw installeert, krijgen deze rollen hun bevoegdheden terug:",
+      "holder": "{{role}}: {{capabilities}}"
+    }
   }
 }
