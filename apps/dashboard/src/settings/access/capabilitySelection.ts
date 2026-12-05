@@ -133,6 +133,26 @@ export function grantableSubset(
   return next;
 }
 
+/**
+ * Adds saved grants that wait for a prerequisite, without the prerequisite:
+ * turning that on would give the role's members new access on a save that
+ * did not ask for it. Only keys the signed-in account may grant are kept.
+ */
+export function withPending(
+  selected: ReadonlySet<string>,
+  catalog: readonly CapabilityDefinition[],
+  pending: readonly string[],
+): Set<string> {
+  const next = new Set(selected);
+  const grantable = new Set(
+    catalog
+      .filter((definition) => definition.grantable)
+      .map((definition) => definition.key),
+  );
+  for (const key of pending) if (grantable.has(key)) next.add(key);
+  return next;
+}
+
 /** A capability key as a translation path segment. */
 export function capabilityMessageKey(key: string): string {
   return key.replaceAll(".", "_");

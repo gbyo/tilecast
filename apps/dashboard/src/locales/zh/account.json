@@ -507,6 +507,7 @@
       "createAction": "创建角色",
       "copyName": "{{name}} 副本",
       "pluginInactive": "未启用：插件未安装。",
+      "pluginPending": "等待中：该角色缺少此项所需的权限。请添加该权限，或取消勾选此项。",
       "pluginGroup": "插件：{{name}}"
     }
   },

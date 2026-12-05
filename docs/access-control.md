@@ -313,8 +313,10 @@ A Plugin Manifest API 3 plugin can declare plugin capabilities in
 - An active key that a role holds without one of its prerequisites grants
   nothing. This occurs when a prerequisite was removed while the plugin was not
   installed, or when a plugin update adds a prerequisite. The role reports the
-  key in `pendingCapabilities`. The role editor shows it as selected. A save
-  must then include the prerequisites or remove the key.
+  key in `pendingCapabilities`. The role editor shows it as selected, without
+  its prerequisites, and with a note. The person adds the prerequisites or
+  clears the key. Until then, the Server refuses the save, so a save never
+  activates the key by itself. A duplicate of the role leaves the key out.
 - A plugin route declares `plugin.AccessCapability("<name>")` with a
   capability of the same plugin, or with a core capability key. The host
   requires `plugins.use` and that capability. An unsafe request also needs the

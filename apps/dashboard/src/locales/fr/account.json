@@ -515,6 +515,7 @@
       "createAction": "Créer un rôle",
       "copyName": "Copie {{name}}",
       "pluginInactive": "Inactive : le plugin n’est pas installé.",
+      "pluginPending": "En attente : il manque au rôle une capacité dont celle-ci a besoin. Ajoutez-la ou décochez celle-ci.",
       "pluginGroup": "Plugin : {{name}}"
     }
   },

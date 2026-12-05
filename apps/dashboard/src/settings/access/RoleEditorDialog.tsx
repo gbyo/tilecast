@@ -34,6 +34,7 @@ import {
   grantableSubset,
   groupCatalog,
   toggleCapability,
+  withPending,
 } from "./capabilitySelection";
 
 export type RoleEditorMode =
@@ -89,12 +90,11 @@ export function RoleEditorDialog({
   const [selected, setSelected] = useState<Set<string>>(() =>
     mode.kind === "view"
       ? new Set(mode.role.capabilities)
-      : grantableSubset(catalog, [
-          ...(source?.capabilities ?? []),
-          // A saved grant that waits for a prerequisite. Keeping it selected
-          // means a save restores the prerequisite or removes it on purpose.
-          ...(source?.pendingCapabilities ?? []),
-        ]),
+      : withPending(
+          grantableSubset(catalog, source?.capabilities ?? []),
+          catalog,
+          mode.kind === "edit" ? mode.role.pendingCapabilities : [],
+        ),
   );
   const groups = useMemo(() => groupCatalog(catalog), [catalog]);
   const save = useMutation({
@@ -137,6 +137,17 @@ export function RoleEditorDialog({
       ),
     [mode.kind, source],
   );
+  // Saved grants that wait for a prerequisite. They start selected without
+  // their prerequisites, so a save adds those or clears the grant only when
+  // the person does it; the Server refuses a grant without them.
+  const pendingHeld = useMemo(
+    () => new Set(mode.kind === "edit" ? mode.role.pendingCapabilities : []),
+    [mode],
+  );
+  const waiting = (definition: CapabilityDefinition) =>
+    pendingHeld.has(definition.key) &&
+    selected.has(definition.key) &&
+    definition.requires.some((requirement) => !selected.has(requirement));
   const reason = (definition: CapabilityDefinition) => {
     if (definition.active === false)
       return t("roleAdmin.editor.pluginInactive");
@@ -278,11 +289,13 @@ export function RoleEditorDialog({
                             <FieldDescription className="text-xs">
                               {locked
                                 ? reason(item)
-                                : (item.description ??
-                                  translate(
-                                    `roleAdmin.capabilities.${capabilityMessageKey(item.key)}.description`,
-                                    { defaultValue: "" },
-                                  ))}
+                                : waiting(item)
+                                  ? t("roleAdmin.editor.pluginPending")
+                                  : (item.description ??
+                                    translate(
+                                      `roleAdmin.capabilities.${capabilityMessageKey(item.key)}.description`,
+                                      { defaultValue: "" },
+                                    ))}
                             </FieldDescription>
                           </div>
                         </Field>

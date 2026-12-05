@@ -15005,7 +15005,7 @@ export interface components {
       capabilities: components["schemas"]["Capability"][];
       /** @description Plugin capabilities the role holds whose plugin is not installed. They grant nothing. Saving the role keeps them, so they return to effect when the plugin is installed again. */
       inactiveCapabilities: components["schemas"]["Capability"][];
-      /** @description Active plugin capabilities the role holds that grant nothing because a prerequisite is missing. The editor shows them as selected, so a save keeps them with their prerequisites or removes them. */
+      /** @description Active plugin capabilities the role holds that grant nothing because a prerequisite is missing. A save that keeps one must include its prerequisites. */
       pendingCapabilities: components["schemas"]["Capability"][];
       /** @description Active accounts on the role. */
       userCount: number;

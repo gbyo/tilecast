@@ -14724,7 +14724,7 @@ type Role struct {
 	Key  UserRole `json:"key"`
 	Name string   `json:"name"`
 
-	// PendingCapabilities Active plugin capabilities the role holds that grant nothing because a prerequisite is missing. The editor shows them as selected, so a save keeps them with their prerequisites or removes them.
+	// PendingCapabilities Active plugin capabilities the role holds that grant nothing because a prerequisite is missing. A save that keeps one must include its prerequisites.
 	PendingCapabilities []Capability `json:"pendingCapabilities"`
 	UpdatedAt           time.Time    `json:"updatedAt"`
 

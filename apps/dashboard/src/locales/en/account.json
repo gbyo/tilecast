@@ -511,6 +511,7 @@
       "createAction": "Create role",
       "copyName": "{{name}} copy",
       "pluginInactive": "Inactive: the plugin is not installed.",
+      "pluginPending": "Waiting: the role lacks a capability this one needs. Add it, or clear this one.",
       "pluginGroup": "Plugin: {{name}}"
     }
   },

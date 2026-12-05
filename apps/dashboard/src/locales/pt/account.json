@@ -515,6 +515,7 @@
       "createAction": "Criar função",
       "copyName": "Cópia {{name}}",
       "pluginInactive": "Inativa: o plug-in não está instalado.",
+      "pluginPending": "Aguardando: falta à função uma capacidade de que esta precisa. Adicione-a ou desmarque esta.",
       "pluginGroup": "Plug-in: {{name}}"
     }
   },
