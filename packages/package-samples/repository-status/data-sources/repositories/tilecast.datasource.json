@@ -57,7 +57,12 @@
   "outputSchema": {
     "kind": "records",
     "fields": [
-      { "key": "repository", "label": "Repository", "type": "text", "required": true },
+      {
+        "key": "repository",
+        "label": "Repository",
+        "type": "text",
+        "required": true
+      },
       { "key": "build", "label": "Build", "type": "text" },
       { "key": "release", "label": "Latest release", "type": "text" },
       { "key": "issues", "label": "Open issues", "type": "integer" }

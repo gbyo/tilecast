@@ -89,7 +89,7 @@ import sends no headers, so the guest would have to hold the token. Now:
   owner.
 - `internal/plugins` owns the records for both callers: `plugin_settings`,
   `plugin_secrets`, `plugin_connections`, and
-  `plugin_connection_references`. Migration `00160` lets these tables hold
+  `plugin_connection_references`. Migration `00161` lets these tables hold
   a dotted package ID. No stored data changes.
 - `plugins/package_hosts.go` maps the package declarations onto the same
   host. A package has organization settings only. A package connection has

@@ -48,14 +48,8 @@
       {
         "id": "github",
         "title": "GitHub REST API",
-        "hosts": [
-          "api.github.com",
-          "uploads.github.com"
-        ],
-        "methods": [
-          "GET",
-          "HEAD"
-        ]
+        "hosts": ["api.github.com", "uploads.github.com"],
+        "methods": ["GET", "HEAD"]
       }
     ]
   }

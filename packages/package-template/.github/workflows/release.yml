@@ -69,4 +69,5 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
           DIGEST: ${{ steps.push.outputs.digest }}
-        run: gh release create "$TAG" --verify-tag --title "$TAG" --notes "OCI digest: \`$DIGEST\`"
+        run: |
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes "OCI digest: \`$DIGEST\`"

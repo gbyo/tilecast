@@ -32,9 +32,7 @@
         "label": "GitHub connection",
         "control": "connection",
         "required": true,
-        "connections": [
-          "github"
-        ]
+        "connections": ["github"]
       },
       {
         "key": "token",
@@ -74,13 +72,8 @@
       {
         "id": "github",
         "title": "GitHub REST API",
-        "hosts": [
-          "api.github.com"
-        ],
-        "methods": [
-          "GET",
-          "POST"
-        ],
+        "hosts": ["api.github.com"],
+        "methods": ["GET", "POST"],
         "maxResponseBytes": 524288,
         "timeoutSeconds": 10
       }

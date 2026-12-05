@@ -937,7 +937,13 @@
   },
   {
     "version": 160,
-    "file": "00160_package_settings_and_connections.sql",
+    "file": "00160_telemetry_playback_releases.sql",
+    "owner": "core",
+    "sha256": "94742159bc805e5d28bb435e6632f39311dd64262a80d41a2efe014ecb070139"
+  },
+  {
+    "version": 161,
+    "file": "00161_package_settings_and_connections.sql",
     "owner": "core",
     "sha256": "726b99785add48799519d9583797690ef0bdde5524a7c5c375b5b3cb4e2edd35"
   }

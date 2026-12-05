@@ -6957,7 +6957,10 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/PackageSettingsDocument" }
         "401": { description: Dashboard authentication required }
-        "404": { description: "plugin_not_found — the package is not installed or declares no settings" }
+        "404":
+          {
+            description: "plugin_not_found — the package is not installed or declares no settings",
+          }
     put:
       operationId: updatePackageSettings
       security: [{ sessionCookie: [] }, { userBearer: [] }]
@@ -6985,10 +6988,22 @@ paths:
                   data: { $ref: "#/components/schemas/PackageSettingsDocument" }
         "401": { description: Dashboard authentication required }
         "403": { description: "Missing capability, scope, or CSRF token" }
-        "404": { description: "plugin_not_found — the package is not installed or declares no settings" }
-        "400": { description: "invalid_plugin_configuration — a value does not satisfy its field" }
-        "409": { description: "plugin_settings_revision_conflict — expectedRevision is not current" }
-        "428": { description: "expected_revision_required — the request has no expectedRevision" }
+        "404":
+          {
+            description: "plugin_not_found — the package is not installed or declares no settings",
+          }
+        "400":
+          {
+            description: "invalid_plugin_configuration — a value does not satisfy its field",
+          }
+        "409":
+          {
+            description: "plugin_settings_revision_conflict — expectedRevision is not current",
+          }
+        "428":
+          {
+            description: "expected_revision_required — the request has no expectedRevision",
+          }
   /api/v1/packages/{packageId}/update-check:
     post:
       operationId: checkPackageUpdate
@@ -17902,8 +17917,7 @@ components:
         title: { type: string }
         description: { type: string }
         hosts: { type: array, items: { type: string } }
-        methods:
-          { type: array, items: { type: string, enum: [GET, HEAD] } }
+        methods: { type: array, items: { type: string, enum: [GET, HEAD] } }
         maxResponseBytes: { type: integer, minimum: 1024, maximum: 1048576 }
         timeoutSeconds: { type: integer, minimum: 1, maximum: 10 }
     PackageSettings:

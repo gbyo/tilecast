@@ -54,6 +54,8 @@ async fn gauges(context: &DaemonContext, now: player_types::Timestamp) -> player
         None => (None, None),
     };
     player_core::TelemetryGauges {
+        player_family: Some(context.host.identity.family.to_owned()),
+        player_version: Some(context.version().to_owned()),
         current_item_id: current_item.as_ref().map(|(item, _)| item.chars().take(128).collect()),
         item_started_at: current_item.map(|(_, started)| started),
         last_meaningful_progress_at: progress_at,

@@ -32,7 +32,9 @@
   },
   "outputSchema": {
     "kind": "records",
-    "fields": [{ "key": "notice", "label": "Notice", "type": "text", "required": true }]
+    "fields": [
+      { "key": "notice", "label": "Notice", "type": "text", "required": true }
+    ]
   },
   "adapterId": "manual_records",
   "refreshBehavior": "manual",

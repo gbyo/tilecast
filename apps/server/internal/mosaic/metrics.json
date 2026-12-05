@@ -817,7 +817,7 @@
       "id": "reliability.playback",
       "category": "reliability",
       "type": "rows",
-      "maxRows": 4,
+      "maxRows": 12,
       "dimensions": [
         {
           "name": "family",
@@ -898,12 +898,12 @@
           "max": 100000000
         }
       ],
-      "description": "Playback stability by last known Player family for the window; historical version is other until observations carry their producing release. Seconds are summed from five-minute rollups: observed is healthy plus stalled plus black. Frame and failure counts are summed rollup counters. events counts allowlisted Activity events.",
-      "purpose": "Playback and renderer stability; version regression analysis requires observation-time release attribution.",
-      "source": "screen_telemetry_rollups and player_activity_events",
+      "description": "Playback stability by producing Player family and release, when supplied at observation time. Unattributed observations use the last known family and version other. Seconds are summed from five-minute rollups: observed is healthy plus stalled plus black. Frame and failure counts are summed rollup counters. events counts allowlisted Activity events.",
+      "purpose": "Playback and renderer stability and release regression analysis using observation-time release attribution.",
+      "source": "screen_telemetry_rollups, screen_telemetry_playback_releases and player_activity_events",
       "unit": "seconds, frames, failures, events",
-      "aggregation": "sum per (family, version). Rates divide by observed seconds of the same rows.",
-      "availability": "A measure no Player in the row reported is omitted, so absence means not observed and 0 means observed with no occurrences. Historical rollups and events do not record the producing release; their version is other. Rows beyond the limit merge into (family, other).",
+      "aggregation": "sum per (family, version). Playback-counter rates divide by observed seconds of the same rows; Activity events are unversioned counts.",
+      "availability": "A measure no Player in the row reported is omitted, so absence means not observed and 0 means observed with no occurrences. Legacy, missing, or non-release telemetry and unversioned Activity events use other. Only release-stamped playback counters carry a specified version. Rows beyond the limit merge into (family, other).",
       "retention": "window",
       "public": true,
       "introduced": {

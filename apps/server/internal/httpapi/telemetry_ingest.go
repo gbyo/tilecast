@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/devices"
+	"github.com/tilecast/tilecast/apps/server/internal/mosaic"
 )
 
 // Five minutes, matching the rollup bucket. Chosen because it is short enough
@@ -207,7 +208,43 @@ func writeTelemetrySnapshot(r *http.Request, tx pgx.Tx, screenID uuid.UUID, inpu
 
 func writeTelemetryRollup(r *http.Request, tx pgx.Tx, screenID uuid.UUID, input telemetrySampleInput) error {
 	bucket := input.ObservedAt.UTC().Truncate(telemetryBucket)
-	_, err := tx.Exec(r.Context(), telemetryRollupStatement, telemetryRollupArguments(screenID, bucket, input)...)
+	if _, err := tx.Exec(r.Context(), telemetryRollupStatement, telemetryRollupArguments(screenID, bucket, input)...); err != nil {
+		return err
+	}
+	family, version, ok := mosaic.PlaybackRelease(r.Header.Get("Tilecast-Player-Family"), r.Header.Get("Tilecast-Player-Version"))
+	if !ok {
+		return nil
+	}
+	// The parent upsert holds its row lock until commit, so the bounded
+	// release breakdown and the aggregate counters cannot drift or race.
+	// Leave excess release identities unattributed instead of growing a
+	// bucket indefinitely.
+	i := input.Interval
+	_, err := tx.Exec(r.Context(), `
+		INSERT INTO screen_telemetry_playback_releases AS p
+			(screen_id,bucket_start,player_family,player_version,samples,
+			healthy_playback_seconds,stalled_playback_seconds,black_output_seconds,
+			dropped_frames,jank_frame_count,renderer_crash_count,decoder_init_failure_count,surface_lost_count)
+		SELECT $1,$2,$3,$4,1,$5,$6,$7,$8,$9,$10,$11,$12
+		WHERE EXISTS (
+			SELECT 1 FROM screen_telemetry_playback_releases
+			WHERE screen_id=$1 AND bucket_start=$2 AND player_family=$3 AND player_version=$4
+		) OR (
+			SELECT count(*) FROM screen_telemetry_playback_releases
+			WHERE screen_id=$1 AND bucket_start=$2
+		) < 8
+		ON CONFLICT(screen_id,bucket_start,player_family,player_version) DO UPDATE SET
+			samples=p.samples+1,
+			healthy_playback_seconds=p.healthy_playback_seconds+EXCLUDED.healthy_playback_seconds,
+			stalled_playback_seconds=p.stalled_playback_seconds+EXCLUDED.stalled_playback_seconds,
+			black_output_seconds=p.black_output_seconds+EXCLUDED.black_output_seconds,
+			dropped_frames=p.dropped_frames+EXCLUDED.dropped_frames,
+			jank_frame_count=p.jank_frame_count+EXCLUDED.jank_frame_count,
+			renderer_crash_count=p.renderer_crash_count+EXCLUDED.renderer_crash_count,
+			decoder_init_failure_count=p.decoder_init_failure_count+EXCLUDED.decoder_init_failure_count,
+			surface_lost_count=p.surface_lost_count+EXCLUDED.surface_lost_count
+	`, screenID, bucket, family, version, i.HealthyPlaybackSeconds, i.StalledPlaybackSeconds, i.BlackOutputSeconds,
+		i.DroppedFrames, i.JankFrameCount, i.RendererCrashCount, i.DecoderInitFailureCount, i.SurfaceLostCount)
 	return err
 }
 

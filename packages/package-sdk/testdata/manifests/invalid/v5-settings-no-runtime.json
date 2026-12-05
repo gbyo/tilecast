@@ -29,9 +29,7 @@
         "label": "GitHub connection",
         "control": "connection",
         "required": true,
-        "connections": [
-          "github"
-        ]
+        "connections": ["github"]
       },
       {
         "key": "token",

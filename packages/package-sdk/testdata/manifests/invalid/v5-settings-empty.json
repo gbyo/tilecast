@@ -51,12 +51,8 @@
       {
         "id": "github",
         "title": "GitHub REST API",
-        "hosts": [
-          "api.github.com"
-        ],
-        "methods": [
-          "GET"
-        ],
+        "hosts": ["api.github.com"],
+        "methods": ["GET"],
         "maxResponseBytes": 524288,
         "timeoutSeconds": 10
       }

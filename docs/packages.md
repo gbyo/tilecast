@@ -119,7 +119,7 @@ An account with `plugins.use` reads the settings document.
 
 Update and rollback keep the settings, the secrets, and the connection
 records. Removal deletes them in the removal transaction. A reinstall
-starts with none. Migration `00160` lets the host tables hold a package
+starts with none. Migration `00161` lets the host tables hold a package
 ID. No stored package data changes.
 
 See [Package services](package-services.md#settings-and-connections) for
