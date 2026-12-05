@@ -11,6 +11,7 @@ import { Link } from "react-router";
 import type { ReactNode } from "react";
 import { AlertTriangle, Database, Layers3, ListVideo } from "lucide-react";
 import { ApiError, api } from "../api/client";
+import { useCapabilities } from "../auth/capabilities";
 import type { DataSourceDetail } from "../api/types";
 import type { PlaylistAssignment } from "../api/types";
 import { apiErrorMessage } from "../i18n";
@@ -69,6 +70,9 @@ export function PresentationContentChain({
   presentation?: ChainPresentation | null;
 }) {
   const { t } = useTranslation(["content", "common"]);
+  // Without Data Source read access the Server leaves the sources out of
+  // the playlist reply, so an empty list does not mean there are none.
+  const canReadSources = useCapabilities().can("datasource.read");
   const layoutId =
     presentation?.type === "layout" ? presentation.id : undefined;
   const playlistId =
@@ -246,7 +250,9 @@ export function PresentationContentChain({
               ))}
               {!widgetItems.length && playlistDepIds.length === 0 && (
                 <p className="py-3 text-sm text-muted-foreground">
-                  {t("widgets.chain.playlistNoSources")}
+                  {canReadSources
+                    ? t("widgets.chain.playlistNoSources")
+                    : t("widgets.chain.playlistSourcesHidden")}
                 </p>
               )}
             </>

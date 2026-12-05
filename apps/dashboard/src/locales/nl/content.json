@@ -526,6 +526,7 @@
       "playlistDepsError": "Afhankelijkheden van de afspeellijst kunnen niet worden geladen",
       "widgetKind": "Widget",
       "playlistNoSources": "Niets in deze afspeellijst leest een gegevensbron.",
+      "playlistSourcesHidden": "Uw rol kan geen gegevensbronnen bekijken, dus deze lijst kan ze niet tonen.",
       "sourceKind": "Gegevensbron",
       "sourceFailed": "Laatste vernieuwing mislukt",
       "sourceMissing": "Gekoppelde gegevensbron {{id}} is niet beschikbaar.",
