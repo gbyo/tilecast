@@ -30,4 +30,4 @@ Tilecast Edge uses Avahi's `org.freedesktop.Avahi.Server.ServiceBrowserNew` meth
 
 If the signal stream fails or ends before the browse completes, Edge reports that discovery is unavailable. A browse can also complete at its time limit and return the results it collected.
 
-[Phone setup](phone-setup.md) is a third source of the server address. It also operates across VLANs and with Cloudflare Tunnel hostnames.
+[Phone setup](phone-setup.md) is a third source of the server address under development. It is off by default until its post-quantum protocol is qualified.
