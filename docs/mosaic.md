@@ -111,6 +111,8 @@ administrator accepted in `mosaic_state.policy_version`.
 - The collector refuses a report that contains such a metric.
 - A version dimension with `namedVersionPolicy` permits only `other` until the administrator accepts that policy. The collector refuses named versions before that policy.
 - When the registry policy is greater than the accepted version and reporting is on, the API sets `reviewRequired`. Studio then asks an administrator to review the change.
+- An ordinary preference save does not change the accepted policy. To start reporting, or to accept a new policy, the administrator must submit `reviewedPolicyVersion` from the consent dialog. It must match the current registry policy.
+- Stopping reporting clears the accepted policy. An administrator can stop reporting without a policy review.
 - A declined installation is not asked again.
 
 A material change to the collected data or to its purpose must increase
@@ -161,6 +163,11 @@ Studio does not show the dialog in these conditions:
 Every preference change sends the `revision` that Studio read. If the stored
 revision is different, the Server returns `409 mosaic_preferences_changed` and
 keeps the stored decision. Studio then shows the current decision.
+The consent dialog also sends the policy version that was current when it
+opened. If that version is not current, or a request starts reporting without
+this acknowledgement, the Server returns `409 mosaic_policy_review_required`.
+An unrelated category change does not accept a new policy or restart the
+reliability observation window.
 
 The Server records `mosaic.preferences_updated`,
 `mosaic.report_requested`, and `mosaic.deletion_requested` in the audit log.

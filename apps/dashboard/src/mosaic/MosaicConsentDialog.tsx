@@ -37,25 +37,34 @@ export function MosaicConsentDialog({
   status,
   open,
   onOpenChange,
+  initialCategories,
 }: {
   status: MosaicStatus;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  initialCategories?: MosaicCategories;
 }) {
   const { t } = useTranslation("settings");
   const auth = useAuth();
   const client = useQueryClient();
   const initial =
-    status.consent === "enabled" ? status.categories : status.recommended;
+    initialCategories ??
+    (status.consent === "enabled" ? status.categories : status.recommended);
   const [draft, setDraft] = useState(() => ({
     categories: initial,
     revision: status.revision,
+    policyVersion: status.currentPolicyVersion,
   }));
   const categories = draft.categories;
   const setCategories = (next: MosaicCategories) =>
     setDraft((previous) => ({ ...previous, categories: next }));
   useEffect(() => {
-    if (open) setDraft({ categories: initial, revision: status.revision });
+    if (open)
+      setDraft({
+        categories: initial,
+        revision: status.revision,
+        policyVersion: status.currentPolicyVersion,
+      });
     // Reset only when the dialog opens; edits must survive refetches.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -63,7 +72,14 @@ export function MosaicConsentDialog({
   const save = useMutation({
     mutationFn: (decision: MosaicDecision) =>
       saveMosaicPreferences(
-        { revision: draft.revision, decision, categories },
+        {
+          revision: draft.revision,
+          decision,
+          categories,
+          ...(decision === "share" && categories.installation
+            ? { reviewedPolicyVersion: draft.policyVersion }
+            : {}),
+        },
         auth.status?.csrfToken ?? "",
       ),
     onSuccess: (next) => {
@@ -81,19 +97,28 @@ export function MosaicConsentDialog({
     onError: (error) => {
       if (
         error instanceof ApiError &&
-        error.code === "mosaic_preferences_changed"
+        (error.code === "mosaic_preferences_changed" ||
+          error.code === "mosaic_policy_review_required")
       ) {
         // Someone else decided first. Show their decision instead of
         // overwriting it.
         void client.invalidateQueries({ queryKey: mosaicKeys.all });
-        toast.add({ title: t("mosaic.dialog.conflict"), type: "info" });
+        toast.add({
+          title: t(
+            error.code === "mosaic_policy_review_required"
+              ? "mosaic.review.title"
+              : "mosaic.dialog.conflict",
+          ),
+          type: "info",
+        });
         onOpenChange(false);
       }
     },
   });
   const conflict =
     save.error instanceof ApiError &&
-    save.error.code === "mosaic_preferences_changed";
+    (save.error.code === "mosaic_preferences_changed" ||
+      save.error.code === "mosaic_policy_review_required");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -116,6 +141,11 @@ export function MosaicConsentDialog({
             {status.consent === "pending" ? (
               <p className="text-sm leading-relaxed text-muted-foreground">
                 {t("mosaic.pending.body")}
+              </p>
+            ) : null}
+            {draft.policyVersion >= 3 ? (
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                {t("mosaic.review.releaseAttribution")}
               </p>
             ) : null}
             <MosaicCategoryFields

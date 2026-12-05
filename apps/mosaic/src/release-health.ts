@@ -64,6 +64,29 @@ function enough(totals: Totals, minContributors: number): boolean {
   );
 }
 
+function healthyShareDropped(
+  current: Observation[],
+  baseline: Observation[],
+): boolean {
+  const counters = (points: Observation[]) =>
+    points.reduce(
+      (total, p) => ({
+        observed: total.observed + BigInt(p.observedSeconds),
+        healthy: total.healthy + BigInt(p.healthySeconds),
+      }),
+      { observed: 0n, healthy: 0n },
+    );
+  const next = counters(current);
+  const previous = counters(baseline);
+  // Ratios are displayed as numbers, but compare the integer counter
+  // products exactly so a drop of precisely one percentage point qualifies.
+  return (
+    100n *
+      (previous.healthy * next.observed - next.healthy * previous.observed) >=
+    previous.observed * next.observed
+  );
+}
+
 // Use retained daily aggregates only: no new reports, D1 reads or identity
 // data. Activity-only rows cannot contribute to an exposure-based rate.
 export function releaseHealth(
@@ -92,8 +115,10 @@ export function releaseHealth(
       const { observed, healthy, rendererCrashes } = row.measures;
       if (
         typeof observed !== "number" ||
+        !Number.isInteger(observed) ||
         observed < 0 ||
         typeof healthy !== "number" ||
+        !Number.isInteger(healthy) ||
         healthy < 0 ||
         healthy > observed ||
         typeof rendererCrashes !== "number" ||
@@ -135,10 +160,10 @@ export function releaseHealth(
       if (index < 0) return [];
       const family = group[0]!.family;
       const baseline = versions[index - 1] ?? null;
-      const current = summarize(group.filter((p) => p.version === version));
-      const previous = baseline
-        ? summarize(group.filter((p) => p.version === baseline))
-        : null;
+      const currentPoints = group.filter((p) => p.version === version);
+      const baselinePoints = group.filter((p) => p.version === baseline);
+      const current = summarize(currentPoints);
+      const previous = baseline ? summarize(baselinePoints) : null;
       const reasons: string[] = [];
       let status:
         | "no_baseline"
@@ -158,7 +183,7 @@ export function releaseHealth(
             current.crashes - expected >= MIN_EXTRA_CRASHES
           )
             reasons.push("Renderer crashes increased");
-          if (previous.healthyShare! - current.healthyShare! >= 0.01)
+          if (healthyShareDropped(currentPoints, baselinePoints))
             reasons.push(
               "Healthy playback fell by at least 1 percentage point",
             );

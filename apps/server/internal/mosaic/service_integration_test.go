@@ -165,7 +165,7 @@ func makeDue(t *testing.T, pool *pgxpool.Pool) {
 func share(t *testing.T, service *Service, choice Categories) Status {
 	t.Helper()
 	status := mustStatus(t, service)
-	next, err := service.SetPreferences(bg, nil, status.Revision, DecisionShare, choice)
+	next, err := service.SetPreferences(bg, nil, status.Revision, DecisionShare, choice, &status.CurrentPolicyVersion)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -294,7 +294,10 @@ func TestPreferenceRulesAreEnforcedByTheServer(t *testing.T) {
 	service := newTestService(t, pool, "")
 	ctx := bg
 	status := mustStatus(t, service)
-	if _, err := service.SetPreferences(ctx, nil, status.Revision, DecisionShare, Categories{Reliability: true}); !errors.Is(err, ErrInvalidPreferences) {
+	if _, err := service.SetPreferences(ctx, nil, status.Revision, DecisionShare, Categories{Installation: true}, nil); !errors.Is(err, ErrPolicyReviewRequired) {
+		t.Fatalf("initial sharing without review: %v", err)
+	}
+	if _, err := service.SetPreferences(ctx, nil, status.Revision, DecisionShare, Categories{Reliability: true}, nil); !errors.Is(err, ErrInvalidPreferences) {
 		t.Fatalf("dependent without parent: %v", err)
 	}
 	status = share(t, service, Categories{Installation: true, Reliability: true, Features: true})
@@ -302,13 +305,16 @@ func TestPreferenceRulesAreEnforcedByTheServer(t *testing.T) {
 		t.Fatalf("after share: %+v", status)
 	}
 	// A stale revision cannot overwrite a newer decision.
-	if _, err := service.SetPreferences(ctx, nil, status.Revision-1, DecisionDecline, Categories{}); !errors.Is(err, ErrConflict) {
+	if _, err := service.SetPreferences(ctx, nil, status.Revision-1, DecisionDecline, Categories{}, nil); !errors.Is(err, ErrConflict) {
 		t.Fatalf("stale revision: %v", err)
 	}
 	status = share(t, service, Categories{Installation: true, Features: true})
 	status = share(t, service, Categories{})
 	if status.Consent != "declined" || status.Categories != (Categories{}) {
 		t.Fatalf("disabling the parent: %+v", status)
+	}
+	if _, err := service.SetPreferences(ctx, nil, status.Revision, DecisionShare, Categories{Installation: true}, nil); !errors.Is(err, ErrPolicyReviewRequired) {
+		t.Fatalf("re-enabling without review: %v", err)
 	}
 	// Re-enabling the parent does not bring back what was turned off.
 	status = share(t, service, Categories{Installation: true})
@@ -326,7 +332,7 @@ func TestDeclineIsKeptAcrossUpgrades(t *testing.T) {
 	collector := newFakeCollector(t)
 	service := newTestService(t, pool, collector.server.URL)
 	status := mustStatus(t, service)
-	status, err := service.SetPreferences(bg, nil, status.Revision, DecisionDecline, Categories{Installation: true, Reliability: true})
+	status, err := service.SetPreferences(bg, nil, status.Revision, DecisionDecline, Categories{Installation: true, Reliability: true}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -685,7 +691,7 @@ func TestDeploymentOverrideAndDevelopmentBuildsNeverReport(t *testing.T) {
 		t.Fatal("override not applied")
 	}
 	status := mustStatus(t, disabled)
-	if _, err := disabled.SetPreferences(bg, nil, status.Revision, DecisionShare, Categories{Installation: true, Reliability: true}); !errors.Is(err, ErrDisabledByPolicy) {
+	if _, err := disabled.SetPreferences(bg, nil, status.Revision, DecisionShare, Categories{Installation: true, Reliability: true}, nil); !errors.Is(err, ErrDisabledByPolicy) {
 		t.Fatalf("Studio overrode the deployment policy: %v", err)
 	}
 	if ok, _ := disabled.ClaimPrompt(bg); ok {
@@ -869,9 +875,19 @@ func TestPlaybackReleaseBreakdownPreservesLegacyRemainder(t *testing.T) {
 		t.Fatal("unversioned Activity event was lost")
 	}
 	// The producing release is independent of the current screen and rollup.
+	var activityIDs []uuid.UUID
+	t.Cleanup(func() {
+		for _, id := range activityIDs {
+			if _, err := pool.Exec(bg, `DELETE FROM player_activity_events WHERE id=$1`, id); err != nil {
+				t.Errorf("clean up Activity fixture: %v", err)
+			}
+		}
+	})
 	for _, version := range []string{"1.5.0", "1.6.0", "private-build-secret"} {
+		eventID := uuid.New()
+		activityIDs = append(activityIDs, eventID)
 		if _, err := pool.Exec(bg, `INSERT INTO player_activity_events(id,screen_id,event_type,category,severity,occurred_at,player_timezone,result,failure_code,metadata)
-			VALUES($1,$2,'renderer.failure','playback','error',$3,'UTC','failed','renderer_failure',jsonb_build_object('observedPlayerFamily','edge','observedPlayerVersion',$4::text))`, uuid.New(), screenID, bucket.Add(time.Hour), version); err != nil {
+			VALUES($1,$2,'renderer.failure','playback','error',$3,'UTC','failed','renderer_failure',jsonb_build_object('observedPlayerFamily','edge','observedPlayerVersion',$4::text))`, eventID, screenID, bucket.Add(time.Hour), version); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -948,6 +964,42 @@ func TestReleaseLinkedDiagnosticsRequirePolicyReview(t *testing.T) {
 	status := mustStatus(t, upgraded)
 	if !status.ReviewRequired || status.PolicyVersion != 2 || status.CurrentPolicyVersion != 3 || status.Consent != "enabled" {
 		t.Fatalf("upgrade did not request review: %+v", status)
+	}
+	// Saving unrelated preferences must neither accept the new policy nor
+	// discard observations already covered by policy 2.
+	var originalEnabledAt time.Time
+	if err := pool.QueryRow(bg, `SELECT reliability_enabled_at FROM mosaic_state WHERE singleton`).Scan(&originalEnabledAt); err != nil {
+		t.Fatal(err)
+	}
+	choice.Features = true
+	saved, err := upgraded.SetPreferences(bg, nil, status.Revision, DecisionShare, choice, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !saved.ReviewRequired || saved.PolicyVersion != 2 || saved.Categories != choice {
+		t.Fatalf("ordinary save accepted the expanded policy: %+v", saved)
+	}
+	var savedEnabledAt time.Time
+	if err := pool.QueryRow(bg, `SELECT reliability_enabled_at FROM mosaic_state WHERE singleton`).Scan(&savedEnabledAt); err != nil {
+		t.Fatal(err)
+	}
+	if !savedEnabledAt.Equal(originalEnabledAt) {
+		t.Fatalf("ordinary save restarted the consented window: %v", savedEnabledAt)
+	}
+	preview, err := upgraded.Preview(bg, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var document map[string]any
+	if err := json.Unmarshal(preview, &document); err != nil || document["policy"] != float64(2) {
+		t.Fatalf("ordinary save changed the report policy: %s (%v)", preview, err)
+	}
+	stale := 2
+	if _, err := upgraded.SetPreferences(bg, nil, saved.Revision, DecisionShare, choice, &stale); !errors.Is(err, ErrPolicyReviewRequired) {
+		t.Fatalf("accepted a stale reviewed policy: %v", err)
+	}
+	if unchanged := mustStatus(t, upgraded); unchanged.Revision != saved.Revision || unchanged.PolicyVersion != 2 {
+		t.Fatalf("stale review changed the decision: %+v", unchanged)
 	}
 	status = share(t, upgraded, choice)
 	if status.ReviewRequired || status.PolicyVersion != 3 {

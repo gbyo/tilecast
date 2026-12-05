@@ -24,15 +24,16 @@ import (
 
 // Errors the HTTP layer maps to responses.
 var (
-	ErrConflict            = errors.New("mosaic preferences changed")
-	ErrInvalidPreferences  = errors.New("dependent categories need installation statistics")
-	ErrDisabledByPolicy    = errors.New("mosaic is disabled by deployment policy")
-	ErrUnavailable         = errors.New("mosaic reporting is unavailable on this server")
-	ErrNotEnabled          = errors.New("mosaic reporting is not enabled")
-	ErrManualRateLimited   = errors.New("a manual report was sent recently")
-	ErrNothingToDelete     = errors.New("no submitted data to delete")
-	ErrDeletionPending     = errors.New("an earlier deletion is still pending")
-	ErrInvalidCategoryList = errors.New("unknown category")
+	ErrConflict             = errors.New("mosaic preferences changed")
+	ErrPolicyReviewRequired = errors.New("mosaic policy review required")
+	ErrInvalidPreferences   = errors.New("dependent categories need installation statistics")
+	ErrDisabledByPolicy     = errors.New("mosaic is disabled by deployment policy")
+	ErrUnavailable          = errors.New("mosaic reporting is unavailable on this server")
+	ErrNotEnabled           = errors.New("mosaic reporting is not enabled")
+	ErrManualRateLimited    = errors.New("a manual report was sent recently")
+	ErrNothingToDelete      = errors.New("no submitted data to delete")
+	ErrDeletionPending      = errors.New("an earlier deletion is still pending")
+	ErrInvalidCategoryList  = errors.New("unknown category")
 )
 
 // Availability says whether this Server may contact the collector.
@@ -372,10 +373,11 @@ const (
 	DecisionDecline Decision = "decline"
 )
 
-// SetPreferences stores a decision. revision must match the stored revision
-// so two administrators cannot overwrite each other's decision unknowingly.
-// The rules are enforced here, not only in Studio.
-func (s *Service) SetPreferences(ctx context.Context, actor *uuid.UUID, revision int64, decision Decision, choice Categories) (Status, error) {
+// SetPreferences stores a decision. revision must match the stored revision.
+// Only an explicit acknowledgement of the current policy may advance consent
+// or start sharing. Ordinary category changes keep the previously accepted
+// policy. The rules are enforced here, not only in Studio.
+func (s *Service) SetPreferences(ctx context.Context, actor *uuid.UUID, revision int64, decision Decision, choice Categories, reviewedPolicyVersion *int) (Status, error) {
 	if s.availability == AvailabilityDisabled {
 		return Status{}, ErrDisabledByPolicy
 	}
@@ -401,6 +403,20 @@ func (s *Service) SetPreferences(ctx context.Context, actor *uuid.UUID, revision
 	if current.Revision != revision {
 		return s.statusFrom(current), ErrConflict
 	}
+	// Disabling reporting must never require a policy review. Conversely, do
+	// not treat a normal preference save (or a stale consent dialog) as
+	// acceptance of an expanded reporting policy.
+	acceptedPolicy := current.PolicyVersion
+	if !choice.Installation {
+		acceptedPolicy = 0
+	} else if reviewedPolicyVersion != nil {
+		if *reviewedPolicyVersion != s.registry.Policy {
+			return s.statusFrom(current), ErrPolicyReviewRequired
+		}
+		acceptedPolicy = *reviewedPolicyVersion
+	} else if current.Consent != "enabled" || acceptedPolicy < 1 {
+		return s.statusFrom(current), ErrPolicyReviewRequired
+	}
 	now := s.now().UTC()
 	enabledAt := func(was bool, at *time.Time, is bool) *time.Time {
 		switch {
@@ -413,13 +429,14 @@ func (s *Service) SetPreferences(ctx context.Context, actor *uuid.UUID, revision
 		}
 	}
 	next := current
+	next.PolicyVersion = acceptedPolicy
 	next.Categories = choice
 	next.InstallationEnabledAt = enabledAt(current.Categories.Installation, current.InstallationEnabledAt, choice.Installation)
 	next.ReliabilityEnabledAt = enabledAt(current.Categories.Reliability, current.ReliabilityEnabledAt, choice.Reliability)
 	next.FeaturesEnabledAt = enabledAt(current.Categories.Features, current.FeaturesEnabledAt, choice.Features)
 	// New reliability metrics may not include observations from before the
 	// administrator accepted the expanded policy.
-	if choice.Reliability && current.PolicyVersion < s.registry.Policy {
+	if choice.Reliability && current.PolicyVersion < next.PolicyVersion {
 		next.ReliabilityEnabledAt = &now
 	}
 	next.Consent = "declined"
@@ -452,7 +469,7 @@ func (s *Service) SetPreferences(ctx context.Context, actor *uuid.UUID, revision
 		last_window_end=$13, last_status=$14, failure_count=0, pending_report_id=NULL, pending_window_start=NULL, pending_window_end=NULL,
 		updated_at=$9 WHERE singleton`,
 		next.Consent, choice.Installation, choice.Reliability, choice.Features,
-		next.InstallationEnabledAt, next.ReliabilityEnabledAt, next.FeaturesEnabledAt, s.registry.Policy,
+		next.InstallationEnabledAt, next.ReliabilityEnabledAt, next.FeaturesEnabledAt, next.PolicyVersion,
 		now, identityID, identitySeed, next.NextReportAt, next.LastWindowEnd, next.LastStatus)
 	if err != nil {
 		return Status{}, err
@@ -460,7 +477,7 @@ func (s *Service) SetPreferences(ctx context.Context, actor *uuid.UUID, revision
 	if err := audit.RecordTx(ctx, tx, audit.Event{
 		Action: "mosaic.preferences_updated", ResourceType: "mosaic", ResourceID: "installation",
 		Summary: "Mosaic reporting preferences were updated.", Actor: actor,
-		Metadata: map[string]any{"consent": next.Consent, "installation": choice.Installation, "reliability": choice.Reliability, "features": choice.Features, "policyVersion": s.registry.Policy},
+		Metadata: map[string]any{"consent": next.Consent, "installation": choice.Installation, "reliability": choice.Reliability, "features": choice.Features, "policyVersion": next.PolicyVersion},
 	}); err != nil {
 		return Status{}, err
 	}

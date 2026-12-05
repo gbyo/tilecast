@@ -12250,7 +12250,10 @@ paths:
         Save the installation's Mosaic decision. share saves the selected
         categories; decline saves every category as disabled. Reliability and
         feature usage require installation statistics. The revision must match
-        the stored revision. Requires the system.manage capability, the admin
+        the stored revision. Starting or resuming reporting requires explicit
+        acknowledgement of the current reporting policy. An ordinary save
+        without reviewedPolicyVersion preserves an enabled installation's
+        accepted policy. Requires the system.manage capability, the admin
         scope and the CSRF token.
       requestBody:
         required: true
@@ -12271,7 +12274,7 @@ paths:
         "401": { description: Dashboard authentication required }
         "403": { description: Missing capability or CSRF token }
         "409":
-          description: "Preferences changed since they were read, or Mosaic is disabled by deployment policy"
+          description: "Preferences changed, the current policy needs review, or Mosaic is disabled by deployment policy"
         "422": { description: Invalid decision or category combination }
   /api/v1/system/mosaic/prompt:
     post:
@@ -14932,6 +14935,10 @@ components:
         revision: { type: integer, minimum: 1 }
         decision: { type: string, enum: [share, decline] }
         categories: { $ref: "#/components/schemas/MosaicCategories" }
+        reviewedPolicyVersion:
+          type: integer
+          minimum: 1
+          description: The policy version reviewed in the consent dialog. Omit on ordinary category saves and when stopping reporting.
     MosaicStatus:
       type: object
       additionalProperties: false

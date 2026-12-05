@@ -39,6 +39,27 @@ const compare = (
 ) => releaseHealth(input, "2026-11-20", "2026-12-03", family, version, 10);
 
 describe("release health", () => {
+  it("flags the exact inclusive one-percentage-point drop and not a smaller or unchanged share", () => {
+    const comparison = (healthySeconds: number) =>
+      compare(
+        days.map((day) => {
+          const input = daily(day, [
+            ["edge", "1.0.0", 100, 0.94, 0, 10],
+            ["edge", "1.1.0", 100, 0.93, 0, 10],
+          ]);
+          (
+            input.aggregate.metrics["reliability.playback"] as RowsAggregate
+          ).rows["edge/1.1.0"]!.measures.healthy = healthySeconds;
+          return input;
+        }),
+      ).comparisons[0];
+    expect(comparison(334800)).toMatchObject({
+      status: "potential_regression",
+      reasons: ["Healthy playback fell by at least 1 percentage point"],
+    });
+    expect(comparison(334801)?.status).toBe("no_flagged_change");
+    expect(comparison(338400)?.status).toBe("no_flagged_change");
+  });
   it("compares numeric versions in the same channel and family and keeps a filtered release's baseline", () => {
     const input = days.map((day) =>
       daily(day, [
