@@ -145,7 +145,7 @@ func TestRuleValidation(t *testing.T) {
 		"builtin takeover":      {Rule{ResponseMode: "takeover", PresentationMode: "builtin", MaximumDurationMinutes: 60}, true},
 		"playlist takeover":     {Rule{ResponseMode: "takeover", PresentationMode: "playlist", PlaylistID: &playlist, MaximumDurationMinutes: 60}, true},
 		"playlist without one":  {Rule{ResponseMode: "takeover", PresentationMode: "playlist", MaximumDurationMinutes: 60}, false},
-		"ticker with playlist":  {Rule{ResponseMode: "ticker", PresentationMode: "playlist", PlaylistID: &playlist, MaximumDurationMinutes: 60}, false},
+		"ticker with playlist":  {Rule{ResponseMode: "ticker", PresentationMode: "playlist", PlaylistID: &playlist, MaximumDurationMinutes: 60}, true},
 		"ticker":                {Rule{ResponseMode: "ticker", PresentationMode: "builtin", MaximumDurationMinutes: 60}, true},
 		"longer than the limit": {Rule{ResponseMode: "takeover", PresentationMode: "builtin", MaximumDurationMinutes: 25 * 60}, false},
 	} {

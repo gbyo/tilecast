@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
 )
 
@@ -65,7 +66,15 @@ func (p *Plugin) handleOverview(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (p *Plugin) handleZones(w http.ResponseWriter, r *http.Request) error {
-	zones, err := p.Zones(r.Context(), strings.ToUpper(strings.TrimSpace(r.URL.Query().Get("area"))))
+	var connection uuid.UUID
+	if raw := r.URL.Query().Get("connection"); raw != "" {
+		var err error
+		connection, err = uuid.Parse(raw)
+		if err != nil {
+			return &plugin.APIError{Status: 422, Code: "alert_connection_invalid", Message: "Select a valid NWS connection."}
+		}
+	}
+	zones, err := p.zones(r.Context(), strings.ToUpper(strings.TrimSpace(r.URL.Query().Get("area"))), connection)
 	if errors.Is(err, plugin.ErrInvalid) {
 		return &plugin.APIError{Status: 422, Code: "alert_area_invalid", Message: "Select a valid state or territory."}
 	}

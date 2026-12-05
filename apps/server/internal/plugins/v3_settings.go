@@ -313,6 +313,7 @@ func (s *Service) UpdateSettings(ctx context.Context, pluginID, scope string, sc
 			actor := userID
 			event.Actor = &actor
 		}
+		applyHostedAuditAlias(hosted, scope, &event)
 		if err := audit.RecordTx(ctx, tx, event); err != nil {
 			return nil, err
 		}

@@ -55,7 +55,7 @@ export function hostedRouteObjects(
   // A plugin that brings its own index page keeps it; the host adds no
   // landing page in front of it.
   const customIndex = (plugin.definition.routes ?? []).some(
-    (route) => route.index,
+    (route) => route.index || route.path === "",
   );
   const landing = customIndex ? null : hostedLandingPage(v3);
   if (landing && landing !== "instances") {

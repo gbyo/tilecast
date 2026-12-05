@@ -34,6 +34,8 @@ type fakeNWS struct {
 	forecast string
 	status   int
 	requests []*http.Request
+	entered  chan struct{}
+	release  chan struct{}
 }
 
 func (f *fakeNWS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -47,6 +49,15 @@ func (f *fakeNWS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "/zones/forecast":
 		body = f.forecast
 	case "/alerts/active":
+		if f.entered != nil {
+			close(f.entered)
+			select {
+			case <-f.release:
+			case <-r.Context().Done():
+				return
+			}
+			f.entered = nil
+		}
 		if f.status != 0 {
 			http.Error(w, "upstream unavailable", f.status)
 			return
@@ -265,11 +276,11 @@ func (e *env) takeover(alertID string, rule uuid.UUID) uuid.UUID {
 // ticker returns the bar a screen shows, or nil.
 func (e *env) ticker(screen uuid.UUID) *server.TickerState {
 	e.t.Helper()
-	for _, entry := range e.h.PlayerState(screen) {
-		if entry.StateType == server.ManifestType {
-			var state server.TickerState
-			if err := json.Unmarshal(entry.State, &state); err != nil {
-				e.t.Fatal(err)
+	for _, entry := range e.h.Manifest(screen) {
+		if entry.Type == server.ManifestType {
+			state, ok := entry.Config.(server.TickerState)
+			if !ok {
+				e.t.Fatalf("unexpected ticker config: %T", entry.Config)
 			}
 			return &state
 		}

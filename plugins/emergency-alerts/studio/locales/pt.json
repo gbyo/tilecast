@@ -3,6 +3,8 @@
   "title": "Alertas de emergência",
   "description": "Assista aos alertas meteorológicos oficiais NWS e assuma as telas correspondentes automaticamente e, em seguida, restaure a reprodução normal quando o alerta for eliminado.",
   "readOnlyNotice": "É necessário acesso de proprietário ou administrador para fazer alterações.",
+  "leaveTitle": "Sair sem salvar?",
+  "leaveBody": "As configurações do monitor têm alterações não salvas.",
   "prepare": {
     "title": "Prepare conteúdo de emergência automático",
     "description": "Tilecast pode gerar um alerta em tela cheia diretamente dos dados NWS ao vivo. Uma lista de reprodução personalizada permanece opcional para organizações com conteúdo de resposta próprio. Este plugin configura respostas automáticas; um Takeover manual é a ação separada “mostrar isto agora” nas telas, e seus padrões estão nas Configurações.",
@@ -55,6 +57,7 @@
     "checkNow": "Verifique agora",
     "connectionTitle": "Conectar ao Serviço Nacional de Meteorologia",
     "connectionBody": "O monitoramento chega a api.weather.gov por uma conexão. Não é preciso conta: adicione a conexão uma vez e depois ative o monitoramento.",
+    "reloadSettings": "Recarregar configurações salvas",
     "connectionAction": "Adicionar a conexão"
   },
   "rules": {

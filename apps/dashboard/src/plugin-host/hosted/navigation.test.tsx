@@ -5,11 +5,18 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { PluginManifestV3 } from "@tilecast/plugin-sdk/manifest";
 import { act } from "react";
-import { RouterProvider, createMemoryRouter, useLocation } from "react-router";
+import {
+  RouterProvider,
+  createMemoryRouter,
+  matchRoutes,
+  useLocation,
+  type RouteObject,
+} from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import "../../i18n";
 import countdown from "../../../../../plugins/countdown-bar/tilecast.plugin.json";
 import type { DiscoveredStudioPlugin } from "../discovery";
+import { pluginRouteObjects } from "../routes";
 import { HostedConnectionsPage } from "./connections/HostedConnectionsPage";
 import { HostedFeedsPage } from "./feeds/HostedFeedsPage";
 import { HostedInstancesPage } from "./HostedInstancesPage";
@@ -243,5 +250,25 @@ describe("zero-instance landing page", () => {
     );
     expect(routes.some((item) => item.index)).toBe(false);
     expect(routes.some((item) => item.path === "settings")).toBe(true);
+  });
+
+  it("matches both forms of a custom home page in the composed routes", () => {
+    const manifest = zeroInstances({ webhooks: webhook });
+    const element = <p>Custom home</p>;
+    for (const custom of [
+      { index: true as const, element },
+      { path: "", element },
+    ]) {
+      const routes: RouteObject[] = [
+        {
+          path: "/plugins",
+          children: pluginRouteObjects([plugin(manifest, [custom])]),
+        },
+      ];
+      expect(matchRoutes(routes, route)?.at(-1)?.route.element).toBe(element);
+      expect(matchRoutes(routes, `${route}/webhooks`)?.at(-1)?.route.path).toBe(
+        "webhooks",
+      );
+    }
   });
 });

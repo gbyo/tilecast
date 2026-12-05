@@ -78,11 +78,8 @@ func (r Rule) builtin() bool { return !r.ticker() && r.PresentationMode != "play
 // validate applies the rules a field schema cannot state. maximum is the
 // longest Takeover this installation allows.
 func (r Rule) validate(maximum time.Duration) error {
-	if r.ticker() && r.PresentationMode == "playlist" {
-		// A ticker is the live alert itself drawn as a bar. A playlist is
-		// fullscreen content, so asking for both is a contradiction.
-		return plugin.Invalidf("a ticker response shows the live alert and cannot use a custom playlist")
-	}
+	// Ticker rules ignore dormant takeover settings. Keeping those values
+	// lets an operator switch response modes without losing their playlist.
 	if !r.ticker() && r.PresentationMode == "playlist" && (r.PlaylistID == nil || *r.PlaylistID == uuid.Nil) {
 		return plugin.Invalidf("select a ready, non-empty playlist")
 	}

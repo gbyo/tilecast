@@ -29,6 +29,9 @@ func TestRoutes(t *testing.T) {
 	}
 
 	e.install()
+	if r := e.h.Serve("viewer", http.MethodGet, "/alerts/nws/zones?area=OH&connection="+e.connection.String(), ""); r.Status != http.StatusOK {
+		t.Fatalf("zones before first settings save = %d %v", r.Status, r.Body)
+	}
 	for name, values := range map[string]map[string]any{
 		"nothing to watch":   {"enabled": true, "areas": []string{}, "zones": []string{}, "pollIntervalSeconds": 120, "connection": e.connection.String()},
 		"no connection":      {"enabled": true, "areas": []string{"OH"}, "pollIntervalSeconds": 120},
@@ -45,6 +48,9 @@ func TestRoutes(t *testing.T) {
 		t.Fatalf("viewer settings = %d", r.Status)
 	}
 	e.monitor("OH")
+	if e.h.AuditCount("nws_monitor.updated", "singleton") != 1 {
+		t.Fatal("monitor settings update lost its legacy audit action")
+	}
 	e.settle()
 
 	// The poll identifies Tilecast to the NWS and asks only for actual
@@ -104,18 +110,24 @@ func TestRoutes(t *testing.T) {
 		t.Fatalf("viewer rule create = %d", r.Status)
 	}
 	for name, fields := range map[string]map[string]any{
-		"ticker with playlist": {"responseMode": "ticker", "presentationMode": "playlist", "playlistId": playlist.String()},
-		"missing playlist":     {"presentationMode": "playlist", "playlistId": uuid.NewString()},
-		"no playlist":          {"presentationMode": "playlist"},
-		"bad severity":         {"minimumSeverity": "Catastrophic"},
-		"too long":             {"maximumDurationMinutes": 10080},
-		"unknown field":        {"bogus": 1},
+		"missing playlist": {"presentationMode": "playlist", "playlistId": uuid.NewString()},
+		"no playlist":      {"presentationMode": "playlist"},
+		"bad severity":     {"minimumSeverity": "Catastrophic"},
+		"too long":         {"maximumDurationMinutes": 10080},
+		"unknown field":    {"bogus": 1},
 	} {
 		if r := e.h.Serve("owner", http.MethodPost, rulesPath, ruleDocument("Rule", "screens", []uuid.UUID{lobby}, fields)); r.Status != http.StatusBadRequest {
 			t.Errorf("%s: rule create = %d %v, want 400", name, r.Status, r.Body)
 		}
 	}
-	id := e.rule("Ticker", "screens", []uuid.UUID{lobby}, tickerRule())
+	// Switching a custom-playlist rule to a ticker keeps its inactive
+	// takeover configuration without using it.
+	id := e.rule("Ticker", "screens", []uuid.UUID{lobby}, map[string]any{
+		"responseMode": "ticker", "presentationMode": "playlist", "playlistId": playlist.String(),
+	})
+	if e.h.AuditCount("nws_alert_rule.saved", id.String()) != 1 {
+		t.Fatal("rule creation lost its legacy audit action")
+	}
 	if r := e.h.Serve("owner", http.MethodPut, rulesPath+"/"+id.String(), ruleDocument("Ticker", "screens", []uuid.UUID{lobby}, tickerRule())); r.Status != http.StatusPreconditionRequired {
 		t.Fatalf("update without a revision = %d", r.Status)
 	}
@@ -124,6 +136,9 @@ func TestRoutes(t *testing.T) {
 	}
 	if r := e.h.Serve("owner", http.MethodDelete, rulesPath+"/"+id.String(), ""); r.Status != http.StatusNoContent {
 		t.Fatalf("delete = %d %v", r.Status, r.Body)
+	}
+	if e.h.AuditCount("nws_alert_rule.deleted", id.String()) != 1 {
+		t.Fatal("rule deletion lost its legacy audit action")
 	}
 }
 

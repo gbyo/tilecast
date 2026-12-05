@@ -293,10 +293,16 @@
           "ui": {
             "section": "behavior",
             "order": 3,
-            "visibleWhen": {
-              "key": "presentationMode",
-              "equals": "playlist"
-            }
+            "visibleWhen": [
+              {
+                "key": "responseMode",
+                "equals": "takeover"
+              },
+              {
+                "key": "presentationMode",
+                "equals": "playlist"
+              }
+            ]
           }
         },
         {

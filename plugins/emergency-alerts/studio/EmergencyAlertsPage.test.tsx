@@ -158,6 +158,30 @@ describe("Emergency Alerts overview", () => {
     ]);
   });
 
+  it("keeps the draft revision when a refresh finds newer settings", async () => {
+    mock();
+    const save = vi
+      .spyOn(api, "saveSettings")
+      .mockResolvedValue(settings(undefined, 5));
+    const poll = vi.spyOn(api, "poll").mockResolvedValue(overview());
+    render();
+    await screen.findByText("Entire Ohio");
+    const user = userEvent.setup();
+    await user.selectOptions(screen.getByLabelText("Poll interval"), "300");
+    vi.mocked(api.settings).mockResolvedValue(
+      settings(
+        { enabled: true, areas: ["MI"], zones: [], pollIntervalSeconds: 120 },
+        4,
+      ),
+    );
+    await user.click(screen.getByRole("button", { name: "Check now" }));
+    await waitFor(() => expect(poll).toHaveBeenCalled());
+    await waitFor(() => expect(api.settings).toHaveBeenCalledTimes(2));
+    await user.click(screen.getByRole("button", { name: "Save NWS monitor" }));
+    await waitFor(() => expect(save).toHaveBeenCalled());
+    expect(save.mock.calls[0]![1]).toBe(3);
+  });
+
   it("chooses the one NWS connection when the settings have none", async () => {
     mock({ document: settings({}, 0) });
     const save = vi

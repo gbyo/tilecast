@@ -45,8 +45,10 @@ type Plugin struct {
 	maxDuration time.Duration
 	userAgent   string
 	// polling serializes polls: the timer and the manual poll route.
-	polling    sync.Mutex
-	automation []byte
+	polling sync.Mutex
+	// reconciling serializes activation writes and rule-change cleanup.
+	reconciling sync.Mutex
+	automation  []byte
 	// Now is the clock. Tests replace it.
 	Now func() time.Time
 }
@@ -69,6 +71,26 @@ var (
 // New returns the plugin for a bundle.
 func New(bundle plugin.Bundle, automation []byte) *Plugin {
 	return &Plugin{Bundle: bundle, automation: automation, Now: time.Now, maxDuration: 24 * time.Hour}
+}
+
+// LegacyPlayerWire keeps the ticker on its alert_ticker entry for every
+// Player. Players released before the API 3 move draw only that entry, and
+// the current runtime accepts it too.
+func (p *Plugin) LegacyPlayerWire() bool { return true }
+
+// HostedAuditAlias keeps the audit action names used before the API 3
+// migration. The host records the event with the authenticated actor.
+func (p *Plugin) HostedAuditAlias(action, kind string) (plugin.HostedAuditAlias, bool) {
+	switch {
+	case action == "plugin.settings.updated" && kind == "organization":
+		return plugin.HostedAuditAlias{Action: "nws_monitor.updated", ResourceType: "nws_alert_monitor", ResourceID: "singleton"}, true
+	case (action == "plugin.instance.created" || action == "plugin.instance.updated") && kind == Kind:
+		return plugin.HostedAuditAlias{Action: "nws_alert_rule.saved", ResourceType: "nws_alert_rule"}, true
+	case action == "plugin.instance.deleted" && kind == Kind:
+		return plugin.HostedAuditAlias{Action: "nws_alert_rule.deleted", ResourceType: "nws_alert_rule"}, true
+	default:
+		return plugin.HostedAuditAlias{}, false
+	}
 }
 
 // Automation returns the automation document pluginctl generates from the
@@ -267,6 +289,8 @@ func (p *Plugin) HandleEvent(ctx context.Context, event plugin.Event) error {
 	if err := event.Decode(&change); err != nil || change.Kind != Kind {
 		return err
 	}
+	p.reconciling.Lock()
+	defer p.reconciling.Unlock()
 	if change.Change == "deleted" {
 		return p.clearRuleActivations(ctx, change.InstanceID, "", "rule_deleted")
 	}

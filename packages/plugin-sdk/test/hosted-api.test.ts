@@ -64,17 +64,28 @@ it("generates a bounded, unique contract surface at the instance-kind limit", as
   );
   // Settings operations plus five CRUD operations for each kind, all unique.
   expect(new Set(operationIds).size).toBe(operationIds.length);
-  for (let index = 0; index < 16; index += 1) {
-    expect(
-      operationIds.filter((id) => id.toLowerCase().includes(`k${index}`))
-        .length,
-    ).toBeGreaterThanOrEqual(5);
-  }
+  const expectedIds = parsed.instances.flatMap(({ operations }) => [
+    `list${operations.plural}`,
+    `get${operations.singular}`,
+    `create${operations.singular}`,
+    `update${operations.singular}`,
+    `delete${operations.singular}`,
+  ]);
+  expect(operationIds).toEqual(expect.arrayContaining(expectedIds));
 
   const automation = generatedAutomation(parsed);
   expect(automation).toHaveLength(16 * 5);
-  const commands = automation.map((operation) => JSON.stringify(operation));
-  expect(new Set(commands).size).toBe(commands.length);
+  expect(automation.map((operation) => operation.operationId)).toEqual(
+    expect.arrayContaining(expectedIds),
+  );
+  const paths = automation.map((operation) =>
+    JSON.stringify((operation.cli as { path: string[] }).path),
+  );
+  const actions = automation.map(
+    (operation) => (operation.mcp as { action: string }).action,
+  );
+  expect(new Set(paths).size).toBe(paths.length);
+  expect(new Set(actions).size).toBe(actions.length);
 });
 
 it("lets a client send and read a connection field as a connection ID", () => {

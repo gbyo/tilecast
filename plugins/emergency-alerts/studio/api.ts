@@ -16,9 +16,9 @@ const csrf = (token: string) => ({ "X-CSRF-Token": token });
  */
 export const api = {
   overview: () => studioRequest<NWSAlertOverview>("/alerts/nws"),
-  zones: (area: string) =>
+  zones: (area: string, connection: string) =>
     studioRequest<{ items: NWSZone[] }>(
-      `/alerts/nws/zones?area=${encodeURIComponent(area)}`,
+      `/alerts/nws/zones?${new URLSearchParams({ area, connection })}`,
     ),
   poll: (csrfToken: string) =>
     studioRequest<NWSAlertOverview>("/alerts/nws/poll", {

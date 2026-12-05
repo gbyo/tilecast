@@ -724,7 +724,22 @@ func (s *Service) auditInstance(ctx context.Context, tx pgx.Tx, action string, h
 		record.Surface = audit.SurfaceSystem
 		record.ClientID = "tilecast-server"
 	}
+	applyHostedAuditAlias(hosted, kind.Kind, &record)
 	return audit.RecordTx(ctx, tx, record)
+}
+
+// applyHostedAuditAlias preserves historical audit names for migrated
+// bundled plugins without introducing plugin-specific branches in core.
+func applyHostedAuditAlias(hosted hostedPlugin, kind string, event *audit.Event) {
+	if aliases, ok := hosted.plugin.(plugin.HostedAuditAliaser); ok {
+		if alias, ok := aliases.HostedAuditAlias(event.Action, kind); ok {
+			event.Action = alias.Action
+			event.ResourceType = alias.ResourceType
+			if alias.ResourceID != "" {
+				event.ResourceID = alias.ResourceID
+			}
+		}
+	}
 }
 
 func sameTarget(left, right *plugin.Target) bool {
