@@ -1565,7 +1565,10 @@ paths:
                   data: { $ref: "#/components/schemas/Playlist" }
         "401": { description: Dashboard authentication required }
         "403": { description: Insufficient role }
-        "409": { description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package." }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
   /api/v1/playlists/{id}/revisions:
     get:
       operationId: listPlaylistRevisions
@@ -1612,7 +1615,10 @@ paths:
         "400": { description: Revision invalid }
         "401": { description: Dashboard authentication required }
         "403": { description: Insufficient role }
-        "409": { description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package." }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
   /api/v1/screens/{id}/commands/{commandId}/cancel:
     post:
       operationId: cancelPlayerCommand
@@ -6776,7 +6782,10 @@ paths:
                         type: array
                         items: { $ref: "#/components/schemas/PackagePlaylist" }
         "401": { description: Dashboard authentication required }
-        "403": { description: The screen.assign or playlist.read capability is required }
+        "403":
+          {
+            description: The screen.assign or playlist.read capability is required,
+          }
   /api/v1/packages:
     get:
       operationId: listPackages
@@ -7868,7 +7877,10 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/Playlist" }
-        "409": { description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package." }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
     delete:
       operationId: deletePlaylist
       description: >-
@@ -7957,7 +7969,10 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/Playlist" }
         "422": { description: Invalid or unavailable asset }
-        "409": { description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package." }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
   /api/v1/playlists/{id}/items/order:
     put:
       operationId: reorderPlaylistItems
@@ -7981,7 +7996,10 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/Playlist" }
-        "409": { description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package." }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
   /api/v1/playlists/{id}/items/bulk:
     put:
       operationId: bulkUpdatePlaylistItems
@@ -8034,7 +8052,10 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/Playlist" }
         "422": { description: Invalid tag rule }
-        "409": { description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package." }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
   /api/v1/playlists/{id}/items/{itemId}:
     parameters:
       - $ref: "#/components/parameters/ResourceID"
@@ -8064,7 +8085,10 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/Playlist" }
-        "409": { description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package." }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
     delete:
       operationId: deletePlaylistItem
       description: >-
@@ -8080,7 +8104,10 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/Playlist" }
-        "409": { description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package." }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
   /api/v1/screens/{id}/playback-agenda:
     parameters: [{ $ref: "#/components/parameters/ResourceID" }]
     get:

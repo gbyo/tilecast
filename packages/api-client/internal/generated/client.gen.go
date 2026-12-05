@@ -12516,6 +12516,15 @@ type PackageManifestSummary struct {
 	TilecastRange string `json:"tilecastRange"`
 }
 
+// PackagePlaylist The managed playlist of one installed extension package. Operators assign it; only the package changes it, and package removal deletes it.
+type PackagePlaylist struct {
+	Name           string             `json:"name"`
+	PackageId      string             `json:"packageId"`
+	PackageName    string             `json:"packageName"`
+	PackageVersion string             `json:"packageVersion"`
+	PlaylistId     openapi_types.UUID `json:"playlistId"`
+}
+
 // PackageRollbackConflictError A 409 from restoring the previous package activation. Only package_in_use carries details, listing the content the rollback would strand.
 type PackageRollbackConflictError struct {
 	Error struct {
@@ -22091,6 +22100,11 @@ type ClientInterface interface {
 	// Public and rate-limited. Exchanges a single-use code with its PKCE verifier, or rotates a refresh token. PKCE is the client authentication for loopback clients. Reusing a rotated refresh token revokes the whole grant.
 	IssueOAuthTokens(ctx context.Context, body IssueOAuthTokensJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListPackagePlaylists performs a GET /api/v1/package-playlists (the `ListPackagePlaylists` operationId) request.
+	//
+	// Requires the screen.assign and playlist.read capabilities with the read scope. Lists the playlists that installed extension packages created through managed-presentations.manage@1, one for each package at most. The playlist list hides these playlists. Assign one with the screen or Display Group playlist-assignment routes, which apply screen access, the content review gate, and readiness. A package whose first job has not created its playlist yet, and a removed package, are not listed.
+	ListPackagePlaylists(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListPackages performs a GET /api/v1/packages (the `ListPackages` operationId) request.
 	//
 	// Every installed extension package with its contributions and, for custom packages, the repository binding. Readable by any signed-in account.
@@ -29100,6 +29114,21 @@ func (c *Client) IssueOAuthTokensWithBody(ctx context.Context, contentType strin
 // Public and rate-limited. Exchanges a single-use code with its PKCE verifier, or rotates a refresh token. PKCE is the client authentication for loopback clients. Reusing a rotated refresh token revokes the whole grant.
 func (c *Client) IssueOAuthTokens(ctx context.Context, body IssueOAuthTokensJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewIssueOAuthTokensRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListPackagePlaylists performs a GET /api/v1/package-playlists (the `ListPackagePlaylists` operationId) request.
+//
+// Requires the screen.assign and playlist.read capabilities with the read scope. Lists the playlists that installed extension packages created through managed-presentations.manage@1, one for each package at most. The playlist list hides these playlists. Assign one with the screen or Display Group playlist-assignment routes, which apply screen access, the content review gate, and readiness. A package whose first job has not created its playlist yet, and a removed package, are not listed.
+func (c *Client) ListPackagePlaylists(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListPackagePlaylistsRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -46918,6 +46947,33 @@ func NewIssueOAuthTokensRequestWithBody(server string, contentType string, body 
 	return req, nil
 }
 
+// NewListPackagePlaylistsRequest constructs an http.Request for the ListPackagePlaylists method
+func NewListPackagePlaylistsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/package-playlists")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListPackagesRequest constructs an http.Request for the ListPackages method
 func NewListPackagesRequest(server string) (*http.Request, error) {
 	var err error
@@ -63424,6 +63480,13 @@ type ClientWithResponsesInterface interface {
 	// Public and rate-limited. Exchanges a single-use code with its PKCE verifier, or rotates a refresh token. PKCE is the client authentication for loopback clients. Reusing a rotated refresh token revokes the whole grant.
 	IssueOAuthTokensWithResponse(ctx context.Context, body IssueOAuthTokensJSONRequestBody, reqEditors ...RequestEditorFn) (*IssueOAuthTokensResponse, error)
 
+	// ListPackagePlaylistsWithResponse performs a GET /api/v1/package-playlists (the `ListPackagePlaylists` operationId) request.
+	//
+	// Requires the screen.assign and playlist.read capabilities with the read scope. Lists the playlists that installed extension packages created through managed-presentations.manage@1, one for each package at most. The playlist list hides these playlists. Assign one with the screen or Display Group playlist-assignment routes, which apply screen access, the content review gate, and readiness. A package whose first job has not created its playlist yet, and a removed package, are not listed.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListPackagePlaylistsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListPackagePlaylistsResponse, error)
+
 	// ListPackagesWithResponse performs a GET /api/v1/packages (the `ListPackages` operationId) request.
 	//
 	// Every installed extension package with its contributions and, for custom packages, the repository binding. Readable by any signed-in account.
@@ -75540,6 +75603,55 @@ func (r IssueOAuthTokensResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r IssueOAuthTokensResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListPackagePlaylistsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Items []PackagePlaylist `json:"items"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListPackagePlaylistsResponse) GetJSON200() *struct {
+	Data struct {
+		Items []PackagePlaylist `json:"items"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListPackagePlaylistsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListPackagePlaylistsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListPackagePlaylistsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListPackagePlaylistsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -93435,6 +93547,19 @@ func (c *ClientWithResponses) IssueOAuthTokensWithResponse(ctx context.Context, 
 	return ParseIssueOAuthTokensResponse(rsp)
 }
 
+// ListPackagePlaylistsWithResponse performs a GET /api/v1/package-playlists (the `ListPackagePlaylists` operationId) request.
+//
+// Requires the screen.assign and playlist.read capabilities with the read scope. Lists the playlists that installed extension packages created through managed-presentations.manage@1, one for each package at most. The playlist list hides these playlists. Assign one with the screen or Display Group playlist-assignment routes, which apply screen access, the content review gate, and readiness. A package whose first job has not created its playlist yet, and a removed package, are not listed.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListPackagePlaylistsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListPackagePlaylistsResponse, error) {
+	rsp, err := c.ListPackagePlaylists(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListPackagePlaylistsResponse(rsp)
+}
+
 // ListPackagesWithResponse performs a GET /api/v1/packages (the `ListPackages` operationId) request.
 //
 // Every installed extension package with its contributions and, for custom packages, the repository binding. Readable by any signed-in account.
@@ -105201,6 +105326,42 @@ func ParseIssueOAuthTokensResponse(rsp *http.Response) (*IssueOAuthTokensRespons
 	return response, nil
 }
 
+// ParseListPackagePlaylistsResponse parses an HTTP response from a ListPackagePlaylistsWithResponse call
+func ParseListPackagePlaylistsResponse(rsp *http.Response) (*ListPackagePlaylistsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListPackagePlaylistsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Items []PackagePlaylist `json:"items"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
 // ParseListPackagesResponse parses an HTTP response from a ListPackagesWithResponse call
 func ParseListPackagesResponse(rsp *http.Response) (*ListPackagesResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -107162,6 +107323,9 @@ func ParseUpdatePlaylistResponse(rsp *http.Response) (*UpdatePlaylistResponse, e
 		}
 		response.JSON200 = &dest
 
+	case rsp.StatusCode == 409:
+		break // No content-type
+
 	}
 
 	return response, nil
@@ -107196,6 +107360,9 @@ func ParseDuplicatePlaylistResponse(rsp *http.Response) (*DuplicatePlaylistRespo
 	case rsp.StatusCode == 403:
 		break // No content-type
 
+	case rsp.StatusCode == 409:
+		break // No content-type
+
 	}
 
 	return response, nil
@@ -107223,6 +107390,9 @@ func ParseAddPlaylistItemResponse(rsp *http.Response) (*AddPlaylistItemResponse,
 			return nil, err
 		}
 		response.JSON201 = &dest
+
+	case rsp.StatusCode == 409:
+		break // No content-type
 
 	case rsp.StatusCode == 422:
 		break // No content-type
@@ -107289,6 +107459,9 @@ func ParseReorderPlaylistItemsResponse(rsp *http.Response) (*ReorderPlaylistItem
 		}
 		response.JSON200 = &dest
 
+	case rsp.StatusCode == 409:
+		break // No content-type
+
 	}
 
 	return response, nil
@@ -107317,6 +107490,9 @@ func ParseDeletePlaylistItemResponse(rsp *http.Response) (*DeletePlaylistItemRes
 		}
 		response.JSON200 = &dest
 
+	case rsp.StatusCode == 409:
+		break // No content-type
+
 	}
 
 	return response, nil
@@ -107344,6 +107520,9 @@ func ParseUpdatePlaylistItemResponse(rsp *http.Response) (*UpdatePlaylistItemRes
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case rsp.StatusCode == 409:
+		break // No content-type
 
 	}
 
@@ -107461,6 +107640,9 @@ func ParseRestorePlaylistRevisionResponse(rsp *http.Response) (*RestorePlaylistR
 	case rsp.StatusCode == 403:
 		break // No content-type
 
+	case rsp.StatusCode == 409:
+		break // No content-type
+
 	}
 
 	return response, nil
@@ -107488,6 +107670,9 @@ func ParseSetPlaylistTagRuleResponse(rsp *http.Response) (*SetPlaylistTagRuleRes
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case rsp.StatusCode == 409:
+		break // No content-type
 
 	case rsp.StatusCode == 422:
 		break // No content-type
