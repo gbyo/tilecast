@@ -51,8 +51,7 @@
   "tabs": {
     "installed": "Geïnstalleerd",
     "explore": "Ontdek",
-    "viewsLabel": "Plugin-weergaven",
-    "kiosks": "Kiosken"
+    "viewsLabel": "Plugin-weergaven"
   },
   "store": {
     "title": "Ontdek plug-ins",
@@ -574,8 +573,7 @@
       "feeds": "Feeds",
       "feedRecords": "Records",
       "status": "Status",
-      "webhooks": "Webhaken",
-      "links": "Links"
+      "webhooks": "Webhaken"
     },
     "connections": {
       "title": "Connections",
@@ -1066,45 +1064,6 @@
       "missingHint": "De gekozen afspeellijst is verwijderd. Kies een andere afspeellijst.",
       "pickerTitle": "{{label}} kiezen",
       "confirm": "Afspeellijst gebruiken"
-    },
-    "links": {
-      "title": "Openbare links",
-      "open": "Openbare links",
-      "description": "Korte adressen in de QR-codes op schermen. Tilecast telt elke scan en stuurt de telefoon naar de opgeslagen pagina.",
-      "loadError": "De openbare links konden niet worden geladen.",
-      "noPublicUrl": "TILECAST_PUBLIC_URL heeft geen bruikbaar adres, dus links hebben geen adres. Telefoons buiten dit netwerk kunnen ze niet openen.",
-      "scanMeaning": "Een scan is één verzoek voor een link vanaf één apparaat in 10 minuten. Het is geen telling van mensen die het scherm zagen.",
-      "countingTotal": "Eén telling per link",
-      "countingScreen": "Per scherm geteld",
-      "lifetime_one": "Een link blijft hoogstens {{count}} dag open.",
-      "lifetime_other": "Een link blijft hoogstens {{count}} dagen open.",
-      "fixedOrigins": "Links sturen mensen alleen naar deze sites",
-      "current": "Huidige links",
-      "empty": "De plug-in heeft nog geen links van dit soort gemaakt.",
-      "ended_one": "{{count}} beëindigde link, {{scans}} scans in totaal.",
-      "ended_other": "{{count}} beëindigde links, {{scans}} scans in totaal.",
-      "unknownScreen": "Een scherm",
-      "scans_one": "{{count}} scan",
-      "scans_other": "{{count}} scans",
-      "expires": "eindigt op {{when}}",
-      "address": "QR-codeadres",
-      "delete": "Link verwijderen",
-      "deleteTitle": "Deze link verwijderen?",
-      "deleteBody": "QR-codes met dit adres werken direct niet meer. De tellingen blijven tot ze verlopen.",
-      "deleted": "Link verwijderd",
-      "manageOnly": "Alleen mensen die plug-ins mogen beheren, kunnen goedgekeurde sites wijzigen.",
-      "origins": {
-        "title": "Goedgekeurde sites",
-        "empty": "Er is geen site goedgekeurd. De plug-in kan geen links van dit soort maken tot u er een goedkeurt.",
-        "add": "Site om goed te keuren",
-        "hint": "Een https-adres zonder pad, zoals https://example.org.",
-        "approve": "Goedkeuren",
-        "approved": "Site goedgekeurd",
-        "remove": "Verwijderen",
-        "removed": "Site verwijderd",
-        "removeTitle": "{{origin}} verwijderen?",
-        "removeBody": "Huidige links naar deze site werken direct niet meer."
-      }
     }
   },
   "secrets": {
@@ -1131,69 +1090,6 @@
       "description": "Eigenaar en Beheerder hebben elk van deze zolang de plug-in is geïnstalleerd. Je kunt ze op de pagina Rollen aan aangepaste rollen toekennen.",
       "holders": "Als je deze plug-in opnieuw installeert, krijgen deze rollen hun bevoegdheden terug:",
       "holder": "{{role}}: {{capabilities}}"
-    }
-  },
-  "kiosks": {
-    "title": "Kiosken",
-    "description": "Gedeelde apparaten, zoals een balietablet, die één kioskpagina van een plug-in tonen zonder dat iemand is aangemeld. Een kiosk heeft alleen de bevoegdheden die u geeft.",
-    "add": "Kiosk toevoegen",
-    "loadFailed": "De kiosken konden niet worden geladen.",
-    "emptyTitle": "Geen kiosken",
-    "emptyDescription": "Voeg een kiosk toe en typ de code op het apparaat.",
-    "noPages": "Geen geïnstalleerde plug-in biedt een kioskpagina.",
-    "status": {
-      "enrollment_pending": "Wacht op code",
-      "enrollment_expired": "Code verlopen",
-      "active": "Actief",
-      "expired": "Verlopen",
-      "revoked": "Ingetrokken",
-      "plugin_unavailable": "Plug-in niet beschikbaar"
-    },
-    "lastUsed": "Laatst gebruikt {{when}}",
-    "neverUsed": "Nog niet gebruikt",
-    "expires": "Verloopt {{when}}",
-    "revokedAt": "Ingetrokken {{when}}",
-    "renew": "Nieuwe code",
-    "renewTitle": "Nieuwe code maken voor {{name}}?",
-    "renewBody": "Het apparaat dat deze kiosk nu gebruikt, wordt afgemeld. Typ de nieuwe code op het apparaat dat de pagina moet tonen.",
-    "revoke": "Intrekken",
-    "revokeTitle": "{{name}} intrekken?",
-    "revokeBody": "Het apparaat toont de pagina niet meer bij het volgende verzoek. Dit kan niet ongedaan worden gemaakt; voeg een nieuwe kiosk toe.",
-    "revoked": "Kiosk ingetrokken.",
-    "codeTitle": "Inschrijfcode voor {{name}}",
-    "codeLabel": "Inschrijfcode",
-    "codeHint": "Open het adres hieronder op het apparaat en typ de code vóór {{when}}. De code werkt één keer en wordt niet opnieuw getoond.",
-    "enrollAddress": "Inschrijfadres",
-    "codeDone": "Klaar",
-    "form": {
-      "title": "Kiosk toevoegen",
-      "description": "Kies de pagina en wat het apparaat mag doen. Iedereen bij het apparaat kan deze bevoegdheden gebruiken.",
-      "name": "Naam",
-      "nameHint": "Bijvoorbeeld Tablet bij de balie.",
-      "page": "Kioskpagina",
-      "instance": "Item",
-      "chooseInstance": "Kies er één",
-      "instanceHint": "De kiosk toont dit item.",
-      "instancesUnavailable": "Studio kan deze hier niet tonen. Vraag het aan de beheerder van de plug-in.",
-      "capabilities": "Bevoegdheden",
-      "capabilitiesHint": "Geef alleen wat het apparaat nodig heeft. Een bevoegdheid voegt de bevoegdheden toe die ze nodig heeft.",
-      "lifetime": "Looptijd",
-      "lifetimeHint": "Daarna werkt de kiosk niet meer en voegt u een nieuwe toe.",
-      "days_one": "{{count}} dag",
-      "days_other": "{{count}} dagen",
-      "create": "Maken en code tonen",
-      "cancel": "Annuleren"
-    },
-    "enroll": {
-      "title": "Deze kiosk instellen",
-      "description": "Typ de code uit Tilecast Studio. Dit apparaat toont daarna één pagina en verder niets.",
-      "code": "Inschrijfcode",
-      "hint": "Vraag een Tilecast-beheerder om een code. Die werkt één keer, tien minuten lang.",
-      "submit": "Kiosk instellen"
-    },
-    "shell": {
-      "unavailableTitle": "Deze kioskpagina is niet beschikbaar",
-      "unavailableDescription": "De plug-in is niet geïnstalleerd of deze versie van Tilecast heeft de pagina niet. Vraag het aan een Tilecast-beheerder."
     }
   }
 }

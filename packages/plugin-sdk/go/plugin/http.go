@@ -28,7 +28,6 @@ const (
 	accessManager
 	accessSession
 	accessCapability
-	accessKiosk
 )
 
 var (
@@ -57,34 +56,19 @@ func AccessCapability(name string) Access {
 	return Access{level: accessCapability, capability: name}
 }
 
-// AccessKiosk is AccessCapability for one plugin capability of the same
-// plugin, named by its short name, that a kiosk can also reach. The host
-// serves the route to a signed-in user who holds the capability, and below
-// /api/v1/kiosk to an enrolled kiosk of this plugin that holds it. A kiosk
-// never reaches any other route. See docs/plugin-api-v3.md, "Kiosks".
-func AccessKiosk(name string) Access {
-	return Access{level: accessKiosk, capability: name}
-}
-
-// Capability is the capability name of an AccessCapability or AccessKiosk
-// level, and empty for every other level.
+// Capability is the capability name of an AccessCapability level, and empty
+// for every other level.
 func (a Access) Capability() string { return a.capability }
 
-// IsCapability reports whether the level needs one capability:
-// AccessCapability or AccessKiosk.
-func (a Access) IsCapability() bool {
-	return a.level == accessCapability || a.level == accessKiosk
-}
-
-// IsKiosk reports whether the level is AccessKiosk.
-func (a Access) IsKiosk() bool { return a.level == accessKiosk }
+// IsCapability reports whether the level is AccessCapability.
+func (a Access) IsCapability() bool { return a.level == accessCapability }
 
 // Valid reports whether the value is one of the declared levels.
 func (a Access) Valid() bool {
 	switch a.level {
 	case accessViewer, accessManager, accessSession:
 		return a.capability == ""
-	case accessCapability, accessKiosk:
+	case accessCapability:
 		return a.capability != ""
 	}
 	return false
@@ -124,20 +108,6 @@ type Principal struct {
 	// "plugins.manage" or "datasource.manage". The host resolves them from
 	// the live role on every request.
 	Capabilities []string
-	// Kiosk is set when an enrolled kiosk, not a person, makes the request.
-	// UserID is then the account that created the kiosk, Role is empty, and
-	// Capabilities hold only the kiosk's plugin capabilities.
-	Kiosk *KioskPrincipal
-}
-
-// KioskPrincipal identifies the kiosk behind a request.
-type KioskPrincipal struct {
-	ID   uuid.UUID
-	Name string
-	// Page is the kiosk page ID the kiosk shows.
-	Page string
-	// InstanceID is the instance an operator chose for the kiosk, if any.
-	InstanceID *uuid.UUID
 }
 
 // Can reports whether the principal's role grants a core capability.

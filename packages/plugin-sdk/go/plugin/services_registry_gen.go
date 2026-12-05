@@ -47,13 +47,6 @@ var ServerServices = []ServerService{
 		{Name: "instances.read@1/get", Title: "Read instance", Description: "Read one instance of this plugin by kind and ID. A missing instance answers not_found.", Mutating: false, Contexts: []string{"studio", "background", "system"}, MaxInputBytes: 32768, MaxOutputBytes: 163840},
 		{Name: "instances.read@1/list", Title: "List instances", Description: "List the IDs, names, and enabled state of this plugin's instances of one kind, 500 a page in ID order; after continues from the previous page's next.", Mutating: false, Contexts: []string{"studio", "background", "system"}, MaxInputBytes: 32768, MaxOutputBytes: 163840},
 	}},
-	{ID: "links.create", Version: 1, Name: "Public links", Description: "Create and delete this plugin's public links: short codes that send a scan to an approved https address.", Category: "manage", Contexts: []string{"studio", "background", "system"}, Operations: []ServerOperation{
-		{Name: "links.create@1/create", Title: "Create public link", Description: "Return the code of a link to an approved target, creating it when no current link has the same kind, target, instance, and screen.", Mutating: true, Contexts: []string{"studio", "background", "system"}, MaxInputBytes: 32768, MaxOutputBytes: 65536},
-		{Name: "links.create@1/delete", Title: "Delete public link", Description: "Delete one of this plugin's links. Its code then answers a page that names only the installation.", Mutating: true, Contexts: []string{"studio", "background", "system"}, MaxInputBytes: 32768, MaxOutputBytes: 65536},
-	}},
-	{ID: "links.stats", Version: 1, Name: "Public link scans", Description: "Read the hourly scan counts of this plugin's public links.", Category: "read", Contexts: []string{"studio", "background", "system"}, Operations: []ServerOperation{
-		{Name: "links.stats@1/get", Title: "Read link scans", Description: "Read the scans of this plugin's links in a period of at most 400 days, by hour.", Mutating: false, Contexts: []string{"studio", "background", "system"}, MaxInputBytes: 32768, MaxOutputBytes: 65536},
-	}},
 	{ID: "organization.read", Version: 1, Name: "Organization details", Description: "Read the organization's name and identifier.", Category: "read", Contexts: []string{"studio", "background"}, Operations: []ServerOperation{
 		{Name: "organization.read@1/get", Title: "Read organization", Description: "Read the organization's name and identifier.", Mutating: false, Contexts: []string{"studio", "background"}, MaxInputBytes: 32768, MaxOutputBytes: 65536},
 	}},
@@ -216,21 +209,6 @@ func (s *Services) InstancesReadGet(ctx context.Context, input, output any) erro
 // InstancesReadList calls instances.read@1/list: List the IDs, names, and enabled state of this plugin's instances of one kind, 500 a page in ID order; after continues from the previous page's next
 func (s *Services) InstancesReadList(ctx context.Context, input, output any) error {
 	return s.Call(ctx, "instances.read@1/list", input, output)
-}
-
-// LinksCreateCreate calls links.create@1/create: Return the code of a link to an approved target, creating it when no current link has the same kind, target, instance, and screen
-func (s *Services) LinksCreateCreate(ctx context.Context, input, output any) error {
-	return s.Call(ctx, "links.create@1/create", input, output)
-}
-
-// LinksCreateDelete calls links.create@1/delete: Delete one of this plugin's links. Its code then answers a page that names only the installation
-func (s *Services) LinksCreateDelete(ctx context.Context, input, output any) error {
-	return s.Call(ctx, "links.create@1/delete", input, output)
-}
-
-// LinksStatsGet calls links.stats@1/get: Read the scans of this plugin's links in a period of at most 400 days, by hour
-func (s *Services) LinksStatsGet(ctx context.Context, input, output any) error {
-	return s.Call(ctx, "links.stats@1/get", input, output)
 }
 
 // OrganizationReadGet calls organization.read@1/get: Read the organization's name and identifier

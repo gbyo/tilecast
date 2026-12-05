@@ -322,23 +322,6 @@ The Forms plugin keeps its own per-form grant lattice. Core capabilities decide
 whether an account reaches the Forms area. Forms then enforces its form-level
 grants. The capabilities are not merged.
 
-### Kiosks
-
-A kiosk is a shared device that shows one plugin kiosk page. It is a separate
-authentication boundary, not an account. See
-[Kiosks](plugin-api-v3.md#kiosks).
-
-- Creating, renewing, and revoking a kiosk needs `plugins.manage` and the
-  `admin` grant scope. Unsafe requests need the CSRF token.
-- A kiosk holds only plugin capabilities of its plugin that its page offers
-  and the operator chose. It never holds a core capability.
-- The kiosk cookie reaches only the kiosk session routes and the
-  `AccessKiosk` routes of its plugin. A dashboard session, a bearer
-  credential, and a device credential are never kiosk credentials, and the
-  kiosk cookie is never a dashboard session.
-- Revocation and expiry take effect on the next request. Removing the plugin
-  stops its kiosks.
-
 ## Studio
 
 Studio reads `capabilities` from the auth status. Each route handle declares the

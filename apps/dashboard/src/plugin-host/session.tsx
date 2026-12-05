@@ -33,20 +33,6 @@ export interface StudioSession {
   isSubmitting: boolean;
   /** Ends the session. */
   logout: () => Promise<void>;
-  /**
-   * Set when an enrolled kiosk shows the page instead of a signed-in
-   * person. The page then reaches only its plugin's AccessKiosk routes.
-   */
-  kiosk?: StudioKiosk;
-}
-
-/** The kiosk that shows a kiosk page. */
-export interface StudioKiosk {
-  id: string;
-  name: string;
-  pageId: string;
-  /** The instance an operator chose for the kiosk, if the page takes one. */
-  instanceId?: string;
 }
 
 const StudioSessionOverride = createContext<StudioSession | null>(null);

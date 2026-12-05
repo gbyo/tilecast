@@ -161,17 +161,6 @@ func (s *server) routes() chi.Router {
 		// plugin_webhooks.go). Other methods answer 405.
 		api.Post("/hooks/{pluginId}/{webhookId}", s.receivePluginWebhook)
 
-		// Public plugin links: no session, no cookie, no plugin code. The
-		// host answers 303 to the stored target (see plugin_links.go).
-		api.Get("/links/{code}", s.openPluginLink)
-
-		// Plugin kiosks: enrollment takes a single-use code under the code
-		// rate limit; the session routes take only the kiosk cookie (see
-		// plugin_kiosks.go).
-		api.With(s.codeRateLimit).Post("/kiosk/enroll", s.enrollKiosk)
-		api.With(s.requireKiosk).Get("/kiosk/session", s.kioskSession)
-		api.With(s.requireKiosk).Post("/kiosk/sign-out", s.kioskSignOut)
-
 		api.Group(func(dashboard chi.Router) {
 			// Every dashboard route is registered through the guarded
 			// router, which applies the route's declared object rule (see
@@ -241,14 +230,6 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugins/{pluginId}/webhooks", s.listPluginWebhooks)
 			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Post("/plugins/{pluginId}/webhooks/{webhookId}/tokens", s.createPluginWebhookToken)
 			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Delete("/plugins/{pluginId}/webhooks/{webhookId}/tokens/{tokenId}", s.revokePluginWebhookToken)
-			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireScope("admin")).Get("/kiosks", s.listKiosks)
-			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Post("/kiosks", s.createKiosk)
-			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Post("/kiosks/{kioskId}/enrollment", s.renewKioskEnrollment)
-			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Delete("/kiosks/{kioskId}", s.revokeKiosk)
-			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugins/{pluginId}/links", s.listPluginLinks)
-			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Delete("/plugins/{pluginId}/links/{code}", s.deletePluginLink)
-			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Post("/plugins/{pluginId}/link-kinds/{kind}/origins", s.approvePluginLinkOrigin)
-			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Delete("/plugins/{pluginId}/link-kinds/{kind}/origins", s.revokePluginLinkOrigin)
 			dashboard.With(s.requireCapability(auth.CapPluginDeliveriesManage), s.requireCSRF, s.requireScope("admin")).Post("/plugins/{pluginId}/deliveries/{deliveryId}/retry", s.retryPluginDelivery)
 			dashboard.With(s.requireCapability(auth.CapPluginDeliveriesManage), s.requireCSRF, s.requireScope("admin")).Delete("/plugins/{pluginId}/deliveries/{deliveryId}", s.discardPluginDelivery)
 			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/plugin-store", s.listPluginStore)

@@ -221,50 +221,6 @@ install it, with how each one is checked and whether it needs a public HTTPS
 address. Removing the plugin deletes its tokens and any requests it hasn't
 handled yet.
 
-### Public links and QR codes
-
-Some plugins show QR codes that send phones to a web page, such as a sign-up
-form. Open the installed plugin and select **Public links**. Each kind of link
-has its own card. Each card shows:
-
-- the sites its links may send people to. For some kinds you approve each
-  site yourself: type an `https` address with no path, such as
-  `https://example.org`, and select **Approve**. Removing a site stops its
-  current links at once;
-- each current link, with the address its QR code contains and a copy
-  button, its scans, and when it ends. **Delete link** stops a QR code at
-  once.
-
-A scan is one request from one phone in 10 minutes. It is not the number of
-people who saw the screen. Tilecast keeps scan counts for 400 days and keeps
-no address or browser details of the phones. An ended or deleted link shows
-a short "no longer available" page with your organization's name.
-
-Phones off your network can open a link only when `TILECAST_PUBLIC_URL` is an
-address they can reach. The page warns you when it is not set.
-
-### Kiosks
-
-A kiosk is a shared device, such as a tablet at a front desk, that shows one
-plugin page and nothing else. Nobody signs in on it. Kiosks are available
-only when an installed plugin offers a kiosk page.
-
-To set one up, open **Plugins** and select **Kiosks**, then **Add kiosk**.
-Name the device, choose the page, and choose what the device may do. Anyone
-who stands at the device can use those capabilities, so give only what it
-needs. A kiosk works for at most 365 days.
-
-Tilecast then shows an enrollment code such as `ABCD-EFGH`, once. On the
-device, open `/kiosk/enroll` on your Tilecast address and type the code
-within 10 minutes. The device then shows the page.
-
-- **New code** moves the kiosk to another device. The device that uses it now
-  stops working.
-- **Revoke** stops the kiosk on its next request. You can't undo it.
-
-The list shows when each kiosk was last used. Kiosk actions appear in the
-audit log with the kiosk's name and the person who created it.
-
 ### Notification channels and content checks
 
 A plugin can provide a **notification channel** that delivers Tilecast's

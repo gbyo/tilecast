@@ -6,9 +6,7 @@
   "description": "The smallest manifest the API accepts.",
   "category": "Workflow",
   "icon": "puzzle",
-  "maintainers": [
-    "@gbyo"
-  ],
+  "maintainers": ["@gbyo"],
   "instanceNoun": {
     "singular": "item",
     "plural": "items"
@@ -19,17 +17,13 @@
         "name": "call",
         "title": "Call the next number",
         "description": "Advance the queue.",
-        "requires": [
-          "reset"
-        ]
+        "requires": ["reset"]
       },
       {
         "name": "reset",
         "title": "Reset the queue",
         "description": "Start again.",
-        "requires": [
-          "call"
-        ]
+        "requires": ["call"]
       }
     ],
     "kiosks": [
@@ -37,18 +31,13 @@
         "id": "keypad",
         "title": "Counter keypad",
         "route": "/now-serving/keypad",
-        "capabilities": [
-          "call",
-          "reset"
-        ]
+        "capabilities": ["call", "reset"]
       }
     ]
   },
   "studio": {
     "route": "/plugins/kiosk-keypad",
     "entrypoint": "./studio/index.tsx",
-    "additionalRoutes": [
-      "/now-serving/keypad"
-    ]
+    "additionalRoutes": ["/now-serving/keypad"]
   }
 }

@@ -41,9 +41,6 @@ const (
 	// direct writers that predate the shared path. New and touched code
 	// must name a real surface; Record refuses an empty one.
 	SurfaceLegacy Surface = "legacy"
-	// SurfaceKiosk is an enrolled plugin kiosk. The actor is the account
-	// that created the kiosk, and the client identity names the kiosk.
-	SurfaceKiosk Surface = "kiosk"
 	// SurfaceSystem is server background work with an explicit identity.
 	// System events must name a human actor or the initiating server client.
 	SurfaceSystem Surface = "system"

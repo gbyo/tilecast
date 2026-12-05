@@ -299,15 +299,6 @@ describe("Studio plugin discovery", () => {
         discoverSample("sample_a", "/plugins/sample-a", undefined, routes),
       ),
     ).toThrow(/additionalRoutes/);
-    // A kiosk page has its own shell, so it never mounts inside the chrome.
-    expect(() =>
-      pluginStandaloneRouteObjects(
-        { topLevel: false },
-        discoverSample("sample_a", "/plugins/sample-a", declared, [
-          { ...routes[0]!, kiosk: true },
-        ]),
-      ),
-    ).toThrow(/needs topLevel: true/);
   });
 
   it("gives every plugin standalone route exactly one place in the Studio router", () => {

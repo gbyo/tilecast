@@ -13,8 +13,6 @@ import { HostedFeedsPage } from "./feeds/HostedFeedsPage";
 import { HostedStatusPage } from "./status/HostedStatusPage";
 import { hasStatusPage } from "./status/model";
 import { hostedLandingPage } from "./landing";
-import { HostedLinksPage } from "./links/HostedLinksPage";
-import { hasLinksPage } from "./links/model";
 import { HostedWebhooksPage } from "./webhooks/HostedWebhooksPage";
 import { hasWebhooksPage } from "./webhooks/model";
 
@@ -41,7 +39,7 @@ const crumb = (breadcrumb: string, key: string) => ({
 /**
  * The pages the host generates for a Plugin Manifest API 3 plugin: the list,
  * the create and edit pages of each instance kind, the settings page, the
- * connection, feed, webhook, and public link pages, and the status page.
+ * connection, feed, and webhook pages, and the status page.
  * The first kind also answers `new` and `:id` directly below the plugin's
  * route, the addresses its pages had before the host generated them.
  */
@@ -64,7 +62,6 @@ export function hostedRouteObjects(
       connections: HostedConnectionsPage,
       feeds: HostedFeedsPage,
       webhooks: HostedWebhooksPage,
-      links: HostedLinksPage,
       status: HostedStatusPage,
     } as const;
     const Page = pages[landing];
@@ -158,13 +155,6 @@ export function hostedRouteObjects(
       path: "webhooks",
       element: <HostedWebhooksPage {...props} />,
       handle: crumb("Webhooks", "hosted.breadcrumbs.webhooks"),
-    });
-  }
-  if (hasLinksPage(v3)) {
-    out.push({
-      path: "links",
-      element: <HostedLinksPage {...props} />,
-      handle: crumb("Links", "hosted.breadcrumbs.links"),
     });
   }
   if (hasStatusPage(v3)) {

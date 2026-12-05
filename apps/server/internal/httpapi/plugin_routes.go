@@ -68,22 +68,6 @@ func (s *server) mountPluginRoutes(api chi.Router) {
 			group.With(middlewares...).Method(route.Method, route.Pattern, s.pluginHandler(route))
 		}
 	})
-	// A kiosk reaches only AccessKiosk routes, below /kiosk, with its own
-	// cookie and CSRF token. requireUser never runs here, so a dashboard
-	// session grants nothing on these paths.
-	api.Group(func(group chi.Router) {
-		group.Use(s.requireKiosk)
-		for _, route := range routes {
-			if !route.Access.IsKiosk() {
-				continue
-			}
-			handler := s.kioskPluginHandler(route)
-			if route.RateLimit == plugin.RateLimitOperations {
-				handler = s.operationsRateLimit(handler)
-			}
-			group.Method(route.Method, "/kiosk"+route.Pattern, handler)
-		}
-	})
 }
 
 // checkPluginRoutes refuses a plugin route that could answer a path a core

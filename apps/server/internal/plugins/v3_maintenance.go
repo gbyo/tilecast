@@ -99,9 +99,6 @@ func (s *Service) maintain(ctx context.Context, retention bool) {
 		if _, err := s.PurgePersonalData(ctx); err != nil && ctx.Err() == nil {
 			s.logger.Warn("plugin personal data retention pass failed", "error", err)
 		}
-		if _, err := s.PurgeLinkHistory(ctx); err != nil && ctx.Err() == nil {
-			s.logger.Warn("plugin link history retention pass failed", "error", err)
-		}
 	}
 }
 

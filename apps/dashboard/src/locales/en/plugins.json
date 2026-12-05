@@ -51,8 +51,7 @@
   "tabs": {
     "installed": "Installed",
     "explore": "Explore",
-    "viewsLabel": "Plugin views",
-    "kiosks": "Kiosks"
+    "viewsLabel": "Plugin views"
   },
   "store": {
     "title": "Explore plugins",
@@ -574,8 +573,7 @@
       "feeds": "Feeds",
       "feedRecords": "Records",
       "status": "Status",
-      "webhooks": "Webhooks",
-      "links": "Links"
+      "webhooks": "Webhooks"
     },
     "connections": {
       "title": "Connections",
@@ -1066,45 +1064,6 @@
       "missingHint": "The chosen playlist was deleted. Choose another playlist.",
       "pickerTitle": "Choose {{label}}",
       "confirm": "Use playlist"
-    },
-    "links": {
-      "title": "Public links",
-      "open": "Public links",
-      "description": "Short addresses that QR codes on screens contain. Tilecast counts each scan and sends the phone to the stored page.",
-      "loadError": "The public links could not be loaded.",
-      "noPublicUrl": "TILECAST_PUBLIC_URL is not set to a usable address, so links have no address. Phones off this network cannot open them.",
-      "scanMeaning": "A scan is one request for a link from one device in 10 minutes. It is not a count of people who saw the screen.",
-      "countingTotal": "One count for each link",
-      "countingScreen": "Counted by screen",
-      "lifetime_one": "A link stays open for at most {{count}} day.",
-      "lifetime_other": "A link stays open for at most {{count}} days.",
-      "fixedOrigins": "Links send people only to these sites",
-      "current": "Current links",
-      "empty": "The plugin has made no links of this kind yet.",
-      "ended_one": "{{count}} ended link, {{scans}} scans in total.",
-      "ended_other": "{{count}} ended links, {{scans}} scans in total.",
-      "unknownScreen": "A screen",
-      "scans_one": "{{count}} scan",
-      "scans_other": "{{count}} scans",
-      "expires": "ends {{when}}",
-      "address": "QR code address",
-      "delete": "Delete link",
-      "deleteTitle": "Delete this link?",
-      "deleteBody": "QR codes that contain this address stop working at once. Its scan counts stay until they expire.",
-      "deleted": "Link deleted",
-      "manageOnly": "Only people who can manage plugins can change approved sites.",
-      "origins": {
-        "title": "Approved sites",
-        "empty": "No site is approved. The plugin cannot make links of this kind until you approve one.",
-        "add": "Site to approve",
-        "hint": "An https address with no path, such as https://example.org.",
-        "approve": "Approve",
-        "approved": "Site approved",
-        "remove": "Remove",
-        "removed": "Site removed",
-        "removeTitle": "Remove {{origin}}?",
-        "removeBody": "Current links to this site stop working at once."
-      }
     }
   },
   "secrets": {
@@ -1131,69 +1090,6 @@
       "description": "Owner and Administrator hold each of these while the plugin is installed. You can grant them to custom roles on the Roles page.",
       "holders": "Installing this plugin again returns these grants:",
       "holder": "{{role}}: {{capabilities}}"
-    }
-  },
-  "kiosks": {
-    "title": "Kiosks",
-    "description": "Shared devices, such as a counter tablet, that show one plugin kiosk page without a signed-in person. A kiosk holds only the capabilities you give it.",
-    "add": "Add kiosk",
-    "loadFailed": "The kiosks could not be loaded.",
-    "emptyTitle": "No kiosks",
-    "emptyDescription": "Add a kiosk, then type its code on the device.",
-    "noPages": "No installed plugin offers a kiosk page.",
-    "status": {
-      "enrollment_pending": "Waiting for code",
-      "enrollment_expired": "Code expired",
-      "active": "Active",
-      "expired": "Expired",
-      "revoked": "Revoked",
-      "plugin_unavailable": "Plugin unavailable"
-    },
-    "lastUsed": "Last used {{when}}",
-    "neverUsed": "Not used yet",
-    "expires": "Expires {{when}}",
-    "revokedAt": "Revoked {{when}}",
-    "renew": "New code",
-    "renewTitle": "Make a new code for {{name}}?",
-    "renewBody": "The device that uses this kiosk now is signed out. Type the new code on the device that should show the page.",
-    "revoke": "Revoke",
-    "revokeTitle": "Revoke {{name}}?",
-    "revokeBody": "The device stops showing the page on its next request. You cannot undo this; add a new kiosk instead.",
-    "revoked": "Kiosk revoked.",
-    "codeTitle": "Enrollment code for {{name}}",
-    "codeLabel": "Enrollment code",
-    "codeHint": "Open the address below on the device and type the code before {{when}}. The code works once and is not shown again.",
-    "enrollAddress": "Enrollment address",
-    "codeDone": "Done",
-    "form": {
-      "title": "Add kiosk",
-      "description": "Choose the page and what the device may do. Anyone who stands at the device can use these capabilities.",
-      "name": "Name",
-      "nameHint": "For example, Front desk tablet.",
-      "page": "Kiosk page",
-      "instance": "Item",
-      "chooseInstance": "Choose one",
-      "instanceHint": "The kiosk shows this one.",
-      "instancesUnavailable": "Studio cannot list these here. Ask the plugin's maintainer.",
-      "capabilities": "Capabilities",
-      "capabilitiesHint": "Give only what the device needs. A capability adds the capabilities it needs.",
-      "lifetime": "Lifetime",
-      "lifetimeHint": "After this, the kiosk stops working and you add a new one.",
-      "days_one": "{{count}} day",
-      "days_other": "{{count}} days",
-      "create": "Create and show code",
-      "cancel": "Cancel"
-    },
-    "enroll": {
-      "title": "Set up this kiosk",
-      "description": "Type the code from Tilecast Studio. This device then shows one page and nothing else.",
-      "code": "Enrollment code",
-      "hint": "Ask a Tilecast manager for a code. It works once, for ten minutes.",
-      "submit": "Set up kiosk"
-    },
-    "shell": {
-      "unavailableTitle": "This kiosk page is not available",
-      "unavailableDescription": "The plugin is not installed, or this version of Tilecast does not have the page. Ask a Tilecast manager."
     }
   }
 }

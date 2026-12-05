@@ -52,18 +52,6 @@ func WriteError(w http.ResponseWriter, r *http.Request, err error, logger *slog.
 		writeErrorCode(w, http.StatusConflict, "plugin_webhook_token_limit", fmt.Sprintf("A webhook has at most %d active tokens. Revoke one first.", MaxActiveWebhookTokens))
 	case errors.Is(err, ErrWebhookTokenInvalid):
 		writeErrorCode(w, http.StatusBadRequest, "invalid_plugin_webhook_token", err.Error())
-	case errors.Is(err, ErrKioskNotFound):
-		writeErrorCode(w, http.StatusNotFound, "kiosk_not_found", "The kiosk was not found or is already revoked.")
-	case errors.Is(err, ErrKioskInvalid):
-		writeErrorCode(w, http.StatusBadRequest, "invalid_kiosk", err.Error())
-	case errors.Is(err, ErrLinkNotFound):
-		writeErrorCode(w, http.StatusNotFound, "plugin_link_not_found", "The link was not found.")
-	case errors.Is(err, ErrLinkUnapproved):
-		writeErrorCode(w, http.StatusConflict, "plugin_link_origin_not_approved", ErrLinkUnapproved.Error()+".")
-	case errors.Is(err, ErrLinkOriginState):
-		writeErrorCode(w, http.StatusConflict, "plugin_link_fixed_origins", "This link kind sends people only to the origins its plugin declares.")
-	case errors.Is(err, ErrLinkInvalid):
-		writeErrorCode(w, http.StatusBadRequest, "invalid_plugin_link", err.Error())
 	case errors.Is(err, plugin.ErrOutOfScope):
 		writeErrorCode(w, http.StatusForbidden, "out_of_scope", "Some of the selected screens are outside your screen access.")
 	default:

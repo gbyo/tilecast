@@ -29,7 +29,6 @@ import {
 import serverServices from "../server-services.json" with { type: "json" };
 import {
   connectionProblems,
-  parseCanonicalOrigin,
   MAX_OAUTH_ENDPOINT_LENGTH,
   MAX_OAUTH_PARAMETER_VALUE,
   MAX_OAUTH_PARAMETERS,
@@ -867,7 +866,6 @@ const providersDeclaration = z.strictObject({
 });
 
 export const MAX_PLUGIN_CAPABILITIES = 32;
-export const MAX_KIOSK_PAGES = 8;
 
 const accessDeclaration = z
   .strictObject({
@@ -893,38 +891,6 @@ const accessDeclaration = z
       )
       .max(MAX_PLUGIN_CAPABILITIES)
       .optional(),
-    kiosks: z
-      .array(
-        z.strictObject({
-          id: z.string().regex(/^[a-z][a-z0-9_]{0,31}$/),
-          title: z.string().min(1).max(80),
-          description: z.string().max(280).optional(),
-          route: z
-            .string()
-            .regex(/^\/[a-z0-9][a-z0-9/-]{0,119}$/)
-            .describe(
-              "A Studio standalone route of the plugin, listed in studio.additionalRoutes, that the kiosk shell renders.",
-            ),
-          capabilities: z
-            .array(z.string().regex(/^[a-z][a-z0-9_]{0,31}$/))
-            .min(1)
-            .max(MAX_PLUGIN_CAPABILITIES)
-            .describe(
-              "Short names of this plugin's capabilities that a kiosk of this page may hold. A kiosk never holds a core capability.",
-            ),
-          instanceKind: z
-            .string()
-            .optional()
-            .describe(
-              "When set, an operator picks one instance of this kind for the kiosk.",
-            ),
-        }),
-      )
-      .max(MAX_KIOSK_PAGES)
-      .optional()
-      .describe(
-        "Pages that a shared device can show without a personal account. An Owner or Administrator enrolls each kiosk.",
-      ),
   })
   .superRefine((access, context) => {
     const names = new Set<string>();
@@ -956,7 +922,10 @@ const accessDeclaration = z
       }
     }
     const byName = new Map(
-      (access.capabilities ?? []).map((capability) => [capability.name, capability]),
+      (access.capabilities ?? []).map((capability) => [
+        capability.name,
+        capability,
+      ]),
     );
     const visiting = new Set<string>();
     const visited = new Set<string>();
@@ -975,101 +944,6 @@ const accessDeclaration = z
       context.addIssue({
         code: "custom",
         message: "plugin capability requirements contain a cycle",
-      });
-    const pages = new Set<string>();
-    for (const page of access.kiosks ?? []) {
-      if (pages.has(page.id))
-        context.addIssue({
-          code: "custom",
-          message: `kiosk page ${page.id} is declared twice`,
-        });
-      pages.add(page.id);
-      if (page.route === "/kiosk" || page.route.startsWith("/kiosk/"))
-        context.addIssue({
-          code: "custom",
-          message: `kiosk page ${page.id} must live outside /kiosk`,
-        });
-      for (const name of page.capabilities) {
-        const declared = (access.capabilities ?? []).find(
-          (capability) => capability.name === name,
-        );
-        if (!declared)
-          context.addIssue({
-            code: "custom",
-            message: `kiosk page ${page.id} offers ${name}, which is not declared`,
-          });
-        else if (
-          (declared.requires ?? []).some((required) => required.includes("."))
-        )
-          context.addIssue({
-            code: "custom",
-            message: `kiosk page ${page.id} offers ${name}, which requires a core capability; a kiosk holds none`,
-          });
-        else if ((declared.requires ?? []).some((required) => !page.capabilities.includes(required)))
-          context.addIssue({
-            code: "custom",
-            message: `kiosk page ${page.id} offers ${name} without its required capabilities`,
-          });
-      }
-    }
-  });
-
-export const MAX_LINK_KINDS = 8;
-export const MAX_LINK_LIFETIME_DAYS = 400;
-export const MAX_LINK_ORIGINS = 8;
-
-const linkDeclaration = z
-  .strictObject({
-    id: z
-      .string()
-      .regex(/^[a-z][a-z0-9_]{0,31}$/)
-      .describe("Identifier that links.create@1 names. It never changes."),
-    title: text(80),
-    origins: z
-      .array(
-        z
-          .string()
-          .max(MAX_ORIGIN_LENGTH)
-          .regex(
-            /^https:\/\/(?:[a-z0-9.-]+|\[[0-9a-f:.]+\])(:[0-9]{1,5})?$/,
-            "must be a canonical https origin",
-          )
-          .refine((raw) => parseCanonicalOrigin(raw)?.scheme === "https", {
-            message: "must be a canonical https origin",
-          }),
-      )
-      .min(1)
-      .max(MAX_LINK_ORIGINS)
-      .optional()
-      .describe("The https origins a link of this kind may send people to."),
-    operator: z
-      .literal(true)
-      .optional()
-      .describe(
-        "An Owner or Administrator approves each target origin in Studio. Declare this or origins, not both.",
-      ),
-    counting: z
-      .enum(["total", "screen"])
-      .describe(
-        "total: one counter for each link. screen: a link names a screen, and each screen has its own link.",
-      ),
-    maxLifetimeDays: z
-      .number()
-      .int()
-      .min(1)
-      .max(MAX_LINK_LIFETIME_DAYS)
-      .describe("The longest a link of this kind stays open."),
-  })
-  .superRefine((link, context) => {
-    if ((link.operator === true) === (link.origins !== undefined))
-      context.addIssue({
-        code: "custom",
-        message: `links.${link.id} declares fixed origins or operator, exactly one`,
-      });
-    if (new Set(link.origins ?? []).size !== (link.origins ?? []).length)
-      context.addIssue({
-        code: "custom",
-        message: `links.${link.id} declares an origin twice`,
       });
   });
 
@@ -1163,13 +1037,6 @@ const v3Members = {
     .optional()
     .describe(
       "Plugin capabilities that roles can hold. Owner and Administrator hold every one; custom roles hold those an operator grants.",
-    ),
-  links: z
-    .array(linkDeclaration)
-    .max(MAX_LINK_KINDS)
-    .optional()
-    .describe(
-      "Public link kinds. links.create@1 returns a short code that the host answers at /api/v1/links/{code} with a redirect to the stored https target.",
     ),
 };
 
@@ -1291,37 +1158,6 @@ export function manifestV3Problems(
     )
       problems.push(
         `service ${value} is not a Server service a bundled plugin can call`,
-      );
-  }
-  const linkIDs = new Set<string>();
-  for (const link of manifest.links ?? []) {
-    if (linkIDs.has(link.id))
-      problems.push(`links: ${link.id} is declared twice`);
-    linkIDs.add(link.id);
-  }
-  if ((manifest.links ?? []).length > 0 !== declared.has("links.create"))
-    problems.push(
-      "a plugin that declares links declares links.create@1, and only such a plugin does",
-    );
-  if (declared.has("links.stats") && (manifest.links ?? []).length === 0)
-    problems.push("links.stats@1 needs a declared link kind");
-  for (const page of manifest.access?.kiosks ?? []) {
-    if (!manifest.studio?.entrypoint)
-      problems.push(
-        "access.kiosks needs a studio entrypoint that renders the pages",
-      );
-    if (!(manifest.studio?.additionalRoutes ?? []).includes(page.route))
-      problems.push(
-        `access.kiosks.${page.id}.route must be one of studio.additionalRoutes`,
-      );
-    if (
-      page.instanceKind !== undefined &&
-      !(manifest.instances ?? []).some(
-        (kind) => kind.kind === page.instanceKind,
-      )
-    )
-      problems.push(
-        `access.kiosks.${page.id} names instance kind ${page.instanceKind}, which the manifest does not declare`,
       );
   }
   problems.push(

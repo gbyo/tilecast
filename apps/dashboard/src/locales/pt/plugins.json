@@ -53,8 +53,7 @@
   "tabs": {
     "installed": "Instalado",
     "explore": "Explorar",
-    "viewsLabel": "Visualizações de plug-in",
-    "kiosks": "Quiosques"
+    "viewsLabel": "Visualizações de plug-in"
   },
   "store": {
     "title": "Explorar plug-ins",
@@ -578,8 +577,7 @@
       "feeds": "Feeds",
       "feedRecords": "Records",
       "status": "Estado",
-      "webhooks": "Webhooks",
-      "links": "Links"
+      "webhooks": "Webhooks"
     },
     "connections": {
       "title": "Connections",
@@ -1086,48 +1084,6 @@
       "missingHint": "A playlist escolhida foi excluída. Escolha outra playlist.",
       "pickerTitle": "Escolher {{label}}",
       "confirm": "Usar playlist"
-    },
-    "links": {
-      "title": "Links públicos",
-      "open": "Links públicos",
-      "description": "Endereços curtos contidos nos códigos QR das telas. O Tilecast conta cada leitura e envia o telefone para a página guardada.",
-      "loadError": "Não foi possível carregar os links públicos.",
-      "noPublicUrl": "TILECAST_PUBLIC_URL não tem um endereço utilizável, então os links não têm endereço. Telefones fora desta rede não conseguem abri-los.",
-      "scanMeaning": "Uma leitura é um pedido de um link a partir de um aparelho em 10 minutos. Não é a contagem de pessoas que viram a tela.",
-      "countingTotal": "Uma contagem por link",
-      "countingScreen": "Contado por tela",
-      "lifetime_one": "Um link fica aberto por no máximo {{count}} dia.",
-      "lifetime_other": "Um link fica aberto por no máximo {{count}} dias.",
-      "lifetime_many": "Um link fica aberto por no máximo {{count}} dias.",
-      "fixedOrigins": "Os links levam apenas a estes sites",
-      "current": "Links atuais",
-      "empty": "O plugin ainda não criou links deste tipo.",
-      "ended_one": "{{count}} link encerrado, {{scans}} leituras no total.",
-      "ended_other": "{{count}} links encerrados, {{scans}} leituras no total.",
-      "ended_many": "{{count}} links encerrados, {{scans}} leituras no total.",
-      "unknownScreen": "Uma tela",
-      "scans_one": "{{count}} leitura",
-      "scans_other": "{{count}} leituras",
-      "scans_many": "{{count}} leituras",
-      "expires": "termina em {{when}}",
-      "address": "Endereço do código QR",
-      "delete": "Excluir link",
-      "deleteTitle": "Excluir este link?",
-      "deleteBody": "Os códigos QR com este endereço deixam de funcionar imediatamente. As contagens ficam até expirarem.",
-      "deleted": "Link excluído",
-      "manageOnly": "Somente quem pode gerenciar plugins pode alterar os sites aprovados.",
-      "origins": {
-        "title": "Sites aprovados",
-        "empty": "Nenhum site foi aprovado. O plugin não pode criar links deste tipo até você aprovar um.",
-        "add": "Site a aprovar",
-        "hint": "Um endereço https sem caminho, como https://example.org.",
-        "approve": "Aprovar",
-        "approved": "Site aprovado",
-        "remove": "Remover",
-        "removed": "Site removido",
-        "removeTitle": "Remover {{origin}}?",
-        "removeBody": "Os links atuais para este site deixam de funcionar imediatamente."
-      }
     }
   },
   "secrets": {
@@ -1154,70 +1110,6 @@
       "description": "O Proprietário e o Administrador têm cada uma enquanto o plug-in estiver instalado. Você pode concedê-las a papéis personalizados na página Papéis.",
       "holders": "Instalar este plug-in novamente devolve estas concessões:",
       "holder": "{{role}}: {{capabilities}}"
-    }
-  },
-  "kiosks": {
-    "title": "Quiosques",
-    "description": "Dispositivos compartilhados, como um tablet de balcão, que mostram uma página de quiosque de um plug-in sem uma pessoa conectada. Um quiosque tem apenas as capacidades que você der a ele.",
-    "add": "Adicionar quiosque",
-    "loadFailed": "Não foi possível carregar os quiosques.",
-    "emptyTitle": "Nenhum quiosque",
-    "emptyDescription": "Adicione um quiosque e digite o código dele no dispositivo.",
-    "noPages": "Nenhum plug-in instalado oferece uma página de quiosque.",
-    "status": {
-      "enrollment_pending": "Aguardando código",
-      "enrollment_expired": "Código expirado",
-      "active": "Ativo",
-      "expired": "Expirado",
-      "revoked": "Revogado",
-      "plugin_unavailable": "Plug-in indisponível"
-    },
-    "lastUsed": "Último uso: {{when}}",
-    "neverUsed": "Ainda não usado",
-    "expires": "Expira: {{when}}",
-    "revokedAt": "Revogado: {{when}}",
-    "renew": "Novo código",
-    "renewTitle": "Criar um novo código para {{name}}?",
-    "renewBody": "O dispositivo que usa este quiosque agora será desconectado. Digite o novo código no dispositivo que deve mostrar a página.",
-    "revoke": "Revogar",
-    "revokeTitle": "Revogar {{name}}?",
-    "revokeBody": "O dispositivo deixa de mostrar a página na próxima solicitação. Não é possível desfazer; adicione um novo quiosque.",
-    "revoked": "Quiosque revogado.",
-    "codeTitle": "Código de inscrição de {{name}}",
-    "codeLabel": "Código de inscrição",
-    "codeHint": "Abra o endereço abaixo no dispositivo e digite o código antes de {{when}}. O código funciona uma vez e não é mostrado de novo.",
-    "enrollAddress": "Endereço de inscrição",
-    "codeDone": "Concluído",
-    "form": {
-      "title": "Adicionar quiosque",
-      "description": "Escolha a página e o que o dispositivo pode fazer. Qualquer pessoa diante do dispositivo pode usar essas capacidades.",
-      "name": "Nome",
-      "nameHint": "Por exemplo, Tablet da recepção.",
-      "page": "Página de quiosque",
-      "instance": "Item",
-      "chooseInstance": "Escolha um",
-      "instanceHint": "O quiosque mostra este.",
-      "instancesUnavailable": "O Studio não consegue listá-los aqui. Fale com quem mantém o plug-in.",
-      "capabilities": "Capacidades",
-      "capabilitiesHint": "Dê apenas o que o dispositivo precisa. Uma capacidade adiciona as capacidades de que precisa.",
-      "lifetime": "Duração",
-      "lifetimeHint": "Depois disso, o quiosque para de funcionar e você adiciona um novo.",
-      "days_one": "{{count}} dia",
-      "days_other": "{{count}} dias",
-      "days_many": "{{count}} dias",
-      "create": "Criar e mostrar o código",
-      "cancel": "Cancelar"
-    },
-    "enroll": {
-      "title": "Configurar este quiosque",
-      "description": "Digite o código do Tilecast Studio. Depois, este dispositivo mostra apenas uma página.",
-      "code": "Código de inscrição",
-      "hint": "Peça um código a um gerente do Tilecast. Ele funciona uma vez, por dez minutos.",
-      "submit": "Configurar quiosque"
-    },
-    "shell": {
-      "unavailableTitle": "Esta página de quiosque não está disponível",
-      "unavailableDescription": "O plug-in não está instalado ou esta versão do Tilecast não tem a página. Fale com um gerente do Tilecast."
     }
   }
 }

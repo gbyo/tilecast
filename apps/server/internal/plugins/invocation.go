@@ -34,7 +34,6 @@ const (
 
 // BundledActor is the operator behind a studio invocation.
 type BundledActor struct {
-	KioskID      uuid.UUID
 	UserID       uuid.UUID
 	Role         string
 	Capabilities []string
@@ -106,12 +105,6 @@ func (set *invocationSet) valid(item *invocation) bool {
 // operatorInvocation issues a studio invocation for the request's operator,
 // or a background one for work without an operator (demo seeding).
 func (s *Service) operatorInvocation(ctx context.Context, pluginID string) (context.Context, func()) {
-	if principal, ok := plugin.PrincipalFrom(ctx); ok {
-		if principal.Kiosk != nil {
-			return s.invocations.issue(ctx, &invocation{pluginID: pluginID, context: invocationStudio,
-				actor: &BundledActor{KioskID: principal.Kiosk.ID, Role: "kiosk", Capabilities: append([]string(nil), principal.Capabilities...)}})
-		}
-	}
 	if principal, ok := plugin.PrincipalFrom(ctx); ok && principal.UserID != uuid.Nil {
 		return s.invocations.issue(ctx, &invocation{pluginID: pluginID, context: invocationStudio,
 			actor: &BundledActor{UserID: principal.UserID, Role: principal.Role, Capabilities: append([]string(nil), principal.Capabilities...)}})

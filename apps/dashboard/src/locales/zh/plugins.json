@@ -49,8 +49,7 @@
   "tabs": {
     "installed": "已安装",
     "explore": "探索",
-    "viewsLabel": "插件视图",
-    "kiosks": "自助终端"
+    "viewsLabel": "插件视图"
   },
   "store": {
     "title": "探索插件",
@@ -570,8 +569,7 @@
       "feeds": "提供给",
       "feedRecords": "Records",
       "status": "状态",
-      "webhooks": "网络钩子",
-      "links": "链接"
+      "webhooks": "网络钩子"
     },
     "connections": {
       "title": "Connections",
@@ -1046,42 +1044,6 @@
       "missingHint": "所选播放列表已被删除。请选择其他播放列表。",
       "pickerTitle": "选择{{label}}",
       "confirm": "使用播放列表"
-    },
-    "links": {
-      "title": "公开链接",
-      "open": "公开链接",
-      "description": "屏幕上二维码包含的短地址。Tilecast 统计每次扫描，并把手机转到保存的页面。",
-      "loadError": "无法加载公开链接。",
-      "noPublicUrl": "TILECAST_PUBLIC_URL 没有可用地址，因此链接没有地址。此网络以外的手机无法打开它们。",
-      "scanMeaning": "一次扫描是指一台设备在 10 分钟内对一个链接的一次请求，不代表看到屏幕的人数。",
-      "countingTotal": "每个链接一个计数",
-      "countingScreen": "按屏幕计数",
-      "lifetime_other": "链接最多保持开放 {{count}} 天。",
-      "fixedOrigins": "链接只会转到这些网站",
-      "current": "当前链接",
-      "empty": "插件尚未创建此类链接。",
-      "ended_other": "{{count}} 个已结束的链接，共 {{scans}} 次扫描。",
-      "unknownScreen": "某个屏幕",
-      "scans_other": "{{count}} 次扫描",
-      "expires": "{{when}} 结束",
-      "address": "二维码地址",
-      "delete": "删除链接",
-      "deleteTitle": "删除此链接？",
-      "deleteBody": "包含此地址的二维码将立即失效。扫描计数会保留到过期。",
-      "deleted": "链接已删除",
-      "manageOnly": "只有可以管理插件的人才能更改已批准的网站。",
-      "origins": {
-        "title": "已批准的网站",
-        "empty": "尚未批准任何网站。批准之前，插件无法创建此类链接。",
-        "add": "要批准的网站",
-        "hint": "不带路径的 https 地址，例如 https://example.org。",
-        "approve": "批准",
-        "approved": "网站已批准",
-        "remove": "移除",
-        "removed": "网站已移除",
-        "removeTitle": "移除 {{origin}}？",
-        "removeBody": "指向此网站的当前链接将立即失效。"
-      }
     }
   },
   "secrets": {
@@ -1108,68 +1070,6 @@
       "description": "插件安装期间，所有者和管理员拥有其中每一项。您可以在“角色”页面将它们授予自定义角色。",
       "holders": "再次安装此插件会恢复以下授权：",
       "holder": "{{role}}：{{capabilities}}"
-    }
-  },
-  "kiosks": {
-    "title": "自助终端",
-    "description": "共享设备（例如柜台平板）无需任何人登录即可显示某个插件的一个自助终端页面。自助终端只拥有您授予的权限。",
-    "add": "添加自助终端",
-    "loadFailed": "无法加载自助终端。",
-    "emptyTitle": "没有自助终端",
-    "emptyDescription": "添加自助终端，然后在设备上输入其代码。",
-    "noPages": "没有已安装的插件提供自助终端页面。",
-    "status": {
-      "enrollment_pending": "等待代码",
-      "enrollment_expired": "代码已过期",
-      "active": "活动",
-      "expired": "已过期",
-      "revoked": "已撤销",
-      "plugin_unavailable": "插件不可用"
-    },
-    "lastUsed": "上次使用：{{when}}",
-    "neverUsed": "尚未使用",
-    "expires": "到期：{{when}}",
-    "revokedAt": "撤销于：{{when}}",
-    "renew": "新代码",
-    "renewTitle": "为“{{name}}”生成新代码？",
-    "renewBody": "当前使用此自助终端的设备将被注销。请在应显示该页面的设备上输入新代码。",
-    "revoke": "撤销",
-    "revokeTitle": "撤销“{{name}}”？",
-    "revokeBody": "设备在下一次请求时停止显示该页面。此操作无法撤消；请改为添加新的自助终端。",
-    "revoked": "已撤销自助终端。",
-    "codeTitle": "“{{name}}”的注册代码",
-    "codeLabel": "注册代码",
-    "codeHint": "在设备上打开下面的地址，并在 {{when}} 之前输入代码。代码只能使用一次，且不会再次显示。",
-    "enrollAddress": "注册地址",
-    "codeDone": "完成",
-    "form": {
-      "title": "添加自助终端",
-      "description": "选择页面以及设备可以执行的操作。任何站在设备前的人都可以使用这些权限。",
-      "name": "名称",
-      "nameHint": "例如：前台平板。",
-      "page": "自助终端页面",
-      "instance": "项目",
-      "chooseInstance": "请选择",
-      "instanceHint": "自助终端显示此项目。",
-      "instancesUnavailable": "Studio 无法在此列出它们。请联系插件维护者。",
-      "capabilities": "权限",
-      "capabilitiesHint": "只授予设备需要的权限。一个权限会同时添加它所需的权限。",
-      "lifetime": "有效期",
-      "lifetimeHint": "到期后自助终端停止工作，您需要添加新的自助终端。",
-      "days_other": "{{count}} 天",
-      "create": "创建并显示代码",
-      "cancel": "取消"
-    },
-    "enroll": {
-      "title": "设置此自助终端",
-      "description": "输入来自 Tilecast Studio 的代码。之后此设备只显示一个页面。",
-      "code": "注册代码",
-      "hint": "请向 Tilecast 管理员索取代码。代码只能使用一次，有效期十分钟。",
-      "submit": "设置自助终端"
-    },
-    "shell": {
-      "unavailableTitle": "此自助终端页面不可用",
-      "unavailableDescription": "插件未安装，或此版本的 Tilecast 没有该页面。请联系 Tilecast 管理员。"
     }
   }
 }

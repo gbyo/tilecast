@@ -76,7 +76,7 @@ func (d *Dispatcher) pluginSecretGet(ctx context.Context, call Call) (any, *Deni
 func (d *Dispatcher) CallBundled(ctx context.Context, call plugins.BundledCall) (json.RawMessage, error) {
 	var actor *Actor
 	if call.Actor != nil {
-		actor = &Actor{KioskID: call.Actor.KioskID, UserID: call.Actor.UserID, Role: call.Actor.Role, Capabilities: capabilitySet(call.Actor.Capabilities)}
+		actor = &Actor{UserID: call.Actor.UserID, Role: call.Actor.Role, Capabilities: capabilitySet(call.Actor.Capabilities)}
 	}
 	data, denial, failure := d.Call(ctx, Call{
 		PluginID: call.PluginID, Context: call.Context, Actor: actor,

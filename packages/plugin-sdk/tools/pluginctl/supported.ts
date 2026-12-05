@@ -230,12 +230,9 @@ function checkResponses(
   // document a 2xx success.
   const allowsProtocolUpgrade =
     method === "get" && path === "/api/v1/player/socket";
-  // The OAuth callback and a public plugin link answer only a redirect.
   const allowsRedirect =
     method === "get" &&
-    (path ===
-      "/api/v1/plugins/{pluginId}/connections/{connectionId}/callback" ||
-      path === "/api/v1/links/{code}");
+    path === "/api/v1/plugins/{pluginId}/connections/{connectionId}/callback";
   // An inbound plugin webhook acknowledges a stored request with an empty
   // 202, the answer providers such as Microsoft Graph expect.
   const allowsEmptyAcknowledgement =

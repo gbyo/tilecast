@@ -133,13 +133,6 @@ export interface StudioPluginStandaloneRoute {
    * on its own.
    */
   capability?: string;
-  /**
-   * The route is a kiosk page that the manifest declares in
-   * `access.kiosks`. The kiosk shell renders its children at /kiosk for an
-   * enrolled kiosk, with a kiosk session; requests to the plugin's routes
-   * then go to its AccessKiosk routes. Needs `topLevel: true`.
-   */
-  kiosk?: boolean;
   /** The route's content below `path`, as relative child routes. */
   children: RouteObject[];
 }
@@ -158,11 +151,7 @@ export { PluginActionsMenu } from "../plugins/PluginActionsMenu";
 export { usePluginCatalog, pluginsQueryKey } from "../plugins/pluginCatalog";
 
 // The signed-in user, the API, and errors.
-export {
-  useStudioSession,
-  type StudioKiosk,
-  type StudioSession,
-} from "./session";
+export { useStudioSession, type StudioSession } from "./session";
 export { request as studioRequest, ApiError } from "../api/client";
 export { apiErrorMessage, useFormatLocale } from "../i18n";
 export {

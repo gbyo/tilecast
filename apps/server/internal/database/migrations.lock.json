@@ -928,17 +928,5 @@
     "file": "00158_plugin_capabilities.sql",
     "owner": "core",
     "sha256": "9f2f44ea9c7abc8c4b8cd9d82e38ba417ef342c6b8cf8fb09d295ac90ae6aa3a"
-  },
-  {
-    "version": 159,
-    "file": "00159_plugin_links.sql",
-    "owner": "core",
-    "sha256": "40dd718218731868d4eb51a398fa258fbf0672f56752341b9f3b36a664db1546"
-  },
-  {
-    "version": 160,
-    "file": "00160_plugin_kiosks.sql",
-    "owner": "core",
-    "sha256": "a81880fa9c941061922e4a428d24800f19a8d7739bb2920f9f3eaf61b2f746be"
   }
 ]

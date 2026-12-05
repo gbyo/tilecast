@@ -474,35 +474,6 @@ var capabilities = []Capability{
 		},
 	},
 	{
-		// Bundled only. A public link is a short code the host answers with
-		// 303 to a stored https target. No plugin code runs for a scan.
-		ID:          "links.create",
-		Version:     1,
-		Name:        "Public links",
-		Description: "Create and delete this plugin's public links: short codes that send a scan to an approved https address.",
-		Category:    CategoryManage,
-		Contexts:    []string{ContextStudio, ContextBackground, ContextSystem},
-		Callers:     []string{CallerBundled},
-		Operations: []Operation{
-			{Name: "links.create@1/create", CapabilityID: "links.create", CapabilityVersion: 1, Title: "Create public link", Description: "Return the code of a link to an approved target, creating it when no current link has the same kind, target, instance, and screen.", Mutating: true, Contexts: []string{ContextStudio, ContextBackground, ContextSystem}},
-			{Name: "links.create@1/delete", CapabilityID: "links.create", CapabilityVersion: 1, Title: "Delete public link", Description: "Delete one of this plugin's links. Its code then answers a page that names only the installation.", Mutating: true, Contexts: []string{ContextStudio, ContextBackground, ContextSystem}},
-		},
-	},
-	{
-		// Bundled only. Counts are hourly scans; the host stores no client
-		// address or other request data.
-		ID:          "links.stats",
-		Version:     1,
-		Name:        "Public link scans",
-		Description: "Read the hourly scan counts of this plugin's public links.",
-		Category:    CategoryRead,
-		Contexts:    []string{ContextStudio, ContextBackground, ContextSystem},
-		Callers:     []string{CallerBundled},
-		Operations: []Operation{
-			{Name: "links.stats@1/get", CapabilityID: "links.stats", CapabilityVersion: 1, Title: "Read link scans", Description: "Read the scans of this plugin's links in a period of at most 400 days, by hour.", Contexts: []string{ContextStudio, ContextBackground, ContextSystem}},
-		},
-	},
-	{
 		// Bundled only. The publisher is the calling plugin; the host adds
 		// its identity to the event name and queues one delivery for each
 		// installed subscriber in one transaction.

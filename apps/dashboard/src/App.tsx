@@ -77,9 +77,6 @@ import { PluginsPage } from "./pages/PluginsPage";
 import { PluginStoreDetailPage } from "./pages/PluginStoreDetailPage";
 import { PluginStorePage } from "./pages/PluginStorePage";
 import { PluginsLayout } from "./plugins/PluginsLayout";
-import { KioskEnrollPage } from "./kiosk/KioskEnrollPage";
-import { KioskShell } from "./kiosk/KioskShell";
-import { KiosksPage } from "./kiosk/KiosksPage";
 import {
   assertStudioRouteCollisions,
   pluginRouteObjects,
@@ -197,10 +194,6 @@ export const studioRoutes: RouteObject[] = [
   },
   { path: "/setup", element: <AuthPage mode="setup" /> },
   { path: "/login", element: <AuthPage mode="login" /> },
-  // Kiosks: shared devices that show one plugin kiosk page, with their own
-  // credential instead of a signed-in person.
-  { path: "/kiosk/enroll", element: <KioskEnrollPage /> },
-  { path: "/kiosk/*", element: <KioskShell /> },
   { path: "/welcome", element: <OnboardingPage /> },
   { path: "/playlists/:id/preview", element: <PlaylistPreviewPage /> },
   { path: "/layouts/:id/preview", element: <LayoutPreviewPage /> },
@@ -664,20 +657,6 @@ export const studioRoutes: RouteObject[] = [
                     "Browse optional Tilecast plugins and integrations",
                     "/plugins/store",
                     ["add plugin", "plugin store", "integrations"],
-                  ),
-                },
-              },
-              {
-                path: "kiosks",
-                element: <KiosksPage />,
-                handle: {
-                  capabilities: ["plugins.manage"],
-                  breadcrumb: "Kiosks",
-                  search: search(
-                    "Plugins: Kiosks",
-                    "Shared devices that show a plugin kiosk page",
-                    "/plugins/kiosks",
-                    ["kiosk", "counter tablet", "enrollment code"],
                   ),
                 },
               },
