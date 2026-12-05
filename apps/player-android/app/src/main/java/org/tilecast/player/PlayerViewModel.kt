@@ -62,6 +62,7 @@ internal interface PlayerViewModelHost {
     suspend fun resetPairing(): Boolean
     suspend fun resetServer(): Boolean
     suspend fun resumePhoneSetup(): Boolean = false
+    suspend fun respondPhoneSetup(code: String, accept: Boolean): Boolean = false
     suspend fun syncManifest(): CoreManifestResult
     suspend fun rendererRecovery(json: String): CoreRecoveryResult
     suspend fun effectiveConfig(): CorePlayerConfig
@@ -82,6 +83,7 @@ private class ProductionPlayerViewModelHost(
     override suspend fun resetPairing() = delegate.resetPairing()
     override suspend fun resetServer() = delegate.resetServer()
     override suspend fun resumePhoneSetup() = delegate.resumePhoneSetup()
+    override suspend fun respondPhoneSetup(code: String, accept: Boolean) = delegate.respondPhoneSetup(code, accept)
     override suspend fun syncManifest() = delegate.syncManifest()
     override suspend fun rendererRecovery(json: String) = delegate.rendererRecovery(json)
     override suspend fun effectiveConfig() = delegate.effectiveConfig()
@@ -155,7 +157,7 @@ class PlayerViewModel internal constructor(
     /** The installer chose manual entry: the search must not pick a server for them. */
     private var manualEntry = false
 
-    /** Phone setup while Core runs it: a QR code beside the setup screens. */
+    /** Remote setup while Core runs it: the primary QR and code screen. */
     val phoneSetup: StateFlow<CorePhoneSetup?> = host.pairingState
         .map { (it as? CorePairingState.Setup)?.phone }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -252,8 +254,8 @@ class PlayerViewModel internal constructor(
     }
 
     /**
-     * Browses until a server answers. Exactly one answer pairs at once;
-     * several are listed for the installer; none keeps the search going.
+     * Browses until a server answers. When remote setup is available, even
+     * one answer is listed for direct setup rather than chosen automatically.
      */
     private suspend fun search() {
         mutableSetup.value = SetupPhase.Discovering
@@ -266,7 +268,7 @@ class PlayerViewModel internal constructor(
                 }
             }
             val servers = found.values.toList()
-            if (servers.size == 1) {
+            if (servers.size == 1 && phoneSetup.value == null) {
                 connect(servers.single().baseUrl, fromManualEntry = false)
                 return
             }
@@ -278,6 +280,10 @@ class PlayerViewModel internal constructor(
     /** Starts a paused phone setup session again. */
     fun resumePhoneSetup() {
         viewModelScope.launch { host.resumePhoneSetup() }
+    }
+
+    fun respondPhoneSetup(code: String, accept: Boolean) {
+        viewModelScope.launch { host.respondPhoneSetup(code, accept) }
     }
 
     fun showManualEntry() {

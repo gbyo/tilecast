@@ -473,9 +473,8 @@ body {
 #setup-input {
   font-family: inherit;
 }
-/* Keep the scan surface large and the alternative controls reachable at the
- * same time. The layout scrolls on small or portrait displays; discovery
- * results cannot push the QR or manual controls outside the viewport. */
+/* Keep the scan surface large and the secondary direct option reachable.
+ * The layout scrolls on small or portrait displays. */
 #message .setup-layout {
   display: flex;
   align-items: flex-start;
@@ -518,6 +517,59 @@ body {
   flex-direction: column;
   gap: 8px;
 }
+#message .setup-layout--remote {
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+#message .setup-layout--remote .phone-setup {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 1200px;
+}
+#message .phone-setup__body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(20px, 5vw, 64px);
+  width: 100%;
+}
+#message .phone-setup__text {
+  text-align: left;
+  align-items: flex-start;
+  min-width: 0;
+}
+#message .phone-setup__site {
+  font-size: clamp(24px, 3.5vmin, 42px);
+  overflow-wrap: anywhere;
+}
+#message .phone-setup__code {
+  font-size: clamp(32px, 6vmin, 64px);
+  letter-spacing: 0.08em;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+}
+#message .setup-link,
+#message .setup-action {
+  padding: 12px 20px;
+  border: 1px solid #65717e;
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: clamp(16px, 2.3vmin, 24px);
+  cursor: pointer;
+}
+#message .setup-action {
+  background: #16202b;
+  border-color: #4c8bf5;
+}
+#message .setup-link:focus-visible,
+#message .setup-action:focus-visible {
+  outline: 3px solid #4c8bf5;
+  outline-offset: 2px;
+}
 #message .phone-setup__notice {
   color: #ffb4a8;
 }
@@ -559,6 +611,13 @@ body {
   outline-offset: 2px;
 }
 @media (max-aspect-ratio: 1/1), (max-width: 650px) {
+  #message .phone-setup__body {
+    flex-direction: column;
+  }
+  #message .phone-setup__text {
+    text-align: center;
+    align-items: center;
+  }
   #message .setup-layout {
     flex-direction: column;
     align-items: center;

@@ -2,6 +2,8 @@ import { env, exports } from "cloudflare:workers";
 import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { slotName } from "../src/protocol";
+import fixture from "../../../packages/player-contracts/fixtures/phone-setup-envelope.json";
+import { setupCode, normalizeSetupCode } from "../public/code.js";
 
 const ORIGIN = "https://relay.test";
 
@@ -93,7 +95,7 @@ describe("routing", () => {
       method: "DELETE",
     });
     expect(response.status).toBe(405);
-    expect(response.headers.get("Allow")).toBe("GET, PUT, OPTIONS");
+    expect(response.headers.get("Allow")).toBe("GET, PUT, POST, OPTIONS");
   });
 
   it("requires a WebSocket upgrade for the Player", async () => {
@@ -250,3 +252,89 @@ async function runInSlot(
 ) {
   await runInDurableObject(slot, (_, state) => action(state.storage));
 }
+
+describe("typeable setup codes", () => {
+  const k = "A".repeat(1622);
+  function post(auth: string, body?: string) {
+    return exports.default.fetch(`${ORIGIN}/v2/rendezvous`, {
+      method: "POST",
+      headers: { Authorization: auth, "Content-Type": "application/json" },
+      body,
+    });
+  }
+
+  it("derives the same commitment as Player Core", async () => {
+    expect(
+      await setupCode(fixture.player.setupCode, fixture.player.publicKey),
+    ).toBe("VCPGYHV2");
+  });
+
+  it("accepts grouped, pasted and case-insensitive codes", () => {
+    expect(normalizeSetupCode(" k7mf-2x9p ")).toBe("K7MF2X9P");
+    expect(normalizeSetupCode("OIl2-3456")).toBe("01123456");
+    expect(normalizeSetupCode("K7MF2X9")).toBeNull();
+    expect(normalizeSetupCode("K7MF2X9U")).toBeNull();
+  });
+
+  it("registers only a separate public key and returns it to exactly one lookup", async () => {
+    const r = newId();
+    const code = await setupCode(r, k);
+    const registered = await post(`Rendezvous ${r}`, JSON.stringify({ k }));
+    expect(registered.status).toBe(201);
+    expect(await registered.json()).toEqual({ data: { code } });
+    expect((await post(`Rendezvous ${r}`, JSON.stringify({ k }))).status).toBe(
+      409,
+    );
+    const responses = await Promise.all([
+      post(`SetupCode ${code.slice(0, 4).toLowerCase()}-${code.slice(4)}`),
+      post(`SetupCode ${code}`),
+    ]);
+    expect(responses.map((response) => response.status).sort()).toEqual([
+      200, 404,
+    ]);
+    expect(
+      await responses.find((response) => response.status === 200)!.json(),
+    ).toEqual({ data: { r, k } });
+    expect((await post(`Rendezvous ${r}`, JSON.stringify({ k }))).status).toBe(
+      409,
+    );
+    expect((await post(`SetupCode ${code}`)).status).toBe(404);
+  });
+
+  it("revokes a rotated code without opening its slot again", async () => {
+    const r = newId();
+    const code = await setupCode(r, k);
+    expect((await post(`Rendezvous ${r}`, JSON.stringify({ k }))).status).toBe(
+      201,
+    );
+    expect(
+      (await post(`Rendezvous ${r}`, JSON.stringify({ k, revoke: true })))
+        .status,
+    ).toBe(204);
+    expect((await post(`SetupCode ${code}`)).status).toBe(404);
+    expect((await post(`Rendezvous ${r}`, JSON.stringify({ k }))).status).toBe(
+      409,
+    );
+  });
+
+  it("rejects invalid keys and expires a registered code", async () => {
+    const r = newId();
+    expect(
+      (await post(`Rendezvous ${r}`, JSON.stringify({ k: "too short" })))
+        .status,
+    ).toBe(400);
+    const code = await setupCode(r, k);
+    expect((await post(`Rendezvous ${r}`, JSON.stringify({ k }))).status).toBe(
+      201,
+    );
+    const stub = env.SETUP_CODES.get(env.SETUP_CODES.idFromName(code));
+    await runInDurableObject(stub, async (_, state) => {
+      await state.storage.put("entry", {
+        expiresAt: Date.now() - 1,
+        bundle: { r, k },
+      });
+    });
+    expect((await post(`SetupCode ${code}`)).status).toBe(404);
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+  });
+});

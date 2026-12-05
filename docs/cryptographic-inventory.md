@@ -51,7 +51,9 @@ production trust anchors or qualified every platform.
   Keep historical artifacts immutable. Qualify recovery with authenticated
   local releases and do not permit network downgrades.
 - Phone setup: version 2 uses a draft hybrid HPKE envelope and a cross-language
-  fixture. The setup code is additional data, not secret key material. Version
+  fixture. The rendezvous ID is additional data, not secret key material. The
+  typeable code is a 40-bit locator for a separate public key, with mandatory
+  local server-address confirmation, not a cryptographic credential. Version
   1 acceptance is removed. Follow [Phone setup](phone-setup.md) before enabling
   the feature by default.
 - JWT and JOSE: the Linux production Go package graphs from

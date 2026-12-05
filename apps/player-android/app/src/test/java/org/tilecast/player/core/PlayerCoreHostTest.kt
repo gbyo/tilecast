@@ -443,6 +443,15 @@ class PlayerCoreHostTest {
             CorePairingState.Setup(CorePhoneSetup.Ready("https://setup.tilecast.org/#v=1", rejected = true)),
             CorePairingState.parse("""{"state":"setup","phoneSetup":{"state":"ready","url":"https://setup.tilecast.org/#v=1","rejected":true}}"""),
         )
+        val url = "https://setup.tilecast.org/#v=2&r=${"A".repeat(22)}&k=${"A".repeat(1622)}"
+        assertEquals(
+            CorePairingState.Setup(CorePhoneSetup.Ready(url, rejected = false, code = "K7MF2X9P")),
+            CorePairingState.parse("""{"state":"setup","phoneSetup":{"state":"ready","url":"$url","code":"K7MF2X9P"}}"""),
+        )
+        assertEquals(
+            CorePairingState.Setup(CorePhoneSetup.Confirm("https://studio.example.org", "K7MF2X9P")),
+            CorePairingState.parse("""{"state":"setup","phoneSetup":{"state":"confirm","url":"https://studio.example.org","code":"K7MF2X9P"}}"""),
+        )
         assertEquals(
             CorePairingState.Setup(CorePhoneSetup.Paused),
             CorePairingState.parse("""{"state":"setup","phoneSetup":{"state":"paused"}}"""),

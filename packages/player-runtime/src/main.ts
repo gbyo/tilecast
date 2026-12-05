@@ -241,6 +241,9 @@ function run(
         capabilities.phoneSetup && host.setup?.resumePhoneSetup
           ? () => host.setup?.resumePhoneSetup?.()
           : undefined,
+      respondPhoneSetup: host.setup?.respondPhoneSetup
+        ? (code, accept) => host.setup?.respondPhoneSetup?.(code, accept)
+        : undefined,
     },
   });
 

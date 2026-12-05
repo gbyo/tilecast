@@ -239,6 +239,19 @@ input[aria-invalid="true"] {
   display: none;
 }
 
+#code {
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 /* Button default: h-8 rounded-lg bg-primary text-sm font-medium */
 button {
   display: inline-flex;

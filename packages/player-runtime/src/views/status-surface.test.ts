@@ -64,6 +64,7 @@ describe("status-surface phone setup", () => {
       { state: "setup" }
     >["phoneSetup"],
     resumePhoneSetup?: () => void,
+    respondPhoneSetup?: SetupBridge["respondPhoneSetup"],
   ) {
     const view = document.createElement(
       "tc-status-surface",
@@ -74,28 +75,58 @@ describe("status-surface phone setup", () => {
       available: true,
       submit: async () => ({ ok: true }),
       resumePhoneSetup,
+      respondPhoneSetup,
     };
     document.body.append(view);
     return view;
   }
 
-  it("shows the setup QR code beside manual entry", async () => {
+  it("makes the setup QR and typeable code primary, with a reversible direct option", async () => {
     const view = renderPhone({
       state: "ready",
       url: `https://setup.tilecast.org/#v=2&r=${fixture.player.setupCode}&k=${fixture.player.publicKey}`,
+      code: "K7MF2X9P",
     });
     await view.updateComplete;
     const qr = view.querySelector<HTMLImageElement>(".phone-setup__qr");
     expect(qr?.src).toMatch(/^data:image\/svg\+xml/);
-    expect(view.querySelector(".phone-setup h2")?.textContent).toBe(
-      "Set up with your phone",
+    expect(view.querySelector(".phone-setup h1")?.textContent).toBe(
+      "Set up your display",
     );
-    expect(view.querySelector(".phone-setup__notice")).toBeNull();
-    expect(view.querySelector(".setup-address #setup-input")).not.toBeNull();
-    expect(view.querySelector(".setup-layout .phone-setup")).not.toBeNull();
-    expect(view.querySelector(".setup-address h2")?.textContent?.trim()).toBe(
-      "Or connect on this display",
+    expect(view.querySelector(".phone-setup__code")?.textContent?.trim()).toBe(
+      "K7MF-2X9P",
     );
+    expect(view.querySelector(".phone-setup__site")?.textContent?.trim()).toBe(
+      "setup.tilecast.org",
+    );
+    expect(view.querySelector("#setup-input")).toBeNull();
+    view.querySelector<HTMLButtonElement>("#direct-setup")!.click();
+    await view.updateComplete;
+    expect(view.querySelector("#setup-input")).not.toBeNull();
+    const back = Array.from(
+      view.querySelectorAll<HTMLButtonElement>("button"),
+    ).find((button) => button.textContent?.trim() === "Back to setup code");
+    back!.click();
+    await view.updateComplete;
+    expect(view.querySelector(".phone-setup__qr")).not.toBeNull();
+    view.remove();
+  });
+
+  it("requires an explicit local decision for a code-entry delivery", async () => {
+    const respond = vi.fn();
+    const view = renderPhone(
+      { state: "confirm", url: "https://studio.example.org", code: "K7MF2X9P" },
+      undefined,
+      respond,
+    );
+    await view.updateComplete;
+    expect(view.textContent).toContain("https://studio.example.org");
+    expect(view.querySelector("#setup-input")).toBeNull();
+    expect(respond).not.toHaveBeenCalled();
+    view.querySelector<HTMLButtonElement>("#setup-confirm-reject")!.click();
+    expect(respond).toHaveBeenCalledWith("K7MF2X9P", false);
+    view.querySelector<HTMLButtonElement>("#setup-confirm-accept")!.click();
+    expect(respond).toHaveBeenLastCalledWith("K7MF2X9P", true);
     view.remove();
   });
 
