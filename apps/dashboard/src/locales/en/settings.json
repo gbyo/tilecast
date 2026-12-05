@@ -2218,6 +2218,7 @@
     },
     "review": {
       "title": "Mosaic has changed",
+      "releaseAttribution": "Reliability reports may include counts of failure codes and recovery reasons grouped by the Player release that produced them. Raw errors and individual events are not shared.",
       "body": "Newer reports can include information you have not reviewed. It is not sent until you review it.",
       "action": "Review changes"
     },

@@ -2239,6 +2239,7 @@
     },
     "review": {
       "title": "Mosaic ha cambiado",
+      "releaseAttribution": "Los informes de fiabilidad pueden incluir recuentos de códigos de fallo y motivos de recuperación agrupados por la versión del Player que los produjo. No se comparten errores sin procesar ni eventos individuales.",
       "body": "Los informes más recientes pueden incluir información que no ha revisado. No se envía hasta que la revise.",
       "action": "Revisar los cambios"
     },

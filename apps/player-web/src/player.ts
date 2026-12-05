@@ -417,6 +417,7 @@ export class BrowserPlayer {
       },
       {
         eligible: () => proofEligible(this.state),
+        playerVersion: __HOST_VERSION__,
         // A write the browser refuses must be visible, not silent.
         onStorageError: (error) =>
           console.error("Browser Player could not store Activity", error),

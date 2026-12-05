@@ -33,6 +33,7 @@ export class ActivityRecorder {
     firstSequence: number,
     /** Called with a write that could not be stored. Nothing else is lost. */
     private readonly onStorageError: (error: unknown) => void = () => undefined,
+    private readonly playerVersion?: string,
   ) {
     this.next = firstSequence;
     this.startedMonotonicMs = clock.monotonicNow();
@@ -49,13 +50,25 @@ export class ActivityRecorder {
    */
   record(input: ActivityEventInput): void {
     const nowMs = this.clock.wallNow() + this.clock.offsetMs();
-    const record = buildActivityRecord(input, {
-      id: this.uuid(),
-      sequence: this.next++,
-      nowMs,
-      startMs: nowMs,
-      timezone: this.timezone,
-    });
+    const record = buildActivityRecord(
+      this.playerVersion
+        ? {
+            ...input,
+            metadata: {
+              ...input.metadata,
+              observedPlayerFamily: "browser",
+              observedPlayerVersion: this.playerVersion,
+            },
+          }
+        : input,
+      {
+        id: this.uuid(),
+        sequence: this.next++,
+        nowMs,
+        startMs: nowMs,
+        timezone: this.timezone,
+      },
+    );
     // `elapsedRealtimeMs` is the monotonic clock, so a wall-clock correction
     // cannot make it negative.
     record["elapsedRealtimeMs"] = Math.max(

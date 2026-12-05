@@ -11989,7 +11989,10 @@ type MosaicCategories struct {
 type MosaicPreferencesRequest struct {
 	Categories MosaicCategories                 `json:"categories"`
 	Decision   MosaicPreferencesRequestDecision `json:"decision"`
-	Revision   int                              `json:"revision"`
+
+	// ReviewedPolicyVersion The policy version reviewed in the consent dialog. Omit on ordinary category saves and when stopping reporting.
+	ReviewedPolicyVersion *int `json:"reviewedPolicyVersion,omitempty"`
+	Revision              int  `json:"revision"`
 }
 
 // MosaicPreferencesRequestDecision defines model for MosaicPreferencesRequest.Decision.
@@ -24216,7 +24219,7 @@ type ClientInterface interface {
 
 	// PutMosaicPreferencesWithBody Save Mosaic preferences
 	//
-	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Starting or resuming reporting requires explicit acknowledgement of the current reporting policy. An ordinary save without reviewedPolicyVersion preserves an enabled installation's accepted policy. Requires the system.manage capability, the admin scope and the CSRF token.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -24225,7 +24228,7 @@ type ClientInterface interface {
 
 	// PutMosaicPreferences Save Mosaic preferences
 	//
-	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Starting or resuming reporting requires explicit acknowledgement of the current reporting policy. An ordinary save without reviewedPolicyVersion preserves an enabled installation's accepted policy. Requires the system.manage capability, the admin scope and the CSRF token.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -34968,7 +34971,7 @@ func (c *Client) DeleteMosaicData(ctx context.Context, reqEditors ...RequestEdit
 
 // PutMosaicPreferencesWithBody Save Mosaic preferences
 //
-// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Starting or resuming reporting requires explicit acknowledgement of the current reporting policy. An ordinary save without reviewedPolicyVersion preserves an enabled installation's accepted policy. Requires the system.manage capability, the admin scope and the CSRF token.
 //
 // Takes any type of body and a specified content type.
 //
@@ -34987,7 +34990,7 @@ func (c *Client) PutMosaicPreferencesWithBody(ctx context.Context, contentType s
 
 // PutMosaicPreferences Save Mosaic preferences
 //
-// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Starting or resuming reporting requires explicit acknowledgement of the current reporting policy. An ordinary save without reviewedPolicyVersion preserves an enabled installation's accepted policy. Requires the system.manage capability, the admin scope and the CSRF token.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -65920,7 +65923,7 @@ type ClientWithResponsesInterface interface {
 
 	// PutMosaicPreferencesWithBodyWithResponse Save Mosaic preferences
 	//
-	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Starting or resuming reporting requires explicit acknowledgement of the current reporting policy. An ordinary save without reviewedPolicyVersion preserves an enabled installation's accepted policy. Requires the system.manage capability, the admin scope and the CSRF token.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -65929,7 +65932,7 @@ type ClientWithResponsesInterface interface {
 
 	// PutMosaicPreferencesWithResponse Save Mosaic preferences
 	//
-	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+	// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Starting or resuming reporting requires explicit acknowledgement of the current reporting policy. An ordinary save without reviewedPolicyVersion preserves an enabled installation's accepted policy. Requires the system.manage capability, the admin scope and the CSRF token.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -98070,7 +98073,7 @@ func (c *ClientWithResponses) DeleteMosaicDataWithResponse(ctx context.Context, 
 
 // PutMosaicPreferencesWithBodyWithResponse Save Mosaic preferences
 //
-// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Starting or resuming reporting requires explicit acknowledgement of the current reporting policy. An ordinary save without reviewedPolicyVersion preserves an enabled installation's accepted policy. Requires the system.manage capability, the admin scope and the CSRF token.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -98085,7 +98088,7 @@ func (c *ClientWithResponses) PutMosaicPreferencesWithBodyWithResponse(ctx conte
 
 // PutMosaicPreferencesWithResponse Save Mosaic preferences
 //
-// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+// Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Starting or resuming reporting requires explicit acknowledgement of the current reporting policy. An ordinary save without reviewedPolicyVersion preserves an enabled installation's accepted policy. Requires the system.manage capability, the admin scope and the CSRF token.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //

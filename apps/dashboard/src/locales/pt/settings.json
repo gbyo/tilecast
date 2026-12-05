@@ -2239,6 +2239,7 @@
     },
     "review": {
       "title": "O Mosaic mudou",
+      "releaseAttribution": "Os relatórios de confiabilidade podem incluir contagens de códigos de falha e motivos de recuperação agrupados pela versão do Player que os gerou. Erros brutos e eventos individuais não são compartilhados.",
       "body": "Relatórios mais recentes podem incluir informações que você não revisou. Elas só são enviadas depois da sua revisão.",
       "action": "Revisar as mudanças"
     },

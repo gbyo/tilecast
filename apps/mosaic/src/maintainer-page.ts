@@ -61,6 +61,10 @@ td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; }
 .metric span { font: var(--tc-text-metric-label); color: var(--tc-text-secondary); }
 .state-ok { color: var(--tc-status-success); }
 .state-bad { color: var(--tc-status-danger); }
+.comparison-status { white-space: normal; min-width: 170px; }
+.comparison-status strong { display: block; }
+details { margin-top: 16px; }
+summary { cursor: pointer; font: var(--tc-text-panel-title); }
 .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .bar { height: 8px; border-radius: 4px; background: var(--tc-action-primary); min-width: 1px; }
 .bar-cell { width: 40%; }
@@ -176,6 +180,20 @@ function quotaTable(quota) {
   );
 }
 
+function renderReleaseHealth(data) {
+  const health = data.releaseHealth;
+  const labels = { no_baseline: "No baseline", insufficient_data: "Insufficient data", potential_regression: "Potential regression", no_flagged_change: "No flagged change" };
+  const compare = health.comparisons.map((c) => [c.family, c.version, c.baseline || "—",
+    number(c.current.observedHours, 1), number(c.previous?.observedHours, 1),
+    percent(c.current.healthyShare), percent(c.previous?.healthyShare),
+    number(c.current.crashesPer1000Hours, 2), number(c.previous?.crashesPer1000Hours, 2),
+    el("div", { class: "comparison-status" }, el("strong", { class: c.status === "potential_regression" ? "state-bad" : "" }, labels[c.status]), c.reasons.join("; "))]);
+  const trend = health.trend.map((p) => [p.day, p.family, p.version, number(p.installations), number(p.observedHours, 1), percent(p.healthyShare), number(p.crashes), number(p.crashesPer1000Hours, 2)]);
+  return section("Release health", "Comparisons use aggregation dates " + health.from + " to " + health.to + " (UTC). Each family and channel compares its latest release with observed playback, or the selected release with playback, with the preceding release in the same channel. Warnings require at least " + health.minHours + " observed hours across " + health.minPlaybackBuckets + " playback-bearing buckets and " + health.minContributors + " row contributors in one playback-bearing bucket for both releases. Extend the date range for slower reporting cadences. Contributors may include event-only reports. Warnings are screening signals, not proof of a regression.",
+    table(["Family", "Release", "Baseline", "Hours", "Baseline hours", "Healthy", "Baseline healthy", "Crashes / 1000 h", "Baseline crashes / 1000 h", "Status"], compare, [3, 4, 5, 6, 7, 8]),
+    el("details", {}, el("summary", {}, "Release trends by aggregation date"), el("p", { class: "supporting" }, "A bucket contains complete report windows, normally assigned to the window’s last UTC day or to the arrival day for late reports. It may include playback from before the selected dates. The table includes crash-only telemetry buckets for compared releases, with no rate when observed hours are zero. Missing buckets are not zero. Contributors are not unique installations across the range."), table(["Aggregation date", "Family", "Release", "Contributors", "Observed hours", "Healthy", "Crashes", "Crashes / 1000 h"], trend, [3, 4, 5, 6, 7])));
+}
+
 function renderReliability(data) {
   const rel = data.reliability;
   const playback = rowsOf(rel, "reliability.playback").map((row) => {
@@ -201,12 +219,13 @@ function renderReliability(data) {
   });
   const coverage = Object.entries(rel.metrics).map(([id, metric]) => [id, number(metric.kind === "rows" ? Object.values(metric.rows).reduce((a, r) => a + r.installations, 0) : metric.installations ?? Object.values(metric.values || {}).reduce((a, b) => a + b, 0))]);
   return [
+    renderReleaseHealth(data),
     section(
       "Release regressions",
-      "Playback by producing Player release. Unknown version includes legacy, unrecognized or grouped releases. Rates use the observed seconds in each row. Activity failure events have no release attribution and are shown as counts, not rates. Contributions are installation-days.",
+      "Playback by producing Player release. Unknown version includes legacy, unrecognized or grouped releases. Rates use the observed seconds in each row. Activity failure events are shown as counts, not rates. Contributions are installation-days.",
       table(["Family", "Version", "Installation-days", "Observed hours", "Healthy", "Stalled", "Black", "Renderer crashes / 1000 h", "Jank frames / h", "Renderer failure events"], playback, [2, 3, 4, 5, 6, 7, 8, 9]),
     ),
-    section("Failure diagnostics", "Allowlisted Activity failure codes and recovery causes. Counts are event observations, not unique crashes. Only installations accepting policy 2 contribute; Activity events do not carry Player release attribution.", table(["Family", "Version", "Installation-days", "Failure events", "Failure codes", "Stall reasons"], diagnostics, [2])),
+    section("Failure diagnostics", "Allowlisted Activity failure codes and recovery causes. Counts are event observations, not unique crashes. Policy 2 permits family-level counts only; named producing releases require policy 3 consent. Unattributed events and overflow are grouped under Unknown version.", table(["Family", "Version", "Installation-days", "Failure events", "Failure codes", "Stall reasons"], diagnostics, [2])),
     section("Update outcomes", "Terminal update states by source family, target version and channel. Stage is the last durable step a failed update reached.", table(["Family", "Target", "Channel", "Installation-days", "Succeeded", "Failed", "Success rate", "Failed at"], updates, [3, 4, 5, 6])),
     section("Hardware and renderer", "Device state from each screen's latest diagnostics, by Player family.", table(["Family", "Installation-days", "Screens", "Safe mode", "Unexpected reboots", "Decode path", "Network link", "Refresh rate", "Last shutdown"], devices, [1, 2, 3, 4])),
     section("Observation coverage", "How many windows contributed to each reliability metric. For row metrics, a window can contribute to several releases or families. Missing metrics were not observed, which is different from zero. Partial windows: " + number(rel.partialWindows) + " of " + number(rel.installations) + ".", table(["Metric", "Contributions"], coverage, [1])),

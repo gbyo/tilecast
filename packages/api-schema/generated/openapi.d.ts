@@ -6544,7 +6544,7 @@ export interface paths {
     get?: never;
     /**
      * Save Mosaic preferences
-     * @description Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Requires the system.manage capability, the admin scope and the CSRF token.
+     * @description Save the installation's Mosaic decision. share saves the selected categories; decline saves every category as disabled. Reliability and feature usage require installation statistics. The revision must match the stored revision. Starting or resuming reporting requires explicit acknowledgement of the current reporting policy. An ordinary save without reviewedPolicyVersion preserves an enabled installation's accepted policy. Requires the system.manage capability, the admin scope and the CSRF token.
      */
     put: operations["putMosaicPreferences"];
     post?: never;
@@ -9017,6 +9017,8 @@ export interface components {
       /** @enum {string} */
       decision: "share" | "decline";
       categories: components["schemas"]["MosaicCategories"];
+      /** @description The policy version reviewed in the consent dialog. Omit on ordinary category saves and when stopping reporting. */
+      reviewedPolicyVersion?: number;
     };
     MosaicStatus: {
       /** @enum {string} */
@@ -35268,7 +35270,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Preferences changed since they were read, or Mosaic is disabled by deployment policy */
+      /** @description Preferences changed, the current policy needs review, or Mosaic is disabled by deployment policy */
       409: {
         headers: {
           [name: string]: unknown;
