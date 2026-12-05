@@ -971,7 +971,9 @@ impl PresentationEngine {
             if let Some(code) = health.reason_code.as_ref().map(ShortToken::as_str) {
                 let failure_code = match code {
                     "web_process_terminated" => Some("renderer_process_unknown"),
-                    "renderer_process_crashed" | "renderer_process_oom" | "renderer_process_terminated"
+                    "renderer_process_crashed"
+                    | "renderer_process_oom"
+                    | "renderer_process_terminated"
                     | "renderer_process_unknown" => Some(code),
                     _ => None,
                 };

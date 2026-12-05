@@ -202,7 +202,10 @@ func worstCaseReport(t *testing.T, registry *Registry) map[string]any {
 		case "version":
 			return "100.100." + strings.Repeat("9", 2) + string(rune('0'+index%10)) + "-beta.99"[:0] + ""
 		case "packageId":
-			return "org" + string(rune('a'+index%26)) + ".example-package-name.widgets"
+			// The longest accepted ID has four 63-character labels.
+			// Keep IDs distinct across the bounded marketplace rows.
+			label := strings.Repeat("a", 63)
+			return string(rune('a'+index%26)) + label[1:] + "." + label + "." + label + "." + label
 		case "integer":
 			return int64(*field.Max)
 		case "counts":

@@ -275,7 +275,7 @@ window, the report leaves out its window counters.
 
 1. The Server claims a two-minute lease on `mosaic_state`. With several Server replicas on one database, only the replica that holds the lease sends.
 2. The Server stores one pending report: an identifier and a window. A retry uses the same identifier and window.
-3. The Server builds the report, validates it against the registry, and checks the 16 KiB size limit.
+3. The Server builds the report, validates it against the registry, and checks the 32 KiB size limit.
 4. The Server reads the consent revision again. If it changed, the Server cancels the report.
 5. The Server sends the report with a 30-second limit.
 
@@ -387,11 +387,17 @@ The Server and the collector both refuse:
 - a dependent category without installation statistics,
 - a metric that the report's policy version does not cover,
 - a window that is longer than 7 days, not a whole UTC minute, or ends in the future,
-- a body larger than 16,384 bytes.
+- a body larger than 32,768 bytes.
 
 The registry's row and key limits keep the largest possible valid report below
 the size limit. `TestWorstCaseReportFitsTheSizeLimit` builds that report and
 checks the bound.
+
+Policy 2 increases the hard limit from 16 KiB to 32 KiB to allow all bounded
+failure diagnostics by Player family at the same time as the existing metrics.
+The target report size remains 5 KiB. The collector still checks the body size
+before it reads the full body, and the metric allowlist and individual limits
+remain in effect. The larger body limit does not enable additional fields.
 
 ### Missing, unknown and zero
 
