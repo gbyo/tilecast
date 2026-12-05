@@ -216,6 +216,8 @@ Installations that still use the former Compose file with a `build:` section und
 docker compose --env-file deploy/docker/.env -f deploy/docker/compose.yml -f deploy/docker/compose.dev.yml up -d --build
 ```
 
+The Docker build sets the Studio Node.js old-generation heap limit to 4096 MiB. Set `TILECAST_DASHBOARD_HEAP_MB` in the development build environment to change this limit. Give the Docker builder sufficient memory for the heap and other build processes. This setting does not change Server runtime memory limits.
+
 The running server reports its build identity through `tilecastVersion`, `channel`, `buildCommit`, and `buildDate` in the system status response. Stable builds report the bare version with channel `stable`. Beta builds report `X.Y.Z-beta.N` with channel `beta`. Development builds report `0.0.0-dev` with channel `development` plus their real commit, so they are never mistaken for a release. The same identity is stamped into backup manifests (`tilecastVersion`, `serverChannel`, `buildCommit`, `buildDate`); archives written before these fields existed remain valid and decode with empty values.
 
 A Beta server satisfies the compatibility range of an extension package in the same way as its Stable release. A Beta and the Stable release of the same version have the same core version.

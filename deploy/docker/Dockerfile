@@ -50,7 +50,10 @@ COPY widgets widgets
 COPY data-sources data-sources
 COPY plugins plugins
 ARG TILECAST_DASHBOARD_SOURCEMAP=false
+# Studio's TypeScript program can exceed Node's default 2 GiB heap.
+ARG TILECAST_DASHBOARD_HEAP_MB=4096
 RUN --mount=type=cache,id=tilecast-dashboard-tsbuild,target=/src/apps/dashboard/node_modules/.tmp \
+    NODE_OPTIONS="--max-old-space-size=${TILECAST_DASHBOARD_HEAP_MB}" \
     TILECAST_DASHBOARD_SOURCEMAP="${TILECAST_DASHBOARD_SOURCEMAP}" npm run build --workspace @tilecast/dashboard
 
 FROM node-deps AS player-web-build
