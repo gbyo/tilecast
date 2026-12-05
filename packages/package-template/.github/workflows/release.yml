@@ -49,12 +49,19 @@ jobs:
           set -eu
           repository=$(jq -r .distribution.oci tilecast.package.json)
           reference="$repository:$TAG"
-          if oras manifest fetch --descriptor "$reference" >/dev/null 2>&1; then
-            echo "Refusing to replace the published version $reference" >&2
-            exit 1
-          fi
-          oras cp --from-oci-layout build/oci:package "$reference"
           expected=$(cat build/artifact-digest.txt)
+          # A tag from an earlier run that stopped before the release exists
+          # resumes when it holds exactly this build. Any other digest is a
+          # different artifact: never replace it.
+          if published=$(oras manifest fetch --descriptor "$reference" 2>/dev/null); then
+            test "$(echo "$published" | jq -r .digest)" = "$expected" || {
+              echo "Refusing to replace the published version $reference with a different build" >&2
+              exit 1
+            }
+            echo "Resuming the publication of $reference"
+          else
+            oras cp --from-oci-layout build/oci:package "$reference"
+          fi
           actual=$(oras manifest fetch --descriptor "$reference" | jq -r .digest)
           test "$expected" = "$actual"
           echo "repository=$repository" >> "$GITHUB_OUTPUT"
@@ -70,4 +77,8 @@ jobs:
           TAG: ${{ github.ref_name }}
           DIGEST: ${{ steps.push.outputs.digest }}
         run: |
-          gh release create "$TAG" --verify-tag --title "$TAG" --notes "OCI digest: \`$DIGEST\`"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "The release $TAG exists."
+          else
+            gh release create "$TAG" --verify-tag --title "$TAG" --notes "OCI digest: \`$DIGEST\`"
+          fi

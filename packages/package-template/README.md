@@ -93,8 +93,10 @@ versions, and the limits of each service.
 
 1. Bump `packageVersion`, commit, and push the tag `v<packageVersion>`.
 2. `.github/workflows/release.yml` builds and packs the artifact, refuses a
-   version that the registry already holds, pushes it with `oras`, attests
-   its build provenance with Sigstore, and then creates the GitHub release.
+   version that the registry already holds with a different build, pushes it
+   with `oras`, attests its build provenance with Sigstore, and then creates
+   the GitHub release. If a run stops after the push, run it again: the same
+   build resumes from the attestation.
    The workflow file name is part of the provenance identity.
 3. In Tilecast Studio, open **Plugins**, choose **Add from GitHub**, and
    enter the repository address. Studio shows the review:

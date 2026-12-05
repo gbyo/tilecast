@@ -43,10 +43,12 @@ For a package with an external Player plugin, the Wasm fixture test also runs yo
 Bump `packageVersion`, commit, and push the tag `v<packageVersion>`. The template's release workflow then:
 
 1. builds and packs the artifact,
-2. refuses a version that your registry already holds,
+2. refuses a version that your registry already holds with a different build,
 3. pushes the artifact to GitHub Container Registry with `oras`,
 4. attests its build provenance with Sigstore, and
 5. creates the GitHub release last, so Tilecast never sees a release without its artifact.
+
+If a run stops after the push, run the workflow again. A registry version that holds the same build resumes from the attestation, so you never publish a new version number for a failed run.
 
 Tilecast installs the latest published release and verifies its provenance against your repository's GitHub Actions identity. A package without verifying provenance installs only on a development build of Tilecast Server with `TILECAST_ALLOW_UNSIGNED_EXTENSIONS=true`; release builds refuse it.
 
