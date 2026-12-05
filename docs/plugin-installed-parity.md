@@ -45,7 +45,9 @@ It could not delete a key or compare and write. Now:
   adapters over their own tables.
 - A package write keeps the package lifecycle fence and the storage epoch. A
   stale guest cannot write. A reinstalled package does not see the values of
-  the previous installation.
+  the previous installation. The package store applies the fence in its own
+  transaction, so the dispatcher does not open a second one. A call then
+  needs one pool connection.
 - `storage.kv@1` holds a 64 KiB value in base64, so `get`, `set`, and
   `compareAndSet` have larger transport bounds than the default package call
   window. These are the only package operations with larger bounds. The
@@ -114,6 +116,7 @@ the same rules: an explicit grant, one owner, and a conformance test.
 | Activation epoch and reinstall            | `TestPostgresKVCompareAndDeleteKeepTheActivationFence`, `TestKVActivationAndReinstallFences`            |
 | Transport bounds                          | `TestPackageOperationsKeepTheDefaultWindow`                                                             |
 | Outbound policy for the package import    | `TestPackageFetchRefusesBeforeResolving`, `TestPackageFetchUsesTheOutboundEngine`                       |
+| One pool connection for a package call    | `TestPackageStorageServiceNeedsOneConnection` (`internal/extensions/wasm`)                              |
 
 The Shared Storage package (`packages/package-samples/shared-storage`) is the
 installed fixture. The test installs it through the layout verifier, the

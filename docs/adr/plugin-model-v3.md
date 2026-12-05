@@ -1,7 +1,8 @@
 # ADR: Plugin Model V3
 
-Status: proposed, with phases 1–3 implemented for bundled plugins. This
-revision changes future scope and order. The implemented contracts stay
+Status: proposed, with phases 1–3 and the stabilization milestone
+implemented for bundled plugins. This revision changes future scope and
+order. The implemented contracts stay
 in effect. A design note does not authorize implementation.
 
 Implementation: phase 1 is implemented. See
@@ -55,8 +56,10 @@ plugin parity for its members is the next architectural priority:
   harness prove each contract instead, including a screen that goes offline
   and reaches a plugin notification channel through a core incident.
 
-The stabilization milestone (historical phase 3V) is in progress. It
-adds no product feature and no example plugin:
+The stabilization milestone (historical phase 3V) is implemented. Its
+release qualification is open; see
+[Implementation status](#implementation-status). It adds no product
+feature and no example plugin:
 
 - One rule for unattended Server service calls is implemented for packages
   and bundled plugins alike. See section 3.
@@ -67,6 +70,12 @@ adds no product feature and no example plugin:
   [plugin read services](../plugin-read-services.md).
 - The install review shows the contexts of each service grant, for packages
   and bundled plugins.
+- The shared-read corrections are implemented. Proof exports fail before
+  they send a partial file. Playback explanations read the published
+  playlist and published Layout revisions, and authoring and plugin reads
+  keep the draft. Current content matches its selected presentation
+  session. A reader without `datasource.read` does not receive playlist
+  source IDs.
 - A plugin declares up to sixteen instance kinds, up from four. Studio
   shows two to four kinds as tabs and more as a selector. Routes, schemas,
   automation and the Studio pages of every kind come from the manifest
@@ -90,9 +99,9 @@ adds no product feature and no example plugin:
   no concrete consumer and are deferred. Their earlier implementation is
   kept on the branch `park/plugin-v3-links-kiosks`.
 
-The remaining designs are not release requirements. At this revision,
-#1983, #2221, #2222 and #2223 are open. Their merge and qualification
-status must be checked separately. The current contracts are
+The remaining designs are not release requirements.
+[Implementation status](#implementation-status) records what is verified
+and what waits for qualification. The current contracts are
 [Plugin API v1](../plugin-api.md) (retired for authoring),
 [Plugin API v2](../plugin-api-v2.md), [Extension packages](../packages.md),
 [External package service capabilities](../package-services.md), and
@@ -1085,23 +1094,62 @@ independent of the product release number.
 
 ### Stabilization and current work
 
-- Finish #1983 where it fixes zero-instance navigation and the artificial
-  four-tab restriction. Keep bounded instance kinds. Confirm that routes,
-  schemas, automation and UI derive from one definition.
-- Finish #2223 or equivalent shared-read corrections before claiming
-  compatibility and authorization parity.
-- Finish #2221 only after verifying migrated IDs, targeting, content,
-  alerts, forms, audit, upgrades and old Player wire compatibility.
-  Retire API v1 authoring only when no supported consumer needs it.
-  Preserve old Player wire entries and published contracts.
-- Review #2222 before expanding it. Keep plugin-defined capabilities
-  and existing staff routes where narrower permissions are needed.
-  Keep kiosk work only for a concrete consumer and with complete
-  security and lifecycle tests. Separate or defer public links and
-  analytics without such a requirement. Do not start the remaining
-  old Phase 4 features solely because the old table lists them.
+The stabilization work is complete. Keep these rules for later changes:
+
 - Do not rewrite shipped migrations or change published contracts or
   stored authorization without a compatibility plan.
+- Keep old Player wire entries while a supported Player needs them.
+- Do not start the remaining old Phase 4 features solely because the old
+  table lists them.
+
+### Implementation status
+
+This section records the state at the end of the stabilization milestone.
+"Verified" means that automated contract, regression, upgrade or
+conformance tests in this repository cover the behavior. It does not mean
+device or release qualification.
+
+Implemented and verified:
+
+- The foundation contracts (historical phases 1–3) for bundled plugins.
+- One rule for unattended Server service calls.
+- `content.read@2` and `activity.read@1` for packages and bundled plugins,
+  with the shared-read corrections.
+- Up to sixteen generated instance kinds, and zero-instance routes.
+- Emergency Alerts and Forms on Plugin Manifest API 3. Upgrade tests start
+  from schema 138 (Tilecast 1.5.0).
+- Plugin capabilities through roles, staff pages, and pending grants that
+  a role edit keeps.
+- Shared `storage.kv@1` for packages and bundled plugins, tested with a
+  real installed package.
+- One migration sequence through `00159`. Tests apply it to a new
+  database, to schema 138, and to a database at `00158`.
+
+Implemented, awaiting qualification:
+
+- Old Player wire compatibility for Emergency Alerts on real Players.
+  Automated tests cover the wire, not devices.
+- Plugin state delivery at fleet scale.
+  [The measurement](../plugin-state-performance.md) simulates Players in
+  one process on one host.
+- Servers with more than one replica. The Emergency Alerts reconciliation
+  lock is local to one process.
+
+Intentionally host-specific:
+
+- The exceptions in the
+  [installed parity matrix](../plugin-installed-parity.md#compatibility-matrix).
+  An installed guest never reads a raw secret.
+
+Deferred until a consumer needs them:
+
+- Kiosks, public links and link analytics. The branch
+  `park/plugin-v3-links-kiosks` keeps their earlier implementation.
+- More Player services, audio, hardware services, MQTT, TCP and stream
+  transports, a fast state path, participant broadcasting, editor slots,
+  blob storage and example plugins. The branch
+  `park/plugin-v3-player-services` keeps the experimental Player services.
+- The deferred package exports in the installed parity matrix.
 
 ### Installed parity and consolidation
 
