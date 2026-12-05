@@ -43,7 +43,8 @@ The guest embeds `sequence.json`. After you change the sequence or the
 guest, rebuild the module from the repository root:
 
 ```sh
-cargo build -p shared-storage --target wasm32-unknown-unknown --release
-cp target/wasm32-unknown-unknown/release/shared_storage.wasm \
-  packages/package-samples/shared-storage/runtime/shared_storage.wasm
+scripts/package-samples/build.sh
 ```
+
+The build is reproducible. CI rebuilds every sample module and fails when
+a committed module differs from its source.

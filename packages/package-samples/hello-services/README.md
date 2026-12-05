@@ -30,14 +30,14 @@ scheduler retries on the next interval.
 From the repository root:
 
 ```sh
-cargo build -p hello-services --target wasm32-unknown-unknown --release
-cp target/wasm32-unknown-unknown/release/hello_services.wasm \
-  packages/package-samples/hello-services/runtime/hello_services.wasm
+scripts/package-samples/build.sh
 ```
+
+The build is reproducible. CI rebuilds every sample module and fails when
+a committed module differs from its source.
 
 The server suite runs the committed module through the real host
 (`TestSampleHelloServicesReport` in
 `apps/server/internal/extensions/wasm`): validation, instantiation,
 the `run_job` entry, and all three `tilecast.call_v1` round trips.
-Rebuild the module before changing guest behavior; the test fails if
-the committed bytes drift from the source.
+Rebuild the module after you change guest behavior.

@@ -342,9 +342,9 @@ const rules = [
     ["protocol", "player_core"],
   ],
   [/^packages\/package-sdk\//, ["plugins", "server", "docs"]],
-  // The reference Wasm guest SDK and its Hello Services sample ride the
-  // package lanes: plugins validates the sample manifest, and the server
-  // suite runs the committed sample module through the real host.
+  // The reference Wasm guest SDK and its samples ride the package lanes:
+  // plugins tests the guests and checks that each committed module matches
+  // its source, and the server suite runs the modules through the real host.
   [
     /^(packages\/package-guest-sdk|packages\/package-samples)\//,
     ["plugins", "server"],
