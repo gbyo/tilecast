@@ -46,7 +46,11 @@ func (d *Dispatcher) pluginSettingsGet(ctx context.Context, call Call) (any, *De
 	case err != nil:
 		return nil, nil, unavailable(err)
 	}
-	return map[string]any{"values": document.Values, "secrets": document.Secrets, "revision": document.Revision}, nil, nil
+	secrets := document.Secrets
+	if secrets == nil {
+		secrets = map[string]pluginsecrets.State{}
+	}
+	return map[string]any{"values": document.Values, "secrets": secrets, "revision": document.Revision}, nil, nil
 }
 
 func (d *Dispatcher) pluginSecretGet(ctx context.Context, call Call) (any, *Denial, *CallError) {

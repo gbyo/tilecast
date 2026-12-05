@@ -21,9 +21,10 @@ const JOB: &[u8] = b"refresh";
 /// The package's own Data Source contribution, qualified with the package ID.
 const DATA_SOURCE: &str = "example.repository-status.repositories";
 const MAX_REPOSITORIES: usize = 6;
-/// A job has 30 seconds. Rows not refreshed within this budget keep their
-/// last answer.
-const BUDGET_MS: u64 = 20_000;
+/// A job has 30 seconds and one request can take 10. No request starts after
+/// this budget, so the last one ends with time left to publish. Rows not
+/// refreshed within the budget keep their last answer.
+const BUDGET_MS: u64 = 15_000;
 const API_VERSION: &str = "2026-03-10";
 
 #[unsafe(no_mangle)]
@@ -56,26 +57,26 @@ struct Row {
 
 fn refresh() -> Result<(), CallError> {
     let config = settings::organization()?;
-    // Until an operator chooses a connection and repositories, there is
-    // nothing to do. The job succeeds so the scheduler does not back off.
-    let Some(connection) = config.string("github") else {
-        return Ok(());
-    };
     let repositories: Vec<&str> = config
         .strings("repositories")
         .into_iter()
         .filter(|name| valid_repository(name))
         .take(MAX_REPOSITORIES)
         .collect();
+    // An operator who clears the selection empties the table. Before any
+    // selection exists there is no presentation, and this does nothing.
     if repositories.is_empty() {
-        return Ok(());
+        return clear();
     }
-    let client = Client { connection, authenticated: config.secret_is_set("token") };
-    let started = host_io::wall_now_ms();
+    // Until an operator chooses a connection, there is nothing to ask. The
+    // job succeeds so the scheduler does not back off.
+    let Some(connection) = config.string("github") else {
+        return Ok(());
+    };
+    let client = Client { connection, authenticated: config.secret_is_set("token"), started: host_io::wall_now_ms() };
     let mut rows = Vec::with_capacity(repositories.len());
     for repository in repositories {
-        let fresh = host_io::wall_now_ms().saturating_sub(started) < BUDGET_MS;
-        rows.push(client.status(repository, fresh)?);
+        rows.push(client.status(repository)?);
     }
     publish(&rows)
 }
@@ -99,6 +100,8 @@ fn valid_repository(name: &str) -> bool {
 struct Client<'a> {
     connection: &'a str,
     authenticated: bool,
+    /// When the job started, in wall-clock milliseconds.
+    started: u64,
 }
 
 /// One cached answer: the provider's ETag and the fields the job reads.
@@ -114,10 +117,15 @@ enum Answer {
 }
 
 impl Client<'_> {
-    fn status(&self, repository: &str, fresh: bool) -> Result<Row, CallError> {
+    /// Whether a request may still start inside the job's budget.
+    fn fresh(&self) -> bool {
+        host_io::wall_now_ms().saturating_sub(self.started) < BUDGET_MS
+    }
+
+    fn status(&self, repository: &str) -> Result<Row, CallError> {
         let mut row =
             Row { repository: repository.to_string(), build: String::new(), release: String::new(), issues: 0 };
-        let details = match self.read(&format!("r/{repository}"), &format!("/repos/{repository}"), fresh, |body| {
+        let details = match self.read(&format!("r/{repository}"), &format!("/repos/{repository}"), |body| {
             json!({
                 "defaultBranch": body["default_branch"],
                 "openIssues": body["open_issues_count"],
@@ -136,7 +144,7 @@ impl Client<'_> {
             row.build = "archived".into();
         } else if let Some(branch) = details["defaultBranch"].as_str() {
             let path = format!("/repos/{repository}/actions/runs?branch={}&per_page=1", query_escape(branch));
-            row.build = match self.read(&format!("a/{repository}"), &path, fresh, |body| {
+            row.build = match self.read(&format!("a/{repository}"), &path, |body| {
                 let run = &body["workflow_runs"][0];
                 json!({"status": run["status"], "conclusion": run["conclusion"]})
             }) {
@@ -148,7 +156,6 @@ impl Client<'_> {
         row.release = match self.read(
             &format!("l/{repository}"),
             &format!("/repos/{repository}/releases/latest"),
-            fresh,
             |body| json!({"tag": body["tag_name"]}),
         ) {
             Ok(Answer::Found(release)) => release["tag"].as_str().unwrap_or_default().to_string(),
@@ -158,11 +165,11 @@ impl Client<'_> {
         Ok(row)
     }
 
-    /// Reads one resource. With `fresh`, it sends a conditional request when
-    /// a cached answer exists; without, it answers the cached data alone.
-    fn read(&self, key: &str, path: &str, fresh: bool, keep: impl Fn(&Value) -> Value) -> Result<Answer, CallError> {
+    /// Reads one resource. Inside the budget it sends a conditional request
+    /// when a cached answer exists; past it, it answers the cached data alone.
+    fn read(&self, key: &str, path: &str, keep: impl Fn(&Value) -> Value) -> Result<Answer, CallError> {
         let cached: Option<Cached> = storage::get(key)?.and_then(|bytes| serde_json::from_slice(&bytes).ok());
-        if !fresh {
+        if !self.fresh() {
             return Ok(cached.map(|item| Answer::Found(item.data)).unwrap_or(Answer::Missing));
         }
         let mut request = http::Request::get(self.connection, path)
@@ -244,18 +251,39 @@ fn query_escape(text: &str) -> String {
     out
 }
 
-fn publish(rows: &[Row]) -> Result<(), CallError> {
+/// Whether a managed write found no presentation to update.
+fn no_presentation(error: &CallError) -> bool {
+    matches!(error, CallError::Domain(error) if error.code == "conflict")
+}
+
+fn update_rows(rows: &[Row]) -> Result<(), CallError> {
+    // The Server projects the configuration into the Player dataset, so the
+    // cache field repeats the configuration and is replaced there.
     let configuration = json!({ "records": rows }).to_string();
-    let update = managed::UpdateDataInput {
+    managed::update_data(&managed::UpdateDataInput {
         configuration: configuration.clone(),
-        cached_payload: configuration.clone(),
+        cached_payload: configuration,
         cache_category: "repository_status".into(),
         cache_expires_at: String::new(),
-    };
-    match managed::update_data(&update) {
-        Ok(_) => Ok(()),
+    })
+    .map(|_| ())
+}
+
+/// Empties an existing table. Without a presentation there is nothing to
+/// empty.
+fn clear() -> Result<(), CallError> {
+    match update_rows(&[]) {
+        Err(error) if no_presentation(&error) => Ok(()),
+        other => other,
+    }
+}
+
+fn publish(rows: &[Row]) -> Result<(), CallError> {
+    let configuration = json!({ "records": rows }).to_string();
+    match update_rows(rows) {
+        Ok(()) => Ok(()),
         // The first refresh creates the presentation.
-        Err(CallError::Domain(error)) if error.code == "conflict" => {
+        Err(error) if no_presentation(&error) => {
             let widget = json!({
                 "heading": "Repository status",
                 "showHeader": true,

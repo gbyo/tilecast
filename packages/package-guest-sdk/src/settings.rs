@@ -3,7 +3,7 @@
 //! secret field. A secret value never reaches package code: name it in an
 //! [`crate::http`] request and the host adds it.
 use crate::{CallError, call_json};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 use std::string::String;
@@ -24,14 +24,25 @@ pub(crate) struct Scope<'a> {
 pub struct Settings {
     /// Non-secret values by field key. A field never written holds its
     /// default, or is absent.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     pub values: Map<String, Value>,
     /// The state of each secret field: `set`, `not_set`, or `needs_value`.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     pub secrets: BTreeMap<String, String>,
     /// The revision; 0 means the operator has not saved settings yet.
     #[serde(default)]
     pub revision: i64,
+}
+
+/// Reads JSON `null` as the default. A package with no secret fields can
+/// receive `"secrets": null` from an older Server, and a missing member alone
+/// does not cover that.
+fn null_as_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Default + Deserialize<'de>,
+{
+    Ok(Option::<T>::deserialize(deserializer)?.unwrap_or_default())
 }
 
 impl Settings {
@@ -68,4 +79,27 @@ impl Settings {
 /// Reads the organization settings.
 pub fn organization() -> Result<Settings, CallError> {
     call_json(GET, &Scope { scope: "organization" })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_package_without_secret_fields_reads_null_secrets() {
+        let settings: Settings =
+            serde_json::from_str(r#"{"values":{"notices":["Closed"]},"secrets":null,"revision":2}"#)
+                .expect("null secrets decode");
+        assert_eq!(settings.strings("notices"), vec!["Closed"]);
+        assert!(settings.secrets.is_empty());
+        assert_eq!(settings.revision, 2);
+    }
+
+    #[test]
+    fn null_values_and_missing_members_read_as_empty() {
+        let settings: Settings = serde_json::from_str(r#"{"values":null}"#).expect("null values decode");
+        assert!(settings.values.is_empty());
+        assert!(settings.secrets.is_empty());
+        assert_eq!(settings.revision, 0);
+    }
 }
