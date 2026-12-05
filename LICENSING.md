@@ -19,6 +19,7 @@ The following paths use Apache-2.0:
 | `packages/package-sdk/`                                                     | Extension package contracts, validation and tooling                                      |
 | `packages/package-guest-sdk/`                                               | Rust WebAssembly guest SDK                                                               |
 | `packages/package-samples/hello-services/`                                  | Hello Services sample                                                                    |
+| `packages/package-samples/shared-storage/`                                  | Shared Storage conformance package                                                       |
 | `packages/api-client/`                                                      | Go HTTP API client                                                                       |
 | `packages/api-schema/`                                                      | Public API schema, generated types and contract fixtures                                 |
 | `packages/layout-schema/`                                                   | Layout schema                                                                            |

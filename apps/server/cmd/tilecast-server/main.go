@@ -310,7 +310,7 @@ func serve() {
 		Layouts: layoutService, Media: mediaService, Scheduling: schedulingService,
 		Takeovers: takeoverService, Managed: managedPresentationService,
 		Settings: settingsService, Shared: pluginService.Shared(),
-		ExternalPlugins: externalPluginService, Plugins: pluginService,
+		ExternalPlugins: externalPluginService, Plugins: pluginService, PackageKV: wasmStore,
 		Limits: services.Limits{MaxTakeoverTargets: cfg.Operations.MaxTakeoverTargets, MaxPendingCommands: cfg.Operations.MaxPendingCommands, DefaultCommandExpiryMinutes: cfg.Operations.DefaultCommandExpiryMinutes},
 	})
 	wasmService.SetServiceCaller(serviceDispatcher)

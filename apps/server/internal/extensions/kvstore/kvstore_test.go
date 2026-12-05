@@ -18,3 +18,18 @@ func TestBounds(t *testing.T) {
 		t.Fatal("quota")
 	}
 }
+
+func TestCompareRule(t *testing.T) {
+	value := []byte("v")
+	other := []byte("w")
+	if !Matches(false, nil, nil) || Matches(true, value, nil) {
+		t.Fatal("a nil expected value matches only an absent key")
+	}
+	if !Matches(true, value, &value) || Matches(true, value, &other) || Matches(false, nil, &value) {
+		t.Fatal("an expected value matches only the same bytes")
+	}
+	large := make([]byte, MaxValueBytes+1)
+	if CheckExpected(nil) != nil || !errors.Is(CheckExpected(&large), ErrValueTooLarge) {
+		t.Fatal("expected value bound")
+	}
+}
