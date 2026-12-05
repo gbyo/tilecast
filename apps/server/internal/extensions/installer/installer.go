@@ -32,6 +32,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/audit"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/execution"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/services"
+	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
 )
 
@@ -485,7 +486,8 @@ func (s *Service) Rollback(ctx context.Context, packageID string, userID uuid.UU
 	return installed, nil
 }
 
-// Remove deletes an installation record and its contribution rows. Content
+// Remove deletes an installation record, its contribution rows, and its
+// host-owned settings, secrets, and connection records. Content
 // blockers arrive with effective-catalog composition; until then the caller
 // reads Contributions to explain what a package owns.
 func (s *Service) Remove(ctx context.Context, packageID string, userID uuid.UUID) error {
@@ -526,6 +528,12 @@ func (s *Service) Remove(ctx context.Context, packageID string, userID uuid.UUID
 		return &InUseError{PackageID: packageID, Name: name, Resources: resources}
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM installed_packages WHERE package_id=$1`, packageID); err != nil {
+		return err
+	}
+	// Settings, secrets, and connection records belong to the installation.
+	// An update or a rollback keeps them; a removal deletes them, so a
+	// reinstalled package starts without the old credentials.
+	if err := plugins.DeletePackageDataInTx(ctx, tx, packageID); err != nil {
 		return err
 	}
 	if err := auditPackage(ctx, tx, "package.removed", installed, userID); err != nil {

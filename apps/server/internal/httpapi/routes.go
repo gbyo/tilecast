@@ -245,6 +245,8 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireAnyCapability(auth.CapWidgetRead, auth.CapPlaylistRead, auth.CapLayoutRead), s.requireScope("read")).Get("/packages/{packageId}/widgets/{widgetId}/frame", s.previewWidgetFrame)
 			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/packages/{packageId}/studio/frame", s.studioFrame)
 			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/packages/{packageId}/jobs", s.packageJobs)
+			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/packages/{packageId}/settings/organization", s.getPackageSettings)
+			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Put("/packages/{packageId}/settings/organization", s.updatePackageSettings)
 			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("write")).Post("/packages/{packageId}/studio/bridge", s.studioBridge)
 			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Post("/packages/{packageId}/update-check", s.checkPackageUpdate)
 			dashboard.With(s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin")).Post("/packages/{packageId}/update", s.applyPackageUpdate)

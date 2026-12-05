@@ -3716,6 +3716,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/packages/{packageId}/settings/organization": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Store package identifier such as countdown_bar. */
+        packageId: components["parameters"]["PackageID"];
+      };
+      cookie?: never;
+    };
+    /** @description Requires plugins.use with the read scope. Reads the organization settings of an installed package with manifest version 5. A secret field reports its state only, never its value. A scope never written answers its defaults at revision 0. */
+    get: operations["getPackageSettings"];
+    /** @description Requires plugins.manage with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Replaces the organization settings when expectedRevision is current. Secret values are write-only: the host stores them encrypted and injects them into the package's connection requests. Package code never reads one. */
+    put: operations["updatePackageSettings"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/packages/{packageId}/update-check": {
     parameters: {
       query?: never;
@@ -10605,6 +10626,7 @@ export interface components {
         module: string;
       };
       capabilities?: components["schemas"]["PackageCapabilities"];
+      settings?: components["schemas"]["PackageSettings"];
       source?: components["schemas"]["PackageSourceBinding"];
     };
     /** @description One declared package background job with the scheduler cursor. */
@@ -10655,6 +10677,7 @@ export interface components {
         module: string;
       };
       capabilities?: components["schemas"]["PackageCapabilities"];
+      settings?: components["schemas"]["PackageSettings"];
       /** @description Pinned artifact digest as sha256 colon hex. */
       digest: string;
       registry: string;
@@ -10708,6 +10731,48 @@ export interface components {
       };
       /** @description Requested Tilecast service grants with registry-resolved display metadata. */
       services?: components["schemas"]["ServiceGrantReview"][];
+      /** @description Host-owned connections of a manifest version 5 package. The package sends http.fetch@1 requests only to these HTTPS hosts, with these methods and no request body; the host injects the secrets of the package settings. */
+      connections?: components["schemas"]["PackageConnectionReview"][];
+    };
+    PackageConnectionReview: {
+      id: string;
+      title: string;
+      description?: string;
+      hosts: string[];
+      methods: ("GET" | "HEAD")[];
+      maxResponseBytes: number;
+      timeoutSeconds: number;
+    };
+    /** @description Organization settings fields of a manifest version 5 package, in the package profile of the shared configuration schema (packages/config-schema). */
+    PackageSettings: {
+      organization: {
+        [key: string]: unknown;
+      }[];
+    };
+    PackageSettingsDocument: {
+      /** @enum {string} */
+      scope: "organization";
+      values: {
+        [key: string]: unknown;
+      };
+      /** @description The state of each secret field. A value is never returned. */
+      secrets: {
+        [key: string]: string;
+      };
+      revision: number;
+      /** Format: date-time */
+      updatedAt?: string;
+    };
+    PackageSettingsWrite: {
+      values: {
+        [key: string]: unknown;
+      };
+      /** @description New secret values by field key. Write-only. */
+      secrets?: {
+        [key: string]: string;
+      };
+      clearSecrets?: string[];
+      expectedRevision: number;
     };
     /** @description One requested Server service grant with registry-resolved display metadata. Contexts say where it may run: studio calls act for the signed-in operator; background and system calls run without one, under the installation-wide view this grant approves. */
     ServiceGrantReview: {
@@ -15940,6 +16005,8 @@ export interface components {
   parameters: {
     /** @description Registry identifier such as countdown_bar. */
     PluginID: string;
+    /** @description The plugin ID of a Plugin Manifest API 3 plugin, such as sample_connections, or the package ID (at most 128 characters) of an installed package with manifest version 5, such as example.repository-status. */
+    ConnectionOwnerID: string;
     /** @description The webhook ID a plugin declares. */
     PluginWebhookID: string;
     PluginDeliveryID: string;
@@ -25253,8 +25320,8 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
-        /** @description Registry identifier such as countdown_bar. */
-        pluginId: components["parameters"]["PluginID"];
+        /** @description The plugin ID of a Plugin Manifest API 3 plugin, such as sample_connections, or the package ID (at most 128 characters) of an installed package with manifest version 5, such as example.repository-status. */
+        pluginId: components["parameters"]["ConnectionOwnerID"];
       };
       cookie?: never;
     };
@@ -25298,8 +25365,8 @@ export interface operations {
         "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
       };
       path: {
-        /** @description Registry identifier such as countdown_bar. */
-        pluginId: components["parameters"]["PluginID"];
+        /** @description The plugin ID of a Plugin Manifest API 3 plugin, such as sample_connections, or the package ID (at most 128 characters) of an installed package with manifest version 5, such as example.repository-status. */
+        pluginId: components["parameters"]["ConnectionOwnerID"];
       };
       cookie?: never;
     };
@@ -25355,8 +25422,8 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
-        /** @description Registry identifier such as countdown_bar. */
-        pluginId: components["parameters"]["PluginID"];
+        /** @description The plugin ID of a Plugin Manifest API 3 plugin, such as sample_connections, or the package ID (at most 128 characters) of an installed package with manifest version 5, such as example.repository-status. */
+        pluginId: components["parameters"]["ConnectionOwnerID"];
         /** @description A connection record of the plugin. */
         connectionId: components["parameters"]["PluginConnectionID"];
       };
@@ -25392,8 +25459,8 @@ export interface operations {
         "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
       };
       path: {
-        /** @description Registry identifier such as countdown_bar. */
-        pluginId: components["parameters"]["PluginID"];
+        /** @description The plugin ID of a Plugin Manifest API 3 plugin, such as sample_connections, or the package ID (at most 128 characters) of an installed package with manifest version 5, such as example.repository-status. */
+        pluginId: components["parameters"]["ConnectionOwnerID"];
         /** @description A connection record of the plugin. */
         connectionId: components["parameters"]["PluginConnectionID"];
       };
@@ -25461,8 +25528,8 @@ export interface operations {
         "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
       };
       path: {
-        /** @description Registry identifier such as countdown_bar. */
-        pluginId: components["parameters"]["PluginID"];
+        /** @description The plugin ID of a Plugin Manifest API 3 plugin, such as sample_connections, or the package ID (at most 128 characters) of an installed package with manifest version 5, such as example.repository-status. */
+        pluginId: components["parameters"]["ConnectionOwnerID"];
         /** @description A connection record of the plugin. */
         connectionId: components["parameters"]["PluginConnectionID"];
       };
@@ -25510,8 +25577,8 @@ export interface operations {
         "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
       };
       path: {
-        /** @description Registry identifier such as countdown_bar. */
-        pluginId: components["parameters"]["PluginID"];
+        /** @description The plugin ID of a Plugin Manifest API 3 plugin, such as sample_connections, or the package ID (at most 128 characters) of an installed package with manifest version 5, such as example.repository-status. */
+        pluginId: components["parameters"]["ConnectionOwnerID"];
         /** @description A connection record of the plugin. */
         connectionId: components["parameters"]["PluginConnectionID"];
       };
@@ -27025,6 +27092,116 @@ export interface operations {
       };
       /** @description package_not_installed */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getPackageSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Store package identifier such as countdown_bar. */
+        packageId: components["parameters"]["PackageID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Package settings document */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PackageSettingsDocument"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found — the package is not installed or declares no settings */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  updatePackageSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Store package identifier such as countdown_bar. */
+        packageId: components["parameters"]["PackageID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PackageSettingsWrite"];
+      };
+    };
+    responses: {
+      /** @description Updated package settings document */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PackageSettingsDocument"];
+          };
+        };
+      };
+      /** @description invalid_plugin_configuration — a value does not satisfy its field */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability, scope, or CSRF token */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_not_found — the package is not installed or declares no settings */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description plugin_settings_revision_conflict — expectedRevision is not current */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description expected_revision_required — the request has no expectedRevision */
+      428: {
         headers: {
           [name: string]: unknown;
         };

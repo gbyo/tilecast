@@ -104,6 +104,7 @@ func fetchFailure(code string) *FetchFailure {
 
 // resolvedConnection is a record with its declaration and live state.
 type resolvedConnection struct {
+	hosted      hostedPlugin
 	row         connectionRow
 	declaration plugin.Connection
 	origins     []plugin.Origin
@@ -114,8 +115,8 @@ type resolvedConnection struct {
 // can be used now. A record of another plugin reads as unavailable, the
 // same as a missing one.
 func (s *Service) resolveConnection(ctx context.Context, pluginID string, id uuid.UUID) (resolvedConnection, *FetchFailure) {
-	hosted, ok := s.hostedPlugin(pluginID)
-	if !ok || hosted.manifest.APIVersion < 3 {
+	hosted, err := s.declared(ctx, s.db, pluginID)
+	if err != nil || hosted.manifest.APIVersion < 3 {
 		return resolvedConnection{}, fetchFailure(outbound.CodeConnectionUnavailable)
 	}
 	if installed, err := s.IsInstalled(ctx, pluginID); err != nil || !installed {
@@ -136,7 +137,7 @@ func (s *Service) resolveConnection(ctx context.Context, pluginID string, id uui
 	if len(origins) == 0 {
 		return resolvedConnection{}, fetchFailure(outbound.CodeConnectionUnavailable)
 	}
-	return resolvedConnection{row: row, declaration: declaration, origins: origins, consents: row.consents(declaration)}, nil
+	return resolvedConnection{hosted: hosted, row: row, declaration: declaration, origins: origins, consents: row.consents(declaration)}, nil
 }
 
 // policy is the engine policy of a resolved connection.
@@ -179,6 +180,10 @@ func (s *Service) FetchThroughConnection(ctx context.Context, pluginID string, r
 	started := time.Now()
 	connection, refusal := s.resolveConnection(ctx, pluginID, request.Connection)
 	if refusal != nil {
+		s.logFetch(pluginID, request.Connection, "", request.Method, 0, started, refusal.Code)
+		return ConnectionResponse{}, refusal
+	}
+	if refusal := packageFetchRefusal(connection.hosted, connection, request); refusal != nil {
 		s.logFetch(pluginID, request.Connection, "", request.Method, 0, started, refusal.Code)
 		return ConnectionResponse{}, refusal
 	}

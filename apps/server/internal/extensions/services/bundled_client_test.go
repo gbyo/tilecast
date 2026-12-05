@@ -47,11 +47,12 @@ func TestBundledCallersAreExplicit(t *testing.T) {
 			continue
 		}
 		switch capability.ID {
-		case "organization.read", "instance.read", "screens.read", "targets.resolve", "users.read-basic", "storage.kv":
+		case "organization.read", "instance.read", "screens.read", "targets.resolve", "users.read-basic", "storage.kv",
+			"settings.read", "http.fetch":
 			if !bundled || !capability.AllowsCaller(CallerPackage) {
 				t.Errorf("%s@%d should serve packages and bundled plugins", capability.ID, capability.Version)
 			}
-		case "settings.read", "secrets.read", "http.fetch", "timers.schedule", "timers.cancel", "feeds.publish", "instances.read", "events.publish":
+		case "secrets.read", "timers.schedule", "timers.cancel", "feeds.publish", "instances.read", "events.publish":
 			if !bundled || capability.AllowsCaller(CallerPackage) {
 				t.Errorf("%s@%d should serve bundled plugins only", capability.ID, capability.Version)
 			}

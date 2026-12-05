@@ -23,9 +23,12 @@ import (
 // screen. The instance scope is the instance kind's field list and is
 // written through the instance API.
 
-func (s *Service) settingsFields(pluginID, scope string) (hostedPlugin, []configschema.Field, error) {
-	hosted, ok := s.hostedPlugin(pluginID)
-	if !ok || hosted.manifest.APIVersion < 3 || hosted.manifest.Settings == nil {
+func (s *Service) settingsFields(ctx context.Context, pluginID, scope string) (hostedPlugin, []configschema.Field, error) {
+	hosted, err := s.declared(ctx, s.db, pluginID)
+	if err != nil {
+		return hostedPlugin{}, nil, err
+	}
+	if hosted.manifest.APIVersion < 3 || hosted.manifest.Settings == nil {
 		return hostedPlugin{}, nil, ErrPluginNotFound
 	}
 	var fields []configschema.Field
@@ -75,7 +78,7 @@ func ownerFor(scope string, organizationID, screenID uuid.UUID) (string, uuid.UU
 // GetSettings returns one settings document. A scope never written answers
 // its defaults at revision 0.
 func (s *Service) GetSettings(ctx context.Context, pluginID, scope string, screenID uuid.UUID) (SettingsDocument, error) {
-	_, fields, err := s.settingsFields(pluginID, scope)
+	_, fields, err := s.settingsFields(ctx, pluginID, scope)
 	if err != nil {
 		return SettingsDocument{}, err
 	}
@@ -156,7 +159,7 @@ func readSettingsValues(ctx context.Context, q queryer, pluginID, scope string, 
 // cleared through the secret store; their values never reach the document,
 // the audit event, or a log.
 func (s *Service) UpdateSettings(ctx context.Context, pluginID, scope string, screenID, userID uuid.UUID, write SettingsWrite) (SettingsDocument, error) {
-	hosted, fields, err := s.settingsFields(pluginID, scope)
+	hosted, fields, err := s.settingsFields(ctx, pluginID, scope)
 	if err != nil {
 		return SettingsDocument{}, err
 	}
@@ -375,8 +378,8 @@ func (s *Service) invalidateSettings(ctx context.Context, tx pgx.Tx, hosted host
 // ReadPluginSecret returns one of a plugin's secrets for secrets.read@1.
 // Owner is uuid.Nil for the organization scope.
 func (s *Service) ReadPluginSecret(ctx context.Context, pluginID, scope string, ownerID uuid.UUID, key string) (string, error) {
-	hosted, ok := s.hostedPlugin(pluginID)
-	if !ok || hosted.manifest.APIVersion < 3 || s.secrets == nil {
+	hosted, err := s.declared(ctx, s.db, pluginID)
+	if err != nil || hosted.manifest.APIVersion < 3 || s.secrets == nil {
 		return "", pluginsecrets.ErrUnavailable
 	}
 	var fields []configschema.Field
@@ -418,7 +421,7 @@ func (s *Service) ReadPluginSecret(ctx context.Context, pluginID, scope string, 
 // ReadPluginSettings returns a plugin's non-secret settings and secret
 // states for settings.read@1.
 func (s *Service) ReadPluginSettings(ctx context.Context, pluginID, scope string, screenID uuid.UUID) (SettingsDocument, error) {
-	_, fields, err := s.settingsFields(pluginID, scope)
+	_, fields, err := s.settingsFields(ctx, pluginID, scope)
 	if err != nil {
 		return SettingsDocument{}, err
 	}

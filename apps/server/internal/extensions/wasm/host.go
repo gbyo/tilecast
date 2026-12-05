@@ -43,7 +43,7 @@ const (
 	ErrNoOperation = -7
 )
 
-// Legacy input starts at zero. API 4 reserves a non-null input window so
+// Legacy input starts at zero. API 4 and later reserve a non-null input window so
 // Rust guests can read it without constructing a null slice. Guests stay within their declared
 // memory, which always spans at least one 64 KiB page.
 const (
@@ -261,7 +261,7 @@ func (h *Host) Invoke(ctx context.Context, call Call) (Result, error) {
 	defer instance.Close(ctx) //nolint:errcheck
 	memory := instance.Memory()
 	inputAddr := uint32(callInputAddr)
-	if call.PackageAPIVersion == 4 {
+	if call.PackageAPIVersion >= 4 {
 		inputAddr = callInputAddrV4
 	}
 	if memory == nil || memory.Size() < callOutputAddr+callOutputCap || memory.Size() < inputAddr+callInputCap {

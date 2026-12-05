@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/extensions/execution"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 )
 
@@ -45,11 +46,15 @@ func (d *Dispatcher) httpFetch(ctx context.Context, call Call) (any, *Denial, *C
 	if failure := decode(call.Input, &input); failure != nil {
 		return nil, nil, failure
 	}
-	if d.deps.Plugins == nil || call.PluginID == "" {
+	owner := hostOwner(call)
+	if d.deps.Plugins == nil || owner == "" {
 		return nil, nil, &CallError{Code: "connection_unavailable", Message: "The connection is not ready to use."}
 	}
 	if input.Connection == uuid.Nil || input.Method == "" || input.URL == "" {
 		return nil, nil, invalidInput("a request names a connection, a method, and a URL")
+	}
+	if denial, failure := d.packageFetchFence(ctx, call); denial != nil || failure != nil {
+		return nil, denial, failure
 	}
 	request := plugins.ConnectionRequest{Connection: input.Connection, Method: input.Method, URL: input.URL, Body: input.Body}
 	for _, header := range input.Headers {
@@ -60,7 +65,7 @@ func (d *Dispatcher) httpFetch(ctx context.Context, call Call) (any, *Denial, *C
 		}
 		request.Headers = append(request.Headers, item)
 	}
-	response, err := d.deps.Plugins.FetchThroughConnection(ctx, call.PluginID, request)
+	response, err := d.deps.Plugins.FetchThroughConnection(ctx, owner, request)
 	var refusal *plugins.FetchFailure
 	switch {
 	case errors.As(err, &refusal):
@@ -72,4 +77,36 @@ func (d *Dispatcher) httpFetch(ctx context.Context, call Call) (any, *Denial, *C
 		response.Headers = map[string][]string{}
 	}
 	return httpFetchOutput{Status: response.Status, Headers: response.Headers, Body: response.Body}, nil, nil
+}
+
+// packageFetchFence checks the package lifecycle fence before a package
+// request leaves the Server, in a transaction of its own. The dispatcher does
+// not hold its fence transaction through the request: a request can take
+// ten seconds, and a held fence would keep a pool connection and block
+// removal for that time. A request reads from a provider and changes no
+// Tilecast state, so a removal that commits during the request loses
+// nothing: the guest's next mutating call meets the fence.
+func (d *Dispatcher) packageFetchFence(ctx context.Context, call Call) (*Denial, *CallError) {
+	if call.PackageID == "" || call.ExecutionEpoch == uuid.Nil {
+		return nil, nil
+	}
+	tx, err := d.deps.DB.Begin(ctx)
+	if err != nil {
+		return nil, unavailable(err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	fenced, err := execution.Lock(ctx, tx, call.PackageID)
+	if err != nil {
+		return nil, unavailable(err)
+	}
+	if _, err := execution.Check(fenced, tx, call.PackageID, call.PackageDigest, call.ExecutionEpoch); err != nil {
+		if errors.Is(err, execution.ErrChanged) {
+			return &Denial{Kind: DenialMissingGrant, Message: "package activation changed"}, nil
+		}
+		return nil, unavailable(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, unavailable(err)
+	}
+	return nil, nil
 }
