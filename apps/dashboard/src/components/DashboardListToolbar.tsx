@@ -49,8 +49,12 @@ export function DashboardSearch({
   inputRef?: React.Ref<HTMLInputElement>;
   className?: string;
 }) {
+  // The basis sizes the field along a toolbar row. In a column parent it would
+  // become height, so max-h keeps the field one line tall in either direction.
   return (
-    <InputGroup className={cn("w-full max-w-105 flex-1 basis-70", className)}>
+    <InputGroup
+      className={cn("w-full max-w-105 max-h-8 flex-1 basis-70", className)}
+    >
       <InputGroupAddon>
         <Search aria-hidden="true" />
       </InputGroupAddon>

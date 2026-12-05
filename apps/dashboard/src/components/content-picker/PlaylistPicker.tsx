@@ -233,6 +233,7 @@ export function PlaylistPicker({
           label={searchCopy}
           placeholder={searchCopy}
           clearLabel={clearSearchCopy}
+          className="max-w-none"
         />
         <div className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto">
           {loading && (
