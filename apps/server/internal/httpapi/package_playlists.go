@@ -28,11 +28,19 @@ func (s *server) listPackagePlaylists(w http.ResponseWriter, r *http.Request) {
 }
 
 // refuseManagedPlaylist keeps every playlist change route away from a
-// system-managed playlist. Reads and assignments stay available; the
-// package that owns the playlist changes it, and package removal deletes
-// it.
+// system-managed playlist. Reads, assignments, and the current-revision
+// decision under Content review stay available; the package that owns the
+// playlist changes it, and package removal deletes it. A managed playlist
+// has no draft, so the submission and publication history routes refuse it
+// too: publishing a submission would write a new revision that the
+// package did not make. On a route with a content type, only a playlist
+// is checked.
 func (s *server) refuseManagedPlaylist(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if contentType := chi.URLParam(r, "type"); contentType != "" && contentType != "playlist" {
+			next.ServeHTTP(w, r)
+			return
+		}
 		id, err := uuid.Parse(chi.URLParam(r, "id"))
 		if err != nil {
 			// The handler answers the malformed identifier.
@@ -46,7 +54,7 @@ func (s *server) refuseManagedPlaylist(next http.Handler) http.Handler {
 		}
 		if managed {
 			writeError(w, http.StatusConflict, "playlist_managed",
-				"This playlist is managed by an extension package. Change it through the package; it can only be assigned here.")
+				"This playlist is managed by an extension package. Change it through the package. You can still assign it, and approve it under Content review.")
 			return
 		}
 		next.ServeHTTP(w, r)

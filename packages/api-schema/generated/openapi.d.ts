@@ -8796,6 +8796,9 @@ export interface components {
       lastNote?: string;
       /** Format: date-time */
       lastReviewedAt?: string;
+      /** @description The installed extension package that manages this playlist. Absent for library content. A managed playlist has no draft; the package changes it, and data refreshes keep its revision. */
+      packageId?: string;
+      packageName?: string;
     };
     /** @description Legacy current-revision queue. New Studio actions use content submissions; this compatibility route still reports the server-side assignment gate. */
     ContentReviewQueue: {
@@ -31280,7 +31283,7 @@ export interface operations {
           };
         };
       };
-      /** @description Active submission or working-draft conflict */
+      /** @description Active submission or working-draft conflict, or playlist_managed: an extension package manages this playlist, which has no draft. Approve its current revision with decideContentReview instead. */
       409: {
         headers: {
           [name: string]: unknown;
@@ -31581,6 +31584,13 @@ export interface operations {
           };
         };
       };
+      /** @description playlist_managed: an extension package manages this playlist. Change it only through the package. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Historical snapshot no longer validates */
       422: {
         headers: {
@@ -31628,7 +31638,7 @@ export interface operations {
           };
         };
       };
-      /** @description Review or concurrency conflict */
+      /** @description Review or concurrency conflict, or playlist_managed: an extension package manages this playlist. Change it only through the package. */
       409: {
         headers: {
           [name: string]: unknown;

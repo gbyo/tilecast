@@ -9116,7 +9116,10 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/ContentSubmission" }
-        "409": { description: Active submission or working-draft conflict }
+        "409":
+          {
+            description: "Active submission or working-draft conflict, or playlist_managed: an extension package manages this playlist, which has no draft. Approve its current revision with decideContentReview instead.",
+          }
         "422": { description: Snapshot/readiness validation failed }
   /api/v1/content-submissions/{id}/approve:
     parameters: [{ $ref: "#/components/parameters/ResourceID" }]
@@ -9325,6 +9328,10 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/EditorialSnapshot" }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Change it only through the package.",
+          }
         "422": { description: Historical snapshot no longer validates }
   /api/v1/content-history/{type}/{id}/publications/{publicationId}/rollback:
     parameters:
@@ -9367,7 +9374,10 @@ paths:
                     {
                       $ref: "#/components/schemas/ContentSubmissionPublication",
                     }
-        "409": { description: Review or concurrency conflict }
+        "409":
+          {
+            description: "Review or concurrency conflict, or playlist_managed: an extension package manages this playlist. Change it only through the package.",
+          }
   /api/v1/campaigns:
     get:
       operationId: listCampaigns
@@ -15088,6 +15098,11 @@ components:
         authorName: { type: string }
         lastNote: { type: string }
         lastReviewedAt: { type: string, format: date-time }
+        packageId:
+          type: string
+          description: >-
+            The installed extension package that manages this playlist. Absent for library content. A managed playlist has no draft; the package changes it, and data refreshes keep its revision.
+        packageName: { type: string }
     ContentReviewQueue:
       type: object
       additionalProperties: false

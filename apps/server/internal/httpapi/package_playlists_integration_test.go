@@ -5,13 +5,24 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/approvals"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/installer"
 	"github.com/tilecast/tilecast/apps/server/internal/playlists"
+	"github.com/tilecast/tilecast/apps/server/internal/settings"
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
 )
+
+// reviewPolicySettings is the organization setting the review gate reads,
+// changed by the test between requests.
+type reviewPolicySettings struct{ policy string }
+
+func (s *reviewPolicySettings) Organization(context.Context) (settings.Document, error) {
+	return settings.Document{Values: map[string]any{"content.review_policy": s.policy}}, nil
+}
 
 // A package's managed playlist is listed for the assignment pickers, is
 // assigned and unassigned through the ordinary routes, and refuses every
@@ -20,9 +31,12 @@ func TestPackagePlaylistsAPI(t *testing.T) {
 	withActivityDatabase(t, func(env activityTestEnvironment) {
 		ctx := context.Background()
 		installService := installer.NewService(env.pool, "1.0.0", installer.WithUnsignedDevelopmentAllowed())
+		policy := &reviewPolicySettings{policy: "off"}
 		client := newMarketplaceTestClient(t, env, func() {
 			env.server.installer = installService
 			env.server.playlists = playlists.NewService(env.pool, nil)
+			env.server.approvals = approvals.NewService(env.pool, policy)
+			env.server.playlists.SetApprovalGate(env.server.approvals.GateTx)
 		})
 		errorCode := func(body map[string]any) string {
 			err, _ := body["error"].(map[string]any)
@@ -123,10 +137,52 @@ func TestPackagePlaylistsAPI(t *testing.T) {
 		if status, _ := client.call("owner", http.MethodGet, base, false, ""); status != http.StatusOK {
 			t.Fatalf("read managed playlist = %d", status)
 		}
+		// A managed playlist has no draft, so the submission workflow and
+		// the publication history routes refuse it like the editor does.
+		publication := uuid.NewString()
+		for _, path := range []string{
+			"/api/v1/content-submissions/playlist/" + playlistID.String(),
+			"/api/v1/content-history/playlist/" + playlistID.String() + "/publications/" + publication + "/restore-draft",
+			"/api/v1/content-history/playlist/" + playlistID.String() + "/publications/" + publication + "/rollback",
+		} {
+			if status, body := client.call("owner", http.MethodPost, path, true, `{}`); status != http.StatusConflict || errorCode(body) != "playlist_managed" {
+				t.Fatalf("POST %s = %d %v, want 409 playlist_managed", path, status, body)
+			}
+		}
+
+		// Content Review applies to the managed playlist with no package
+		// exemption. The review queue lists it with its package, and the
+		// ordinary decision route approves its current revision.
+		policy.policy = "everyone"
+		assignment := "/api/v1/screens/" + env.screenID.String() + "/playlist-assignment"
+		assignBody := `{"playlistId":"` + playlistID.String() + `"}`
+		if status, body := client.call("owner", http.MethodPut, assignment, true, assignBody); status != http.StatusConflict || errorCode(body) != "content_not_approved" {
+			t.Fatalf("assign before approval = %d %v, want 409 content_not_approved", status, body)
+		}
+		status, body = client.call("owner", http.MethodGet, "/api/v1/content-reviews?state=pending", false, "")
+		var queued map[string]any
+		for _, item := range items(body) {
+			if entry, _ := item.(map[string]any); entry["contentId"] == playlistID.String() {
+				queued = entry
+			}
+		}
+		if status != http.StatusOK || queued["packageId"] != "example.repository-status" || queued["packageName"] != "Repository Status" || queued["state"] != "pending" {
+			t.Fatalf("review queue = %d %v", status, body)
+		}
+		if status, body := client.call("owner", http.MethodPost, "/api/v1/content-reviews/playlist/"+playlistID.String(), true,
+			`{"approve":true,"revision":`+strconv.FormatFloat(queued["revision"].(float64), 'f', 0, 64)+`}`); status != http.StatusOK {
+			t.Fatalf("approve = %d %v", status, body)
+		}
+		var reviewed int
+		if err := env.pool.QueryRow(ctx, `SELECT count(*) FROM audit_logs WHERE action='content.review_approved' AND resource_id=$1`, playlistID.String()).Scan(&reviewed); err != nil || reviewed != 1 {
+			t.Fatalf("review audit rows %d, %v", reviewed, err)
+		}
+		policy.policy = "off"
 
 		// Assignment uses the ordinary route and is audited like any other.
-		assignment := "/api/v1/screens/" + env.screenID.String() + "/playlist-assignment"
-		if status, body := client.call("owner", http.MethodPut, assignment, true, `{"playlistId":"`+playlistID.String()+`"}`); status != http.StatusOK {
+		// The approval above holds while review is required.
+		policy.policy = "everyone"
+		if status, body := client.call("owner", http.MethodPut, assignment, true, assignBody); status != http.StatusOK {
 			t.Fatalf("assign = %d %v", status, body)
 		}
 		var assigned, audited int
@@ -137,6 +193,7 @@ func TestPackagePlaylistsAPI(t *testing.T) {
 		if status, body := client.call("owner", http.MethodDelete, assignment, true, ""); status != http.StatusOK {
 			t.Fatalf("unassign = %d %v", status, body)
 		}
+		policy.policy = "off"
 
 		// After removal the playlist is gone: not listed, not assignable.
 		if err := installService.Remove(ctx, "example.repository-status", owner); err != nil {

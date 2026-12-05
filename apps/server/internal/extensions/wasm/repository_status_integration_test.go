@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/approvals"
 	"github.com/tilecast/tilecast/apps/server/internal/audit"
 	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/installer"
@@ -27,6 +28,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/playlists"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 	"github.com/tilecast/tilecast/apps/server/internal/pluginsecrets"
+	"github.com/tilecast/tilecast/apps/server/internal/settings"
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
 )
 
@@ -420,6 +422,123 @@ func TestRepositoryStatusPackageEndToEnd(t *testing.T) {
 	if _, err := pool.Exec(ctx, `INSERT INTO screen_player_status(screen_id,player_version_code) VALUES($1,22)`, screenID); err != nil {
 		t.Fatal(err)
 	}
+	// Content Review applies to the managed playlist like any other: no
+	// package exemption. Off, both screen and Display Group assignment
+	// work. On, both are refused until a reviewer approves the current
+	// revision in the review queue, and the package's data refreshes do not
+	// change that revision, so the approval holds across them.
+	policy := &reviewPolicySettings{policy: "off"}
+	review := approvals.NewService(pool, policy)
+	playlistService.SetApprovalGate(review.GateTx)
+	// The Display Group has its own member: a grouped screen plays its
+	// group's assignment, not one of its own.
+	groupID, memberID := uuid.New(), uuid.New()
+	for _, statement := range []struct {
+		sql  string
+		args []any
+	}{
+		{`INSERT INTO screens(id,organization_id,player_installation_id,name,platform,device_manufacturer,device_model,
+			android_version,player_version,screen_width,screen_height,density,locale,timezone)
+			VALUES($1,(SELECT id FROM organization_settings WHERE singleton),$2,'Lobby wall 1','linux','Test','Display','Linux','1',1920,1080,1,'en-US','UTC')`, []any{memberID, uuid.NewString()}},
+		{`INSERT INTO screen_player_status(screen_id,player_version_code) VALUES($1,22)`, []any{memberID}},
+		{`INSERT INTO screen_groups(id,organization_id,name,created_by) VALUES($1,(SELECT id FROM organization_settings WHERE singleton),'Lobby wall',$2)`, []any{groupID, owner}},
+		{`INSERT INTO screen_group_memberships(screen_group_id,screen_id,added_by) VALUES($1,$2,$3)`, []any{groupID, memberID, owner}},
+	} {
+		if _, err := pool.Exec(ctx, statement.sql, statement.args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	assignBoth := func() (screenErr, groupErr error) {
+		t.Helper()
+		_, screenErr = playlistService.Assign(ctx, screenID, playlistID, owner)
+		groupErr = playlistService.AssignGroupPresentation(ctx, groupID, &playlistID, nil, owner)
+		return screenErr, groupErr
+	}
+	unassignBoth := func() {
+		t.Helper()
+		if _, err := playlistService.Unassign(ctx, screenID, owner); err != nil {
+			t.Fatal(err)
+		}
+		if err := playlistService.UnassignGroup(ctx, groupID, owner); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if screenErr, groupErr := assignBoth(); screenErr != nil || groupErr != nil {
+		t.Fatalf("assign with review off: screen %v, group %v", screenErr, groupErr)
+	}
+	unassignBoth()
+
+	policy.policy = "everyone"
+	if screenErr, groupErr := assignBoth(); !errors.Is(screenErr, approvals.ErrNotApproved) || !errors.Is(groupErr, approvals.ErrNotApproved) {
+		t.Fatalf("assign before approval: screen %v, group %v, want ErrNotApproved", screenErr, groupErr)
+	}
+	queued := func() approvals.QueueItem {
+		t.Helper()
+		items, err := review.Queue(ctx, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, item := range items {
+			if item.ContentID == playlistID {
+				return item
+			}
+		}
+		t.Fatalf("the review queue does not list the managed playlist: %+v", items)
+		return approvals.QueueItem{}
+	}
+	pending := queued()
+	if pending.State != "pending" || pending.PackageID != repositoryStatusID || pending.PackageName != manifest.Name {
+		t.Fatalf("queued managed playlist = %+v", pending)
+	}
+	if _, err := review.Decide(ctx, owner, approvals.TypePlaylist, playlistID, true, "", pending.Revision); err != nil {
+		t.Fatal(err)
+	}
+	if screenErr, groupErr := assignBoth(); screenErr != nil || groupErr != nil {
+		t.Fatalf("assign after approval: screen %v, group %v", screenErr, groupErr)
+	}
+
+	// A refresh that changes the rows keeps the approved revision.
+	revision = 4
+	if _, err := host.UpdatePackageSettings(operator, repositoryStatusID, owner, plugins.SettingsWrite{
+		Values:           map[string]any{"github": connection.ID.String(), "repositories": []any{"example/signs"}},
+		ExpectedRevision: &revision,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	before = manifestVersion()
+	run()
+	if got := playerRecords(); got != 1 || manifestVersion() <= before {
+		t.Fatalf("refresh under review: %d Player records, manifest %d -> %d", got, before, manifestVersion())
+	}
+	if after := queued(); after.State != "approved" || after.Revision != pending.Revision {
+		t.Fatalf("after a data refresh the review is %+v, want approved at revision %d", after, pending.Revision)
+	}
+	unassignBoth()
+	if screenErr, groupErr := assignBoth(); screenErr != nil || groupErr != nil {
+		t.Fatalf("assign after a data refresh: screen %v, group %v", screenErr, groupErr)
+	}
+
+	// A new revision is a different presentation and needs its own
+	// approval, as for library content.
+	unassignBoth()
+	if _, err := pool.Exec(ctx, `UPDATE playlists SET revision=revision+1 WHERE id=$1`, playlistID); err != nil {
+		t.Fatal(err)
+	}
+	if screenErr, groupErr := assignBoth(); !errors.Is(screenErr, approvals.ErrNotApproved) || !errors.Is(groupErr, approvals.ErrNotApproved) {
+		t.Fatalf("assign a new revision: screen %v, group %v, want ErrNotApproved", screenErr, groupErr)
+	}
+	policy.policy = "off"
+	if err := playlistService.AssignGroupPresentation(ctx, groupID, &playlistID, nil, owner); err != nil {
+		t.Fatal(err)
+	}
+	var groupInUse *installer.InUseError
+	if err := inst.Remove(ctx, repositoryStatusID, owner); !errors.As(err, &groupInUse) || groupInUse.Resources[0].Kind != "managed_playlist" {
+		t.Fatalf("removal with a group assignment = %v", err)
+	}
+	if err := playlistService.UnassignGroup(ctx, groupID, owner); err != nil {
+		t.Fatal(err)
+	}
+
 	if _, err := playlistService.Assign(ctx, screenID, playlistID, owner); err != nil {
 		t.Fatalf("assign the managed playlist: %v", err)
 	}
@@ -463,6 +582,14 @@ func TestRepositoryStatusPackageEndToEnd(t *testing.T) {
 	if strings.Contains(strings.Join(installedIDs(t, inst), ","), repositoryStatusID) {
 		t.Fatal("the package is still installed")
 	}
+}
+
+// reviewPolicySettings is the organization setting the review gate reads,
+// changed by the test between assignments.
+type reviewPolicySettings struct{ policy string }
+
+func (s *reviewPolicySettings) Organization(context.Context) (settings.Document, error) {
+	return settings.Document{Values: map[string]any{"content.review_policy": s.policy}}, nil
 }
 
 func equalRows(left, right []statusRow) bool {

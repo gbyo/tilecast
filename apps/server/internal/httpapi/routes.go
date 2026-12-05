@@ -395,7 +395,7 @@ func (s *server) routes() chi.Router {
 					Post("/content-reviews/{type}/{id}", s.decideContentReview)
 				dashboard.With(s.requireAnyCapability(auth.CapPlaylistEdit, auth.CapLayoutEdit, auth.CapCampaignEdit, auth.CapContentReview), s.requireScope("read")).Get("/content-submissions", s.listContentSubmissions)
 				dashboard.With(s.requireAnyCapability(auth.CapPlaylistEdit, auth.CapLayoutEdit, auth.CapCampaignEdit, auth.CapContentReview), s.requireScope("read")).Get("/content-submissions/{id}", s.getContentSubmission)
-				dashboard.With(s.requireAnyCapability(auth.CapPlaylistEdit, auth.CapLayoutEdit, auth.CapCampaignEdit), s.requireCSRF, s.requireScope("write")).Post("/content-submissions/{type}/{id}", s.submitContent)
+				dashboard.With(s.requireAnyCapability(auth.CapPlaylistEdit, auth.CapLayoutEdit, auth.CapCampaignEdit), s.requireCSRF, s.requireScope("write"), s.refuseManagedPlaylist).Post("/content-submissions/{type}/{id}", s.submitContent)
 				dashboard.With(s.requireCapability(auth.CapContentReview), s.requireCSRF, s.requireScope("write")).Post("/content-submissions/{id}/approve", s.approveContentSubmission)
 				dashboard.With(s.requireCapability(auth.CapContentReview), s.requireCSRF, s.requireScope("write")).Post("/content-submissions/{id}/request-changes", s.requestContentChanges)
 				dashboard.With(s.requireCapability(auth.CapContentReview), s.requireCSRF, s.requireScope("write")).Post("/content-submissions/{id}/publish", s.publishContentSubmission)
@@ -403,8 +403,8 @@ func (s *server) routes() chi.Router {
 				dashboard.With(s.requireCapability(auth.CapContentReview), s.requireCSRF, s.requireScope("write")).Post("/content-submissions/{id}/cancel-schedule", s.cancelContentSchedule)
 				dashboard.With(s.requireAnyCapability(auth.CapPlaylistEdit, auth.CapLayoutEdit, auth.CapCampaignEdit, auth.CapContentReview), s.requireScope("read")).Get("/content-history/{type}/{id}/publications", s.contentPublicationHistory)
 				dashboard.With(s.requireAnyCapability(auth.CapPlaylistEdit, auth.CapLayoutEdit, auth.CapCampaignEdit, auth.CapContentReview), s.requireScope("read")).Get("/content-history/{type}/{id}/compare", s.comparePublications)
-				dashboard.With(s.requireAnyCapability(auth.CapPlaylistEdit, auth.CapLayoutEdit, auth.CapCampaignEdit), s.requireCSRF, s.requireScope("write")).Post("/content-history/{type}/{id}/publications/{publicationId}/restore-draft", s.restorePublicationToDraft)
-				dashboard.With(s.requireAnyCapability(auth.CapPlaylistPublish, auth.CapLayoutPublish, auth.CapCampaignPublish), s.requireCSRF, s.requireScope("write")).Post("/content-history/{type}/{id}/publications/{publicationId}/rollback", s.rollbackPublication)
+				dashboard.With(s.requireAnyCapability(auth.CapPlaylistEdit, auth.CapLayoutEdit, auth.CapCampaignEdit), s.requireCSRF, s.requireScope("write"), s.refuseManagedPlaylist).Post("/content-history/{type}/{id}/publications/{publicationId}/restore-draft", s.restorePublicationToDraft)
+				dashboard.With(s.requireAnyCapability(auth.CapPlaylistPublish, auth.CapLayoutPublish, auth.CapCampaignPublish), s.requireCSRF, s.requireScope("write"), s.refuseManagedPlaylist).Post("/content-history/{type}/{id}/publications/{publicationId}/rollback", s.rollbackPublication)
 			}
 			if s.integrations != nil {
 				// Only an Owner mints or revokes a token: it is a standing

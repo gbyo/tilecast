@@ -9461,9 +9461,13 @@ type ContentReviewItem struct {
 	LastNote        *string                      `json:"lastNote,omitempty"`
 	LastReviewedAt  *time.Time                   `json:"lastReviewedAt,omitempty"`
 	Name            string                       `json:"name"`
-	Revision        int64                        `json:"revision"`
-	State           ContentReviewItemState       `json:"state"`
-	UpdatedAt       time.Time                    `json:"updatedAt"`
+
+	// PackageId The installed extension package that manages this playlist. Absent for library content. A managed playlist has no draft; the package changes it, and data refreshes keep its revision.
+	PackageId   *string                `json:"packageId,omitempty"`
+	PackageName *string                `json:"packageName,omitempty"`
+	Revision    int64                  `json:"revision"`
+	State       ContentReviewItemState `json:"state"`
+	UpdatedAt   time.Time              `json:"updatedAt"`
 }
 
 // ContentReviewItemContentType defines model for ContentReviewItem.ContentType.
@@ -101757,6 +101761,9 @@ func ParseRestorePublicationAsDraftResponse(rsp *http.Response) (*RestorePublica
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case rsp.StatusCode == 409:
+		break // No content-type
 
 	case rsp.StatusCode == 422:
 		break // No content-type
