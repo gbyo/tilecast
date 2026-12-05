@@ -40,11 +40,13 @@ installer and runs the job through the real host:
 `apps/server/internal/extensions/wasm` (it needs `TEST_DATABASE_URL`).
 
 The guest embeds `sequence.json`. After you change the sequence or the
-guest, rebuild the module from the repository root:
+guest, rebuild the module from the repository root on Linux x86-64 (the
+CI build host):
 
 ```sh
 scripts/package-samples/build.sh
 ```
 
-The build is reproducible. CI rebuilds every sample module and fails when
-a committed module differs from its source.
+The build is reproducible on that host with the pinned toolchain and lockfile.
+Use a Linux x86-64 VM or container on other hosts. CI rebuilds every sample
+module and fails when a committed module differs from its source.

@@ -62,8 +62,10 @@ scripts/host-test.sh    # install and remove through Tilecast's real path
 `scripts/build.sh` runs `tilecast-package validate` and
 `tilecast-package pack` from the package SDK. Validation uses the same
 manifest parser as Tilecast Server. Packing writes the OCI image layout and
-prints its digest. The build is reproducible: the same sources, toolchain,
-and lockfile give the same digest on every machine.
+prints its digest. For reproducible release artifacts, use the same build
+host triple (the release workflow uses Linux x86-64), sources, pinned
+toolchain, and lockfile. A build on a different host triple can produce
+different module bytes.
 
 `scripts/host-test.sh` runs your built artifact through the custom-package
 install path of Tilecast Server: repository resolution, the latest release,

@@ -249,8 +249,11 @@ The starter template (`packages/package-template`) is the smallest
 complete package to copy into a new repository. See its README.
 
 `scripts/package-samples/build.sh` builds every committed sample module and
-the template module reproducibly. CI fails when a committed module differs
-from its source.
+the template module on Linux x86-64, the CI build host. Use the pinned Rust
+toolchain and lockfile. The build gives identical bytes across checkout
+paths on this host. Other host triples can produce different module bytes.
+Use a Linux x86-64 VM or container on other hosts. CI fails when a committed
+module differs from its source.
 
 The Shared Storage package (`packages/package-samples/shared-storage`) is the
 installed parity fixture. The server suite installs it through the real

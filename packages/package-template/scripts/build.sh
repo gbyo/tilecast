@@ -1,7 +1,8 @@
 #!/bin/sh
 # Builds the guest, validates the package, and packs its OCI image layout
-# into build/oci. The build is reproducible: the same sources, toolchain
-# (rust-toolchain.toml), and Cargo.lock give the same artifact digest.
+# into build/oci. For a reproducible artifact digest, use the same host
+# triple as the release workflow (Linux x86-64), sources, pinned toolchain
+# (rust-toolchain.toml), and Cargo.lock.
 # Run scripts/sdk.sh first.
 set -eu
 cd "$(dirname "$0")/.."

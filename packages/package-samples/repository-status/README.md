@@ -61,8 +61,9 @@ GitHub, and then updates, rolls back, and removes the package. It needs
 `TEST_DATABASE_URL`.
 
 After you change the guest, rebuild every sample module from the
-repository root. The build is reproducible: CI rebuilds the modules and
-fails when a committed module differs from its source.
+repository root on Linux x86-64 (the CI build host). Use a Linux x86-64 VM
+or container on other hosts. CI rebuilds the modules with the pinned
+toolchain and lockfile and fails when a committed module differs from its source.
 
 ```sh
 scripts/package-samples/build.sh
