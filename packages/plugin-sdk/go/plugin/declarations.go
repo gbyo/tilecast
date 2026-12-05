@@ -118,9 +118,15 @@ func (c *routeRecorder) HandleWithRateLimit(method, pattern string, access Acces
 		fail("unsupported method")
 		return
 	}
-	if access < AccessViewer || access > AccessSession {
+	if !access.Valid() {
 		fail("no access level")
 		return
+	}
+	if access.IsCapability() {
+		if err := c.manifest.checkRouteCapability(access.Capability()); err != nil {
+			fail("%v", err)
+			return
+		}
 	}
 	if access == AccessViewer && method != http.MethodGet && method != http.MethodHead {
 		fail("changes state with viewer access")

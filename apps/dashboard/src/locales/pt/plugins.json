@@ -192,7 +192,9 @@
     "installDescription": "Instale {{name}} para começar a usá-lo. {{description}}",
     "lockedDescription": "{{description}} Um proprietário ou administrador pode instalá-lo.",
     "installAction": "Instale {{name}}",
-    "backToPlugins": "Voltar para plug-ins"
+    "backToPlugins": "Voltar para plug-ins",
+    "notAllowedTitle": "Você não pode abrir esta página",
+    "notAllowedDescription": "Seu papel não inclui a capacidade de que esta página precisa. Peça a um Proprietário ou Administrador para adicioná-la ao seu papel."
   },
   "shared": {
     "scope": {
@@ -1101,5 +1103,13 @@
     "confirm": "I exported and stored the keys",
     "unreadableTitle": "Some plugin secrets need a new value",
     "unreadableBody": "{{count}} stored secret(s) cannot be read on this server, for example after a restore without the original keys. Enter them again where they are set."
+  },
+  "accessCapabilities": {
+    "review": {
+      "title": "Capacidades de papel",
+      "description": "O Proprietário e o Administrador têm cada uma enquanto o plug-in estiver instalado. Você pode concedê-las a papéis personalizados na página Papéis.",
+      "holders": "Instalar este plug-in novamente devolve estas concessões:",
+      "holder": "{{role}}: {{capabilities}}"
+    }
   }
 }

@@ -1,7 +1,9 @@
 # ADR: Plugin capabilities and plugin sessions
 
-Status: proposed. Plugin capabilities are the first priority. Additional
-session types are conditional designs, not release requirements. [ADR: Plugin Model V3](plugin-model-v3.md) depends on this
+Status: proposed. Plugin capabilities are the first priority. Plugin
+capabilities and staff pages are implemented. Additional session types,
+kiosks and participant sessions, are conditional designs, not release
+requirements. [ADR: Plugin Model V3](plugin-model-v3.md) depends on this
 record. The implementation must update `docs/access-control.md`,
 `docs/plugin-api-v2.md` or its successor, `docs/api.md`, and the public
 access-control pages in the same change.

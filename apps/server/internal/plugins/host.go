@@ -477,12 +477,14 @@ func (s *Service) Shared() SharedHost {
 
 // Route is one plugin HTTP route for the API layer to mount below /api/v1.
 type Route struct {
-	PluginID  string
-	Method    string
-	Pattern   string
-	Access    plugin.Access
-	RateLimit plugin.RateLimit
-	Handler   plugin.Handler
+	PluginID string
+	Method   string
+	Pattern  string
+	Access   plugin.Access
+	// Capability is the role key an AccessCapability route requires.
+	Capability auth.Capability
+	RateLimit  plugin.RateLimit
+	Handler    plugin.Handler
 }
 
 // Routes collects every plugin's routes. Routes are mounted whether or not
@@ -506,7 +508,13 @@ func (s *Service) Routes() ([]Route, error) {
 				if hosted.manifest.APIVersion >= 3 {
 					handler = s.invokeRoute(hosted.manifest.ID, handler)
 				}
-				routes = append(routes, Route{PluginID: hosted.manifest.ID, Method: route.Method, Pattern: route.Pattern, Access: route.Access, RateLimit: route.RateLimit, Handler: handler})
+				next := Route{PluginID: hosted.manifest.ID, Method: route.Method, Pattern: route.Pattern, Access: route.Access, RateLimit: route.RateLimit, Handler: handler}
+				if route.Access.IsCapability() {
+					if next.Capability, err = capabilityRoute(hosted.manifest, route.Access); err != nil {
+						return nil, fmt.Errorf("plugin %s: route %s %s: %w", hosted.manifest.ID, route.Method, route.Pattern, err)
+					}
+				}
+				routes = append(routes, next)
 			}
 		}
 		for _, route := range routes {

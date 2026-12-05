@@ -265,7 +265,8 @@
       "schedules": "সময়সূচি",
       "activity": "কার্যকলাপ",
       "plugins": "প্লাগইন",
-      "administration": "প্রশাসন"
+      "administration": "প্রশাসন",
+      "plugin": "প্লাগইন সক্ষমতা"
     },
     "capabilities": {
       "media_read": {
@@ -508,7 +509,10 @@
       "ownerOnly": "শুধু মালিক এটি দিতে পারেন।",
       "notYours": "আপনার নিজের ভূমিকায় এই অনুমতি নেই।",
       "createAction": "ভূমিকা তৈরি করুন",
-      "copyName": "{{name}}-এর অনুলিপি"
+      "copyName": "{{name}}-এর অনুলিপি",
+      "pluginInactive": "নিষ্ক্রিয়: প্লাগইন ইনস্টল করা নেই।",
+      "pluginPending": "অপেক্ষমাণ: এই ভূমিকায় এটির প্রয়োজনীয় একটি সক্ষমতা নেই। সেটি যোগ করুন, অথবা এটি সরান।",
+      "pluginGroup": "প্লাগইন: {{name}}"
     }
   },
   "contentAccess": {

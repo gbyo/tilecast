@@ -642,54 +642,6 @@ func (e CampaignReleaseStatus) Valid() bool {
 	}
 }
 
-// Defines values for CapabilityDefinitionGroup.
-const (
-	CapabilityDefinitionGroupActivity       CapabilityDefinitionGroup = "activity"
-	CapabilityDefinitionGroupAdministration CapabilityDefinitionGroup = "administration"
-	CapabilityDefinitionGroupCampaigns      CapabilityDefinitionGroup = "campaigns"
-	CapabilityDefinitionGroupDataSources    CapabilityDefinitionGroup = "dataSources"
-	CapabilityDefinitionGroupLayouts        CapabilityDefinitionGroup = "layouts"
-	CapabilityDefinitionGroupMedia          CapabilityDefinitionGroup = "media"
-	CapabilityDefinitionGroupPlaylists      CapabilityDefinitionGroup = "playlists"
-	CapabilityDefinitionGroupPlugins        CapabilityDefinitionGroup = "plugins"
-	CapabilityDefinitionGroupReview         CapabilityDefinitionGroup = "review"
-	CapabilityDefinitionGroupSchedules      CapabilityDefinitionGroup = "schedules"
-	CapabilityDefinitionGroupScreens        CapabilityDefinitionGroup = "screens"
-	CapabilityDefinitionGroupWidgets        CapabilityDefinitionGroup = "widgets"
-)
-
-// Valid indicates whether the value is a known member of the CapabilityDefinitionGroup enum.
-func (e CapabilityDefinitionGroup) Valid() bool {
-	switch e {
-	case CapabilityDefinitionGroupActivity:
-		return true
-	case CapabilityDefinitionGroupAdministration:
-		return true
-	case CapabilityDefinitionGroupCampaigns:
-		return true
-	case CapabilityDefinitionGroupDataSources:
-		return true
-	case CapabilityDefinitionGroupLayouts:
-		return true
-	case CapabilityDefinitionGroupMedia:
-		return true
-	case CapabilityDefinitionGroupPlaylists:
-		return true
-	case CapabilityDefinitionGroupPlugins:
-		return true
-	case CapabilityDefinitionGroupReview:
-		return true
-	case CapabilityDefinitionGroupSchedules:
-		return true
-	case CapabilityDefinitionGroupScreens:
-		return true
-	case CapabilityDefinitionGroupWidgets:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for CatalogPluginCategory.
 const (
 	CatalogPluginCategoryAutomation CatalogPluginCategory = "Automation"
@@ -8820,36 +8772,55 @@ type CampaignSnapshot struct {
 	Timezone      string                `json:"timezone"`
 }
 
-// Capability One capability from the server's closed vocabulary, such as media.upload or playlist.publish. GET /api/v1/roles/capabilities lists them.
+// Capability One capability from the server's closed vocabulary, such as media.upload or playlist.publish, or a plugin capability, plugin.<plugin id>.<name>, that an installed plugin declares. GET /api/v1/roles/capabilities lists them.
 type Capability = string
 
 // CapabilityDefinition defines model for CapabilityDefinition.
 type CapabilityDefinition struct {
+	// Active For a plugin capability: false while its plugin is not installed. An inactive capability grants nothing and is never grantable.
+	Active *bool `json:"active,omitempty"`
+
 	// Delegable False for capabilities that administer access; only the Owner may put them in a custom role.
 	Delegable bool `json:"delegable"`
 
-	// Grantable Whether the caller may include it in a custom role.
-	Grantable bool                      `json:"grantable"`
-	Group     CapabilityDefinitionGroup `json:"group"`
+	// Description The plugin's description for a plugin capability.
+	Description *string `json:"description,omitempty"`
 
-	// Key One capability from the server's closed vocabulary, such as media.upload or playlist.publish. GET /api/v1/roles/capabilities lists them.
+	// Grantable Whether the caller may include it in a custom role.
+	Grantable bool `json:"grantable"`
+
+	// Group The Studio group of the capability. plugin marks a plugin capability. A later version can add a group.
+	Group string `json:"group"`
+
+	// Key One capability from the server's closed vocabulary, such as media.upload or playlist.publish, or a plugin capability, plugin.<plugin id>.<name>, that an installed plugin declares. GET /api/v1/roles/capabilities lists them.
 	Key Capability `json:"key"`
 
 	// OwnerReserved Held only by the built-in Owner role.
-	OwnerReserved bool         `json:"ownerReserved"`
-	Requires      []Capability `json:"requires"`
-}
+	OwnerReserved bool `json:"ownerReserved"`
 
-// CapabilityDefinitionGroup defines model for CapabilityDefinition.Group.
-type CapabilityDefinitionGroup string
+	// Plugin The plugin that declares a plugin capability.
+	Plugin *string `json:"plugin,omitempty"`
+
+	// PluginName The display name of that plugin.
+	PluginName *string      `json:"pluginName,omitempty"`
+	Requires   []Capability `json:"requires"`
+
+	// Title The plugin's title for a plugin capability.
+	Title *string `json:"title,omitempty"`
+}
 
 // CatalogPlugin defines model for CatalogPlugin.
 type CatalogPlugin struct {
-	Active       bool                  `json:"active"`
-	Attention    []PluginAttention     `json:"attention"`
-	Capabilities []string              `json:"capabilities"`
-	Category     CatalogPluginCategory `json:"category"`
-	Configured   bool                  `json:"configured"`
+	// AccessCapabilities Plugin capabilities a Plugin Manifest API 3 plugin declares. Owner and Administrator hold each one while the plugin is installed; custom roles hold those an operator grants. Empty for other plugins.
+	AccessCapabilities *[]PluginCapabilityReview `json:"accessCapabilities,omitempty"`
+	Active             bool                      `json:"active"`
+	Attention          []PluginAttention         `json:"attention"`
+	Capabilities       []string                  `json:"capabilities"`
+
+	// CapabilityHolders Custom roles that still hold a capability of a plugin that is not installed. Installing the plugin again returns their grants. Empty for an installed plugin.
+	CapabilityHolders *[]PluginCapabilityHolder `json:"capabilityHolders,omitempty"`
+	Category          CatalogPluginCategory     `json:"category"`
+	Configured        bool                      `json:"configured"`
 
 	// Connections Outbound connections a Plugin Manifest API 3 plugin declares. Empty for other plugins.
 	Connections   []PluginConnectionReview `json:"connections"`
@@ -13456,6 +13427,26 @@ type PluginAutomationOperationMethod string
 // PluginAutomationOperationRisk defines model for PluginAutomationOperation.Risk.
 type PluginAutomationOperationRisk string
 
+// PluginCapabilityHolder defines model for PluginCapabilityHolder.
+type PluginCapabilityHolder struct {
+	Capabilities []Capability `json:"capabilities"`
+	RoleKey      string       `json:"roleKey"`
+	RoleName     string       `json:"roleName"`
+}
+
+// PluginCapabilityReview defines model for PluginCapabilityReview.
+type PluginCapabilityReview struct {
+	Description string `json:"description"`
+
+	// Key One capability from the server's closed vocabulary, such as media.upload or playlist.publish, or a plugin capability, plugin.<plugin id>.<name>, that an installed plugin declares. GET /api/v1/roles/capabilities lists them.
+	Key  Capability `json:"key"`
+	Name string     `json:"name"`
+
+	// Requires Capabilities that must accompany this one. plugins.use is always required as well.
+	Requires []Capability `json:"requires"`
+	Title    string       `json:"title"`
+}
+
 // PluginCatalog defines model for PluginCatalog.
 type PluginCatalog struct {
 	Items []CatalogPlugin `json:"items"`
@@ -14724,12 +14715,18 @@ type Role struct {
 	// Editable Whether the caller may change or delete the role.
 	Editable bool `json:"editable"`
 
+	// InactiveCapabilities Plugin capabilities the role holds whose plugin is not installed. They grant nothing. Saving the role keeps them, so they return to effect when the plugin is installed again.
+	InactiveCapabilities []Capability `json:"inactiveCapabilities"`
+
 	// Key Role key. The built-in roles are owner, administrator, editor, contributor, and viewer. Custom role keys start with "custom.". Decide authorization from the capabilities the server reports, not from the role key.
 	//
 	// Examples: owner, administrator, editor, contributor, viewer, custom.classroom-media
-	Key       UserRole  `json:"key"`
-	Name      string    `json:"name"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	Key  UserRole `json:"key"`
+	Name string   `json:"name"`
+
+	// PendingCapabilities Active plugin capabilities the role holds that grant nothing because a prerequisite is missing. A save that keeps one must include its prerequisites.
+	PendingCapabilities []Capability `json:"pendingCapabilities"`
+	UpdatedAt           time.Time    `json:"updatedAt"`
 
 	// UserCount Active accounts on the role.
 	UserCount int `json:"userCount"`

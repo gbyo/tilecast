@@ -71,6 +71,9 @@ type Manifest struct {
 	// Providers are the core provider slots the plugin fills. Plugin
 	// Manifest API 3 only.
 	Providers *Providers `json:"providers,omitempty"`
+	// Access declares plugin capabilities that roles can hold. Plugin
+	// Manifest API 3 only.
+	Access *AccessDeclaration `json:"access,omitempty"`
 }
 
 type InstanceNoun struct {
@@ -373,8 +376,8 @@ func (m Manifest) Validate() error {
 			return fail("%v", err)
 		}
 	}
-	if m.APIVersion < 3 && (len(m.Services) > 0 || m.Settings != nil || len(m.Instances) > 0 || len(m.Connections) > 0 || len(m.Feeds) > 0 || m.Events != nil || len(m.Webhooks) > 0 || m.Providers != nil) {
-		return fail("services, settings, instances, connections, feeds, events, webhooks, and providers are Plugin Manifest API 3 members")
+	if m.APIVersion < 3 && (len(m.Services) > 0 || m.Settings != nil || len(m.Instances) > 0 || len(m.Connections) > 0 || len(m.Feeds) > 0 || m.Events != nil || len(m.Webhooks) > 0 || m.Providers != nil || m.Access != nil) {
+		return fail("services, settings, instances, connections, feeds, events, webhooks, providers, and access are Plugin Manifest API 3 members")
 	}
 	switch m.APIVersion {
 	case 3:

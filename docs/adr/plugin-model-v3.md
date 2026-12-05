@@ -80,6 +80,15 @@ adds no product feature and no example plugin:
   Players without `plugin.host@2`. Emergency Alerts sends its ticker entry
   to every Player, so a Server upgraded before its Players keeps older
   tickers working. See [Plugin Manifest API 3](../plugin-api-v3.md).
+- Plugin capabilities are implemented through the existing role model: a
+  plugin declares `access.capabilities`, a route requires one with
+  `AccessCapability`, and a standalone staff page can name one. Owner and
+  Administrator hold every active key, and custom roles hold the keys an
+  operator grants. See
+  [ADR: Plugin capabilities and plugin sessions](plugin-access-and-sessions.md)
+  and [access control](../access-control.md). Kiosks and public links have
+  no concrete consumer and are deferred. Their earlier implementation is
+  kept on the branch `park/plugin-v3-links-kiosks`.
 
 The remaining designs are not release requirements. At this revision,
 #1983, #2221, #2222 and #2223 are open. Their merge and qualification

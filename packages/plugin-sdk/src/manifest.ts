@@ -865,6 +865,93 @@ const providersDeclaration = z.strictObject({
     ),
 });
 
+export const MAX_PLUGIN_CAPABILITIES = 32;
+
+const accessDeclaration = z
+  .strictObject({
+    capabilities: z
+      .array(
+        z.strictObject({
+          name: z
+            .string()
+            .regex(/^[a-z][a-z0-9_]{0,31}$/)
+            .describe(
+              "Short name. The role capability key is plugin.<plugin id>.<name>, and its meaning never changes.",
+            ),
+          title: z.string().min(1).max(80),
+          description: z.string().min(1).max(280),
+          requires: z
+            .array(z.string().regex(/^[a-z][a-z0-9_.]{0,63}$/))
+            .max(MAX_PLUGIN_CAPABILITIES)
+            .optional()
+            .describe(
+              "Short names of this plugin's capabilities, or full core capability keys. plugins.use is always required.",
+            ),
+        }),
+      )
+      .max(MAX_PLUGIN_CAPABILITIES)
+      .optional(),
+  })
+  .superRefine((access, context) => {
+    const names = new Set<string>();
+    for (const capability of access.capabilities ?? []) {
+      if (names.has(capability.name))
+        context.addIssue({
+          code: "custom",
+          message: `capability ${capability.name} is declared twice`,
+        });
+      names.add(capability.name);
+    }
+    for (const capability of access.capabilities ?? []) {
+      for (const reference of capability.requires ?? []) {
+        if (reference.startsWith("plugin."))
+          context.addIssue({
+            code: "custom",
+            message: `${capability.name} requires ${reference}; use the short name of a capability of this plugin`,
+          });
+        else if (!reference.includes(".") && !names.has(reference))
+          context.addIssue({
+            code: "custom",
+            message: `${capability.name} requires ${reference}, which is not declared`,
+          });
+        else if (reference === capability.name)
+          context.addIssue({
+            code: "custom",
+            message: `${capability.name} requires itself`,
+          });
+      }
+    }
+    const byName = new Map(
+      (access.capabilities ?? []).map((capability) => [
+        capability.name,
+        capability,
+      ]),
+    );
+    const visiting = new Set<string>();
+    const visited = new Set<string>();
+    const visit = (name: string): boolean => {
+      if (visiting.has(name)) return false;
+      if (visited.has(name)) return true;
+      visiting.add(name);
+      const valid = (byName.get(name)?.requires ?? [])
+        .filter((required) => byName.has(required))
+        .every(visit);
+      visiting.delete(name);
+      visited.add(name);
+      return valid;
+    };
+    if (![...byName.keys()].every(visit))
+      context.addIssue({
+        code: "custom",
+        message: "plugin capability requirements contain a cycle",
+      });
+  });
+
+/** The role capability key of a plugin capability. */
+export function pluginCapabilityKey(pluginId: string, name: string): string {
+  return `plugin.${pluginId}.${name}`;
+}
+
 const v3Members = {
   apiVersion: z
     .literal(3)
@@ -945,6 +1032,11 @@ const v3Members = {
     .optional()
     .describe(
       "Core provider slots the plugin fills: notification channels and Content Health checks.",
+    ),
+  access: accessDeclaration
+    .optional()
+    .describe(
+      "Plugin capabilities that roles can hold. Owner and Administrator hold every one; custom roles hold those an operator grants.",
     ),
 };
 

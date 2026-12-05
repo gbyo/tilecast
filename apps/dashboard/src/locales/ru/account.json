@@ -267,7 +267,8 @@
       "schedules": "Расписания",
       "activity": "Активность",
       "plugins": "Плагины",
-      "administration": "Администрирование"
+      "administration": "Администрирование",
+      "plugin": "Возможности плагинов"
     },
     "capabilities": {
       "media_read": {
@@ -516,7 +517,10 @@
       "ownerOnly": "Это может выдать только владелец.",
       "notYours": "Ваша роль этого не включает.",
       "createAction": "Создать роль",
-      "copyName": "{{name}} (копия)"
+      "copyName": "{{name}} (копия)",
+      "pluginInactive": "Неактивно: плагин не установлен.",
+      "pluginPending": "Ожидает: у роли нет возможности, которая нужна этой. Добавьте её или снимите эту.",
+      "pluginGroup": "Плагин: {{name}}"
     }
   },
   "contentAccess": {
