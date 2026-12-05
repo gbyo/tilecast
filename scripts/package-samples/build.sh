@@ -5,14 +5,17 @@
 # its source.
 #
 # A guest embeds source paths in panic locations. The build maps the
-# checkout, the Cargo home, and the toolchain to fixed prefixes, so the
+# checkout and the Cargo home to fixed prefixes, so the
 # bytes do not depend on the machine, the user, or the checkout path. The
 # toolchain itself comes from rust-toolchain.toml and the dependencies
 # from Cargo.lock (--locked).
 set -eu
 cd "$(dirname "$0")/../.."
-root="$(pwd)"
+root="$(pwd -P)"
 cargo_home="${CARGO_HOME:-$HOME/.cargo}"
+mkdir -p "$cargo_home"
+CARGO_HOME="$(cd "$cargo_home" && pwd -P)"
+export CARGO_HOME
 check=0
 if [ "${1:-}" = "--check" ]; then
 	check=1
@@ -28,7 +31,11 @@ package-template:notice-board:notice_board.wasm
 
 target_dir="$root/target/package-samples"
 export CARGO_TARGET_DIR="$target_dir"
-export RUSTFLAGS="--remap-path-prefix=$root=/tilecast --remap-path-prefix=$cargo_home=/cargo"
+export TILECAST_BUILD_ROOT="$root" TILECAST_BUILD_PREFIX=/tilecast
+# Cargo hashes RUSTFLAGS into crate metadata. Pass machine-specific paths
+# directly to rustc instead, so even the linked function order is stable.
+export RUSTC_WRAPPER="$root/packages/package-template/scripts/remap-rustc.sh"
+export RUSTFLAGS='' CARGO_ENCODED_RUSTFLAGS=''
 export SOURCE_DATE_EPOCH=0
 
 failed=0
