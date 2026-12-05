@@ -59,19 +59,13 @@ pub struct HostConfig {
 
 /// Phone setup (docs/phone-setup.md): while the screen has no server, the
 /// setup surface shows a QR code a phone can use to send the server address.
-#[derive(Debug, Clone, serde::Deserialize, PartialEq)]
+#[derive(Debug, Clone, Default, serde::Deserialize, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct PairingConfig {
-    /// `false` shows discovery and manual entry only.
+    /// Off by default until the post-quantum phone setup protocol is qualified.
     pub phone_setup: bool,
     /// The setup relay. Default: the public Tilecast relay.
     pub setup_relay_url: Option<String>,
-}
-
-impl Default for PairingConfig {
-    fn default() -> Self {
-        Self { phone_setup: true, setup_relay_url: None }
-    }
 }
 
 impl HostConfig {
@@ -136,5 +130,15 @@ mod tests {
         let config = HostConfig::load(&dir.path().join("absent.toml"), false).expect("defaults");
         assert_eq!(config, HostConfig::default());
         assert!(HostConfig::load(&dir.path().join("absent.toml"), true).is_err());
+    }
+
+    #[test]
+    fn classical_phone_setup_requires_explicit_opt_in() {
+        for text in ["", "[pairing]", "[pairing]\nsetup_relay_url = 'http://localhost:8787'"] {
+            let config: HostConfig = toml::from_str(text).expect("config");
+            assert!(!config.pairing.phone_setup);
+        }
+        let config: HostConfig = toml::from_str("[pairing]\nphone_setup = true").expect("explicit opt-in");
+        assert!(config.pairing.phone_setup);
     }
 }

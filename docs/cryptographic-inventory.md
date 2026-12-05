@@ -1,12 +1,12 @@
 # Cryptographic inventory
 
-Status as of 2026-12-03. Qualification means that a named implementation and
+Status as of 2026-12-05. Qualification means that a named implementation and
 path passed the listed checks. It does not imply that Tilecast has activated
 production trust anchors or qualified every platform.
 
 | Trust path                              | Protection and remaining classical dependency                                                                                                                                                                                                                                                                            | Migration gate                                                                                                                                                                                                                                                                                                                 |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Managed release metadata                | PR #2211 uses ML-DSA-65 for the TUF root, targets, and freshness roles. A trusted Supervisor must already have the root.                                                                                                                                                                                                 | Complete the offline root ceremony and qualify protected publication and host recovery. [Managed release trust](tilecast-managed-release-trust.md)                                                                                                                                                                             |
+| Managed release metadata                | PR #2211 uses ML-DSA-65 for the TUF root, targets, and freshness roles. The production root is embedded in the Supervisor.                                                                                                                                                                                               | Qualify protected publication and host recovery. [Managed release trust](tilecast-managed-release-trust.md)                                                                                                                                                                                                                    |
 | Native Player HTTPS and WSS             | PR #2212 prefers hybrid X25519MLKEM768 and tests negotiation and classical compatibility. This protects Tilecast media, control, previews, Watch Live, and updates over the negotiated native connection. Certificates still authenticate endpoints with classical signatures.                                           | Qualify physical devices and real endpoints. Use interoperable public TLS authentication when TLS stacks, CAs, and client trust stores support it. Keep explicit LAN HTTP. [Deployment](deployment.md)                                                                                                                         |
 | Browser and third-party media; AirPlay  | Native transport policy cannot set key agreement in browser/WebView connections, direct third-party media, or AirPlay. Edge AirPlay media forwarded from UxPlay to the renderer stays on loopback. Public reverse proxies and tunnel legs negotiate separately.                                                          | Check each actual TLS leg and upstream endpoint. AirPlay and other external protocols depend on their providers; keep trusted presentation networks and do not change protocol compatibility. [Deployment](deployment.md), [Edge AirPlay](tilecast-edge-airplay.md)                                                            |
 | Player release metadata                 | PR #2215 implements ML-DSA-65 signing and verification for coordinated release metadata, Server import, Windows and Edge envelopes, and Edge inventories. Historical versions retain Ed25519. Android APK and MSIX package signatures are independent OS trust anchors.                                                  | Provision the separate Player anchor and qualify the classical bridge, coordinated release, update, rollback and recovery on each platform. The production policy remains empty. [Release process](release-process.md)                                                                                                         |
@@ -15,11 +15,75 @@ production trust anchors or qualified every platform.
 | Edge bootstrap                          | PR #2215 adds policy-selected ML-DSA-65 verification using Debian 13 system OpenSSL before the migrator runs, with the archive bound by its signed hash and size. An independently installed verifier supports manual bootstrap. The Server-hosted script still requires a trusted copy or secure delivery.              | Qualify full installation and recovery on supported hardware. Obtain the trust anchor and installer independently for an untrusted transport. Preserve manual recovery for earlier signed releases. [Edge packaging](../apps/edge/packaging/README.md)                                                                         |
 | Mosaic                                  | Older installations use Ed25519 with trust on first use. Local Go-to-Workers verification and authenticated rotation support ML-DSA-65. Existing retention limits the lifetime of the collector's key binding.                                                                                                           | Qualify Workers CPU and D1 recovery on staging, deploy the collector first, then ship the upgraded Server. [Mosaic operations](mosaic-operations.md)                                                                                                                                                                           |
 | Browser Player identity                 | P-256 challenge signatures use a non-extractable Web Crypto private key in IndexedDB. Same-origin storage and possession bind the existing screen.                                                                                                                                                                       | Follow native ML-DSA Web Crypto availability. Qualify supported browser and WebView versions, IndexedDB persistence, and authenticated in-place rotation before enabling it; do not use software polyfills that extract keys. [Chrome status](https://chromestatus.com/release-notes/155), [Browser Player](browser-player.md) |
-| Phone setup                             | The version 1 envelope uses P-256 ECDH, HKDF-SHA-256 and AES-256-GCM. The relay carries the encrypted envelope; TLS does not replace its end-to-end key agreement.                                                                                                                                                       | Wait for finalized hybrid HPKE and maintained native interoperability across the two endpoints. Preserve the existing protocol version during transition. [IETF HPKE work](https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/), [Phone setup](phone-setup.md)                                                                |
+| Phone setup                             | The version 1 envelope uses P-256 ECDH, HKDF-SHA-256 and AES-256-GCM. It is off by default. TLS does not replace its end-to-end key agreement.                                                                                                                                                                           | Wait for finalized hybrid HPKE and maintained interoperability across the two endpoints. Keep version 1 for explicit testing only, then remove it after transition. [IETF HPKE work](https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/), [Phone setup](phone-setup.md)                                                      |
 | Passkeys                                | WebAuthn authenticators and credential providers choose the signature algorithms accepted by the relying party. Existing classical credentials continue to authenticate.                                                                                                                                                 | Follow interoperable WebAuthn, COSE and authenticator support. Retain relying-party checks, sign-count handling, and existing credentials. [Passkeys](multi-factor-authentication.md)                                                                                                                                          |
 | SSH backup transport and authentication | The Supervisor uses Go SSH for host-key discovery and system OpenSSH for Restic SFTP transfers. Supported Debian 13 OpenSSH offers hybrid ML-KEM/X25519 and sntrup761/X25519 key agreement. The negotiated group also depends on the backup host. The generated Ed25519 client key and pinned host key remain classical. | Verify the real transfer negotiates a hybrid group (OpenSSH `ssh -vv` against the backup host with the same trust settings). Adopt supported post-quantum SSH host and user authentication when interoperable; never weaken host-key pinning or recovery.                                                                      |
 | Marketplace and provenance              | Marketplace verifies Sigstore publisher provenance over a pinned package digest. Release attestations also rely on GitHub and Sigstore trust. Classical signing still protects the issuer and logs.                                                                                                                      | Adopt the upstream production roots, attestations, and verifier updates. [Sigstore roadmap](https://blog.sigstore.dev/pqc-sigstore/), [Packages](packages.md)                                                                                                                                                                  |
 | OS package and app signing              | Android signing identities, Windows package and timestamp chains, and Apple code and App Store signing are platform trust anchors.                                                                                                                                                                                       | Follow platform signing and distribution support while preserving upgrade identities.                                                                                                                                                                                                                                          |
+
+## Audit disposition (2026-12-05)
+
+- Managed TUF: `apps/supervisor/internal/release/trust/root.json` has five
+  ML-DSA-65 keys and two root signatures. The production topology check in
+  `scripts/release/managed_readiness.py trust` passes. The publisher's
+  `repository.py verify-root` check verifies the root signature threshold.
+  The release client imports `go-tuf/v2/metadata/updater` v2.6.0. The v0.7.0
+  module is an indirect dependency, not the Managed metadata verifier.
+  Production publication and recovery qualification remain separate checks.
+- Go TLS: `CurvePreferences` assignments in tracked Go source occur only
+  in tests. The Caddy integration test checks both classical and hybrid
+  negotiation. Production Go clients leave the group policy unset. The
+  network identity probe accepts TLS 1.2 for compatibility with external
+  routes. It sends no credentials. The probe regression test checks the
+  production HTTP transport against TLS 1.3 hybrid, TLS 1.3 classical, and
+  TLS 1.2 classical endpoints. The minimum version is not proof that the
+  connection negotiates a hybrid group.
+- Rust TLS: the workspace enables `aws_lc_rs` and `prefer-post-quantum` on
+  rustls. `player-client` explicitly selects the AWS-LC provider for HTTPS
+  and WebSockets. The `ring` dependency in the phone envelope does not
+  select the TLS provider.
+- Player signing: the official Player release policy is empty. The
+  production Managed TUF keys do not configure it. Complete the independent
+  ceremony and bridge in [Release process](release-process.md). Do not
+  delete the legacy key before supported Players have a verified migration
+  path. After the bridge is qualified, plan a new trust-policy change that
+  rejects historical Ed25519 releases for new installations and deployments.
+  Keep historical artifacts immutable. Qualify recovery with authenticated
+  local releases and do not permit network downgrades.
+- Phone setup: the version 1 code is AES-GCM additional data, not HKDF key
+  material. A relay knows the code and can record ciphertext. The Studio
+  sender is not implemented. The classical protocol is off by default on
+  all native Players. Follow the version 2 migration gate in
+  [Phone setup](phone-setup.md) before enabling it.
+- JWT and JOSE: the Linux production Go package graphs from
+  `CGO_ENABLED=0 go list -deps -json` for the Server and Supervisor entry
+  points contain `golang-jwt/jwt/v5`. The standalone modules resolve v5.4.0
+  and v5.3.1, respectively. The workspace resolves v5.4.0 for both.
+  The Server imports it through WebAuthn attestation and FIDO metadata
+  verification. The WebAuthn SafetyNet verifier pins RS256; Tilecast does not
+  configure a FIDO Metadata Service provider. The Supervisor imports it
+  through the Docker Compose secret detector, which parses tokens without
+  using them to authenticate a user. Neither graph contains `go-jose/v4`
+  or go-tuf v0.7.0 packages. These module dependencies do not establish a
+  Tilecast JWT signing path.
+- Android Tink and jose4j: dependency verification metadata lists both
+  libraries, but Tilecast does not directly import them in its Kotlin
+  source. Confirm the resolved Android release runtime graph before
+  classifying the upstream dependency paths.
+- Public CA, OS trust, Sigstore and upstream infrastructure remain separate
+  authentication dependencies. Hybrid TLS key agreement is not equivalent
+  to post-quantum certificate authentication. The Server and Supervisor
+  release binaries build with `CGO_ENABLED=0`; their Go TLS implementation
+  does not depend on the container OpenSSL version.
+- OpenSSL: the Alpine 3.24 and Debian 13 package repositories offer the
+  OpenSSL 3.5 series. See the [Alpine package index](https://pkgs.alpinelinux.org/packages?name=libcrypto3&branch=v3.24)
+  and [Debian OpenSSL source package](https://packages.debian.org/trixie/source/openssl).
+  The Edge bootstrap uses system OpenSSL for signature verification. The
+  exact installed libraries in a release image and the actual Cloudflare
+  TLS legs still need deployment qualification.
+
+This audit uses general-purpose post-quantum algorithms. It does not claim
+CNSA 2.0 compliance.
 
 Argon2id, TOTP, random secrets, symmetric backup encryption, and artifact
 digests have separate security roles. The audit leaves these mechanisms in
@@ -31,8 +95,8 @@ publisher of a statement obtained from an untrusted source.
 1. Merge and qualify the hybrid transport and distribution changes without changing
    the accepted local HTTP or classical TLS compatibility policy.
 2. Qualify Mosaic collector changes in staging before deploying the Server signer.
-3. Complete the existing Managed TUF launch ceremony with the ML-DSA policy,
-   then validate publication and recovery using protected release infrastructure.
+3. With the Managed TUF production anchor installed, validate publication
+   and recovery using protected release infrastructure.
 4. Independently provision the Player trust anchor; publish the Ed25519 bridge
    containing it, confirm native Players have reached that bridge, then qualify
    the first ML-DSA-only coordinated Player release. Do not publish a new
