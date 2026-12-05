@@ -80,6 +80,8 @@ A tag never moves backwards. A hotfix to an older Stable line moves `stable` but
 
 Release builds need the update signing keys, the Android keystore, and the Windows signing certificate as repository secrets. A missing secret fails that platform's build with its name. The public key you supply must equal the key committed in `apps/edge/release/tilecast-update-key.pem`. The [release process](https://github.com/gbyo/tilecast/blob/main/docs/release-process.md) lists each secret.
 
+The 1.6.0 Player release is the signing bridge: it retains Ed25519 signatures and includes the new public trust anchor. Later Player release metadata requires ML-DSA-65 signatures from the protected `player-release-signing` environment. See the [Player signing procedure](https://github.com/gbyo/tilecast/blob/main/docs/release-process.md#provision-the-player-signing-key).
+
 Managed uses separate ML-DSA-65 keys for TUF release metadata: three offline recovery keys and two protected GitHub environment secrets. See the [Managed signing and recovery guide](https://github.com/gbyo/tilecast/blob/main/deploy/managed/tuf/README.md) before activating its production trust anchor.
 
 ## WebKit prebuilds
