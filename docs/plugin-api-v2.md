@@ -251,6 +251,8 @@ There is no second realtime protocol. Plugin state travels in the existing
 `plugins` array. Player Core treats a change that is only in `plugins` as a
 plugin-only revision (`is_plugin_only_revision`). The presentation, the
 playlist position, the video, and the Layout continue without a restart.
+[Plugin state performance](plugin-state-performance.md) records the
+measured cost and time of this path.
 
 ## Player Plugin Host
 
