@@ -77,8 +77,12 @@ export function toggleCapability(
     catalog.map((definition) => [definition.key, definition]),
   );
   if (on) {
+    // Walk prerequisites that are already selected too: a pending grant is
+    // selected without its own prerequisites.
+    const visited = new Set<string>();
     const add = (value: string) => {
-      if (next.has(value)) return;
+      if (visited.has(value)) return;
+      visited.add(value);
       next.add(value);
       byKey.get(value)?.requires.forEach(add);
     };

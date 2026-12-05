@@ -277,6 +277,40 @@ describe("Roles", () => {
       expect(sent).not.toContain("playlist.read");
     });
 
+    it("adds its prerequisites when an action that needs it is checked", async () => {
+      const queueReset = definition("plugin.queue.reset", "plugin", {
+        plugin: "queue",
+        pluginName: "Now Serving",
+        title: "Reset the queue",
+        description: "Start the numbers again.",
+        requires: ["plugin.queue.call"],
+      });
+      vi.spyOn(api, "capabilityCatalog").mockResolvedValue([
+        ...catalog,
+        queueCall,
+        queueReset,
+      ]);
+      const update = vi.spyOn(api, "updateRole").mockResolvedValue(classroom);
+      const dialog = await openCustom(/^Edit$/);
+      await userEvent.click(
+        within(dialog).getByRole("checkbox", { name: /Reset the queue/ }),
+      );
+      expect(
+        within(dialog).getByRole("checkbox", { name: /View playlists/ }),
+      ).toBeChecked();
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Save changes" }),
+      );
+      await waitFor(() => expect(update).toHaveBeenCalled());
+      expect(update.mock.calls[0]![1].capabilities).toEqual(
+        expect.arrayContaining([
+          "plugin.queue.reset",
+          "plugin.queue.call",
+          "playlist.read",
+        ]),
+      );
+    });
+
     it("is left out of a duplicate", async () => {
       const dialog = await openCustom(/^Duplicate/);
       expect(
