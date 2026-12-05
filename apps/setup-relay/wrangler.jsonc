@@ -14,9 +14,15 @@
     "not_found_handling": "none",
   },
   "durable_objects": {
-    "bindings": [{ "name": "RENDEZVOUS", "class_name": "Rendezvous" }],
+    "bindings": [
+      { "name": "RENDEZVOUS", "class_name": "Rendezvous" },
+      { "name": "SETUP_CODES", "class_name": "SetupCode" },
+    ],
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Rendezvous"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Rendezvous"] },
+    { "tag": "v2", "new_sqlite_classes": ["SetupCode"] },
+  ],
   // Keyed by client address. A school can set up many screens at once behind
   // one address, so the Player limit leaves room for that.
   "ratelimits": [
@@ -29,6 +35,11 @@
       "name": "DELIVER_LIMITER",
       "namespace_id": "1002",
       "simple": { "limit": 20, "period": 60 },
+    },
+    {
+      "name": "CODE_LOOKUP_LIMITER",
+      "namespace_id": "1003",
+      "simple": { "limit": 10, "period": 60 },
     },
   ],
   // No observability block: invocation logs would record request headers,

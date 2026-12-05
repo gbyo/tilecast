@@ -577,6 +577,10 @@ impl AndroidHost {
         self.drivers.pairing().resume_phone_setup();
     }
 
+    pub fn respond_phone_setup(&self, code: &str, accept: bool) -> bool {
+        self.drivers.pairing().respond_phone_setup(code, accept)
+    }
+
     /// Resets pairing: suppresses auto-begin, drops the saved session, and
     /// reports reset to the Kotlin surface.
     pub fn reset_pairing(&self) {

@@ -33,6 +33,13 @@ pub struct SubmitServerUrlParams {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RespondPhoneSetupParams {
+    pub code: SafeText<8>,
+    pub decision: SafeText<7>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SubmitServerUrlResult {
     pub ok: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -93,6 +100,7 @@ pub enum Method {
     SetupSubmitServerUrl(SubmitServerUrlParams),
     /// Start a phone setup session again after it paused.
     SetupResumePhoneSetup(Empty),
+    SetupRespondPhoneSetup(RespondPhoneSetupParams),
     /// Start pairing with a server address from the operator (headless
     /// installation). Same result as `setup.submit_server_url`.
     PairingStart(SubmitServerUrlParams),
@@ -153,6 +161,7 @@ methods! {
     DiagnosticsShowStatus => "diagnostics.show_status", [Tilecastctl], admin = true;
     SetupSubmitServerUrl => "setup.submit_server_url", [Renderer], admin = false;
     SetupResumePhoneSetup => "setup.resume_phone_setup", [Renderer], admin = false;
+    SetupRespondPhoneSetup => "setup.respond_phone_setup", [Renderer], admin = false;
     PairingStart => "pairing.start", [Tilecastctl], admin = true;
     PairingReset => "pairing.reset", [Tilecastctl], admin = true;
     UnpairDevice => "device.unpair", [Tilecastctl], admin = true;

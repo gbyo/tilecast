@@ -16,6 +16,7 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use futures_util::{SinkExt as _, StreamExt as _};
 use hpke::{Deserializable, Kem, OpModeR, Serializable, aead::AesGcm256, kdf::HkdfSha256, kem::XWing};
 use player_types::InstallationId;
+use ring::digest::{SHA256, digest};
 use ring::rand::{SecureRandom as _, SystemRandom};
 use serde::Deserialize;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest as _;
@@ -82,6 +83,59 @@ impl SetupKey {
 
     pub fn code(&self) -> &str {
         &self.code
+    }
+
+    /// Code entry uses a different recipient key in the same rendezvous
+    /// slot. Never publish the QR recipient key to the relay.
+    pub fn code_entry_key(&self) -> Self {
+        let (private, public) = XWing::gen_keypair();
+        Self { private, public: public.to_bytes().to_vec(), code: self.code.clone() }
+    }
+
+    /// A human-readable commitment to the code-entry key and slot (40 bits).
+    /// This is a locator, not proof of authorization; manual deliveries must
+    /// be confirmed on the display before any server connection.
+    pub fn short_code(&self) -> String {
+        const ALPHABET: &[u8] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+        let input = format!("tilecast-setup-code-v2\0{}\0{}", self.code, URL_SAFE_NO_PAD.encode(&self.public));
+        let hash = digest(&SHA256, input.as_bytes());
+        let bits = hash.as_ref()[..5].iter().fold(0u64, |bits, &byte| (bits << 8) | u64::from(byte));
+        (0..8).rev().map(|index| char::from(ALPHABET[((bits >> (index * 5)) & 31) as usize])).collect()
+    }
+
+    /// The separate recipient key can be looked up with the short code.
+    /// Older relays simply refuse POST; the QR remains usable.
+    pub async fn register_code(&self, relay: &RelayAddress, user_agent: &str) -> Result<(), PhoneSetupError> {
+        self.code_request(relay, user_agent, false).await
+    }
+
+    pub async fn revoke_code(&self, relay: &RelayAddress, user_agent: &str) -> Result<(), PhoneSetupError> {
+        self.code_request(relay, user_agent, true).await
+    }
+
+    async fn code_request(&self, relay: &RelayAddress, user_agent: &str, revoke: bool) -> Result<(), PhoneSetupError> {
+        let client = reqwest::Client::builder()
+            .use_preconfigured_tls(tls_config(&[]).map_err(|_| PhoneSetupError::RelayUrl)?)
+            .redirect(reqwest::redirect::Policy::none())
+            .timeout(Duration::from_secs(if revoke { 2 } else { 6 }))
+            .user_agent(user_agent)
+            .build()
+            .map_err(|_| PhoneSetupError::Network)?;
+        let k = URL_SAFE_NO_PAD.encode(&self.public);
+        let body = if revoke { serde_json::json!({"k": k, "revoke": true}) } else { serde_json::json!({"k": k}) };
+        let response = client
+            .post(format!("{}/v2/rendezvous", relay.origin))
+            .header("Authorization", format!("Rendezvous {}", self.code))
+            .json(&body)
+            .send()
+            .await
+            .map_err(|_| PhoneSetupError::Network)?;
+        match response.status().as_u16() {
+            201 if !revoke => Ok(()),
+            204 if revoke => Ok(()),
+            429 => Err(PhoneSetupError::RateLimited),
+            _ => Err(PhoneSetupError::Network),
+        }
     }
 
     /// The setup page address the QR code carries. The values are in the
@@ -309,6 +363,11 @@ mod tests {
         let code = fixture["player"]["setupCode"].as_str().expect("code");
         let envelope = Envelope::parse(&fixture["envelope"].to_string()).expect("envelope");
         let key = SetupKey { private, public, code: code.into() };
+        assert_eq!(key.short_code(), "VCPGYHV2");
+        let secondary = key.code_entry_key();
+        assert_eq!(key.code(), secondary.code());
+        assert_ne!(key.public, secondary.public);
+        assert_eq!(secondary.open(&envelope), Err(PhoneSetupError::Open));
         let payload = key.open(&envelope).expect("JavaScript envelope opens in Rust");
         assert_eq!(payload.server_url, fixture["payload"]["serverUrl"].as_str().unwrap());
         assert_eq!(payload.installation_id.to_string(), fixture["payload"]["installationId"].as_str().unwrap());

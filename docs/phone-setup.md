@@ -1,7 +1,7 @@
 # Phone setup
 
 Phone setup lets a person give a new screen its Tilecast Server address with a
-phone. The person does not type the address with a remote.
+phone or computer. The person does not type the address with a remote.
 
 Status:
 
@@ -42,13 +42,13 @@ not available, those methods continue to operate.
 
 ## Parts
 
-| Part            | Responsibility                                                                                      |
-| --------------- | --------------------------------------------------------------------------------------------------- |
-| Player          | Makes a key pair and a setup code, shows the QR code, waits on the relay, opens the envelope.       |
-| Setup page      | Static page on the relay. Asks for the Studio address and opens Studio. Sends nothing to the relay. |
-| Studio          | Seals the server address for the Player key and delivers the envelope to the relay.                 |
-| Relay           | Holds one envelope for one setup code. Gives it to the waiting Player one time.                     |
-| Tilecast Server | Not changed. The Player pairs with the server through the [pairing protocol](player-protocol.md).   |
+| Part            | Responsibility                                                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Player          | Makes independent recipient keys, shows the QR and short code, waits on the relay, opens the envelope.                                      |
+| Setup page      | Static page on the relay. Resolves a typed code if needed, asks for the Studio address, opens Studio. Never sends the address to the relay. |
+| Studio          | Seals the server address for the Player key and delivers the envelope to the relay.                                                         |
+| Relay           | Holds one envelope for one setup code. Gives it to the waiting Player one time.                                                             |
+| Tilecast Server | Not changed. The Player pairs with the server through the [pairing protocol](player-protocol.md).                                           |
 
 ## Sequence
 
@@ -68,6 +68,47 @@ not available, those methods continue to operate.
    confirmation.
 9. The Player starts pairing. The person approves the screen in Studio on the
    phone.
+
+## Typeable setup code
+
+The default setup surface shows the QR code and, when registration succeeds,
+an eight-character code grouped as `K7MF-2X9P`. Visiting the setup site without
+a valid QR fragment shows a code-entry form. The direct setup option opens
+discovery and manual URL entry; neither requires the relay.
+
+The Player generates a second, independent X-Wing recipient key. It registers
+that public key with the existing rendezvous ID. The short code is the first
+40 bits of SHA-256 over the UTF-8 string
+`tilecast-setup-code-v2\0<r>\0<k>` (NUL separators, canonical unpadded base64url
+values), encoded using Crockford base32. The browser verifies this commitment
+before constructing the existing version 2 fragment. Codes are case-insensitive;
+whitespace and hyphens are ignored and O/I/L map to 0/1/1.
+
+- `POST /v2/rendezvous` with `Authorization: Rendezvous <r>` and JSON
+  `{"k":"..."}` registers the code and returns 201. A collision returns 409.
+- `POST /v2/rendezvous` with `Authorization: SetupCode <code>` resolves the
+  registered `{r,k}` once; unavailable, expired or consumed codes return 404.
+- Posting the same registration with `"revoke":true` invalidates the code
+  and closes its rendezvous slot, even after a code lookup. The relay
+  discards a queued envelope and refuses more deliveries with 410.
+  The Player revokes it on rotation, delivery or leaving setup when reachable.
+  A crashed or disconnected Player's abandoned entry expires after 30 minutes;
+  its old rendezvous cannot reach a replacement session.
+- The code registry stores only the separate public key and rendezvous ID for
+  up to 30 minutes, retaining a tombstone until expiry to prevent reuse.
+  The lookup is limited to 10 requests per minute per IP per Cloudflare location.
+  Both operations use the existing WAF-protected route.
+
+The code is a 40-bit locator/commitment, not an authentication credential.
+The relay never sees the QR recipient key, and the envelope remains v2 HPKE.
+Unlike the QR flow, a relay that knows the registered public key and rendezvous
+can create an envelope for the secondary recipient. Therefore the Player
+**must show the exact normalized HTTPS server address and require explicit
+local confirmation before contacting that server**. Decline or timeout does
+not start pairing. The existing installation identity check and Studio
+approval still apply. The short code does not replace the six-character
+Studio pairing code. If registration fails, QR-only setup and direct setup
+remain available.
 
 ## QR code
 
@@ -168,31 +209,32 @@ The Player sends `GET /v2/rendezvous` with a WebSocket upgrade.
   `1003` when it gets a data message.
 - A new connection for the same setup code replaces the old connection. The
   relay closes the old connection with code `4409`.
-- The relay closes the socket with code `4408` when the setup code expires.
+- The relay closes the socket with code `4408` when the setup code expires
+  or the Player revokes it.
 
 ### Studio delivery
 
 Studio sends `PUT /v2/rendezvous` with the envelope as the body. The relay
 permits this request from all origins. The request carries no cookies.
 
-| Status | Body or `error.code`           | Meaning                                                    |
-| ------ | ------------------------------ | ---------------------------------------------------------- |
-| `202`  | `{"data":{"delivered":true}}`  | The waiting Player received the envelope.                  |
-| `202`  | `{"data":{"delivered":false}}` | The relay holds the envelope until the Player connects.    |
-| `400`  | `invalid_envelope`             | The body does not agree with the envelope shape.           |
-| `401`  | `invalid_rendezvous`           | The `Authorization` header has no valid setup code.        |
-| `409`  | `rendezvous_occupied`          | The setup code already has an envelope.                    |
-| `410`  | `rendezvous_closed`            | The setup code expired or the Player received an envelope. |
-| `413`  | `envelope_too_large`           | The body is larger than 4096 bytes.                        |
-| `429`  | `rate_limited`                 | Too many requests from this client address.                |
+| Status | Body or `error.code`           | Meaning                                                 |
+| ------ | ------------------------------ | ------------------------------------------------------- |
+| `202`  | `{"data":{"delivered":true}}`  | The waiting Player received the envelope.               |
+| `202`  | `{"data":{"delivered":false}}` | The relay holds the envelope until the Player connects. |
+| `400`  | `invalid_envelope`             | The body does not agree with the envelope shape.        |
+| `401`  | `invalid_rendezvous`           | The `Authorization` header has no valid setup code.     |
+| `409`  | `rendezvous_occupied`          | The setup code already has an envelope.                 |
+| `410`  | `rendezvous_closed`            | The setup code expired, was revoked, or was used.       |
+| `413`  | `envelope_too_large`           | The body is larger than 4096 bytes.                     |
+| `429`  | `rate_limited`                 | Too many requests from this client address.             |
 
 A Player connection also gets `410`, `401`, or `429` with the same codes.
 
 ### Slot lifetime
 
 A setup code opens a slot when the relay first sees it. The slot accepts one
-envelope. The slot closes when the Player receives the envelope. The relay
-deletes the slot 60 minutes after it opens.
+envelope. The slot closes when the Player receives the envelope or revokes
+the code. The relay deletes the slot 60 minutes after it opens.
 
 The slot is longer than the Player wait limit. Thus one slot covers a full
 setup session. A long slot does not decrease security, because the screen
@@ -235,7 +277,7 @@ connection and the envelope in `crates/player-client/src/phone_setup.rs`.
   Player without a server. A typed address, a reset, or enrollment stops the
   session.
 - Core reports the session in `PairingStatus::Setup { phone }` as
-  `PhoneSetupView::Ready`, `Paused`, or `Unavailable`. The host draws it.
+  `PhoneSetupView::Ready`, `Confirm`, `Paused`, or `Unavailable`. The host draws it.
 - An unreachable relay shows `Unavailable` and retries after 15 seconds. The
   retry interval doubles to at most 5 minutes, inside the 30-minute session.
 - `PairingCoordinator::resume_phone_setup` starts a new session after
@@ -254,13 +296,15 @@ property to disable phone setup:
 | ------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | Edge          | Runtime setup surface through `phoneSetup` in the setup presentation | `[pairing] phone_setup` and `setup_relay_url` in `/etc/tilecast-edge/edge.toml` |
 | Windows/macOS | Runtime setup surface through `phoneSetup` in the setup presentation | `[pairing] phone_setup` and `setup_relay_url` in the host TOML config           |
-| Android       | Compose panel beside the search and manual entry screens             | Build property `TILECAST_PLAYER_SETUP_RELAY_URL`; defaults to the public relay  |
+| Android       | Compose primary setup screen with secondary direct setup             | Build property `TILECAST_PLAYER_SETUP_RELAY_URL`; defaults to the public relay  |
 
 The Runtime shows the QR code when the setup presentation has
 `phoneSetup.state` `ready`. It shows a "Show setup code" control for `paused`
 when the host reports `capabilities.phoneSetup`. The control calls
 `setup.resumePhoneSetup`. On Edge the renderer forwards it to `tilecastd` as
-the IPC method `setup.resume_phone_setup`.
+the IPC method `setup.resume_phone_setup`. A `Confirm` surface calls
+`setup.respondPhoneSetup(code, accept)` (Edge: `setup.respond_phone_setup`).
+The current confirmation token is consumed exactly once by Core.
 
 ## Studio requirements
 
@@ -287,13 +331,13 @@ the IPC method `setup.resume_phone_setup`.
 
 ## Security
 
-| Threat                                   | Result                                                                                                                                                            |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A person reads the QR code on the screen | The person can deliver a different address. The Player shows the server organization before pairing. Approval needs a Studio sign-in on that server.              |
-| The relay or its operator is hostile     | The relay cannot open the envelope. It can drop or delay an envelope. It cannot make an envelope that the Player accepts without the Player key from the QR code. |
-| A person repeats an old envelope         | The slot accepts one envelope. The additional data binds the envelope to one setup code. The Player makes a new key for each QR code.                             |
-| A person guesses a setup code            | The setup code has 128 random bits.                                                                                                                               |
-| A person sends too many requests         | The relay limits connections to 60 and deliveries to 20 each minute for each client address. An envelope is at most 4096 bytes.                                   |
+| Threat                                   | Result                                                                                                                                                                                                                  |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A person reads the QR code on the screen | The person can deliver a different address. The Player shows the server organization before pairing. Approval needs a Studio sign-in on that server.                                                                    |
+| The relay or its operator is hostile     | The relay cannot open the envelope. It can drop or delay delivery. It cannot forge a QR delivery without the QR public key; it can forge a code-entry delivery, which requires local confirmation of the exact address. |
+| A person repeats an old envelope         | The slot accepts one envelope. The additional data binds the envelope to one setup code. The Player makes a new key for each QR code.                                                                                   |
+| A person guesses a setup code            | The QR rendezvous ID has 128 random bits. The typed code has a 40-bit space, rate limits, and local confirmation.                                                                                                       |
+| A person sends too many requests         | The relay limits connections/registrations to 60, deliveries to 20, and lookups to 10 each minute for each client address. An envelope is at most 4096 bytes.                                                           |
 
 The relay sees client IP addresses and the time of each setup. It does not see
 the server address or the installation ID.
@@ -315,14 +359,14 @@ instead of changing version 2. Remaining qualification work:
 1. Confirm the final specification and library versions; run the cross-language
    fixtures and negative tests with those versions.
 2. Test scanning the full QR on physical displays and iOS and Android phones.
-   Test login, MFA, approval, expiry, invalid messages, and manual entry fallback.
+   Test typed codes on desktop and mobile, local confirmation, login, MFA, approval, expiry, invalid messages, and manual entry fallback.
 3. Maintain the deployed relay and setup page with the matching version and rate limits.
 4. Qualify the full delivery and installation identity check on each supported
    Player.
 
 ## Operation
 
-The relay is a Cloudflare Worker with one SQLite Durable Object class. Static
+The relay is a Cloudflare Worker with two SQLite Durable Object classes. Static
 assets serve the setup page. The relay does not need a database or secrets.
 
 - The Player socket uses WebSocket hibernation. A waiting Player does not use

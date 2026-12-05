@@ -23,6 +23,7 @@ export interface SetupBridge {
   available: boolean;
   /** Present when the host can start a paused phone setup session. */
   resumePhoneSetup?: () => void;
+  respondPhoneSetup?: (code: string, accept: boolean) => void;
 }
 
 export class StatusSurface extends LitElement {
@@ -33,6 +34,7 @@ export class StatusSurface extends LitElement {
     setup: { attribute: false },
     presentVideo: { attribute: false },
     setupError: { state: true },
+    manualSetup: { state: true },
     videoFailed: { state: true },
     suppressed: { attribute: false },
   };
@@ -43,6 +45,7 @@ export class StatusSurface extends LitElement {
   declare servers: DiscoveredServerV1[];
   declare setup: SetupBridge | null;
   declare setupError: string;
+  declare manualSetup: boolean;
   /**
    * A presentation provider owns the screen, so this surface draws nothing.
    * The view sets it; the provider never touches this element.
@@ -67,6 +70,7 @@ export class StatusSurface extends LitElement {
     this.servers = [];
     this.setup = null;
     this.setupError = "";
+    this.manualSetup = false;
     this.suppressed = false;
     this.presentVideo = false;
     this.videoFailed = undefined;
@@ -86,8 +90,24 @@ export class StatusSurface extends LitElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
-    if (changed.has("presentation") && this.presentation?.state === "setup") {
-      this.querySelector<HTMLInputElement>("#setup-input")?.focus();
+    if (changed.has("presentation") && this.presentation?.state !== "setup") {
+      this.manualSetup = false;
+    }
+    if (
+      (changed.has("presentation") || changed.has("manualSetup")) &&
+      this.presentation?.state === "setup"
+    ) {
+      const previous = changed.get("presentation") as
+        RuntimePresentation | undefined;
+      if (
+        changed.has("manualSetup") ||
+        previous?.state !== "setup" ||
+        previous.phoneSetup?.state !== this.presentation.phoneSetup?.state
+      ) {
+        this.querySelector<HTMLElement>(
+          "#setup-input, #direct-setup, #setup-confirm-reject",
+        )?.focus();
+      }
     }
     if (changed.has("presentation")) this.setupError = "";
     // A failure belongs to one session's source.
@@ -228,37 +248,67 @@ export class StatusSurface extends LitElement {
     }
   }
 
-  private renderPhoneSetup(phone: PhoneSetupStateV1 | undefined) {
+  private phoneQrUrl = "";
+  private phoneQrImage = "";
+
+  private getPhoneQr(url: string): string {
+    if (url !== this.phoneQrUrl) {
+      this.phoneQrUrl = url;
+      try {
+        this.phoneQrImage = pairingQrDataUri(url);
+      } catch {
+        this.phoneQrImage = "";
+      }
+    }
+    return this.phoneQrImage;
+  }
+
+  private renderPhoneSetup(phone: PhoneSetupStateV1 | undefined, qr?: string) {
     if (phone?.state === "ready") {
-      const qr = pairingQrDataUri(phone.url ?? "");
       if (!qr) return nothing;
+      const code =
+        phone.code && /^[0-9A-HJKMNP-TV-Z]{8}$/.test(phone.code)
+          ? phone.code
+          : undefined;
+      const site = phone.url.split("/#")[0]?.replace(/^https:\/\//, "") ?? "";
       return html`<div class="phone-setup">
-        <img
-          class="phone-setup__qr"
-          src=${qr}
-          alt="QR code: scan with your phone to set up this screen"
-        />
-        <div class="phone-setup__text">
-          <h2>Set up with your phone</h2>
-          <p>
-            Scan with your phone's camera. Enter your Studio address and approve
-            this display on your phone.
-          </p>
-          ${
-            phone.rejected
-              ? html`<p class="phone-setup__notice" role="status">
-                  The address from the phone could not be used. Scan the code
-                  again to try once more.
-                </p>`
-              : nothing
-          }
+        <h1>Set up your display</h1>
+        <p>Use your phone or computer to get started.</p>
+        <div class="phone-setup__body">
+          <img
+            class="phone-setup__qr"
+            src=${qr}
+            alt="QR code: scan with your phone to set up this screen"
+          />
+          <div class="phone-setup__text">
+            <p>Scan the QR code with your phone.</p>
+            ${
+              code
+                ? html`<p>Or visit</p>
+                    <strong class="phone-setup__site">${site}</strong>
+                    <p>Enter this code</p>
+                    <div class="phone-setup__code" aria-label=${code}>
+                      ${code.slice(0, 4)}-${code.slice(4)}
+                    </div>
+                    ${this.setup?.resumePhoneSetup ? html`<button class="setup-link" type="button" @click=${this.setup.resumePhoneSetup}>New code</button>` : nothing}`
+                : nothing
+            }
+            ${
+              phone.rejected
+                ? html`<p class="phone-setup__notice" role="status">
+                    The address could not be used. Try the new setup code.
+                  </p>`
+                : nothing
+            }
+          </div>
         </div>
       </div>`;
     }
     if (phone?.state === "paused" && this.setup?.resumePhoneSetup) {
       const resume = this.setup.resumePhoneSetup;
       return html`<div class="phone-setup phone-setup--paused">
-        <p>Phone setup stopped after 30 minutes.</p>
+        <h1>Set up your display</h1>
+        <p>The setup code expired. Show a new code to continue.</p>
         <button id="phone-setup-resume" type="button" @click=${() => resume()}>
           Show setup code
         </button>
@@ -282,17 +332,65 @@ export class StatusSurface extends LitElement {
         },
       );
     };
-    return html`<img
-        class="brand-logo"
-        src="tilecast-logo-white.svg"
-        alt="Tilecast"
-      />
+    const remote =
+      phone?.state === "ready" ||
+      (phone?.state === "paused" && !!this.setup?.resumePhoneSetup);
+    const logo = html`<img
+      class="brand-logo"
+      src="tilecast-logo-white.svg"
+      alt="Tilecast"
+    />`;
+    const qr =
+      phone?.state === "ready" ? this.getPhoneQr(phone.url) : undefined;
+    if (phone?.state === "confirm" && this.setup?.respondPhoneSetup) {
+      const respond = this.setup.respondPhoneSetup;
+      return html`${logo}
+        <div class="setup-layout">
+          <div class="setup-address">
+            <h1>Confirm this connection</h1>
+            <p>
+              Only continue if this is the Tilecast Studio address you entered.
+            </p>
+            <p class="phone-setup__site">${phone.url}</p>
+            <button
+              class="setup-action"
+              id="setup-confirm-accept"
+              type="button"
+              @click=${() => respond(phone.code, true)}
+            >
+              Connect
+            </button>
+            <button
+              class="setup-link"
+              id="setup-confirm-reject"
+              type="button"
+              @click=${() => respond(phone.code, false)}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>`;
+    }
+    if (remote && (phone?.state === "paused" || qr) && !this.manualSetup) {
+      return html`${logo}
+        <div class="setup-layout setup-layout--remote">
+          ${this.renderPhoneSetup(phone, qr)}
+          <button
+            class="setup-link"
+            id="direct-setup"
+            type="button"
+            @click=${() => {
+              this.manualSetup = true;
+            }}
+          >
+            Set up directly on this display
+          </button>
+        </div>`;
+    }
+    return html`${logo}
       <div class="setup-layout">
-        ${this.renderPhoneSetup(phone)}
         <div class="setup-address">
-          <h2>
-            ${phone?.state === "ready" ? "Or connect on this display" : "Connect to Tilecast Server"}
-          </h2>
+          <h2>Connect to Tilecast Server</h2>
           <p>Choose your Tilecast server, or enter its address.</p>
           <div id="discovered">
             ${this.servers.map(
@@ -325,10 +423,26 @@ export class StatusSurface extends LitElement {
               placeholder="https://signage.example.org"
               autofocus
               autocomplete="url"
+              @input=${() => {
+                this.manualSetup = true;
+              }}
             />
             <button type="submit">Connect</button>
           </form>
           <div id="setup-error" role="status">${this.setupError}</div>
+          ${
+            remote
+              ? html`<button
+                  type="button"
+                  class="setup-link"
+                  @click=${() => {
+                    this.manualSetup = false;
+                  }}
+                >
+                  Back to setup code
+                </button>`
+              : nothing
+          }
         </div>
       </div>`;
   }

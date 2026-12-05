@@ -5,8 +5,14 @@ import {
   slotName,
 } from "./protocol";
 import { Rendezvous } from "./rendezvous";
+import { SetupCode } from "./setup-code";
+import {
+  normalizeSetupCode,
+  setupCode,
+  validSetupBundle,
+} from "../public/code.js";
 
-export { Rendezvous };
+export { Rendezvous, SetupCode };
 
 const RENDEZVOUS_PATH = "/v2/rendezvous";
 
@@ -36,13 +42,77 @@ export default {
         return connect(request, env);
       case "PUT":
         return withCors(await deliver(request, env));
+      case "POST":
+        return codes(request, env);
       default:
-        return error(405, "method_not_allowed", "Use GET or PUT.", {
-          Allow: "GET, PUT, OPTIONS",
+        return error(405, "method_not_allowed", "Use GET, PUT or POST.", {
+          Allow: "GET, PUT, POST, OPTIONS",
         });
     }
   },
 } satisfies ExportedHandler<Env>;
+
+// Both code operations use the existing protected path. No code in a URL;
+// lookup is same-origin only, and neither operation receives a server address.
+async function codes(request: Request, env: Env): Promise<Response> {
+  const auth = request.headers.get("Authorization");
+  const r = rendezvousId(auth);
+  if (r !== null) {
+    if (!(await allowed(env.CONNECT_LIMITER, request))) return rateLimited();
+    const text = await readCapped(request, MAX_ENVELOPE_BYTES);
+    let value: unknown;
+    try {
+      value = JSON.parse(text ?? "");
+    } catch {
+      return error(400, "invalid_code", "Invalid setup key.");
+    }
+    if (
+      !value ||
+      typeof value !== "object" ||
+      !("k" in value) ||
+      !(
+        Object.keys(value).length === 1 ||
+        (Object.keys(value).length === 2 &&
+          "revoke" in value &&
+          value.revoke === true)
+      )
+    ) {
+      return error(400, "invalid_code", "Invalid setup key.");
+    }
+    const bundle = { r, k: value.k };
+    if (!validSetupBundle(bundle))
+      return error(400, "invalid_code", "Invalid setup key.");
+    const code = await setupCode(bundle.r, bundle.k);
+    if ("revoke" in value) {
+      // The rendezvous bearer ID identifies the abandoned Player session.
+      // Close that slot even if the short code was already looked up.
+      await slot(env, await slotName(r)).revoke();
+      await codeSlot(env, code).revoke(bundle);
+      return new Response(null, { status: 204 });
+    }
+    const registered = await codeSlot(env, code).register(bundle);
+    return registered
+      ? json(201, { data: { code } })
+      : error(409, "code_occupied", "Generate a new setup code.");
+  }
+  const code = auth?.startsWith("SetupCode ")
+    ? normalizeSetupCode(auth.slice(10))
+    : null;
+  if (code === null) return error(400, "invalid_code", "Enter the setup code.");
+  if (!(await allowed(env.CODE_LOOKUP_LIMITER, request))) return rateLimited();
+  const bundle = await codeSlot(env, code).resolve();
+  return bundle
+    ? json(200, { data: bundle })
+    : error(
+        404,
+        "code_unavailable",
+        "This code is invalid, expired or already used.",
+      );
+}
+
+function codeSlot(env: Env, code: string): DurableObjectStub<SetupCode> {
+  return env.SETUP_CODES.get(env.SETUP_CODES.idFromName(code));
+}
 
 async function connect(request: Request, env: Env): Promise<Response> {
   if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {

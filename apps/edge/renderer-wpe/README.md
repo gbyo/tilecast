@@ -27,7 +27,7 @@ A signage display has no viewer preference, and the Player Runtime's startup rev
 `web/tilecast-bridge.js` implements the runtime's host contract, `TilecastRuntimeHostV1`, on two script message handlers. It only translates: projection, timing, transitions and evidence belong to the runtime. It advertises capabilities (no remote web, no synchronized timing, no discovery and no microphone yet), and the runtime decides from them.
 
 - `tilecast` carries events: `runtime.ready`, `presentation.accepted`, `presentation.rejected`, `renderer.progress`, `renderer.item_error`.
-- `tilecastRequest` carries `setup.submit_server_url` and `setup.resume_phone_setup`.
+- `tilecastRequest` carries `setup.submit_server_url`, `setup.resume_phone_setup`, and `setup.respond_phone_setup`.
 
 The native renderer negotiates `wayland-output-v1` with `tilecastd`.
 Only the native compositor observer can send `renderer.output`. The page

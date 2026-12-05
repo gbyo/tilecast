@@ -494,7 +494,8 @@ export interface BrandedSurfaceFields {
  * address from a phone could not be used.
  */
 export type PhoneSetupStateV1 =
-  | { state: "ready"; url: string; rejected?: boolean }
+  | { state: "ready"; url: string; rejected?: boolean; code?: string }
+  | { state: "confirm"; url: string; code: string }
   | { state: "paused" }
   | { state: "unavailable" };
 
@@ -848,6 +849,8 @@ export interface TilecastRuntimeHostV1 {
     submitServerUrl(url: string): Promise<SetupResultV1>;
     /** Present when `capabilities.phoneSetup`. Starts a paused session again. */
     resumePhoneSetup?(): void;
+    /** A local decision for the current code-entry request. */
+    respondPhoneSetup?(code: string, accept: boolean): void;
   };
   /** Present when `capabilities.discovery`. */
   readonly discovery?: {

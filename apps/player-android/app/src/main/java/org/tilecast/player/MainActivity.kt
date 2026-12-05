@@ -293,14 +293,13 @@ class MainActivity : ComponentActivity() {
     SetupScaffold(state.setupStep()) {
         state.let { current ->
             when (current) {
-                PlayerState.Unconfigured, PlayerState.Discovering -> WithPhoneSetup(phoneSetup, model::resumePhoneSetup) {
-                    SearchingScreen(emptyList(), model::chooseServer, model::showManualEntry)
-                }
-                is PlayerState.ServerSelection -> WithPhoneSetup(phoneSetup, model::resumePhoneSetup) {
-                    SearchingScreen(current.servers, model::chooseServer, model::showManualEntry)
-                }
-                is PlayerState.ManualServerEntry -> WithPhoneSetup(phoneSetup, model::resumePhoneSetup) {
-                    ManualEntryScreen(current.error, model::submitServerAddress, model::discover)
+                PlayerState.Unconfigured, PlayerState.Discovering, is PlayerState.ServerSelection, is PlayerState.ManualServerEntry ->
+                    WithPhoneSetup(phoneSetup, model::resumePhoneSetup, model::respondPhoneSetup, current is PlayerState.ManualServerEntry) {
+                        when (current) {
+                            is PlayerState.ServerSelection -> SearchingScreen(current.servers, model::chooseServer, model::showManualEntry)
+                            is PlayerState.ManualServerEntry -> ManualEntryScreen(current.error, model::submitServerAddress, model::discover)
+                            else -> SearchingScreen(emptyList(), model::chooseServer, model::showManualEntry)
+                        }
                 }
                 is PlayerState.ValidatingServer -> LoadingScreen("Connecting to ${current.serverUrl}…")
                 PlayerState.PairingRequest -> LoadingScreen("Requesting a pairing code…")

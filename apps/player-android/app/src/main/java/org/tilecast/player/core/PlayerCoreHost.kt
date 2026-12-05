@@ -193,7 +193,8 @@ sealed interface CorePairingState {
 /** Phone setup on the setup screens (docs/phone-setup.md). */
 sealed interface CorePhoneSetup {
     /** Show [url] as a QR code. [rejected]: the last address from a phone could not be used. */
-    data class Ready(val url: String, val rejected: Boolean) : CorePhoneSetup
+    data class Ready(val url: String, val rejected: Boolean, val code: String? = null) : CorePhoneSetup
+    data class Confirm(val url: String, val code: String) : CorePhoneSetup
     data object Paused : CorePhoneSetup
     data object Unavailable : CorePhoneSetup
 
@@ -201,8 +202,12 @@ sealed interface CorePhoneSetup {
         fun parse(element: kotlinx.serialization.json.JsonElement?): CorePhoneSetup? {
             val root = element as? JsonObject ?: return null
             return when (root.stringOrNull("state")) {
-                "ready" -> root.stringOrNull("url")?.takeIf { it.length <= 512 }?.let { url ->
-                    Ready(url, (root["rejected"] as? JsonPrimitive)?.booleanOrNull == true)
+                "ready" -> root.stringOrNull("url")?.takeIf { it.length <= 4096 }?.let { url ->
+                    Ready(url, (root["rejected"] as? JsonPrimitive)?.booleanOrNull == true,
+                        root.stringOrNull("code")?.takeIf { it.matches(Regex("[0-9A-HJKMNP-TV-Z]{8}")) })
+                }
+                "confirm" -> root.stringOrNull("url")?.takeIf { it.length <= 512 }?.let { url ->
+                    root.stringOrNull("code")?.takeIf { it.matches(Regex("[0-9A-HJKMNP-TV-Z]{8}")) }?.let { Confirm(url, it) }
                 }
                 "paused" -> Paused
                 "unavailable" -> Unavailable
@@ -476,6 +481,7 @@ interface CoreBridge {
     fun resetPairing(handle: Long): Int
     fun resetServer(handle: Long): Int
     fun resumePhoneSetup(handle: Long): Int = 1
+    fun respondPhoneSetup(handle: Long, code: String, decision: String): Int = 1
     fun syncConfig(handle: Long): String?
     fun syncManifest(handle: Long): String?
     fun importLegacy(handle: Long): String?
@@ -500,6 +506,8 @@ internal class JniCoreBridge : CoreBridge {
     override fun resetPairing(handle: Long): Int = PlayerCoreNative.nativeResetPairing(handle)
     override fun resetServer(handle: Long): Int = PlayerCoreNative.nativeResetServer(handle)
     override fun resumePhoneSetup(handle: Long): Int = PlayerCoreNative.nativeResumePhoneSetup(handle)
+    override fun respondPhoneSetup(handle: Long, code: String, decision: String): Int =
+        PlayerCoreNative.nativeRespondPhoneSetup(handle, code, decision)
     override fun syncConfig(handle: Long): String? = PlayerCoreNative.nativeSyncConfig(handle)
     override fun syncManifest(handle: Long): String? = PlayerCoreNative.nativeSyncManifest(handle)
     override fun importLegacy(handle: Long): String? = PlayerCoreNative.nativeImportLegacy(handle)
@@ -787,6 +795,14 @@ class PlayerCoreHost private constructor(
             mutex.withLock {
                 if (_state.value !is CoreHostState.Ready) return@withLock false
                 runCatching { bridge.resumePhoneSetup(handle) }.getOrDefault(1) == 0
+            }
+        }
+
+    suspend fun respondPhoneSetup(code: String, accept: Boolean): Boolean =
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                if (_state.value !is CoreHostState.Ready) return@withLock false
+                runCatching { bridge.respondPhoneSetup(handle, code, if (accept) "accept" else "reject") }.getOrDefault(1) == 0
             }
         }
 
