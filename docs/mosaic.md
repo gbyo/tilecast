@@ -118,16 +118,18 @@ A material change to the collected data or to its purpose must increase
 ### Failure diagnostics (policy 2)
 
 Reliability and performance reporting includes bounded counts of Activity
-failure events, failure codes and recovery stall reasons, grouped by last
-known Player family. These distinguish frozen video, missing first render,
+failure events, failure codes and recovery stall reasons, grouped by producing
+Player family and release when known. These distinguish frozen video, missing first render,
 silent layout zones, unresponsive renderers and recovery escalation. These
 counts describe observations, not unique process crashes. Edge WPE, Android
 WebView and Windows WebView2 additionally report host-observed process
 failures as a separate Activity event. Known causes include crashes, memory
 limit or out-of-memory exits, termination, launch failure and
 unresponsiveness, according to each host's available evidence. Android
-system kills are not assumed to be out-of-memory. Historical events
-do not carry the producing release, so their version is reported as other.
+system kills are not assumed to be out-of-memory. Players store release metadata
+when they record events, before upload. Historical events without this metadata
+and excess release rows use version `other` (Unknown version). The Server does
+not infer a release from a later heartbeat.
 
 Only fixed registry vocabulary values are transmitted. Unknown nonempty
 codes and reasons become other; missing values are omitted. Raw error
@@ -548,7 +550,7 @@ the interval is longer.
 - Counts metrics are summed for each key. The aggregate counts the installations with a value above zero for each key.
 - Histograms are merged bucket by bucket. They are never converted to averages.
 - Rows are merged for each set of dimension values. Measures are summed.
-- Native Players capture their release family and version with each sample, including offline samples. The Server retains a bounded release-specific playback breakdown alongside its ordinary five-minute rollup. Legacy or unrecognized samples and overflow use version `other` (shown as Unknown version); historical data is never labeled with the latest heartbeat version. Unversioned Activity events remain counts, not per-release rates. Update outcomes still use the actual target release. The playback row bound is 12 (previously 4); deploy the updated collector before distributing a Server that emits the expanded breakdown.
+- Native Players capture their release family and version with each sample, including offline samples. The Server retains a bounded release-specific playback breakdown alongside its ordinary five-minute rollup. Legacy or unrecognized samples and overflow use version `other` (shown as Unknown version); historical data is never labeled with the latest heartbeat version. Activity events use their observation-time release when valid, but remain counts, not per-release rates. Update outcomes still use the actual target release. The playback row bound is 12 (previously 4); deploy the updated collector before distributing a Server that emits the expanded breakdown.
 - Rates use pooled sums: healthy share is the sum of healthy seconds divided by the sum of observed seconds. Mosaic never averages ratios, averages, or percentiles.
 
 Some Player telemetry is already a five-minute average or percentile. Mosaic
@@ -592,7 +594,8 @@ returns `503 maintainer_disabled`.
 
 The interface shows:
 
-- release regressions: playback health, renderer crashes and jank for each Player family and version; unversioned renderer failure event counts,
+- release health: comparison of each family's latest observed release (or selected release) against the preceding observed release in the same channel, and daily playback trends,
+- release regressions: playback health, renderer crashes and jank for each Player family and version; renderer failure event counts,
 - update outcomes for each family, target version and channel, with the failure stage,
 - hardware and renderer state for each family,
 - observation coverage for each reliability metric,
@@ -604,6 +607,18 @@ The interface shows:
 Filters: date range (at most 31 days), Player family, version. The interface
 returns project-level aggregates only. A configuration change must come from
 the interface's own origin with a JSON body.
+
+Release health compares the last seven UTC days of the selected range. Both
+releases must have at least 100 observed playback hours, three observed days
+and the configured minimum daily row contributor count on at least one day.
+A warning appears if the renderer crash rate doubles with at least five excess
+crashes, or if the healthy share decreases by at least one percentage point.
+These are screening rules, not statistical proof or automatic release gates.
+Daily row contributors can include event-only reports and are not distinct
+installations across the full range. Missing observations and unknown versions
+do not enter comparisons. The maintainer endpoint calculates the comparisons
+from existing daily aggregates. It does not collect extra metrics or retain
+individual records.
 
 ## Not instrumented
 

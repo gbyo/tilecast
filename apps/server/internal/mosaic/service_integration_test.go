@@ -868,6 +868,37 @@ func TestPlaybackReleaseBreakdownPreservesLegacyRemainder(t *testing.T) {
 	if items["edge/other"]["events"].(map[string]any)["renderer.failure"] != int64(1) {
 		t.Fatal("unversioned Activity event was lost")
 	}
+	// The producing release is independent of the current screen and rollup.
+	for _, version := range []string{"1.5.0", "1.6.0", "private-build-secret"} {
+		if _, err := pool.Exec(bg, `INSERT INTO player_activity_events(id,screen_id,event_type,category,severity,occurred_at,player_timezone,result,failure_code,metadata)
+			VALUES($1,$2,'renderer.failure','playback','error',$3,'UTC','failed','renderer_failure',jsonb_build_object('observedPlayerFamily','edge','observedPlayerVersion',$4::text))`, uuid.New(), screenID, bucket.Add(time.Hour), version); err != nil {
+			t.Fatal(err)
+		}
+	}
+	updated := newReport(registry, registry.Policy, "AAAAAAAAAAAAAAAAAAAAAA", "BBBBBBBBBBBBBBBBBBBBBB", window, []string{CategoryInstallation, CategoryReliability})
+	if err := c.reliability(bg, updated, window, false); err != nil {
+		t.Fatal(err)
+	}
+	for _, metric := range []string{"playback", "failureDiagnostics"} {
+		found := map[string]int64{}
+		for _, raw := range updated.Document()["reliability"].(map[string]any)[metric].([]any) {
+			item := raw.(map[string]any)
+			if item["family"] != "edge" {
+				continue
+			}
+			if events, ok := item["events"].(map[string]any); ok {
+				if count, ok := events["renderer.failure"].(int64); ok {
+					found[item["version"].(string)] = count
+				}
+			}
+		}
+		if found["1.5.0"] != 1 || found["1.6.0"] != 1 || found["other"] != 2 || len(found) != 3 {
+			t.Fatalf("%s release counts: %v", metric, found)
+		}
+	}
+	if _, err := updated.Encode(); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := report.Encode(); err != nil {
 		t.Fatal(err)
 	}

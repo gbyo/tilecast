@@ -280,6 +280,15 @@ func weightOf(measure string) func(row) int64 {
 	}
 }
 
+// Validate observation identity before grouping; arbitrary metadata never
+// becomes a report dimension. Legacy events remain unversioned.
+const activityReleaseJoin = `LEFT JOIN LATERAL (
+	SELECT e.metadata->>'observedPlayerFamily' AS family, e.metadata->>'observedPlayerVersion' AS version
+	WHERE e.metadata->>'observedPlayerFamily' = ANY($4::text[])
+		AND e.metadata->>'observedPlayerFamily' <> 'unknown'
+		AND e.metadata->>'observedPlayerVersion' ~ $5
+) observed_release ON true`
+
 // reliability sums five-minute rollups, latest diagnostics snapshots and
 // allowlisted Activity events in the window. Every measure is a sum or a
 // mergeable histogram; nothing averages a percentile.
@@ -417,25 +426,24 @@ func (c *collector) reliability(ctx context.Context, report *Report, window Wind
 		return err
 	}
 
-	eventRows, err := c.db.Query(ctx, `SELECT e.screen_id::text, COALESCE(ps.player_family,''), s.platform, e.event_type, count(*)
+	eventRows, err := c.db.Query(ctx, `SELECT e.screen_id::text, COALESCE(observed_release.family,ps.player_family,''), s.platform, COALESCE(observed_release.version,'other'), e.event_type, count(*)
 		FROM player_activity_events e
 		JOIN screens s ON s.id = e.screen_id
 		LEFT JOIN screen_player_status ps ON ps.screen_id = e.screen_id
+		`+activityReleaseJoin+`
 		WHERE e.occurred_at >= $1 AND e.occurred_at < $2 AND e.event_type = ANY($3)
-		GROUP BY 1, 2, 3, 4`, window.Start, window.End, eventKeys)
+		GROUP BY 1, 2, 3, 4, 5`, window.Start, window.End, eventKeys, c.registry.Vocabulary("playerFamily"), c.registry.patterns["version"].String())
 	if err != nil {
 		return err
 	}
 	for eventRows.Next() {
-		var screenID, reported, platform, eventType string
+		var screenID, reported, platform, version, eventType string
 		var total int64
-		if err := eventRows.Scan(&screenID, &reported, &platform, &eventType, &total); err != nil {
+		if err := eventRows.Scan(&screenID, &reported, &platform, &version, &eventType, &total); err != nil {
 			eventRows.Close()
 			return err
 		}
-		// Activity events do not carry a producing release. Never borrow
-		// a version from the screen's playback rows or latest heartbeat.
-		item := playbackRow(screenID, playerFamily(reported, platform), OtherValue)
+		item := playbackRow(screenID, playerFamily(reported, platform), c.normalizeVersion(version))
 		addCount(item.values, "events", eventType, total)
 	}
 	eventRows.Close()
@@ -489,18 +497,19 @@ func (c *collector) reliability(ctx context.Context, report *Report, window Wind
 // messages, content identifiers, or other Activity metadata. Classification
 // happens in SQL before grouping, so even arbitrary input has bounded groups.
 func (c *collector) failureDiagnostics(ctx context.Context, report *Report, window Window) error {
-	rows, err := c.db.Query(ctx, `SELECT COALESCE(ps.player_family,''), s.platform, e.event_type,
+	rows, err := c.db.Query(ctx, `SELECT COALESCE(observed_release.family,ps.player_family,''), s.platform, COALESCE(observed_release.version,'other'), e.event_type,
 		CASE WHEN COALESCE(e.failure_code,'') = '' THEN ''
-			WHEN e.failure_code = ANY($4::text[]) THEN e.failure_code ELSE 'other' END,
+			WHEN e.failure_code = ANY($6::text[]) THEN e.failure_code ELSE 'other' END,
 		CASE WHEN COALESCE(e.metadata->>'stallReason','') = '' THEN ''
-			WHEN e.metadata->>'stallReason' = ANY($5::text[]) THEN e.metadata->>'stallReason' ELSE 'other' END,
+			WHEN e.metadata->>'stallReason' = ANY($7::text[]) THEN e.metadata->>'stallReason' ELSE 'other' END,
 		count(*)
 		FROM player_activity_events e
 		JOIN screens s ON s.id = e.screen_id
 		LEFT JOIN screen_player_status ps ON ps.screen_id = e.screen_id
+		`+activityReleaseJoin+`
 		WHERE e.occurred_at >= $1 AND e.occurred_at < $2 AND e.event_type = ANY($3::text[])
-		GROUP BY 1, 2, 3, 4, 5`, window.Start, window.End,
-		c.registry.Vocabulary("diagnosticEvent"), c.registry.Vocabulary("diagnosticFailureCode"),
+		GROUP BY 1, 2, 3, 4, 5, 6`, window.Start, window.End,
+		c.registry.Vocabulary("diagnosticEvent"), c.registry.Vocabulary("playerFamily"), c.registry.patterns["version"].String(), c.registry.Vocabulary("diagnosticFailureCode"),
 		c.registry.Vocabulary("diagnosticStallReason"))
 	if err != nil {
 		return err
@@ -508,16 +517,18 @@ func (c *collector) failureDiagnostics(ctx context.Context, report *Report, wind
 	defer rows.Close()
 	items := map[string]*row{}
 	for rows.Next() {
-		var reported, platform, event, code, reason string
+		var reported, platform, version, event, code, reason string
 		var total int64
-		if err := rows.Scan(&reported, &platform, &event, &code, &reason, &total); err != nil {
+		if err := rows.Scan(&reported, &platform, &version, &event, &code, &reason, &total); err != nil {
 			return err
 		}
 		family := playerFamily(reported, platform)
-		item := items[family]
+		version = c.normalizeVersion(version)
+		key := family + "\x00" + version
+		item := items[key]
 		if item == nil {
-			item = &row{dimensions: []string{family, OtherValue}, values: map[string]any{}}
-			items[family] = item
+			item = &row{dimensions: []string{family, version}, values: map[string]any{}}
+			items[key] = item
 		}
 		addCount(item.values, "events", event, total)
 		if code != "" {
@@ -531,12 +542,48 @@ func (c *collector) failureDiagnostics(ctx context.Context, report *Report, wind
 		return err
 	}
 	if len(items) != 0 {
-		// There is at most one row per fixed Player family (six total).
-		result := rowList(items)
-		sortRows(result)
+		metric, _ := c.registry.Metric("reliability.failureDiagnostics")
+		result := boundDiagnosticRows(rowList(items), metric.MaxRows)
 		report.set("reliability.failureDiagnostics", rowsDocument([]string{"family", "version"}, result))
 	}
 	return nil
+}
+
+// Reserve one overflow row per family. Keep the named releases with the most
+// events; merge the remainder into that family's unknown-version bucket.
+func boundDiagnosticRows(rows []row, maxRows int) []row {
+	sortRows(rows)
+	if len(rows) <= maxRows {
+		return rows
+	}
+	weight := func(item row) int64 {
+		var total int64
+		for _, count := range item.values["events"].(map[string]any) {
+			total += count.(int64)
+		}
+		return total
+	}
+	families := map[string]bool{}
+	for _, item := range rows {
+		families[item.dimensions[0]] = true
+	}
+	sort.SliceStable(rows, func(i, j int) bool { return weight(rows[i]) > weight(rows[j]) })
+	kept := []row{}
+	overflow := map[string]*row{}
+	for _, item := range rows {
+		family, version := item.dimensions[0], item.dimensions[1]
+		if version != OtherValue && len(kept) < maxRows-len(families) {
+			kept = append(kept, item)
+			continue
+		}
+		if overflow[family] == nil {
+			overflow[family] = &row{dimensions: []string{family, OtherValue}, values: map[string]any{}}
+		}
+		mergeValues(overflow[family].values, item.values)
+	}
+	kept = append(kept, rowList(overflow)...)
+	sortRows(kept)
+	return kept
 }
 
 // keepHeaviest bounds rows whose dimensions have no "other" value by keeping

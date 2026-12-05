@@ -30,6 +30,13 @@ Every event carries the same envelope. The server assigns `receivedAt`. Everythi
 | `priority`          | no       | 0–9. Governs which events survive a full local queue.                                                                                |
 | `metadata`          | no       | Allowlisted and sanitized on ingest.                                                                                                 |
 
+Players can include `metadata.observedPlayerFamily` and
+`metadata.observedPlayerVersion` with the producing release when they record
+an event. The Server validates both together against the Mosaic release
+vocabulary. Older Players and events reconstructed after a restart can omit
+these fields. Never replace a queued event's release with the upload-time
+release. The fields do not change Activity or proof-of-play semantics.
+
 ## Session fields
 
 These fields are what turn an event stream into proof of play. A start event opens a session. The matching end event closes the same `activitySessionId`.

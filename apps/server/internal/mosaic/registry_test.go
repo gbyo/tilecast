@@ -564,3 +564,29 @@ func TestPlaybackOverflowDeduplicatesScreensAndPreservesFamilies(t *testing.T) {
 		t.Fatalf("overflow dropped observations: %+v", bounded)
 	}
 }
+
+func TestDiagnosticOverflowPreservesEventsAndFamilies(t *testing.T) {
+	var rows []row
+	for _, family := range []string{"edge", "android"} {
+		for _, version := range []string{"1.5.0", "1.6.0", "1.7.0", OtherValue} {
+			item := row{dimensions: []string{family, version}, values: map[string]any{}}
+			addCount(item.values, "events", "renderer.process_failed", 1)
+			addCount(item.values, "failureCodes", "renderer_failure", 1)
+			rows = append(rows, item)
+		}
+	}
+	bounded := boundDiagnosticRows(rows, 6)
+	var total int64
+	families := map[string]bool{}
+	for _, item := range bounded {
+		families[item.dimensions[0]] = true
+		count := item.values["events"].(map[string]any)["renderer.process_failed"].(int64)
+		if item.values["failureCodes"].(map[string]any)["renderer_failure"] != count {
+			t.Fatal("failure-code breakdown drifted")
+		}
+		total += count
+	}
+	if len(bounded) > 6 || len(families) != 2 || total != 8 {
+		t.Fatalf("diagnostic overflow: %+v", bounded)
+	}
+}

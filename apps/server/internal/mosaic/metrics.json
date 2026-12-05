@@ -902,8 +902,8 @@
       "purpose": "Playback and renderer stability and release regression analysis using observation-time release attribution.",
       "source": "screen_telemetry_rollups, screen_telemetry_playback_releases and player_activity_events",
       "unit": "seconds, frames, failures, events",
-      "aggregation": "sum per (family, version). Playback-counter rates divide by observed seconds of the same rows; Activity events are unversioned counts.",
-      "availability": "A measure no Player in the row reported is omitted, so absence means not observed and 0 means observed with no occurrences. Legacy, missing, or non-release telemetry and unversioned Activity events use other. Only release-stamped playback counters carry a specified version. Rows beyond the limit merge into (family, other).",
+      "aggregation": "sum per (family, version). Playback-counter rates divide by observed seconds of the same rows; Activity events are separate counts, not rates.",
+      "availability": "A measure no Player in the row reported is omitted, so absence means not observed and 0 means observed with no occurrences. Legacy, missing, or non-release telemetry and Activity events without a valid observation-time release use other. Rows beyond the limit merge into (family, other).",
       "retention": "window",
       "public": true,
       "introduced": {
@@ -950,10 +950,10 @@
       ],
       "description": "Counts of allowlisted failure events, failure codes, and recovery stall reasons from Activity. Unknown nonempty codes and stall reasons are grouped as other; missing values are omitted. These are event observations, not unique crashes.",
       "purpose": "Identify recurring renderer, playback, decoder and recovery failure causes without sending raw diagnostic text.",
-      "source": "player_activity_events (event_type, failure_code, metadata.stallReason) and last known Player family",
+      "source": "player_activity_events (event_type, failure_code, metadata.stallReason and validated observation-time Player release)",
       "unit": "events",
       "aggregation": "sum per (family, version); each count map is a separate breakdown of the same observations",
-      "availability": "Only events in the consented observation window. Historical events do not carry the producing release, so version is other. No rows means no matching observations.",
+      "availability": "Only events in the consented observation window. Historical events without a valid producing release use other. Rows beyond the limit merge into (family, other). No rows means no matching observations.",
       "retention": "window",
       "public": false,
       "introduced": {
