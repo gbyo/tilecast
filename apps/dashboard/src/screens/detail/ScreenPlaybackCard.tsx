@@ -7,6 +7,7 @@ import { Link } from "react-router";
 import { CircleAlert, Ellipsis } from "lucide-react";
 import { api } from "../../api/client";
 import type { PlaylistAssignment } from "../../api/types";
+import type { PackagePlaylist } from "../../api/domains/playlists";
 import type { PlaylistPickerChoice } from "../../components/content-picker/PlaylistPicker";
 import { PlaylistPicker } from "../../components/content-picker/PlaylistPicker";
 import { Alert, AlertDescription, AlertTitle } from "../../components/ui/alert";
@@ -213,7 +214,9 @@ function ExpectedNowSection({
 }
 
 type PendingChange =
-  { kind: "assign"; choice: PlaylistPickerChoice } | { kind: "remove" };
+  | { kind: "assign"; choice: PlaylistPickerChoice }
+  | { kind: "assignPackage"; playlist: PackagePlaylist }
+  | { kind: "remove" };
 
 function DefaultContentSection({
   screenId,
@@ -249,6 +252,13 @@ function DefaultContentSection({
     mutationFn: (change: PendingChange) => {
       if (change.kind === "remove") {
         return api.unassignPlaylist(screenId, csrfToken);
+      }
+      if (change.kind === "assignPackage") {
+        return api.assignPlaylist(
+          screenId,
+          change.playlist.playlistId,
+          csrfToken,
+        );
       }
       return change.choice.kind === "layout"
         ? api.assignLayout(screenId, change.choice.layout.id, csrfToken)
@@ -415,6 +425,9 @@ function DefaultContentSection({
         includeLayouts
         selectedId={content.state === "assigned" ? content.id : undefined}
         onConfirm={(choice) => requestChange({ kind: "assign", choice })}
+        onConfirmPackagePlaylist={(playlist) =>
+          requestChange({ kind: "assignPackage", playlist })
+        }
         onClose={() => {
           if (!commit.isPending) setPickerOpen(false);
         }}

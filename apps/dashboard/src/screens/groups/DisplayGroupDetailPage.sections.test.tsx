@@ -43,6 +43,7 @@ vi.mock("../../api/client", () => ({
     screens: vi.fn(),
     screenReliability: vi.fn(),
     playlists: vi.fn(),
+    packagePlaylists: vi.fn(),
     layouts: vi.fn(),
     addScreenToGroup: vi.fn(),
     removeScreenFromGroup: vi.fn(),
@@ -156,6 +157,15 @@ beforeEach(() => {
   vi.mocked(api.playlists).mockResolvedValue({
     items: [{ id: "playlist-1", name: "Morning" }],
   } as never);
+  vi.mocked(api.packagePlaylists).mockResolvedValue([
+    {
+      playlistId: "managed-1",
+      name: "Repository status",
+      packageId: "example.repository-status",
+      packageName: "Repository Status",
+      packageVersion: "1.0.0",
+    },
+  ]);
   vi.mocked(api.layouts).mockResolvedValue({
     items: [{ id: "layout-1", name: "Split", publishedRevision: 2 }],
   } as never);
@@ -335,6 +345,29 @@ describe("Display Group mutation failures", () => {
     // Each member's assignment, playback plan and fleet row changed too.
     await waitFor(() =>
       expect(invalidate).toHaveBeenCalledWith({ queryKey: screenKeys.all }),
+    );
+  });
+
+  it("assigns a package's managed playlist to the group", async () => {
+    const user = userEvent.setup();
+    renderGroupDetail(["/groups/group-1"]);
+    await user.click(await screen.findByRole("tab", { name: "Playback" }));
+    await user.click(
+      await screen.findByRole("combobox", { name: "Presentation" }),
+    );
+    expect(
+      await screen.findByText("From extension packages"),
+    ).toBeInTheDocument();
+    await user.click(
+      await screen.findByRole("option", { name: "Repository status" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() =>
+      expect(api.assignSyncGroupPlaylist).toHaveBeenCalledWith(
+        "group-1",
+        "managed-1",
+        "csrf-token",
+      ),
     );
   });
 

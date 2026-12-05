@@ -57,6 +57,11 @@ export function DisplayGroupPlayback({
   const client = useQueryClient();
   const playlists = useQuery(playlistQueries.list());
   const layouts = useQuery(layoutQueries.list());
+  // Assignable package playlists: the playlist list hides them.
+  const packagePlaylists = useQuery({
+    ...playlistQueries.packages(),
+    enabled: manageable,
+  });
   const saved = savedPresentationValue(group);
   const [selected, setSelected] = useState(saved);
   // null while the person is not typing, so the field shows the stored choice.
@@ -78,6 +83,10 @@ export function DisplayGroupPlayback({
         value: `layout:${layout.id}`,
         label: layout.name,
       }));
+    const packageOptions = (packagePlaylists.data ?? []).map((playlist) => ({
+      value: `playlist:${playlist.playlistId}`,
+      label: playlist.name,
+    }));
     return [
       { value: NONE, label: null, items: [noneOption] },
       {
@@ -90,8 +99,13 @@ export function DisplayGroupPlayback({
         label: t("groups.detail.layoutsGroup"),
         items: layoutOptions,
       },
+      {
+        value: "packages",
+        label: t("groups.detail.packagePlaylistsGroup"),
+        items: packageOptions,
+      },
     ];
-  }, [layouts.data, noneOption, playlists.data, t]);
+  }, [layouts.data, noneOption, packagePlaylists.data, playlists.data, t]);
   const allOptions = useMemo(
     () => optionGroups.flatMap((entry) => entry.items),
     [optionGroups],

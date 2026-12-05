@@ -9,6 +9,7 @@ export const playlistKeys = {
   detail: (id: string) => [...playlistKeys.all, id] as const,
   revisionLists: ["playlist-revisions"] as const,
   revisions: (id: string) => [...playlistKeys.revisionLists, id] as const,
+  packages: () => [...playlistKeys.all, "packages"] as const,
 };
 
 export const playlistQueries = {
@@ -24,6 +25,12 @@ export const playlistQueries = {
       queryFn: ({ pageParam }) => api.playlistPage(search, pageParam),
       getNextPageParam: (page) =>
         hasNextPage(page) ? page.page + 1 : undefined,
+    }),
+  /** Managed package playlists, for the assignment pickers only. */
+  packages: () =>
+    queryOptions({
+      queryKey: playlistKeys.packages(),
+      queryFn: () => api.packagePlaylists(),
     }),
   detail: (id: string) =>
     queryOptions({

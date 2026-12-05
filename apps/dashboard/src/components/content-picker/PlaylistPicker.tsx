@@ -1,5 +1,5 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
-import { Check, LayoutTemplate, ListVideo, Tags } from "lucide-react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { Check, LayoutTemplate, ListVideo, Package, Tags } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -9,6 +9,8 @@ import {
 import { api } from "../../api/client";
 import { hasNextPage } from "../../api/pagination";
 import type { LayoutSummary, Playlist } from "../../api/types";
+import type { PackagePlaylist } from "../../api/domains/playlists";
+import { playlistQueries } from "../../data/playlists";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button } from "../ui/button";
 import {
@@ -38,6 +40,13 @@ export type PlaylistPickerChoice =
 
 export type PlaylistPickerKind = PlaylistPickerChoice["kind"];
 
+/** A package's managed playlist, offered only to callers that assign it. */
+type PackagePlaylistChoice = {
+  kind: "package";
+  packagePlaylist: PackagePlaylist;
+};
+type PickerChoice = PlaylistPickerChoice | PackagePlaylistChoice;
+
 export type PlaylistPickerProps = {
   open: boolean;
   title?: string;
@@ -56,6 +65,12 @@ export type PlaylistPickerProps = {
   /** Highlighted on open, so reopening the picker shows the current choice. */
   selectedId?: string;
   onConfirm: (choice: PlaylistPickerChoice) => void;
+  /**
+   * Also offer the managed playlists of installed extension packages. Only
+   * screen and Display Group assignment can use them: they are not library
+   * playlists, so a Layout zone or a schedule never receives one.
+   */
+  onConfirmPackagePlaylist?: (playlist: PackagePlaylist) => void;
   onClose: () => void;
   onCloseComplete?: () => void;
 };
@@ -76,6 +91,7 @@ export function PlaylistPicker({
   allowedKinds,
   selectedId = "",
   onConfirm,
+  onConfirmPackagePlaylist,
   onClose,
   onCloseComplete,
 }: PlaylistPickerProps) {
@@ -119,7 +135,7 @@ export function PlaylistPicker({
       : t("picker.playlist.clearSearchPlaylists");
   const [search, setSearch] = useState("");
   const [chosen, setChosen] = useState(selectedId);
-  const [chosenChoice, setChosenChoice] = useState<PlaylistPickerChoice>();
+  const [chosenChoice, setChosenChoice] = useState<PickerChoice>();
   const [wasOpen, setWasOpen] = useState(open);
   // Starting another dialog session restores the caller's selection, not
   // an abandoned search or selection from the previous session.
@@ -148,6 +164,12 @@ export function PlaylistPicker({
     getNextPageParam: (page) => (hasNextPage(page) ? page.page + 1 : undefined),
     enabled: open && canChooseLayouts,
   });
+  const offersPackages =
+    canChoosePlaylists && Boolean(onConfirmPackagePlaylist);
+  const packagePlaylists = useQuery({
+    ...playlistQueries.packages(),
+    enabled: open && offersPackages,
+  });
 
   const playlistItems = canChoosePlaylists
     ? (playlists.data?.pages.flatMap((page) => page.items) ?? [])
@@ -165,22 +187,56 @@ export function PlaylistPicker({
     })),
     ...layoutItems.map((layout) => ({ kind: "layout" as const, layout })),
   ];
-  const idOf = (choice: PlaylistPickerChoice) =>
-    choice.kind === "playlist" ? choice.playlist.id : choice.layout.id;
-  const isChosen = (choice: PlaylistPickerChoice) =>
+  // One playlist per installed package, so the search filters locally.
+  const needle = search.trim().toLocaleLowerCase();
+  const packageChoices: PackagePlaylistChoice[] = offersPackages
+    ? (packagePlaylists.data ?? [])
+        .filter(
+          (item) =>
+            !needle ||
+            item.name.toLocaleLowerCase().includes(needle) ||
+            item.packageName.toLocaleLowerCase().includes(needle),
+        )
+        .map((packagePlaylist) => ({ kind: "package", packagePlaylist }))
+    : [];
+  const idOf = (choice: PickerChoice) =>
+    choice.kind === "playlist"
+      ? choice.playlist.id
+      : choice.kind === "layout"
+        ? choice.layout.id
+        : choice.packagePlaylist.playlistId;
+  const nameOf = (choice: PickerChoice) =>
+    choice.kind === "playlist"
+      ? choice.playlist.name
+      : choice.kind === "layout"
+        ? choice.layout.name
+        : choice.packagePlaylist.name;
+  // A package playlist is a playlist to the caller's selectedId, so a kind
+  // mismatch matters only after an explicit selection.
+  const isChosen = (choice: PickerChoice) =>
     idOf(choice) === chosen &&
     (!chosenChoice || chosenChoice.kind === choice.kind);
-  const visibleSelection = choices.find(isChosen);
+  const visibleSelection = [...choices, ...packageChoices].find(isChosen);
   // A deliberate selection survives searches and pagination. Show it in the
   // footer when it is outside the result set so confirmation is never blind.
   const selected =
     visibleSelection ??
-    (chosenChoice && kinds.includes(chosenChoice.kind)
+    (chosenChoice &&
+    (chosenChoice.kind === "package"
+      ? offersPackages
+      : kinds.includes(chosenChoice.kind))
       ? chosenChoice
       : undefined);
-  const select = (choice: PlaylistPickerChoice) => {
+  const select = (choice: PickerChoice) => {
     setChosen(idOf(choice));
     setChosenChoice(choice);
+  };
+  const confirm = (choice: PickerChoice) => {
+    if (choice.kind === "package") {
+      onConfirmPackagePlaylist?.(choice.packagePlaylist);
+    } else {
+      onConfirm(choice);
+    }
   };
 
   const loading =
@@ -269,11 +325,15 @@ export function PlaylistPicker({
                 </AlertDescription>
               </Alert>
             ))}
-          {!loading && !failed && !choices.length && !hasMore && (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              {search ? noMatchCopy : noneCopy}
-            </p>
-          )}
+          {!loading &&
+            !failed &&
+            !choices.length &&
+            !packageChoices.length &&
+            !hasMore && (
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                {search ? noMatchCopy : noneCopy}
+              </p>
+            )}
           {choices.length > 0 && (
             <ItemGroup role="group" className="gap-2">
               {choices.map((choice) => {
@@ -297,7 +357,7 @@ export function PlaylistPicker({
                     }
                     onClick={() => select(choice)}
                     onDoubleClick={() => {
-                      if (!confirming) onConfirm(choice);
+                      if (!confirming) confirm(choice);
                     }}
                   >
                     <ItemMedia
@@ -378,6 +438,83 @@ export function PlaylistPicker({
                 : t("common:actions.loadMore")}
             </Button>
           )}
+          {packageChoices.length > 0 && (
+            <ItemGroup
+              role="group"
+              aria-labelledby="playlist-picker-packages"
+              className="gap-2"
+            >
+              <h3
+                id="playlist-picker-packages"
+                className="pt-2 text-xs font-medium text-muted-foreground"
+              >
+                {t("picker.playlist.packagePlaylists")}
+              </h3>
+              {packageChoices.map((choice) => {
+                const active = isChosen(choice);
+                return (
+                  <Item
+                    key={`package-${choice.packagePlaylist.playlistId}`}
+                    variant={active ? "muted" : "outline"}
+                    size="sm"
+                    render={
+                      <button
+                        type="button"
+                        className="w-full text-left hover:bg-muted"
+                        aria-pressed={active}
+                        disabled={confirming}
+                      />
+                    }
+                    onClick={() => select(choice)}
+                    onDoubleClick={() => {
+                      if (!confirming) confirm(choice);
+                    }}
+                  >
+                    <ItemMedia
+                      variant="icon"
+                      className="text-muted-foreground"
+                      aria-hidden="true"
+                    >
+                      <Package size={17} />
+                    </ItemMedia>
+                    <ItemContent>
+                      <ItemTitle>{choice.packagePlaylist.name}</ItemTitle>
+                      <ItemDescription className="truncate">
+                        {t("picker.playlist.packagePlaylistSource", {
+                          name: choice.packagePlaylist.packageName,
+                        })}
+                      </ItemDescription>
+                    </ItemContent>
+                    {active && (
+                      <ItemActions>
+                        <Check
+                          size={17}
+                          aria-label={t("picker.playlist.selected")}
+                        />
+                      </ItemActions>
+                    )}
+                  </Item>
+                );
+              })}
+            </ItemGroup>
+          )}
+          {offersPackages && packagePlaylists.isError && (
+            <Alert variant="destructive">
+              <AlertTitle>
+                {t("picker.playlist.packagePlaylistsLoadError")}
+              </AlertTitle>
+              <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                <span>{t("picker.playlist.retryRequest")}</span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void packagePlaylists.refetch()}
+                >
+                  {t("picker.errors.tryAgain")}
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
         </div>
         {selected && (loading || failed || !visibleSelection) && (
           <Item size="sm" variant="muted" role="status">
@@ -387,9 +524,7 @@ export function PlaylistPicker({
             <ItemContent>
               <ItemDescription>{t("picker.playlist.selected")}</ItemDescription>
               <ItemTitle className="line-clamp-none [overflow-wrap:anywhere]">
-                {selected.kind === "playlist"
-                  ? selected.playlist.name
-                  : selected.layout.name}
+                {nameOf(selected)}
               </ItemTitle>
             </ItemContent>
           </Item>
@@ -407,7 +542,7 @@ export function PlaylistPicker({
             variant="default"
             disabled={!selected || confirming}
             aria-busy={confirming || undefined}
-            onClick={() => selected && onConfirm(selected)}
+            onClick={() => selected && confirm(selected)}
           >
             {confirming ? t("common:status.loading") : resolvedConfirmLabel}
           </Button>

@@ -492,6 +492,7 @@
       "gatewayUpdated": "AirPlay-gateway bijgewerkt.",
       "playlistsGroup": "Afspeellijsten",
       "layoutsGroup": "Indelingen",
+      "packagePlaylistsGroup": "Uit extensiepakketten",
       "fallbackSearch": "Zoek in afspeellijsten en lay-outs…",
       "fallbackNoMatch": "Geen overeenkomende presentaties",
       "fallbackHint": "Kies “Geen fallback-presentatie” om de opdracht te verwijderen.",

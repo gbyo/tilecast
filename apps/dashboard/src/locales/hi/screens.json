@@ -492,6 +492,7 @@
       "gatewayUpdated": "एयरप्ले गेटवे अपडेट किया गया।",
       "playlistsGroup": "प्लेलिस्ट",
       "layoutsGroup": "लेआउट",
+      "packagePlaylistsGroup": "एक्सटेंशन पैकेज से",
       "fallbackSearch": "प्लेलिस्ट और लेआउट खोजें…",
       "fallbackNoMatch": "कोई मेल खाती प्रस्तुतियाँ नहीं",
       "fallbackHint": "असाइनमेंट को हटाने के लिए \"कोई फ़ॉलबैक प्रस्तुति नहीं\" चुनें।",

@@ -302,6 +302,48 @@ describe("ScreenPlaybackCard default content", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("assigns a package's managed playlist from the picker", async () => {
+    const interaction = userEvent.setup();
+    const assign = vi
+      .spyOn(api, "assignPlaylist")
+      .mockResolvedValue({} as never);
+    vi.spyOn(api, "playlistPage").mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      pageSize: 50,
+    });
+    vi.spyOn(api, "layoutPage").mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      pageSize: 50,
+    });
+    vi.spyOn(api, "packagePlaylists").mockResolvedValue([
+      {
+        playlistId: "managed-1",
+        name: "Repository status",
+        packageId: "example.repository-status",
+        packageName: "Repository Status",
+        packageVersion: "1.0.0",
+      },
+    ]);
+    renderCard();
+
+    await interaction.click(
+      screen.getByRole("button", { name: "Change default" }),
+    );
+    await interaction.click(
+      await screen.findByRole("button", { name: /Repository status/ }),
+    );
+    await interaction.click(
+      screen.getByRole("button", { name: "Set default" }),
+    );
+    await waitFor(() =>
+      expect(assign).toHaveBeenCalledWith("screen-1", "managed-1", "csrf"),
+    );
+  });
+
   it("keeps a failed change explicit with the server message", async () => {
     const interaction = userEvent.setup();
     vi.spyOn(api, "assignPlaylist").mockRejectedValue(

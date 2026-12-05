@@ -492,6 +492,7 @@
       "gatewayUpdated": "AirPlay gateway updated.",
       "playlistsGroup": "Playlists",
       "layoutsGroup": "Layouts",
+      "packagePlaylistsGroup": "From extension packages",
       "fallbackSearch": "Search Playlists and Layouts…",
       "fallbackNoMatch": "No matching presentations",
       "fallbackHint": "Choose “No fallback presentation” to remove the assignment.",

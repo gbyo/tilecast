@@ -494,6 +494,7 @@
       "gatewayUpdated": "Puerta de enlace AirPlay actualizada.",
       "playlistsGroup": "Listas de reproducción",
       "layoutsGroup": "Diseños",
+      "packagePlaylistsGroup": "De paquetes de extensión",
       "fallbackSearch": "Buscar listas de reproducción y diseños…",
       "fallbackNoMatch": "Ninguna presentación coincide",
       "fallbackHint": "Elige «Sin presentación alternativa» para quitar la asignación.",

@@ -496,6 +496,7 @@
       "gatewayUpdated": "Шлюз AirPlay обновлён.",
       "playlistsGroup": "Плейлисты",
       "layoutsGroup": "Макеты",
+      "packagePlaylistsGroup": "Из пакетов расширений",
       "fallbackSearch": "Поиск плейлистов и макетов…",
       "fallbackNoMatch": "Подходящих презентаций нет",
       "fallbackHint": "Выберите «Нет резервной презентации», чтобы снять назначение.",

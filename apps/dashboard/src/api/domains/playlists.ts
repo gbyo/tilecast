@@ -109,6 +109,17 @@ export function listPlaylists(search = ""): Promise<PlaylistList> {
   return fetchAllPages((page) => listPlaylistsPage(search, page));
 }
 
+/**
+ * The managed playlists of installed extension packages. The playlist list
+ * hides them; the screen and Display Group assignment pickers offer them.
+ */
+export type PackagePlaylist = components["schemas"]["PackagePlaylist"];
+
+export async function listPackagePlaylists(): Promise<PackagePlaylist[]> {
+  const { items } = await apiGet("/api/v1/package-playlists");
+  return items;
+}
+
 export async function getPlaylist(
   id: string,
   view?: "published",
