@@ -10,7 +10,7 @@
     "dev": "wrangler dev",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.page.json",
     "pretest": "npm run build",
-    "test": "vitest run",
+    "test": "node --test scripts/edge-policy.node-test.mjs && vitest run",
     "precheck": "npm run build",
     "check": "wrangler deploy --dry-run --outdir dist",
     "predeploy": "npm run build",

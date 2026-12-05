@@ -128,13 +128,29 @@ impl PairingCoordinator {
 
     pub async fn begin(&self, url: &str, user_agent: &str, host: &impl PairingHost) -> Result<(), PairingError> {
         self.may_pair().await?;
-        self.set_phone_active(false);
-        self.control.suppressed.store(false, Ordering::Release);
-        let client = ServerClient::new(url, user_agent)?;
-        let session = self.create_session(&client, host).await?;
-        tracing::info!(component = "pairing", event = "session_created", server = %client.base_url());
-        self.show_session(host, &session).await;
-        Ok(())
+        let epoch = self.control.epoch.load(Ordering::Acquire);
+        let was_phone_active = self.control.phone_active.send_if_modified(|active| std::mem::replace(active, false));
+        let result: Result<(), PairingError> = async {
+            let client = ServerClient::new(url, user_agent)?;
+            let session = self.create_session(&client, host).await?;
+            self.control.suppressed.store(false, Ordering::Release);
+            tracing::info!(component = "pairing", event = "session_created", server = %client.base_url());
+            self.show_session(host, &session).await;
+            Ok(())
+        }
+        .await;
+        // A delivered rendezvous is single-use. If pairing could not start,
+        // let the phone loop publish a replacement instead of leaving a dead
+        // QR code on screen. Manual entry failures also keep setup available.
+        if result.is_err()
+            && was_phone_active
+            && self.may_pair().await.is_ok()
+            && matches!(self.sessions.load(), Ok(None))
+            && !self.cancelled_since(epoch)
+        {
+            self.set_phone_active(true);
+        }
+        result
     }
 
     pub async fn reset(&self, host: &impl PairingHost) {
