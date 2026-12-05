@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { InstalledPackage } from "../api/types";
 import { renderPluginRoute } from "../plugin-host/testing";
 import { capabilityRows } from "./detail/detailView";
-import { PackageHostedPage, packageHostManifest } from "./packageHost";
+import { PackageHostedPage } from "./packageHost";
+import { packageHostManifest } from "./packageHostModel";
 
 const packageId = "example.repository-status";
 const connectionId = "6b0f5c1e-3a8e-4a49-9f39-1c1b2f8d4e10";

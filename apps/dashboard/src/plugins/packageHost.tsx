@@ -1,4 +1,4 @@
-import type { PluginManifestV3 } from "@tilecast/plugin-sdk/manifest";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -8,69 +8,13 @@ import { PluginPageChromeContext } from "../plugin-host/pageChrome";
 import { HostedSettingsPage } from "../plugin-host/hosted/HostedSettingsPage";
 import { HostedConnectionEditor } from "../plugin-host/hosted/connections/HostedConnectionEditor";
 import { HostedConnectionsPage } from "../plugin-host/hosted/connections/HostedConnectionsPage";
+import {
+  packageHasConnections,
+  packageHasSettings,
+  packageHostManifest,
+  packageRoute,
+} from "./packageHostModel";
 import { usePackage } from "./pluginCatalog";
-
-/** The Studio address of an installed package's page. */
-export function packageRoute(packageId: string): string {
-  return `/plugins/store/${encodeURIComponent(packageId)}`;
-}
-
-export function packageHasSettings(item: InstalledPackage): boolean {
-  return (item.settings?.organization.length ?? 0) > 0;
-}
-
-export function packageHasConnections(item: InstalledPackage): boolean {
-  return (item.capabilities?.connections?.length ?? 0) > 0;
-}
-
-/**
- * The installed package as the hosted settings and connection pages read a
- * Plugin Manifest API 3 plugin. The Server maps the same declarations onto
- * the same host records, so Studio reuses those pages and adds none of its
- * own. A package connection has fixed https hosts and no operator origin.
- */
-export function packageHostManifest(item: InstalledPackage): PluginManifestV3 {
-  const name = item.manifest.name;
-  return {
-    apiVersion: 3,
-    id: item.packageId,
-    definitionVersion: 1,
-    name,
-    description: item.manifest.description,
-    category: "Workflow",
-    icon: "package",
-    maintainers: [],
-    installable: true,
-    instanceNoun: { singular: name, plural: name },
-    requirements: [],
-    uses: [],
-    capabilities: { backgroundWorkers: false },
-    services: [],
-    api: { basePaths: [`/packages/${encodeURIComponent(item.packageId)}`] },
-    studio: { route: packageRoute(item.packageId) },
-    settings: {
-      // The Server validated the fields against the package profile.
-      organization: (item.settings?.organization ??
-        []) as unknown as OrganizationFields,
-      screen: [],
-    },
-    instances: [],
-    connections: (item.capabilities?.connections ?? []).map((connection) => ({
-      id: connection.id,
-      title: connection.title,
-      ...(connection.description && { description: connection.description }),
-      type: "http" as const,
-      origins: connection.hosts.map((host) => `https://${host}`),
-      maxResponseBytes: connection.maxResponseBytes,
-      timeoutSeconds: connection.timeoutSeconds,
-    })),
-    feeds: [],
-  };
-}
-
-type OrganizationFields = NonNullable<
-  PluginManifestV3["settings"]
->["organization"];
 
 type Page = "settings" | "connections" | "connection";
 
@@ -107,19 +51,32 @@ export function PackageHostedPage({ page }: { page: Page }) {
       </Alert>
     );
   }
-  const manifest = packageHostManifest(item);
+  return <PackageHostedContent item={item} page={page} />;
+}
+
+function PackageHostedContent({
+  item,
+  page,
+}: {
+  item: InstalledPackage;
+  page: Page;
+}) {
+  const { t } = useTranslation(["plugins"]);
+  const manifest = useMemo(() => packageHostManifest(item), [item]);
+  const chrome = useMemo(
+    () => ({
+      name: item.manifest.name,
+      description: item.manifest.description,
+      backTo: packageRoute(item.packageId),
+      backLabel: t("plugins:storeDetail.configuration.back", {
+        name: item.manifest.name,
+      }),
+    }),
+    [item.manifest.name, item.manifest.description, item.packageId, t],
+  );
   const props = { pluginId: item.packageId, manifest };
   return (
-    <PluginPageChromeContext.Provider
-      value={{
-        name: item.manifest.name,
-        description: item.manifest.description,
-        backTo: packageRoute(item.packageId),
-        backLabel: t("plugins:storeDetail.configuration.back", {
-          name: item.manifest.name,
-        }),
-      }}
-    >
+    <PluginPageChromeContext.Provider value={chrome}>
       {page === "settings" ? (
         <HostedSettingsPage key={item.digest} {...props} />
       ) : page === "connections" ? (

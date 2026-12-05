@@ -16,7 +16,7 @@ import {
   packageHasConnections,
   packageHasSettings,
   packageRoute,
-} from "../packageHost";
+} from "../packageHostModel";
 import { DetailSection } from "./DetailSections";
 
 const actionsClass = "w-full sm:w-auto [&>a]:w-full sm:[&>a]:w-auto";
