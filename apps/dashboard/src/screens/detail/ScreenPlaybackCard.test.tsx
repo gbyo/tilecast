@@ -20,6 +20,17 @@ import {
   planFixture,
   selectionFixture,
 } from "./playbackFixtures";
+import { builtinCapabilities } from "../../test/capabilities";
+
+vi.mock("../../auth/AuthProvider", () => ({
+  useAuth: () => ({
+    status: {
+      csrfToken: "csrf",
+      user: { role: "editor" },
+      capabilities: builtinCapabilities("editor"),
+    },
+  }),
+}));
 
 afterEach(() => {
   cleanup();
@@ -342,6 +353,55 @@ describe("ScreenPlaybackCard default content", () => {
     await waitFor(() =>
       expect(assign).toHaveBeenCalledWith("screen-1", "managed-1", "csrf"),
     );
+  });
+
+  it("points to Content review when the playlist waits for approval", async () => {
+    const interaction = userEvent.setup();
+    vi.spyOn(api, "assignPlaylist").mockRejectedValue(
+      new ApiError(
+        "This playlist has not been approved at its current revision. Approve it under Content review first.",
+        409,
+        "content_not_approved",
+      ),
+    );
+    vi.spyOn(api, "playlistPage").mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      pageSize: 50,
+    });
+    vi.spyOn(api, "layoutPage").mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      pageSize: 50,
+    });
+    vi.spyOn(api, "packagePlaylists").mockResolvedValue([
+      {
+        playlistId: "managed-1",
+        name: "Repository status",
+        packageId: "example.repository-status",
+        packageName: "Repository Status",
+        packageVersion: "1.0.0",
+      },
+    ]);
+    renderCard();
+
+    await interaction.click(
+      screen.getByRole("button", { name: "Change default" }),
+    );
+    await interaction.click(
+      await screen.findByRole("button", { name: /Repository status/ }),
+    );
+    await interaction.click(
+      screen.getByRole("button", { name: "Set default" }),
+    );
+    expect(
+      await screen.findByText(/has not been approved at its current revision/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Open Content review to approve it" }),
+    ).toHaveAttribute("href", "/content-review");
   });
 
   it("keeps a failed change explicit with the server message", async () => {

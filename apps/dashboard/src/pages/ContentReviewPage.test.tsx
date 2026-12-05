@@ -99,6 +99,50 @@ describe("Content review", () => {
     expect(table.getByText(/revision 7/)).toBeTruthy();
   });
 
+  it("reviews a package's managed playlist like any other playlist", async () => {
+    const managed: ContentReviewItem = {
+      contentType: "playlist",
+      contentId: "66666666-6666-4666-8666-666666666666",
+      name: "Repository status",
+      revision: 1,
+      state: "pending",
+      assignedScreens: 0,
+      updatedAt: "2026-03-04T12:00:00Z",
+      packageId: "example.repository-status",
+      packageName: "Repository Status",
+    };
+    vi.spyOn(api, "contentReviews").mockResolvedValue({
+      required: true,
+      items: [managed],
+    });
+    const decide = vi
+      .spyOn(api, "decideContentReview")
+      .mockResolvedValue({
+        ...review,
+        contentId: managed.contentId,
+        revision: 1,
+      });
+    renderPage();
+    const user = userEvent.setup();
+    const table = await desktop();
+    expect(
+      await table.findByText(/Playlist from Repository Status · revision 1/),
+    ).toBeTruthy();
+    await user.click(table.getByRole("button", { name: "Review" }));
+    expect(
+      await screen.findByText(
+        /The Repository Status extension package manages this playlist/,
+      ),
+    ).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Approve" }));
+
+    await waitFor(() => expect(decide).toHaveBeenCalled());
+    const [contentType, contentId, decision] = decide.mock.calls[0] ?? [];
+    expect(contentType).toBe("playlist");
+    expect(contentId).toBe(managed.contentId);
+    expect(decision).toMatchObject({ approve: true, revision: 1 });
+  });
+
   it("sends the revision that was reviewed, so a later edit cannot inherit the approval", async () => {
     vi.spyOn(api, "contentReviews").mockResolvedValue({
       required: true,

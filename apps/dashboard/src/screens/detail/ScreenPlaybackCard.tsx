@@ -10,6 +10,7 @@ import type { PlaylistAssignment } from "../../api/types";
 import type { PackagePlaylist } from "../../api/domains/playlists";
 import type { PlaylistPickerChoice } from "../../components/content-picker/PlaylistPicker";
 import { PlaylistPicker } from "../../components/content-picker/PlaylistPicker";
+import { AssignmentErrorAlert } from "../../components/AssignmentErrorAlert";
 import { Alert, AlertDescription, AlertTitle } from "../../components/ui/alert";
 import {
   AlertDialog,
@@ -218,6 +219,24 @@ type PendingChange =
   | { kind: "assignPackage"; playlist: PackagePlaylist }
   | { kind: "remove" };
 
+/** Writes one default-content change through the screen assignment routes. */
+function commitDefaultChange(
+  screenId: string,
+  change: PendingChange,
+  csrfToken: string,
+): Promise<PlaylistAssignment> {
+  if (change.kind === "remove") {
+    return api.unassignPlaylist(screenId, csrfToken);
+  }
+  if (change.kind === "assignPackage") {
+    return api.assignPlaylist(screenId, change.playlist.playlistId, csrfToken);
+  }
+  if (change.choice.kind === "layout") {
+    return api.assignLayout(screenId, change.choice.layout.id, csrfToken);
+  }
+  return api.assignPlaylist(screenId, change.choice.playlist.id, csrfToken);
+}
+
 function DefaultContentSection({
   screenId,
   screenName,
@@ -249,21 +268,8 @@ function DefaultContentSection({
   const memberCount = groupDetail.data?.membershipCount;
 
   const commit = useMutation({
-    mutationFn: (change: PendingChange) => {
-      if (change.kind === "remove") {
-        return api.unassignPlaylist(screenId, csrfToken);
-      }
-      if (change.kind === "assignPackage") {
-        return api.assignPlaylist(
-          screenId,
-          change.playlist.playlistId,
-          csrfToken,
-        );
-      }
-      return change.choice.kind === "layout"
-        ? api.assignLayout(screenId, change.choice.layout.id, csrfToken)
-        : api.assignPlaylist(screenId, change.choice.playlist.id, csrfToken);
-    },
+    mutationFn: (change: PendingChange) =>
+      commitDefaultChange(screenId, change, csrfToken),
     // Failures surface on the card itself, so any open picker or scope
     // confirmation closes: the server message must stay visible, and the
     // previous default stays selected until an explicit retry succeeds.
@@ -483,11 +489,11 @@ function DefaultContentSection({
       </AlertDialog>
 
       {commit.isError && (
-        <Alert variant="destructive" className="mt-3">
-          <CircleAlert aria-hidden="true" />
-          <AlertTitle>{t("playback.assignError")}</AlertTitle>
-          <AlertDescription>{apiErrorMessage(commit.error)}</AlertDescription>
-        </Alert>
+        <AssignmentErrorAlert
+          className="mt-3"
+          title={t("playback.assignError")}
+          error={commit.error}
+        />
       )}
     </section>
   );

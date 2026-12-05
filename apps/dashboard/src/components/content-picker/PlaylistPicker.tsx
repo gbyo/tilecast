@@ -1,5 +1,5 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Check, LayoutTemplate, ListVideo, Package, Tags } from "lucide-react";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { Check, LayoutTemplate, ListVideo, Tags } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -10,7 +10,6 @@ import { api } from "../../api/client";
 import { hasNextPage } from "../../api/pagination";
 import type { LayoutSummary, Playlist } from "../../api/types";
 import type { PackagePlaylist } from "../../api/domains/playlists";
-import { playlistQueries } from "../../data/playlists";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button } from "../ui/button";
 import {
@@ -33,6 +32,11 @@ import {
 import { Skeleton } from "../ui/skeleton";
 import { DashboardSearch } from "../DashboardListToolbar";
 import { LayoutPreview, PlaylistPreview } from "../PresentationPreview";
+import {
+  PackagePlaylistGroup,
+  usePackagePlaylistChoices,
+  type PackagePlaylistChoice,
+} from "./PackagePlaylistGroup";
 
 export type PlaylistPickerChoice =
   | { kind: "playlist"; playlist: Playlist }
@@ -40,12 +44,31 @@ export type PlaylistPickerChoice =
 
 export type PlaylistPickerKind = PlaylistPickerChoice["kind"];
 
-/** A package's managed playlist, offered only to callers that assign it. */
-type PackagePlaylistChoice = {
-  kind: "package";
-  packagePlaylist: PackagePlaylist;
-};
 type PickerChoice = PlaylistPickerChoice | PackagePlaylistChoice;
+
+function idOf(choice: PickerChoice): string {
+  if (choice.kind === "playlist") return choice.playlist.id;
+  if (choice.kind === "layout") return choice.layout.id;
+  return choice.packagePlaylist.playlistId;
+}
+
+function nameOf(choice: PickerChoice): string {
+  if (choice.kind === "playlist") return choice.playlist.name;
+  if (choice.kind === "layout") return choice.layout.name;
+  return choice.packagePlaylist.name;
+}
+
+/** Whether an earlier selection is still one this picker may confirm. */
+function stillOffered(
+  choice: PickerChoice | undefined,
+  kinds: readonly PlaylistPickerKind[],
+  offersPackages: boolean,
+): choice is PickerChoice {
+  if (!choice) return false;
+  return choice.kind === "package"
+    ? offersPackages
+    : kinds.includes(choice.kind);
+}
 
 export type PlaylistPickerProps = {
   open: boolean;
@@ -166,10 +189,7 @@ export function PlaylistPicker({
   });
   const offersPackages =
     canChoosePlaylists && Boolean(onConfirmPackagePlaylist);
-  const packagePlaylists = useQuery({
-    ...playlistQueries.packages(),
-    enabled: open && offersPackages,
-  });
+  const packages = usePackagePlaylistChoices(open && offersPackages, search);
 
   const playlistItems = canChoosePlaylists
     ? (playlists.data?.pages.flatMap((page) => page.items) ?? [])
@@ -187,30 +207,7 @@ export function PlaylistPicker({
     })),
     ...layoutItems.map((layout) => ({ kind: "layout" as const, layout })),
   ];
-  // One playlist per installed package, so the search filters locally.
-  const needle = search.trim().toLocaleLowerCase();
-  const packageChoices: PackagePlaylistChoice[] = offersPackages
-    ? (packagePlaylists.data ?? [])
-        .filter(
-          (item) =>
-            !needle ||
-            item.name.toLocaleLowerCase().includes(needle) ||
-            item.packageName.toLocaleLowerCase().includes(needle),
-        )
-        .map((packagePlaylist) => ({ kind: "package", packagePlaylist }))
-    : [];
-  const idOf = (choice: PickerChoice) =>
-    choice.kind === "playlist"
-      ? choice.playlist.id
-      : choice.kind === "layout"
-        ? choice.layout.id
-        : choice.packagePlaylist.playlistId;
-  const nameOf = (choice: PickerChoice) =>
-    choice.kind === "playlist"
-      ? choice.playlist.name
-      : choice.kind === "layout"
-        ? choice.layout.name
-        : choice.packagePlaylist.name;
+  const packageChoices = packages.choices;
   // A package playlist is a playlist to the caller's selectedId, so a kind
   // mismatch matters only after an explicit selection.
   const isChosen = (choice: PickerChoice) =>
@@ -221,10 +218,7 @@ export function PlaylistPicker({
   // footer when it is outside the result set so confirmation is never blind.
   const selected =
     visibleSelection ??
-    (chosenChoice &&
-    (chosenChoice.kind === "package"
-      ? offersPackages
-      : kinds.includes(chosenChoice.kind))
+    (stillOffered(chosenChoice, kinds, offersPackages)
       ? chosenChoice
       : undefined);
   const select = (choice: PickerChoice) => {
@@ -438,83 +432,15 @@ export function PlaylistPicker({
                 : t("common:actions.loadMore")}
             </Button>
           )}
-          {packageChoices.length > 0 && (
-            <ItemGroup
-              role="group"
-              aria-labelledby="playlist-picker-packages"
-              className="gap-2"
-            >
-              <h3
-                id="playlist-picker-packages"
-                className="pt-2 text-xs font-medium text-muted-foreground"
-              >
-                {t("picker.playlist.packagePlaylists")}
-              </h3>
-              {packageChoices.map((choice) => {
-                const active = isChosen(choice);
-                return (
-                  <Item
-                    key={`package-${choice.packagePlaylist.playlistId}`}
-                    variant={active ? "muted" : "outline"}
-                    size="sm"
-                    render={
-                      <button
-                        type="button"
-                        className="w-full text-left hover:bg-muted"
-                        aria-pressed={active}
-                        disabled={confirming}
-                      />
-                    }
-                    onClick={() => select(choice)}
-                    onDoubleClick={() => {
-                      if (!confirming) confirm(choice);
-                    }}
-                  >
-                    <ItemMedia
-                      variant="icon"
-                      className="text-muted-foreground"
-                      aria-hidden="true"
-                    >
-                      <Package size={17} />
-                    </ItemMedia>
-                    <ItemContent>
-                      <ItemTitle>{choice.packagePlaylist.name}</ItemTitle>
-                      <ItemDescription className="truncate">
-                        {t("picker.playlist.packagePlaylistSource", {
-                          name: choice.packagePlaylist.packageName,
-                        })}
-                      </ItemDescription>
-                    </ItemContent>
-                    {active && (
-                      <ItemActions>
-                        <Check
-                          size={17}
-                          aria-label={t("picker.playlist.selected")}
-                        />
-                      </ItemActions>
-                    )}
-                  </Item>
-                );
-              })}
-            </ItemGroup>
-          )}
-          {offersPackages && packagePlaylists.isError && (
-            <Alert variant="destructive">
-              <AlertTitle>
-                {t("picker.playlist.packagePlaylistsLoadError")}
-              </AlertTitle>
-              <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-                <span>{t("picker.playlist.retryRequest")}</span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void packagePlaylists.refetch()}
-                >
-                  {t("picker.errors.tryAgain")}
-                </Button>
-              </AlertDescription>
-            </Alert>
-          )}
+          <PackagePlaylistGroup
+            choices={packageChoices}
+            failed={packages.failed}
+            retry={packages.retry}
+            confirming={confirming}
+            isChosen={isChosen}
+            onSelect={select}
+            onConfirm={confirm}
+          />
         </div>
         {selected && (loading || failed || !visibleSelection) && (
           <Item size="sm" variant="muted" role="status">

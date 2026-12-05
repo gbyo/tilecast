@@ -13,6 +13,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../api/client";
+import { ApiError } from "../../api/errors";
 import { screenKeys } from "../../data/screens";
 import type { Screen, ScreenGroup } from "../../api/types";
 import { DisplayGroupDetailPage } from "./DisplayGroupDetailPage";
@@ -314,7 +315,11 @@ describe("Display Group mutation failures", () => {
     );
     await user.click(await screen.findByRole("option", { name: "Morning" }));
     await user.click(screen.getByRole("button", { name: "Save changes" }));
-    await expectErrorToast("Could not update the Display Group assignment.");
+    // The refusal stays on the page with the Server's reason.
+    expect(
+      await screen.findByText("Could not update the Display Group assignment."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("network failure")).toBeInTheDocument();
 
     mocks.toastAdd.mockClear();
     await openMenu(user, "More actions");
@@ -369,6 +374,32 @@ describe("Display Group mutation failures", () => {
         "csrf-token",
       ),
     );
+  });
+
+  it("points to Content review when the group's playlist waits for approval", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.assignSyncGroupPlaylist).mockRejectedValueOnce(
+      new ApiError(
+        "This playlist has not been approved at its current revision. Approve it under Content review first.",
+        409,
+        "content_not_approved",
+      ),
+    );
+    renderGroupDetail(["/groups/group-1"]);
+    await user.click(await screen.findByRole("tab", { name: "Playback" }));
+    await user.click(
+      await screen.findByRole("combobox", { name: "Presentation" }),
+    );
+    await user.click(
+      await screen.findByRole("option", { name: "Repository status" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(
+      await screen.findByText(/has not been approved at its current revision/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Open Content review to approve it" }),
+    ).toHaveAttribute("href", "/content-review");
   });
 
   it("returns to the index after a confirmed delete", async () => {
