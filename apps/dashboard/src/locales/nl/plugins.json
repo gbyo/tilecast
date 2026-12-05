@@ -1051,7 +1051,7 @@
         "check": "Content Health check: reads one item at a time when it changes ({{kinds}}) and reports problems as incidents."
       }
     },
-    "kindSelectorLabel": "Typ",
+    "kindSelectorLabel": "Type",
     "playlistField": {
       "loading": "Laden…",
       "missing": "Afspeellijst niet gevonden",
