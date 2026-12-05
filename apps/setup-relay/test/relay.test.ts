@@ -315,6 +315,77 @@ describe("typeable setup codes", () => {
     expect((await post(`Rendezvous ${r}`, JSON.stringify({ k }))).status).toBe(
       409,
     );
+    expect(
+      (await put(r, JSON.stringify(envelope), "198.51.100.11")).status,
+    ).toBe(410);
+  });
+
+  it("refuses delivery from a page that resolved a code before rotation", async () => {
+    const r = newId();
+    const code = await setupCode(r, k);
+    expect((await post(`Rendezvous ${r}`, JSON.stringify({ k }))).status).toBe(
+      201,
+    );
+    const lookup = await post(`SetupCode ${code}`);
+    expect(lookup.status).toBe(200);
+    expect(await lookup.json()).toEqual({ data: { r, k } });
+    const player = await connect(r);
+    const replacementId = newId();
+    const replacement = await connect(replacementId);
+    const revoke = () =>
+      post(`Rendezvous ${r}`, JSON.stringify({ k, revoke: true }));
+    expect((await revoke()).status).toBe(204);
+    expect(await player.closed).toEqual({ code: 4408, reason: "Revoked." });
+    const stale = await put(r, JSON.stringify(envelope), "198.51.100.12");
+    expect(stale.status).toBe(410);
+    expect(await stale.json()).toMatchObject({
+      error: { code: "rendezvous_closed" },
+    });
+    expect(player.messages).toEqual([]);
+    expect((await revoke()).status).toBe(204);
+    expect(
+      (
+        await exports.default.fetch(`${ORIGIN}/v2/rendezvous`, {
+          headers: { Upgrade: "websocket", Authorization: `Rendezvous ${r}` },
+        })
+      ).status,
+    ).toBe(410);
+    expect(
+      (await put(replacementId, JSON.stringify(envelope), "198.51.100.12"))
+        .status,
+    ).toBe(202);
+    expect((await replacement.closed).code).toBe(1000);
+    expect(replacement.messages).toEqual([JSON.stringify(envelope)]);
+  });
+
+  it("discards a queued envelope and preserves the slot expiry on revoke", async () => {
+    const r = newId();
+    const code = await setupCode(r, k);
+    expect((await post(`Rendezvous ${r}`, JSON.stringify({ k }))).status).toBe(
+      201,
+    );
+    expect((await post(`SetupCode ${code}`)).status).toBe(200);
+    expect(
+      (await put(r, JSON.stringify(envelope), "198.51.100.13")).status,
+    ).toBe(202);
+    const slot = await stub(r);
+    let expiresAt: number | undefined;
+    await runInSlot(slot, async (storage) => {
+      expiresAt = await storage.get<number>("expiresAt");
+      expect(await storage.get("envelope")).toBeDefined();
+    });
+    expect(
+      (await post(`Rendezvous ${r}`, JSON.stringify({ k, revoke: true })))
+        .status,
+    ).toBe(204);
+    await runInSlot(slot, async (storage) => {
+      expect(await storage.get("envelope")).toBeUndefined();
+      expect(await storage.get("expiresAt")).toBe(expiresAt);
+    });
+    expect(
+      (await put(r, JSON.stringify(envelope), "198.51.100.13")).status,
+    ).toBe(410);
+    expect(await runDurableObjectAlarm(slot)).toBe(true);
   });
 
   it("rejects invalid keys and expires a registered code", async () => {

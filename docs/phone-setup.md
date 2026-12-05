@@ -88,7 +88,9 @@ whitespace and hyphens are ignored and O/I/L map to 0/1/1.
   `{"k":"..."}` registers the code and returns 201. A collision returns 409.
 - `POST /v2/rendezvous` with `Authorization: SetupCode <code>` resolves the
   registered `{r,k}` once; unavailable, expired or consumed codes return 404.
-- Posting the same registration with `"revoke":true` invalidates the code.
+- Posting the same registration with `"revoke":true` invalidates the code
+  and closes its rendezvous slot, even after a code lookup. The relay
+  discards a queued envelope and refuses more deliveries with 410.
   The Player revokes it on rotation, delivery or leaving setup when reachable.
   A crashed or disconnected Player's abandoned entry expires after 30 minutes;
   its old rendezvous cannot reach a replacement session.
@@ -207,31 +209,32 @@ The Player sends `GET /v2/rendezvous` with a WebSocket upgrade.
   `1003` when it gets a data message.
 - A new connection for the same setup code replaces the old connection. The
   relay closes the old connection with code `4409`.
-- The relay closes the socket with code `4408` when the setup code expires.
+- The relay closes the socket with code `4408` when the setup code expires
+  or the Player revokes it.
 
 ### Studio delivery
 
 Studio sends `PUT /v2/rendezvous` with the envelope as the body. The relay
 permits this request from all origins. The request carries no cookies.
 
-| Status | Body or `error.code`           | Meaning                                                    |
-| ------ | ------------------------------ | ---------------------------------------------------------- |
-| `202`  | `{"data":{"delivered":true}}`  | The waiting Player received the envelope.                  |
-| `202`  | `{"data":{"delivered":false}}` | The relay holds the envelope until the Player connects.    |
-| `400`  | `invalid_envelope`             | The body does not agree with the envelope shape.           |
-| `401`  | `invalid_rendezvous`           | The `Authorization` header has no valid setup code.        |
-| `409`  | `rendezvous_occupied`          | The setup code already has an envelope.                    |
-| `410`  | `rendezvous_closed`            | The setup code expired or the Player received an envelope. |
-| `413`  | `envelope_too_large`           | The body is larger than 4096 bytes.                        |
-| `429`  | `rate_limited`                 | Too many requests from this client address.                |
+| Status | Body or `error.code`           | Meaning                                                 |
+| ------ | ------------------------------ | ------------------------------------------------------- |
+| `202`  | `{"data":{"delivered":true}}`  | The waiting Player received the envelope.               |
+| `202`  | `{"data":{"delivered":false}}` | The relay holds the envelope until the Player connects. |
+| `400`  | `invalid_envelope`             | The body does not agree with the envelope shape.        |
+| `401`  | `invalid_rendezvous`           | The `Authorization` header has no valid setup code.     |
+| `409`  | `rendezvous_occupied`          | The setup code already has an envelope.                 |
+| `410`  | `rendezvous_closed`            | The setup code expired, was revoked, or was used.       |
+| `413`  | `envelope_too_large`           | The body is larger than 4096 bytes.                     |
+| `429`  | `rate_limited`                 | Too many requests from this client address.             |
 
 A Player connection also gets `410`, `401`, or `429` with the same codes.
 
 ### Slot lifetime
 
 A setup code opens a slot when the relay first sees it. The slot accepts one
-envelope. The slot closes when the Player receives the envelope. The relay
-deletes the slot 60 minutes after it opens.
+envelope. The slot closes when the Player receives the envelope or revokes
+the code. The relay deletes the slot 60 minutes after it opens.
 
 The slot is longer than the Player wait limit. Thus one slot covers a full
 setup session. A long slot does not decrease security, because the screen

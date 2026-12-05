@@ -84,6 +84,9 @@ async function codes(request: Request, env: Env): Promise<Response> {
       return error(400, "invalid_code", "Invalid setup key.");
     const code = await setupCode(bundle.r, bundle.k);
     if ("revoke" in value) {
+      // The rendezvous bearer ID identifies the abandoned Player session.
+      // Close that slot even if the short code was already looked up.
+      await slot(env, await slotName(r)).revoke();
       await codeSlot(env, code).revoke(bundle);
       return new Response(null, { status: 204 });
     }

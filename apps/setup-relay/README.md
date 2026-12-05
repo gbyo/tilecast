@@ -3,7 +3,7 @@
 The setup relay lets a phone or computer give a new screen its Tilecast Server address. It
 is a Cloudflare Worker with two SQLite-backed Durable Object classes and a static setup page.
 The relay carries one encrypted envelope from Studio to a waiting Player. It
-cannot read the envelope. The optional short-code registry resolves an independent public recipient key once; the Player requires local approval for this path.
+cannot read the envelope. The optional short-code registry resolves an independent public recipient key once; the Player requires local approval for this path. Revocation also closes the session's delivery slot, including after lookup.
 
 [`docs/phone-setup.md`](../../docs/phone-setup.md) is the contract: the QR
 code, the envelope, the relay API, and the Player and Studio requirements.

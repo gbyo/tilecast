@@ -7,7 +7,9 @@ import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -154,6 +156,8 @@ class PlayerViewModel internal constructor(
     private val backoff = ReconnectBackoff()
     /** The server the last attempt used, so a retry goes back to it rather than to search. */
     private var retryServer: String? = null
+    /** Retrying a discovered server is still unattended discovery. */
+    private var retryFromDiscovery = false
     /** The installer chose manual entry: the search must not pick a server for them. */
     private var manualEntry = false
 
@@ -236,7 +240,11 @@ class PlayerViewModel internal constructor(
             }
             val status = (host.state.value as? CoreHostState.Ready)?.status
             val known = retryServer ?: status?.serverUrl ?: status?.retainedServerUrl
-            if (known != null && !manualEntry) connect(known, fromManualEntry = false) else search()
+            if (known != null && !manualEntry) {
+                if (!connect(known, fromManualEntry = false, unattendedDiscovery = retryFromDiscovery)) search()
+            } else {
+                search()
+            }
         }
     }
 
@@ -244,6 +252,7 @@ class PlayerViewModel internal constructor(
     fun discover() {
         manualEntry = false
         retryServer = null
+        retryFromDiscovery = false
         retryAttempt = 0
         cancelRetry()
         setupJob?.cancel()
@@ -260,21 +269,37 @@ class PlayerViewModel internal constructor(
     private suspend fun search() {
         mutableSetup.value = SetupPhase.Discovering
         val found = linkedMapOf<String, DiscoveredServer>()
-        while (true) {
+        while (canDiscover()) {
             withTimeoutOrNull(SCAN_MILLIS) {
                 discovery.discover().catch { }.collect {
                     found[it.baseUrl] = it
                     if (found.size > 1) mutableSetup.value = SetupPhase.Browsing(found.values.toList())
                 }
             }
+            if (!canDiscover()) return
             val servers = found.values.toList()
-            if (servers.size == 1 && phoneSetup.value == null) {
-                connect(servers.single().baseUrl, fromManualEntry = false)
-                return
+            if (servers.size == 1 && canAutoConnect()) {
+                if (connect(servers.single().baseUrl, fromManualEntry = false, unattendedDiscovery = true)) return
+                if (!canDiscover()) return
             }
             mutableSetup.value = SetupPhase.Browsing(servers)
             delay(RESCAN_MILLIS)
         }
+    }
+
+    // Read Core's current state, not the asynchronously collected UI projection.
+    // A pending or renewing pairing session owns setup until it is reset.
+    private fun canDiscover(pairing: CorePairingState = host.pairingState.value): Boolean = when (pairing) {
+        CorePairingState.Unknown, CorePairingState.Reset, CorePairingState.AddressRejected,
+        is CorePairingState.Setup -> (host.state.value as? CoreHostState.Ready)?.status?.paired != true
+        else -> false
+    }
+
+    private fun canAutoConnect(): Boolean {
+        val pairing = host.pairingState.value
+        if (!canDiscover(pairing)) return false
+        val phone = (pairing as? CorePairingState.Setup)?.phone
+        return phone == null || phone == CorePhoneSetup.Unavailable
     }
 
     /** Starts a paused phone setup session again. */
@@ -310,27 +335,40 @@ class PlayerViewModel internal constructor(
     /**
      * Checks the server identity without credentials and asks Core for a
      * pairing code. A failure from manual entry stays on the entry screen;
-     * any other failure retries by itself.
+     * any other failure retries by itself. False means unattended
+     * discovery lost ownership before it could begin pairing.
      */
-    private suspend fun connect(address: String, fromManualEntry: Boolean) {
+    private suspend fun connect(address: String, fromManualEntry: Boolean, unattendedDiscovery: Boolean = false): Boolean {
+        if (unattendedDiscovery && !canAutoConnect()) return false
         val normalized = ServerUrlPolicy.normalize(address).getOrElse {
             fail(it.message ?: "Enter a valid server address", fromManualEntry)
-            return
+            return true
         }
-        retryServer = normalized.value
         mutableSetup.value = SetupPhase.Validating(normalized.value)
         val identity = runCatching { host.fetchIdentity(normalized.value) }.getOrNull()
-        when {
+        currentCoroutineContext().ensureActive()
+        // The relay may have recovered or started pairing while the identity
+        // request was in flight. Do not replace that pairing with a LAN one.
+        if (unattendedDiscovery && !canAutoConnect()) return false
+        retryServer = normalized.value
+        retryFromDiscovery = unattendedDiscovery
+        val error = when {
             identity == null || !identity.ok ->
-                return fail("Could not reach Tilecast at ${normalized.value}", fromManualEntry)
+                "Could not reach Tilecast at ${normalized.value}"
             identity.product != "tilecast" || identity.apiVersion != "v1" ->
-                return fail("${normalized.value} is not a compatible Tilecast server", fromManualEntry)
+                "${normalized.value} is not a compatible Tilecast server"
             !identity.pairingEnabled ->
-                return fail("Pairing is turned off on ${identity.organizationName ?: normalized.value}", fromManualEntry)
+                "Pairing is turned off on ${identity.organizationName ?: normalized.value}"
+            else -> null
+        }
+        if (error != null) {
+            fail(error, fromManualEntry)
+            return true
         }
         pairingTarget.value = PairingTarget(normalized.value, normalized.localInsecure)
         mutableSetup.value = SetupPhase.Requesting
         val result = runCatching { host.beginPairing(normalized.value) }.getOrNull()
+        currentCoroutineContext().ensureActive()
         when {
             result?.ok == true -> {
                 manualEntry = false
@@ -342,6 +380,7 @@ class PlayerViewModel internal constructor(
             result?.code == "pairing_disabled" -> fail("Pairing is turned off on this Tilecast server", fromManualEntry = false)
             else -> fail("Could not request a pairing code from ${normalized.value}", fromManualEntry = false)
         }
+        return true
     }
 
     private fun fail(message: String, fromManualEntry: Boolean) {
@@ -392,7 +431,16 @@ class PlayerViewModel internal constructor(
                 manualEntry = false
                 retryAttempt = 0
             }
-            state is PlayerState.WaitingForApproval -> cancelRetry()
+            pairing is CorePairingState.Waiting || pairing is CorePairingState.Renewing -> {
+                setupJob?.cancel()
+                cancelRetry()
+                manualEntry = false
+                retryAttempt = 0
+                if (pairing is CorePairingState.Waiting) {
+                    retryServer = pairing.serverUrl ?: retryServer
+                    retryFromDiscovery = false
+                }
+            }
             state is PlayerState.CredentialRevoked -> if (!busy) startSetup(after = REVOKED_NOTICE_MILLIS)
             pairing is CorePairingState.AddressRejected -> scheduleRetry()
         }
