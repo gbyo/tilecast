@@ -41,7 +41,9 @@ jobs:
           test -n "$new"
           cp "$RUNNER_TEMP/package-migration.sql" "$new"
           git add -A -- apps/server/internal/database/migrations
-          git grep -n '00160_package_settings_and_connections' -- ':!apps/server/internal/database/migrations.lock.json' || true
+          version=$(basename "$new" | cut -d_ -f1)
+          sed -i "s/Migration \`00160\`/Migration \`$version\`/g" docs/packages.md docs/plugin-installed-parity.md
+          git grep -n '00160_package_settings_and_connections' -- ':!.github/workflows/repair-pr-2236.yml' ':!apps/server/internal/database/migrations.lock.json' && exit 1 || true
       - name: Fix the template YAML and format changed files
         run: |
           set -euo pipefail
@@ -72,5 +74,4 @@ jobs:
           node scripts/ci/format-changed.mjs
           git worktree add --detach "$RUNNER_TEMP/reproducibility-check" HEAD
           (cd "$RUNNER_TEMP/reproducibility-check" && scripts/package-samples/build.sh --check)
-          git worktree remove "$RUNNER_TEMP/reproducibility-check"
           git push origin HEAD:refs/heads/feat/plugin-developer-readiness
