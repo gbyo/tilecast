@@ -821,3 +821,55 @@ func TestCountersNeverIncludeTimeBeforeConsent(t *testing.T) {
 		t.Fatalf("feature usage counters from before consent were sent: %v", usage)
 	}
 }
+
+func TestPlaybackReleaseBreakdownPreservesLegacyRemainder(t *testing.T) {
+	pool := testPool(t)
+	seed(t, pool)
+	yesterday := time.Now().UTC().Truncate(24 * time.Hour).Add(-24 * time.Hour)
+	bucket := yesterday.Add(10 * time.Hour)
+	var screenID string
+	if err := pool.QueryRow(bg, `SELECT id::text FROM screens WHERE name='Lobby Secret Screen'`).Scan(&screenID); err != nil {
+		t.Fatal(err)
+	}
+	// Two releases in one bucket, plus unversioned historical observations.
+	for _, version := range []string{"1.5.0", "1.6.0"} {
+		if _, err := pool.Exec(bg, `INSERT INTO screen_telemetry_playback_releases
+			(screen_id,bucket_start,player_family,player_version,samples,healthy_playback_seconds,stalled_playback_seconds,black_output_seconds,dropped_frames,jank_frame_count)
+			VALUES($1,$2,'edge',$3,2,54,4,2,1,1)`, screenID, bucket, version); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Cleanup(func() {
+		_, _ = pool.Exec(bg, `DELETE FROM screen_telemetry_playback_releases WHERE screen_id=$1 AND bucket_start=$2`, screenID, bucket)
+	})
+	registry := DefaultRegistry()
+	c := collector{db: pool, registry: registry}
+	window := Window{Start: bucket, End: bucket.Add(2 * time.Hour)}
+	report := newReport(registry, registry.Policy, "AAAAAAAAAAAAAAAAAAAAAA", "BBBBBBBBBBBBBBBBBBBBBB", window,
+		[]string{CategoryInstallation, CategoryReliability})
+	if err := c.reliability(bg, report, window, false); err != nil {
+		t.Fatal(err)
+	}
+	items := map[string]map[string]any{}
+	for _, raw := range report.Document()["reliability"].(map[string]any)["playback"].([]any) {
+		item := raw.(map[string]any)
+		items[item["family"].(string)+"/"+item["version"].(string)] = item
+	}
+	for key, seconds := range map[string]int64{"edge/1.5.0": 60, "edge/1.6.0": 60, "edge/other": 780} {
+		if items[key] == nil || items[key]["observed"] != seconds || items[key]["screens"] != int64(1) {
+			t.Fatalf("breakdown %s = %+v; want %d seconds and one screen", key, items[key], seconds)
+		}
+	}
+	for _, version := range []string{"1.5.0", "1.6.0"} {
+		if _, ok := items["edge/"+version]["events"]; ok {
+			t.Fatalf("unversioned Activity events attributed to release %s", version)
+		}
+	}
+	if items["edge/other"]["events"].(map[string]any)["renderer.failure"] != int64(1) {
+		t.Fatal("unversioned Activity event was lost")
+	}
+	if _, err := report.Encode(); err != nil {
+		t.Fatal(err)
+	}
+
+}

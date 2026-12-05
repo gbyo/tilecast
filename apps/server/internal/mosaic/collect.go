@@ -68,12 +68,24 @@ func (c *collector) build(ctx context.Context, in buildInput) (*Report, error) {
 
 // normalizeVersion keeps only release version strings.
 func (c *collector) normalizeVersion(raw string) string {
+	return c.registry.normalizeVersion(raw)
+}
+
+func (r *Registry) normalizeVersion(raw string) string {
 	value := strings.TrimSpace(raw)
 	value = strings.TrimPrefix(value, "v")
-	if c.registry.patterns["version"].MatchString(value) {
+	if r.patterns["version"].MatchString(value) {
 		return value
 	}
 	return OtherValue
+}
+
+// PlaybackRelease accepts only the same bounded, anonymous release identity
+// Mosaic can send. Missing or non-release identifiers remain unattributed.
+func PlaybackRelease(family, version string) (string, string, bool) {
+	registry := DefaultRegistry()
+	version = registry.normalizeVersion(version)
+	return family, version, version != OtherValue && family != "unknown" && contains(registry.Vocabulary("playerFamily"), family)
 }
 
 // playerFamily mirrors Studio's screenPlayerLabel: the reported family wins;
@@ -284,10 +296,8 @@ func (c *collector) reliability(ctx context.Context, report *Report, window Wind
 	thermalKeys := c.registry.Vocabulary("thermalState")
 	eventKeys := c.registry.Vocabulary("reliabilityEvent")
 
-	type screenKey struct{ family, version string }
-	rows, err := c.db.Query(ctx, `SELECT r.screen_id::text, COALESCE(ps.player_family,''), s.platform, s.player_version,
-		r.connected_seconds, r.disconnected_seconds, r.healthy_playback_seconds, r.stalled_playback_seconds, r.black_output_seconds,
-		r.dropped_frames, r.jank_frame_count, r.renderer_crash_count, r.decoder_init_failure_count, r.surface_lost_count,
+	rows, err := c.db.Query(ctx, `SELECT COALESCE(ps.player_family,''), s.platform,
+		r.connected_seconds, r.disconnected_seconds,
 		r.cache_hits, r.cache_misses, r.cache_eviction_count, r.integrity_failure_count, r.download_resume_count, r.download_failure_count, r.downloaded_bytes,
 		r.socket_reconnect_count, r.network_interface_change_count, r.http_request_count, r.http_failure_count, r.http_client_error_count,
 		r.http_server_error_count, r.request_retry_count, r.unexpected_reboot_count,
@@ -302,7 +312,6 @@ func (c *collector) reliability(ctx context.Context, report *Report, window Wind
 	playback := map[string]*row{}
 	playbackScreens := map[string]map[string]bool{}
 	devices := map[string]*row{}
-	familyOf := map[string]screenKey{}
 	connectivity := map[string]any{}
 	cache := map[string]any{}
 	var downloadedBytes int64
@@ -319,44 +328,20 @@ func (c *collector) reliability(ctx context.Context, report *Report, window Wind
 		return item
 	}
 	for rows.Next() {
-		var screenID, reported, platform, playerVersion string
-		var connected, disconnected, healthy, stalled, black int64
-		var dropped, jank, crashes, decoderFailures, surfaceLost int64
+		var reported, platform string
+		var connected, disconnected int64
 		var hits, misses, evictions, integrity, resumes, downloadFailures, downloaded int64
 		var reconnects, interfaceChanges, requests, failures, clientErrors, serverErrors, retries, reboots int64
 		var rtt *float32
 		var dnsP95, tlsP95, firstByteP95, drift *int32
 		var thermalRaw []byte
-		if err := rows.Scan(&screenID, &reported, &platform, &playerVersion, &connected, &disconnected, &healthy, &stalled, &black,
-			&dropped, &jank, &crashes, &decoderFailures, &surfaceLost,
+		if err := rows.Scan(&reported, &platform, &connected, &disconnected,
 			&hits, &misses, &evictions, &integrity, &resumes, &downloadFailures, &downloaded,
 			&reconnects, &interfaceChanges, &requests, &failures, &clientErrors, &serverErrors, &retries, &reboots,
 			&rtt, &dnsP95, &tlsP95, &firstByteP95, &drift, &thermalRaw); err != nil {
 			rows.Close()
 			return err
 		}
-		// Historical rollups do not carry the release that produced them. Never
-		// attribute old observations to the version from the latest heartbeat.
-		key := screenKey{playerFamily(reported, platform), OtherValue}
-		familyOf[screenID] = key
-		rowKey := key.family + "\x00" + key.version
-		item := playback[rowKey]
-		if item == nil {
-			item = &row{dimensions: []string{key.family, key.version}, values: map[string]any{}}
-			playback[rowKey] = item
-			playbackScreens[rowKey] = map[string]bool{}
-		}
-		playbackScreens[rowKey][screenID] = true
-		values := item.values
-		add(values, "observed", healthy+stalled+black)
-		add(values, "healthy", healthy)
-		add(values, "stalled", stalled)
-		add(values, "black", black)
-		add(values, "droppedFrames", dropped)
-		add(values, "jankFrames", jank)
-		add(values, "rendererCrashes", crashes)
-		add(values, "decoderInitFailures", decoderFailures)
-		add(values, "surfaceLost", surfaceLost)
 
 		add(connectivity, "connected", connected)
 		add(connectivity, "disconnected", disconnected)
@@ -388,7 +373,7 @@ func (c *collector) reliability(ctx context.Context, report *Report, window Wind
 		add(cache, "downloadFailures", downloadFailures)
 		downloadedBytes += downloaded
 
-		device := deviceRow(key.family)
+		device := deviceRow(playerFamily(reported, platform))
 		add(device.values, "unexpectedReboots", reboots)
 		if drift != nil {
 			value := float64(*drift)
@@ -414,36 +399,43 @@ func (c *collector) reliability(ctx context.Context, report *Report, window Wind
 	}
 	cache["downloadedMiB"] = downloadedBytes / (1 << 20)
 
-	eventRows, err := c.db.Query(ctx, `SELECT e.screen_id::text, COALESCE(ps.player_family,''), s.platform, s.player_version, e.event_type, count(*)
-		FROM player_activity_events e
-		JOIN screens s ON s.id = e.screen_id
-		LEFT JOIN screen_player_status ps ON ps.screen_id = e.screen_id
-		WHERE e.occurred_at >= $1 AND e.occurred_at < $2 AND e.event_type = ANY($3)
-		GROUP BY 1, 2, 3, 4, 5`, window.Start, window.End, eventKeys)
-	if err != nil {
-		return err
-	}
-	for eventRows.Next() {
-		var screenID, reported, platform, playerVersion, eventType string
-		var total int64
-		if err := eventRows.Scan(&screenID, &reported, &platform, &playerVersion, &eventType, &total); err != nil {
-			eventRows.Close()
-			return err
-		}
-		key, ok := familyOf[screenID]
-		if !ok {
-			key = screenKey{playerFamily(reported, platform), OtherValue}
-		}
-		rowKey := key.family + "\x00" + key.version
+	// Playback counters are attributed from one consistent database snapshot.
+	// The ordinary rollup is retained for Studio and non-playback metrics.
+	// Unattributed samples (including pre-upgrade data) are its remainder.
+	playbackRow := func(screenID, family, version string) *row {
+		rowKey := family + "\x00" + version
 		item := playback[rowKey]
 		if item == nil {
-			// Events without rollups still count, but carry no seconds: the
-			// time measures stay absent rather than reading as zero.
-			item = &row{dimensions: []string{key.family, key.version}, values: map[string]any{}}
+			item = &row{dimensions: []string{family, version}, values: map[string]any{}}
 			playback[rowKey] = item
 			playbackScreens[rowKey] = map[string]bool{}
 		}
 		playbackScreens[rowKey][screenID] = true
+		return item
+	}
+	if err := c.playbackReleases(ctx, window, playbackRow); err != nil {
+		return err
+	}
+
+	eventRows, err := c.db.Query(ctx, `SELECT e.screen_id::text, COALESCE(ps.player_family,''), s.platform, e.event_type, count(*)
+		FROM player_activity_events e
+		JOIN screens s ON s.id = e.screen_id
+		LEFT JOIN screen_player_status ps ON ps.screen_id = e.screen_id
+		WHERE e.occurred_at >= $1 AND e.occurred_at < $2 AND e.event_type = ANY($3)
+		GROUP BY 1, 2, 3, 4`, window.Start, window.End, eventKeys)
+	if err != nil {
+		return err
+	}
+	for eventRows.Next() {
+		var screenID, reported, platform, eventType string
+		var total int64
+		if err := eventRows.Scan(&screenID, &reported, &platform, &eventType, &total); err != nil {
+			eventRows.Close()
+			return err
+		}
+		// Activity events do not carry a producing release. Never borrow
+		// a version from the screen's playback rows or latest heartbeat.
+		item := playbackRow(screenID, playerFamily(reported, platform), OtherValue)
 		addCount(item.values, "events", eventType, total)
 	}
 	eventRows.Close()
@@ -451,8 +443,7 @@ func (c *collector) reliability(ctx context.Context, report *Report, window Wind
 		return err
 	}
 	covered := map[string]bool{}
-	for key, item := range playback {
-		item.values["screens"] = int64(len(playbackScreens[key]))
+	for key := range playback {
 		for screen := range playbackScreens[key] {
 			covered[screen] = true
 		}
@@ -475,7 +466,7 @@ func (c *collector) reliability(ctx context.Context, report *Report, window Wind
 	report.set("reliability.coverage.screens", int64(len(covered)))
 	report.set("reliability.coverage.partial", partial)
 	report.set("reliability.playback", rowsDocument([]string{"family", "version"},
-		boundRows(rowList(playback), playbackMetric.MaxRows, weightOf("screens"), mergeValues)))
+		boundPlaybackRows(rowList(playback), playbackScreens, playbackMetric.MaxRows)))
 	for name, value := range connectivity {
 		report.set("reliability.connectivity."+name, value)
 	}
