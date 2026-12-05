@@ -1319,7 +1319,7 @@ func (s *Service) delivery(ctx context.Context, assetID, variantID, screenID uui
 	d.VariantID = variantID
 	var key string
 	err := s.db.QueryRow(ctx, `SELECT v.storage_key,v.mime_type,v.file_size,encode(v.sha256,'hex') FROM asset_variants v JOIN assets a ON a.id=v.asset_id WHERE a.id=$1 AND v.id=$2 AND a.deleted_at IS NULL AND a.processing_status='ready' AND v.deleted_at IS NULL AND v.player_compatible=TRUE
-		AND (a.origin<>'form_attachment' OR EXISTS (SELECT 1 FROM plugin_asset_screen_grants g JOIN plugin_feed_blobs b ON b.asset_id=g.asset_id
+		AND (a.origin<>'form_attachment' OR EXISTS (SELECT 1 FROM plugin_asset_screen_grants g JOIN plugin_playable_feed_blobs b ON b.asset_id=g.asset_id
 			WHERE g.asset_id=a.id AND g.screen_id=$3 AND g.withdrawn_at IS NULL AND b.revoked_at IS NULL))`, assetID, variantID, screenID).Scan(&key, &d.MIMEType, &d.Size, &d.HashHex)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Delivery{}, ErrVariantUnavailable

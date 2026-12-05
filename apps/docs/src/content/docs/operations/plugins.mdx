@@ -239,14 +239,18 @@ permission, which you give in a role.
 
 - Select pending items and approve or reject them, up to 50 at a time. The
   plugin uses an item only after it is approved. If someone else decided
-  first, the item says so.
+  first, the item says so. Use **Next** and **Previous** to review older
+  items, and select an image to inspect it at a larger size without cropping.
 - **Take down** removes an approved item's pictures from every screen at
   once, also when the plugin is slow to respond. Players that support it also
-  delete their cached copies.
+  delete their cached copies. Moderated feeds have a hard expiry of no more
+  than 72 hours, even on offline Players; older Players that cannot enforce
+  this expiration do not receive those feed values.
 - An item that nobody reviews expires after the number of days the plugin
   sets, at most 30.
 - Tilecast deletes an item's text and pictures 7 days after the decision, and
-  the decision itself after 90 days.
+  the decision itself after 90 days. Personal fields can expire sooner based
+  on the retention period declared by the plugin.
 
 ### Personal data requests
 

@@ -556,7 +556,7 @@ func (s *Service) projectFeedDataset(ctx context.Context, tx pgx.Tx, datasetID u
 		return nil, err
 	}
 	typed := plugin.TypedDataset{ID: feed.ID, Kind: "records", Fields: feedDocumentFields(feed), Records: make([]plugin.TypedRecord, 0, len(records)),
-		CachedAt: dataset.publishedAt, StaleAt: dataset.validUntil}
+		CachedAt: dataset.publishedAt, StaleAt: dataset.validUntil, ValidUntil: dataset.validUntil}
 	for _, record := range records {
 		values := map[string]string{}
 		for _, field := range feed.Fields {

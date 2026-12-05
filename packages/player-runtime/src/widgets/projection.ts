@@ -23,7 +23,10 @@ import type {
   ManifestWidget,
 } from "../compat/projection/content-types";
 import type { RegionalFormatting } from "../compat/projection/format";
-import { normalizeSource } from "../compat/projection/datasource";
+import {
+  datasetExpired,
+  normalizeSource,
+} from "../compat/projection/datasource";
 import type { ManifestAsset } from "../compat/projection/types";
 
 /**
@@ -298,6 +301,16 @@ export function projectWidgetComponent(
     const selectedDocument: DataDocument = {
       ...document,
       datasets: document.datasets.map((dataset) => {
+        if (datasetExpired(dataset, ctx.at)) {
+          return {
+            ...dataset,
+            records: [],
+            points: [],
+            scalar: null,
+            value: null,
+            cache: { ...dataset.cache, unavailable: true },
+          };
+        }
         if (dataset.kind !== "records" || !dataset.dateSelection) {
           return dataset;
         }

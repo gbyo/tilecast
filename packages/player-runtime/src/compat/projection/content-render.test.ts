@@ -173,6 +173,18 @@ function schedulePresentation(): PresentationNode {
 }
 
 describe("normalizeSource", () => {
+  it("never resolves an expired feed from an accepted offline document", () => {
+    const source = scheduleSource();
+    const dataset = source.dataDocument!.datasets[0]!;
+    const deadline = new Date(at.getTime() + 500);
+    dataset.cache = { validUntil: deadline.toISOString() };
+    expect(normalizeSource(source, at).records).toHaveLength(3);
+    const expired = normalizeSource(source, deadline);
+    expect(expired.records).toEqual([]);
+    expect(expired.unavailable).toBe(true);
+    // A hard deadline is distinct from a normal cache staleness marker.
+    expect(dataset.records).toHaveLength(3);
+  });
   it("flattens typed records into display strings", () => {
     const norm = normalizeSource(typedSource("s1"), at);
     expect(norm.records).toHaveLength(2);

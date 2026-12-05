@@ -3,6 +3,7 @@ package playlists
 import (
 	"context"
 	"encoding/hex"
+	"fmt"
 	"strings"
 	"time"
 
@@ -13,7 +14,8 @@ import (
 const (
 	// PlayerPurgeCapability is what a Player reports when it deletes the
 	// cached objects of a manifest's purge list and never uses them as an
-	// offline fallback. The purge list is an additive key of schema 21.
+	// offline fallback. Such Players also enforce hard Data Document expiry.
+	// The purge list is an additive key of schema 21.
 	PlayerPurgeCapability = "manifest.purge"
 	// purgeRetention is how long a withdrawn digest stays on a screen's
 	// purge list.
@@ -48,17 +50,31 @@ func (s *Service) syncPluginAssetGrants(ctx context.Context, manifest *Manifest,
 		}
 	}
 	var changed bool
-	if err := s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM plugin_feed_blobs b WHERE b.asset_id=ANY($2) AND b.revoked_at IS NULL
+	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('plugin_asset_grants:' || $1::text, 0))`, screenID); err != nil {
+			return err
+		}
+		var current int64
+		if err := tx.QueryRow(ctx, `SELECT manifest_version FROM screen_manifest_state WHERE screen_id=$1`, screenID).Scan(&current); err != nil {
+			return err
+		}
+		if current != manifest.ManifestVersion {
+			return fmt.Errorf("%w: screen changed during manifest build", ErrConflict)
+		}
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM plugin_playable_feed_blobs b WHERE b.asset_id=ANY($2)
 			AND NOT EXISTS (SELECT 1 FROM plugin_asset_screen_grants g WHERE g.screen_id=$1 AND g.asset_id=b.asset_id AND g.withdrawn_at IS NULL))
 		OR EXISTS (SELECT 1 FROM plugin_asset_screen_grants g WHERE g.screen_id=$1 AND g.withdrawn_at IS NULL
-			AND NOT (g.asset_id=ANY($2) AND EXISTS (SELECT 1 FROM plugin_feed_blobs b WHERE b.asset_id=g.asset_id AND b.revoked_at IS NULL)))`,
-		screenID, ids).Scan(&changed); err != nil {
-		return nil, err
-	}
-	if changed {
-		if err := s.writePluginAssetGrants(ctx, screenID, ids, now); err != nil {
-			return nil, err
+			AND NOT (g.asset_id=ANY($2) AND EXISTS (SELECT 1 FROM plugin_playable_feed_blobs b WHERE b.asset_id=g.asset_id)))`,
+			screenID, ids).Scan(&changed); err != nil {
+			return err
 		}
+		if changed {
+			return s.writePluginAssetGrants(ctx, tx, screenID, ids, now)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 	if !withPurge {
 		return nil, nil
@@ -79,22 +95,15 @@ func (s *Service) syncPluginAssetGrants(ctx context.Context, manifest *Manifest,
 // writePluginAssetGrants grants the private assets in ids and withdraws
 // every other current grant of the screen, including one whose asset was
 // revoked.
-func (s *Service) writePluginAssetGrants(ctx context.Context, screenID uuid.UUID, ids []uuid.UUID, now time.Time) error {
-	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		// Two builds of one screen at the same time must not interleave their
-		// grant and withdrawal writes.
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('plugin_asset_grants:' || $1::text, 0))`, screenID); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO plugin_asset_screen_grants(screen_id,asset_id,plugin_id,sha256,granted_at)
-			SELECT $1,b.asset_id,b.plugin_id,b.sha256,$3 FROM plugin_feed_blobs b WHERE b.asset_id=ANY($2) AND b.revoked_at IS NULL
+func (s *Service) writePluginAssetGrants(ctx context.Context, tx pgx.Tx, screenID uuid.UUID, ids []uuid.UUID, now time.Time) error {
+	if _, err := tx.Exec(ctx, `INSERT INTO plugin_asset_screen_grants(screen_id,asset_id,plugin_id,sha256,granted_at)
+			SELECT $1,b.asset_id,b.plugin_id,b.sha256,$3 FROM plugin_playable_feed_blobs b WHERE b.asset_id=ANY($2)
 			ON CONFLICT (screen_id,asset_id) DO UPDATE SET withdrawn_at=NULL,granted_at=EXCLUDED.granted_at
 			WHERE plugin_asset_screen_grants.withdrawn_at IS NOT NULL`, screenID, ids, now); err != nil {
-			return err
-		}
-		_, err := tx.Exec(ctx, `UPDATE plugin_asset_screen_grants g SET withdrawn_at=$3
-			WHERE g.screen_id=$1 AND g.withdrawn_at IS NULL AND NOT (g.asset_id=ANY($2)
-				AND EXISTS (SELECT 1 FROM plugin_feed_blobs b WHERE b.asset_id=g.asset_id AND b.revoked_at IS NULL))`, screenID, ids, now)
 		return err
-	})
+	}
+	_, err := tx.Exec(ctx, `UPDATE plugin_asset_screen_grants g SET withdrawn_at=$3
+			WHERE g.screen_id=$1 AND g.withdrawn_at IS NULL AND NOT (g.asset_id=ANY($2)
+				AND EXISTS (SELECT 1 FROM plugin_playable_feed_blobs b WHERE b.asset_id=g.asset_id))`, screenID, ids, now)
+	return err
 }

@@ -33,6 +33,7 @@ var (
 	ErrModerationNotPending  = errors.New("moderation item is not pending")
 	ErrModerationNotApproved = errors.New("moderation item is not approved")
 	ErrModerationNoHook      = errors.New("plugin has no moderation hook")
+	errPublicWebhookDisabled = errors.New("public webhook is disabled")
 )
 
 func moderationInvalid(format string, args ...any) error {
@@ -155,6 +156,10 @@ func lockModerationQueue(ctx context.Context, tx pgx.Tx, pluginID, queueID strin
 // SubmitModeration adds one item. A repeated item ID returns the stored
 // item and changes nothing.
 func (s *Service) SubmitModeration(ctx context.Context, pluginID string, input plugin.ModerationSubmission) (plugin.ModerationItem, error) {
+	return s.submitModeration(ctx, pluginID, input, "")
+}
+
+func (s *Service) submitModeration(ctx context.Context, pluginID string, input plugin.ModerationSubmission, webhookID string) (plugin.ModerationItem, error) {
 	_, queue, err := s.moderationQueue(pluginID, input.Queue)
 	if err != nil {
 		return plugin.ModerationItem{}, err
@@ -205,6 +210,19 @@ func (s *Service) SubmitModeration(ctx context.Context, pluginID string, input p
 	_, err = s.inTx(ctx, func(tx pgx.Tx) ([]note, error) {
 		if err := lockModerationQueue(ctx, tx, pluginID, queue.ID); err != nil {
 			return nil, err
+		}
+		// Lock the enablement row through insertion. Disabling the webhook
+		// either precedes this check or waits for this submission to commit.
+		if webhookID != "" {
+			var enabled bool
+			err := tx.QueryRow(ctx, `SELECT public_enabled_at IS NOT NULL FROM plugin_webhook_status
+				WHERE plugin_id=$1 AND webhook_id=$2 FOR UPDATE`, pluginID, webhookID).Scan(&enabled)
+			if errors.Is(err, pgx.ErrNoRows) || (err == nil && !enabled) {
+				return nil, errPublicWebhookDisabled
+			}
+			if err != nil {
+				return nil, err
+			}
 		}
 		existing, err := scanModerationItem(tx.QueryRow(ctx, `SELECT queue_id,item_id,state,submitted_at,decided_at FROM plugin_moderation_items
 			WHERE plugin_id=$1 AND queue_id=$2 AND item_id=$3`, pluginID, queue.ID, input.ItemID))
@@ -296,7 +314,7 @@ func (s *Service) PromoteModeration(ctx context.Context, pluginID string, input 
 		return plugin.PluginAsset{}, err
 	}
 	var out plugin.PluginAsset
-	_, err := s.inTx(ctx, func(tx pgx.Tx) ([]note, error) {
+	notes, err := s.inTx(ctx, func(tx pgx.Tx) ([]note, error) {
 		var id uuid.UUID
 		var state string
 		var purged bool
@@ -336,9 +354,27 @@ func (s *Service) PromoteModeration(ctx context.Context, pluginID string, input 
 			return nil, err
 		}
 		out = plugin.PluginAsset{AssetID: *asset, SHA256: digest}
+		if state == plugin.ModerationApproved {
+			return s.releaseModerationAssets(ctx, tx, id)
+		}
 		return nil, nil
 	})
+	if err == nil {
+		s.notify(notes)
+	}
 	return out, err
+}
+
+// An image is released only in a transaction with a recorded approval.
+func (s *Service) releaseModerationAssets(ctx context.Context, tx pgx.Tx, item uuid.UUID) ([]note, error) {
+	tag, err := tx.Exec(ctx, `UPDATE plugin_feed_blobs SET moderation_only=false
+		WHERE moderation_only AND revoked_at IS NULL AND asset_id IN (SELECT asset_id FROM plugin_moderation_promotions WHERE item_id=$1)`, item)
+	if err != nil || tag.RowsAffected() == 0 {
+		return nil, err
+	}
+	// The hook may reference the image in either a feed or projected state.
+	// Invalidate once, when it first becomes available to Players.
+	return bumpAllScreens(ctx, tx, "plugin.moderation.approved")
 }
 
 // ModerationQueues lists the plugin's queues with their pending counts.
@@ -559,6 +595,11 @@ func (s *Service) decideOne(ctx context.Context, hosted hostedPlugin, handler pl
 			if notes, err = s.revokeModerationAssets(ctx, tx, item.id, moderationReasonRejected, now); err != nil {
 				return nil, err
 			}
+		} else {
+			// Release provisional images only with the committing decision.
+			if notes, err = s.releaseModerationAssets(ctx, tx, item.id); err != nil {
+				return nil, err
+			}
 		}
 		result.State = input.Decision
 		return notes, s.auditModeration(ctx, tx, "plugin.moderation."+input.Decision, pluginID, queue, item.id, input.ItemID, reviewer.UserID)
@@ -584,7 +625,10 @@ func (s *Service) runModerationHook(ctx context.Context, pluginID string, handle
 			err = fmt.Errorf("moderation hook panicked: %v", recovered)
 		}
 	}()
-	return handler.HandleModeration(ctx, decision)
+	if err = handler.HandleModeration(ctx, decision); err != nil {
+		return err
+	}
+	return ctx.Err()
 }
 
 // TakeDownModeration takes down an approved item. The host records the
@@ -642,8 +686,7 @@ func (s *Service) TakeDownModeration(ctx context.Context, pluginID, queueID, ite
 // delivery ID follows the item, so a second queueing of the same takedown
 // while one waits changes nothing.
 func (s *Service) queueTakedown(ctx context.Context, tx pgx.Tx, hosted hostedPlugin, queueID, itemID string, item moderationRow, now time.Time) error {
-	payload, err := json.Marshal(plugin.Decision{Queue: queueID, ItemID: itemID, Instance: item.instance, Source: item.source,
-		Decision: plugin.ModerationTakenDown, Fields: item.fields, Media: item.mediaCount})
+	payload, err := json.Marshal(plugin.ModerationItemRef{Queue: queueID, ItemID: itemID})
 	if err != nil {
 		return err
 	}
@@ -666,6 +709,12 @@ func (s *Service) queueTakedown(ctx context.Context, tx pgx.Tx, hosted hostedPlu
 func (s *Service) revokeModerationAssets(ctx context.Context, tx pgx.Tx, item uuid.UUID, reason string, now time.Time) ([]note, error) {
 	if _, err := tx.Exec(ctx, `UPDATE plugin_feed_blobs SET revoked_at=$2,revoked_reason=$3
 		WHERE revoked_at IS NULL AND asset_id IN (SELECT asset_id FROM plugin_moderation_promotions WHERE item_id=$1)`, item, now, reason); err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO plugin_revoked_feed_digests(plugin_id,sha256)
+		SELECT plugin_id,sha256 FROM plugin_feed_blobs WHERE revoked_at IS NOT NULL
+		AND asset_id IN (SELECT asset_id FROM plugin_moderation_promotions WHERE item_id=$1)
+		ON CONFLICT DO NOTHING`, item); err != nil {
 		return nil, err
 	}
 	rows, err := tx.Query(ctx, `UPDATE plugin_asset_screen_grants SET withdrawn_at=$2
@@ -707,14 +756,20 @@ func (s *Service) deliverTakedown(ctx context.Context, hosted hostedPlugin, deli
 	if !ok {
 		return errNotAccepted
 	}
-	var decision plugin.Decision
-	if err := json.Unmarshal(delivery.Payload, &decision); err != nil {
+	var ref plugin.ModerationItemRef
+	if err := json.Unmarshal(delivery.Payload, &ref); err != nil {
 		return err
 	}
+	item, err := loadModerationItem(ctx, s.db, hosted.manifest.ID, ref.Queue, ref.ItemID)
+	if err != nil {
+		return err
+	}
+	decision := plugin.Decision{Queue: ref.Queue, ItemID: ref.ItemID, Instance: item.instance, Source: item.source,
+		Decision: plugin.ModerationTakenDown, Fields: item.fields, Media: item.mediaCount}
 	if err := handler.HandleModeration(ctx, decision); err != nil {
 		return err
 	}
-	_, err := s.db.Exec(ctx, `UPDATE plugin_moderation_items SET takedown_pending=false WHERE plugin_id=$1 AND queue_id=$2 AND item_id=$3`,
+	_, err = s.db.Exec(ctx, `UPDATE plugin_moderation_items SET takedown_pending=false WHERE plugin_id=$1 AND queue_id=$2 AND item_id=$3`,
 		hosted.manifest.ID, decision.Queue, decision.ItemID)
 	return err
 }
@@ -824,7 +879,7 @@ func (s *Service) RunModerationImports(ctx context.Context) (int, error) {
 		}
 		var asset uuid.UUID
 		if code == "" {
-			asset, code, retry = s.storeFeedImage(ctx, job.pluginID, data)
+			asset, code, retry = s.storePrivateFeedImage(ctx, job.pluginID, data, true)
 		}
 		if code != "" && retry && claim.Attempt < feedImageAttempts {
 			due := s.clock.Now().Add(durable.Backoff(claim.Attempt, feedImageRetryBase, feedImageRetryMax))

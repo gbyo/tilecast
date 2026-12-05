@@ -19,9 +19,9 @@ export function moderationClient(pluginId: string) {
   const base = `/plugins/${pluginId}/moderation`;
   return {
     queues: () => request<ModerationQueue[]>(base),
-    items: (queue: string, state: ModerationState) =>
+    items: (queue: string, state: ModerationState, after = "") =>
       request<ModerationItem[]>(
-        `${base}/${queue}/items?${new URLSearchParams({ state })}`,
+        `${base}/${queue}/items?${new URLSearchParams({ state, ...(after && { after }) })}`,
       ),
     decide: (queue: string, decisions: ModerationDecision[], token: string) =>
       request<ModerationResult[]>(`${base}/${queue}/decisions`, {
@@ -60,4 +60,5 @@ export const moderationItemsKey = (
   pluginId: string,
   queue: string,
   state: ModerationState,
-) => ["plugin-moderation", pluginId, queue, state] as const;
+  after = "",
+) => ["plugin-moderation", pluginId, queue, state, after] as const;

@@ -104,6 +104,10 @@ value.
   Data Source's cache expiry. After that time the Player projection keeps the
   dataset and its fields, removes every record, and marks the dataset
   unavailable, so a new manifest never shows expired records.
+  The Data Document cache carries a separate hard `validUntil` deadline.
+  The Runtime removes the values at that deadline even without a new manifest.
+  Players that do not report the Phase 4 `manifest.purge@1` capability
+  receive these datasets as unavailable, without their values.
 - A feed that declares `"untrusted": true` can hold moderated input. The host
   sets `validUntil` to 72 hours after the publication when it is absent or
   later. The plugin publishes again at least every 72 hours to keep the

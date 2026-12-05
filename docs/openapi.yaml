@@ -18344,6 +18344,7 @@ components:
               feed: { type: string }
               recordId: { type: string }
               values: { type: object, additionalProperties: true }
+              overrides: { type: object, additionalProperties: true }
         plugin:
           type: object
           additionalProperties: true
@@ -23991,6 +23992,7 @@ components:
           additionalProperties: { type: string }
         cachedAt: { type: string, format: date-time }
         staleAt: { type: string, format: date-time }
+        validUntil: { type: string, format: date-time }
         attribution: { type: string }
         timezone: { type: string }
         units:

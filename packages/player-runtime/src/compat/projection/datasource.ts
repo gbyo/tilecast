@@ -227,6 +227,28 @@ function normalizeDocumentObjectRaw(
 }
 
 /** Normalize any manifest data source into uniform records. */
+/** Unlike staleAt, a validity deadline forbids playback of cached values. */
+export function datasetExpired(dataset: DocumentDataset, at: Date): boolean {
+  const deadline = dataset.cache?.validUntil;
+  if (deadline == null) return false;
+  const timestamp = Date.parse(deadline);
+  return !Number.isFinite(timestamp) || timestamp <= at.getTime();
+}
+
+export function nextDatasetExpiry(
+  sources: readonly ManifestDataSource[],
+  at: Date,
+): Date | null {
+  let next = Infinity;
+  for (const source of sources) {
+    for (const dataset of source.dataDocument?.datasets ?? []) {
+      const deadline = Date.parse(dataset.cache?.validUntil ?? "");
+      if (deadline > at.getTime()) next = Math.min(next, deadline);
+    }
+  }
+  return Number.isFinite(next) ? new Date(next) : null;
+}
+
 export function normalizeSource(
   source: ManifestDataSource,
   at: Date,
@@ -251,7 +273,7 @@ export function normalizeSource(
     // An object dataset carries a single current value map. It can accompany records,
     // so it is read before the records branch returns.
     const objectDataset = firstObjectDataset(source.dataDocument);
-    if (objectDataset) {
+    if (objectDataset && !datasetExpired(objectDataset, at)) {
       base.objectValues = normalizeDocumentObject(
         objectDataset,
         regionalFormat,
@@ -260,6 +282,10 @@ export function normalizeSource(
     }
     const dataset = firstRecordsDataset(source.dataDocument);
     if (dataset) {
+      if (datasetExpired(dataset, at)) {
+        base.unavailable = true;
+        return base;
+      }
       const { records, fieldTypes, fieldCurrencies } = normalizeDocumentRecords(
         dataset,
         regionalFormat,
@@ -278,6 +304,10 @@ export function normalizeSource(
       return base;
     }
     if (objectDataset) {
+      if (datasetExpired(objectDataset, at)) {
+        base.unavailable = true;
+        return base;
+      }
       for (const f of objectDataset.fields ?? []) {
         base.fieldTypes[f.key] = f.type;
         if (f.currency) base.fieldCurrencies[f.key] = f.currency;

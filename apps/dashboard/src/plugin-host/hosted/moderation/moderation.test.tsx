@@ -106,7 +106,13 @@ function stub(current: ModerationQueue, items: ModerationItem[]) {
         sent.push({ method, path, body: init?.body as string | undefined });
       let body: unknown = { items: [] };
       if (path.endsWith("/moderation")) body = [current];
-      if (path.includes("/items?")) body = items;
+      if (path.includes("/items?")) {
+        const after = new URLSearchParams(path.split("?")[1]).get("after");
+        const start = after
+          ? items.findIndex((item) => item.itemId === after) + 1
+          : 0;
+        body = items.slice(start, start + 50);
+      }
       if (path.endsWith("/decisions"))
         body = [
           { itemId: "a", state: "approved" },
@@ -145,10 +151,39 @@ describe("moderation page", () => {
       "src",
       "/api/v1/plugins/photo_wall/moderation/photos/items/a/media/0",
     );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Image 1" }));
+    expect(
+      await screen.findByRole("dialog", { name: "Image 1" }),
+    ).toBeVisible();
+    await user.keyboard("{Escape}");
     expect(screen.getByText("The image could not be fetched.")).toBeVisible();
     expect(
       screen.getByText(/1 taken-down item is still waiting/),
     ).toBeVisible();
+  });
+
+  it("can reach and review items beyond the first fifty", async () => {
+    const items = Array.from({ length: 51 }, (_, index) => ({
+      ...pending[0]!,
+      itemId: `item-${index}`,
+      state: "approved" as const,
+      media: [],
+    }));
+    stub(queue, items);
+    const user = userEvent.setup();
+    renderPluginRoute(
+      <HostedModerationPage pluginId="photo_wall" manifest={manifest} />,
+      { path: "/plugins/photo-wall/moderation" },
+    );
+    await user.selectOptions(await screen.findByLabelText("Show"), "approved");
+    await screen.findByText("item-49");
+    expect(screen.queryByText("item-50")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByText("item-50")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Take down" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Previous" }));
+    expect(await screen.findByText("item-49")).toBeVisible();
   });
 
   it("decides selected items and reports a decision the plugin refused", async () => {

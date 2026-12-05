@@ -72,6 +72,20 @@ CREATE TABLE plugin_moderation_promotions (
 );
 CREATE INDEX plugin_moderation_promotions_asset_idx ON plugin_moderation_promotions (asset_id);
 
+-- A moderation import is private to the review queue until its approval
+-- commits. A plugin may propose references during the approval hook, but
+-- the Player paths cannot deliver the bytes yet.
+ALTER TABLE plugin_feed_blobs ADD COLUMN moderation_only BOOLEAN NOT NULL DEFAULT false;
+CREATE VIEW plugin_playable_feed_blobs AS
+    SELECT * FROM plugin_feed_blobs WHERE revoked_at IS NULL AND NOT moderation_only;
+
+-- Digest tombstones outlive the soft-deleted asset and its blob row.
+CREATE TABLE plugin_revoked_feed_digests (
+    plugin_id TEXT NOT NULL CHECK (plugin_id ~ '^[a-z][a-z0-9_]{0,79}$'),
+    sha256 BYTEA NOT NULL CHECK (octet_length(sha256) = 32),
+    PRIMARY KEY (plugin_id, sha256)
+);
+
 -- An Owner enables a public webhook. Until then the host refuses its
 -- requests. Removing the plugin deletes the status row, so a new installation
 -- starts disabled.
@@ -79,6 +93,9 @@ ALTER TABLE plugin_webhook_status ADD COLUMN public_enabled_at TIMESTAMPTZ;
 
 -- +goose Down
 ALTER TABLE plugin_webhook_status DROP COLUMN public_enabled_at;
+DROP TABLE plugin_revoked_feed_digests;
+DROP VIEW plugin_playable_feed_blobs;
+ALTER TABLE plugin_feed_blobs DROP COLUMN moderation_only;
 DROP TABLE plugin_moderation_promotions;
 DROP TABLE plugin_moderation_imports;
 DROP TABLE plugin_moderation_media;

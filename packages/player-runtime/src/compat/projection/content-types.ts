@@ -138,6 +138,7 @@ export interface DocumentDataset {
   timezone?: string;
   dateSelection?: DocumentDateSelection | null;
   units?: Record<string, string>;
+  cache?: { validUntil?: string | null; unavailable?: boolean };
 }
 
 export interface DocumentDateSelection {

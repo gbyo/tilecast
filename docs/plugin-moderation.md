@@ -110,6 +110,10 @@ promote during its approval of that item. The asset records the item it
 came from. A feed field with `pluginAsset` or `PlayerState.PluginAssets`
 names it. See [plugin asset fields](plugin-feeds.md#plugin-asset-fields).
 
+An image that the approval hook promotes stays unavailable to Players until
+the approval transaction commits. If the hook fails, the reviewer can try
+again, but the image stays private.
+
 ## Takedown
 
 A reviewer can take down an approved item, with an optional note of at most
@@ -125,6 +129,8 @@ A reviewer can take down an approved item, with an optional note of at most
 The asset stops at once, also when the hook fails. The delivery engine
 retries the hook until it succeeds. The hook must give the same result for
 the same item again. The queue shows the takedowns that wait for the hook.
+The delivery stores only the item identity. Each attempt reads the current
+item fields, so personal data that the host erased does not return in a retry.
 
 ## Retention
 

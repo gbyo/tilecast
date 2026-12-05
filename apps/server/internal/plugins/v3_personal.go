@@ -52,10 +52,27 @@ type PersonalModerationItem struct {
 
 // PersonalFeedRecord is one feed record that names the subject.
 type PersonalFeedRecord struct {
-	Feed     string         `json:"feed"`
-	RecordID string         `json:"recordId"`
-	Values   map[string]any `json:"values"`
+	Feed      string         `json:"feed"`
+	RecordID  string         `json:"recordId"`
+	Values    map[string]any `json:"values"`
+	Overrides map[string]any `json:"overrides,omitempty"`
 }
+
+// An override without a separate subject inherits the upstream subject.
+// If both stores name different people, do not disclose or erase the
+// other person's personal values.
+func personalFeedSides(upstream, overrides map[string]any, key, subject string) (bool, bool) {
+	up, local := upstream[key], overrides[key]
+	return up == subject || (up == nil && local == subject),
+		local == subject || (local == nil && up == subject)
+}
+
+const personalFeedOverrides = `COALESCE((SELECT jsonb_object_agg(o.field_key,o.value)
+	FROM plugin_feed_overrides o WHERE o.dataset_id=r.dataset_id AND o.record_id=r.record_id),'{}'::jsonb)`
+
+const personalFeedMatch = `(r.upstream->$3::text=to_jsonb($4::text) OR EXISTS (
+	SELECT 1 FROM plugin_feed_overrides o WHERE o.dataset_id=r.dataset_id AND o.record_id=r.record_id
+	AND o.field_key=$3 AND o.value=to_jsonb($4::text)))`
 
 // PersonalDataErased counts what an erasure removed.
 type PersonalDataErased struct {
@@ -130,14 +147,24 @@ func (s *Service) ExportPersonalData(ctx context.Context, pluginID, subject stri
 		}
 	}
 	for _, feed := range personalFeeds(hosted.manifest, key.Key) {
-		rows, err := s.db.Query(ctx, `SELECT r.record_id,r.upstream FROM plugin_feed_records r JOIN plugin_feed_datasets d ON d.id=r.dataset_id
-			WHERE d.plugin_id=$1 AND d.feed_id=$2 AND r.upstream->>$3::text=$4 ORDER BY r.dataset_id,r.position`, pluginID, feed.ID, key.Key, subject)
+		rows, err := s.db.Query(ctx, `SELECT r.record_id,r.upstream,`+personalFeedOverrides+` FROM plugin_feed_records r JOIN plugin_feed_datasets d ON d.id=r.dataset_id
+			WHERE d.plugin_id=$1 AND d.feed_id=$2 AND `+personalFeedMatch+` ORDER BY r.dataset_id,r.position`, pluginID, feed.ID, key.Key, subject)
 		if err != nil {
 			return PersonalDataExport{}, err
 		}
 		records, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (PersonalFeedRecord, error) {
 			record := PersonalFeedRecord{Feed: feed.ID}
-			return record, row.Scan(&record.RecordID, &record.Values)
+			if err := row.Scan(&record.RecordID, &record.Values, &record.Overrides); err != nil {
+				return record, err
+			}
+			up, local := personalFeedSides(record.Values, record.Overrides, key.Key, subject)
+			if !up {
+				record.Values = map[string]any{}
+			}
+			if !local {
+				record.Overrides = nil
+			}
+			return record, nil
 		})
 		if err != nil {
 			return PersonalDataExport{}, err
@@ -146,7 +173,9 @@ func (s *Service) ExportPersonalData(ctx context.Context, pluginID, subject stri
 	}
 	if handler, ok := hosted.plugin.(plugin.PersonalDataHandler); ok {
 		hookCtx, cancel := context.WithTimeout(ctx, plugin.PersonalDataHookTimeout)
+		hookCtx, done := s.systemInvocation(hookCtx, pluginID)
 		out.Plugin, err = handler.ExportSubject(hookCtx, subject)
+		done()
 		cancel()
 		if err != nil {
 			s.logger.Warn("plugin personal data export failed", "plugin", pluginID, "error", err)
@@ -190,30 +219,41 @@ func (s *Service) ErasePersonalData(ctx context.Context, pluginID, subject strin
 			out.Moderation = len(ids)
 		}
 		for _, feed := range personalFeeds(hosted.manifest, key.Key) {
-			type match struct {
-				dataset uuid.UUID
-				record  string
-				values  map[string]any
+			// Serialize with publication and override writes before reading
+			// either store, using the same dataset-first lock order.
+			datasets, err := tx.Query(ctx, `SELECT id FROM plugin_feed_datasets WHERE plugin_id=$1 AND feed_id=$2 ORDER BY id FOR UPDATE`, pluginID, feed.ID)
+			if err != nil {
+				return err
 			}
-			rows, err := tx.Query(ctx, `SELECT r.dataset_id,r.record_id,r.upstream FROM plugin_feed_records r JOIN plugin_feed_datasets d ON d.id=r.dataset_id
-				WHERE d.plugin_id=$1 AND d.feed_id=$2 AND r.upstream->>$3::text=$4 ORDER BY r.dataset_id,r.record_id FOR UPDATE OF r`, pluginID, feed.ID, key.Key, subject)
+			if _, err := pgx.CollectRows(datasets, pgx.RowTo[uuid.UUID]); err != nil {
+				return err
+			}
+			type match struct {
+				dataset   uuid.UUID
+				record    string
+				values    map[string]any
+				overrides map[string]any
+			}
+			rows, err := tx.Query(ctx, `SELECT r.dataset_id,r.record_id,r.upstream,`+personalFeedOverrides+` FROM plugin_feed_records r JOIN plugin_feed_datasets d ON d.id=r.dataset_id
+				WHERE d.plugin_id=$1 AND d.feed_id=$2 AND `+personalFeedMatch+` ORDER BY r.dataset_id,r.record_id FOR UPDATE OF r`, pluginID, feed.ID, key.Key, subject)
 			if err != nil {
 				return err
 			}
 			matches, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (match, error) {
 				var item match
-				return item, row.Scan(&item.dataset, &item.record, &item.values)
+				return item, row.Scan(&item.dataset, &item.record, &item.values, &item.overrides)
 			})
 			if err != nil {
 				return err
 			}
 			touched := map[uuid.UUID]bool{}
 			for _, item := range matches {
+				up, local := personalFeedSides(item.values, item.overrides, key.Key, subject)
 				for _, field := range feed.Fields {
 					if field.Personal == nil {
 						continue
 					}
-					if value, ok := item.values[field.Key]; ok {
+					if value, ok := item.values[field.Key]; ok && up {
 						// The fingerprint keeps an identical republication from
 						// restoring the value, as for retention.
 						if _, err := tx.Exec(ctx, `UPDATE plugin_feed_records SET upstream=upstream-$3::text,
@@ -222,12 +262,7 @@ func (s *Service) ErasePersonalData(ctx context.Context, pluginID, subject strin
 							return err
 						}
 					}
-					var overridden bool
-					if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM plugin_feed_overrides WHERE dataset_id=$1 AND record_id=$2 AND field_key=$3)`,
-						item.dataset, item.record, field.Key).Scan(&overridden); err != nil {
-						return err
-					}
-					if overridden {
+					if _, overridden := item.overrides[field.Key]; overridden && local {
 						if err := s.removeOverride(ctx, tx, pluginID, feed, item.dataset, item.record, field.Key, "erased", true); err != nil {
 							return err
 						}
@@ -246,7 +281,9 @@ func (s *Service) ErasePersonalData(ctx context.Context, pluginID, subject strin
 		}
 		if handler, ok := hosted.plugin.(plugin.PersonalDataHandler); ok {
 			hookCtx, cancel := context.WithTimeout(ctx, plugin.PersonalDataHookTimeout)
+			hookCtx, done := s.systemInvocation(hookCtx, pluginID)
 			count, err := handler.EraseSubject(hookCtx, subject)
+			done()
 			cancel()
 			if err != nil {
 				s.logger.Warn("plugin personal data erasure failed", "plugin", pluginID, "error", err)
@@ -304,7 +341,9 @@ func (s *Service) PurgeExpiredPluginData(ctx context.Context) (int, error) {
 		}
 		before := now.Add(-time.Duration(declaration.RetentionDays) * 24 * time.Hour)
 		hookCtx, cancel := context.WithTimeout(ctx, plugin.PersonalDataHookTimeout)
+		hookCtx, done := s.backgroundInvocation(hookCtx, hosted.manifest.ID)
 		count, hookErr := handler.PurgeExpired(hookCtx, before)
+		done()
 		cancel()
 		metadata := map[string]any{"before": before, "purged": count}
 		if hookErr != nil {

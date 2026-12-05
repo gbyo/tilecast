@@ -114,14 +114,16 @@ function ModerationQueuePanel({
   const { confirm, dialog } = useConfirm();
   const [state, setState] = useState<ModerationState>("pending");
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [cursors, setCursors] = useState<string[]>([""]);
+  const after = cursors[cursors.length - 1] ?? "";
   const fields = useMemo(
     () =>
       localizePluginFields(pluginId, queue.fields as unknown as ConfigField[]),
     [pluginId, queue.fields],
   );
   const items = useQuery({
-    queryKey: moderationItemsKey(pluginId, queue.id, state),
-    queryFn: () => moderationClient(pluginId).items(queue.id, state),
+    queryKey: moderationItemsKey(pluginId, queue.id, state, after),
+    queryFn: () => moderationClient(pluginId).items(queue.id, state, after),
     enabled: queue.canReview,
   });
   const refresh = () => {
@@ -214,6 +216,7 @@ function ModerationQueuePanel({
                 value={state}
                 onChange={(event) => {
                   setSelected(new Set());
+                  setCursors([""]);
                   setState(event.target.value as ModerationState);
                 }}
               >
@@ -304,6 +307,35 @@ function ModerationQueuePanel({
                   onTakeDown={(note) => void confirmTakeDown(item.itemId, note)}
                 />
               ))}
+            </div>
+          )}
+          {(cursors.length > 1 || items.data?.length === 50) && (
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy || items.isFetching || cursors.length === 1}
+                onClick={() => {
+                  setSelected(new Set());
+                  setCursors((current) => current.slice(0, -1));
+                }}
+              >
+                {t("common:actions.previous")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy || items.isFetching || items.data?.length !== 50}
+                onClick={() => {
+                  const last = items.data?.at(-1);
+                  if (last) {
+                    setSelected(new Set());
+                    setCursors((current) => [...current, last.itemId]);
+                  }
+                }}
+              >
+                {t("common:actions.next")}
+              </Button>
             </div>
           )}
         </>

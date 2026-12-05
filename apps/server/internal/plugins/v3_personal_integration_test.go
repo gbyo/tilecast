@@ -1,6 +1,7 @@
 package plugins
 
 import (
+	"encoding/json"
 	"errors"
 	"testing"
 	"time"
@@ -122,6 +123,64 @@ func TestPersonalDataRights(t *testing.T) {
 		}
 		if len(sample.Expired) != 2 || !sample.Expired[1].Equal(clock.Now().Add(-30*24*time.Hour)) {
 			t.Fatalf("cutoffs = %v", sample.Expired)
+		}
+	})
+}
+
+func TestPersonalFeedOverrideRightsAndModerationRetention(t *testing.T) {
+	withInstallationDatabase(t, func(env installationEnvironment) {
+		if _, err := env.pool.Exec(env.ctx, `TRUNCATE plugin_moderation_items, plugin_feed_datasets CASCADE`); err != nil {
+			t.Fatal(err)
+		}
+		clock := &steppedClock{now: time.Now().UTC().Truncate(time.Second)}
+		service := NewService(env.pool, nil, WithPlugins(samplemoderation.New()), WithClock(clock))
+		if _, _, err := service.Install(env.ctx, samplemoderation.ID, env.userID); err != nil {
+			t.Fatal(err)
+		}
+		const subject = "parent@example.org"
+		published, err := service.PublishFeed(env.ctx, samplemoderation.ID, FeedPublication{Feed: "wall", Records: []FeedRecordInput{
+			{ID: "local-only", Values: map[string]any{"caption": "Local"}},
+			{ID: "different", Values: map[string]any{"caption": "Other", "email": "other@example.org"}},
+		}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		value, _ := json.Marshal(subject)
+		for _, id := range []string{"local-only", "different"} {
+			if _, err := service.SetFeedOverride(env.ctx, samplemoderation.ID, published.Dataset, id, "email", value, env.userID); err != nil {
+				t.Fatal(err)
+			}
+		}
+		exported, err := service.ExportPersonalData(env.ctx, samplemoderation.ID, subject, env.userID)
+		if err != nil || len(exported.Feeds) != 2 {
+			t.Fatalf("export: %+v %v", exported, err)
+		}
+		for _, record := range exported.Feeds {
+			if record.Overrides["email"] != subject || record.Values["email"] == "other@example.org" {
+				t.Fatalf("wrong subject values: %+v", record)
+			}
+		}
+		erased, err := service.ErasePersonalData(env.ctx, samplemoderation.ID, subject, env.userID)
+		if err != nil || erased.Feeds != 2 {
+			t.Fatalf("erase: %+v %v", erased, err)
+		}
+		var overrides int
+		var other string
+		if err := env.pool.QueryRow(env.ctx, `SELECT (SELECT count(*) FROM plugin_feed_overrides WHERE dataset_id=$1),
+			(SELECT upstream->>'email' FROM plugin_feed_records WHERE dataset_id=$1 AND record_id='different')`, published.Dataset).Scan(&overrides, &other); err != nil || overrides != 0 || other != "other@example.org" {
+			t.Fatalf("remaining overrides=%d other=%q err=%v", overrides, other, err)
+		}
+		if _, err := service.SubmitModeration(env.ctx, samplemoderation.ID, plugin.ModerationSubmission{Queue: "photos", ItemID: "retention",
+			Fields: map[string]any{"email": subject, "caption": "Keep"}}); err != nil {
+			t.Fatal(err)
+		}
+		clock.Set(clock.Now().Add(31 * 24 * time.Hour))
+		if _, err := service.PurgePersonalData(env.ctx); err != nil {
+			t.Fatal(err)
+		}
+		var fields map[string]any
+		if err := env.pool.QueryRow(env.ctx, `SELECT fields FROM plugin_moderation_items WHERE item_id='retention'`).Scan(&fields); err != nil || fields["email"] != nil || fields["caption"] != "Keep" {
+			t.Fatalf("moderation retention: %+v %v", fields, err)
 		}
 	})
 }

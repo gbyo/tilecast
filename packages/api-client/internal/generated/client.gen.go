@@ -14256,9 +14256,10 @@ type PluginPersonalDataErased struct {
 // PluginPersonalDataExport defines model for PluginPersonalDataExport.
 type PluginPersonalDataExport struct {
 	Feeds []struct {
-		Feed     string                 `json:"feed"`
-		RecordId string                 `json:"recordId"`
-		Values   map[string]interface{} `json:"values"`
+		Feed      string                  `json:"feed"`
+		Overrides *map[string]interface{} `json:"overrides,omitempty"`
+		RecordId  string                  `json:"recordId"`
+		Values    map[string]interface{}  `json:"values"`
 	} `json:"feeds"`
 	Moderation []struct {
 		Fields      map[string]interface{} `json:"fields"`
@@ -16505,6 +16506,7 @@ type TypedPreviewDataset struct {
 	Unavailable     bool                  `json:"unavailable"`
 	Units           *map[string]string    `json:"units,omitempty"`
 	UsingCachedData bool                  `json:"usingCachedData"`
+	ValidUntil      *time.Time            `json:"validUntil,omitempty"`
 	Values          *map[string]string    `json:"values,omitempty"`
 }
 

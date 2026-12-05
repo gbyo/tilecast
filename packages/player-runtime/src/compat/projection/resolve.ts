@@ -40,6 +40,8 @@ import {
   type AvailabilityWindow,
 } from "./content-availability";
 import { projectManifestItems } from "./items";
+import { nextDatasetExpiry } from "./datasource";
+import type { ManifestDataSource } from "./content-types";
 import type {
   Manifest,
   ManifestAsset,
@@ -800,6 +802,7 @@ export function planPresentation(input: ResolveInput): PresentationPlan {
   }
   const boundaries = [
     nextAvailabilityTransition(windowed, at),
+    nextDatasetExpiry((manifest.dataSources ?? []) as ManifestDataSource[], at),
     input.nextEvaluationAt && input.nextEvaluationAt.getTime() > at.getTime()
       ? input.nextEvaluationAt
       : null,

@@ -162,14 +162,29 @@ export class PlaybackController {
       let key = JSON.stringify(projected);
       // Re-render on the reference player's selection cadence; only a changed
       // projection restarts playback.
-      this.projectionTimers.every(PROJECTION_INTERVAL_MS, () => {
+      const refresh = () => {
         const next = projector.project(source, this.clock.wallNow());
         const nextKey = JSON.stringify(next);
         if (nextKey === key) return;
         key = nextKey;
         this.timeline.stop();
         this.start(next, message);
-      });
+      };
+      // A hard feed deadline is not an ordinary periodic refresh. Wake at
+      // the deadline even when the host remains offline on this activation.
+      const schedule = () => {
+        const now = this.clock.wallNow();
+        const expiry = projector.nextDataExpiry(now);
+        const delay =
+          expiry === null
+            ? PROJECTION_INTERVAL_MS
+            : Math.min(PROJECTION_INTERVAL_MS, expiry - now);
+        this.projectionTimers.after(delay, () => {
+          refresh();
+          schedule();
+        });
+      };
+      schedule();
     }
   }
 

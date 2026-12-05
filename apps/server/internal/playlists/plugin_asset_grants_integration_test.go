@@ -3,6 +3,7 @@ package playlists
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"testing"
 	"time"
@@ -28,7 +29,7 @@ func (f *capabilityFixture) privateAsset(t *testing.T, pluginID, content string)
 }
 
 func manifestNaming(assets map[uuid.UUID]string) *Manifest {
-	manifest := &Manifest{}
+	manifest := &Manifest{ManifestVersion: 1}
 	for id, digest := range assets {
 		manifest.Assets = append(manifest.Assets, ManifestAsset{AssetID: id, VariantID: uuid.New(), SHA256: digest})
 	}
@@ -40,6 +41,9 @@ func manifestNaming(assets map[uuid.UUID]string) *Manifest {
 // same bytes; the list holds at most 256 digests.
 func TestPluginAssetGrantsAndPurgeList(t *testing.T) {
 	f := setupCapabilityFixture(t)
+	if _, err := f.service.Assignment(f.ctx, f.screen); err != nil {
+		t.Fatal(err)
+	}
 	now := time.Now().UTC().Truncate(time.Second)
 	first, firstDigest := f.privateAsset(t, "flyers", "first")
 	second, secondDigest := f.privateAsset(t, "flyers", "second")
@@ -137,6 +141,9 @@ func TestPurgeListNeedsThePurgeCapability(t *testing.T) {
 // A build that changes no grant writes nothing.
 func TestUnchangedGrantsAreNotRewritten(t *testing.T) {
 	f := setupCapabilityFixture(t)
+	if _, err := f.service.Assignment(f.ctx, f.screen); err != nil {
+		t.Fatal(err)
+	}
 	now := time.Now().UTC()
 	asset, digest := f.privateAsset(t, "flyers", "kept")
 	if _, err := f.service.syncPluginAssetGrants(f.ctx, manifestNaming(map[uuid.UUID]string{asset: digest}), f.screen, now, false); err != nil {
@@ -154,6 +161,31 @@ func TestUnchangedGrantsAreNotRewritten(t *testing.T) {
 	}
 	if before != after {
 		t.Fatalf("an unchanged build rewrote the grant: %s -> %s", before, after)
+	}
+}
+
+func TestOlderManifestCannotWithdrawNewerGrants(t *testing.T) {
+	f := setupCapabilityFixture(t)
+	if _, err := f.service.Assignment(f.ctx, f.screen); err != nil {
+		t.Fatal(err)
+	}
+	asset, digest := f.privateAsset(t, "flyers", "newer")
+	older := manifestNaming(nil)
+	newer := manifestNaming(map[uuid.UUID]string{asset: digest})
+	newer.ManifestVersion = 2
+	if _, err := f.pool.Exec(f.ctx, `UPDATE screen_manifest_state SET manifest_version=2 WHERE screen_id=$1`, f.screen); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	if _, err := f.service.syncPluginAssetGrants(f.ctx, newer, f.screen, now, true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.service.syncPluginAssetGrants(f.ctx, older, f.screen, now.Add(time.Second), true); !errors.Is(err, ErrConflict) {
+		t.Fatalf("older build: %v", err)
+	}
+	var current bool
+	if err := f.pool.QueryRow(f.ctx, `SELECT withdrawn_at IS NULL FROM plugin_asset_screen_grants WHERE screen_id=$1 AND asset_id=$2`, f.screen, asset).Scan(&current); err != nil || !current {
+		t.Fatalf("newer grant withdrawn: %v %v", current, err)
 	}
 }
 

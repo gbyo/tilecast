@@ -52,7 +52,7 @@ func moderationState(t *testing.T, env installationEnvironment, itemID string) (
 // takedown with revocation and a retried hook, expiry, and retention.
 func TestModerationQueue(t *testing.T) {
 	withInstallationDatabase(t, func(env installationEnvironment) {
-		if _, err := env.pool.Exec(env.ctx, `TRUNCATE plugin_moderation_items, plugin_feed_blobs, plugin_deliveries CASCADE`); err != nil {
+		if _, err := env.pool.Exec(env.ctx, `TRUNCATE plugin_moderation_items, plugin_feed_blobs, plugin_revoked_feed_digests, plugin_deliveries CASCADE`); err != nil {
 			t.Fatal(err)
 		}
 		ring, _, err := pluginsecrets.LoadOrCreate(filepath.Join(t.TempDir(), "kek.json"))
@@ -148,12 +148,20 @@ func TestModerationQueue(t *testing.T) {
 		// A failed hook records nothing; the decision then succeeds.
 		reviewer := ModerationReviewer{UserID: env.userID, Role: "owner"}
 		sample.SetFail(true)
-		results, err := service.DecideModeration(env.ctx, samplemoderation.ID, "photos", reviewer, []ModerationDecisionInput{{ItemID: "b", Decision: plugin.ModerationApproved}})
+		results, err := service.DecideModeration(env.ctx, samplemoderation.ID, "photos", reviewer, []ModerationDecisionInput{{ItemID: "a", Decision: plugin.ModerationApproved}})
 		if err != nil || len(results) != 1 || results[0].Code != ModerationCodeHookFailed {
 			t.Fatalf("failed hook = %+v, %v", results, err)
 		}
-		if state, _ := moderationState(t, env, "b"); state != plugin.ModerationPending {
+		if state, _ := moderationState(t, env, "a"); state != plugin.ModerationPending {
 			t.Fatalf("a failed hook recorded %s", state)
+		}
+		_, provisional := sample.Snapshot()
+		var playable bool
+		if len(provisional) != 1 {
+			t.Fatalf("failed hook did not promote provisionally: %+v", provisional)
+		}
+		if err := env.pool.QueryRow(env.ctx, `SELECT EXISTS(SELECT 1 FROM plugin_playable_feed_blobs WHERE asset_id=$1)`, provisional[0].AssetID).Scan(&playable); err != nil || playable {
+			t.Fatalf("failed approval exposed media: %v %v", playable, err)
 		}
 		sample.SetFail(false)
 		results, err = service.DecideModeration(env.ctx, samplemoderation.ID, "photos", reviewer, []ModerationDecisionInput{
@@ -170,8 +178,11 @@ func TestModerationQueue(t *testing.T) {
 		if len(decisions) != 2 || decisions[0].Fields["email"] != "parent@example.org" || decisions[0].ReviewerID != env.userID {
 			t.Fatalf("hook decisions = %+v", decisions)
 		}
-		if len(promoted) != 1 || promoted[0].AssetID == uuid.Nil || len(promoted[0].SHA256) != 64 {
+		if len(promoted) != 2 || promoted[0].AssetID == uuid.Nil || len(promoted[0].SHA256) != 64 || promoted[0] != promoted[1] {
 			t.Fatalf("promoted = %+v", promoted)
+		}
+		if err := env.pool.QueryRow(env.ctx, `SELECT EXISTS(SELECT 1 FROM plugin_playable_feed_blobs WHERE asset_id=$1)`, promoted[0].AssetID).Scan(&playable); err != nil || !playable {
+			t.Fatalf("successful approval did not release media: %v %v", playable, err)
 		}
 		// Promotion outside the hook works only for an approved item.
 		if _, err := service.PromoteModeration(env.ctx, samplemoderation.ID, plugin.ModerationPromotion{Queue: "photos", ItemID: "b"}, ""); !errors.Is(err, ErrModerationNotApproved) {
@@ -241,6 +252,10 @@ func TestModerationQueue(t *testing.T) {
 		if _, pending := moderationState(t, env, "a"); !pending {
 			t.Fatal("a failed takedown hook cleared the pending takedown")
 		}
+		var personalInDelivery bool
+		if err := env.pool.QueryRow(env.ctx, `SELECT EXISTS(SELECT 1 FROM plugin_deliveries WHERE kind='moderation' AND payload::text LIKE '%parent@example.org%')`).Scan(&personalInDelivery); err != nil || personalInDelivery {
+			t.Fatalf("queued delivery contains personal data: %v %v", personalInDelivery, err)
+		}
 		queues, err := service.ModerationQueues(env.ctx, samplemoderation.ID)
 		if err != nil || len(queues) != 1 || queues[0].TakedownsPending != 1 {
 			t.Fatalf("queues = %+v, %v", queues, err)
@@ -291,6 +306,19 @@ func TestModerationQueue(t *testing.T) {
 		var left int
 		if err := env.pool.QueryRow(env.ctx, `SELECT count(*) FROM plugin_moderation_items`).Scan(&left); err != nil || left != 0 {
 			t.Fatalf("decision records left after 90 days = %d, %v", left, err)
+		}
+		if _, err := env.pool.Exec(env.ctx, `DELETE FROM plugin_feed_assets WHERE asset_id=$1`, asset); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := service.CollectFeedAssets(env.ctx); err != nil {
+			t.Fatal(err)
+		}
+		clock.Set(clock.Now().Add(25 * time.Hour))
+		if _, err := service.CollectFeedAssets(env.ctx); err != nil {
+			t.Fatal(err)
+		}
+		if reimport, code, _ := service.storeFeedImage(env.ctx, samplemoderation.ID, pngBytes(t, 40)); reimport != uuid.Nil || code == "" {
+			t.Fatalf("revoked digest returned after collection: %s %s", reimport, code)
 		}
 	})
 }

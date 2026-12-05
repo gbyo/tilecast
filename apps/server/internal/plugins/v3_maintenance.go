@@ -188,6 +188,21 @@ func (s *Service) PurgePersonalData(ctx context.Context) (int, error) {
 		if manifest.APIVersion < 3 {
 			continue
 		}
+		for _, queue := range manifest.Moderation {
+			for _, field := range queue.Fields {
+				if field.Personal == nil {
+					continue
+				}
+				cutoff := now.Add(-time.Duration(field.Personal.RetentionDays) * 24 * time.Hour)
+				tag, err := s.db.Exec(ctx, `UPDATE plugin_moderation_items SET fields=fields-$3::text
+					WHERE plugin_id=$1 AND queue_id=$2 AND fields ? $3 AND submitted_at<=$4`,
+					manifest.ID, queue.ID, field.Key, cutoff)
+				if err != nil {
+					return removed, err
+				}
+				removed += int(tag.RowsAffected())
+			}
+		}
 		for _, kind := range manifest.Instances {
 			count, err := s.purgePersonalFields(ctx, now, hosted, kind.Fields, retentionOwner{
 				table: "plugin_instances", values: "configuration", filter: "kind", selector: kind.Kind,

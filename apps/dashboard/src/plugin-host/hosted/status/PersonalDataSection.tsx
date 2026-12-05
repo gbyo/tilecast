@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { PluginManifestV3 } from "@tilecast/plugin-sdk/manifest";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,6 +12,9 @@ import { apiErrorMessage } from "@/i18n";
 import { useStudioSession } from "../../session";
 import { personalDataClient } from "./api";
 import { privacyCapability } from "./model";
+import { moderationQueuesKey } from "../moderation/api";
+import { feedsKey } from "../feeds/api";
+import { statusKey } from "./api";
 
 /**
  * An Owner's export and erasure of one person's data, for a plugin that
@@ -27,6 +30,7 @@ export function PersonalDataSection({
 }) {
   const { t } = useTranslation("plugins");
   const session = useStudioSession();
+  const queryClient = useQueryClient();
   const inputId = useId();
   const [subject, setSubject] = useState("");
   const { confirm, dialog } = useConfirm();
@@ -50,6 +54,14 @@ export function PersonalDataSection({
   const erasing = useMutation({
     mutationFn: (value: string) => client.erase(value, session.csrfToken),
     onSuccess: (erased) => {
+      void queryClient.invalidateQueries({
+        queryKey: moderationQueuesKey(pluginId),
+      });
+      void queryClient.invalidateQueries({ queryKey: feedsKey(pluginId) });
+      void queryClient.invalidateQueries({
+        queryKey: ["plugin-feed-records", pluginId],
+      });
+      void queryClient.invalidateQueries({ queryKey: statusKey(pluginId) });
       setSubject("");
       toast.add({
         title: t("hosted.status.personal.erasedToast", {

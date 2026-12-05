@@ -47,6 +47,7 @@ type TypedDataset struct {
 	Values          map[string]string `json:"values,omitempty"`
 	CachedAt        *time.Time        `json:"cachedAt,omitempty"`
 	StaleAt         *time.Time        `json:"staleAt,omitempty"`
+	ValidUntil      *time.Time        `json:"validUntil,omitempty"`
 	Attribution     string            `json:"attribution,omitempty"`
 	Timezone        string            `json:"timezone,omitempty"`
 	Units           map[string]string `json:"units,omitempty"`

@@ -10794,6 +10794,9 @@ export interface components {
         values: {
           [key: string]: unknown;
         };
+        overrides?: {
+          [key: string]: unknown;
+        };
       }[];
       /** @description The plugin's own data for the subject, when it keeps any. */
       plugin?: {
@@ -14605,6 +14608,8 @@ export interface components {
       cachedAt?: string;
       /** Format: date-time */
       staleAt?: string;
+      /** Format: date-time */
+      validUntil?: string;
       attribution?: string;
       timezone?: string;
       units?: {

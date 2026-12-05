@@ -2,6 +2,7 @@ package plugins
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -44,10 +45,11 @@ func TestPublicWebhookSubmitsToModeration(t *testing.T) {
 			t.Fatalf("submission = %+v", response)
 		}
 		for name, body := range map[string]string{
-			"not JSON":      `caption=hi`,
-			"an array":      `[1]`,
-			"an extra key":  `{"caption":"hi","photo":"https://photos.example.com/a.png"}`,
-			"two documents": `{"caption":"hi"} {}`,
+			"not JSON":           `caption=hi`,
+			"an array":           `[1]`,
+			"an extra key":       `{"caption":"hi","photo":"https://photos.example.com/a.png"}`,
+			"two documents":      `{"caption":"hi"} {}`,
+			"trailing delimiter": `{"caption":"hi"}}`,
 		} {
 			if response := post("192.0.2.1", body); response.Status != http.StatusBadRequest || response.Code != "invalid_submission" {
 				t.Fatalf("%s = %+v", name, response)
@@ -61,7 +63,7 @@ func TestPublicWebhookSubmitsToModeration(t *testing.T) {
 		}
 
 		// The address limit, then the queue's pending bound (3).
-		for i := 0; i < plugin.PublicWebhookAddressLimit-5; i++ {
+		for i := 0; i < plugin.PublicWebhookAddressLimit-6; i++ {
 			post("192.0.2.1", `{"caption":"again"}`)
 		}
 		if response := post("192.0.2.1", valid); response.Status != http.StatusTooManyRequests || response.RetryAfter != 60 {
@@ -76,14 +78,13 @@ func TestPublicWebhookSubmitsToModeration(t *testing.T) {
 		if _, err := env.pool.Exec(env.ctx, `DELETE FROM plugin_moderation_items`); err != nil {
 			t.Fatal(err)
 		}
-		limited := 0
-		for i := 0; i < plugin.PublicWebhookTotalLimit+1; i++ {
-			if post("198.51.100."+string(rune('0'+i%10))+"0", `{"caption":"x"}`).Status == http.StatusTooManyRequests {
-				limited++
+		for i := 0; i < plugin.PublicWebhookTotalLimit; i++ {
+			if response := post(fmt.Sprintf("198.51.100.%d", i+1), `{"caption":"x"}`); response.Status == http.StatusTooManyRequests {
+				t.Fatalf("total limit applied early at %d", i)
 			}
 		}
-		if limited == 0 {
-			t.Fatal("the total limit never applied")
+		if response := post("203.0.113.1", valid); response.Status != http.StatusTooManyRequests {
+			t.Fatalf("the total limit never applied: %+v", response)
 		}
 
 		if _, err := service.SetPublicWebhook(env.ctx, samplemoderation.ID, "submit", false, env.userID); err != nil {
@@ -92,6 +93,13 @@ func TestPublicWebhookSubmitsToModeration(t *testing.T) {
 		clock.Set(clock.Now().Add(time.Minute))
 		if response := post("192.0.2.3", valid); response.Status != http.StatusNotFound {
 			t.Fatalf("after disabling = %+v", response)
+		}
+		// A request already through receivePublic's initial check must
+		// still be refused at the transactional submission boundary.
+		if _, err := service.submitModeration(env.ctx, samplemoderation.ID, plugin.ModerationSubmission{
+			Queue: "photos", ItemID: "already-in-flight", Fields: map[string]any{"caption": "Late"},
+		}, "submit"); !errors.Is(err, errPublicWebhookDisabled) {
+			t.Fatalf("disabled webhook accepted in-flight submission: %v", err)
 		}
 		var audited int
 		if err := env.pool.QueryRow(env.ctx, `SELECT count(*) FROM audit_logs WHERE action LIKE 'plugin.webhook.public_%'`).Scan(&audited); err != nil || audited != 2 {

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"time"
 
@@ -62,12 +63,14 @@ func (r webhookReceiver) receivePublic(ctx context.Context, body []byte) Webhook
 	var fields map[string]any
 	decoder := json.NewDecoder(bytes.NewReader(body))
 	decoder.UseNumber()
-	if err := decoder.Decode(&fields); err != nil || fields == nil || decoder.More() {
+	if err := decoder.Decode(&fields); err != nil || fields == nil || decoder.Decode(new(any)) != io.EOF {
 		return r.refuse(ctx, RefusalInvalidSubmission, webhookError(http.StatusBadRequest, "invalid_submission", "The body must be a JSON object of the submission's fields."))
 	}
-	_, err := s.SubmitModeration(ctx, pluginID, plugin.ModerationSubmission{Queue: d.Queue, ItemID: "public-" + uuid.NewString(),
-		Source: publicWebhookSource(d.ID), Fields: fields})
+	_, err := s.submitModeration(ctx, pluginID, plugin.ModerationSubmission{Queue: d.Queue, ItemID: "public-" + uuid.NewString(),
+		Source: publicWebhookSource(d.ID), Fields: fields}, d.ID)
 	switch {
+	case errors.Is(err, errPublicWebhookDisabled):
+		return r.refuse(ctx, RefusalPublicDisabled, webhookNotFound)
 	case errors.Is(err, ErrModerationInvalid):
 		return r.refuse(ctx, RefusalInvalidSubmission, webhookError(http.StatusBadRequest, "invalid_submission", "The submission does not match the form."))
 	case errors.Is(err, ErrModerationQueueFull):

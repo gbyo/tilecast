@@ -4,6 +4,12 @@ import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -115,18 +121,48 @@ export function ModerationItemCard({
                 {item.media.map((image) => (
                   <li key={image.position}>
                     {image.status === "ready" ? (
-                      <img
-                        src={moderationMediaUrl(
-                          pluginId,
-                          queue,
-                          item.itemId,
-                          image.position,
-                        )}
-                        alt={t("hosted.moderation.image", {
-                          position: image.position + 1,
-                        })}
-                        className="size-32 rounded-md border object-cover"
-                      />
+                      <Dialog>
+                        <DialogTrigger
+                          render={
+                            <button
+                              type="button"
+                              className="rounded-md focus-visible:outline-2 focus-visible:outline-ring"
+                            />
+                          }
+                        >
+                          <img
+                            src={moderationMediaUrl(
+                              pluginId,
+                              queue,
+                              item.itemId,
+                              image.position,
+                            )}
+                            alt={t("hosted.moderation.image", {
+                              position: image.position + 1,
+                            })}
+                            className="size-32 rounded-md border object-contain"
+                          />
+                        </DialogTrigger>
+                        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-4xl">
+                          <DialogTitle>
+                            {t("hosted.moderation.image", {
+                              position: image.position + 1,
+                            })}
+                          </DialogTitle>
+                          <img
+                            src={moderationMediaUrl(
+                              pluginId,
+                              queue,
+                              item.itemId,
+                              image.position,
+                            )}
+                            alt={t("hosted.moderation.image", {
+                              position: image.position + 1,
+                            })}
+                            className="max-h-[75dvh] w-full object-contain"
+                          />
+                        </DialogContent>
+                      </Dialog>
                     ) : (
                       <span className="flex size-32 items-center justify-center rounded-md border p-2 text-center text-xs text-muted-foreground">
                         {image.status === "failed"

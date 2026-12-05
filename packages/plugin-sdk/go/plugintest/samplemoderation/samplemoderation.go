@@ -62,7 +62,7 @@ const manifest = `{
       "fields": [
         { "key": "photo", "label": "Photo", "control": "text", "maxLength": 36, "pluginAsset": true },
         { "key": "caption", "label": "Caption", "control": "text", "maxLength": 200 },
-        { "key": "email", "label": "Contact", "control": "text", "maxLength": 120, "personal": { "retentionDays": 30 } }
+        { "key": "email", "label": "Contact", "control": "text", "maxLength": 120, "override": "local", "personal": { "retentionDays": 30 } }
       ]
     }
   ],
