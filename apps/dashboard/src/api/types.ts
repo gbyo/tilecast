@@ -56,6 +56,11 @@ export type AuthStatus = {
    * signed in as the sample Owner.
    */
   demoMode?: boolean;
+  /**
+   * The sign-in background while signed out: the built-in layered artwork,
+   * or an image that an administrator chose.
+   */
+  loginBackground?: "default" | "custom";
 };
 
 export type AuthMethod =

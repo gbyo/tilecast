@@ -777,6 +777,39 @@ three stacked, slanted tiles. The logo has one color.
 
 Do not redraw, distort, or recolor the logo per page.
 
+### Sign-in background
+
+The built-in sign-in background has two independent layers:
+
+1. A CSS radial gradient (`--login-backdrop` in
+   `apps/dashboard/src/styles.css`). Its center, radius, and color stops are
+   fitted to the rendered pixels of the Blender backdrop. Its geometry is the
+   16:9 render scaled to cover the viewport, so all aspect ratios show the
+   same glow. A fine inline SVG noise layer, overlay-blended, prevents
+   banding. It does not change the average color.
+2. The three glass panels, `apps/dashboard/src/assets/login-glass.webp`. This
+   is a WebP image with a transparent background. Studio places it on the
+   right of desktop layouts. Phones and short landscape windows do not show
+   it and do not download it.
+
+While the sign-in page shows, the document root also carries the gradient,
+the page sets `viewport-fit=cover`, and `theme-color` matches the gradient.
+Thus the backdrop fills the Safari safe areas and the area behind its
+toolbars. The page pads its content by the safe-area insets. When the page
+closes, Studio restores the root background, the viewport, and
+`theme-color`.
+
+`apps/server/internal/httpapi/assets/login-background.py` renders both
+images from one Blender scene. `LAYER=glass` renders the panels on a
+transparent background. The backdrop stays invisible to the camera but the
+glass reflects and refracts it. `LAYER=composite` renders the full-frame
+image that `GET /api/v1/auth/background` serves when no custom background is
+set. The commands are in the script header. If you change the scene, render
+both layers again and fit the gradient again.
+
+An administrator's custom background replaces both layers. If the custom
+image does not load, Studio shows the built-in layers.
+
 ## Player interface
 
 Player is a fullscreen appliance interface, not a television version of
