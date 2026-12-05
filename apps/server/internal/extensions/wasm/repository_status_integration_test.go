@@ -408,18 +408,27 @@ func TestRepositoryStatusPackageEndToEnd(t *testing.T) {
 		t.Fatalf("settings after rollback = %+v %v", settings, err)
 	}
 
-	// While a screen plays the package's managed playlist, removal is
-	// blocked: deleting the playlist would leave the screen without a
-	// manifest.
-	if _, err := pool.Exec(ctx, `INSERT INTO screen_playlist_assignments(id,screen_id,playlist_id) VALUES($1,$2,$3)`, uuid.New(), screenID, playlistID); err != nil {
+	// An operator assigns the managed playlist the way Studio does: the
+	// assignment picker lists it, and the ordinary assignment path writes
+	// it. While a screen plays it, removal is blocked: deleting the
+	// playlist would leave the screen without a manifest.
+	assignable, err := inst.ManagedPlaylists(ctx)
+	if err != nil || len(assignable) != 1 || assignable[0].PlaylistID != playlistID || assignable[0].PackageID != repositoryStatusID {
+		t.Fatalf("assignable managed playlists = %+v %v", assignable, err)
+	}
+	// The Table Widget needs manifest v12, which a current Player reports.
+	if _, err := pool.Exec(ctx, `INSERT INTO screen_player_status(screen_id,player_version_code) VALUES($1,22)`, screenID); err != nil {
 		t.Fatal(err)
+	}
+	if _, err := playlistService.Assign(ctx, screenID, playlistID, owner); err != nil {
+		t.Fatalf("assign the managed playlist: %v", err)
 	}
 	var inUse *installer.InUseError
 	if err := inst.Remove(ctx, repositoryStatusID, owner); !errors.As(err, &inUse) || inUse.Resources[0].Kind != "managed_playlist" {
 		t.Fatalf("removal with an assigned playlist = %v", err)
 	}
-	if _, err := pool.Exec(ctx, `DELETE FROM screen_playlist_assignments WHERE screen_id=$1`, screenID); err != nil {
-		t.Fatal(err)
+	if _, err := playlistService.Unassign(ctx, screenID, owner); err != nil {
+		t.Fatalf("unassign the managed playlist: %v", err)
 	}
 
 	// Removal deletes the managed presentation, the settings, the token,
@@ -432,6 +441,13 @@ func TestRepositoryStatusPackageEndToEnd(t *testing.T) {
 		(SELECT count(*) FROM data_sources WHERE id=$2 AND deleted_at IS NULL)+
 		(SELECT count(*) FROM external_package_managed_presentations WHERE package_id=$3)`, playlistID, dataSourceID, repositoryStatusID).Scan(&live); err != nil || live != 0 {
 		t.Fatalf("managed presentation after removal: %d %v", live, err)
+	}
+	// A removed package has nothing left to assign.
+	if assignable, err := inst.ManagedPlaylists(ctx); err != nil || len(assignable) != 0 {
+		t.Fatalf("assignable managed playlists after removal = %+v %v", assignable, err)
+	}
+	if _, err := playlistService.Assign(ctx, screenID, playlistID, owner); !errors.Is(err, playlists.ErrNotFound) {
+		t.Fatalf("assign after removal = %v, want playlists.ErrNotFound", err)
 	}
 	if _, err := host.GetPackageSettings(ctx, repositoryStatusID); !errors.Is(err, plugins.ErrPluginNotFound) {
 		t.Fatalf("settings after removal: %v", err)

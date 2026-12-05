@@ -3600,6 +3600,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/package-playlists": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Requires the screen.assign and playlist.read capabilities with the read scope. Lists the playlists that installed extension packages created through managed-presentations.manage@1, one for each package at most. The playlist list hides these playlists. Assign one with the screen or Display Group playlist-assignment routes, which apply screen access, the content review gate, and readiness. A package whose first job has not created its playlist yet, and a removed package, are not listed. */
+    get: operations["listPackagePlaylists"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/packages": {
     parameters: {
       query?: never;
@@ -10599,6 +10616,15 @@ export interface components {
       resolvedAt: string;
       /** Format: date-time */
       addedAt: string;
+    };
+    /** @description The managed playlist of one installed extension package. Operators assign it; only the package changes it, and package removal deletes it. */
+    PackagePlaylist: {
+      /** Format: uuid */
+      playlistId: string;
+      name: string;
+      packageId: string;
+      packageName: string;
+      packageVersion: string;
     };
     /** @description One installed extension package with its contributions and, for custom packages, the repository binding. */
     InstalledPackage: {
@@ -18473,6 +18499,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   listPlaylistRevisions: {
@@ -18548,6 +18581,13 @@ export interface operations {
       };
       /** @description Insufficient role */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package. */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -26799,6 +26839,44 @@ export interface operations {
       };
     };
   };
+  listPackagePlaylists: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Assignable package playlists */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              items: components["schemas"]["PackagePlaylist"][];
+            };
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The screen.assign or playlist.read capability is required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   listPackages: {
     parameters: {
       query?: never;
@@ -28526,7 +28604,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Playlist is in use by a screen or Display Group assignment, a schedule, a Layout, a draft, active, or cancelling takeover, or a running Quick Present */
+      /** @description Playlist is in use by a screen or Display Group assignment, a schedule, a Layout, a draft, active, or cancelling takeover, or a running Quick Present; or playlist_managed: an extension package manages this playlist, and package removal deletes it */
       409: {
         headers: {
           [name: string]: unknown;
@@ -28563,6 +28641,13 @@ export interface operations {
             data: components["schemas"]["Playlist"];
           };
         };
+      };
+      /** @description playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -28619,7 +28704,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description The draft moved since it was read; read it again */
+      /** @description The draft moved since it was read; read it again. Or playlist_managed: an extension package manages this playlist */
       409: {
         headers: {
           [name: string]: unknown;
@@ -28656,6 +28741,13 @@ export interface operations {
             data: components["schemas"]["Playlist"];
           };
         };
+      };
+      /** @description playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Invalid or unavailable asset */
       422: {
@@ -28695,6 +28787,13 @@ export interface operations {
           };
         };
       };
+      /** @description playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   bulkUpdatePlaylistItems: {
@@ -28726,7 +28825,7 @@ export interface operations {
           };
         };
       };
-      /** @description Tag-driven playlists do not support manual item updates */
+      /** @description Tag-driven playlists do not support manual item updates, or playlist_managed: an extension package manages this playlist */
       409: {
         headers: {
           [name: string]: unknown;
@@ -28771,6 +28870,13 @@ export interface operations {
           };
         };
       };
+      /** @description playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Invalid tag rule */
       422: {
         headers: {
@@ -28806,6 +28912,13 @@ export interface operations {
           };
         };
       };
+      /** @description playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   updatePlaylistItem: {
@@ -28837,6 +28950,13 @@ export interface operations {
             data: components["schemas"]["Playlist"];
           };
         };
+      };
+      /** @description playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
