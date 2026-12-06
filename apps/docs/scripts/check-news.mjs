@@ -7,17 +7,18 @@ const read = (path) => readFileSync(new URL(path, dist), "utf8");
 const site = "https://tilecast.org";
 const feed = read("rss.xml");
 const index = read("news/index.html");
+const archive = read("news/archive/index.html");
 const items = [...feed.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(
   ([, item]) => item,
 );
-const lists = [...index.matchAll(/<ul class="news-list[^"]*"[^>]*>([\s\S]*?)<\/ul>/g)].map(([, list]) => list);
+const lists = [...archive.matchAll(/<ul class="news-list[^"]*"[^>]*>([\s\S]*?)<\/ul>/g)].map(([, list]) => list);
 assert.ok(lists.length > 0, "News index has no article list");
 const list = lists.join("\n");
 const paths = [...list.matchAll(/href="(\/news\/[^\"]+\/)"/g)].map(
   ([, path]) => path,
 );
 const articleDirs = readdirSync(new URL("news/", dist), { withFileTypes: true })
-  .filter((entry) => entry.isDirectory())
+  .filter((entry) => entry.isDirectory() && entry.name !== "archive")
   .map((entry) => `/news/${entry.name}/`);
 
 function checkNewsLayout(html, path, current) {
@@ -64,17 +65,14 @@ function checkNewsLayout(html, path, current) {
 }
 
 checkNewsLayout(index, "/news/", "page");
-if (paths.length) {
-  assert.equal(
-    [...list.matchAll(/<li\b[^>]*class="[^"\n]*\bnews-featured\b/g)].length,
-    1,
-  );
-  assert.match(
-    list,
-    /^\s*<li\b[^>]*class="[^"\n]*\bnews-featured\b/,
-    "Newest article should lead the index",
-  );
-}
+checkNewsLayout(archive, "/news/archive/", "location");
+const landingLists = [...index.matchAll(/<ul class="news-list[^"]*"[^>]*>([\s\S]*?)<\/ul>/g)].map(([, value]) => value).join("\n");
+const landingPaths = [...landingLists.matchAll(/href="(\/news\/[^"]+\/)"/g)].map(([, path]) => path);
+assert.equal(new Set(landingPaths).size, landingPaths.length, "Duplicate landing stories");
+assert.equal(landingPaths.length, Math.min(paths.length, 10));
+assert.ok(landingPaths.every((path) => paths.includes(path)));
+assert.match(index, /href="\/news\/archive\/"/);
+if (paths.length) assert.equal([...landingLists.matchAll(/<li\b[^>]*class="[^"]*\bnews-featured\b/g)].length, 1);
 
 assert.match(feed, /<rss version="2.0"/);
 assert.ok(feed.includes(`<link>${site}/news/</link>`));
@@ -82,23 +80,10 @@ assert.ok(feed.includes(`href="${site}/rss.xml" rel="self"`));
 assert.deepEqual(
   items.map((item) => item.match(/<link>([^<]+)<\/link>/)?.[1]),
   paths.map((path) => site + path),
-  "Feed and news index must contain the same articles in the same order",
+  "Feed and news archive must contain the same articles in the same order",
 );
 assert.deepEqual([...paths].sort(), articleDirs.sort());
 assert.equal(new Set(paths).size, paths.length, "Duplicate stories in news index");
-if (paths.length > 0) {
-  assert.equal([...lists[0].matchAll(/<li\b/g)].length, 1);
-}
-if (paths.length > 1) {
-  assert.equal([...lists[1].matchAll(/<li\b/g)].length, Math.min(4, paths.length - 1));
-  assert.match(index, /id="more-news"/);
-}
-if (paths.length > 5) {
-  assert.equal(lists.length, 3, "Expected a lead, recent posts and a compact archive");
-  assert.match(index, /id="older-posts"/);
-  assert.doesNotMatch(lists[2], /news-summary/);
-}
-
 let latest = Infinity;
 for (const [i, path] of paths.entries()) {
   const item = items[i];
@@ -119,7 +104,7 @@ for (const [i, path] of paths.entries()) {
   assert.ok(article.includes('href="/news/"'));
 }
 
-for (const path of ["index.html", "news/index.html"]) {
+for (const path of ["index.html", "news/index.html", "news/archive/index.html"]) {
   assert.match(
     read(path),
     /<link rel="alternate" type="application\/rss\+xml"[^>]*href="\/rss\.xml"/,
