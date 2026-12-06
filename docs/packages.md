@@ -501,23 +501,23 @@ capabilities](package-services.md).
 ## Managed playlist assignment
 
 A package that uses `managed-presentations.manage@1` has one managed
-playlist. The ordinary playlist list does not show it, because no operator
-may change it. An operator may assign it to a screen or to a Display Group.
+playlist. Studio shows it separately from editable playlists in **Content
+→ Playlists** and on the installed package detail page. Operators can preview,
+assign, or schedule it without changing the package's content.
 
 `GET /api/v1/package-playlists` lists the managed playlist of each
 installed package: the playlist ID, the playlist name, the package ID, the
 package name, and the package version. The route requires the
-`screen.assign` and `playlist.read` capabilities and the `read` scope. It
-returns no screen data, so it has no screen access rule.
+`playlist.read` capability and the `read` scope. It returns no screen data,
+so it has no screen access rule.
 
-Studio shows the list in two places:
-
-- The **Default content** picker on the screen detail page.
-- The **Presentation** field on the **Playback** tab of a Display Group.
-
-Both sections have the title "From extension packages". Layout zones,
-schedules, takeovers, Quick Present, and bulk fleet operations do not offer
-a managed playlist.
+Studio offers managed presentations in screen and Display Group assignment,
+bulk assignment, schedules, Layout playlist zones, and Quick Present. In
+an editable playlist, **Add → Managed presentation** references the same
+live Widget rather than copying content or nesting playlists. Editors control
+the item's duration and transition, while the package controls its data
+and Widget configuration. Asset access and Widget read permission still
+apply when adding that reference.
 
 The assignment uses the ordinary routes:
 `PUT /api/v1/screens/{id}/playlist-assignment` and
@@ -527,8 +527,9 @@ Player version check. An inaccessible screen or Display Group answers
 `404`. The audit log records `screen.playlist_assigned` or
 `sync_group.playlist_assigned` with the account that made the assignment.
 
-Content access does not apply. Content access scopes the asset library,
-and the managed playlist and its Widget are not library content. See
+Content access does not apply to selecting the managed playlist itself.
+It does apply to reusing the backing Widget in an editable playlist.
+The managed playlist remains separate from editable library content. See
 [Access control](access-control.md#known-limitations).
 
 ### Protection
@@ -542,13 +543,16 @@ history routes (`restore-draft` and `rollback`) also answer `409`
 `playlist_managed`. A published submission writes a new playlist
 revision, and only the package may change the playlist. Reads continue
 to work. Only the package changes the playlist, through
-`managed-presentations.manage@1`. Only package removal deletes it.
+`managed-presentations.manage@1`. Only package removal deletes it. The backing Widget also refuses operator
+mutation with `409 asset_managed`.
 
 ### Removal and the assignment race
 
 Package removal locks the managed playlist row `FOR UPDATE`. Then it
-counts the uses of the playlist. A use blocks removal with the kind
-`managed_playlist`.
+locks the backing Widget asset and counts uses of the playlist and Widget,
+including editable playlist drafts and published content. A use blocks removal
+with the kind `managed_playlist`. Composition takes a matching shared asset
+lock before saving the reference.
 
 A screen or Display Group assignment takes a `FOR SHARE` lock on the live
 playlist row before it writes the assignment row. The lock and the
@@ -578,7 +582,8 @@ The Content Review gate applies to a managed playlist. There is no
 package exemption and no separate approval policy. When the installation
 requires review, a screen or Display Group assignment answers `409`
 `content_not_approved` until a reviewer approves the current playlist
-revision.
+revision. Readiness also checks the source approval when a managed playlist
+or its Widget is reused in another presentation or schedule.
 
 A reviewer approves a managed playlist in the current-revision review
 queue:

@@ -117,6 +117,7 @@ export function PlaylistEditorPage() {
 
   const [picker, setPicker] = useState(false);
   const [layoutPicker, setLayoutPicker] = useState(false);
+  const [managedPicker, setManagedPicker] = useState(false);
   const [layoutPickerSession, setLayoutPickerSession] = useState(0);
   const [addingLayout, setAddingLayout] = useState(false);
   const addingLayoutRef = useRef(false);
@@ -435,7 +436,9 @@ export function PlaylistEditorPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canManage, searchParams]);
 
-  const addLayout = async (layoutId: string) => {
+  const addPresentation = async (
+    reference: { layoutId: string } | { assetId: string },
+  ) => {
     if (addingLayoutRef.current) return;
     addingLayoutRef.current = true;
     setAddWrites((count) => count + 1);
@@ -443,11 +446,14 @@ export function PlaylistEditorPage() {
     setAddFailure("");
     try {
       const items = query.data?.items ?? [];
-      const authoring = playlistAuthoringDefaults(items, "layout");
+      const authoring = playlistAuthoringDefaults(
+        items,
+        "layoutId" in reference ? "layout" : "widget",
+      );
       const next = await api.addPlaylistItem(
         id,
         {
-          layoutId,
+          ...reference,
           durationMs: 30000,
           fitMode: "contain",
           transition: authoring.transition,
@@ -462,8 +468,15 @@ export function PlaylistEditorPage() {
       );
       update(next);
       setLayoutPicker(false);
+      setManagedPicker(false);
       setAddFailure("");
-      toast.add({ title: t("editor.toasts.layoutAdded"), type: "success" });
+      toast.add({
+        title:
+          "layoutId" in reference
+            ? t("editor.toasts.layoutAdded")
+            : t("editor.toasts.itemsAdded", { count: 1 }),
+        type: "success",
+      });
     } catch (error) {
       setAddFailure(
         error instanceof Error
@@ -577,7 +590,8 @@ export function PlaylistEditorPage() {
     !bulkUpdate.isPending &&
     !addingLayoutRef.current &&
     !picker &&
-    !layoutPicker;
+    !layoutPicker &&
+    !managedPicker;
 
   const openHistory = () => {
     const fallback = () => {
@@ -658,6 +672,10 @@ export function PlaylistEditorPage() {
     setAddFailure("");
     setPicker(true);
   };
+  const openManagedPicker = () => {
+    setAddFailure("");
+    setManagedPicker(true);
+  };
   const openLayoutPicker = () => {
     setAddFailure("");
     setLayoutPickerSession((session) => session + 1);
@@ -691,6 +709,7 @@ export function PlaylistEditorPage() {
             disabled={addWrites > 0 || publish.isPending}
             onAddContent={openPicker}
             onAddLayout={openLayoutPicker}
+            onAddManaged={openManagedPicker}
           />
         ) : undefined
       }
@@ -792,6 +811,7 @@ export function PlaylistEditorPage() {
           }
           onAddContent={openPicker}
           onAddLayout={openLayoutPicker}
+          onAddManaged={openManagedPicker}
           onEditSource={() => openDetails("source")}
         />
       </div>
@@ -995,10 +1015,35 @@ export function PlaylistEditorPage() {
         confirming={addingLayout}
         confirmError={addFailure}
         onConfirm={(choice) => {
-          if (choice.kind === "layout") void addLayout(choice.layout.id);
+          if (choice.kind === "layout")
+            void addPresentation({ layoutId: choice.layout.id });
         }}
         onClose={() => {
           if (!addingLayoutRef.current) setLayoutPicker(false);
+        }}
+      />
+
+      <PlaylistPicker
+        open={managedPicker}
+        managedOnly
+        title={t("editor.addManagedTitle")}
+        description={t("editor.addManagedDescription")}
+        confirmLabel={t("editor.pickerConfirm")}
+        confirming={addingLayout}
+        confirmError={addFailure}
+        onConfirm={(choice) => {
+          if (choice.kind !== "playlist") return;
+          const items = choice.playlist.items ?? [];
+          const item = items[0];
+          // Reuse the live backing Widget, with this playlist's independent timing.
+          if (items.length !== 1 || item?.assetType !== "widget") {
+            setAddFailure(t("editor.managedUnavailable"));
+            return;
+          }
+          void addPresentation({ assetId: item.assetId });
+        }}
+        onClose={() => {
+          if (!addingLayoutRef.current) setManagedPicker(false);
         }}
       />
 

@@ -577,6 +577,7 @@ function FleetBulkWorkspace({
 
       {picker && (
         <PlaylistPicker
+          includeManaged
           open={pickerOpen}
           allowedKinds={[picker]}
           title={

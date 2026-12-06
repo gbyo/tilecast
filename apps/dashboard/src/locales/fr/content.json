@@ -382,7 +382,12 @@
       "clearSearchLayouts": "Recherche de mise en page claire",
       "clearSearchPlaylists": "Effacer la recherche de playlist",
       "itemCount_many": "Articles {{count}}",
-      "tagDrivenItemCount_many": "Articles {{count}} · pilotés par des balises"
+      "tagDrivenItemCount_many": "Articles {{count}} · pilotés par des balises",
+      "managedBadge": "Gérée",
+      "managedTitle": "Présentations gérées",
+      "managedDescription": "Créées et mises à jour par les extensions installées. Prévisualisez-les ou utilisez-les sans modifier leur contenu.",
+      "managedPending": "En attente de la création de la présentation par l’extension. Elle apparaîtra ici automatiquement.",
+      "noManagedPresentations": "Aucune présentation gérée trouvée."
     },
     "toolbar": {
       "allCollections": "Toutes les collections",

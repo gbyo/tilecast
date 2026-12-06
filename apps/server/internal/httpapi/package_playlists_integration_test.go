@@ -2,15 +2,18 @@ package httpapi
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/tilecast/tilecast/apps/server/internal/approvals"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/installer"
+	"github.com/tilecast/tilecast/apps/server/internal/media"
 	"github.com/tilecast/tilecast/apps/server/internal/playlists"
 	"github.com/tilecast/tilecast/apps/server/internal/settings"
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
@@ -24,7 +27,7 @@ func (s *reviewPolicySettings) Organization(context.Context) (settings.Document,
 	return settings.Document{Values: map[string]any{"content.review_policy": s.policy}}, nil
 }
 
-// A package's managed playlist is listed for the assignment pickers, is
+// A package's managed playlist is discoverable and reusable, is
 // assigned and unassigned through the ordinary routes, and refuses every
 // playlist change route.
 func TestPackagePlaylistsAPI(t *testing.T) {
@@ -35,6 +38,7 @@ func TestPackagePlaylistsAPI(t *testing.T) {
 		client := newMarketplaceTestClient(t, env, func() {
 			env.server.installer = installService
 			env.server.playlists = playlists.NewService(env.pool, nil)
+			env.server.media = media.NewService(env.pool, nil, media.Config{})
 			env.server.approvals = approvals.NewService(env.pool, policy)
 			env.server.playlists.SetApprovalGate(env.server.approvals.GateTx)
 		})
@@ -49,10 +53,9 @@ func TestPackagePlaylistsAPI(t *testing.T) {
 			return list
 		}
 
-		// The list needs screen.assign: a Viewer cannot assign, so it
-		// cannot list either.
-		if status, _ := client.call("viewer", http.MethodGet, "/api/v1/package-playlists", false, ""); status != http.StatusForbidden {
-			t.Fatalf("viewer list = %d, want 403", status)
+		// Playlist readers can discover content without assignment authority.
+		if status, _ := client.call("viewer", http.MethodGet, "/api/v1/package-playlists", false, ""); status != http.StatusOK {
+			t.Fatalf("viewer list = %d, want 200", status)
 		}
 		if status, body := client.call("owner", http.MethodGet, "/api/v1/package-playlists", false, ""); status != http.StatusOK || items(body) == nil || len(items(body)) != 0 {
 			t.Fatalf("empty list = %d %v", status, body)
@@ -150,6 +153,37 @@ func TestPackagePlaylistsAPI(t *testing.T) {
 			}
 		}
 
+		// Composition reuses the live backing Widget instead of duplicating
+		// the package's content.
+		parent, err := env.server.playlists.Create(ctx, owner, "Lobby loop", "", "static")
+		if err != nil {
+			t.Fatal(err)
+		}
+		parentItems := "/api/v1/playlists/" + parent.ID.String() + "/items"
+		status, body = client.call("owner", http.MethodPost, parentItems, true,
+			`{"assetId":"`+widgetID.String()+`","durationMs":30000,"fitMode":"contain","transition":"none","audioEnabled":false,"volume":0,"deliveryPolicy":"stream"}`)
+		if status != http.StatusCreated {
+			t.Fatalf("add managed presentation = %d %v", status, body)
+		}
+		var references int
+		if err := env.pool.QueryRow(ctx, `SELECT count(*) FROM playlist_draft_items WHERE playlist_id=$1 AND asset_id=$2 AND duration_ms=30000`, parent.ID, widgetID).Scan(&references); err != nil || references != 1 {
+			t.Fatalf("managed Widget references = %d, %v", references, err)
+		}
+		var inUse *installer.InUseError
+		if err := installService.Remove(ctx, "example.repository-status", owner); !errors.As(err, &inUse) {
+			t.Fatalf("removal while referenced by playlist draft = %v, want InUseError", err)
+		}
+		// A published library playlist's readiness must also check the approval
+		// of the managed Widget, not just that of the library playlist itself.
+		if _, err := env.pool.Exec(ctx, `INSERT INTO playlist_items(id,playlist_id,asset_id,position,duration_ms,fit_mode,transition,audio_enabled,volume,delivery_policy)
+			VALUES($1,$2,$3,0,30000,'contain','none',FALSE,0,'stream')`, uuid.New(), parent.ID, widgetID); err != nil {
+			t.Fatal(err)
+		}
+		policy.policy = "everyone"
+		if err := env.server.playlists.ValidatePresentation(ctx, "playlist", parent.ID, time.Now()); !errors.Is(err, playlists.ErrPresentationNotReady) {
+			t.Fatalf("composed presentation before source approval = %v, want not ready", err)
+		}
+
 		// Content Review applies to the managed playlist with no package
 		// exemption. The review queue lists it with its package, and the
 		// ordinary decision route approves its current revision.
@@ -175,6 +209,9 @@ func TestPackagePlaylistsAPI(t *testing.T) {
 			`{"approve":true,"revision":`+strconv.FormatFloat(queued["revision"].(float64), 'f', 0, 64)+`}`); status != http.StatusOK {
 			t.Fatalf("approve = %d %v", status, body)
 		}
+		if err := env.server.playlists.ValidatePresentation(ctx, "playlist", parent.ID, time.Now()); err != nil {
+			t.Fatalf("composed presentation after source approval = %v", err)
+		}
 		var reviewed int
 		if err := env.pool.QueryRow(ctx, `SELECT count(*) FROM audit_logs WHERE action='content.review_approved' AND resource_id=$1`, playlistID.String()).Scan(&reviewed); err != nil || reviewed != 1 {
 			t.Fatalf("review audit rows %d, %v", reviewed, err)
@@ -196,6 +233,10 @@ func TestPackagePlaylistsAPI(t *testing.T) {
 			t.Fatalf("unassign = %d %v", status, body)
 		}
 		policy.policy = "off"
+
+		if err := env.server.playlists.Delete(ctx, parent.ID, owner); err != nil {
+			t.Fatal(err)
+		}
 
 		// After removal the playlist is gone: not listed, not assignable.
 		if err := installService.Remove(ctx, "example.repository-status", owner); err != nil {

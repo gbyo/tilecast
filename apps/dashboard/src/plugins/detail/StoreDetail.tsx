@@ -1,3 +1,4 @@
+import { InstalledManagedPresentation } from "../../components/ManagedPresentation";
 import { ConnectionReviewSection } from "./ConnectionReviewSection";
 import { EventReviewSection } from "./EventReviewSection";
 import { WebhookReviewSection } from "./WebhookReviewSection";
@@ -147,6 +148,9 @@ function PackageManageBlock({
         />
       )}
       <PackageConfiguration installedPackage={installedPackage} />
+      {installedPackage.capabilities?.services?.some(
+        (service) => service.id === "managed-presentations.manage",
+      ) && <InstalledManagedPresentation packageId={view.packageId} />}
       {showJobs && <PackageJobs packageId={view.packageId} />}
       {installedPackage.hasRollback && (
         <PackageManagement

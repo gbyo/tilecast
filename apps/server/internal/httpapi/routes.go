@@ -494,7 +494,7 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireAnyCapability(auth.CapMediaArchive, auth.CapWidgetDelete), s.requireCSRF, s.requireScope("write")).Post("/assets/archive", s.archiveAssets)
 			dashboard.With(s.requireAnyCapability(auth.CapMediaArchive, auth.CapWidgetDelete), s.requireCSRF, s.requireScope("write")).Post("/assets/restore", s.restoreAssets)
 			dashboard.With(s.requireCapability(auth.CapPlaylistRead), s.requireScope("read")).Get("/playlists", s.listPlaylists)
-			dashboard.With(s.requireCapability(auth.CapScreenAssign), s.requireCapability(auth.CapPlaylistRead), s.requireScope("read")).Get("/package-playlists", s.listPackagePlaylists)
+			dashboard.With(s.requireCapability(auth.CapPlaylistRead), s.requireScope("read")).Get("/package-playlists", s.listPackagePlaylists)
 			dashboard.With(s.requireCapability(auth.CapLayoutRead), s.requireScope("read")).Get("/layouts", s.listLayouts)
 			dashboard.With(s.requireCapability(auth.CapLayoutRead), s.requireScope("read")).Get("/layouts/{id}", s.getLayout)
 			dashboard.With(s.requireCapability(auth.CapLayoutRead), s.requireScope("read")).Get("/layouts/{id}/preview-image", s.getLayoutPreviewImage)

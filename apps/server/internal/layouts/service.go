@@ -827,7 +827,7 @@ func (s *Service) validateDependencyQuery(ctx context.Context, q queryer, deps [
 		var valid bool
 		switch dep.Type {
 		case "widget":
-			err := q.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM assets a JOIN widgets s ON s.asset_id=a.id WHERE a.id=$1 AND a.deleted_at IS NULL AND a.processing_status='ready')`, dep.ID).Scan(&valid)
+			err := q.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM assets a JOIN widgets s ON s.asset_id=a.id WHERE a.id=$1 AND a.deleted_at IS NULL AND a.processing_status='ready' FOR SHARE OF a)`, dep.ID).Scan(&valid)
 			if err != nil {
 				return err
 			}
@@ -842,7 +842,7 @@ func (s *Service) validateDependencyQuery(ctx context.Context, q queryer, deps [
 				return err
 			}
 		case "playlist":
-			err := q.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM playlists WHERE id=$1 AND deleted_at IS NULL)`, dep.ID).Scan(&valid)
+			err := q.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM playlists WHERE id=$1 AND deleted_at IS NULL FOR SHARE)`, dep.ID).Scan(&valid)
 			if err != nil {
 				return err
 			}

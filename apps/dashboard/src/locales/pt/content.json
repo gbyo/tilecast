@@ -382,7 +382,12 @@
       "clearSearchLayouts": "Limpar pesquisa de layout",
       "clearSearchPlaylists": "Limpar pesquisa de playlist",
       "itemCount_many": "Itens {{count}}",
-      "tagDrivenItemCount_many": "Itens {{count}} · orientados por tags"
+      "tagDrivenItemCount_many": "Itens {{count}} · orientados por tags",
+      "managedBadge": "Gerenciada",
+      "managedTitle": "Apresentações gerenciadas",
+      "managedDescription": "Criadas e atualizadas por extensões instaladas. Visualize ou use sem editar seu conteúdo.",
+      "managedPending": "Aguardando a extensão criar sua apresentação. Ela aparecerá aqui automaticamente.",
+      "noManagedPresentations": "Nenhuma apresentação gerenciada encontrada."
     },
     "toolbar": {
       "allCollections": "Todas as coleções",

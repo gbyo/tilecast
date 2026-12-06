@@ -5,6 +5,7 @@ import type { PackagePlaylist } from "../../api/domains/playlists";
 import { playlistQueries } from "../../data/playlists";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button } from "../ui/button";
+import { Badge } from "../ui/badge";
 import {
   Item,
   ItemActions,
@@ -15,7 +16,7 @@ import {
   ItemTitle,
 } from "../ui/item";
 
-/** A package's managed playlist, offered only to callers that assign it. */
+/** A package's managed playlist, available for selection without editing package-owned content. */
 export type PackagePlaylistChoice = {
   kind: "package";
   packagePlaylist: PackagePlaylist;
@@ -40,6 +41,7 @@ export function usePackagePlaylistChoices(
 ): {
   choices: PackagePlaylistChoice[];
   failed: boolean;
+  loading: boolean;
   retry: () => void;
 } {
   const query = useQuery({ ...playlistQueries.packages(), enabled });
@@ -52,6 +54,7 @@ export function usePackagePlaylistChoices(
   return {
     choices,
     failed: enabled && query.isError,
+    loading: enabled && query.isLoading,
     retry: () => void query.refetch(),
   };
 }
@@ -157,6 +160,9 @@ function PackagePlaylistItem({
       </ItemMedia>
       <ItemContent>
         <ItemTitle>{choice.packagePlaylist.name}</ItemTitle>
+        <Badge variant="secondary" className="w-fit">
+          {t("picker.playlist.managedBadge")}
+        </Badge>
         <ItemDescription className="truncate">
           {t("picker.playlist.packagePlaylistSource", {
             name: choice.packagePlaylist.packageName,

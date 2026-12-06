@@ -369,7 +369,12 @@
       "searchPresentations": "प्रस्तुतियाँ खोजें",
       "clearSearchPresentations": "प्रेजेंटेशन खोज साफ़ करें",
       "clearSearchLayouts": "साफ़ लेआउट खोज",
-      "clearSearchPlaylists": "प्लेलिस्ट खोज साफ़ करें"
+      "clearSearchPlaylists": "प्लेलिस्ट खोज साफ़ करें",
+      "managedBadge": "प्रबंधित",
+      "managedTitle": "प्रबंधित प्रस्तुतियाँ",
+      "managedDescription": "इंस्टॉल किए गए एक्सटेंशन इन्हें बनाते और अपडेट करते हैं। सामग्री बदले बिना पूर्वावलोकन करें या उपयोग करें।",
+      "managedPending": "एक्सटेंशन द्वारा प्रस्तुति बनाए जाने की प्रतीक्षा है। यह यहाँ अपने आप दिखाई देगी।",
+      "noManagedPresentations": "कोई प्रबंधित प्रस्तुति नहीं मिली।"
     },
     "toolbar": {
       "allCollections": "सभी संग्रह",

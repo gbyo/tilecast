@@ -69,10 +69,26 @@ func removalBlockers(ctx context.Context, tx pgx.Tx, packageID string) ([]InUseR
 	if _, err := tx.Exec(ctx, `SELECT 1 FROM playlists WHERE id=$1 FOR UPDATE`, managed.playlist); err != nil {
 		return nil, err
 	}
+	// Composition stores the package's existing Widget in a library playlist.
+	// Lock the backing asset before counting such references.
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM assets WHERE id=$1 FOR UPDATE`, managed.widget); err != nil {
+		return nil, err
+	}
 	uses, err := playlists.UsesInTx(ctx, tx, managed.playlist)
 	if err != nil {
 		return nil, err
 	}
+	var widgetUses int
+	if err := tx.QueryRow(ctx, `SELECT
+		(SELECT count(*) FROM playlists p WHERE p.id<>$2 AND p.deleted_at IS NULL AND
+		  (EXISTS(SELECT 1 FROM playlist_items i WHERE i.playlist_id=p.id AND i.asset_id=$1)
+		   OR EXISTS(SELECT 1 FROM playlist_draft_items i WHERE i.playlist_id=p.id AND i.asset_id=$1)))+
+		(SELECT count(*) FROM layouts l WHERE l.deleted_at IS NULL AND
+		  (EXISTS(SELECT 1 FROM layout_draft_dependencies d WHERE d.layout_id=l.id AND d.dependency_type IN ('widget','asset') AND d.dependency_id=$1)
+		   OR EXISTS(SELECT 1 FROM layout_revisions r JOIN layout_revision_dependencies d ON d.revision_id=r.id WHERE r.layout_id=l.id AND d.dependency_type IN ('widget','asset') AND d.dependency_id=$1)))`, managed.widget, managed.playlist).Scan(&widgetUses); err != nil {
+		return nil, err
+	}
+	uses += widgetUses
 	if uses > 0 {
 		resources = append(resources, InUseResource{Kind: "managed_playlist", Count: uses,
 			Label: pluralize(uses, "use of its playlist", "uses of its playlist"), Resolution: "delete"})

@@ -736,7 +736,7 @@ func (s *Service) validateItem(ctx context.Context, q interface {
 		return input, assetInfo{Type: "layout"}, nil
 	}
 	var a assetInfo
-	err := q.QueryRow(ctx, `SELECT a.type,COALESCE(s.provider,''),a.duration_seconds,v.id FROM assets a LEFT JOIN widgets s ON s.asset_id=a.id LEFT JOIN LATERAL(SELECT id FROM asset_variants WHERE asset_id=a.id AND deleted_at IS NULL AND player_compatible=TRUE ORDER BY CASE kind WHEN 'playback' THEN 0 ELSE 1 END,id LIMIT 1)v ON TRUE WHERE a.id=$1 AND a.deleted_at IS NULL AND a.processing_status='ready' AND (a.type='widget' OR v.id IS NOT NULL)`, input.AssetID).Scan(&a.Type, &a.Provider, &a.Duration, &a.Variant)
+	err := q.QueryRow(ctx, `SELECT a.type,COALESCE(s.provider,''),a.duration_seconds,v.id FROM assets a LEFT JOIN widgets s ON s.asset_id=a.id LEFT JOIN LATERAL(SELECT id FROM asset_variants WHERE asset_id=a.id AND deleted_at IS NULL AND player_compatible=TRUE ORDER BY CASE kind WHEN 'playback' THEN 0 ELSE 1 END,id LIMIT 1)v ON TRUE WHERE a.id=$1 AND a.deleted_at IS NULL AND a.processing_status='ready' AND (a.type='widget' OR v.id IS NOT NULL) FOR SHARE OF a`, input.AssetID).Scan(&a.Type, &a.Provider, &a.Duration, &a.Variant)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return input, a, ErrInvalidAsset
 	}
@@ -945,10 +945,10 @@ func (s *Service) AddItem(ctx context.Context, playlistID, userID uuid.UUID, inp
 	if err != nil {
 		return Playlist{}, err
 	}
+	defer tx.Rollback(ctx)
 	if err = validateLayoutItemCycle(ctx, tx, playlistID, input.LayoutID); err != nil {
 		return Playlist{}, err
 	}
-	defer tx.Rollback(ctx)
 	input, _, err = s.validateItem(ctx, tx, input)
 	if err != nil {
 		return Playlist{}, err

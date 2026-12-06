@@ -61,7 +61,7 @@ func (s *Service) ValidatePresentationInTx(ctx context.Context, tx pgx.Tx, conte
 	if id == uuid.Nil || (contentType != "playlist" && contentType != "layout" && contentType != "asset") {
 		return fmt.Errorf("%w: content reference is invalid", ErrPresentationNotReady)
 	}
-	state := readinessState{tx: tx, at: at.UTC(), visited: map[string]bool{}, active: map[string]bool{}, definitions: s.definitions}
+	state := readinessState{tx: tx, at: at.UTC(), visited: map[string]bool{}, active: map[string]bool{}, definitions: s.definitions, approvalGate: s.approvalGate}
 	switch contentType {
 	case "playlist":
 		return state.playlist(ctx, id, false)
@@ -78,7 +78,7 @@ func (s *Service) ValidatePresentationNowInTx(ctx context.Context, tx pgx.Tx, co
 	if err := s.ValidatePresentationInTx(ctx, tx, contentType, id, at); err != nil {
 		return err
 	}
-	state := readinessState{tx: tx, at: at.UTC(), visited: map[string]bool{}, active: map[string]bool{}, definitions: s.definitions}
+	state := readinessState{tx: tx, at: at.UTC(), visited: map[string]bool{}, active: map[string]bool{}, definitions: s.definitions, approvalGate: s.approvalGate}
 	var err error
 	switch contentType {
 	case "playlist":
@@ -92,11 +92,12 @@ func (s *Service) ValidatePresentationNowInTx(ctx context.Context, tx pgx.Tx, co
 }
 
 type readinessState struct {
-	tx          pgx.Tx
-	at          time.Time
-	visited     map[string]bool
-	active      map[string]bool
-	definitions contentdefs.Catalogs
+	tx           pgx.Tx
+	at           time.Time
+	visited      map[string]bool
+	active       map[string]bool
+	definitions  contentdefs.Catalogs
+	approvalGate func(context.Context, pgx.Tx, string, uuid.UUID) error
 }
 
 func (s *readinessState) enter(kind string, id uuid.UUID) (func(), error) {
@@ -122,6 +123,9 @@ func (s *readinessState) playlist(ctx context.Context, id uuid.UUID, requireAvai
 	if err = s.tx.QueryRow(ctx, `SELECT name FROM playlists WHERE id=$1 AND deleted_at IS NULL`, id).Scan(&name); errors.Is(err, pgx.ErrNoRows) {
 		return fmt.Errorf("%w: playlist %s is deleted or missing", ErrPresentationNotReady, id)
 	} else if err != nil {
+		return err
+	}
+	if err := s.checkManagedApproval(ctx, id, false); err != nil {
 		return err
 	}
 	refs, err := s.playlistReferences(ctx, id)
@@ -349,7 +353,34 @@ func (s *readinessState) asset(ctx context.Context, id uuid.UUID, requireAvailab
 	return nil
 }
 
+// Every playback path uses the same managed presentation approval, including
+// library playlists that reference the backing Widget.
+func (s *readinessState) checkManagedApproval(ctx context.Context, id uuid.UUID, widget bool) error {
+	if s.approvalGate == nil {
+		return nil
+	}
+	var playlistID uuid.UUID
+	query := `SELECT playlist_id FROM external_package_managed_presentations WHERE playlist_id=$1`
+	if widget {
+		query = `SELECT playlist_id FROM external_package_managed_presentations WHERE widget_id=$1`
+	}
+	err := s.tx.QueryRow(ctx, query, id).Scan(&playlistID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if err := s.approvalGate(ctx, s.tx, "playlist", playlistID); err != nil {
+		return fmt.Errorf("%w: approve the managed presentation under Content review: %v", ErrPresentationNotReady, err)
+	}
+	return nil
+}
+
 func (s *readinessState) widget(ctx context.Context, id uuid.UUID, requireAvailable bool) error {
+	if err := s.checkManagedApproval(ctx, id, true); err != nil {
+		return err
+	}
 	if err := s.widgetAsset(ctx, id, requireAvailable); err != nil {
 		return err
 	}

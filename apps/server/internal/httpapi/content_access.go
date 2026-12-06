@@ -118,6 +118,10 @@ func (s *server) authorizeAssets(w http.ResponseWriter, r *http.Request, ids []u
 			writeError(w, http.StatusForbidden, "insufficient_role", "Your role does not allow this action.")
 			return nil, false
 		}
+		if action != assetRead && ref.PackageManaged {
+			writeError(w, http.StatusConflict, "asset_managed", "This content is managed by an extension package.")
+			return nil, false
+		}
 	}
 	return refs, true
 }

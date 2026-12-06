@@ -382,7 +382,12 @@
       "searchPresentations": "Buscar presentaciones",
       "clearSearchPresentations": "Borrar la búsqueda de presentaciones",
       "clearSearchLayouts": "Borrar la búsqueda de diseños",
-      "clearSearchPlaylists": "Borrar la búsqueda de listas de reproducción"
+      "clearSearchPlaylists": "Borrar la búsqueda de listas de reproducción",
+      "managedBadge": "Gestionada",
+      "managedTitle": "Presentaciones gestionadas",
+      "managedDescription": "Las extensiones instaladas las crean y actualizan. Previsualízalas o úsalas sin editar su contenido.",
+      "managedPending": "Esperando a que la extensión cree su presentación. Aparecerá aquí automáticamente.",
+      "noManagedPresentations": "No se encontraron presentaciones gestionadas."
     },
     "toolbar": {
       "allCollections": "Todas las colecciones",
