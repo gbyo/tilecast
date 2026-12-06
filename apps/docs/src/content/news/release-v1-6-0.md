@@ -1,8 +1,7 @@
 ---
 title: "Tilecast 1.6.0"
 description: "A new way to run Tilecast, a shorter path from setup to playback, and a new foundation for extensions and secure updates."
-publishedAt: 2026-12-05T00:00:00Z
-draft: true
+publishedAt: 2026-12-06T00:00:00Z
 category: release
 version: "1.6.0"
 ---
