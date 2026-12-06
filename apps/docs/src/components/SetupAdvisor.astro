@@ -9,15 +9,6 @@ import { managedStatus } from "../managed/status.mjs";
 const status = managedStatus(readiness);
 const managed = status.enabled;
 const earlyAccess = Boolean(status.earlyAccess);
-const targetPlatforms = status.platforms.filter((platform) => managed ? platform.qualified : earlyAccess);
-const platformNames = [...new Set(targetPlatforms.map((platform) => platform.name))]
-  .map((name) => `${name} (${targetPlatforms.filter((platform) => platform.name === name).map((platform) => platform.architecture.toUpperCase()).join("/")})`)
-  .join(", ");
-const methodHelp = managed
-  ? `Managed supports ${platformNames}. Use Container for other hosts.`
-  : earlyAccess
-    ? `Managed early access targets ${platformNames}. Choose it for a dedicated test host; use Container for your production server.`
-    : "Managed is not available yet. Choose Container to install today.";
 
 const base = import.meta.env.BASE_URL;
 const guides = [...Object.values(STEPS), CONTAINER_INSTALL_STEP, MANAGED_STEPS["install-server"]!];
@@ -91,7 +82,7 @@ const topologies = Object.values(TOPOLOGIES).filter(
             </legend>
             {question.help && (
               <p class="help" id={`help-${question.id}`}>
-                  {question.help} {question.id === "serverMethod" && methodHelp}
+                {question.help}
               </p>
             )}
             <div class="choices">
