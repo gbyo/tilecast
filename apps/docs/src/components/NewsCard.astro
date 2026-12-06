@@ -8,11 +8,24 @@ const { id, data } = post;
 const Heading = featured ? "h2" : "h3";
 ---
 <li class:list={["news-entry", { "news-featured": featured, "news-entry-with-cover": !!data.cover }]}>
-  {data.cover && <Image class="news-index-cover" src={data.cover.image} alt={data.cover.alt} width={Math.min(data.cover.image.width, featured ? 1100 : 640)} loading={featured ? "eager" : "lazy"} />}
+  {data.cover && (
+    <div class="news-cover-frame">
+      <Image class="news-index-cover" src={data.cover.image} alt={data.cover.alt} widths={featured ? [800, 1440, 2400] : [480, 800, 1200]} sizes={featured ? "(min-width: 76rem) 72rem, 94vw" : "(min-width: 64rem) 22rem, (min-width: 42rem) 45vw, 94vw"} loading={featured ? "eager" : "lazy"} />
+    </div>
+  )}
+  {!data.cover && !featured && (
+    <div class:list={["news-cover-frame", "news-cover-plate", `news-plate-${data.category ?? "story"}`]} aria-hidden="true">
+      <svg viewBox="0 0 120 63" focusable="false"><path d="M42 24 78 12v28L42 52Z" /></svg>
+    </div>
+  )}
   <div class="news-entry-copy">
-    <NewsMetadata data={data} />
-    <Heading class="news-headline"><a href={newsPath(id)}>{data.title}</a></Heading>
-    <p class="news-summary">{data.description}</p>
-    {featured && <span class="news-read-story" aria-hidden="true">Read the story →</span>}
+    <div class="news-entry-title">
+      <NewsMetadata data={data} />
+      <Heading class="news-headline"><a href={newsPath(id)}>{data.title}</a></Heading>
+    </div>
+    <div class="news-entry-dek">
+      <p class="news-summary">{data.description}</p>
+      {featured && <span class="news-read-story" aria-hidden="true">Read the story →</span>}
+    </div>
   </div>
 </li>
