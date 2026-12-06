@@ -175,7 +175,7 @@ grant the kiosk user sudo or replace the helper with an arbitrary script.
 Studio shows **Presentation Network authentication failed**. Confirm the
 network's security type, saved PSK/password, Enterprise identity, and CA/domain
 configuration. Rotate the secret in Settings if the network administrator
-changed it. The credential is intentionally not displayed for recovery.
+changed it. Studio does not display the saved credential.
 
 ### SSID not found or DHCP failure
 

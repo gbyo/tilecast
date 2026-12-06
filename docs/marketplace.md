@@ -195,8 +195,7 @@ The server binary ships a bundled snapshot of the repository catalog.
 Before the first successful refresh, the store serves that snapshot, so
 a fresh installation lists the marketplace even when GitHub is
 unreachable at first boot. A later successful refresh replaces the
-snapshot. The snapshot is a build copy of `marketplace/catalog.json`,
-not a second source of truth. Repository checks fail when the copy
+snapshot. The snapshot is a build copy of `marketplace/catalog.json`. Repository checks fail when the copy
 drifts from its source.
 
 ## Store merge

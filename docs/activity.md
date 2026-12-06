@@ -1,6 +1,6 @@
 # Activity
 
-Tilecast Activity is divided into four reporting domains. They intentionally use separate storage and APIs so an assigned schedule is never mistaken for proof that content actually appeared on a screen.
+Tilecast Activity is divided into four reporting domains. Each domain uses separate storage and APIs. Assigned schedules are not proof of play.
 
 | Domain        | Question answered                                                       | Source                                                            |
 | ------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------- |
@@ -23,7 +23,7 @@ Heartbeat and WebSocket status transitions are serialized per screen in one data
 
 Activity used to treat the latest bad event on a screen as an unresolved issue. A screen that dropped out five times showed five problems, a screen that had recovered still showed its last failure, and nothing could be acknowledged or closed. Incidents replace that with a record of the underlying condition.
 
-An incident opens once, absorbs repeats into `last_seen_at` and an occurrence count, and recovers when the evidence says the condition ended. Statuses are `open`, `acknowledged`, `recovered`, `resolved`, and `ignored`. **Recovered** and **resolved** are deliberately different: recovered means the condition ended on its own, resolved means a person closed the matter. That distinction is what makes the automatic-versus-manual recovery breakdown meaningful.
+An incident opens once, absorbs repeats into `last_seen_at` and an occurrence count, and recovers when the evidence says the condition ended. Statuses are `open`, `acknowledged`, `recovered`, `resolved`, and `ignored`. **Recovered** means the condition ended automatically. **Resolved** means a user closed the incident.
 
 **A recovered incident is logged, not queued.** The condition ended without anyone doing anything, so it is a record of an outage rather than work waiting on an operator: it leaves the active list, is not counted as an active incident, and nobody is asked to acknowledge or close it. It stays readable on the Incidents tab under `status=recovered` or `status=all`, keeps its recovery timestamp and mode, counts toward time-to-recover, and can be reopened if the record turns out to be wrong.
 
@@ -69,7 +69,7 @@ Migration `00111_playback_micro_sessions` applies the same rule to rows that wer
 
 ### Expected duration
 
-`expectedDurationMs` is the duration an item was supposed to run for. An item with no duration, or one that plays until something else ends it, has none. Zero is how stored item data spells "no duration", and it is not an expectation. The server stores an expected duration of zero as null, and the Players do not send it.
+`expectedDurationMs` is the duration an item was supposed to run for. An item with no duration, or one that plays until something else ends it, has none. A stored item duration of zero means no duration. The Server stores a zero expected duration as null. Players omit it.
 
 The server derives `playback_sessions` from matching start and terminal events. A session is not considered completed until the Player reports a completion. Missing terminal events become:
 

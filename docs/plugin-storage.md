@@ -2,8 +2,7 @@
 
 A bundled Plugin Manifest API 3 plugin keeps small values with
 `storage.kv@1` and schedules callbacks with `timers.schedule@1` and
-`timers.cancel@1`. This document is the contract for these services. The
-decision record is [ADR: Plugin Model V3](adr/plugin-model-v3.md), sections 10
+`timers.cancel@1`. See [ADR: Plugin Model V3](adr/plugin-model-v3.md), sections 10
 and 11.
 
 `storage.kv@1` serves bundled plugins and installed packages. The two timer

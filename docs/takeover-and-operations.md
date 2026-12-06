@@ -6,8 +6,7 @@ Studio keeps two operator flows distinct:
   live in Settings → Takeovers and commands.
 - **Emergency Alerts** is a plugin, at Plugins → Emergency Alerts, that
   configures automatic responses to matching National Weather Service alerts.
-  It is a feature an installation opts into and configures, not an
-  organization default, which is why it is not in Settings.
+  Installations enable and configure it in the plugin.
 
 For automatic emergencies, each weather event rule defaults to a Tilecast-owned
 fullscreen alert presentation populated from the matching live NWS alert. It

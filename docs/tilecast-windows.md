@@ -6,8 +6,7 @@ Windows 10 and Windows 11, x64 and ARM64.
 
 Player Core owns pairing, the server link, configuration, manifests,
 selection, scheduling, offline activation, commands, Activity, and
-telemetry policy. The Player Runtime owns presentation. This document
-covers only the behavior that must touch Windows.
+telemetry policy. The Player Runtime owns presentation. This document covers Windows-specific behavior.
 
 For physical proof, see `tilecast-windows-qualification.md`. For the
 release contract, see `player-updates.md`. For the pairing and device

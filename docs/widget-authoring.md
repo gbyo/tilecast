@@ -228,7 +228,7 @@ domain-aware Widget map concepts without depending on provider IDs or source
 column names. A role is a lowercase identifier of at most 40 characters. It
 starts with a letter and contains only letters, digits, and underscores.
 
-The shared vocabulary is intentionally small:
+Shared vocabulary:
 
 - Feed/news: `headline`, `summary`, `published_at`, `source_name`,
   `author`, `link`, `image`.

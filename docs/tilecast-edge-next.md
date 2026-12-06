@@ -100,8 +100,7 @@ These hold across every Edge release.
 
 ## 3. Current readiness sources
 
-Edge readiness is intentionally split by purpose instead of one ever-growing
-milestone ledger:
+Readiness records:
 
 - [Production readiness record](tilecast-edge-readiness.md) tracks subsystem
   readiness, hardening findings, and ranked implementation actions.

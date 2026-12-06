@@ -1,7 +1,7 @@
 # Browser Player architecture
 
-Browser Player is experimental. Tilecast does not claim that it is supported on Chrome or Microsoft Edge.
-Only the bundled Playwright Chromium has run the end-to-end tests.
+Browser Player is experimental. End-to-end tests use the bundled Playwright
+Chromium. Chrome and Microsoft Edge are not yet qualified.
 The implementation must meet this contract before release.
 See [Implementation status](#implementation-status) for what is and is not qualified.
 

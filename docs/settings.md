@@ -72,7 +72,7 @@ The supported playback defaults are `defaultVolume`, `defaultFitMode`, `defaultI
 
 Raw HDMI-CEC is not a supported Android player setting. Android Power Assist uses the platform's bounded sleep/wake behavior, while Linux Display Control is capability-reported and separately managed. The former `power.cec_assist_enabled` write-only setting is no longer exposed or included in effective PlayerConfig.
 
-The registry intentionally does not expose scheduling keys that have no runtime effect. Scheduling defaults are the typed schedule fields and the production resolver's built-in precedence, not hidden write-only policy values.
+The registry exposes only scheduling keys with a runtime effect. Scheduling defaults come from the typed schedule fields and the resolver's built-in precedence.
 
 The policy key `edge.airplay.beta_enabled` defaults to `false` and is managed by the dedicated **AirPlay · Beta** card on an Edge screen's Settings page rather than the generic policy editor. The Server projects it as `features.airplayBetaEnabled`. Edge applies a new configuration revision immediately: enabling it allows single-screen AirPlay when the receiver dependencies are healthy, and disabling it ends an active AirPlay session. The setting does not enable Display Group AirPlay.
 

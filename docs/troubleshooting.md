@@ -98,7 +98,7 @@ For stale player policy, compare the effective configuration revision with the a
 
 ## A Player update is unavailable or waiting
 
-Confirm the release is published rather than draft and contains the three exact asset names. Check the trusted manifest public key, GitHub rate-limit status, `/data/updates` free space, and that the version code exceeds the installed player. Verification failures are intentionally undeployable.
+Confirm the release is published rather than draft and contains the three exact asset names. Check the trusted manifest public key, GitHub rate-limit status, `/data/updates` free space, and that the version code exceeds the installed player. Releases that fail verification cannot be deployed.
 
 If GitHub reports an API rate limit, open Settings → Player Updates and connect a GitHub account. If **Connect GitHub** is disabled, configure `TILECAST_GITHUB_CLIENT_ID` with a device-flow-enabled OAuth App client ID and restart Tilecast Server. An environment-managed `TILECAST_GITHUB_TOKEN` also authenticates requests. Tilecast requests no private-repository scope for the fixed public release source.
 
