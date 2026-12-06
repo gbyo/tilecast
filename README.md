@@ -62,14 +62,14 @@ Tilecast Player runs on Android-based signage devices, Linux, and Windows.
 
 Android support covers Android TV, Google TV, Fire TV, and compatible dedicated players. For dedicated Linux signage, use [Tilecast Edge](https://tilecast.org/edge/) on compatible hardware. Starting with Tilecast 1.6, the legacy Electron Linux Player is retired. Existing screens retain compatibility and can [migrate to Edge](https://tilecast.org/edge/migrate/); no new Legacy releases are planned.
 
-**Tilecast Player for Windows** is the native Windows host of the shared Player Core and Player Runtime, for Windows 10 and Windows 11 PCs on x64 and ARM64. See [the Windows engineering guide](docs/tilecast-windows.md).
+**Tilecast Player for Windows** runs on Windows 10 and 11 PCs with x64 or ARM64 processors. See [the Windows engineering guide](docs/tilecast-windows.md).
 
 Player development and platform-specific details live in [`apps/`](apps/) and [`docs/`](docs/).
 
 ## Run Tilecast
 
 [Choose an installation method](https://tilecast.org/setup/installation-methods/).
-Tilecast Managed uses a local Supervisor to manage installation, updates, and backups on qualified Linux hosts. See the guide for release availability and supported hosts.
+Tilecast Managed lets you install Tilecast on a dedicated Debian or Ubuntu computer and manage updates and backups from Studio.
 Tilecast Container runs the same Server and Studio with Docker Compose.
 
 ### Tilecast Container

@@ -1289,7 +1289,7 @@
     "disableBody": "Le lecteur restera couplé et connecté, mais la lecture programmée ordinaire s'arrêtera.",
     "disableAction": "Désactiver la lecture",
     "enablePlayback": "Activer la lecture",
-    "commandQueued": "Commande en file d'attente ; cela ne veut pas dire qu’il est terminé.",
+    "commandQueued": "Commande mise en file d’attente.",
     "unknownCommand": "Commande inconnue",
     "noResult": "Aucun résultat pour l'instant",
     "recentOps": "Opérations récentes",

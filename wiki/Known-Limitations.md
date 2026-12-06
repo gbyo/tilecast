@@ -37,7 +37,7 @@ They are intended for public or otherwise directly reachable pages.
 
 ## Website host restriction is not a full proxy
 
-The allowed-host setting restricts top-level navigation. Tilecast does not intercept every subresource request and does not claim complete third-party domain blocking.
+The allowed-host setting restricts top-level navigation. Third-party subresources can still load.
 
 ## No silent APK installation on Android
 

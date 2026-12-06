@@ -132,8 +132,8 @@ Tilecast gateway
 
 Presentation Networks do not bridge VLANs, route between VLANs, enable NAT or
 IP forwarding, provide an mDNS reflector, or bypass access-point client
-isolation. A successful Wi-Fi connection therefore does not guarantee that a
-sender can discover the gateway. See [Presentation Networks](presentation-networks.md)
+isolation. AirPlay discovery requires a network path between the sender and
+the gateway. See [Presentation Networks](presentation-networks.md)
 for encryption-key handling, the root-owned `tilecast-networkd` helper, and
 troubleshooting.
 

@@ -116,7 +116,7 @@ Server's release cache.
 
 ## Advanced: retain a Wayland desktop (experimental)
 
-Only use this path on a test screen with a signed release whose notes explicitly include desktop installation. It is not part of Edge's production qualification. The retired Legacy Player is not a supported installation alternative.
+Use desktop installation on a test screen with a signed Edge release that lists desktop support. For production, use the dedicated display setup.
 
 Start an active, unlocked local Wayland session for an unprivileged account. The compositor must supply presentation feedback and a usable output. For automatic reconnection on login, the session must start its systemd user graphical-session target and import its Wayland environment.
 

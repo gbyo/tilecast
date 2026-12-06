@@ -1289,7 +1289,7 @@
     "disableBody": "O reprodutor permanecerá emparelhado e conectado, mas a reprodução programada normal será interrompida.",
     "disableAction": "Desativar reprodução",
     "enablePlayback": "Habilitar reprodução",
-    "commandQueued": "Comando na fila; isso não significa que foi concluído.",
+    "commandQueued": "Comando na fila.",
     "unknownCommand": "Comando desconhecido",
     "noResult": "Nenhum resultado ainda",
     "recentOps": "Operações recentes",

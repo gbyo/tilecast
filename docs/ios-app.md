@@ -530,7 +530,7 @@ Browser Studio never depends on this capability. A host without `systemMap` keep
 
 A deep link brings a person back into a configured Tilecast installation. The URL is `tilecast-ios://open?installation=<installation-id>&path=<studio-path>`. The path is percent-encoded. `DeepLink` in `TilecastCore/DeepLinks/` builds and reads it.
 
-- The URL holds no secret. It names an installation, never an address. The app does not claim universal links or associated domains, because a Tilecast installation can use any domain.
+- The URL holds no secret. It names an installation, never an address. A Tilecast installation can use any domain. The app uses its own URL scheme.
 - The OAuth callback `tilecast-ios://oauth/callback` uses the same scheme and a different host. `DeepLink.parse` ignores it, and the sign-in session keeps handling it.
 - A link with a repeated parameter, user information, a port, a fragment, or a URL longer than 4096 characters is invalid. Unknown extra parameters are ignored.
 
@@ -550,7 +550,7 @@ Studio can offer `systemFileExport`-aware download controls for settings JSON, b
 
 If an imported backup name does not meet the native filename requirements, Studio uses `tilecast-backup-<archive-id>.tar` for the exported copy. The Server archive and its download URL do not change.
 
-The `system/file-export` protocol starts with an opaque request identifier and a safe filename, then appends acknowledged base64 chunks of at most 256 KiB decoded. Finish closes the staged file and opens the iOS system share sheet, including Save to Files. Cancel, an invalid transfer, an idle timeout, or document withdrawal removes incomplete staging. Native permits one export at a time with an 8 GiB maximum and never accepts a URL, directory, credential, or arbitrary path. Staged files use iOS file protection, are removed on share completion, and are swept at the next launch if interrupted. The app does not promise background downloads. Other attachments still use the existing unsupported-download notice.
+The `system/file-export` protocol starts with an opaque request identifier and a safe filename, then appends acknowledged base64 chunks of at most 256 KiB decoded. Finish closes the staged file and opens the iOS system share sheet, including Save to Files. Cancel, an invalid transfer, an idle timeout, or document withdrawal removes incomplete staging. Native permits one export at a time with an 8 GiB maximum and never accepts a URL, directory, credential, or arbitrary path. Staged files use iOS file protection, are removed on share completion, and are swept at the next launch if interrupted. Keep the app open until the export finishes. Other attachments still use the existing unsupported-download notice.
 
 ### Native media intake
 
@@ -619,7 +619,7 @@ The generated client refuses enum values that the contract does not list. A newe
 
 #### Progress
 
-While files transfer, the app shows a sheet with the file name, a progress bar, and one state for each file: preparing, uploading, processing on the server, uploaded, failed with a reason, or cancelled. **Cancel** stops the transfer; files that already arrived stay on the server. **Done** closes the sheet, and swiping the sheet away is off while files transfer. The upload runs while the app is in the foreground. The app does not promise completion after iOS suspends or ends the app. A background `URLSession` is not part of Milestone 8A.
+While files transfer, the app shows a sheet with the file name, a progress bar, and one state for each file: preparing, uploading, processing on the server, uploaded, failed with a reason, or cancelled. **Cancel** stops the transfer; files that already arrived stay on the server. **Done** closes the sheet, and swiping the sheet away is off while files transfer. Keep the app in the foreground until the upload finishes. iOS can interrupt the transfer when it suspends or closes the app.
 
 A picker or the sheet never rebuilds or moves the Studio web view. Their presentations belong to the shell root, and the same `StudioPage` shows under them.
 
@@ -772,7 +772,7 @@ Everything not listed as native stays in Studio. After Milestone 8 most of the p
 - The app has one window. iPad multiple windows will return when each scene can own a server safely.
 - Passkey sign-in uses the system authentication browser. See [Authentication](#authentication).
 - Native media intake is the only workflow that calls the native API. Milestone 3 is the foundation for later native workflows.
-- Native uploads run while the app is in the foreground. The app does not promise that an upload continues after iOS suspends or ends the app. See [Native media intake](#native-media-intake).
+- Keep the app in the foreground until native uploads finish. See [Native media intake](#native-media-intake).
 - The Keychain tests need a signed test process. They are skipped by `swift test` on macOS and in the unsigned CI build, where the in-memory store tests cover the same logic.
 - The Studio topbar stays a Studio component. This is intentional: breadcrumbs, search, notifications, and editor controls remain Studio features.
 

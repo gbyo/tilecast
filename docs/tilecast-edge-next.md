@@ -169,9 +169,9 @@ make edge-e2e
 make docs-check
 ```
 
-Run the narrower release, migration, update, renderer, hardware, and soak jobs
-selected by the files changed. A current passing CI run is software evidence,
-not a substitute for the physical qualification procedure.
+Run the release, migration, update, renderer, hardware, and soak jobs that
+cover the changed files. Follow the physical qualification procedure for
+hardware support.
 
 - `apps/edge/renderer-wpe/ci/run-conformance.sh`: WPE Runtime fixtures.
 - `apps/edge/ci/run-e2e-server.sh`: real Server and WPE playback.

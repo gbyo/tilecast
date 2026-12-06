@@ -78,8 +78,8 @@ workflow, a version rule, or a release script.
   change. A Beta and its Stable must have different codes.
 - `scripts/release/contract.json` says which platforms a Stable and a Beta
   release require. A missing required build, signature or artifact fails the
-  release. Never describe an unavailable platform as shipped. iOS is App Store
-  distributed and never gates a release.
+  release. Describe a platform as shipped only when it is available. The iOS
+  app ships through the App Store on its own schedule.
 - A published release is immutable. Assets are added to the draft only. A release
   resumes from its draft or its published release and never rebuilds or re-signs
   a verified platform.

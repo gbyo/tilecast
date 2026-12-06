@@ -25,7 +25,7 @@ If a last-minute room change needs to appear on a screen, an authorized operator
 
 ## Keep the foyer separate from production equipment
 
-A signage Player is not a replacement for a live worship presentation or audio mixing system. If you need live lyrics or camera switching during services, keep that workflow separate unless you have tested the complete setup. Check audio settings on announcement videos so foyer screens do not play unexpected sound.
+Keep live lyrics, camera switching, and audio mixing on your existing presentation system unless you've tested Tilecast with the full setup. Check audio settings on announcement videos so foyer screens do not play unexpected sound.
 
 Test automatic startup after a power interruption and rehearse a weekend with the Internet disconnected. Keep downloaded notices available so an outage does not leave the foyer without information.
 

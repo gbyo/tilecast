@@ -1298,7 +1298,7 @@
     "disableBody": "El reproductor seguirá conectado, pero la reproducción programada ordinaria se detendrá.",
     "disableAction": "Deshabilitar reproducción",
     "enablePlayback": "Habilitar reproducción",
-    "commandQueued": "Comando en cola; esto no significa que haya terminado.",
+    "commandQueued": "Comando en cola.",
     "unknownCommand": "Comando desconocido",
     "noResult": "Aún sin resultado",
     "recentOps": "Operaciones recientes",

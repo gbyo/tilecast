@@ -1,5 +1,5 @@
 ---
-title: "Building a more open extension ecosystem"
+title: "Install plugins built outside Tilecast"
 description: "Installable packages, a Plugin Store and a curated catalog for extensions built outside Tilecast."
 publishedAt: 2026-10-07T17:08:16Z
 historical: true
@@ -10,11 +10,11 @@ cover:
   alt: "Abstract artwork: a grid of empty outlined blue tiles, with one solid yellow tile arriving at its edge."
 ---
 
-Bundled plugins ship with Tilecast and are reviewed with it. That works for the features we maintain, but anyone else who wants to extend Tilecast has to change Tilecast itself.
+Until now, adding a plugin meant contributing it to the Tilecast repository.
 
 Developers can now distribute their own Tilecast packages through a container registry. Tilecast installs the exact build you chose and rolls back a failed installation.
 
-A package can add a Widget you can preview in Studio or run background jobs on Tilecast Server. Player support for external Widgets was still in testing at this point.
+Packages can add Widgets for preview in Studio or run background jobs on Tilecast Server. When the store opened, we were still testing external Widgets on Players.
 
 The new Plugin Store in Studio shows your installed packages and has an **Explore** tab for the catalog. The catalog opened without any listings. Developers can submit a listing through a pull request.
 

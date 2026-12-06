@@ -4,7 +4,7 @@
 It has no dependency on Edge or its renderer wire contract.
 Read [the ownership contract](../../docs/player-core.md) before a change.
 
-The foundation contains native schedule selection, durable command delivery,
+The crate contains native schedule selection, durable command delivery,
 Activity session semantics, and the Tilecast CAS origin adapter.
 Scheduling, command coordination, and Activity modules are private.
 The crate exports the types and operations that hosts consume.
@@ -25,7 +25,6 @@ Edge executes those actions through its RendererPort adapter.
 Core tracks acceptance, errors, and evidence for the current connection and
 activation. Stale observations cannot accept an activation or prove content.
 Evidence logs and content-item tracking remain bounded.
-The foundation does not claim to implement the complete native lifecycle.
 
 ## Renderer contract groundwork
 

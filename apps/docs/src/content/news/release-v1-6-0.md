@@ -11,7 +11,7 @@ cover:
   alt: "Abstract artwork: four slanted tiles in yellow, coral, blue and pale blue step upward, mixing into new colours where they overlap."
 ---
 
-This release changes how you set up and update displays. It also gives existing Players the key they need to verify future updates. If you already run Tilecast, see [how to update to 1.6](#updating-to-16).
+Tilecast 1.6 puts the setup QR code first on supported Players. In Studio, select a screen to start an update. If you already run Tilecast, [install 1.6 before moving to a later Player release](#updating-to-16) so your Players can verify newer updates.
 
 ## Tilecast Managed
 
@@ -48,7 +48,7 @@ All bundled plugins now use Plugin Manifest API 3. Tilecast supplies the setting
 
 Use [Room Sign](/operations/plugins/room-sign/) to show when a meeting room is free. [Square Menu Board](/operations/plugins/menu-board/) shows items, prices, and pictures from your Square catalog. Both plugins have sample data you can try before connecting your account.
 
-Independent developers can use a starter template, add settings and connections, and build packages that keep a playlist up to date. The Marketplace is awaiting its first listings. [Read about Plugin Manifest API 3](/news/plugin-api-v3/).
+Independent developers can use a starter template, add settings and connections, and build packages that keep a playlist up to date. The Marketplace has no listings yet. [Read about Plugin Manifest API 3](/news/plugin-api-v3/).
 
 ## Security and reliability
 

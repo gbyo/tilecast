@@ -12,7 +12,7 @@ cover:
 
 Signage and presenting usually run on separate equipment. A classroom or meeting room has a signage screen on the wall and an adapter for the presenter's laptop, and someone has to switch between them.
 
-The Linux Player can now receive AirPlay. When you start a presentation on a screen, it shows a ready page with the receiver's name, a four-digit PIN and the time left to connect. People connect from an iPhone, iPad or Mac in the usual way. When they stop, or time runs out, the Player goes back to its schedule. The receiver is built on the open-source UxPlay project.
+The Linux Player can now receive AirPlay. When you start a presentation on a screen, it shows a ready page with the receiver's name, a four-digit PIN and the time left to connect. Choose the display from AirPlay on an iPhone, iPad, or Mac. When they stop, or time runs out, the Player goes back to its schedule. The receiver is built on the open-source UxPlay project.
 
 Presenting also works across a Display Group. One screen acts as the gateway and receives the stream, then forwards the compressed video to the other screens in the group, so they all show the same presentation. Tilecast uses 1080p at 30 frames per second where the hardware can decode it, and 720p otherwise. We've aimed at modest hardware: a Celeron PC with 4 GB of memory, Intel graphics and a 1080p HDMI display.
 

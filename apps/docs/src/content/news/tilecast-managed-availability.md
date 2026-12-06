@@ -11,9 +11,9 @@ cover:
   alt: "Abstract artwork: slanted bands in blue, pale blue and yellow stacked so they all start on one line."
 ---
 
-When we [introduced Tilecast Managed](/news/introducing-tilecast-managed/), the idea was to make it possible to run your own Tilecast Server without becoming the person who maintains a Docker Compose project. Tilecast Managed is now available on qualified hosts, starting with Tilecast 1.6.
+Starting with Tilecast 1.6, you can install [Tilecast Managed](/news/introducing-tilecast-managed/) on supported Debian and Ubuntu computers.
 
-You still own the computer, the database, and the media. Managed is not a service that Tilecast hosts for you. A local system service called the Tilecast Supervisor manages the installation on your computer, and Studio gives you a place to do the day-to-day maintenance.
+The Tilecast Supervisor runs the installation on your computer. Use Studio for updates, backups, and routine maintenance.
 
 ## Running a server
 
@@ -23,10 +23,10 @@ Server updates verify signed release information and build provenance before ins
 
 ## Choose the installation that fits
 
-Managed is meant for a dedicated Debian or Ubuntu host. Check the [current platform requirements and availability](/administration/managed/) before choosing your computer. We only offer the public installer for a release and host configurations covered by qualification.
+Check the [supported releases and hardware](/administration/managed/) before installing on a dedicated computer.
 
 If you already run Tilecast with Docker Compose, you can keep doing that. That installation method is now called Tilecast Container and receives the same Server and Studio updates. Container also makes more sense for a shared application host, including a host managed by Portainer, CasaOS, Runtipi, or umbrelOS.
 
-If you decide to move a compatible Container installation to Managed, the adoption workflow shows the plan before making changes and preserves your installation identity, so you don't have to pair your displays again. Back up the installation and follow the [adoption instructions](/administration/managed/) rather than installing over an existing server.
+To move from Container to Managed, back up the server and follow the [migration instructions](/administration/managed/). Managed shows the plan before making changes and keeps your displays paired.
 
 [Compare installation methods](/setup/installation-methods/) · [Install Tilecast Managed](/administration/managed/)
