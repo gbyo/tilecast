@@ -10,8 +10,6 @@ cover:
   alt: "Abstract artwork: five small pale blue tiles step toward a column of five outlined tiles, one of them solid coral."
 ---
 
-Installing Tilecast on a home network is straightforward. It's less so at a school district with separate VLANs, a church whose screens sit on guest Wi-Fi, or an office that wants to manage content from home. The right setup depends on where the Server runs, where the screens are, and who needs to reach Studio.
-
 The setup advisor at [/setup/](/setup/) asks between four and eight questions about your situation and recommends a way to run Tilecast. It can point you to one of five setups:
 
 - **Local network**, where the Server and the screens share a network.

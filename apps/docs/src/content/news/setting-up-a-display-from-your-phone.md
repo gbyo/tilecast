@@ -10,7 +10,7 @@ cover:
   alt: "Abstract artwork: slanted tiles grow from a small coral tile to a large blue tile that runs off the edge."
 ---
 
-Typing a server address with a TV remote is slow. In Tilecast 1.6, the setup screen on supported Players starts with a QR code. Scan it, enter your Studio address, then approve the display in Studio.
+In Tilecast 1.6, the setup screen on supported Players starts with a QR code. Scan it, enter your Studio address, then approve the display in Studio.
 
 On a computer, open [setup.tilecast.org](https://setup.tilecast.org) and enter the eight-character code on the display. Check the HTTPS address shown on the display before continuing. Use the six-character pairing code when you approve the display in Studio.
 

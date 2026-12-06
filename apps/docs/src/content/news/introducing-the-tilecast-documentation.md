@@ -10,8 +10,6 @@ cover:
   alt: "Abstract artwork: three tiles stacked like pages, the front one outlined and filled with fine blue lines."
 ---
 
-Until now, Tilecast's documentation was a folder of Markdown files in the repository. Most of it was written for the people building Tilecast: protocol contracts, architecture notes and deployment details. Someone setting up a few screens at a library had to read through the source tree to find out where to start.
-
 The Tilecast documentation is now a website. It's written for the people who install and run Tilecast, and it's organized around what they're trying to do, such as installing the Server, pairing a display or building a playlist.
 
 The first workflow pages describe common tasks from start to finish, instead of describing each page of Studio in turn. When you need the exact rules behind a feature, a page links to the engineering documentation that defines them.

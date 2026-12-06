@@ -10,7 +10,7 @@ cover:
   alt: "Abstract artwork: three rows of identical slanted tiles, blue on the left, pale blue on the right, with a coral tile marking the change between them."
 ---
 
-If a hallway screen needs an update, open **Player updates** in Studio and select **Update** next to that screen. Studio shows its current version and recommends a compatible release. You can also filter for screens with updates and select several at once.
+Open **Player updates** in Studio and select **Update** next to a screen. Studio shows its current version and recommends a compatible release. You can also filter for screens with updates and select several at once.
 
 Check the version and the selected screens before you install. Owners can download and verify a release from the same screen. Administrators can use releases an Owner has already downloaded and verified.
 

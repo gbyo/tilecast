@@ -6,9 +6,7 @@ historical: true
 category: project-update
 ---
 
-A screen can lose its connection to Tilecast Server and still have everything it needs to play downloaded content. Restarting playback every time the network drops would interrupt content that was working.
-
-The Android Player checks its connection and its playback separately. After a stable connection drops, it starts with a short retry delay again.
+The Android Player checks its connection and its playback separately. It can continue playing downloaded content when its connection to the Server drops. After a stable connection drops, it starts with a short retry delay again.
 
 To tell whether playback has stalled, the Player checks for progress, like a video moving forward or a playlist moving to the next item.
 

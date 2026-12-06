@@ -31,7 +31,7 @@ For a screen using a multi-zone Layout, **confirmed screen playback** counts wal
 
 A short network outage does not end a playback session when the Player reconnects. If a screen stops reporting for more than three minutes, Tilecast closes the session at the last confirmed heartbeat and records the gap as unknown. See the [Activity event contract](https://github.com/gbyo/tilecast/blob/main/docs/activity-event-contract.md) for the exact derivation rules.
 
-Proof of Play lists a session only when the content was on screen long enough to count as a play: at least one second. A Player that restarts the same item over and over, or reads an item with no duration as "zero seconds", would otherwise fill the report with plays nobody saw. Tilecast keeps the Player's raw events under **Screen Events** so you can still see that it happened, but it doesn't count them as plays. A play that failed is always listed, however short it was. If you see a screen whose **Screen Events** fill with item starts and completions a fraction of a second apart, update its Player and check the playlist item's duration.
+Proof of Play counts playback sessions of at least one second. Tilecast keeps shorter sessions' raw events under **Screen Events**, but doesn't count them as plays. A play that failed is always listed, however short it was. If you see a screen whose **Screen Events** fill with item starts and completions a fraction of a second apart, update its Player and check the playlist item's duration.
 
 Expected windows are not reconstructed from today's schedules. Compliance has no historical expectation for periods before Tilecast began recording those windows.
 

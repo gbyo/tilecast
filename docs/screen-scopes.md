@@ -1,9 +1,7 @@
 # Screen access
 
 Roles are organization-wide. A capability such as `screen.manage` says what an
-account may do. Screen access says which screens the account may do it to. A
-district with four buildings or a library with branches uses screen access to
-give each operator only their own screens.
+account may do. Screen access specifies which screens that account can manage.
 
 The Server decides screen access in one place: `apps/server/internal/authz`.
 Dashboard routes, Studio package-service calls, and plugin routes ask the same

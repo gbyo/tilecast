@@ -9,9 +9,7 @@ cover:
   alt: "Abstract artwork: long slanted bands in blue and pale blue stacked like a rack, with one coral band."
 ---
 
-Tilecast started with old computers and displays at our school. We wanted to run signage on the hardware we had. Tilecast Managed keeps the server on your own computer and brings updates, backups, and recovery into Studio.
-
-**Tilecast Managed** runs on a dedicated Debian or Ubuntu computer. The Tilecast Supervisor runs Tilecast Server and PostgreSQL on that machine.
+**Tilecast Managed** runs on a dedicated Debian or Ubuntu computer. The Tilecast Supervisor runs Tilecast Server and PostgreSQL on that machine. It brings server updates, backups, and recovery into Studio.
 
 ## Manage the server in Studio
 

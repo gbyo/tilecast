@@ -10,11 +10,9 @@ cover:
   alt: "Abstract artwork: a narrow cobalt tile beside a large pale blue tile and three mint and pale blue panels."
 ---
 
-Studio grew quickly over the summer. Each new feature added a page, and the navigation became a long list that was hard to scan. Several editors also assumed a wide desktop window.
+Studio now groups related pages in the sidebar. **Screens** holds Fleet, Display Groups and Archive. **Content** holds Media, Widgets and Data Sources. **Presentations** holds Playlists, Layouts and Campaigns. Each group collapses when you don't need it, and Activity, Approvals and Settings sit at the bottom.
 
-We've reorganized Studio around how people use it. The sidebar now groups related pages. **Screens** holds Fleet, Display Groups and Archive. **Content** holds Media, Widgets and Data Sources. **Presentations** holds Playlists, Layouts and Campaigns. Each group collapses when you don't need it, and Activity, Approvals and Settings sit at the bottom.
-
-Editors now use resizable panes. On a narrow screen the panes become sheets and drawers, so you can make a change from a tablet without zooming in. The Layout Editor gains a menu bar with File, Edit, Arrange and View menus, which puts its commands where people expect to find them.
+Editors now use resizable panes. On a narrow screen the panes become sheets and drawers, so you can make a change from a tablet without zooming in. The Layout Editor gains a menu bar with File, Edit, Arrange and View menus.
 
 The Screens workspace has Fleet and Archive tabs, with clearer tables and better guidance when a list is empty. Creating a form now starts with a short guided questionnaire instead of a blank builder.
 

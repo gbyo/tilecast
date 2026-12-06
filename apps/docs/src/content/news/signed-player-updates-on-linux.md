@@ -6,9 +6,7 @@ historical: true
 category: project-update
 ---
 
-Before the first Linux Player release, the Player Updates pipeline handled Android APKs. Adding Linux required more than publishing an AppImage. Studio needed to find the release, the Server needed to represent the platform, and the Player needed to accept an update command.
-
-The Linux update path uses signed AppImage releases published on GitHub. The Server imports their update metadata, and Studio shows Linux releases separately from Android releases.
+Tilecast now supports signed AppImage updates for Linux Players, alongside Android APK updates. The AppImage releases are published on GitHub. The Server imports their update metadata, and Studio shows Linux releases separately from Android releases.
 
 This update process was for the original Electron-based Linux Player. Edge uses its own update process.
 

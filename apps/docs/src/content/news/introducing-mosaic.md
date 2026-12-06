@@ -10,7 +10,7 @@ cover:
   alt: "Abstract artwork: small blue, pale blue and mint tiles scattered on the left settle into an ordered block on the right."
 ---
 
-Because people run Tilecast on their own servers, we have to guess which Players and features they use most. Mosaic gives you a way to share that information with the project. It's off until an administrator turns it on.
+Mosaic lets installations share optional usage and reliability statistics with the Tilecast project. Reporting is off until an administrator turns it on.
 
 Start with installation statistics, which cover versions, platforms, and screen counts. You can also choose to share playback and update reliability, feature usage, or both.
 

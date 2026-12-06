@@ -21,8 +21,6 @@ Heartbeat and WebSocket status transitions are serialized per screen in one data
 
 ## Incidents
 
-Activity used to treat the latest bad event on a screen as an unresolved issue. A screen that dropped out five times showed five problems, a screen that had recovered still showed its last failure, and nothing could be acknowledged or closed. Incidents replace that with a record of the underlying condition.
-
 An incident opens once, absorbs repeats into `last_seen_at` and an occurrence count, and recovers when the evidence says the condition ended. Statuses are `open`, `acknowledged`, `recovered`, `resolved`, and `ignored`. **Recovered** means the condition ended automatically. **Resolved** means a user closed the incident.
 
 **A recovered incident is logged, not queued.** The condition ended without anyone doing anything, so it is a record of an outage rather than work waiting on an operator: it leaves the active list, is not counted as an active incident, and nobody is asked to acknowledge or close it. It stays readable on the Incidents tab under `status=recovered` or `status=all`, keeps its recovery timestamp and mode, counts toward time-to-recover, and can be reopened if the record turns out to be wrong.
