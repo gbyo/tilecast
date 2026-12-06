@@ -1,4 +1,50 @@
 {
+  "phoneSetup": {
+    "title": "Set up with your phone",
+    "body": "Send this Studio address to the screen. You will still need to approve the screen after it connects.",
+    "send": "Send address",
+    "sent": "Address sent. Wait for a six-character pairing code to appear on the display, then enter it below or scan the new QR code.",
+    "expired": "This setup code was already used or expired. If the display now shows a pairing code, continue below. Otherwise, scan the current setup QR code.",
+    "failed": "Could not confirm delivery. Check the display before trying again, or enter the server address on the display.",
+    "httpsRequired": "Phone setup requires HTTPS. Enter the address on the screen instead.",
+    "connectStep": "1 · Connect",
+    "approveStep": "2 · Approve",
+    "continueTitle": "Look at your screen",
+    "serverAddress": "Server address",
+    "checking": "Checking this server…",
+    "identityError": "Could not check this server. Check your connection and try again.",
+    "pairingDisabled": "Screen pairing is disabled on this server. Ask an administrator to enable it.",
+    "sending": "Sending address…",
+    "retry": "Try again",
+    "useCode": "Use pairing code instead",
+    "check": "If your display shows a six-character pairing code, enter it here. Otherwise, connect the display using discovery or its manual server address option.",
+    "invalid": "This setup QR code is invalid. Scan the current code on the display, or connect it manually."
+  },
+  "edgeInstall": {
+    "installTitle": "Install a Linux Player",
+    "migrationTitle": "Upgrade to Tilecast Edge",
+    "requirements": "Tilecast Edge is recommended for dedicated Linux signs. Use a compatible Debian 13 computer with DRM/KMS output. Legacy Linux is retired. Check compatibility before migrating; Edge desktop mode is experimental and Display Group AirPlay is not supported.",
+    "reported": "Reported Player: {{player}} · Linux · {{hardware}} · {{architecture}}",
+    "compatibilityUnknown": "Hardware compatibility is unknown. Run the installer’s preliminary check on this computer before migrating.",
+    "confirmArchitecture": "The host architecture is not reported. Availability depends on this computer. Run uname -m on it, then select the result to check for a matching cached release.",
+    "selectArchitecture": "Select host architecture",
+    "unsupportedArchitecture": "No Edge release is built for the reported architecture.",
+    "loading": "Checking cached Stable releases…",
+    "error": "Could not check Edge releases.",
+    "available": "Cached Stable releases: {{releases}}",
+    "noRelease": "There is no cached Stable Edge release for this selection.",
+    "releaseLibrary": "Open the Edge release library",
+    "askAdministrator": "Ask an administrator with Player release access to cache a Stable Edge release.",
+    "runInstall": "Run this on the display computer. The installer detects its architecture.",
+    "runMigration": "Run this locally on the display computer or over SSH. The migrator keeps the screen’s pairing, assignments, and history.",
+    "inspectHttp": "This local HTTP Server can serve signed releases, but HTTP cannot authenticate the installer script. Do not run a script downloaded over HTTP. Obtain a trusted copy over authenticated HTTPS or SSH, or use the signed release files in the Edge guide.",
+    "copyCommand": "Copy command",
+    "command": "Command",
+    "settlement": "The screen can reconnect during settlement. Check the local migrator status for acceptance.",
+    "pairNext": "After Edge starts, use the code on the setup screen to finish pairing here.",
+    "invalidUrl": "This Server URL is not supported. Use a reachable HTTPS origin or a supported local HTTP origin (private IPv4, localhost, or a .local or .localhost hostname).",
+    "guide": "Open the Edge guide"
+  },
   "browser": {
     "add": "Add Browser Player",
     "createBody": "Connect a browser display to this Tilecast server.",
@@ -209,17 +255,17 @@
     "selection": "Selection and alternatives",
     "precedence": "Priority {{priority}} · Target specificity {{specificity}}",
     "synchronization": "Reported synchronization",
-    "synchronizationLimit": "Manifest synchronization does not prove content readiness or successful playback.",
+    "synchronizationLimit": "Check download and playback status separately.",
     "capabilities": "Reported Widget presentation support",
-    "capabilityLimit": "Reported support does not establish media readiness, decoder behavior, network access, or actual rendering.",
-    "boundaryLimit": "The next reevaluation may leave the selected content unchanged. Future predictions use current configuration and the latest reported Player state.",
-    "observationLimit": "This is expected selection, not proof of what appeared on the display.",
+    "capabilityLimit": "Check media readiness, network access, and playback separately.",
+    "boundaryLimit": "Content may stay the same at the next schedule check. Predictions use current settings and the latest Player report.",
+    "observationLimit": "For playback history:",
     "viewActivity": "View Player-confirmed Activity",
     "recordedPresentation": "Recorded presentation",
     "recordedRevision": "{{type}} · Revision {{revision}}",
     "recordedInterval": "Recorded window",
     "openWindow": "Open recorded window",
-    "historyGap": "No recorded expectation covers this instant. Current assignments cannot fill this historical gap.",
+    "historyGap": "No playback expectation was recorded for this time.",
     "presentationId": "Presentation ID",
     "revision": "Revision",
     "recordedSource": "Recorded source",
@@ -467,6 +513,7 @@
       "gatewayUpdated": "AirPlay gateway updated.",
       "playlistsGroup": "Playlists",
       "layoutsGroup": "Layouts",
+      "packagePlaylistsGroup": "From extension packages",
       "fallbackSearch": "Search Playlists and Layouts…",
       "fallbackNoMatch": "No matching presentations",
       "fallbackHint": "Choose “No fallback presentation” to remove the assignment.",
@@ -604,10 +651,11 @@
     "syncing": "Syncing"
   },
   "platform": {
+    "other": "Other Players",
     "browser": "Browser Player",
     "linux": "Linux",
     "edge": "Tilecast Edge",
-    "legacyLinux": "Linux Player (Legacy)",
+    "legacyLinux": "Linux Player (Legacy · retired)",
     "windows": "Windows Player",
     "fireTv": "Fire TV",
     "googleTv": "Google TV",
@@ -1169,14 +1217,14 @@
     "retryRecovery": "Retry recovery",
     "exitSafe": "Exit safe mode",
     "autostartTitle": "Linux autostart",
-    "autostartBody": "Installs the player’s own systemd user service so it starts with the graphical session and restarts after any exit. Setting up is safe while the player is running: Tilecast captures this AppImage’s display, data directory, and server address, writes and enables the service, and does not start a duplicate process. The current manual process keeps running until the next controlled restart, session restart, or reboot, when systemd takes ownership. A service file you wrote yourself is never overwritten. A graphical session that begins at boot (auto-login or a kiosk compositor) remains operating-system setup.",
+    "autostartBody": "Creates a systemd user service that starts the Player at graphical sign-in and restarts it after exit. The current Player keeps running until the next restart; existing custom services stay unchanged. Configure automatic sign-in or a kiosk session in Linux to start playback at boot.",
     "setupAutostart": "Set up autostart",
     "removeAutostartTitle": "Remove player autostart?",
     "removeAutostartBody": "This screen will keep playing now, but will not return on its own after a reboot or a player update.",
     "removeAutostartAction": "Remove autostart",
     "removeAutostart": "Remove autostart",
     "displayTitle": "Display Control",
-    "displayBody": "Player connectivity and display power are separate states. Controls appear only for capabilities reported by this player; provider commands have a bounded timeout and may report sent without a confirmed panel state.",
+    "displayBody": "Controls depend on the Player's reported capabilities. Check the reported display power state after sending a command.",
     "powerOn": "Power on display",
     "powerOff": "Power off display",
     "inputTitle": "Set display input",
@@ -1222,7 +1270,7 @@
     "disableBody": "The player will remain paired and connected, but ordinary scheduled playback will stop.",
     "disableAction": "Disable playback",
     "enablePlayback": "Enable playback",
-    "commandQueued": "Command queued; this does not mean it has completed.",
+    "commandQueued": "Command queued.",
     "unknownCommand": "Unknown command",
     "noResult": "No result yet",
     "recentOps": "Recent operations",
@@ -1494,6 +1542,10 @@
     }
   },
   "livePreview": {
+    "startupFailure": {
+      "drm_display_unavailable": "Edge could not open the graphics device. On a dedicated signage player, check whether a desktop display manager is running.",
+      "renderer_startup_failed": "Check the renderer service logs on the player."
+    },
     "title": "Live preview",
     "onDemand": "On demand",
     "watchLive": "Watch live",
@@ -1602,6 +1654,8 @@
       "unknown": "Unknown"
     },
     "causes": {
+      "drm_display_unavailable": "DRM display unavailable",
+      "renderer_startup_failed": "Renderer failed to start",
       "screen_disabled": "Screen disabled",
       "credential_revoked": "Credential revoked",
       "awaiting_player": "Awaiting player",
@@ -1628,5 +1682,76 @@
       "incompatible": "Incompatible",
       "waiting_for_progress": "Waiting for progress"
     }
+  },
+  "setup": {
+    "title": "Add screen",
+    "chooseTitle": "Choose your player device",
+    "chooseDescription": "What will be connected to your display?",
+    "stage": "Step {{step}} of {{total}}",
+    "deviceStep": "Choose device",
+    "installStep": "Install and connect",
+    "devices": {
+      "edge": {
+        "name": "Tilecast Edge",
+        "description": "Tilecast Edge for dedicated signage computers."
+      },
+      "android": {
+        "name": "Android TV / Fire TV",
+        "description": "Android TV, Google TV and Fire TV devices."
+      },
+      "windows": {
+        "name": "Windows",
+        "description": "Windows 10 or 11 PCs and mini PCs."
+      },
+      "browser": {
+        "name": "Web browser",
+        "description": "Create a private launch link. No player installation."
+      }
+    },
+    "experimental": "Experimental",
+    "install": {
+      "edge": {
+        "title": "Set up Tilecast Edge",
+        "description": "Use Edge for a compatible dedicated Linux display.",
+        "instructions": "On the Linux computer, follow the installation guide to verify the signed release and run the administrator-authorized installer. Edge starts at boot."
+      },
+      "android": {
+        "title": "Set up Android TV or Fire TV",
+        "description": "Install the signed Tilecast Player APK on your TV.",
+        "instructions": "Transfer the APK to your TV, open it with your usual app installer, then launch Tilecast Player. Follow the guide if Android asks for installation permission."
+      },
+      "windows": {
+        "title": "Set up Tilecast Player on Windows",
+        "description": "Choose the signed MSIX package for your PC.",
+        "instructions": "Make sure WebView2 is installed and the publisher is trusted. Open the MSIX with App Installer, then install and launch Tilecast Player from Start."
+      }
+    },
+    "edgeNoticeTitle": "Dedicated display only",
+    "edgeNotice": "Use a compatible Debian 13 computer with DRM/KMS output. Edge takes over the display; use the migration guide for an existing Legacy installation.",
+    "download": "Download the player",
+    "architecture": "Device architecture",
+    "loadingDownloads": "Checking available downloads…",
+    "loadError": "Setup downloads and server address could not be loaded.",
+    "stableRelease": "Stable · {{version}}",
+    "verifiedCached": "Verified and available from this server",
+    "downloadRelease": "Download",
+    "downloadInBrowser": "To download this package, open Studio in a web browser and sign in to this server.",
+    "noCachedRelease": "No verified stable package is cached for this device.",
+    "installationGuide": "Installation guide",
+    "installPlayer": "Install on the device",
+    "connect": "Connect to this server",
+    "connectDescription": "If Tilecast Player does not find this server, enter the address below.",
+    "copyServer": "Copy server address",
+    "codeHint": "Continue when the display shows a pairing code.",
+    "migrateGuide": "Migrate an existing player",
+    "haveCode": "I have a pairing code",
+    "continue": "Continue",
+    "back": "Back",
+    "copy": "Copy",
+    "copied": "Copied to clipboard",
+    "copyFailed": "Could not copy. Select and copy the text manually.",
+    "manageDownloads": "Manage player downloads",
+    "connectNoAddress": "Open Tilecast Player and discover your server, or retry loading the server address above.",
+    "recommended": "Recommended"
   }
 }

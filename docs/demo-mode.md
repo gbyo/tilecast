@@ -138,7 +138,7 @@ The demo Compose file publishes the server on `127.0.0.1` only. Its PostgreSQL s
 
 ## Presentation showcase
 
-The `ninety-six` scenario is a fictional school district inspired by Ninety Six, South Carolina. It is for product demonstrations, screenshots, and the homepage tour. The `kitchen-sink` and `basic` scenarios stay the regression fixtures, and the browser suites name the scenario that they reset.
+The `ninety-six` scenario is a fictional school district inspired by Ninety Six, South Carolina. It is for product demonstrations, screenshots, and most of the homepage tour. The `kitchen-sink` and `basic` scenarios stay the regression fixtures, and the browser suites name the scenario that they reset.
 
 ```sh
 TILECAST_DEMO_SCENARIO=ninety-six make demo
@@ -158,4 +158,8 @@ The replayed 24 hours agree with the state history. During each outage, the play
 
 The server records expected playback windows only from live heartbeats. Thus, the seed writes the expected windows for the previous 24 hours from the same playback plan. The Overview compliance, failure, and interruption figures then measure the replayed day immediately after a reset.
 
-`e2e/product-tour/README.md` describes how the homepage tour is recorded from this scenario.
+### Northward campaign
+
+The `northward` scenario is a fictional outdoor apparel company. The Create chapter of the homepage tour is recorded from it. The scenario contains nine Tilecast Edge screens in three stores, four images from `apps/server/internal/demo/northward/`, a QR Code Widget, and one published Layout with library fonts. The Layout does not have its artwork and its QR Code yet, because the tour records their addition.
+
+`e2e/product-tour/README.md` describes how the homepage tour is recorded from these scenarios.

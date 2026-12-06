@@ -22,7 +22,8 @@
     },
     "contentType": {
       "playlist": "Lista de reproducción",
-      "layout": "Diseño"
+      "layout": "Diseño",
+      "packagePlaylist": "Lista de reproducción de {{package}}"
     },
     "contentTypeName": {
       "playlist": "lista de reproducción",
@@ -35,7 +36,12 @@
     "assignedScreens_other": "Ya en {{count}} pantallas",
     "sheet": {
       "lastNote": "Última nota: {{note}}",
-      "openContent": "Abrir {{type}}"
+      "openContent": "Abrir {{type}}",
+      "packageNotice": "El paquete de extensión {{package}} administra esta lista de reproducción y solo la cambia con sus propias actualizaciones. Sus actualizaciones de datos mantienen esta aprobación; una revisión nueva vuelve aquí para revisarse."
+    },
+    "nextStep": {
+      "open": "Abrir Revisión de contenido para aprobarlo",
+      "askReviewer": "Pide a alguien que revise contenido que lo apruebe en Revisión de contenido."
     },
     "actions": {
       "approve": "Aprobar",

@@ -1,0 +1,40 @@
+# Tilecast Edge adoption plan
+
+## Baseline
+
+The [Edge architecture](tilecast-edge.md) and [current implementation record](tilecast-edge-next.md) define the process boundaries. Edge uses the shared native Player Core and Player Runtime. Linux owns systemd, DRM and Wayland integration, legacy state import, and release activation. Both Edge deployment profiles use the same `edge` release family, credential, SQLite state, verified content store, and update protocol.
+
+[PR #2060](https://github.com/gbyo/tilecast/pull/2060) records sustained school production use and recommends Edge for compatible dedicated signage. The field record covers Debian 13, Intel i915 DRM/KMS, and HDMI. Packaging for `x86_64` and `aarch64` does not qualify every device on either architecture. The [qualification procedure](tilecast-edge-qualification.md) records the remaining hardware acceptance work. Existing AppImage installations retain compatibility for migration. Legacy is retired starting with Tilecast 1.6.
+
+## Implementation decisions and remaining gates
+
+The verified installer, Studio guidance, fleet filters, and opt-in desktop
+installation and migration paths are implemented. See the
+[desktop release gates](tilecast-edge-desktop-release-checklist.md) and
+[readiness checklist](tilecast-edge-readiness-checklist.md) for the evidence
+still required before broader Edge support. The readiness checklist records the maintainer retirement decision. The review
+sequence below records the implementation requirements; it is not a list of
+unimplemented features.
+
+1. **Serve verified installation releases.** Extend the existing Server release cache and Linux provisioning routes. Select the newest cached, verified Stable Edge release for the requested architecture, including manually uploaded releases. Return one release ID, then use that ID for the envelope, signature, and archive. Each read must still require a cached, verified Stable `edge` row. If an administrator purges that release, return an error and restart selection at the start of a new installation. Keep the AppImage bootstrap and provisioning routes intact. Reuse the install rate limit and the existing administrator capability for cache writes.
+2. **Add the direct-display bootstrap.** Use the existing Debian runtime dependency list, with preliminary checks for host tools, systemd, kernel, DRM, storage, sandbox prerequisites, and Server reachability. Ask before installing named dependencies or taking the display. Require explicit takeover permission in unattended mode and a separate `--migrate` choice. Inspect only bounded local account and unit metadata. Refuse ambiguous discovery until the operator selects the kiosk account. In check mode, report that the signed self-test, cached presentation check, and settlement run separately.
+3. **Add Studio guidance.** Use the existing pairing and screen details surfaces and the Server's canonical public URL. Reuse the Player Updates library and its cache permissions. Use the reported family, architecture, and OS for guidance. Label the first Edge connection as detection. Reserve acceptance for an authoritative migration record.
+4. **Add fleet filters.** Resolve display labels and fleet filters through the reported Player family. Use the historical platform mapping only when the family is missing. Keep the old Linux URL filter usable and derive results from the scoped screen inventory. The existing `playerPlatform.ts` update-target grouping has callers of its own and must remain consistent with the Server's targeting rule.
+5. **Design and qualify desktop sessions.** Write an architecture amendment and threat-boundary review before changing units or host lifecycle. Start from the existing WPE Wayland backend and study `tilecast-session-bridge` for session lifecycle. Preserve renderer isolation, keep credentials and administrative IPC inaccessible to desktop users, and leave the display manager and tty1 alone. Account for logout, locking, unavailable sessions, compositor restarts, and their effects on playback evidence and provisional settlement. Keep the profile experimental until physical qualification. Retain existing AppImage compatibility; Edge does not support X11.
+6. **Decide whether to add remote migration.** Keep the one-command SSH workflow as the baseline. Evaluate a locally provisioned and narrowly scoped capability only if field use justifies it. The [deferred work record](tilecast-edge-future.md) explains why Edge has one credential and no parallel migration session. Ordinary Player Updates must retain family isolation.
+7. **Publish the lifecycle policy.** Update the README, public guides, setup advisor, capabilities, and readiness records. Publish the News announcement with the 1.6 lifecycle policy. The maintainer elected Legacy retirement without expanding Edge qualification or representing outstanding stock-release tests as passed. Preserve historical artifacts and Legacy import.
+
+## Bootstrap trust and migration
+
+The [Player Updates contract](player-updates.md) already defines a signed Edge envelope per architecture. The [coordinated release process](release-process.md) publishes those envelopes and archives. Keep these assets immutable and use the existing release signing key. The bootstrap is executable code and must come from a trusted source. Document how to obtain and inspect it before running it. Its trusted key comes from the Tilecast source distribution or a separately provisioned, root-owned operator override. A release response cannot select its own key.
+
+Verify the exact envelope bytes before using its archive claims. Verify the signed size and digest before decoding the archive or invoking a release binary. Reuse `edge-release` for staging from an archive, including the inner manifest signature, relative path rules, signed file modes and content hashes, and atomic activation. If a first-install script must extract a verifier from an authenticated archive, limit the extraction to the fixed executable, stream its bytes to a new private file, and apply no archive-supplied ownership, links, or modes. Review that bootstrap step and its limits with the [migration threat review](tilecast-edge-migration-threat-review.md) before adding the root entry point. Keep the manual installation path for older releases that lack a required bootstrap entry point. The [update helper](tilecast-edge-update-threat-review.md) retains its current fixed, network-free command boundary.
+
+The existing migrator owns preflight, verified import, probation, and rollback. It preserves the Server screen record and its assignments, groups, activity, and history. The import retains compatible verified media and the completed-command ledger. A clean install runs the existing pairing flow. Never enable Edge while Legacy still owns the credential or display. On a failed cutover, use the migrator's recovery path. Once acceptance finishes, direct operators to documented recovery instead of promising a return to Legacy.
+
+## Evidence before promotion
+
+- Exercise signed release selection and archive retrieval under cache changes. Test both architectures, wrong-family and Beta releases, revoked cache entries, malformed metadata, invalid signatures, corrupted downloads, and interrupted transfers.
+- Check installer failures before display takeover for missing dependencies, low disk space, unsupported hosts, multiple kiosk accounts, and repeated execution. Exercise successful clean install, pairing and migration, failed self-test, failed settlement, rollback, and power interruption in the existing real-systemd harness.
+- Run Server integration tests with PostgreSQL, release tests, Studio tests, schema generation, and the public documentation build for the corresponding changes. Record the exact checks and results on each PR.
+- Record physical direct-display and Wayland desktop results in the qualification ledger. Container tests do not establish physical availability, hardware playback, or recovery after loss of power.

@@ -1,39 +1,42 @@
-export type NWSAlertMonitor = {
+/** The monitor settings, as the host stores them. */
+export type NWSAlertSettings = {
   enabled: boolean;
+  connection?: string;
   areas: string[];
   zones: string[];
   pollIntervalSeconds: number;
+};
+
+/** The host settings document with its revision. */
+export type NWSAlertSettingsDocument = {
+  values: Partial<NWSAlertSettings>;
+  revision: number;
+};
+
+/** The monitor settings with the health of the last poll. */
+export type NWSAlertMonitor = NWSAlertSettings & {
+  monitoring: boolean;
+  enabledRules: number;
   lastPolledAt?: string;
   lastSuccessAt?: string;
   lastErrorCode?: string;
   lastMatchedCount: number;
-  updatedAt: string;
 };
 
+/** One alert rule, as the host's rule list answers it. */
 export type NWSAlertRule = {
   id: string;
   name: string;
   enabled: boolean;
-  eventNames: string[];
+  eventNames?: string[];
   minimumSeverity: "Minor" | "Moderate" | "Severe" | "Extreme";
-  minimumUrgency: "Unknown" | "Future" | "Expected" | "Immediate";
   /**
-   * How a matching alert reaches the screen: `takeover` replaces what is playing
-   * and restores it afterwards, `ticker` leaves playback running and shows the
-   * alert as a bar along the bottom.
+   * How a matching alert reaches the screen: `takeover` replaces what is
+   * playing and restores it afterwards, `ticker` leaves playback running
+   * and shows the alert as a bar along the bottom.
    */
   responseMode: "takeover" | "ticker";
   presentationMode: "builtin" | "playlist";
-  playlistId?: string;
-  playlistName?: string;
-  tickerDisplayMode: "overlay" | "push";
-  tickerHeightPx: number;
-  tickerSpeed: "slow" | "medium" | "fast";
-  maximumDurationMinutes: number;
-  screenIds: string[];
-  groupIds: string[];
-  createdAt: string;
-  updatedAt: string;
 };
 
 export type NWSZone = {
@@ -43,31 +46,24 @@ export type NWSZone = {
   type: "county" | "forecast";
 };
 
-export type NWSAlertRuleInput = Omit<
-  NWSAlertRule,
-  "id" | "playlistName" | "createdAt" | "updatedAt"
->;
-
 export type NWSAlertActivation = {
   alertId: string;
   ruleId: string;
-  ruleName: string;
   event: string;
   headline: string;
   severity: string;
   urgency: string;
   areaDescription: string;
+  responseMode: "takeover" | "ticker";
   expiresAt?: string;
   takeoverId?: string;
   firstSeenAt: string;
   lastSeenAt: string;
 };
 
-export type NWSAlertSettings = {
+export type NWSAlertOverview = {
   monitor: NWSAlertMonitor;
-  rules: NWSAlertRule[];
   activeAlerts: NWSAlertActivation[];
 };
 
-export type Playlist = { id: string; name: string; itemCount: number };
-export type TargetItem = { id: string; name: string };
+export type NWSConnection = { id: string; name: string; definition: string };

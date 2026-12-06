@@ -228,8 +228,19 @@ func (s *Service) GetDraft(ctx context.Context, id uuid.UUID) (Playlist, error) 
 		}
 		p.Items = append(p.Items, item)
 	}
+	if err = rows.Err(); err != nil {
+		return Playlist{}, err
+	}
 	p.ItemCount = len(p.Items)
-	return p, rows.Err()
+	// The Data Sources follow the draft items, not the published ones.
+	rows.Close()
+	p.DataSourceIDs = []uuid.UUID{}
+	if sourceType != "tag" {
+		if p.DataSourceIDs, err = s.reachableDataSources(ctx, id, "playlist_draft_items"); err != nil {
+			return Playlist{}, err
+		}
+	}
+	return p, nil
 }
 
 func (s *Service) SnapshotTx(ctx context.Context, tx pgx.Tx, id uuid.UUID) (editorial.Snapshot, error) {

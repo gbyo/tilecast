@@ -94,8 +94,18 @@ function stubServer(
         const body = call.body as {
           decision: string;
           categories: MosaicStatus["categories"];
+          reviewedPolicyVersion?: number;
         };
+        const enabled =
+          body.decision === "share" && body.categories.installation;
+        const policyVersion = enabled
+          ? (body.reviewedPolicyVersion ?? current.policyVersion)
+          : 0;
         current = status({
+          ...current,
+          policyVersion,
+          reviewRequired:
+            enabled && policyVersion < current.currentPolicyVersion,
           consent:
             body.decision === "share" && body.categories.installation
               ? "enabled"
@@ -194,8 +204,34 @@ describe("Mosaic consent prompt", () => {
     const put = calls.find((call) => call.method === "PUT");
     expect(put?.body).toEqual({
       revision: 3,
+      reviewedPolicyVersion: 1,
       decision: "share",
       categories: { installation: true, reliability: true, features: false },
+    });
+  });
+
+  it("explains disabling crash reporting without blocking the choice", async () => {
+    const user = userEvent.setup();
+    const calls = stubServer(status());
+    renderWithClient(<MosaicPrompt suppressed={false} />);
+    const dialog = await screen.findByRole("dialog");
+    const reliability = within(dialog).getByRole("checkbox", {
+      name: "Reliability and performance",
+    });
+    const notice = "Crash reporting is disabled";
+    expect(within(dialog).queryByText(notice)).toBeNull();
+    await user.click(reliability);
+    expect(within(dialog).getByText(notice)).toBeTruthy();
+    expect(calls.some((call) => call.method === "PUT")).toBe(false);
+    await user.click(reliability);
+    expect(within(dialog).queryByText(notice)).toBeNull();
+    await user.click(reliability);
+    await user.click(
+      within(dialog).getByRole("button", { name: "Share selected data" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(calls.find((call) => call.method === "PUT")?.body).toMatchObject({
+      categories: { installation: true, reliability: false, features: true },
     });
   });
 
@@ -251,7 +287,7 @@ describe("Mosaic consent prompt", () => {
     expect(calls.some((call) => call.method === "PUT")).toBe(false);
   });
 
-  it("submits the opening revision if a newer status arrives while editing", async () => {
+  it("submits the opening revision and policy if a newer status arrives while editing", async () => {
     const user = userEvent.setup();
     const calls = stubServer(status(), {
       "PUT /api/v1/system/mosaic/preferences": () =>
@@ -271,13 +307,18 @@ describe("Mosaic consent prompt", () => {
     );
     const { rerender } = render(dialog(status()));
     await screen.findByRole("dialog");
-    rerender(dialog(status({ revision: 4, consent: "declined" })));
+    rerender(
+      dialog(
+        status({ revision: 4, consent: "declined", currentPolicyVersion: 2 }),
+      ),
+    );
     await user.click(
       screen.getByRole("button", { name: "Share selected data" }),
     );
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(calls.find((call) => call.method === "PUT")?.body).toMatchObject({
       revision: 3,
+      reviewedPolicyVersion: 1,
     });
   });
 
@@ -327,6 +368,87 @@ describe("Mosaic consent prompt", () => {
 });
 
 describe("Mosaic settings panel", () => {
+  it("saves ordinary preferences without accepting the expanded policy", async () => {
+    const user = userEvent.setup();
+    const calls = stubServer(
+      status({
+        consent: "enabled",
+        categories: { installation: true, reliability: true, features: false },
+        policyVersion: 2,
+        currentPolicyVersion: 3,
+        reviewRequired: true,
+        promptPending: false,
+      }),
+    );
+    renderWithClient(<MosaicPanel />);
+    await user.click(
+      await screen.findByRole("checkbox", { name: "Feature usage" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Save Mosaic preferences" }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Save Mosaic preferences" }),
+      ).toBeNull(),
+    );
+    const puts = () => calls.filter((call) => call.method === "PUT");
+    expect(puts()[0]?.body).toEqual({
+      revision: 3,
+      decision: "share",
+      categories: { installation: true, reliability: true, features: true },
+    });
+    await user.click(screen.getByRole("button", { name: "Review changes" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText(
+        /playback failures and recoveries by Player version/,
+      ),
+    ).toBeTruthy();
+    await user.click(
+      within(dialog).getByRole("button", { name: "Share selected data" }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Review changes" }),
+      ).toBeNull(),
+    );
+    expect(puts()[1]?.body).toMatchObject({
+      revision: 4,
+      reviewedPolicyVersion: 3,
+    });
+  });
+
+  it("requires an explicit policy review when re-enabling sharing", async () => {
+    const user = userEvent.setup();
+    const calls = stubServer(
+      status({
+        consent: "declined",
+        currentPolicyVersion: 3,
+        promptPending: false,
+      }),
+    );
+    renderWithClient(<MosaicPanel />);
+    await user.click(
+      await screen.findByRole("checkbox", { name: "Installation statistics" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Save Mosaic preferences" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(calls.filter((call) => call.method === "PUT")).toHaveLength(0);
+    await user.click(
+      within(dialog).getByRole("button", { name: "Share selected data" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(calls.find((call) => call.method === "PUT")?.body).toEqual({
+      revision: 3,
+      reviewedPolicyVersion: 3,
+      decision: "share",
+      categories: { installation: true, reliability: false, features: false },
+    });
+  });
+
   it("shows pending state with a way to decide later", async () => {
     stubServer(status({ promptPending: false }));
     renderWithClient(<MosaicPanel />);
@@ -334,6 +456,7 @@ describe("Mosaic settings panel", () => {
       await screen.findByText("Mosaic is waiting for a choice"),
     ).toBeTruthy();
     expect(screen.getByText("No choice yet")).toBeTruthy();
+    expect(screen.queryByText("Crash reporting is disabled")).toBeNull();
     expect(
       screen.getByRole("button", { name: "Review and choose" }),
     ).toBeTruthy();
@@ -363,6 +486,7 @@ describe("Mosaic settings panel", () => {
     );
     renderWithClient(<MosaicPanel />);
     expect(await screen.findByText("Sharing")).toBeTruthy();
+    expect(screen.getByText("Crash reporting is disabled")).toBeTruthy();
     expect(screen.getByText("About once a day")).toBeTruthy();
     expect(screen.getByText("https://mosaic.tilecast.org")).toBeTruthy();
     expect(

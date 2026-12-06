@@ -55,6 +55,8 @@ type SetupInput struct {
 	OwnerName        string
 	Username         string
 	Password         string
+	// SetupCode is required when the installation configures one.
+	SetupCode string
 }
 
 type LoginInput struct {
@@ -68,6 +70,8 @@ type Service struct {
 	dummyPassword      string
 	webauthn           *webauthn.WebAuthn
 	passkeyUnavailable string
+	// setupCode, when set, gates first-run setup. See setupcode.go.
+	setupCode *SetupCode
 }
 
 func NewService(db *pgxpool.Pool, sessionTTL time.Duration) *Service {
@@ -84,6 +88,31 @@ func (s *Service) SetupRequired(ctx context.Context) (bool, error) {
 }
 
 func (s *Service) Setup(ctx context.Context, input SetupInput) (Session, error) {
+	// A stale setup form must report that setup is closed, even if it
+	// submits an invalid or expired code. The locked check below still
+	// serializes concurrent submissions that both see setup open here.
+	required, err := s.SetupRequired(ctx)
+	if err != nil {
+		return Session{}, err
+	}
+	if !required {
+		return Session{}, ErrSetupComplete
+	}
+	// Check the code before spending time on the password hash.
+	if s.setupCode != nil {
+		// A finished installation answers "complete" before the code is
+		// judged, so a stale form gets no code error and burns no attempts.
+		required, err := s.SetupRequired(ctx)
+		if err != nil {
+			return Session{}, err
+		}
+		if !required {
+			return Session{}, ErrSetupComplete
+		}
+		if err := s.setupCode.Check(input.SetupCode, time.Now()); err != nil {
+			return Session{}, err
+		}
+	}
 	input.OrganizationName = strings.TrimSpace(input.OrganizationName)
 	input.OwnerName = strings.TrimSpace(input.OwnerName)
 	input.Username = strings.ToLower(strings.TrimSpace(input.Username))
@@ -95,7 +124,13 @@ func (s *Service) Setup(ctx context.Context, input SetupInput) (Session, error) 
 		return Session{}, err
 	}
 
-	tx, err := s.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.Serializable})
+	// Read committed, not serializable: the advisory lock serializes every
+	// setup, and each statement after it must see the Owner that an
+	// earlier setup committed. A serializable transaction takes its
+	// snapshot at the lock statement, before it waits, so a concurrent
+	// setup saw no users and failed on the organization key instead of
+	// reporting that setup is complete.
+	tx, err := s.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted})
 	if err != nil {
 		return Session{}, fmt.Errorf("begin setup: %w", err)
 	}

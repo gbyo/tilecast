@@ -131,8 +131,8 @@ The renderer loads `tilecast://runtime/index.html`. The `tilecast` and
 - Media is served only while the top-level document of the web view is the
   Runtime document.
 
-A worker on the Player runtime streams a file body in chunks of 512 KiB. One
-chunk is in flight for each task. The main thread gives each chunk to
+A worker on the Player runtime sends response bodies in chunks of at most
+512 KiB. One chunk is in flight for each task. The main thread gives each chunk to
 WebKit only while WebKit still owns the task. A stopped task stops the
 read.
 
@@ -284,17 +284,21 @@ present.
 
 ### Renderer lifecycle and recovery
 
-| Event                                  | Renderer behavior                                                                                                                      |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Start or `Restart`                     | A new web view with a new generation and a new session. The host binds the session to the media registry and sends `UiEvent::Session`. |
-| `Reload`                               | The web view reloads the Runtime document. The new document pulls with a new document ID.                                              |
-| `webViewWebContentProcessDidTerminate` | `UiEvent::ProcessFailed` with `render-process-exited:terminated`. The shared recovery ladder decides to reload or restart.             |
-| The Runtime document fails to load     | `UiEvent::Fatal`. The shared engine restarts the renderer within its limit.                                                            |
-| `Shutdown`                             | The host releases the session grants and closes the window.                                                                            |
+| Event                                  | Renderer behavior                                                                                                                             |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Start or `Restart`                     | A new web view with a new generation and a new session. The host binds the session to the media registry and sends `UiEvent::Session`.        |
+| `Reload`                               | The web view reloads the Runtime document. The new document pulls with a new document ID.                                                     |
+| `webViewWebContentProcessDidTerminate` | The host reports the process exit. A ready status surface starts a new renderer session. Startup and playback use the shared recovery ladder. |
+| The Runtime document fails to load     | `UiEvent::Fatal`. The shared engine restarts the renderer within its limit.                                                                   |
+| `Shutdown`                             | The host releases the session grants and closes the window.                                                                                   |
 
 A restart removes the old web view, its queued messages, its pull, and its
 scheme tasks. A callback from an old generation is ignored. The old
 session's grants stop resolving when the new session binds.
+
+The Player attempts three fatal restarts in a row when failures are less
+than 60 seconds apart. On the fourth failure, restart the Player to
+restore the display.
 
 ### Truthful support
 
@@ -313,10 +317,8 @@ build and the macOS release. The renderer features are
 The heartbeat reports the Runtime's ready report inside the packaged
 ceiling of the platform. Before a Runtime is ready, it reports the ceiling.
 
-Other behavior:
+Unsupported commands:
 
-- Capture returns `unavailable`. Player Core settles preview requests as
-  unavailable.
 - `install_player_update` fails with `unsupported_command`. The heartbeat
   reports the build's version code.
 - Autostart, Power Assist, AirPlay, and Presentation Network commands fail

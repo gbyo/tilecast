@@ -1,13 +1,10 @@
 ---
-title: "More ways to create content and manage screens"
+title: "Live screen previews, media folders, and passkeys"
 description: "The July updates to Layouts, Widgets, screen management, and Studio."
 publishedAt: 2026-07-31T19:02:15Z
 historical: true
+category: project-update
 ---
-
-_From the project archive. Written retrospectively; the date above marks the original release or development milestone (UTC)._
-
-Throughout July, Tilecast Studio grew from the first management dashboard into a workspace for creating content and operating a fleet of screens. The Android and Linux Players still had separate release versions.
 
 ## Create content
 
@@ -17,7 +14,7 @@ The Media library gained folders, collections, and tags. The visual dependency g
 
 ## Manage a fleet
 
-Reusable locations helped organize displays. Studio added live viewing, per-screen update deployment status, and content health information. Passkeys and multi-factor authentication gave account holders more ways to protect access to Studio.
+You can group screens by location, watch a display live, and see which screens have installed an update. Accounts can use passkeys or an authenticator app.
 
 Countdown Bar gained recurring countdowns, configurable text, and a draining background. The National Weather Service alert integration gained a ticker option for alerts that did not need to take over the whole screen.
 

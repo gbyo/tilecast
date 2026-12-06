@@ -27,6 +27,8 @@ pub async fn run(context: Arc<DaemonContext>, signals: mpsc::Receiver<Signal>) {
     core.run_activity(player_core::ActivityServices {
         clocks: &clocks,
         timezone: &timezone,
+        player_family: context.host.identity.family,
+        player_version: context.version(),
         handle: &context.activity,
         signals,
         server: context.command_server.subscribe(),

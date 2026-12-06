@@ -62,7 +62,7 @@
     "createDescription": "Geef het canvas een naam, kies het formaat en kies een startpunt.",
     "formName": "Naam *",
     "formDescription": "Beschrijving",
-    "formDescriptionHint": "Optionele context waardoor de lay-out later gemakkelijker terug te vinden is.",
+    "formDescriptionHint": "Optionele beschrijving.",
     "templateLegend": "Uitgangspunt",
     "templateBlank": "Leeg doek",
     "templateBlankHint": "Begin met een lege lay-out.",

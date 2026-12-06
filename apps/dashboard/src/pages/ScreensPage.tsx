@@ -71,17 +71,22 @@ import {
   makeApprovalSchema,
 } from "../pairing/PairingDetailsForm";
 import { PairScreenDialog } from "../pairing/PairScreenDialog";
-import {
-  AddBrowserPlayer,
-  BrowserRecoveryPanel,
-} from "../screens/browser/BrowserPlayerControls";
+import { BrowserRecoveryPanel } from "../screens/browser/BrowserPlayerControls";
 import { BrowserCommandPanel } from "../screens/browser/BrowserCommandPanel";
 import { BrowserPlayerDiagnostics } from "../screens/browser/BrowserPlayerDiagnostics";
 import { screenRunsBrowserPlayer } from "../screens/commandApplicability";
 import { PendingPairings } from "../pairing/PendingPairings";
 import { useNativePairScreen } from "../pairing/useNativePairScreen";
 import { AirPlayPresentDialog } from "../components/AirPlayPresentDialog";
+import {
+  presentationPath,
+  useOpenNativeWorkflow,
+} from "@/native-presentation/openNativePresentation";
 import { ScreenDetailPanel } from "../screens/detail/ScreenDetailPanel";
+import { GuidanceNotice } from "../guidance/GuidanceNotice";
+import { legacyScreen } from "../guidance/model";
+import { EdgeInstallGuidance } from "../screens/EdgeInstallGuidance";
+import { ScreenUpdateAction } from "../settings/player-updates/ScreenUpdateAction";
 import { ScreenPlaybackCard } from "../screens/detail/ScreenPlaybackCard";
 import { ScreenScheduleCard } from "../screens/detail/ScreenScheduleCard";
 import { PlaybackExplanationPanel } from "../screens/detail/PlaybackExplanationPanel";
@@ -114,12 +119,15 @@ import {
 import { PageHeader } from "../components/PageHeader";
 import { ScreenPresentationNetworkPanel } from "../components/ScreenPresentationNetworkPanel";
 import { QuickPresentDialog } from "../components/QuickPresentDialog";
+import { useOpenQuickPresent } from "@/native-presentation/useOpenQuickPresent";
 import { FireTvAccessibilityAdbPanel } from "../components/FireTvAccessibilityAdbPanel";
 import { PlayerPolicyEditor } from "../settings/PlayerPolicyEditor";
 import { formatLocationAddress } from "../settings/LocationsPanel";
 import {
   isAndroidScreen,
-  platformLabel,
+  fleetPlatformLabel,
+  screenFleetPlatform,
+  screenMatchesFleetPlatform,
   screenPlayerLabel,
 } from "../playerPlatform";
 
@@ -127,6 +135,7 @@ import {
   livePreviewState,
   previewAge,
   previewRailState,
+  rendererStartupFailure,
 } from "../components/livePreviewState";
 import { PreviewFreshnessRail } from "../components/PreviewFreshnessRail";
 import { useScreenPreviewSession } from "../components/useScreenPreviewSession";
@@ -574,15 +583,14 @@ export function ScreensWorkspacePage() {
             {pairable && (
               <Link
                 className={buttonVariants({ variant: "default", size: "sm" })}
-                to="/screens/pair"
+                to="/screens/add"
                 onClick={(event) =>
-                  void openPairScreen(event, ["pair-screen"], "/screens/pair")
+                  void openPairScreen(event, ["add-screen"], "/screens/add")
                 }
               >
-                <Plus aria-hidden="true" /> {t("page.pairScreen")}
+                <Plus aria-hidden="true" /> {t("setup.title")}
               </Link>
             )}
-            {pairable && !archive && <AddBrowserPlayer />}
             <ActionMenuButton
               label={t("page.moreActions")}
               actions={takeoverActions}
@@ -690,10 +698,8 @@ function useActiveTakeoverCount(enabled: boolean) {
   ).length;
 }
 
-/* A takeover is rare, high-impact, and irreversible from the player's
-   point of view, so it stays a quiet header action until one is actually running.
-   While a takeover is active the banner below becomes the loudest thing on the
-   page, which is the only time the danger treatment is truthful. */
+/* Reserve the danger treatment for the banner of an active Takeover.
+   Keep the header action visually quiet. */
 export function ActiveTakeoverBanners({ canManage }: { canManage: boolean }) {
   const { t } = useTranslation(["screens", "common"]);
   const formatLocale = useFormatLocale();
@@ -1552,6 +1558,7 @@ export function ScreenListContent({
   onRefresh?: () => Promise<unknown>;
 }) {
   const { t } = useTranslation(["screens", "common"]);
+  const { t: updateT } = useTranslation("settings");
   const formatLocale = useFormatLocale();
   const openPairScreen = useNativePairScreen();
   const [search, setSearch] = useFleetPreference<string>(
@@ -1566,10 +1573,19 @@ export function ScreenListContent({
     fleetPreferenceKeys.location,
     "",
   );
-  const [platform, setPlatform] = useFleetPreference<string>(
+  const [savedPlatform, savePlatform] = useFleetPreference<string>(
     fleetPreferenceKeys.platform,
     "",
   );
+  const [fleetParams, setFleetParams] = useSearchParams();
+  const platform = fleetParams.get("platform") ?? savedPlatform;
+  const setPlatform = (value: string) => {
+    savePlatform(value);
+    const next = new URLSearchParams(fleetParams);
+    if (value) next.set("platform", value);
+    else next.delete("platform");
+    setFleetParams(next, { replace: true, preventScrollReset: true });
+  };
   const [playing, setPlaying] = useFleetPreference<string>(
     fleetPreferenceKeys.playing,
     "",
@@ -1649,6 +1665,8 @@ export function ScreenListContent({
         screen.roomName,
         screen.roomNumber,
         screen.platform,
+        screen.playerFamily,
+        screenPlayerLabel(screen, t),
         screen.deviceModel,
         screen.nowPlayingName,
       ]
@@ -1659,7 +1677,7 @@ export function ScreenListContent({
         (!needle || haystack.includes(needle)) &&
         statusMatch &&
         (!location || screen.locationId === location) &&
-        (!platform || screen.platform === platform) &&
+        screenMatchesFleetPlatform(platform, screen) &&
         playingMatch &&
         syncMatch &&
         (!orientation || orientation === orientationValue) &&
@@ -1675,6 +1693,7 @@ export function ScreenListContent({
     search,
     status,
     syncGroup,
+    t,
     update,
   ]);
   const visibleGroups = useMemo(
@@ -1702,10 +1721,20 @@ export function ScreenListContent({
   const filterSources = useMemo<FleetFilterSources>(
     () => ({
       locations: locationItems,
-      platforms: [...new Set(screens.map((item) => item.platform))]
+      platforms: [
+        ...new Set([
+          ...screens.map(screenFleetPlatform),
+          ...(screens.some((item) => screenMatchesFleetPlatform("linux", item))
+            ? ["linux"]
+            : []),
+          platform,
+        ]),
+      ]
         .filter(Boolean)
-        .sort()
-        .map((value) => ({ value, label: platformLabel(value, t) })),
+        .map((value) => ({ value, label: fleetPlatformLabel(value, t) }))
+        .sort((left, right) =>
+          left.label.localeCompare(right.label, formatLocale),
+        ),
       displayGroups: [
         ...new Map(
           screens
@@ -1720,7 +1749,7 @@ export function ScreenListContent({
         ).entries(),
       ].map(([id, name]) => ({ id, name })),
     }),
-    [locationItems, screens, t],
+    [formatLocale, locationItems, platform, screens, t],
   );
   // Every active facet is shown and removable here, so the Filters count is
   // never the only sign that the fleet is narrowed.
@@ -1740,7 +1769,7 @@ export function ScreenListContent({
       case "location":
         return locationItems.find((item) => item.id === value)?.name ?? value;
       case "platform":
-        return platformLabel(value, t);
+        return fleetPlatformLabel(value, t);
       case "playing":
         return value === "presentation"
           ? t("list.playingOptions.presentation")
@@ -1904,12 +1933,12 @@ export function ScreenListContent({
           {canManage ? (
             <Link
               className={buttonVariants({ variant: "default", size: "sm" })}
-              to="/screens/pair"
+              to="/screens/add"
               onClick={(event) =>
-                void openPairScreen(event, ["pair-screen"], "/screens/pair")
+                void openPairScreen(event, ["add-screen"], "/screens/add")
               }
             >
-              {t("page.pairScreen")}
+              {t("setup.title")}
             </Link>
           ) : (
             <p className="text-sm text-muted-foreground">
@@ -2021,6 +2050,21 @@ export function ScreenListContent({
             onClick={() => setRestartTargets(selectedScreens)}
           >
             <RefreshCw aria-hidden="true" /> {t("list.restart")}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            nativeButton={false}
+            render={
+              <Link
+                to="/settings/player/updates"
+                state={{
+                  updateScreenIds: selectedScreens.map((screen) => screen.id),
+                }}
+              />
+            }
+          >
+            {updateT("updates.overview.availableBuilds")}
           </Button>
           <ButtonGroup>
             <FleetFilterSelect
@@ -2572,6 +2616,10 @@ export function ScreenGridCard({
       ? "error"
       : previewRailState(previewState, preview.data?.capturedAt, now);
   const captureFailed = preview.data?.status === "capture_error";
+  const startupFailure =
+    previewState === "capture-error"
+      ? rendererStartupFailure(preview.data?.captureFailureStatus)
+      : undefined;
   const portrait = screen.screenHeight > screen.screenWidth;
   const actions = selectionActive
     ? []
@@ -2643,11 +2691,13 @@ export function ScreenGridCard({
             ) : (
               <span className="grid min-h-32 place-items-center gap-1 text-center text-xs text-slate-300">
                 <Monitor className="size-6" aria-hidden="true" />
-                {captureFailed
-                  ? t("livePreview.states.captureError.label")
-                  : screen.status === "offline"
-                    ? t("grid.offline")
-                    : t("grid.unavailable")}
+                {startupFailure
+                  ? t(`playerHealth.causes.${startupFailure}`)
+                  : captureFailed
+                    ? t("livePreview.states.captureError.label")
+                    : screen.status === "offline"
+                      ? t("grid.offline")
+                      : t("grid.unavailable")}
               </span>
             )}
           </AspectRatio>
@@ -2709,11 +2759,17 @@ export function ScreenGridCard({
   );
 }
 
-export function ScreensPairRoute() {
+export function ScreensPairRoute({
+  guided = false,
+  phoneSetup = false,
+}: {
+  guided?: boolean;
+  phoneSetup?: boolean;
+}) {
   return (
     <>
       <ScreensPage />
-      <PairScreenDialog />
+      <PairScreenDialog guided={guided} phoneSetup={phoneSetup} />
     </>
   );
 }
@@ -2804,6 +2860,9 @@ export function ScreenDetailPage() {
   const [pendingDestination, setPendingDestination] =
     useState<ScreenTabDestination | null>(null);
   const [airplayOpen, setAirplayOpen] = useState(false);
+  const { t: tAirPlay } = useTranslation("alerts");
+  const openNativeWorkflow = useOpenNativeWorkflow();
+  const openQuickPresent = useOpenQuickPresent();
   const [quickPresentOpen, setQuickPresentOpen] = useState(
     () => searchParams.get("present") === "1",
   );
@@ -3173,7 +3232,14 @@ export function ScreenDetailPage() {
         actions={
           <>
             {canAssignScreens(auth.status) && (
-              <Button size="sm" onClick={() => setQuickPresentOpen(true)}>
+              <Button
+                size="sm"
+                onClick={() =>
+                  openQuickPresent("screen", screen.id, () =>
+                    setQuickPresentOpen(true),
+                  )
+                }
+              >
                 <Play aria-hidden="true" /> {t("detail.present")}
               </Button>
             )}
@@ -3213,7 +3279,21 @@ export function ScreenDetailPage() {
                             id: "airplay",
                             label: t("detail.airplay"),
                             icon: "airplay",
-                            onSelect: () => setAirplayOpen(true),
+                            onSelect: () =>
+                              openNativeWorkflow(
+                                {
+                                  path: presentationPath(
+                                    "airplay",
+                                    "screen",
+                                    screen.id,
+                                  ),
+                                  title: tAirPlay("airplay.title", {
+                                    name: screen.name,
+                                  }),
+                                  size: "full",
+                                },
+                                () => setAirplayOpen(true),
+                              ),
                           },
                         ]
                       : []),
@@ -3440,6 +3520,7 @@ export function ScreenDetailPage() {
                 ) : (
                   <LivePreviewPanel
                     screenId={id}
+                    health={reliability.data?.playerHealth}
                     onOpenHistory={() => setDetailPanel("snapshots", true)}
                   />
                 )}
@@ -3534,7 +3615,22 @@ export function ScreenDetailPage() {
                   csrfToken={auth.status?.csrfToken ?? ""}
                 />
               )}
+              {canManageScreens(auth.status) && legacyScreen(screen) && (
+                <GuidanceNotice
+                  id="legacy"
+                  count={1}
+                  href="https://tilecast.org/edge/migrate/"
+                  warning
+                />
+              )}
               <ScreenPlaybackCard
+                compatibilityProfile={
+                  isBrowserPlayer
+                    ? "browser"
+                    : screenFleetPlatform(screen) === "edge"
+                      ? "edge"
+                      : undefined
+                }
                 screenId={id}
                 screenName={screen.name}
                 screenStatus={screen.status}
@@ -3642,7 +3738,7 @@ export function ScreenDetailPage() {
             <TabsList
               aria-label={t("detail.deviceNav")}
               variant="line"
-              className="sticky top-0 z-10 grid w-full grid-cols-4 rounded-none border-b border-border bg-popover p-0"
+              className="sticky top-0 z-10 w-full rounded-none border-b border-border bg-popover"
             >
               <TabsTrigger value="playback">
                 {t("detail.sectionPlayback")}
@@ -3658,328 +3754,103 @@ export function ScreenDetailPage() {
               </TabsTrigger>
             </TabsList>
 
-            {manageSection === "playback" && (
-              <section
-                className="space-y-3"
-                aria-labelledby="playback-diagnostics-heading"
-              >
-                <h3
-                  id="playback-diagnostics-heading"
-                  className="text-sm font-semibold"
+            <TabsContent value="playback">
+              {manageSection === "playback" && (
+                <section
+                  className="space-y-3"
+                  aria-labelledby="playback-diagnostics-heading"
                 >
-                  {t("diagnostics.playbackTitle")}
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  {t("diagnostics.playbackBody")}
-                </p>
-                <ScreenPlaybackDiagnostics
-                  assignment={assignment.data}
-                  plan={plan.data}
-                  loading={assignment.isPending || plan.isPending}
-                />
-              </section>
-            )}
-
-            {manageSection === "health" && isBrowserPlayer && (
-              <section
-                className="space-y-3"
-                aria-labelledby="browser-health-heading"
-              >
-                <h3
-                  id="browser-health-heading"
-                  className="text-sm font-semibold"
+                  <h3
+                    id="playback-diagnostics-heading"
+                    className="text-sm font-semibold"
+                  >
+                    {t("diagnostics.playbackTitle")}
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    {t("diagnostics.playbackBody")}
+                  </p>
+                  <ScreenPlaybackDiagnostics
+                    assignment={assignment.data}
+                    plan={plan.data}
+                    loading={assignment.isPending || plan.isPending}
+                  />
+                </section>
+              )}
+            </TabsContent>
+            <TabsContent value="health">
+              {manageSection === "health" && isBrowserPlayer && (
+                <section
+                  className="space-y-3"
+                  aria-labelledby="browser-health-heading"
                 >
-                  {t("detail.healthTitle")}
-                </h3>
-                <BrowserPlayerDiagnostics
-                  screenId={id}
-                  screenStatus={screen.status}
-                  playbackState={assignment.data?.playbackState}
-                  lastPlaybackError={assignment.data?.lastPlaybackError}
-                  reliability={reliability.data}
-                />
-              </section>
-            )}
+                  <h3
+                    id="browser-health-heading"
+                    className="text-sm font-semibold"
+                  >
+                    {t("detail.healthTitle")}
+                  </h3>
+                  <BrowserPlayerDiagnostics
+                    screenId={id}
+                    screenStatus={screen.status}
+                    playbackState={assignment.data?.playbackState}
+                    lastPlaybackError={assignment.data?.lastPlaybackError}
+                    reliability={reliability.data}
+                  />
+                </section>
+              )}
 
-            {manageSection === "health" && !isBrowserPlayer && (
-              <section
-                className="space-y-3"
-                aria-labelledby="reliability-heading"
-              >
-                <h3 id="reliability-heading" className="text-sm font-semibold">
-                  {t("detail.healthTitle")}
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  {t("detail.healthBody")}
-                </p>
-                <PlayerHealthSummary
-                  health={reliability.data?.playerHealth}
-                  reliability={reliability.data}
-                  screenId={id}
-                  loading={reliability.isPending}
-                />
-                <section className="min-w-0 space-y-3 rounded-xl border border-border border-l-4 border-l-primary bg-muted/20">
-                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border p-4">
-                    <div className="min-w-0 space-y-1">
-                      <h4 className="text-sm font-semibold">
-                        {t("detail.zeroTouch")}
-                      </h4>
-                      <p className="text-sm text-muted-foreground">
-                        {t("detail.zeroTouchBody")}
-                      </p>
-                    </div>
-                    <Badge variant="outline">
-                      {zeroTouchReadiness(reliability.data, t)}
-                    </Badge>
-                  </div>
-                  <dl className="grid gap-3 px-4 pb-4 sm:grid-cols-2 [&_dd]:mt-1 [&_dd]:break-words [&_dd]:text-sm [&_dt]:text-xs [&_dt]:text-muted-foreground">
-                    <div>
-                      <dt>{t("detail.factCommissioning")}</dt>
-                      <dd>
-                        {formatReportedStatus(
-                          reliability.data?.commissioningState,
-                          t,
-                          t("detail.notStarted"),
-                        )}
-                        {typeof reliability.data?.commissioningStep ===
-                          "string" && reliability.data.commissioningStep.trim()
-                          ? ` · ${formatReportedStatus(reliability.data.commissioningStep, t, "")}`
-                          : ""}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{t("detail.factAccessibilityReturn")}</dt>
-                      <dd>
-                        {formatReportedStatus(
-                          reliability.data?.accessibilityServiceState,
-                          t,
-                        )}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{t("detail.factLaunchAfterBoot")}</dt>
-                      <dd>
-                        {reliability.data?.bootLaunchVerified
-                          ? t("detail.bootVerified")
-                          : reportsAutostart(reliability.data)
-                            ? // Linux has no boot-attempt counter; the autostart row
-                              // below carries the detail.
-                              t("detail.bootUnverified")
-                            : t("detail.bootAttempts", {
-                                count: formatReportedCount(
-                                  reliability.data?.bootAttemptCount,
-                                ),
-                              })}
-                      </dd>
-                    </div>
-                    {reportsAutostart(reliability.data) && (
-                      <div>
-                        <dt>{t("detail.factAutostart")}</dt>
-                        <dd>{autostartSummary(reliability.data, t)}</dd>
+              {manageSection === "health" && !isBrowserPlayer && (
+                <section
+                  className="space-y-3"
+                  aria-labelledby="reliability-heading"
+                >
+                  <h3
+                    id="reliability-heading"
+                    className="text-sm font-semibold"
+                  >
+                    {t("detail.healthTitle")}
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    {t("detail.healthBody")}
+                  </p>
+                  <PlayerHealthSummary
+                    health={reliability.data?.playerHealth}
+                    reliability={reliability.data}
+                    screenId={id}
+                    loading={reliability.isPending}
+                  />
+                  <section className="min-w-0 space-y-3 rounded-xl border border-border border-l-4 border-l-primary bg-muted/20">
+                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border p-4">
+                      <div className="min-w-0 space-y-1">
+                        <h4 className="text-sm font-semibold">
+                          {t("detail.zeroTouch")}
+                        </h4>
+                        <p className="text-sm text-muted-foreground">
+                          {t("detail.zeroTouchBody")}
+                        </p>
                       </div>
-                    )}
-                    <div>
-                      <dt>{t("detail.factCachedFallback")}</dt>
-                      <dd>
-                        {reliability.data?.cachedFallbackAvailable
-                          ? t("detail.available")
-                          : t("detail.notConfirmed")}
-                      </dd>
+                      <Badge variant="outline">
+                        {zeroTouchReadiness(reliability.data, t)}
+                      </Badge>
                     </div>
-                    {isAndroidScreen(screen.platform) && (
+                    <dl className="grid gap-3 px-4 pb-4 sm:grid-cols-2 [&_dd]:mt-1 [&_dd]:break-words [&_dd]:text-sm [&_dt]:text-xs [&_dt]:text-muted-foreground">
                       <div>
-                        <dt>{t("detail.factInstallPermission")}</dt>
+                        <dt>{t("detail.factCommissioning")}</dt>
                         <dd>
                           {formatReportedStatus(
-                            screen.installPermissionStatus,
+                            reliability.data?.commissioningState,
                             t,
+                            t("detail.notStarted"),
                           )}
-                        </dd>
-                      </div>
-                    )}
-                    <div>
-                      <dt>{t("detail.factFreeStorage")}</dt>
-                      <dd>
-                        {screen.availableStorageBytes == null
-                          ? t("shared.notReported")
-                          : formatBytes(
-                              screen.availableStorageBytes,
-                              formatLocale,
-                            )}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{t("detail.factLastHealthy")}</dt>
-                      <dd>
-                        {reliability.data?.lastHealthyPlaybackAt
-                          ? new Date(
-                              reliability.data.lastHealthyPlaybackAt,
-                            ).toLocaleString(formatLocale)
-                          : t("shared.notReported")}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{t("detail.factUpdateReadiness")}</dt>
-                      <dd>
-                        {formatReportedStatus(
-                          reliability.data?.updateReadiness,
-                          t,
-                        )}
-                      </dd>
-                    </div>
-                    {screen.platform.toLowerCase() === "linux" && (
-                      <>
-                        <div>
-                          <dt>{t("detail.factDisplayControl")}</dt>
-                          <dd>
-                            {reliability.data?.displayControlProvider
-                              ? t("detail.providerCapabilities", {
-                                  provider:
-                                    reliability.data.displayControlProvider,
-                                  count: Object.keys(
-                                    reliability.data
-                                      .displayControlCapabilities ?? {},
-                                  ).length,
-                                })
-                              : t("shared.notReported")}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>{t("detail.factDisplayState")}</dt>
-                          <dd>
-                            {formatReportedStatus(
-                              reliability.data?.displayPowerState,
-                              t,
-                            )}
-                            {reliability.data
-                              ?.displayControlLastCommandResult ===
-                              "display_command_sent" &&
-                            reliability.data?.displayPowerStateConfirmed ===
-                              false
-                              ? t("detail.displayNotConfirmed")
-                              : ""}
-                            {reliability.data?.displayControlPolicyState ===
-                            "powered_off_by_policy"
-                              ? t("detail.displayPolicyOff")
-                              : ""}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>{t("detail.factLastDisplayCommand")}</dt>
-                          <dd>
-                            {reliability.data?.displayControlLastCommandState
-                              ? `${formatReportedStatus(reliability.data.displayControlLastCommandState, t)}${reliability.data.displayControlLastCommandResult ? ` · ${reliability.data.displayControlLastCommandResult}` : ""}`
-                              : t("shared.notReported")}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>{t("detail.factAirplayPresent")}</dt>
-                          <dd>
-                            {reliability.data?.airplaySupported
-                              ? t("detail.airplayReady", {
-                                  profile:
-                                    reliability.data.airplayMaxProfile ??
-                                    t("detail.profilePending"),
-                                })
-                              : t("detail.airplayNotReady")}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>{t("detail.factAirplayDecoder")}</dt>
-                          <dd>
-                            {reliability.data?.airplayDecoder ??
-                              t("shared.notReported")}
-                            {reliability.data?.airplayHardwareDecode
-                              ? t("detail.decoderHardware")
-                              : t("detail.decoderSoftware")}
-                          </dd>
-                        </div>
-                      </>
-                    )}
-                    <div>
-                      <dt>{t("detail.factPlayerCapabilities")}</dt>
-                      <dd>
-                        {formatPlayerCapabilities(
-                          reliability.data?.playerCapabilities,
-                          t,
-                        )}
-                      </dd>
-                    </div>
-                  </dl>
-                </section>
-                {screen.platform.toLowerCase() === "linux" && (
-                  <ScreenPresentationNetworkPanel
-                    screen={screen}
-                    canManage={canManageScreens(auth.status)}
-                    csrfToken={auth.status?.csrfToken ?? ""}
-                  />
-                )}
-                <dl className="grid gap-3 rounded-xl border border-border p-4 sm:grid-cols-2 [&_dd]:mt-1 [&_dd]:break-words [&_dd]:text-sm [&_dt]:text-xs [&_dt]:text-muted-foreground">
-                  <div>
-                    <dt>{t("detail.factReliabilityMode")}</dt>
-                    <dd>
-                      {t("detail.reliabilityModeValue", {
-                        configured: formatReportedStatus(
-                          reliability.data?.configuredMode,
-                          t,
-                        ),
-                        effective: formatReportedStatus(
-                          reliability.data?.effectiveMode,
-                          t,
-                        ),
-                      })}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t("detail.factForeground")}</dt>
-                    <dd>
-                      {formatReportedStatus(
-                        reliability.data?.foregroundState,
-                        t,
-                      )}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t("detail.factBootRecovery")}</dt>
-                    <dd>
-                      {formatReportedStatus(
-                        reliability.data?.bootRecoveryResult,
-                        t,
-                      )}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t("detail.factImmersive")}</dt>
-                    <dd>
-                      {reliability.data?.immersiveModeActive
-                        ? t("detail.immersive")
-                        : t("detail.notImmersive")}{" "}
-                      ·{" "}
-                      {reliability.data?.keepScreenOn
-                        ? t("detail.keptAwake")
-                        : t("detail.wakeReleased")}
-                    </dd>
-                  </div>
-                  {isAndroidScreen(screen.platform) && (
-                    <>
-                      <div>
-                        <dt>{t("detail.factManagedKiosk")}</dt>
-                        <dd>
-                          {t("detail.lockTaskValue", {
-                            mode: formatReportedStatus(
-                              reliability.data?.managedKioskCapability,
-                              t,
-                            ),
-                            state: formatReportedStatus(
-                              reliability.data?.lockTaskState,
-                              t,
-                              t("detail.lockStateUnknown"),
-                            ),
-                          })}
+                          {typeof reliability.data?.commissioningStep ===
+                            "string" &&
+                          reliability.data.commissioningStep.trim()
+                            ? ` · ${formatReportedStatus(reliability.data.commissioningStep, t, "")}`
+                            : ""}
                         </dd>
                       </div>
                       <div>
-                        <dt>{t("detail.factAccessibilityControl")}</dt>
+                        <dt>{t("detail.factAccessibilityReturn")}</dt>
                         <dd>
                           {formatReportedStatus(
                             reliability.data?.accessibilityServiceState,
@@ -3987,176 +3858,368 @@ export function ScreenDetailPage() {
                           )}
                         </dd>
                       </div>
-                    </>
-                  )}
-                  <div>
-                    <dt>{t("detail.factActiveHours")}</dt>
-                    <dd>
-                      {formatReportedStatus(
-                        reliability.data?.activeHoursState,
-                        t,
-                      )}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t("detail.factSleepSupport")}</dt>
-                    <dd>
-                      {formatReportedStatus(
-                        reliability.data?.sleepCapability,
-                        t,
-                      )}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t("detail.factRecovery")}</dt>
-                    <dd>
-                      {t("detail.recoveryValue", {
-                        level: formatReportedCount(
-                          reliability.data?.recoveryLevel,
-                        ),
-                        count: formatReportedCount(
-                          reliability.data?.recoveryCount,
-                        ),
-                        state: reliability.data?.safeMode
-                          ? t("detail.safeActive")
-                          : t("detail.safeInactive"),
-                      })}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t("detail.factMaintenance")}</dt>
-                    <dd>
-                      {reliability.data?.maintenanceSessionExpiresAt
-                        ? t("detail.maintenanceUntil", {
-                            date: new Date(
-                              reliability.data.maintenanceSessionExpiresAt,
-                            ).toLocaleString(formatLocale),
-                          })
-                        : t("detail.maintenanceInactive")}
-                    </dd>
-                  </div>
-                </dl>
-                {reliabilityCapabilityWarning(reliability.data, t) && (
-                  <Alert>
-                    <AlertDescription>
-                      {reliabilityCapabilityWarning(reliability.data, t)}
-                    </AlertDescription>
-                  </Alert>
-                )}
-                {autostartWarning(reliability.data, t) && (
-                  <Alert>
-                    <AlertDescription>
-                      {autostartWarning(reliability.data, t)}
-                    </AlertDescription>
-                  </Alert>
-                )}
-                {canManageScreens(auth.status) && (
-                  <>
-                    <section
-                      className="overflow-hidden rounded-xl border border-border"
-                      aria-labelledby="reliability-controls-title"
-                    >
-                      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-3">
-                        <div className="space-y-0.5">
-                          <h4
-                            id="reliability-controls-title"
-                            className="text-sm font-medium"
-                          >
-                            {t("detail.controlsTitle")}
-                          </h4>
-                          <p className="text-sm text-muted-foreground">
-                            {t("detail.controlsBody")}
-                          </p>
+                      <div>
+                        <dt>{t("detail.factLaunchAfterBoot")}</dt>
+                        <dd>
+                          {reliability.data?.bootLaunchVerified
+                            ? t("detail.bootVerified")
+                            : reportsAutostart(reliability.data)
+                              ? // Linux has no boot-attempt counter; the autostart row
+                                // below carries the detail.
+                                t("detail.bootUnverified")
+                              : t("detail.bootAttempts", {
+                                  count: formatReportedCount(
+                                    reliability.data?.bootAttemptCount,
+                                  ),
+                                })}
+                        </dd>
+                      </div>
+                      {reportsAutostart(reliability.data) && (
+                        <div>
+                          <dt>{t("detail.factAutostart")}</dt>
+                          <dd>{autostartSummary(reliability.data, t)}</dd>
                         </div>
-                        {command.isPending && (
-                          <Badge>{t("detail.sending")}</Badge>
-                        )}
-                      </header>
-                      <div className="grid gap-3 p-4 md:grid-cols-2">
-                        {isAndroidScreen(screen.platform) && (
-                          <div className="space-y-3 rounded-xl border border-border p-4">
-                            <div className="space-y-0.5">
-                              <h5 className="text-sm font-medium">
-                                {t("detail.powerTitle")}
-                              </h5>
-                              <p className="text-sm text-muted-foreground">
-                                {t("detail.powerBody")}
-                              </p>
-                            </div>
-                            <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1 [&_button]:h-auto [&_button]:min-h-10 [&_button]:whitespace-normal [&_button]:py-2 [&_button]:text-center">
-                              <Button
-                                variant="outline"
-                                disabled={command.isPending}
-                                onClick={() =>
-                                  command.mutate({
-                                    type: "power_assist_sleep",
-                                    payload: {},
+                      )}
+                      <div>
+                        <dt>{t("detail.factCachedFallback")}</dt>
+                        <dd>
+                          {reliability.data?.cachedFallbackAvailable
+                            ? t("detail.available")
+                            : t("detail.notConfirmed")}
+                        </dd>
+                      </div>
+                      {isAndroidScreen(screen.platform) && (
+                        <div>
+                          <dt>{t("detail.factInstallPermission")}</dt>
+                          <dd>
+                            {formatReportedStatus(
+                              screen.installPermissionStatus,
+                              t,
+                            )}
+                          </dd>
+                        </div>
+                      )}
+                      <div>
+                        <dt>{t("detail.factFreeStorage")}</dt>
+                        <dd>
+                          {screen.availableStorageBytes == null
+                            ? t("shared.notReported")
+                            : formatBytes(
+                                screen.availableStorageBytes,
+                                formatLocale,
+                              )}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>{t("detail.factLastHealthy")}</dt>
+                        <dd>
+                          {reliability.data?.lastHealthyPlaybackAt
+                            ? new Date(
+                                reliability.data.lastHealthyPlaybackAt,
+                              ).toLocaleString(formatLocale)
+                            : t("shared.notReported")}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>{t("detail.factUpdateReadiness")}</dt>
+                        <dd>
+                          {formatReportedStatus(
+                            reliability.data?.updateReadiness,
+                            t,
+                          )}
+                        </dd>
+                      </div>
+                      {screen.platform.toLowerCase() === "linux" && (
+                        <>
+                          <div>
+                            <dt>{t("detail.factDisplayControl")}</dt>
+                            <dd>
+                              {reliability.data?.displayControlProvider
+                                ? t("detail.providerCapabilities", {
+                                    provider:
+                                      reliability.data.displayControlProvider,
+                                    count: Object.keys(
+                                      reliability.data
+                                        .displayControlCapabilities ?? {},
+                                    ).length,
                                   })
-                                }
-                              >
-                                {t("detail.testSleep")}
-                              </Button>
-                              <Button
-                                variant="outline"
-                                disabled={command.isPending}
-                                onClick={() =>
-                                  command.mutate({
-                                    type: "power_assist_wake",
-                                    payload: {},
-                                  })
-                                }
-                              >
-                                {t("detail.testWake")}
-                              </Button>
-                            </div>
+                                : t("shared.notReported")}
+                            </dd>
                           </div>
+                          <div>
+                            <dt>{t("detail.factDisplayState")}</dt>
+                            <dd>
+                              {formatReportedStatus(
+                                reliability.data?.displayPowerState,
+                                t,
+                              )}
+                              {reliability.data
+                                ?.displayControlLastCommandResult ===
+                                "display_command_sent" &&
+                              reliability.data?.displayPowerStateConfirmed ===
+                                false
+                                ? t("detail.displayNotConfirmed")
+                                : ""}
+                              {reliability.data?.displayControlPolicyState ===
+                              "powered_off_by_policy"
+                                ? t("detail.displayPolicyOff")
+                                : ""}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt>{t("detail.factLastDisplayCommand")}</dt>
+                            <dd>
+                              {reliability.data?.displayControlLastCommandState
+                                ? `${formatReportedStatus(reliability.data.displayControlLastCommandState, t)}${reliability.data.displayControlLastCommandResult ? ` · ${reliability.data.displayControlLastCommandResult}` : ""}`
+                                : t("shared.notReported")}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt>{t("detail.factAirplayPresent")}</dt>
+                            <dd>
+                              {reliability.data?.airplaySupported
+                                ? t("detail.airplayReady", {
+                                    profile:
+                                      reliability.data.airplayMaxProfile ??
+                                      t("detail.profilePending"),
+                                  })
+                                : t("detail.airplayNotReady")}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt>{t("detail.factAirplayDecoder")}</dt>
+                            <dd>
+                              {reliability.data?.airplayDecoder ??
+                                t("shared.notReported")}
+                              {reliability.data?.airplayHardwareDecode
+                                ? t("detail.decoderHardware")
+                                : t("detail.decoderSoftware")}
+                            </dd>
+                          </div>
+                        </>
+                      )}
+                      <div>
+                        <dt>{t("detail.factPlayerCapabilities")}</dt>
+                        <dd>
+                          {formatPlayerCapabilities(
+                            reliability.data?.playerCapabilities,
+                            t,
+                          )}
+                        </dd>
+                      </div>
+                    </dl>
+                  </section>
+                  {screen.platform.toLowerCase() === "linux" && (
+                    <ScreenPresentationNetworkPanel
+                      screen={screen}
+                      canManage={canManageScreens(auth.status)}
+                      csrfToken={auth.status?.csrfToken ?? ""}
+                    />
+                  )}
+                  <dl className="grid gap-3 rounded-xl border border-border p-4 sm:grid-cols-2 [&_dd]:mt-1 [&_dd]:break-words [&_dd]:text-sm [&_dt]:text-xs [&_dt]:text-muted-foreground">
+                    <div>
+                      <dt>{t("detail.factReliabilityMode")}</dt>
+                      <dd>
+                        {t("detail.reliabilityModeValue", {
+                          configured: formatReportedStatus(
+                            reliability.data?.configuredMode,
+                            t,
+                          ),
+                          effective: formatReportedStatus(
+                            reliability.data?.effectiveMode,
+                            t,
+                          ),
+                        })}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t("detail.factForeground")}</dt>
+                      <dd>
+                        {formatReportedStatus(
+                          reliability.data?.foregroundState,
+                          t,
                         )}
-                        <div className="space-y-3 rounded-xl border border-border p-4">
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t("detail.factBootRecovery")}</dt>
+                      <dd>
+                        {formatReportedStatus(
+                          reliability.data?.bootRecoveryResult,
+                          t,
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t("detail.factImmersive")}</dt>
+                      <dd>
+                        {reliability.data?.immersiveModeActive
+                          ? t("detail.immersive")
+                          : t("detail.notImmersive")}{" "}
+                        ·{" "}
+                        {reliability.data?.keepScreenOn
+                          ? t("detail.keptAwake")
+                          : t("detail.wakeReleased")}
+                      </dd>
+                    </div>
+                    {isAndroidScreen(screen.platform) && (
+                      <>
+                        <div>
+                          <dt>{t("detail.factManagedKiosk")}</dt>
+                          <dd>
+                            {t("detail.lockTaskValue", {
+                              mode: formatReportedStatus(
+                                reliability.data?.managedKioskCapability,
+                                t,
+                              ),
+                              state: formatReportedStatus(
+                                reliability.data?.lockTaskState,
+                                t,
+                                t("detail.lockStateUnknown"),
+                              ),
+                            })}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>{t("detail.factAccessibilityControl")}</dt>
+                          <dd>
+                            {formatReportedStatus(
+                              reliability.data?.accessibilityServiceState,
+                              t,
+                            )}
+                          </dd>
+                        </div>
+                      </>
+                    )}
+                    <div>
+                      <dt>{t("detail.factActiveHours")}</dt>
+                      <dd>
+                        {formatReportedStatus(
+                          reliability.data?.activeHoursState,
+                          t,
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t("detail.factSleepSupport")}</dt>
+                      <dd>
+                        {formatReportedStatus(
+                          reliability.data?.sleepCapability,
+                          t,
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t("detail.factRecovery")}</dt>
+                      <dd>
+                        {t("detail.recoveryValue", {
+                          level: formatReportedCount(
+                            reliability.data?.recoveryLevel,
+                          ),
+                          count: formatReportedCount(
+                            reliability.data?.recoveryCount,
+                          ),
+                          state: reliability.data?.safeMode
+                            ? t("detail.safeActive")
+                            : t("detail.safeInactive"),
+                        })}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t("detail.factMaintenance")}</dt>
+                      <dd>
+                        {reliability.data?.maintenanceSessionExpiresAt
+                          ? t("detail.maintenanceUntil", {
+                              date: new Date(
+                                reliability.data.maintenanceSessionExpiresAt,
+                              ).toLocaleString(formatLocale),
+                            })
+                          : t("detail.maintenanceInactive")}
+                      </dd>
+                    </div>
+                  </dl>
+                  {reliabilityCapabilityWarning(reliability.data, t) && (
+                    <Alert>
+                      <AlertDescription>
+                        {reliabilityCapabilityWarning(reliability.data, t)}
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                  {autostartWarning(reliability.data, t) && (
+                    <Alert>
+                      <AlertDescription>
+                        {autostartWarning(reliability.data, t)}
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                  {canManageScreens(auth.status) && (
+                    <>
+                      <section
+                        className="overflow-hidden rounded-xl border border-border"
+                        aria-labelledby="reliability-controls-title"
+                      >
+                        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-3">
                           <div className="space-y-0.5">
-                            <h5 className="text-sm font-medium">
-                              {t("detail.recoveryTitle")}
-                            </h5>
+                            <h4
+                              id="reliability-controls-title"
+                              className="text-sm font-medium"
+                            >
+                              {t("detail.controlsTitle")}
+                            </h4>
                             <p className="text-sm text-muted-foreground">
-                              {t("detail.recoveryBody")}
+                              {t("detail.controlsBody")}
                             </p>
                           </div>
-                          <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1 [&_button]:h-auto [&_button]:min-h-10 [&_button]:whitespace-normal [&_button]:py-2 [&_button]:text-center">
-                            <Button
-                              variant="outline"
-                              disabled={command.isPending}
-                              onClick={() =>
-                                command.mutate({
-                                  type: "retry_player_recovery",
-                                  payload: {},
-                                })
-                              }
-                            >
-                              {t("detail.retryRecovery")}
-                            </Button>
-                            <Button
-                              variant="outline"
-                              disabled={
-                                command.isPending || !reliability.data?.safeMode
-                              }
-                              onClick={() =>
-                                command.mutate({
-                                  type: "exit_safe_mode",
-                                  payload: {},
-                                })
-                              }
-                            >
-                              {t("detail.exitSafe")}
-                            </Button>
-                          </div>
-                        </div>
-                        {reportsAutostart(reliability.data) && (
+                          {command.isPending && (
+                            <Badge>{t("detail.sending")}</Badge>
+                          )}
+                        </header>
+                        <div className="grid gap-3 p-4 md:grid-cols-2">
+                          {isAndroidScreen(screen.platform) && (
+                            <div className="space-y-3 rounded-xl border border-border p-4">
+                              <div className="space-y-0.5">
+                                <h5 className="text-sm font-medium">
+                                  {t("detail.powerTitle")}
+                                </h5>
+                                <p className="text-sm text-muted-foreground">
+                                  {t("detail.powerBody")}
+                                </p>
+                              </div>
+                              <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1 [&_button]:h-auto [&_button]:min-h-10 [&_button]:whitespace-normal [&_button]:py-2 [&_button]:text-center">
+                                <Button
+                                  variant="outline"
+                                  disabled={command.isPending}
+                                  onClick={() =>
+                                    command.mutate({
+                                      type: "power_assist_sleep",
+                                      payload: {},
+                                    })
+                                  }
+                                >
+                                  {t("detail.testSleep")}
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  disabled={command.isPending}
+                                  onClick={() =>
+                                    command.mutate({
+                                      type: "power_assist_wake",
+                                      payload: {},
+                                    })
+                                  }
+                                >
+                                  {t("detail.testWake")}
+                                </Button>
+                              </div>
+                            </div>
+                          )}
                           <div className="space-y-3 rounded-xl border border-border p-4">
                             <div className="space-y-0.5">
                               <h5 className="text-sm font-medium">
-                                {t("detail.autostartTitle")}
+                                {t("detail.recoveryTitle")}
                               </h5>
                               <p className="text-sm text-muted-foreground">
-                                {t("detail.autostartBody")}
+                                {t("detail.recoveryBody")}
                               </p>
                             </div>
                             <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1 [&_button]:h-auto [&_button]:min-h-10 [&_button]:whitespace-normal [&_button]:py-2 [&_button]:text-center">
@@ -4165,663 +4228,731 @@ export function ScreenDetailPage() {
                                 disabled={command.isPending}
                                 onClick={() =>
                                   command.mutate({
-                                    type: "install_autostart",
+                                    type: "retry_player_recovery",
                                     payload: {},
                                   })
                                 }
                               >
-                                {t("detail.setupAutostart")}
+                                {t("detail.retryRecovery")}
                               </Button>
                               <Button
                                 variant="outline"
-                                disabled={command.isPending}
+                                disabled={
+                                  command.isPending ||
+                                  !reliability.data?.safeMode
+                                }
                                 onClick={() =>
-                                  requestScreenCommand({
-                                    kind: "confirm",
-                                    title: t("detail.removeAutostartTitle"),
-                                    description: t(
-                                      "detail.removeAutostartBody",
-                                    ),
-                                    confirmLabel: t(
-                                      "detail.removeAutostartAction",
-                                    ),
-                                    destructive: true,
-                                    commandType: "remove_autostart",
+                                  command.mutate({
+                                    type: "exit_safe_mode",
                                     payload: {},
                                   })
                                 }
                               >
-                                {t("detail.removeAutostart")}
+                                {t("detail.exitSafe")}
                               </Button>
                             </div>
                           </div>
-                        )}
-                        {screen.platform.toLowerCase() === "linux" && (
+                          {reportsAutostart(reliability.data) && (
+                            <div className="space-y-3 rounded-xl border border-border p-4">
+                              <div className="space-y-0.5">
+                                <h5 className="text-sm font-medium">
+                                  {t("detail.autostartTitle")}
+                                </h5>
+                                <p className="text-sm text-muted-foreground">
+                                  {t("detail.autostartBody")}
+                                </p>
+                              </div>
+                              <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1 [&_button]:h-auto [&_button]:min-h-10 [&_button]:whitespace-normal [&_button]:py-2 [&_button]:text-center">
+                                <Button
+                                  variant="outline"
+                                  disabled={command.isPending}
+                                  onClick={() =>
+                                    command.mutate({
+                                      type: "install_autostart",
+                                      payload: {},
+                                    })
+                                  }
+                                >
+                                  {t("detail.setupAutostart")}
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  disabled={command.isPending}
+                                  onClick={() =>
+                                    requestScreenCommand({
+                                      kind: "confirm",
+                                      title: t("detail.removeAutostartTitle"),
+                                      description: t(
+                                        "detail.removeAutostartBody",
+                                      ),
+                                      confirmLabel: t(
+                                        "detail.removeAutostartAction",
+                                      ),
+                                      destructive: true,
+                                      commandType: "remove_autostart",
+                                      payload: {},
+                                    })
+                                  }
+                                >
+                                  {t("detail.removeAutostart")}
+                                </Button>
+                              </div>
+                            </div>
+                          )}
+                          {screen.platform.toLowerCase() === "linux" && (
+                            <div className="space-y-3 rounded-xl border border-border p-4 md:col-span-2">
+                              <div className="space-y-0.5">
+                                <h5 className="text-sm font-medium">
+                                  {t("detail.displayTitle")}
+                                </h5>
+                                <p className="text-sm text-muted-foreground">
+                                  {t("detail.displayBody")}
+                                </p>
+                              </div>
+                              <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1 lg:grid-cols-4 [&_button]:h-auto [&_button]:min-h-10 [&_button]:whitespace-normal [&_button]:py-2 [&_button]:text-center">
+                                {displayCapabilities.power && (
+                                  <>
+                                    <Button
+                                      variant="outline"
+                                      disabled={command.isPending}
+                                      onClick={() =>
+                                        command.mutate({
+                                          type: "display_power_on",
+                                          payload: {},
+                                        })
+                                      }
+                                    >
+                                      {t("detail.powerOn")}
+                                    </Button>
+                                    <Button
+                                      variant="outline"
+                                      disabled={command.isPending}
+                                      onClick={() =>
+                                        command.mutate({
+                                          type: "display_power_off",
+                                          payload: {},
+                                        })
+                                      }
+                                    >
+                                      {t("detail.powerOff")}
+                                    </Button>
+                                  </>
+                                )}
+                                {displayCapabilities.input && (
+                                  <Button
+                                    variant="outline"
+                                    disabled={command.isPending}
+                                    onClick={() =>
+                                      requestScreenCommand({
+                                        kind: "input",
+                                        title: t("detail.inputTitle"),
+                                        description: t("detail.inputBody"),
+                                        confirmLabel: t("detail.inputConfirm"),
+                                        input: {
+                                          label: t("detail.inputLabel"),
+                                          type: "text",
+                                          // i18n-ignore: example CEC address format, not prose
+                                          placeholder: "1.0.0.0",
+                                        },
+                                        commandType: "display_set_input",
+                                        createPayload: (input) => ({ input }),
+                                      })
+                                    }
+                                  >
+                                    {t("detail.inputTitle")}
+                                  </Button>
+                                )}
+                                {displayCapabilities.volume && (
+                                  <Button
+                                    variant="outline"
+                                    disabled={command.isPending}
+                                    onClick={() =>
+                                      requestScreenCommand({
+                                        kind: "input",
+                                        title: t("detail.volumeTitle"),
+                                        description: t("detail.volumeBody"),
+                                        confirmLabel: t("detail.volumeConfirm"),
+                                        input: {
+                                          label: t("detail.volumeLabel"),
+                                          type: "number",
+                                          min: 0,
+                                          max: 100,
+                                        },
+                                        commandType: "display_set_volume",
+                                        createPayload: (volume) => ({ volume }),
+                                      })
+                                    }
+                                  >
+                                    {t("detail.volumeTitle")}
+                                  </Button>
+                                )}
+                                {displayCapabilities.mute && (
+                                  <>
+                                    <Button
+                                      variant="outline"
+                                      disabled={command.isPending}
+                                      onClick={() =>
+                                        command.mutate({
+                                          type: "display_mute",
+                                          payload: {},
+                                        })
+                                      }
+                                    >
+                                      {t("detail.mute")}
+                                    </Button>
+                                    <Button
+                                      variant="outline"
+                                      disabled={command.isPending}
+                                      onClick={() =>
+                                        command.mutate({
+                                          type: "display_unmute",
+                                          payload: {},
+                                        })
+                                      }
+                                    >
+                                      {t("detail.unmute")}
+                                    </Button>
+                                  </>
+                                )}
+                                {displayCapabilities.brightness && (
+                                  <Button
+                                    variant="outline"
+                                    disabled={command.isPending}
+                                    onClick={() =>
+                                      requestScreenCommand({
+                                        kind: "input",
+                                        title: t("detail.brightnessTitle"),
+                                        description: t("detail.brightnessBody"),
+                                        confirmLabel: t(
+                                          "detail.brightnessConfirm",
+                                        ),
+                                        input: {
+                                          label: t("detail.brightnessLabel"),
+                                          type: "number",
+                                          min: 0,
+                                          max: 100,
+                                        },
+                                        commandType: "display_set_brightness",
+                                        createPayload: (brightness) => ({
+                                          brightness,
+                                        }),
+                                      })
+                                    }
+                                  >
+                                    {t("detail.brightnessTitle")}
+                                  </Button>
+                                )}
+                                <Button
+                                  variant="outline"
+                                  disabled={command.isPending}
+                                  onClick={() =>
+                                    command.mutate({
+                                      type: "display_probe",
+                                      payload: {},
+                                    })
+                                  }
+                                >
+                                  {t("detail.probe")}
+                                </Button>
+                                {!hasDisplayControl && (
+                                  <span className="text-sm text-muted-foreground">
+                                    {t("detail.noCapability")}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                          {screen.platform.toLowerCase() === "linux" && (
+                            <div className="space-y-3 rounded-xl border border-border p-4">
+                              <div className="space-y-0.5">
+                                <h5 className="text-sm font-medium">
+                                  {t("detail.airplayDiagTitle")}
+                                </h5>
+                                <p className="text-sm text-muted-foreground">
+                                  {t("detail.airplayDiagBody")}
+                                </p>
+                              </div>
+                              <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1 [&_button]:h-auto [&_button]:min-h-10 [&_button]:whitespace-normal [&_button]:py-2 [&_button]:text-center">
+                                <Button
+                                  variant="outline"
+                                  disabled={command.isPending}
+                                  onClick={() =>
+                                    command.mutate({
+                                      type: "test_airplay_support",
+                                      payload: {},
+                                    })
+                                  }
+                                >
+                                  {t("detail.testAirplay")}
+                                </Button>
+                              </div>
+                            </div>
+                          )}
                           <div className="space-y-3 rounded-xl border border-border p-4 md:col-span-2">
                             <div className="space-y-0.5">
                               <h5 className="text-sm font-medium">
-                                {t("detail.displayTitle")}
+                                {t("detail.playbackActionsTitle")}
                               </h5>
                               <p className="text-sm text-muted-foreground">
-                                {t("detail.displayBody")}
+                                {t("detail.playbackActionsBody")}
                               </p>
                             </div>
                             <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1 lg:grid-cols-4 [&_button]:h-auto [&_button]:min-h-10 [&_button]:whitespace-normal [&_button]:py-2 [&_button]:text-center">
-                              {displayCapabilities.power && (
-                                <>
-                                  <Button
-                                    variant="outline"
-                                    disabled={command.isPending}
-                                    onClick={() =>
-                                      command.mutate({
-                                        type: "display_power_on",
-                                        payload: {},
-                                      })
-                                    }
-                                  >
-                                    {t("detail.powerOn")}
-                                  </Button>
-                                  <Button
-                                    variant="outline"
-                                    disabled={command.isPending}
-                                    onClick={() =>
-                                      command.mutate({
-                                        type: "display_power_off",
-                                        payload: {},
-                                      })
-                                    }
-                                  >
-                                    {t("detail.powerOff")}
-                                  </Button>
-                                </>
-                              )}
-                              {displayCapabilities.input && (
-                                <Button
-                                  variant="outline"
-                                  disabled={command.isPending}
-                                  onClick={() =>
-                                    requestScreenCommand({
-                                      kind: "input",
-                                      title: t("detail.inputTitle"),
-                                      description: t("detail.inputBody"),
-                                      confirmLabel: t("detail.inputConfirm"),
-                                      input: {
-                                        label: t("detail.inputLabel"),
-                                        type: "text",
-                                        // i18n-ignore: example CEC address format, not prose
-                                        placeholder: "1.0.0.0",
-                                      },
-                                      commandType: "display_set_input",
-                                      createPayload: (input) => ({ input }),
-                                    })
-                                  }
-                                >
-                                  {t("detail.inputTitle")}
-                                </Button>
-                              )}
-                              {displayCapabilities.volume && (
-                                <Button
-                                  variant="outline"
-                                  disabled={command.isPending}
-                                  onClick={() =>
-                                    requestScreenCommand({
-                                      kind: "input",
-                                      title: t("detail.volumeTitle"),
-                                      description: t("detail.volumeBody"),
-                                      confirmLabel: t("detail.volumeConfirm"),
-                                      input: {
-                                        label: t("detail.volumeLabel"),
-                                        type: "number",
-                                        min: 0,
-                                        max: 100,
-                                      },
-                                      commandType: "display_set_volume",
-                                      createPayload: (volume) => ({ volume }),
-                                    })
-                                  }
-                                >
-                                  {t("detail.volumeTitle")}
-                                </Button>
-                              )}
-                              {displayCapabilities.mute && (
-                                <>
-                                  <Button
-                                    variant="outline"
-                                    disabled={command.isPending}
-                                    onClick={() =>
-                                      command.mutate({
-                                        type: "display_mute",
-                                        payload: {},
-                                      })
-                                    }
-                                  >
-                                    {t("detail.mute")}
-                                  </Button>
-                                  <Button
-                                    variant="outline"
-                                    disabled={command.isPending}
-                                    onClick={() =>
-                                      command.mutate({
-                                        type: "display_unmute",
-                                        payload: {},
-                                      })
-                                    }
-                                  >
-                                    {t("detail.unmute")}
-                                  </Button>
-                                </>
-                              )}
-                              {displayCapabilities.brightness && (
-                                <Button
-                                  variant="outline"
-                                  disabled={command.isPending}
-                                  onClick={() =>
-                                    requestScreenCommand({
-                                      kind: "input",
-                                      title: t("detail.brightnessTitle"),
-                                      description: t("detail.brightnessBody"),
-                                      confirmLabel: t(
-                                        "detail.brightnessConfirm",
-                                      ),
-                                      input: {
-                                        label: t("detail.brightnessLabel"),
-                                        type: "number",
-                                        min: 0,
-                                        max: 100,
-                                      },
-                                      commandType: "display_set_brightness",
-                                      createPayload: (brightness) => ({
-                                        brightness,
-                                      }),
-                                    })
-                                  }
-                                >
-                                  {t("detail.brightnessTitle")}
-                                </Button>
-                              )}
-                              <Button
-                                variant="outline"
-                                disabled={command.isPending}
-                                onClick={() =>
-                                  command.mutate({
-                                    type: "display_probe",
-                                    payload: {},
-                                  })
-                                }
-                              >
-                                {t("detail.probe")}
-                              </Button>
-                              {!hasDisplayControl && (
-                                <span className="text-sm text-muted-foreground">
-                                  {t("detail.noCapability")}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        )}
-                        {screen.platform.toLowerCase() === "linux" && (
-                          <div className="space-y-3 rounded-xl border border-border p-4">
-                            <div className="space-y-0.5">
-                              <h5 className="text-sm font-medium">
-                                {t("detail.airplayDiagTitle")}
-                              </h5>
-                              <p className="text-sm text-muted-foreground">
-                                {t("detail.airplayDiagBody")}
-                              </p>
-                            </div>
-                            <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1 [&_button]:h-auto [&_button]:min-h-10 [&_button]:whitespace-normal [&_button]:py-2 [&_button]:text-center">
-                              <Button
-                                variant="outline"
-                                disabled={command.isPending}
-                                onClick={() =>
-                                  command.mutate({
-                                    type: "test_airplay_support",
-                                    payload: {},
-                                  })
-                                }
-                              >
-                                {t("detail.testAirplay")}
-                              </Button>
-                            </div>
-                          </div>
-                        )}
-                        <div className="space-y-3 rounded-xl border border-border p-4 md:col-span-2">
-                          <div className="space-y-0.5">
-                            <h5 className="text-sm font-medium">
-                              {t("detail.playbackActionsTitle")}
-                            </h5>
-                            <p className="text-sm text-muted-foreground">
-                              {t("detail.playbackActionsBody")}
-                            </p>
-                          </div>
-                          <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1 lg:grid-cols-4 [&_button]:h-auto [&_button]:min-h-10 [&_button]:whitespace-normal [&_button]:py-2 [&_button]:text-center">
-                            {(
-                              [
-                                ["retry_current_item", "detail.cmdRetry"],
-                                ["skip_current_item", "detail.cmdSkip"],
-                                ["recreate_renderer", "detail.cmdRenderer"],
+                              {(
                                 [
-                                  "recreate_playback_session",
-                                  "detail.cmdSession",
-                                ],
-                                ["restart_activity", "detail.cmdActivity"],
-                                ["restart_player_process", "detail.cmdRestart"],
-                                ["resynchronize_player", "detail.cmdResync"],
-                                ["run_player_self_test", "detail.cmdSelfTest"],
-                              ] as const
-                            ).map(([type, labelKey]) => (
-                              <Button
-                                variant="outline"
-                                key={type}
-                                disabled={command.isPending}
-                                onClick={() =>
-                                  command.mutate({ type, payload: {} })
-                                }
-                              >
-                                {t(labelKey)}
-                              </Button>
-                            ))}
+                                  ["retry_current_item", "detail.cmdRetry"],
+                                  ["skip_current_item", "detail.cmdSkip"],
+                                  ["recreate_renderer", "detail.cmdRenderer"],
+                                  [
+                                    "recreate_playback_session",
+                                    "detail.cmdSession",
+                                  ],
+                                  ["restart_activity", "detail.cmdActivity"],
+                                  [
+                                    "restart_player_process",
+                                    "detail.cmdRestart",
+                                  ],
+                                  ["resynchronize_player", "detail.cmdResync"],
+                                  [
+                                    "run_player_self_test",
+                                    "detail.cmdSelfTest",
+                                  ],
+                                ] as const
+                              ).map(([type, labelKey]) => (
+                                <Button
+                                  variant="outline"
+                                  key={type}
+                                  disabled={command.isPending}
+                                  onClick={() =>
+                                    command.mutate({ type, payload: {} })
+                                  }
+                                >
+                                  {t(labelKey)}
+                                </Button>
+                              ))}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </section>
-                  </>
-                )}
-                <FireTvAccessibilityAdbPanel screenId={id} />
-              </section>
-            )}
-
-            {manageSection === "maintenance" &&
-              isBrowserPlayer &&
-              canManageScreens(auth.status) && (
-                <div className="space-y-4">
-                  <BrowserCommandPanel
-                    pending={command.isPending}
-                    onCommand={(type, payload) =>
-                      command.mutate({ type, payload })
-                    }
-                  />
-                  {command.isSuccess && (
-                    <p className="text-sm text-muted-foreground">
-                      {t("detail.commandQueued")}
-                    </p>
+                      </section>
+                    </>
                   )}
-                  <ScreenCommandHistory
-                    commands={commands}
-                    locale={formatLocale}
-                  />
-                </div>
-              )}
-            {manageSection === "maintenance" &&
-              !isBrowserPlayer &&
-              canManageScreens(auth.status) && (
-                <section className="space-y-3">
-                  <h3 className="text-sm font-semibold">
-                    {t("detail.sectionMaintenance")}
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    {t("detail.maintBody")}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      variant="outline"
-                      onClick={() =>
-                        command.mutate({ type: "sync_now", payload: {} })
-                      }
-                    >
-                      {t("detail.syncNow")}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() =>
-                        command.mutate({ type: "reload_playback", payload: {} })
-                      }
-                    >
-                      {t("detail.reload")}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() =>
-                        command.mutate({
-                          type: "identify_screen",
-                          payload: { durationSeconds: 30 },
-                        })
-                      }
-                    >
-                      {t("detail.identify")}
-                    </Button>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={<Button variant="outline" />}
-                      >
-                        {t("common:a11y.more")}
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onClick={() =>
-                            requestScreenCommand({
-                              kind: "confirm",
-                              title: t("detail.clearCacheTitle"),
-                              description: t("detail.clearCacheBody"),
-                              confirmLabel: t("detail.clearCacheAction"),
-                              destructive: true,
-                              commandType: "clear_media_cache",
-                              payload: {},
-                            })
-                          }
-                        >
-                          {t("detail.clearCacheAction")}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onClick={() =>
-                            requestScreenCommand({
-                              kind: "confirm",
-                              title: t("detail.clearSiteTitle"),
-                              description: t("detail.clearSiteBody"),
-                              confirmLabel: t("detail.clearSiteAction"),
-                              destructive: true,
-                              commandType: "clear_website_data",
-                              payload: {},
-                            })
-                          }
-                        >
-                          {t("detail.clearSiteAction")}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          variant={
-                            assignment.data?.playbackDisabled
-                              ? "default"
-                              : "destructive"
-                          }
-                          onClick={() => {
-                            const disabling =
-                              !assignment.data?.playbackDisabled;
-                            if (!disabling) {
-                              command.mutate({
-                                type: "enable_playback",
-                                payload: {},
-                              });
-                            } else {
-                              requestScreenCommand({
-                                kind: "confirm",
-                                title: t("detail.disableTitle"),
-                                description: t("detail.disableBody"),
-                                confirmLabel: t("detail.disableAction"),
-                                destructive: true,
-                                commandType: "disable_playback",
-                                payload: {},
-                              });
-                            }
-                          }}
-                        >
-                          {assignment.data?.playbackDisabled
-                            ? t("detail.enablePlayback")
-                            : t("detail.disableAction")}
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                  {command.isSuccess && (
-                    <p className="text-sm text-muted-foreground">
-                      {t("detail.commandQueued")}
-                    </p>
-                  )}
-                  <ScreenCommandHistory
-                    commands={commands}
-                    locale={formatLocale}
-                  />
+                  <FireTvAccessibilityAdbPanel screenId={id} />
                 </section>
               )}
-            {manageSection === "maintenance" &&
-              !canManageScreens(auth.status) && (
-                <ScreenCommandHistory
-                  commands={commands}
-                  locale={formatLocale}
-                />
-              )}
-            {manageSection === "device" && (
-              <>
-                <section className="grid gap-x-8 gap-y-6 border-y border-border py-4 md:grid-cols-2">
-                  <section
-                    className="space-y-3"
-                    aria-labelledby="device-facts-title"
-                  >
-                    <h3
-                      id="device-facts-title"
-                      className="text-sm font-semibold"
-                    >
-                      {t("detail.sectionDevice")}
-                    </h3>
-                    <dl className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
-                      <OverviewFact
-                        label={t("detail.factHardware")}
-                        value={
-                          `${screen.deviceManufacturer ?? ""} ${screen.deviceModel ?? ""}`.trim() ||
-                          t("shared.notReported")
-                        }
-                      />
-                      <OverviewFact
-                        label={t("detail.factPlatform")}
-                        value={`${screenPlayerLabel(screen, t)} ${
-                          isAndroidScreen(screen.platform)
-                            ? (screen.androidVersion ?? "")
-                            : ""
-                        }`.trim()}
-                      />
-                      <OverviewFact
-                        label={t("detail.factPlayerVersion")}
-                        value={
-                          screen.playerVersionCode
-                            ? t("detail.versionWithCode", {
-                                version:
-                                  screen.playerVersion ??
-                                  t("shared.notReported"),
-                                code: screen.playerVersionCode,
-                              })
-                            : (screen.playerVersion ?? t("shared.notReported"))
-                        }
-                      />
-                      {isAndroidScreen(screen.platform) && (
-                        <>
-                          <OverviewFact
-                            label={t("detail.factAndroidSdk")}
-                            value={screen.androidSdk ?? t("shared.notReported")}
-                          />
-                          <OverviewFact
-                            label={t("detail.factInstallerSource")}
-                            value={
-                              screen.installerSource ?? t("shared.notReported")
-                            }
-                          />
-                          <OverviewFact
-                            label={t("detail.factInstallPermission")}
-                            value={
-                              screen.installPermissionStatus?.replaceAll(
-                                "_",
-                                " ",
-                              ) ?? t("shared.unknown")
-                            }
-                          />
-                        </>
-                      )}
-                      <OverviewFact
-                        label={t("detail.factPlayerUpdate")}
-                        value={`${screen.updateState?.replaceAll("_", " ") ?? t("detail.noDeployment")}${screen.updateExpectedBytes ? ` · ${Math.round(((screen.updateDownloadedBytes ?? 0) / screen.updateExpectedBytes) * 100)}%` : ""}${screen.updateError ? ` · ${screen.updateError}` : ""}`}
-                      />
-                      <OverviewFact
-                        label={t("detail.factResolution")}
-                        value={t("detail.resolutionValue", {
-                          width: screen.screenWidth ?? t("shared.notReported"),
-                          height:
-                            screen.screenHeight ?? t("shared.notReported"),
-                        })}
-                      />
-                      <OverviewFact
-                        label={t("detail.factLocale")}
-                        value={screen.locale || t("shared.notReported")}
-                      />
-                      <OverviewFact
-                        label={t("detail.factTimezone")}
-                        value={screen.timezone || t("shared.notReported")}
-                      />
-                    </dl>
-                  </section>
-                  <section
-                    className="space-y-3"
-                    aria-labelledby="connection-facts-title"
-                  >
-                    <h3
-                      id="connection-facts-title"
-                      className="text-sm font-semibold"
-                    >
-                      {t("detail.factConnectionTitle")}
-                    </h3>
-                    <dl className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
-                      <OverviewFact
-                        label={t("detail.factStatus")}
-                        value={<StatusLabel status={screen.status} />}
-                      />
-                      <OverviewFact
-                        label={t("detail.factLastContact")}
-                        value={formatContact(
-                          screen.lastContactAt,
-                          t,
-                          formatLocale,
-                        )}
-                      />
-                      <OverviewFact
-                        label={t("detail.factNetworkAddress")}
-                        value={screen.lastKnownIp || t("shared.notReported")}
-                      />
-                      <OverviewFact
-                        label={t("detail.factCredential")}
-                        value={
-                          screen.hasActiveCredential
-                            ? t("detail.credentialActive")
-                            : t("detail.credentialRevoked")
-                        }
-                      />
-                    </dl>
-                  </section>
-                </section>
-                <Card size="sm">
-                  <CardHeader>
-                    <CardTitle>{t("detail.hwTitle")}</CardTitle>
-                    <CardDescription>{t("detail.hwBody")}</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    {playerHistory.data?.items.length ? (
-                      <ItemGroup
-                        render={<ul />}
-                        className="gap-0 divide-y divide-border"
-                      >
-                        {playerHistory.data.items.map((hardware) => (
-                          <Item
-                            key={hardware.id}
-                            size="xs"
-                            render={<li />}
-                            className="rounded-none px-0"
-                          >
-                            <ItemContent className="min-w-0">
-                              <ItemTitle>
-                                {hardware.manufacturer} {hardware.model}
-                              </ItemTitle>
-                              <ItemDescription>
-                                {hardware.platform} · {hardware.playerVersion} ·{" "}
-                                {hardware.screenWidth}×{hardware.screenHeight} ·{" "}
-                                {t("detail.hwPaired", {
-                                  date: new Date(
-                                    hardware.pairedAt,
-                                  ).toLocaleDateString(formatLocale),
-                                })}
-                                {hardware.retiredAt
-                                  ? t("detail.hwRetired", {
-                                      date: new Date(
-                                        hardware.retiredAt,
-                                      ).toLocaleDateString(formatLocale),
-                                    })
-                                  : t("detail.hwCurrent")}
-                                {hardware.retirementReason
-                                  ? ` · ${hardware.retirementReason}`
-                                  : ""}
-                              </ItemDescription>
-                            </ItemContent>
-                          </Item>
-                        ))}
-                      </ItemGroup>
-                    ) : playerHistory.isLoading ? (
-                      <Skeleton className="h-12 w-full" />
-                    ) : (
+            </TabsContent>
+            <TabsContent value="maintenance">
+              {manageSection === "maintenance" &&
+                isBrowserPlayer &&
+                canManageScreens(auth.status) && (
+                  <div className="space-y-4">
+                    <BrowserCommandPanel
+                      pending={command.isPending}
+                      onCommand={(type, payload) =>
+                        command.mutate({ type, payload })
+                      }
+                    />
+                    {command.isSuccess && (
                       <p className="text-sm text-muted-foreground">
-                        {t("detail.hwEmpty")}
+                        {t("detail.commandQueued")}
                       </p>
                     )}
-                  </CardContent>
-                </Card>
-
-                {canManageScreens(auth.status) && (
-                  <section
-                    className="space-y-4 border-t border-border pt-4"
-                    aria-labelledby="player-access-title"
-                  >
-                    <header>
-                      <h3
-                        id="player-access-title"
-                        className="text-sm font-semibold"
-                      >
-                        {t("detail.accessTitle")}
-                      </h3>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        {t("detail.accessBody")}
-                      </p>
-                    </header>
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <p className="text-sm font-medium">
-                          {screen.enabled
-                            ? t("detail.enabledTitle")
-                            : t("detail.disabledTitle")}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          {screen.enabled
-                            ? t("detail.enabledBody")
-                            : t("detail.disabledBody")}
-                        </p>
-                      </div>
+                    <ScreenCommandHistory
+                      commands={commands}
+                      locale={formatLocale}
+                    />
+                  </div>
+                )}
+              {manageSection === "maintenance" &&
+                !isBrowserPlayer &&
+                canManageScreens(auth.status) && (
+                  <section className="space-y-3">
+                    <h3 className="text-sm font-semibold">
+                      {t("detail.sectionMaintenance")}
+                    </h3>
+                    <p className="text-sm text-muted-foreground">
+                      {t("detail.maintBody")}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
                       <Button
                         variant="outline"
-                        onClick={() => stateMutation.mutate(!screen.enabled)}
-                        disabled={stateMutation.isPending}
+                        onClick={() =>
+                          command.mutate({ type: "sync_now", payload: {} })
+                        }
                       >
-                        {stateMutation.isPending
-                          ? t("common:actions.saving")
-                          : screen.enabled
-                            ? t("detail.disableButton")
-                            : t("detail.enableButton")}
+                        {t("detail.syncNow")}
                       </Button>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-                      <div>
-                        <p className="text-sm font-medium">
-                          {t("detail.archiveTitle")}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          {t("detail.archiveBody")}
-                        </p>
-                      </div>
                       <Button
-                        variant="destructive"
-                        onClick={() => setConfirmArchive(true)}
+                        variant="outline"
+                        onClick={() =>
+                          command.mutate({
+                            type: "reload_playback",
+                            payload: {},
+                          })
+                        }
                       >
-                        {t("detail.archiveAction")}
+                        {t("detail.reload")}
                       </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() =>
+                          command.mutate({
+                            type: "identify_screen",
+                            payload: { durationSeconds: 30 },
+                          })
+                        }
+                      >
+                        {t("detail.identify")}
+                      </Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={<Button variant="outline" />}
+                        >
+                          {t("common:a11y.more")}
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onClick={() =>
+                              requestScreenCommand({
+                                kind: "confirm",
+                                title: t("detail.clearCacheTitle"),
+                                description: t("detail.clearCacheBody"),
+                                confirmLabel: t("detail.clearCacheAction"),
+                                destructive: true,
+                                commandType: "clear_media_cache",
+                                payload: {},
+                              })
+                            }
+                          >
+                            {t("detail.clearCacheAction")}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onClick={() =>
+                              requestScreenCommand({
+                                kind: "confirm",
+                                title: t("detail.clearSiteTitle"),
+                                description: t("detail.clearSiteBody"),
+                                confirmLabel: t("detail.clearSiteAction"),
+                                destructive: true,
+                                commandType: "clear_website_data",
+                                payload: {},
+                              })
+                            }
+                          >
+                            {t("detail.clearSiteAction")}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            variant={
+                              assignment.data?.playbackDisabled
+                                ? "default"
+                                : "destructive"
+                            }
+                            onClick={() => {
+                              const disabling =
+                                !assignment.data?.playbackDisabled;
+                              if (!disabling) {
+                                command.mutate({
+                                  type: "enable_playback",
+                                  payload: {},
+                                });
+                              } else {
+                                requestScreenCommand({
+                                  kind: "confirm",
+                                  title: t("detail.disableTitle"),
+                                  description: t("detail.disableBody"),
+                                  confirmLabel: t("detail.disableAction"),
+                                  destructive: true,
+                                  commandType: "disable_playback",
+                                  payload: {},
+                                });
+                              }
+                            }}
+                          >
+                            {assignment.data?.playbackDisabled
+                              ? t("detail.enablePlayback")
+                              : t("detail.disableAction")}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
+                    {command.isSuccess && (
+                      <p className="text-sm text-muted-foreground">
+                        {t("detail.commandQueued")}
+                      </p>
+                    )}
+                    <ScreenCommandHistory
+                      commands={commands}
+                      locale={formatLocale}
+                    />
                   </section>
                 )}
-              </>
-            )}
+              {manageSection === "maintenance" &&
+                !canManageScreens(auth.status) && (
+                  <ScreenCommandHistory
+                    commands={commands}
+                    locale={formatLocale}
+                  />
+                )}
+            </TabsContent>
+            <TabsContent value="device">
+              {manageSection === "device" && (
+                <>
+                  {screenFleetPlatform(screen) === "electron-linux" && (
+                    <EdgeInstallGuidance screen={screen} />
+                  )}
+                  <section className="grid gap-x-8 gap-y-6 border-y border-border py-4 md:grid-cols-2">
+                    <section
+                      className="space-y-3"
+                      aria-labelledby="device-facts-title"
+                    >
+                      <h3
+                        id="device-facts-title"
+                        className="text-sm font-semibold"
+                      >
+                        {t("detail.sectionDevice")}
+                      </h3>
+                      <dl className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+                        <OverviewFact
+                          label={t("detail.factHardware")}
+                          value={
+                            `${screen.deviceManufacturer ?? ""} ${screen.deviceModel ?? ""}`.trim() ||
+                            t("shared.notReported")
+                          }
+                        />
+                        <OverviewFact
+                          label={t("detail.factPlatform")}
+                          value={`${screenPlayerLabel(screen, t)} ${
+                            isAndroidScreen(screen.platform)
+                              ? (screen.androidVersion ?? "")
+                              : ""
+                          }`.trim()}
+                        />
+                        <OverviewFact
+                          label={t("detail.factPlayerVersion")}
+                          value={
+                            <>
+                              {screen.playerVersionCode
+                                ? t("detail.versionWithCode", {
+                                    version:
+                                      screen.playerVersion ??
+                                      t("shared.notReported"),
+                                    code: screen.playerVersionCode,
+                                  })
+                                : (screen.playerVersion ??
+                                  t("shared.notReported"))}
+                              <ScreenUpdateAction
+                                key={screen.id}
+                                screen={screen}
+                              />
+                            </>
+                          }
+                        />
+                        {isAndroidScreen(screen.platform) && (
+                          <>
+                            <OverviewFact
+                              label={t("detail.factAndroidSdk")}
+                              value={
+                                screen.androidSdk ?? t("shared.notReported")
+                              }
+                            />
+                            <OverviewFact
+                              label={t("detail.factInstallerSource")}
+                              value={
+                                screen.installerSource ??
+                                t("shared.notReported")
+                              }
+                            />
+                            <OverviewFact
+                              label={t("detail.factInstallPermission")}
+                              value={
+                                screen.installPermissionStatus?.replaceAll(
+                                  "_",
+                                  " ",
+                                ) ?? t("shared.unknown")
+                              }
+                            />
+                          </>
+                        )}
+                        <OverviewFact
+                          label={t("detail.factPlayerUpdate")}
+                          value={`${screen.updateState?.replaceAll("_", " ") ?? t("detail.noDeployment")}${screen.updateExpectedBytes ? ` · ${Math.round(((screen.updateDownloadedBytes ?? 0) / screen.updateExpectedBytes) * 100)}%` : ""}${screen.updateError ? ` · ${screen.updateError}` : ""}`}
+                        />
+                        <OverviewFact
+                          label={t("detail.factResolution")}
+                          value={t("detail.resolutionValue", {
+                            width:
+                              screen.screenWidth ?? t("shared.notReported"),
+                            height:
+                              screen.screenHeight ?? t("shared.notReported"),
+                          })}
+                        />
+                        <OverviewFact
+                          label={t("detail.factLocale")}
+                          value={screen.locale || t("shared.notReported")}
+                        />
+                        <OverviewFact
+                          label={t("detail.factTimezone")}
+                          value={screen.timezone || t("shared.notReported")}
+                        />
+                      </dl>
+                    </section>
+                    <section
+                      className="space-y-3"
+                      aria-labelledby="connection-facts-title"
+                    >
+                      <h3
+                        id="connection-facts-title"
+                        className="text-sm font-semibold"
+                      >
+                        {t("detail.factConnectionTitle")}
+                      </h3>
+                      <dl className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+                        <OverviewFact
+                          label={t("detail.factStatus")}
+                          value={<StatusLabel status={screen.status} />}
+                        />
+                        <OverviewFact
+                          label={t("detail.factLastContact")}
+                          value={formatContact(
+                            screen.lastContactAt,
+                            t,
+                            formatLocale,
+                          )}
+                        />
+                        <OverviewFact
+                          label={t("detail.factNetworkAddress")}
+                          value={screen.lastKnownIp || t("shared.notReported")}
+                        />
+                        <OverviewFact
+                          label={t("detail.factCredential")}
+                          value={
+                            screen.hasActiveCredential
+                              ? t("detail.credentialActive")
+                              : t("detail.credentialRevoked")
+                          }
+                        />
+                      </dl>
+                    </section>
+                  </section>
+                  <Card size="sm">
+                    <CardHeader>
+                      <CardTitle>{t("detail.hwTitle")}</CardTitle>
+                      <CardDescription>{t("detail.hwBody")}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      {playerHistory.data?.items.length ? (
+                        <ItemGroup
+                          render={<ul />}
+                          className="gap-0 divide-y divide-border"
+                        >
+                          {playerHistory.data.items.map((hardware) => (
+                            <Item
+                              key={hardware.id}
+                              size="xs"
+                              render={<li />}
+                              className="rounded-none px-0"
+                            >
+                              <ItemContent className="min-w-0">
+                                <ItemTitle>
+                                  {hardware.manufacturer} {hardware.model}
+                                </ItemTitle>
+                                <ItemDescription>
+                                  {hardware.platform} · {hardware.playerVersion}{" "}
+                                  · {hardware.screenWidth}×
+                                  {hardware.screenHeight} ·{" "}
+                                  {t("detail.hwPaired", {
+                                    date: new Date(
+                                      hardware.pairedAt,
+                                    ).toLocaleDateString(formatLocale),
+                                  })}
+                                  {hardware.retiredAt
+                                    ? t("detail.hwRetired", {
+                                        date: new Date(
+                                          hardware.retiredAt,
+                                        ).toLocaleDateString(formatLocale),
+                                      })
+                                    : t("detail.hwCurrent")}
+                                  {hardware.retirementReason
+                                    ? ` · ${hardware.retirementReason}`
+                                    : ""}
+                                </ItemDescription>
+                              </ItemContent>
+                            </Item>
+                          ))}
+                        </ItemGroup>
+                      ) : playerHistory.isLoading ? (
+                        <Skeleton className="h-12 w-full" />
+                      ) : (
+                        <p className="text-sm text-muted-foreground">
+                          {t("detail.hwEmpty")}
+                        </p>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  {canManageScreens(auth.status) && (
+                    <section
+                      className="space-y-4 border-t border-border pt-4"
+                      aria-labelledby="player-access-title"
+                    >
+                      <header>
+                        <h3
+                          id="player-access-title"
+                          className="text-sm font-semibold"
+                        >
+                          {t("detail.accessTitle")}
+                        </h3>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          {t("detail.accessBody")}
+                        </p>
+                      </header>
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <p className="text-sm font-medium">
+                            {screen.enabled
+                              ? t("detail.enabledTitle")
+                              : t("detail.disabledTitle")}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            {screen.enabled
+                              ? t("detail.enabledBody")
+                              : t("detail.disabledBody")}
+                          </p>
+                        </div>
+                        <Button
+                          variant="outline"
+                          onClick={() => stateMutation.mutate(!screen.enabled)}
+                          disabled={stateMutation.isPending}
+                        >
+                          {stateMutation.isPending
+                            ? t("common:actions.saving")
+                            : screen.enabled
+                              ? t("detail.disableButton")
+                              : t("detail.enableButton")}
+                        </Button>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+                        <div>
+                          <p className="text-sm font-medium">
+                            {t("detail.archiveTitle")}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            {t("detail.archiveBody")}
+                          </p>
+                        </div>
+                        <Button
+                          variant="destructive"
+                          onClick={() => setConfirmArchive(true)}
+                        >
+                          {t("detail.archiveAction")}
+                        </Button>
+                      </div>
+                    </section>
+                  )}
+                </>
+              )}
+            </TabsContent>
           </Tabs>
         </ScreenDetailPanel>
 

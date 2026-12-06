@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -40,12 +41,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.zxing.BarcodeFormat
@@ -176,13 +179,13 @@ private fun localAddress(context: Context): String? = runCatching {
 
 /** A quiet surface that groups one screen's content. */
 @Composable
-private fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+private fun Panel(modifier: Modifier = Modifier, padding: Dp = 24.dp, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier
             .clip(RoundedCornerShape(SignalDimensions.PanelRadius))
             .background(SignalSurface)
             .border(1.dp, SignalBorder, RoundedCornerShape(SignalDimensions.PanelRadius))
-            .padding(24.dp),
+            .padding(padding),
         content = content,
     )
 }
@@ -205,20 +208,66 @@ private fun ScreenTitle(title: String, body: String? = null) {
     }
 }
 
-/**
- * A setup screen with the phone setup QR code beside it while Core runs
- * phone setup (docs/phone-setup.md). The screen keeps its own layout on
- * the left; the panel takes the free space on the right.
- */
+/** Remote setup is primary; direct configuration remains available offline. */
 @Composable
-fun WithPhoneSetup(phone: CorePhoneSetup?, resume: () -> Unit, content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
-        content()
-        val side = Modifier.align(Alignment.CenterEnd).fillMaxWidth(.32f)
-        when (phone) {
-            is CorePhoneSetup.Ready -> PhoneSetupPanel(phone, side)
-            CorePhoneSetup.Paused -> PhoneSetupPaused(resume, side)
-            CorePhoneSetup.Unavailable, null -> Unit
+fun WithPhoneSetup(
+    phone: CorePhoneSetup?,
+    resume: () -> Unit,
+    respond: (String, Boolean) -> Unit,
+    manualRequested: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    var direct by remember { mutableStateOf(manualRequested) }
+    LaunchedEffect(manualRequested) {
+        if (manualRequested) direct = true
+    }
+    val usable = phone is CorePhoneSetup.Ready || phone == CorePhoneSetup.Paused
+    if (phone is CorePhoneSetup.Confirm) {
+        val focus = rememberInitialFocus(phone.code)
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            ScreenTitle("Confirm this connection", "Someone entered the setup code. Only connect if you recognize this server address.")
+            Panel(Modifier.fillMaxWidth()) {
+                Text(phone.url, color = SignalText, style = MaterialTheme.typography.titleLarge)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                SignalOutlinedButton(onClick = { respond(phone.code, false) }, modifier = Modifier.initialFocus(focus)) {
+                    Text("Cancel")
+                }
+                SignalButton(onClick = { respond(phone.code, true) }) { Text("Connect") }
+            }
+        }
+    } else if (usable && !direct) {
+        val focus = rememberInitialFocus()
+        Column(
+            Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        ) {
+            ScreenTitle("Set up your display", "Use your phone or computer to get started")
+            when (phone) {
+                is CorePhoneSetup.Ready -> PhoneSetupPanel(phone, Modifier.fillMaxWidth().weight(1f, fill = false))
+                CorePhoneSetup.Paused -> {
+                    Text("Your setup code has expired. Show a new code to continue.", color = SignalMuted)
+                    SignalButton(onClick = resume) { Text("Show setup code") }
+                }
+                else -> Unit
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                SignalOutlinedButton(onClick = { direct = true }, modifier = Modifier.initialFocus(focus)) {
+                    Text("Set up directly on this display")
+                }
+                if (phone is CorePhoneSetup.Ready) {
+                    SignalOutlinedButton(onClick = resume) { Text("New code") }
+                }
+            }
+        }
+    } else {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+            content()
+            if (usable) {
+                SignalOutlinedButton(onClick = { direct = false }, modifier = Modifier.align(Alignment.BottomEnd)) {
+                    Text("Back to setup code")
+                }
+            }
         }
     }
 }
@@ -226,57 +275,40 @@ fun WithPhoneSetup(phone: CorePhoneSetup?, resume: () -> Unit, content: @Composa
 @Composable
 private fun PhoneSetupPanel(phone: CorePhoneSetup.Ready, modifier: Modifier) {
     val qr = remember(phone.url) { qrCode(phone.url) }
-    Panel(modifier) {
-        Image(
-            qr.asImageBitmap(),
-            "QR code for phone setup",
-            Modifier
-                .align(Alignment.CenterHorizontally)
-                .size(200.dp)
-                .clip(RoundedCornerShape(SignalDimensions.PanelRadius))
-                .background(Color.White)
-                .padding(12.dp),
-        )
-        Spacer(Modifier.height(16.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TvIcon(TvIcons.QrCode, SignalBlue, size = 18.dp)
-            Spacer(Modifier.width(10.dp))
-            Text("Set up with your phone", color = SignalText, style = MaterialTheme.typography.titleLarge)
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            "Scan this code with your phone's camera, then continue in Tilecast Studio.",
-            color = SignalMuted,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        if (phone.rejected) {
-            Spacer(Modifier.height(10.dp))
-            Row {
-                TvIcon(TvIcons.Warning, SignalWarning, size = 16.dp)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    "The address from the phone could not be used. Scan the code to try again.",
-                    color = SignalWarning,
-                    style = MaterialTheme.typography.bodyMedium,
+    Panel(modifier, padding = 16.dp) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            // Keep the encoder's quiet zone and never interpolate dense QR modules.
+            BoxWithConstraints(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                Image(
+                    qr.asImageBitmap(),
+                    "Scan to set up this display",
+                    Modifier.size(minOf(maxWidth, maxHeight, 420.dp)),
+                    filterQuality = FilterQuality.None,
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun PhoneSetupPaused(resume: () -> Unit, modifier: Modifier) {
-    Panel(modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconTile(TvIcons.QrCode)
-            Spacer(Modifier.width(16.dp))
-            Column {
-                Text("Phone setup paused", color = SignalText, style = MaterialTheme.typography.titleLarge)
-                Text("The setup code stopped after 30 minutes.", color = SignalMuted, style = MaterialTheme.typography.bodyMedium)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Scan with your phone", color = SignalText, style = MaterialTheme.typography.titleLarge)
+                Text("Open your camera and scan the QR code.", color = SignalMuted)
+                if (phone.code != null) {
+                    Text("Or enter this code", color = SignalText, style = MaterialTheme.typography.titleLarge)
+                    Text(phone.url.substringBefore("/#").removePrefix("https://"), color = SignalBlue, style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        phone.code.chunked(4).joinToString("-"),
+                        color = SignalText,
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text("On a phone or computer, visit the website and enter the code.", color = SignalMuted)
+                }
+                if (phone.rejected) {
+                    Text("The address could not be used. Try again with the new code.", color = SignalWarning)
+                }
             }
         }
-        Spacer(Modifier.height(16.dp))
-        SignalOutlinedButton(onClick = resume) { ButtonLabel(TvIcons.QrCode, "Show setup code") }
     }
 }
 
@@ -286,7 +318,7 @@ fun SearchingScreen(servers: List<DiscoveredServer>, choose: (DiscoveredServer) 
     if (servers.isEmpty()) {
         val focus = rememberInitialFocus()
         Column(Modifier.fillMaxWidth(.62f)) {
-            ScreenTitle("Connect to Tilecast Server", "Keep this display on the same network as your server. It connects by itself when it finds one.")
+            ScreenTitle("Connect to Tilecast Server", "Keep this display on the same network as your server to discover it.")
             Spacer(Modifier.height(24.dp))
             Panel(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

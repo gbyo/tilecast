@@ -5,7 +5,7 @@ description: Install the Tilecast app from the App Store, connect it to your Til
 
 import { Steps } from "@astrojs/starlight/components";
 
-The Tilecast app for iPhone and iPad shows your server's own Tilecast Studio with native navigation: tabs on iPhone, and a sidebar on iPad. It doesn't replace your server or work without one. Everything you do in the app happens on your Tilecast Server, the same as in a browser.
+Connect to your Tilecast Server to use Studio on your iPhone or iPad. The app uses tabs on iPhone and a sidebar on iPad.
 
 [Download Tilecast on the App Store](https://apps.apple.com/us/app/tilecast/id6817553078). The app needs iOS 26 or iPadOS 26 or later.
 
@@ -22,6 +22,8 @@ The Tilecast app for iPhone and iPad shows your server's own Tilecast Studio wit
 
 You can add several Tilecast installations and switch between them. On iPhone, server controls are under **More**. On iPad, they're at the top of the sidebar.
 
+On iPad, use the sidebar button in the top tab bar to show the navigation beside Studio in portrait or landscape. Hide the sidebar to give Studio the full width again.
+
 Use HTTPS for a server you reach over the internet. Plain HTTP works only for a server on your local network, such as `http://192.0.2.10:8080`, and the app shows that the connection is not encrypted before you add it. To reach a local server, allow **Local Network** access for Tilecast when iOS asks. If you denied it, turn it on in **Settings** > **Privacy & Security** > **Local Network**.
 
 If your server uses a certificate from your organization's own certificate authority, install that authority's profile on the device, then turn on full trust for it in **Settings** > **General** > **About** > **Certificate Trust Settings**. The app never accepts an untrusted certificate.
@@ -32,7 +34,10 @@ Every Studio page works in the app, including pages from plugins. When your serv
 
 - **Scan QR code** when you [pair a display](../../players/pair-a-display/), instead of typing the six-character code.
 - Uploading media from **Photo Library** or **Choose Files…** when you select **Choose files** in Media. This needs a current Tilecast Server.
+- Saving settings exports, backups, and Activity CSV reports through the system share sheet (choose **Save to Files**). This needs a current Tilecast app and Server. Imported backups with names incompatible with the app are saved with a generated `.tar` filename; the original Server archive stays unchanged.
 - Sharing, haptics, and maps through the system's own controls.
+
+If a media detail sheet fails to load, tap **Retry**.
 
 ## Sign out or revoke access
 
@@ -43,7 +48,7 @@ The app appears as **Tilecast for iOS** under **Authorized operators** in **My A
 ## Known limits
 
 - Layout and Playlist previews that open in a new window don't open in the app. Use Studio in a browser for those.
-- Downloads, such as a settings export, aren't available in the app.
+- Other downloads that open as attachments are not available in the app. Use Studio in a browser for those. An explicit native file export is limited to 8 GiB and requires the app to remain open.
 - Media uploads continue only while the app is open.
 - On iPad, the app uses one window.
 

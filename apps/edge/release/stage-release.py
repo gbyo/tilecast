@@ -41,6 +41,10 @@ SYSTEM_FILES = [
     ("udev/70-tilecast-display.rules", "packaging/udev/70-tilecast-display.rules"),
     ("modules-load.d/tilecast-edge.conf", "packaging/modules-load.d/tilecast-edge.conf"),
 ]
+DESKTOP_UNITS = (
+    "tilecast-renderer.service", "tilecast-renderer.socket", "tilecast-wayland-connector.service",
+    "tilecast-renderer-wayland-probe.service", "tilecast-renderer-wayland-probe.socket",
+)
 
 
 def version_code(version):
@@ -171,6 +175,7 @@ def main():
                  "--wpe-version", "--base-distribution"):
         parser.add_argument(name, required=True)
     parser.add_argument("--wpe-lib-dir", help="a private WPE WebKit build to carry under lib/wpe")
+    parser.add_argument("--wayland-connector", help="the desktop session connector binary")
     parser.add_argument("--updater-compatibility-file", help="the production Edge updater prerequisite")
     args = parser.parse_args()
     minimum_updater_version = configured_updater_floor(args.updater_compatibility_file, args.version)
@@ -184,6 +189,15 @@ def main():
     copy(args.renderer, out, "bin/tilecast-renderer-wpe", 0o755)
     copy(args.web_renderer, out, "bin/tilecast-web-renderer-wpe", 0o755)
     copy(args.session_bridge, out, "bin/tilecast-session-bridge", 0o755)
+    if args.wayland_connector:
+        copy(args.wayland_connector, out, "bin/tilecast-wayland-connector", 0o755)
+        # Older installers only accept the existing packaging directories.
+        # Carry the opt-in units outside those directories so they stay inert.
+        for name in DESKTOP_UNITS:
+            # Older signed helpers accept the original three desktop paths.
+            # New probe units are inert release data to those helpers.
+            directory = "desktop-probe" if "wayland-probe" in name else "desktop"
+            copy(os.path.join(EDGE, "packaging", "desktop", name), out, f"share/tilecast/{directory}/{name}", 0o644)
     copy(NETWORKD, out, "bin/tilecast-networkd", 0o755)
     stage_uxplay(args.uxplay_dir, out)
     copy(os.path.join(args.gst_plugin_dir, "libgsttcmedia.so"), out, "lib/gstreamer-1.0/libgsttcmedia.so", 0o644)

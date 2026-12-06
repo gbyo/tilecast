@@ -21,7 +21,7 @@ Create [Playlists](../../playlists/) for each purpose and group screens that sha
 
 Prepare a normal store Playlist and a separate promotional presentation. Use a [Schedule](../../schedules/) with a date range for a seasonal offer, or a one-time schedule for a launch event. Check what plays when the promotion ends and make sure the normal fallback does not contain the same expired offer.
 
-Test the transition before the first day of the sale. Verify a promotion across the intended screens rather than relying only on the Studio preview.
+Test the transition before the first day of the sale. Verify the promotion on the intended displays.
 
 ## Manage more than one shop
 

@@ -59,7 +59,7 @@ Common settings:
 
 Public HTTP is rejected. Private-network HTTP requires the server administrator to enable `TILECAST_WEBSITE_ALLOW_PRIVATE_HTTP=true`.
 
-The allowed-host list restricts top-level navigation. It is not a request-interception proxy and does not claim to block every third-party subresource.
+The allowed-host list applies to top-level navigation. Third-party subresources can still load.
 
 Tilecast does not store website usernames, passwords, cookies supplied by an administrator, or other authenticated-site credentials.
 

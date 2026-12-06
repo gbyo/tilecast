@@ -1,8 +1,7 @@
 # Quick Present
 
-Quick Present is Tilecast's temporary **Show now** action. It is intentionally
-separate from Emergency Takeovers: a Quick Present session is a low-priority
-temporary override and does not capture or restore a playback snapshot.
+Quick Present is Tilecast's temporary **Show now** action. A Quick Present session is a low-priority temporary override, separate from
+Emergency Takeovers. It does not capture or restore a playback snapshot.
 
 ## Priority
 

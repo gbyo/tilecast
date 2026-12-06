@@ -7,7 +7,7 @@ An Android TV or Google TV can run Tilecast Player directly if its firmware perm
 
 ## Check the device
 
-Confirm the operating system rather than relying on the words smart TV. Samsung Tizen, LG webOS and Roku TV are different platforms and cannot install an Android APK as a native app. Some Android-based TVs restrict sideloading through their firmware or device management policy.
+Confirm the TV's operating system. Samsung Tizen, LG webOS and Roku TV cannot run Android APKs as native apps. Some Android-based TVs restrict sideloading through firmware or device management policy.
 
 Check storage, Wi-Fi or Ethernet, and whether the display can start the app after a reboot. Android device-owner kiosk and power assistance depend on the actual device and permissions.
 

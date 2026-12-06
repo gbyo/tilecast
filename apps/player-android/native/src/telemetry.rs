@@ -139,8 +139,15 @@ impl TelemetryHost for AndroidTelemetryHost {
             .ok()
             .and_then(|flags| flags.server_clock_offset_ms);
         let display = fetched.as_ref().and_then(|(_, json)| json.as_deref()).and_then(Self::parse_display);
+        let player_version = fetched
+            .as_ref()
+            .and_then(|(_, json)| json.as_deref())
+            .and_then(|json| serde_json::from_str::<serde_json::Value>(json).ok())
+            .and_then(|metadata| metadata.get("playerVersion")?.as_str().map(str::to_owned));
         let renderer = self.renderer.lock().unwrap_or_else(|error| error.into_inner()).clone();
         TelemetryGauges {
+            player_family: Some("android".into()),
+            player_version,
             current_item_id: renderer.current_item_id,
             item_started_at: None,
             last_meaningful_progress_at: None,

@@ -617,13 +617,33 @@ impl PresentationEngine {
         }
     }
 
-    /// A WebView2 process exited. The crash is recorded as the renderer's
+    /// A WebView process failed. The failure is recorded as the renderer's
     /// last failure and reported as a playback error. It is not a refusal of
     /// the activation: as on Edge, a crash during a trial fails it only when
     /// no content evidence follows, and the recovery ladder judges playback
     /// health from evidence, never from this report.
     pub fn renderer_process_failed(&mut self, session: uuid::Uuid, kind: &str) {
         tracing::warn!(component = "presentation", event = "renderer_process_failed", kind);
+        if self.renderer_session() != Some(session) {
+            return;
+        }
+        // Keep actual host process failures separate from item playback errors.
+        let failure_code = match kind.rsplit_once(':').map(|(_, reason)| reason) {
+            Some("crashed") => "renderer_process_crashed",
+            Some("out-of-memory") => "renderer_process_oom",
+            Some("launch-failed") => "renderer_process_launch_failed",
+            Some("unresponsive") => "renderer_process_unresponsive",
+            Some("terminated") => "renderer_process_terminated",
+            Some("profile-deleted") => "renderer_process_profile_deleted",
+            Some("unexpected") => "renderer_process_unexpected",
+            _ => "renderer_process_unknown",
+        };
+        let event = player_core::ActivityEvent::new("renderer.process_failed", "reliability").with(|event| {
+            event.severity = Some("error".into());
+            event.result = Some("failed".into());
+            event.failure_code = Some(failure_code.into());
+        });
+        self.signal(player_core::ActivitySignal::Event(Box::new(event)));
         let Some(current) = self.current.as_ref() else {
             return;
         };
@@ -637,6 +657,16 @@ impl PresentationEngine {
             item_id: None,
             message: format!("renderer process failed: {kind}"),
         });
+    }
+
+    /// A dead Runtime cannot continue showing setup or another status surface.
+    /// Returns false when an attempted restart could not be scheduled.
+    fn runtime_process_terminated(&mut self, session: uuid::Uuid, now_ms: i64) -> bool {
+        self.renderer_process_failed(session, "render-process-exited:terminated");
+        if self.native.ready_without_playback(session) {
+            return self.renderer_fatal(session, "the runtime content process terminated", now_ms);
+        }
+        true
     }
 
     /// The controller or environment failed; the session is dead. Returns
@@ -850,7 +880,7 @@ impl PresentationEngine {
 
     /// Tracks a validated remote surface. Returns the code the Runtime
     /// sees on refusal. The caller builds the child view next; if that
-    /// fails it must [`Self::remote_destroy`] to keep the tracker honest.
+    /// fails it must call [`Self::remote_destroy`] to remove the tracked view.
     pub fn remote_create(&mut self, spec: crate::remote_web::SurfaceSpec, now_ms: i64) -> Result<(), &'static str> {
         let surface_id = spec.surface_id.clone();
         self.remote.create(spec)?;
@@ -1233,12 +1263,18 @@ async fn refresh_unbound_surface(context: &DaemonContext, now_ms: i64) {
 /// The Runtime's `PhoneSetupStateV1`.
 fn phone_setup_document(view: &player_core::PhoneSetupView) -> Value {
     match view {
-        player_core::PhoneSetupView::Ready { url, rejected } => {
-            let mut document = serde_json::json!({"state": "ready", "url": url.chars().take(512).collect::<String>()});
+        player_core::PhoneSetupView::Ready { url, rejected, code } => {
+            let mut document = serde_json::json!({"state": "ready", "url": url.chars().take(4096).collect::<String>()});
+            if let Some(code) = code {
+                document["code"] = Value::String(code.clone());
+            }
             if *rejected {
                 document["rejected"] = Value::Bool(true);
             }
             document
+        }
+        player_core::PhoneSetupView::Confirm { url, code } => {
+            serde_json::json!({"state": "confirm", "url": url, "code": code})
         }
         player_core::PhoneSetupView::Paused => serde_json::json!({"state": "paused"}),
         player_core::PhoneSetupView::Unavailable => serde_json::json!({"state": "unavailable"}),
@@ -1257,6 +1293,10 @@ async fn handle_request(context: &DaemonContext, ui: &UiHandle, request: bridge:
         bridge::HostMethod::ResumePhoneSetup => {
             crate::pairing::resume_phone_setup(context);
             let _ = ui.post(bridge::response_message(&request.id, Ok(serde_json::json!({}))));
+        }
+        bridge::HostMethod::RespondPhoneSetup { code, accept } => {
+            let ok = crate::pairing::respond_phone_setup(context, &code, accept);
+            let _ = ui.post(bridge::response_message(&request.id, Ok(serde_json::json!({"ok": ok}))));
         }
         bridge::HostMethod::ListDiscoveredServers => {
             // A browse that finds nothing (or a multicast stack that does
@@ -1467,6 +1507,10 @@ async fn handle_event(context: &Arc<DaemonContext>, ui: &UiHandle, event: UiEven
             }
             false
         }
+        UiEvent::RuntimeProcessTerminated => {
+            let mut engine = lock(context);
+            engine.renderer_session().is_some_and(|session| !engine.runtime_process_terminated(session, now_ms))
+        }
         UiEvent::Fatal { reason } => {
             if reason == crate::ui::WINDOW_CLOSED {
                 tracing::info!(component = "presentation", event = "window_closed");
@@ -1669,6 +1713,33 @@ mod tests {
         bridge::RuntimeReady { contract_version: 1, runtime_version: "0.1.0".into(), support: None }
     }
 
+    #[test]
+    fn dead_runtime_restarts_ready_status_surfaces_and_resends_them_on_ready() {
+        let (mut engine, mut commands, session) = test_engine();
+        let ui = engine.renderer.as_ref().expect("renderer").port().ui();
+        engine.show_setup(None, 1_000);
+        assert!(engine.runtime_process_terminated(session, 1_001));
+        assert!(commands.try_recv().is_err(), "startup keeps its own readiness timer");
+        engine.renderer_ready(session, ready());
+        assert_eq!(next_post(&mut commands)["presentation"]["state"], "setup");
+        assert_eq!(next_post(&mut commands)["type"], "plugins");
+        assert!(engine.runtime_process_terminated(uuid::Uuid::new_v4(), 1_002));
+        assert!(commands.try_recv().is_err(), "an old session cannot restart the current renderer");
+        assert!(engine.runtime_process_terminated(session, 1_003));
+        assert!(matches!(commands.try_recv(), Ok(crate::ui::UiCommand::Restart { .. })));
+        assert_eq!(engine.renderer_session(), None);
+
+        let replacement = uuid::Uuid::new_v4();
+        engine
+            .media
+            .lock()
+            .expect("test fixture")
+            .bind_renderer(crate::media::RendererInstance { session: replacement });
+        engine.renderer_connected(replacement, ui, 2_000);
+        engine.renderer_ready(replacement, ready());
+        assert_eq!(next_post(&mut commands)["presentation"]["state"], "setup");
+    }
+
     fn next_post(commands: &mut tokio::sync::mpsc::Receiver<crate::ui::UiCommand>) -> Value {
         match commands.try_recv().expect("a posted message") {
             crate::ui::UiCommand::Post { message } => message,
@@ -1811,6 +1882,8 @@ mod tests {
         assert!(!engine.current_refused(), "isolated failures do not refuse the activation");
         assert!(engine.current_is_accepted());
         assert_eq!(engine.native.tracker().last_error().map(ShortToken::as_str), Some("gpu-crashed"));
+        assert!(engine.runtime_process_terminated(session, 1_001));
+        assert!(commands.try_recv().is_err(), "active playback keeps its own evidence-based recovery");
         // The item renders on its next turn and proves the activation, so
         // its trial can promote.
         assert!(engine.progress(
@@ -2121,14 +2194,22 @@ mod tests {
     #[test]
     fn the_setup_surface_carries_phone_setup() {
         let (mut engine, _, _) = test_engine();
+        let url = format!("https://setup.tilecast.org/#v=2&r={}&k={}", "A".repeat(22), "A".repeat(1622));
         let ready =
-            player_core::PhoneSetupView::Ready { url: "https://setup.tilecast.org/#v=1".into(), rejected: true };
+            player_core::PhoneSetupView::Ready { url: url.clone(), rejected: true, code: Some("K7MF2X9P".into()) };
         engine.show_setup(Some(&ready), 1_000);
         let document = engine.current().expect("setup current").document.clone();
         assert_eq!(
             document,
             serde_json::json!({"state": "setup", "phoneSetup": {"state": "ready",
-                "url": "https://setup.tilecast.org/#v=1", "rejected": true}})
+                "url": url, "rejected": true, "code": "K7MF2X9P"}})
+        );
+        let confirm =
+            player_core::PhoneSetupView::Confirm { url: "https://studio.example.org".into(), code: "K7MF2X9P".into() };
+        engine.show_setup(Some(&confirm), 1_500);
+        assert_eq!(
+            engine.current().expect("confirm").document["phoneSetup"],
+            serde_json::json!({"state": "confirm", "url": "https://studio.example.org", "code": "K7MF2X9P"})
         );
         engine.show_setup(Some(&player_core::PhoneSetupView::Paused), 2_000);
         assert_eq!(engine.current().expect("paused").document["phoneSetup"], serde_json::json!({"state": "paused"}));

@@ -4,7 +4,10 @@
     "allowedSurfaces": "Superficies permitidas: {{surfaces}}",
     "priority": "Nivel de prioridad: {{tier}}",
     "surfaces": {
-      "strip": { "top": "Franja superior", "bottom": "Franja inferior" },
+      "strip": {
+        "top": "Franja superior",
+        "bottom": "Franja inferior"
+      },
       "corner": {
         "top-left": "Esquina superior izquierda",
         "top-right": "Esquina superior derecha",
@@ -189,7 +192,9 @@
     "installDescription": "Instala {{name}} para empezar a usarlo. {{description}}",
     "lockedDescription": "{{description}} Un propietario o un administrador puede instalarlo.",
     "installAction": "Instalar {{name}}",
-    "backToPlugins": "Volver a Complementos"
+    "backToPlugins": "Volver a Complementos",
+    "notAllowedTitle": "No puedes abrir esta página",
+    "notAllowedDescription": "Tu rol no incluye la capacidad que necesita esta página. Pide a un Propietario o Administrador que la añada a tu rol."
   },
   "shared": {
     "scope": {
@@ -424,7 +429,22 @@
           "directory": "Directorio",
           "manage": "Gestión",
           "audit": "Auditoría"
+        },
+        "runsIn": "Se ejecuta en: {{places}}",
+        "studioOnly": "Solo mientras una persona con sesión iniciada lo usa en Studio, con el acceso de esa persona.",
+        "unattendedRead": "Puede leer esto mientras el complemento se ejecuta automáticamente. Ese acceso abarca toda la instalación y se aprueba aquí; no proviene de una persona con sesión iniciada.",
+        "unattended": "Puede usar esto mientras el complemento se ejecuta automáticamente, sin una persona con sesión iniciada.",
+        "contexts": {
+          "studio": "Studio",
+          "background": "Tareas en segundo plano",
+          "system": "Llamadas del sistema"
         }
+      },
+      "connection": {
+        "title": "Conexión",
+        "body": "Envía solicitudes {{methods}} solo a:",
+        "limits": "Respuestas de hasta {{size}}, tiempo de espera de {{seconds}} s",
+        "credentials": "Tilecast añade las credenciales que introduce en la configuración de este paquete. El paquete nunca las lee."
       }
     },
     "requirements": {
@@ -509,6 +529,604 @@
       "rollbackBody": "Vuelve a la versión activa antes de la última actualización.",
       "confirmTitle": "¿Restaurar la versión anterior?",
       "confirmBody": "{{name}} vuelve a la versión que estaba activa antes de la última actualización. Si algún contenido aún usa algo que añadió la versión nueva, la restauración espera hasta que elimines ese contenido."
+    },
+    "configuration": {
+      "title": "Configuración",
+      "settings": "Ajustes",
+      "settingsBody": "Valores y tokens de acceso que lee el paquete. Tilecast los guarda; los tokens son de solo escritura.",
+      "openSettings": "Abrir ajustes",
+      "connections": "Conexiones",
+      "connectionsBody": "Los servicios a los que puede acceder el paquete. Tilecast añade las credenciales a cada solicitud.",
+      "openConnections": "Gestionar conexiones",
+      "back": "Volver a {{name}}",
+      "unavailable": "Este paquete no declara esta configuración."
+    }
+  },
+  "hosted": {
+    "settings": "Ajustes",
+    "new": "Nuevo: {{noun}}",
+    "manage": "Gestionar",
+    "priorityValue": "prioridad {{priority}}",
+    "loadError": "No se pudo cargar: {{noun}}.",
+    "emptyTitle": "Aún no hay {{noun}}",
+    "emptyDescription": "Crea uno ({{noun}}) para empezar.",
+    "deleteBody": "Se quitará de sus pantallas ({{noun}}).",
+    "removedToast": "Se eliminó: {{noun}}.",
+    "createdToast": "Se creó: {{noun}}.",
+    "updatedToast": "Se guardó: {{noun}}.",
+    "settingsSaved": "Ajustes guardados.",
+    "createTitle": "Nuevo: {{noun}}",
+    "manageTitle": "Gestionar: {{noun}}",
+    "general": "General",
+    "name": "Nombre",
+    "nameRequired": "Escribe un nombre.",
+    "enabled": "Activado",
+    "enabledHint": "Un elemento desactivado se conserva, pero no se muestra en ninguna pantalla.",
+    "priority": "Prioridad",
+    "priorityHint": "Los números más altos ganan cuando se solapan. De {{min}} a {{max}}.",
+    "targets": "Pantallas",
+    "targetRequired": "Elige al menos un destino.",
+    "secretRequired": "{{label}} es obligatorio.",
+    "scheduleHeading": "Cuándo se muestra",
+    "windowHint": "Se muestra desde el inicio hasta el final, en la zona horaria de quien lo ve.",
+    "weeklyHint": "Se muestra los días elegidos entre la hora de inicio y la de fin, en la zona horaria elegida.",
+    "schedule": {
+      "startsAt": "Empieza",
+      "endsAt": "Termina",
+      "timezone": "Zona horaria",
+      "days": "Días de la semana",
+      "startTime": "Desde",
+      "endTime": "Hasta"
+    },
+    "leaveTitle": "¿Salir sin guardar?",
+    "leaveBody": "Tienes cambios sin guardar.",
+    "conflictTitle": "Alguien guardó una versión más reciente",
+    "conflictBody": "Tus cambios no se guardaron, así que no se sobrescribió nada. Recarga la última versión y vuelve a hacer el cambio.",
+    "conflictReload": "Recargar la última versión",
+    "breadcrumbs": {
+      "list": "Lista",
+      "new": "Nuevo",
+      "edit": "Editar",
+      "settings": "Ajustes",
+      "connections": "Conexiones",
+      "newConnection": "Nueva conexión",
+      "connection": "Conexión",
+      "feeds": "Fuentes",
+      "feedRecords": "Registros",
+      "status": "Estado",
+      "webhooks": "Webhooks"
+    },
+    "connections": {
+      "title": "Conexiones",
+      "description": "Adónde puede enviar solicitudes este complemento. Usted elige el origen de una conexión local y concede cada permiso de red por separado.",
+      "open": "Conexiones",
+      "new": "Nueva conexión",
+      "createTitle": "Nueva conexión",
+      "manageTitle": "Administrar conexión",
+      "emptyTitle": "Aún no hay conexiones",
+      "emptyDescription": "Cree una conexión y luego elíjala en la configuración del complemento.",
+      "loadError": "No se pudieron cargar las conexiones.",
+      "definition": "Tipo",
+      "definitionHint": "Para qué usa el complemento esta conexión. No se puede cambiar después.",
+      "name": "Nombre",
+      "nameRequired": "Escriba un nombre.",
+      "origin": "Origen",
+      "originHint": "Esquema, host y puerto opcional, por ejemplo https://calendar.example.org. Sin ruta.",
+      "originRequired": "Escriba un origen.",
+      "originInvalid": "Escriba un origen como https://example.org, sin ruta, consulta ni nombre de usuario.",
+      "originHttps": "Esta conexión solo usa HTTPS.",
+      "approvedOrigins": "Orígenes aprobados",
+      "save": "Guardar",
+      "create": "Crear conexión",
+      "createdToast": "Se creó la conexión.",
+      "savedToast": "Se guardó la conexión.",
+      "deletedToast": "Se eliminó la conexión.",
+      "consentsSavedToast": "Se guardaron los permisos.",
+      "deleteTitle": "¿Eliminar {{name}}?",
+      "deleteBody": "El código del complemento ya no podrá usar esta conexión.",
+      "delete": "Eliminar conexión",
+      "referencesTitle": "Usada por",
+      "noReferences": "Ninguna configuración ni elemento usa esta conexión.",
+      "referenceSettings": "Configuración del complemento",
+      "inUseHint": "Elija otra conexión donde se usa antes de eliminarla.",
+      "status": {
+        "ready": "Lista",
+        "origin_required": "Necesita un origen",
+        "private_network_consent_required": "Necesita permiso de red privada",
+        "plain_http_consent_required": "Necesita permiso de HTTP sin cifrar",
+        "declaration_removed": "El complemento ya no la declara",
+        "oauth_client_required": "Necesita un cliente OAuth",
+        "oauth_not_connected": "Sin conectar",
+        "oauth_reconnect_required": "Hay que volver a conectar"
+      },
+      "notices": {
+        "consents_need_confirmation": "El complemento cambió lo que puede hacer esta conexión desde que se concedieron los permisos. Concédalos de nuevo para usarlos.",
+        "private_addresses_need_consent": "Las direcciones de la red privada se rechazan hasta que las permita.",
+        "oauth_refresh_failing": "El proveedor no pudo renovar el acceso hace poco. Las solicitudes usan el token actual hasta que caduque.",
+        "oauth_revocation_failed": "En la última desconexión no se pudo pedir al proveedor que revocara el acceso de Tilecast."
+      },
+      "consents": {
+        "title": "Permisos de red",
+        "description": "Cada permiso es independiente. Guardar el nombre o el origen nunca los cambia, y un origen nuevo los borra.",
+        "privateNetwork": {
+          "label": "Permitir direcciones de la red privada",
+          "description": "Permite que esta conexión llegue a direcciones de su red local: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 y fc00::/7. Las direcciones de bucle local, de enlace local y de metadatos en la nube siempre se rechazan."
+        },
+        "plainHttp": {
+          "label": "Permitir HTTP sin cifrar",
+          "description": "Permite que esta conexión envíe solicitudes sin cifrar a su origen en la red local. Cualquiera en esa red puede leer y cambiar el tráfico."
+        },
+        "plaintextSecret": {
+          "label": "Permitir secretos por HTTP sin cifrar",
+          "description": "Permite que esta conexión envíe un secreto guardado, como una clave de API, en una solicitud sin cifrar. Cualquiera en la red local puede leer el secreto."
+        },
+        "requiresPrivateNetwork": "Primero permita las direcciones de la red privada.",
+        "requiresPlainHttp": "Primero permita HTTP sin cifrar.",
+        "givenAt": "Concedido el {{date}}",
+        "save": "Guardar permisos",
+        "confirmTitle": "¿Conceder estos permisos?",
+        "confirmBody": "Está permitiendo: {{list}}. Puede quitar un permiso en cualquier momento.",
+        "confirm": "Conceder permisos",
+        "none": "Esta conexión no necesita ningún permiso de red."
+      },
+      "field": {
+        "none": "Sin conexión",
+        "manage": "Administrar conexiones",
+        "empty": "Primero cree una conexión para este campo.",
+        "missing": "La conexión elegida ya no existe."
+      },
+      "review": {
+        "title": "Conexiones de red",
+        "security": "Adónde pueden ir los datos",
+        "operatorOrigin": "Envía solicitudes a un origen que usted elige",
+        "fixedOrigins": "Envía solicitudes a {{origins}}",
+        "privateNetwork": "Puede llegar a su red privada después de que lo permita",
+        "plainHttp": "Puede usar HTTP sin cifrar en su red local después de que lo permita",
+        "plaintextSecret": "Puede enviar un secreto por HTTP sin cifrar después de que lo permita",
+        "response": "Acepta respuestas de hasta {{size}}",
+        "timeout": "Espera hasta {{seconds}} segundos una respuesta",
+        "oauthAuthorization": "Le envía a {{endpoint}} para conceder el acceso",
+        "oauthToken": "Intercambia tokens con {{endpoint}}",
+        "oauthRevocation": "Pide a {{endpoint}} que revoque el acceso al desconectar",
+        "oauthScopes": "Solicita acceso: {{scopes}}"
+      },
+      "oauth": {
+        "title": "Cuenta del proveedor",
+        "description": "Tilecast inicia sesión en el proveedor con un cliente OAuth que usted registra. Tilecast guarda los tokens cifrados; ni el código del plugin ni las pantallas los reciben.",
+        "status": {
+          "not_connected": "Sin conectar",
+          "connected": "Conectado",
+          "reconnect_required": "Hay que volver a conectar"
+        },
+        "connectedAt": "Conectado el {{date}}",
+        "refreshedAt": "Acceso renovado el {{date}}",
+        "scopes": "Acceso solicitado",
+        "callbackUrl": "URI de redirección",
+        "callbackUrlHint": "Registre esta dirección exacta en el proveedor como URI de redirección autorizada.",
+        "copy": "Copiar URI de redirección",
+        "copied": "Se copió la URI de redirección.",
+        "copyFailed": "No se pudo copiar la URI de redirección.",
+        "clientId": "ID de cliente",
+        "clientIdHint": "Del cliente OAuth que registró en el proveedor.",
+        "clientSecret": "Secreto de cliente",
+        "clientSecretHint": "Tilecast lo guarda cifrado y no lo vuelve a mostrar.",
+        "saveClient": "Guardar cliente",
+        "clientSavedToast": "Se guardó el cliente OAuth.",
+        "changeClientTitle": "¿Cambiar el ID de cliente?",
+        "changeClientBody": "Tilecast elimina los tokens de esta conexión. Vuelva a conectar con el cliente nuevo.",
+        "changeClientConfirm": "Cambiar ID de cliente",
+        "connect": "Conectar",
+        "reconnect": "Volver a conectar",
+        "connecting": "Abriendo el proveedor…",
+        "completing": "Terminando la conexión…",
+        "disconnect": "Desconectar",
+        "disconnectTitle": "¿Desconectar {{name}}?",
+        "disconnectBody": "Tilecast pide al proveedor que revoque su acceso y elimina sus tokens. Las solicitudes por esta conexión se detienen hasta que vuelva a conectar.",
+        "disconnectedToast": "Se desconectó la conexión.",
+        "disconnectBeforeDelete": "Desconecte esta conexión antes de eliminarla, para que el proveedor pueda revocar el acceso de Tilecast.",
+        "unavailable": {
+          "public_url_https_required": "Para conectar, configure TILECAST_PUBLIC_URL con una dirección https. Los proveedores no envían una respuesta de autorización a una dirección sin cifrar.",
+          "client_id_required": "Primero escriba y guarde el ID de cliente.",
+          "client_secret_required": "Primero escriba y guarde el secreto de cliente."
+        },
+        "lastError": "La renovación del acceso falló el {{date}}.",
+        "refreshError": {
+          "invalid_grant": "El proveedor ya no acepta esta conexión. Vuelva a conectarla.",
+          "token_rejected": "El proveedor rechazó la solicitud. Revise el ID y el secreto de cliente.",
+          "token_endpoint_unavailable": "No se pudo contactar con el proveedor. Tilecast lo intentará más tarde.",
+          "invalid_token_response": "El proveedor envió una respuesta que Tilecast no puede usar.",
+          "client_secret_unavailable": "Falta el secreto de cliente o no se puede leer. Escríbalo de nuevo.",
+          "other": "Tilecast no pudo renovar el acceso."
+        },
+        "revocation": {
+          "confirmed": "El proveedor confirmó que revocó el acceso de Tilecast.",
+          "failed": "Tilecast eliminó sus tokens; no se pudo pedir al proveedor que revocara el acceso. Quite el acceso de Tilecast en su cuenta del proveedor.",
+          "not_declared": "Tilecast eliminó sus tokens. Este proveedor no tiene dirección de revocación; quite el acceso de Tilecast en su cuenta del proveedor si ya no lo usa."
+        },
+        "result": {
+          "connected": "La conexión está conectada al proveedor.",
+          "error": "El proveedor no conectó esta conexión.",
+          "reasons": {
+            "invalid_state": "El inicio de sesión caducó, ya se usó o lo inició otra persona. Seleccione Conectar de nuevo.",
+            "provider_denied": "El proveedor no concedió el acceso.",
+            "invalid_response": "La respuesta del proveedor estaba incompleta. Seleccione Conectar de nuevo.",
+            "connection_changed": "La conexión cambió durante el inicio de sesión. Seleccione Conectar de nuevo.",
+            "invalid_grant": "El proveedor rechazó el código de autorización. Revise la URI de redirección y seleccione Conectar de nuevo.",
+            "token_rejected": "El proveedor rechazó el cliente. Revise el ID y el secreto de cliente.",
+            "token_endpoint_unavailable": "No se pudo contactar con el proveedor. Inténtelo más tarde.",
+            "invalid_token_response": "El proveedor envió una respuesta que Tilecast no puede usar.",
+            "client_secret_unavailable": "Falta el secreto de cliente o no se puede leer. Escríbalo de nuevo.",
+            "unavailable": "Tilecast no pudo terminar la conexión. Inténtelo de nuevo."
+          }
+        }
+      }
+    },
+    "feeds": {
+      "title": "Fuentes",
+      "description": "Datos que publica este plugin. Cada fuente es una fuente de datos que los widgets pueden mostrar. El plugin mantiene los registros al día; aquí puede cambiar algunos campos.",
+      "loadError": "No se pudieron cargar las fuentes.",
+      "emptyTitle": "Aún no hay nada publicado",
+      "emptyDescription": "El plugin publica sus fuentes cuando está configurado y conectado.",
+      "stale": "Retrasada",
+      "current": "Al día",
+      "open": "Registros",
+      "neverPublished": "Aún no publicada",
+      "publishedAt": "Publicada el {{date}}",
+      "recordsDescription": "Los registros tal como los muestran las pantallas. Los valores del proveedor no cambian; sus cambios se guardan aparte.",
+      "revision": "Revisión {{revision}}",
+      "noRecords": "La última publicación no tiene registros.",
+      "recordId": "Registro",
+      "actions": "Acciones",
+      "view": "Ver",
+      "openRecord": "Ver el registro {{id}}",
+      "recordTitle": "Registro {{id}}",
+      "recordDescription": "Cada campo muestra el valor del proveedor y el valor en pantalla. Solo puede cambiar los campos que el plugin permite.",
+      "overridden": "Cambiado aquí",
+      "personal": "Personal",
+      "upstream": "Del proveedor",
+      "effective": "En pantalla",
+      "local": "Su valor",
+      "localHint": "Su valor siempre prevalece sobre el del proveedor. Déjelo vacío y guarde para volver al valor del proveedor.",
+      "localUntilChangedHint": "Su valor prevalece hasta que el proveedor cambie este campo. Entonces Tilecast quita su valor y muestra el nuevo.",
+      "saveOverride": "Guardar",
+      "clearOverride": "Usar el valor del proveedor",
+      "close": "Cerrar",
+      "imageFromProvider": "Una imagen del proveedor",
+      "imageReady": "Imagen lista",
+      "imageMissing": "Sin imagen",
+      "policy": {
+        "upstream": "Solo el proveedor",
+        "local": "Prevalece su valor",
+        "local_until_changed": "Suyo hasta que cambie el proveedor"
+      },
+      "removed": {
+        "upstream_changed": "Su valor se quitó el {{date}} porque el proveedor cambió este campo.",
+        "feed_version_changed": "Su valor se quitó el {{date}} porque el plugin cambió esta fuente.",
+        "retention": "Su valor se quitó el {{date}} al terminar su periodo de conservación."
+      },
+      "imageFailure": {
+        "http_refused": "La dirección de la imagen no es HTTPS, así que Tilecast no la cargó.",
+        "auth_required": "El proveedor denegó el acceso a la imagen. Revise la conexión.",
+        "fetch_failed": "Tilecast no pudo descargar la imagen.",
+        "invalid_image": "El archivo no es una imagen compatible.",
+        "image_too_large": "La imagen es demasiado grande.",
+        "processing_failed": "Tilecast no pudo guardar la imagen.",
+        "quota_exceeded": "El plugin no tiene más espacio para imágenes."
+      },
+      "records_one": "{{count}} registro",
+      "records_other": "{{count}} registros",
+      "widgetsUsing_one": "Usada por {{count}} widget",
+      "widgetsUsing_other": "Usada por {{count}} widgets",
+      "imageIssues_one": "{{count}} problema de imagen",
+      "imageIssues_other": "{{count}} problemas de imagen",
+      "records_many": "{{count}} registros",
+      "widgetsUsing_many": "Usada por {{count}} widgets",
+      "imageIssues_many": "{{count}} problemas de imagen",
+      "review": {
+        "title": "Datos para pantallas",
+        "perInstance": "Publica una fuente de datos ({{provider}}) por cada elemento que cree.",
+        "organization": "Publica una fuente de datos ({{provider}}).",
+        "images": "Descarga imágenes del proveedor y las guarda de forma privada para este plugin.",
+        "personal_one": "{{field}} es un dato personal y se elimina {{count}} día después de su último cambio",
+        "personal_many": "{{field}} es un dato personal y se elimina {{count}} días después de su último cambio",
+        "personal_other": "{{field}} es un dato personal y se elimina {{count}} días después de su último cambio"
+      },
+      "pagination": "Páginas de registros del feed",
+      "pageStatus": "{{from}}–{{to}} de {{total}}",
+      "booleanUnset": "Sin definir",
+      "booleanTrue": "Sí",
+      "booleanFalse": "No",
+      "invalid": {
+        "integer": "Introduce un número entero.",
+        "number": "Introduce un número.",
+        "boolean": "Elige sí o no."
+      }
+    },
+    "status": {
+      "title": "Estado",
+      "description": "El trabajo que Tilecast ejecuta para este plugin y los problemas que puede resolver.",
+      "loadError": "No se pudo cargar el estado.",
+      "open": "Estado",
+      "deliveries": {
+        "title": "Trabajo del plugin",
+        "healthy": "Sin problemas",
+        "parked_one": "{{count}} necesita atención",
+        "parked_many": "{{count}} necesitan atención",
+        "parked_other": "{{count}} necesitan atención",
+        "pending_one": "{{count}} en espera",
+        "pending_many": "{{count}} en espera",
+        "pending_other": "{{count}} en espera",
+        "running_one": "{{count}} en ejecución",
+        "running_many": "{{count}} en ejecución",
+        "running_other": "{{count}} en ejecución",
+        "lastFailure": "Último fallo: {{reason}} ({{date}})",
+        "expiredTitle_one": "{{count}} elemento caducó",
+        "expiredTitle_many": "{{count}} elementos caducaron",
+        "expiredTitle_other": "{{count}} elementos caducaron",
+        "expiredDescription": "El plugin nunca recibió este trabajo: esperó más de 7 días, o falló y nadie lo reintentó en 14 días. Última caducidad: {{date}}."
+      },
+      "parked": {
+        "title_one": "{{count}} elemento falló 8 veces",
+        "title_many": "{{count}} elementos fallaron 8 veces",
+        "title_other": "{{count}} elementos fallaron 8 veces",
+        "description": "Reintentar ejecuta el plugin de nuevo con el mismo elemento. Descartar elimina el elemento; el plugin nunca lo recibe.",
+        "ownerOnly": "Solo un propietario puede reintentar o descartar estos elementos.",
+        "meta": "{{reason}} · {{attempts}} intentos · Falló {{parked}} · Se elimina {{expires}}",
+        "retry": "Reintentar",
+        "discard": "Descartar",
+        "discardTitle": "¿Descartar este elemento?",
+        "discardBody": "El plugin nunca lo recibe. No se puede deshacer.",
+        "retriedToast": "El elemento se ejecutará de nuevo.",
+        "discardedToast": "El elemento se descartó."
+      },
+      "kinds": {
+        "timer": "Temporizador",
+        "event": "Evento",
+        "webhook": "Solicitud de webhook"
+      },
+      "failures": {
+        "handler_error": "El plugin informó un error",
+        "handler_timeout": "El plugin no terminó en 30 segundos",
+        "handler_panic": "El plugin se detuvo inesperadamente",
+        "lease_expired": "El servidor se detuvo mientras se ejecutaba el plugin"
+      }
+    },
+    "events": {
+      "publishedBy": "Publicado por {{publisher}}",
+      "publisher": {
+        "core": "Tilecast",
+        "plugin": "{{name}} ({{id}})",
+        "unknown": "el plugin {{id}}, que esta versión de Tilecast no incluye"
+      },
+      "core": {
+        "screenStatusChanged": "Una pantalla se desconecta o vuelve",
+        "takeoverStarted": "Empieza una toma de control",
+        "takeoverEnded": "Termina una toma de control",
+        "takeoverSuspended": "Una toma de control más fuerte oculta otra en todas sus pantallas",
+        "incidentOpened": "Se abre un incidente",
+        "incidentRecovered": "Se cierra un incidente",
+        "scheduleChanged": "Cambia una programación",
+        "feedStale": "Una de las fuentes de este plugin deja de actualizarse",
+        "instanceChanged": "Una de las instancias de este plugin se crea, cambia o elimina"
+      },
+      "status": {
+        "subscriptions": {
+          "title": "Eventos que recibe este plugin",
+          "description": "Tilecast entrega estos eventos al plugin. Un evento inactivo no se entrega hasta que se corrija su motivo.",
+          "active": "Activo",
+          "inactive": "Inactivo"
+        },
+        "reasons": {
+          "publisher_unknown": "El plugin que publica este evento no forma parte de esta versión de Tilecast.",
+          "publisher_not_installed": "{{publisher}} no está instalado. Instálelo para recibir este evento.",
+          "event_not_declared": "{{publisher}} no publica esta versión del evento.",
+          "no_own_feeds": "Este evento informa solo de las fuentes del propio plugin, y el plugin no tiene ninguna.",
+          "other": "Tilecast no entrega este evento ahora.",
+          "no_own_instances": "Este evento informa solo de las instancias del propio plugin, y el plugin no declara ningún tipo de instancia."
+        },
+        "published": {
+          "title": "Eventos que publica este plugin",
+          "noSubscribers": "Ningún plugin instalado lo recibe",
+          "subscribers_one": "{{count}} plugin instalado lo recibe",
+          "subscribers_many": "{{count}} plugins instalados lo reciben",
+          "subscribers_other": "{{count}} plugins instalados lo reciben",
+          "schemaChangedTitle": "No se publica: el contenido cambió",
+          "schemaChanged": "El contenido de esta versión del evento es distinto del que esta instalación registró cuando el plugin lo publicó por primera vez. Tilecast se niega a publicarlo para que los suscriptores no reciban datos que no pueden leer. El plugin debe publicar el cambio como una versión nueva."
+        }
+      },
+      "review": {
+        "title": "Eventos",
+        "description": "Los eventos permiten que los plugins reaccionen a Tilecast y entre sí. Esta lista es informativa: instalar el plugin no le da más acceso.",
+        "publishes": "Publica",
+        "subscribes": "Recibe",
+        "coreEvent": "Evento de Tilecast",
+        "pluginEvent": "Evento de plugin",
+        "fields_one": "{{count}} campo",
+        "fields_many": "{{count}} campos",
+        "fields_other": "{{count}} campos"
+      }
+    },
+    "webhooks": {
+      "title": "Webhooks",
+      "description": "Direcciones a las que otros sistemas envían solicitudes para este plugin. Tilecast comprueba cada solicitud antes de que el plugin la vea.",
+      "loadError": "No se pudieron cargar los webhooks.",
+      "open": "Webhooks",
+      "endpoint": "Dirección del endpoint",
+      "copy": "Copiar {{label}}",
+      "copied": "Copiado",
+      "copyFailed": "No se pudo copiar. Seleccione el texto y cópielo.",
+      "verification": "Verificación",
+      "acknowledgement": "Respuesta",
+      "ackStatus": "HTTP {{status}} después de guardar la solicitud",
+      "handshake": "Comprobación del endpoint",
+      "signingSecret": "Secreto de firma",
+      "enterSecret": "Introdúzcalo en Configuración",
+      "never": "nunca",
+      "accepted_one": "{{count}} solicitud aceptada. Última: {{when}}.",
+      "accepted_many": "{{count}} solicitudes aceptadas. Última: {{when}}.",
+      "accepted_other": "{{count}} solicitudes aceptadas. Última: {{when}}.",
+      "duplicates_one": "{{count}} solicitud repetida ignorada.",
+      "duplicates_many": "{{count}} solicitudes repetidas ignoradas.",
+      "duplicates_other": "{{count}} solicitudes repetidas ignoradas.",
+      "pending_one": "{{count}} solicitud espera al plugin.",
+      "pending_many": "{{count}} solicitudes esperan al plugin.",
+      "pending_other": "{{count}} solicitudes esperan al plugin.",
+      "lastRefused": "Último rechazo: {{reason}} ({{when}}).",
+      "authentication": {
+        "token": "Token",
+        "signature": "Firmado",
+        "fetch-back": "Consulta posterior"
+      },
+      "schemes": {
+        "standard-webhooks": "Firma Standard Webhooks",
+        "hmac-sha256": "Firma HMAC-SHA256",
+        "verify": "Comprobado por el plugin"
+      },
+      "handshakes": {
+        "echo-query": "Tilecast responde a la comprobación del proveedor",
+        "echo-json": "Tilecast responde a la comprobación firmada del proveedor"
+      },
+      "reachability": {
+        "available": "La dirección pública usa HTTPS. Tilecast no puede comprobar si el proveedor puede alcanzarla.",
+        "public_https_required": "Este webhook necesita una dirección pública HTTPS. Configure TILECAST_PUBLIC_URL con una dirección HTTPS que el proveedor pueda alcanzar.",
+        "local_network": "La dirección pública usa HTTP sin cifrar. Los sistemas de su red que alcancen esta dirección pueden usar el webhook.",
+        "public_url_missing": "TILECAST_PUBLIC_URL no tiene una dirección utilizable, así que este webhook no tiene endpoint."
+      },
+      "refusals": {
+        "token_invalid": "el token faltaba, era incorrecto o estaba revocado",
+        "signing_secret_unavailable": "el secreto de firma no está configurado",
+        "signing_secret_unusable": "el secreto de firma tiene un formato incorrecto",
+        "signature_missing": "la solicitud no estaba firmada",
+        "signature_invalid": "la firma no coincidía",
+        "timestamp_missing": "faltaba la hora firmada",
+        "timestamp_out_of_range": "la hora firmada difería más de 5 minutos",
+        "delivery_id_missing": "faltaba el ID de entrega",
+        "verify_failed": "la comprobación del plugin la rechazó",
+        "verify_timeout": "la comprobación del plugin tardó más de 1 segundo",
+        "verify_panic": "la comprobación del plugin falló",
+        "event_id_invalid": "el ID de evento faltaba o no era válido",
+        "rate_limited": "demasiadas solicitudes desde una dirección",
+        "queue_full": "demasiadas solicitudes esperan al plugin",
+        "header_too_large": "un encabezado era demasiado largo",
+        "body_too_large": "el cuerpo superaba 64 KiB",
+        "handshake_value_too_large": "el valor de comprobación faltaba o era demasiado largo"
+      },
+      "secretStates": {
+        "set": "Configurado",
+        "not_set": "Sin configurar",
+        "needs_value": "Necesita un valor nuevo"
+      },
+      "tokens": {
+        "title": "Tokens",
+        "description": "Un sistema emisor pone el token en el encabezado Authorization después de la palabra Bearer. Cada token solo sirve para este webhook.",
+        "shownOnce": "Copie este token ahora. Tilecast solo guarda un hash y no puede mostrarlo de nuevo.",
+        "newToken": "Token nuevo",
+        "dismiss": "Ya lo copié",
+        "name": "Nombre del token",
+        "create": "Crear token",
+        "created": "Token creado",
+        "empty": "Todavía no hay tokens.",
+        "manageOnly": "Solo las cuentas que administran plugins pueden crear o revocar tokens.",
+        "revoked": "Token revocado",
+        "revokeTitle": "¿Revocar {{name}}?",
+        "revokeBody": "Los sistemas que usan este token dejan de funcionar de inmediato. Un token revocado no se puede reactivar.",
+        "revoke": "Revocar",
+        "revokedBadge": "Revocado",
+        "lastUsed": "último uso {{when}}",
+        "neverUsed": "nunca usado"
+      },
+      "status": {
+        "title": "Webhooks",
+        "description": "Si cada dirección de entrada puede funcionar aquí.",
+        "attention": "Requiere atención",
+        "ready": "Listo",
+        "lastAccepted": "Última aceptada {{when}}",
+        "noneAccepted": "Todavía no se aceptó ninguna solicitud",
+        "lastRefusal": "último rechazo: {{reason}}"
+      },
+      "review": {
+        "title": "Webhooks",
+        "description": "Direcciones en su servidor a las que otros sistemas envían solicitudes para este plugin. Tilecast comprueba cada solicitud; el plugin nunca elige su propia dirección.",
+        "publicHttps": "necesita una dirección pública HTTPS",
+        "localAllowed": "funciona desde su red",
+        "handshake": "{{handshake}}",
+        "secret": "Usted introduce el secreto de firma del proveedor en la configuración del plugin. El plugin nunca lo lee."
+      }
+    },
+    "providers": {
+      "kinds": {
+        "playlist": "listas de reproducción",
+        "layout": "diseños",
+        "widget_instance": "widgets",
+        "media_item": "medios"
+      },
+      "failures": {
+        "check_failed": "la comprobación devolvió un error",
+        "check_timeout": "la comprobación tardó más de 10 segundos",
+        "check_panic": "la comprobación falló",
+        "invalid_result": "la comprobación devolvió un resultado no válido",
+        "item_too_large": "el elemento es demasiado grande para comprobarlo"
+      },
+      "status": {
+        "title": "Servicios que ofrece este plugin",
+        "description": "Tilecast decide qué enviar y qué se convierte en incidente. Aquí se ve si la parte del plugin funciona.",
+        "ready": "Listo",
+        "off": "Desactivado",
+        "offHelp": "El canal está desactivado o sin configurar, así que las notificaciones lo omiten.",
+        "channelCounts": "{{sent}} enviadas, {{pending}} en espera, {{failed}} fallidas",
+        "lastFailed": "Último fallo {{when}}",
+        "openConditions_one": "{{count}} condición abierta",
+        "openConditions_many": "{{count}} condiciones abiertas",
+        "openConditions_other": "{{count}} condiciones abiertas",
+        "checkCounts": "{{checked}} elementos comprobados: {{kinds}}",
+        "failing_one": "No se pudo comprobar {{count}} elemento: {{reason}}. Sus condiciones anteriores siguen abiertas.",
+        "failing_many": "No se pudieron comprobar {{count}} elementos: {{reason}}. Sus condiciones anteriores siguen abiertas.",
+        "failing_other": "No se pudieron comprobar {{count}} elementos: {{reason}}. Sus condiciones anteriores siguen abiertas."
+      },
+      "review": {
+        "title": "Servicios para Tilecast",
+        "description": "Este plugin participa en funciones de Tilecast. Tilecast sigue decidiendo lo que ocurre; el plugin solo hace su parte.",
+        "channel": "Canal de notificación: entrega las notificaciones que Tilecast ya envía, según su configuración de notificaciones.",
+        "check": "Comprobación de estado del contenido: lee un elemento cada vez que cambia ({{kinds}}) e informa de los problemas como incidentes."
+      }
+    },
+    "kindSelectorLabel": "Tipo",
+    "playlistField": {
+      "loading": "Cargando…",
+      "missing": "No se encontró la lista de reproducción",
+      "none": "Ninguna lista de reproducción",
+      "change": "Cambiar",
+      "choose": "Elegir lista de reproducción",
+      "clear": "Quitar",
+      "missingHint": "La lista de reproducción elegida se eliminó. Elija otra.",
+      "pickerTitle": "Elegir {{label}}",
+      "confirm": "Usar lista de reproducción"
+    }
+  },
+  "secrets": {
+    "state": {
+      "set": "Definido",
+      "not_set": "Sin definir",
+      "needs_value": "Necesita un valor nuevo"
+    },
+    "enterPlaceholder": "Introduce un valor",
+    "replacePlaceholder": "Introduce un valor nuevo para reemplazarlo",
+    "clear": "Borrar",
+    "keep": "Conservar"
+  },
+  "secretKeys": {
+    "exportTitle": "Exporta las claves de secretos de los plugins",
+    "exportBody": "Los secretos de los plugins se cifran con claves guardadas en el servidor, fuera de las copias de seguridad. Expórtalas y guarda el archivo en un lugar seguro, aparte de tus copias; sin él, un servidor restaurado vuelve a pedir cada secreto.",
+    "confirm": "Exporté y guardé las claves",
+    "unreadableTitle": "Algunos secretos de plugins necesitan un valor nuevo",
+    "unreadableBody": "{{count}} secreto(s) guardado(s) no se pueden leer en este servidor, por ejemplo tras restaurar sin las claves originales. Vuelve a introducirlos donde están definidos."
+  },
+  "accessCapabilities": {
+    "review": {
+      "title": "Capacidades de rol",
+      "description": "El Propietario y el Administrador tienen cada una mientras el complemento está instalado. Puedes otorgarlas a roles personalizados en la página Roles.",
+      "holders": "Instalar de nuevo este complemento devuelve estos permisos:",
+      "holder": "{{role}}: {{capabilities}}"
     }
   }
 }

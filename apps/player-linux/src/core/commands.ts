@@ -146,7 +146,7 @@ export class CommandCoordinator {
     if (this.inFlight.has(command.idempotencyKey)) {
       // A previous process started this command and died before recording
       // completion. Do not run it again; the effect may or may not have
-      // happened, so report that honestly and settle the command.
+      // happened, so report an uncertain outcome and settle the command.
       await this.rememberExecuted(command.idempotencyKey);
       await this.tryReport(command.id, {
         success: false,

@@ -1,14 +1,14 @@
 ---
 title: Explain a Screen's playback selection
-description: Read Expected now, Default content, truthful Next changes, selection precedence, and recorded historical expectations.
+description: See which content Tilecast expects to play, why it was selected, and when it may change.
 ---
 
 import { Steps } from "@astrojs/starlight/components";
 
 The **Playback** card explains which content Tilecast Server expects for a
 Screen. **Expected now** names the selected presentation and its source:
-**Takeover**, **Show Now**, **Schedule**, or **Default**. This is expected
-selection; it does not prove what appeared on the physical display.
+**Takeover**, **Show Now**, **Schedule**, or **Default**. To check what played,
+use [Activity](../../operations/activity/).
 
 ## Read the Playback card
 
@@ -35,15 +35,11 @@ The **Schedule** card lists the content schedules that affect the Screen.
 schedules** lists the rest with their presentations and enabled state.
 **Add schedule** opens the schedule editor with the Screen preselected.
 
-**Next** is truthful. Studio asks the server what it selects at the next
-evaluation boundary and only claims a change when the answer differs.
-Otherwise it tells you the current selection is still expected, or shows the
-boundary alone when the prediction cannot load. A boundary alone never
-promises that the content changes. The next transition is shown even if no
-content schedules exist, such as when a Show Now presentation ends. If no
-presentation is selected next, Studio says so instead of implying that default
-content resumes. For example, a schedule can end while
-another schedule selects the same Playlist.
+**Next** shows the next expected presentation, or when Tilecast will check
+the schedule again if the prediction is unavailable. The same presentation
+may continue, for example when one schedule ends and another selects the
+same Playlist. Studio also shows when a Show Now presentation ends or when
+no content is expected next.
 
 ## Explain why this content won
 
@@ -58,12 +54,10 @@ another schedule selects the same Playlist.
 
 </Steps>
 
-Synchronization, downloads, renderer state, and Widget support live in
-**Diagnostics** on the **Playback** tab, not in the explanation panel. An
-unreported Player profile is **Unknown**. It is not a report that the Player
-lacks support. A component-only Widget can remain blocked until a profile is
-reported. These reports do not establish media readiness, decoder behavior,
-network access, or actual rendering.
+Open **Diagnostics** on the **Playback** tab to check synchronization,
+downloads, renderer state, and Widget support. Studio shows **Unknown**
+until the Player reports its capabilities. A component-only Widget can
+remain blocked until then. Check playback separately.
 
 ## Inspect another instant
 
@@ -78,20 +72,14 @@ network access, or actual rendering.
 
 </Steps>
 
-When you request a different instant, Studio shows a loading state until its
-answer arrives. If the request fails, use **Retry** to request that same
-instant again. The previous instant's answer is not shown as the new one.
+If a request fails, select **Retry**.
 
-The current view refreshes every ten seconds. The calendar offers dates
-through the next ten years. A historical gap remains visible; today's
-assignment cannot fill missing historical evidence.
-Historical expectations preserve recorded IDs and revisions even when the
-content no longer exists. They do not borrow current content names or Player
-capability profiles.
+The current view refreshes every ten seconds. You can inspect dates up to
+ten years in the future. Past results use recorded expectations, including
+content IDs and revisions for deleted content. Periods without records
+remain unavailable.
 
-To check observed playback, select **View Player-confirmed Activity**. Recorded
-expectation, observed playback, and a snapshot of the display answer different
-questions. An open recorded expectation is not proof of actual playback.
+To check past playback, select **View Player-confirmed Activity**.
 
 See the [Playback Plan engineering contract](https://github.com/gbyo/tilecast/blob/main/docs/playback-plan.md)
 for the exact evidence rules and API error codes.

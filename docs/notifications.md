@@ -1,10 +1,8 @@
 # Notifications
 
-Tilecast records a problem in Activity. Notifications tell a person about it
-when nobody has Studio open.
-
-Tilecast sends by email and by webhook. It has no per-service integrations. To
-reach a chat service, point a webhook at a relay you control.
+Tilecast sends notifications about recorded problems by email and by webhook.
+It has no per-service integrations. To reach a chat service, point a webhook
+at a relay you control.
 
 ## What Tilecast sends
 
@@ -24,8 +22,7 @@ Tilecast sends these categories:
 | Player updates   | An update deployment completes or fails                                                                              |
 
 A recovery message is always sent at `info` severity. It goes to the people who
-received the message that opened the condition. Nobody is woken to be told that
-a screen came back.
+received the message that opened the condition.
 
 ## Set up email
 

@@ -40,8 +40,8 @@ import {
 // every visit. Widgets with no preview (imports, restores, pre-preview content) follow the same path.
 //
 // Deliberately excluded: `website` and `youtube` Widgets. They present a cross-origin iframe that
-// cannot be read back into a canvas, so a capture would store a blank rectangle. Those keep the
-// honest "Preview unavailable" state, which is the same thing their editors do on save.
+// cannot be read back into a canvas. Like their editors on save, these keep the
+// "Preview unavailable" state rather than storing a blank rectangle.
 const uncapturableProviders = new Set<string>(["website", "youtube"]);
 const SNAPSHOT_DISCOVERY_PAGE_SIZE = 100;
 const SNAPSHOT_DISCOVERY_PAGE_DELAY_MS = 250;
@@ -198,8 +198,7 @@ function useSnapshotUpload(
             if (!cancelled)
               await queryClient.invalidateQueries({ queryKey: ["assets"] });
           } catch {
-            // A Widget that cannot be captured keeps its honest unavailable state. The list is not
-            // blocked on it and it is not retried, so one bad Widget cannot stall the rest.
+            // Leave the preview unavailable and continue without retrying this Widget.
           } finally {
             if (!cancelled) settle();
           }

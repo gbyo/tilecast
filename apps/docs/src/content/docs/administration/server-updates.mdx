@@ -42,7 +42,7 @@ This one-time transition is the last update that touches the Git checkout. Confi
 
 <Steps>
 
-1. Set `TILECAST_VERSION` in your deployment's `.env` to the release you want to install, for example `0.26.0`.
+1. Set `TILECAST_VERSION` in your deployment's `.env` to the release you want to install, for example `0.26.0`. If the value pins a digest, such as `1.6.0@sha256:…`, [verify the new release's image](../../installation/#pin-a-verified-server-image) and replace the whole value with the new version and its verified digest.
 
 2. Pull the new image and recreate the services without deleting their volumes.
 
@@ -84,7 +84,7 @@ Unless the release notes specifically say an application-only rollback is suppor
 
 ## Development installs
 
-To deliberately track `main` instead of Stable releases, set `TILECAST_VERSION=development` and pull:
+To track Development builds from `main`, set `TILECAST_VERSION=development` and pull:
 
 ```sh title="Installation directory · Track Development builds"
 docker compose pull
@@ -96,6 +96,8 @@ Stable and Beta builds report their version and channel there too. Development b
 ```sh title="Repository root · Run from source"
 docker compose --env-file deploy/docker/.env -f deploy/docker/compose.yml -f deploy/docker/compose.dev.yml up -d --build
 ```
+
+Building Studio from source needs more memory than running Tilecast Server. Its build uses a 4 GiB Node.js heap limit by default. If the build runs out of JavaScript heap memory and your machine has more memory available, set `TILECAST_DASHBOARD_HEAP_MB` to a higher limit in MiB before you run the command. This does not change memory use when Tilecast Server is running.
 
 ## Player versions are separate
 

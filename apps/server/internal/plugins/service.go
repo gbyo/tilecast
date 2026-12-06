@@ -4,11 +4,16 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"sync"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
+	"github.com/tilecast/tilecast/apps/server/internal/outbound"
+	"github.com/tilecast/tilecast/apps/server/internal/plugindelivery"
+	"github.com/tilecast/tilecast/apps/server/internal/pluginsecrets"
 	"github.com/tilecast/tilecast/apps/server/internal/version"
 	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
 	bundled "github.com/tilecast/tilecast/plugins"
@@ -58,7 +63,38 @@ type Service struct {
 	// read from. It defaults to the embedded catalog; tests inject a
 	// synthetic one through SetContentDefinitions.
 	content contentdefs.Catalogs
+
+	// Plugin Manifest API 3: the secret store, the service registry caller
+	// for bundled plugins, and the live host invocations.
+	secrets       *pluginsecrets.Store
+	serviceCaller BundledServiceCaller
+	invocations   invocationSet
+
+	// Inbound webhooks: the verify hook time limit (tests shorten it) and
+	// the process-local fetch-back address limit.
+	verifyTimeout      time.Duration
+	webhookLimiterOnce sync.Once
+	fetchBackLimiter   *addressLimiter
+	// outbound sends connection requests; it is built on first use unless
+	// WithOutbound supplied one.
+	outbound     *outbound.Engine
+	outboundOnce sync.Once
+	// deliveries is the plugin delivery engine (v3_deliveries.go).
+	deliveries      *plugindelivery.Engine
+	deliveriesOnce  sync.Once
+	deliveryOptions []plugindelivery.Option
 }
+
+// WithSecrets wires the plugin secret store.
+func WithSecrets(store *pluginsecrets.Store) Option {
+	return func(s *Service) { s.secrets = store }
+}
+
+// Settings scopes stored in plugin_settings.
+const (
+	scopeOrganization = "organization"
+	scopeScreen       = "screen"
+)
 
 // SetContentDefinitions injects the effective content catalog generic
 // lifecycle decisions (removal blockers, manifest invalidation) derive
@@ -132,6 +168,42 @@ type CatalogPlugin struct {
 	InstanceCount int  `json:"instanceCount"`
 
 	Attention []PluginAttention `json:"attention"`
+
+	// Connections are the outbound connections the plugin declares. The
+	// install review shows each one, separating what changes where data can
+	// go from display text.
+	Connections []ConnectionReview `json:"connections"`
+
+	// Feeds are the datasets the plugin publishes as Data Sources, with
+	// the personal fields and their retention.
+	Feeds []FeedReview `json:"feeds"`
+
+	// Events are the Server events the plugin publishes and the events it
+	// receives, with the publisher of each.
+	Events EventReview `json:"events"`
+
+	// Webhooks are the inbound endpoints the host owns for the plugin,
+	// with the authentication of each and whether it needs a public HTTPS
+	// address.
+	Webhooks []WebhookReview `json:"webhooks"`
+
+	// Providers are the core provider slots the plugin fills: notification
+	// channels and Content Health checks with the item kinds they read.
+	Providers ProviderReview `json:"providers"`
+
+	// Services are the Server services the plugin declares, with the
+	// contexts each may run in.
+	Services []ServiceReview `json:"services"`
+
+	// AccessCapabilities are the plugin capabilities the plugin declares.
+	// Owner and Administrator hold each one while the plugin is installed;
+	// custom roles hold those an operator grants.
+	AccessCapabilities []CapabilityReview `json:"accessCapabilities"`
+
+	// CapabilityHolders are the custom roles that still hold a capability
+	// of a plugin that is not installed. Installing it again returns their
+	// grants, so the install review lists them.
+	CapabilityHolders []CapabilityHolder `json:"capabilityHolders"`
 }
 
 // PluginAttention is a bounded, advisory status note. It never blocks
@@ -177,7 +249,7 @@ func (s *Service) Catalog(ctx context.Context) (Catalog, error) {
 	}
 	items := []CatalogPlugin{}
 	for _, hosted := range s.hosted {
-		status, reported, err := reportedStatus(ctx, hosted)
+		status, reported, err := s.statusFor(ctx, hosted)
 		if err != nil {
 			return Catalog{}, err
 		}
@@ -188,7 +260,11 @@ func (s *Service) Catalog(ctx context.Context) (Catalog, error) {
 			// installation state alone.
 			status = pluginStatus{}
 		}
-		items = append(items, catalogEntry(hosted.definition, installed[hosted.manifest.ID], status))
+		entry := catalogEntry(hosted.definition, installed[hosted.manifest.ID], status)
+		if err = s.fillCapabilityHolders(ctx, &entry); err != nil {
+			return Catalog{}, err
+		}
+		items = append(items, entry)
 	}
 	return Catalog{Items: items, UnsupportedInstallations: unsupported}, nil
 }
@@ -213,6 +289,31 @@ func reportedStatus(ctx context.Context, hosted hostedPlugin) (pluginStatus, boo
 	if !ok {
 		return pluginStatus{}, false, nil
 	}
+	return reporterStatus(ctx, hosted, reporter)
+}
+
+// statusFor answers a plugin's catalog status: the host's own counts for a
+// Plugin Manifest API 3 plugin whose instances it stores, with any
+// attention notes the plugin reports, or the plugin's own report.
+func (s *Service) statusFor(ctx context.Context, hosted hostedPlugin) (pluginStatus, bool, error) {
+	if !hosted.manifest.HostOwnsInstances() {
+		return reportedStatus(ctx, hosted)
+	}
+	status, err := s.instanceStatus(ctx, hosted.manifest.ID)
+	if err != nil {
+		return pluginStatus{}, true, fmt.Errorf("plugin %s: status: %w", hosted.manifest.ID, err)
+	}
+	if reporter, ok := hosted.plugin.(plugin.StatusReporter); ok {
+		own, _, err := reporterStatus(ctx, hosted, reporter)
+		if err != nil {
+			return pluginStatus{}, true, err
+		}
+		status.attention = own.attention
+	}
+	return status, true, nil
+}
+
+func reporterStatus(ctx context.Context, hosted hostedPlugin, reporter plugin.StatusReporter) (pluginStatus, bool, error) {
 	reported, err := reporter.Status(ctx)
 	if err != nil {
 		return pluginStatus{}, true, fmt.Errorf("plugin %s: status: %w", hosted.manifest.ID, err)
@@ -245,7 +346,12 @@ func catalogEntry(d Definition, installed bool, status pluginStatus) CatalogPlug
 		Requirements: requirements, Capabilities: capabilities, Documentation: d.Documentation,
 		Installed: installed, Installable: d.Installable,
 		Configured: status.configured, Active: status.active, InstanceCount: status.count,
-		Attention: attention,
+		Attention: attention, Connections: append([]ConnectionReview{}, d.Connections...),
+		Feeds: append([]FeedReview{}, d.Feeds...), Events: d.Events.clone(),
+		Webhooks: append([]WebhookReview{}, d.Webhooks...), Providers: d.Providers.clone(),
+		Services:           cloneServiceReviews(d.Services),
+		AccessCapabilities: append([]CapabilityReview{}, d.AccessCapabilities...),
+		CapabilityHolders:  []CapabilityHolder{},
 	}
 }
 
@@ -364,8 +470,8 @@ func (s *Service) ManifestForScreen(ctx context.Context, screenID uuid.UUID) ([]
 }
 
 // ManifestForPluginHost projects v1 entries for a Player that reports the
-// Plugin API v2 host. A v2 plugin's v1 compatibility entries are left out:
-// that Player receives the same data as plugin_state.
+// Plugin API v2 host. A v2 plugin's v1 compatibility entries are left out,
+// except for a plugin that keeps its legacy Player wire (plugin.LegacyPlayerWire).
 func (s *Service) ManifestForPluginHost(ctx context.Context, screenID uuid.UUID) ([]ManifestPlugin, error) {
 	return s.manifestForScreen(ctx, screenID, true)
 }
@@ -378,11 +484,16 @@ func (s *Service) manifestForScreen(ctx context.Context, screenID uuid.UUID, plu
 	out := []ManifestPlugin{}
 	for _, hosted := range s.hosted {
 		id := hosted.manifest.ID
-		if !installed[id] || (pluginHost && hosted.manifest.APIVersion >= 2) {
+		if !installed[id] || (pluginHost && hosted.manifest.APIVersion >= 2 && !keepsLegacyPlayerWire(hosted)) {
 			continue
 		}
 		var items []ManifestPlugin
-		if projector, ok := hosted.plugin.(plugin.ManifestProjector); ok {
+		if hosted.manifest.HostOwnsInstances() {
+			items, err = s.instanceLegacyEntries(ctx, hosted, screenID)
+			if err == nil {
+				err = checkManifestTypes(hosted.manifest, items)
+			}
+		} else if projector, ok := hosted.plugin.(plugin.ManifestProjector); ok {
 			items, err = projector.ProjectManifest(ctx, screenID)
 			if err == nil {
 				err = checkManifestTypes(hosted.manifest, items)
@@ -412,17 +523,34 @@ func (s *Service) PlayerStateForScreen(ctx context.Context, screenID uuid.UUID, 
 	}
 	out := []PlayerStateEntry{}
 	for _, hosted := range s.hosted {
-		projector, ok := hosted.plugin.(plugin.PlayerStateProjector)
-		if !ok || !installed[hosted.manifest.ID] || hosted.manifest.Player == nil {
+		projector, projectsState := hosted.plugin.(plugin.PlayerStateProjector)
+		_, projectsInstances := hosted.plugin.(plugin.InstanceProjector)
+		if (!projectsState && !projectsInstances) || !installed[hosted.manifest.ID] || hosted.manifest.Player == nil {
+			continue
+		}
+		// A plugin on its legacy wire reaches every Player through its v1
+		// entries; Player state would duplicate them.
+		if keepsLegacyPlayerWire(hosted) {
 			continue
 		}
 		player := hosted.manifest.Player
 		if len(player.Native) == 0 && !plugin.ServicesAvailable(reported, player.RequiredServices()) {
 			continue
 		}
-		states, err := projector.ProjectPlayerState(ctx, screenID)
-		if err != nil {
-			return nil, err
+		states := []plugin.PlayerState{}
+		if projectsInstances && hosted.manifest.HostOwnsInstances() {
+			projected, err := s.instancePlayerState(ctx, hosted, screenID)
+			if err != nil {
+				return nil, err
+			}
+			states = append(states, projected...)
+		}
+		if projectsState {
+			own, err := s.projectOwnState(ctx, hosted, projector, screenID)
+			if err != nil {
+				return nil, err
+			}
+			states = append(states, own...)
 		}
 		entries, err := plugin.EncodePlayerState(hosted.manifest, states, s.clock.Now())
 		if err != nil {
@@ -431,6 +559,13 @@ func (s *Service) PlayerStateForScreen(ctx context.Context, screenID uuid.UUID, 
 		out = append(out, entries...)
 	}
 	return out, nil
+}
+
+// keepsLegacyPlayerWire reports whether a bundled plugin sends its v1
+// manifest entries to every Player during rolling upgrades.
+func keepsLegacyPlayerWire(hosted hostedPlugin) bool {
+	legacy, ok := hosted.plugin.(plugin.LegacyPlayerWire)
+	return ok && legacy.LegacyPlayerWire()
 }
 
 // checkManifestTypes keeps a projector to the entry types its manifest
@@ -447,4 +582,15 @@ func checkManifestTypes(manifest plugin.Manifest, items []ManifestPlugin) error 
 		}
 	}
 	return nil
+}
+
+// projectOwnState calls a plugin's own Player state projector, inside a
+// system invocation for a Plugin Manifest API 3 plugin.
+func (s *Service) projectOwnState(ctx context.Context, hosted hostedPlugin, projector plugin.PlayerStateProjector, screenID uuid.UUID) ([]plugin.PlayerState, error) {
+	if hosted.manifest.APIVersion >= 3 {
+		invocationCtx, done := s.systemInvocation(ctx, hosted.manifest.ID)
+		defer done()
+		ctx = invocationCtx
+	}
+	return projector.ProjectPlayerState(ctx, screenID)
 }

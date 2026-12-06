@@ -21,12 +21,19 @@ enum SystemSharePresenter {
     /// Presents the sheet. Returns false when it cannot: one is already up,
     /// or there is no window to present from.
     static func present(_ share: SystemShare) -> Bool {
-        guard !isPresenting, let presenter = TopViewController.find() else { return false }
         var items: [Any] = []
         if let text = share.text { items.append(ShareItem(value: text, title: share.title, url: nil)) }
         if let url = share.url { items.append(ShareItem(value: url, title: share.title, url: url)) }
-        guard !items.isEmpty else { return false }
+        return present(items, completion: {})
+    }
 
+    /// The staged export is removed after the person saves, shares or cancels.
+    static func presentFile(_ url: URL, completion: @escaping @MainActor () -> Void) -> Bool {
+        present([url], completion: completion)
+    }
+
+    private static func present(_ items: [Any], completion: @escaping @MainActor () -> Void) -> Bool {
+        guard !items.isEmpty, !isPresenting, let presenter = TopViewController.find() else { return false }
         let controller = UIActivityViewController(activityItems: items, applicationActivities: nil)
         if let popover = controller.popoverPresentationController {
             // An iPad shows the sheet in a popover, which needs an anchor.
@@ -35,7 +42,10 @@ enum SystemSharePresenter {
             popover.permittedArrowDirections = []
         }
         controller.completionWithItemsHandler = { _, _, _, _ in
-            Task { @MainActor in isPresenting = false }
+            Task { @MainActor in
+                isPresenting = false
+                completion()
+            }
         }
         isPresenting = true
         presenter.present(controller, animated: true)

@@ -94,7 +94,7 @@ secondary fields to keep the title readable. Event Scroller requires a Player
 version that supports its component. See the [Event Scroller contract](https://github.com/gbyo/tilecast/blob/main/docs/widgets-v2.md#event-scroller)
 for the exact time and movement rules.
 
-**Scroll speed** is an authored speed level, not a promise that every TV will move the same number of physical pixels on every refresh. The animation is time-based, but display refresh rate, browser engine, other playback work, and device performance can change how smooth it looks. Reduced-motion playback stops the scrolling instead of slowing it down.
+**Scroll speed** controls the speed of the time-based animation. Smoothness depends on the display refresh rate, browser engine, other playback work, and device performance. Reduced-motion playback stops the scrolling instead of slowing it down.
 
 There is no one pixel breakpoint shared by every Widget. Each Widget adapts to its own bounds and may hide secondary fields or change arrangement at different sizes. Use **Wide strip**, **Tall sidebar**, **Small zone**, or **Custom size** in the live preview at the dimensions you plan to use instead of designing around a universal breakpoint.
 

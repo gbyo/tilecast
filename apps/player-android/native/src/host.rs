@@ -577,6 +577,10 @@ impl AndroidHost {
         self.drivers.pairing().resume_phone_setup();
     }
 
+    pub fn respond_phone_setup(&self, code: &str, accept: bool) -> bool {
+        self.drivers.pairing().respond_phone_setup(code, accept)
+    }
+
     /// Resets pairing: suppresses auto-begin, drops the saved session, and
     /// reports reset to the Kotlin surface.
     pub fn reset_pairing(&self) {
@@ -747,6 +751,10 @@ impl AndroidHost {
             let now = engine.clock().now();
             let applied = match kind {
                 "connected" => engine.renderer_connected(generation, now),
+                "process-failed" => match report.get("code").and_then(serde_json::Value::as_str) {
+                    Some(code) => engine.renderer_process_failed(generation, code),
+                    None => return MALFORMED,
+                },
                 "disconnected" => {
                     engine.renderer_disconnected(generation);
                     true

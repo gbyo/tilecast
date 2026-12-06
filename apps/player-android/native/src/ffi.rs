@@ -194,6 +194,28 @@ pub extern "system" fn Java_org_tilecast_player_core_PlayerCoreNative_nativeResu
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_org_tilecast_player_core_PlayerCoreNative_nativeRespondPhoneSetup<'local>(
+    mut unowned: EnvUnowned<'local>,
+    _this: JObject<'local>,
+    handle: i64,
+    code: JString<'local>,
+    decision: JString<'local>,
+) -> i32 {
+    unowned
+        .with_env(|env| -> errors::Result<i32> {
+            let code = code.try_to_string(env).unwrap_or_default();
+            let decision = decision.try_to_string(env).unwrap_or_default();
+            let accept = match decision.as_str() {
+                "accept" => true,
+                "reject" => false,
+                _ => return Ok(1),
+            };
+            Ok(if with_host(handle, |host| host.respond_phone_setup(&code, accept)).unwrap_or(false) { 0 } else { 1 })
+        })
+        .resolve::<errors::ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_org_tilecast_player_core_PlayerCoreNative_nativeResetServer<'local>(
     mut unowned: EnvUnowned<'local>,
     _this: JObject<'local>,

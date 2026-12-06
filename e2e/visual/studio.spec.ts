@@ -200,8 +200,14 @@ test("fleet-bulk-review", async ({ page }) => {
     page.getByRole("heading", { name: "Bulk changes" }).first(),
   ).toBeVisible();
   await page.getByRole("button", { name: "Select all" }).click();
-  await page.getByRole("combobox", { name: "Playlist" }).click();
-  await page.getByRole("option", { name: "Morning Announcements" }).click();
+  await page.getByLabel("Playlist", { exact: true }).click();
+  const picker = page.getByRole("dialog", { name: /playlist/i });
+  await picker.getByRole("button", { name: /Morning Announcements/ }).click();
+  await picker.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(picker).toBeHidden();
+  await expect(page.getByLabel("Playlist", { exact: true })).toHaveText(
+    "Morning Announcements",
+  );
   await page.getByRole("button", { name: "Preview the change" }).click();
   await expect(
     page.getByRole("heading", { name: "What will change" }),

@@ -279,7 +279,11 @@ pub fn incompatibilities(
             }
             match kind {
                 // Website items project against the remote web surface.
-                "website" => continue,
+                "website" if features.remote_web => continue,
+                "website" => {
+                    push(Incompatibility::ContentType("website".to_owned()));
+                    continue;
+                }
                 "image" | "video" => {}
                 other => push(Incompatibility::ContentType(other.chars().take(32).collect())),
             }
@@ -930,6 +934,18 @@ mod tests {
             required_bundles: Vec::new(),
             required_frames: Vec::new(),
         }
+    }
+
+    #[test]
+    fn website_playlist_requires_remote_web() {
+        let mut native = website_native();
+        native.document["playlists"] = serde_json::json!([{"items": [{"assetType": "website", "assetId": "site-1"}]}]);
+        assert!(matches!(
+            incompatibilities(&native.document, &native.assets, crate::host::RendererFeatures::BASE).as_slice(),
+            [Incompatibility::ContentType(kind)] if kind == "website"
+        ));
+        let remote_web = crate::host::RendererFeatures { remote_web: true, external_frames: false };
+        assert!(incompatibilities(&native.document, &native.assets, remote_web).is_empty());
     }
 
     #[test]

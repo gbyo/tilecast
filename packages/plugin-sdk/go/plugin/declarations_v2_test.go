@@ -83,12 +83,15 @@ func TestCheckDeclarationsV2(t *testing.T) {
 	}
 }
 
-func TestV1PluginCannotProjectPlayerState(t *testing.T) {
+func TestPluginAPIV1IsRetired(t *testing.T) {
 	v1 := `{"apiVersion": 1, "id": "old_style", "definitionVersion": 1, "name": "Old",
 		"description": "v1.", "category": "Display", "icon": "puzzle", "maintainers": ["@gbyo"],
 		"instanceNoun": {"singular": "item", "plural": "items"}, "server": {"entrypoint": "./plugin.go"}}`
-	if err := CheckDeclarations(stateProjector{NewBundle([]byte(v1), nil)}); err == nil ||
-		!strings.Contains(err.Error(), "needs Plugin API 2") {
+	m, err := ParseManifest([]byte(v1))
+	if err == nil {
+		err = m.Validate()
+	}
+	if err == nil || !strings.Contains(err.Error(), "Plugin API v1 is retired") {
 		t.Fatalf("got %v", err)
 	}
 }

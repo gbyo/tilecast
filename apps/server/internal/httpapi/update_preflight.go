@@ -14,15 +14,17 @@ import (
 )
 
 type updateSelection struct {
-	ReleaseID uuid.UUID   `json:"releaseId"`
-	ScreenIDs []uuid.UUID `json:"screenIds"`
-	GroupIDs  []uuid.UUID `json:"groupIds"`
+	ReleaseID     uuid.UUID   `json:"releaseId"`
+	ScreenIDs     []uuid.UUID `json:"screenIds"`
+	GroupIDs      []uuid.UUID `json:"groupIds"`
+	AllowUncached bool        `json:"allowUncached,omitempty"`
 }
 
 type deploymentRelease struct {
 	family, architecture, hash string
 	minimumUpdaterVersion      string
 	versionCode, size          int64
+	minimumBridgeCode          int64
 	minimumSDK                 *int
 }
 
@@ -53,9 +55,16 @@ type updatePreview struct {
 // Both callers read release verification and targets in one transaction.
 // Preview uses a read-only snapshot; creation obtains a fresh snapshot and
 // retains the existing family filtering, canary, and command behavior.
-func resolveUpdateSelection(ctx context.Context, tx pgx.Tx, input updateSelection, lockRelease bool) (deploymentRelease, []resolvedUpdateTarget, error) {
+func resolveUpdateSelection(ctx context.Context, tx pgx.Tx, input updateSelection, lockRelease bool, service *updates.Service) (deploymentRelease, []resolvedUpdateTarget, error) {
 	var release deploymentRelease
-	query := `SELECT player_family,architecture,version_code,minimum_sdk,apk_size,apk_sha256,COALESCE(manifest->>'minimumUpdaterVersion','') FROM player_releases WHERE id=$1 AND verification_status='verified' AND cache_status='cached'`
+	query := `SELECT player_family,architecture,version_code,minimum_sdk,apk_size,apk_sha256,COALESCE(manifest->>'minimumUpdaterVersion','') FROM player_releases WHERE id=$1 AND ((verification_status='verified' AND cache_status='cached')`
+	// An advisory plan may use a signed manifest before the artifact is cached.
+	// Creation always requires the fully verified artifact, even if a caller
+	// somehow supplies AllowUncached to this internal resolver.
+	if input.AllowUncached && !lockRelease {
+		query += ` OR (source='github' AND verification_status='verified_manifest' AND cache_status IN ('missing','downloading'))`
+	}
+	query += `)`
 	if lockRelease {
 		// Preserve creation's protection against concurrent artifact removal.
 		query += ` FOR SHARE`
@@ -64,6 +73,7 @@ func resolveUpdateSelection(ctx context.Context, tx pgx.Tx, input updateSelectio
 	if err != nil {
 		return release, nil, err
 	}
+	release.minimumBridgeCode = service.RequiredNativeBridge(release.family, release.versionCode)
 	rows, err := tx.Query(ctx, `SELECT DISTINCT s.id,s.name,ps.player_version_code,ps.android_sdk,COALESCE(ps.install_permission_status,'unknown'),COALESCE(s.last_heartbeat_at>now()-interval '15 minutes',false),COALESCE(ps.player_architecture,''),`+screenFamilySQL+`,
 		CASE WHEN $3 THEN EXISTS (
 			SELECT 1 FROM screen_update_states st
@@ -72,7 +82,7 @@ func resolveUpdateSelection(ctx context.Context, tx pgx.Tx, input updateSelectio
 			WHERE st.screen_id=s.id AND st.expected_version_code=ps.player_version_code
 				AND r.player_family='edge' AND d.status IN ('active','paused') AND st.state IN ('installing','reconnecting')
 		) ELSE false END
-		FROM screens s LEFT JOIN screen_player_status ps ON ps.screen_id=s.id WHERE s.deleted_at IS NULL AND s.organization_id=(SELECT id FROM organization_settings WHERE singleton) AND (s.id=ANY($1) OR EXISTS(SELECT 1 FROM screen_group_memberships m JOIN screen_groups g ON g.id=m.screen_group_id WHERE m.screen_id=s.id AND g.deleted_at IS NULL AND m.screen_group_id=ANY($2))) ORDER BY s.id`, input.ScreenIDs, input.GroupIDs, release.minimumUpdaterVersion != "")
+		FROM screens s LEFT JOIN screen_player_status ps ON ps.screen_id=s.id WHERE s.deleted_at IS NULL AND s.organization_id=(SELECT id FROM organization_settings WHERE singleton) AND (s.id=ANY($1) OR EXISTS(SELECT 1 FROM screen_group_memberships m JOIN screen_groups g ON g.id=m.screen_group_id WHERE m.screen_id=s.id AND g.deleted_at IS NULL AND m.screen_group_id=ANY($2))) ORDER BY s.id`, input.ScreenIDs, input.GroupIDs, release.minimumUpdaterVersion != "" || (release.family == updates.FamilyEdge && release.minimumBridgeCode > 0))
 	if err != nil {
 		return release, nil, err
 	}
@@ -113,6 +123,13 @@ func evaluateUpdateTarget(release deploymentRelease, target *resolvedUpdateTarge
 			reason = "Wait for this screen to confirm its current Tilecast Edge update."
 		}
 	}
+	if reason == "" && release.minimumBridgeCode > 0 {
+		if target.Current == nil || *target.Current < release.minimumBridgeCode {
+			reason = "Install the Player release-signing bridge before updating this screen to an ML-DSA-65 release."
+		} else if target.updaterUnconfirmed {
+			reason = "Wait for this screen to confirm its current Tilecast Edge update."
+		}
+	}
 	if reason != "" {
 		target.state, target.Outcome, target.Reason = "incompatible", "incompatible", &reason
 	}
@@ -141,7 +158,7 @@ func (s *server) previewUpdateDeployment(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	defer tx.Rollback(r.Context())
-	_, targets, err := resolveUpdateSelection(r.Context(), tx, input, false)
+	_, targets, err := resolveUpdateSelection(r.Context(), tx, input, false, s.updates)
 	if errors.Is(err, pgx.ErrNoRows) {
 		writeError(w, 422, "player_release_not_verified", "Only fully verified cached releases can be deployed.")
 		return

@@ -3,8 +3,8 @@
  *
  * A package is a distribution container, not a fourth extension API: it
  * carries distribution, version, provenance, and contribution metadata for
- * Widgets, declarative Data Sources, and (once the external runtime exists)
- * plugin behavior. The contribution contracts themselves
+ * Widgets, declarative Data Sources, and isolated external runtime behavior.
+ * The contribution contracts themselves
  * (`tilecast.widget.json`, `tilecast.datasource.json`,
  * `tilecast.plugin.json`) are unchanged.
  *
@@ -19,17 +19,37 @@
  * the host decides what an extension class may do. Version 2 adds an
  * optional server runtime module and the bounded capabilities it
  * requests; version 3 keeps those capabilities and adds bounded Tilecast
- * service grants. Version 4 adds one bounded realtime job. The declarations are requests, never grants — the host
- * decides what is supported and permitted, and installation review
- * shows every requested capability before anything is installed.
+ * service grants. Version 4 adds one bounded realtime job. Version 5 adds
+ * host-owned organization settings and host-owned outbound connections. The
+ * declarations are requests, never grants — the host decides what is
+ * supported and permitted, and installation review shows every requested
+ * capability before anything is installed.
  */
+import { configFieldsSchema } from "@tilecast/config-schema";
 import { z } from "zod";
 
 /** The latest Tilecast package manifest version this SDK implements. */
-export const PACKAGE_API_VERSION = 4;
+export const PACKAGE_API_VERSION = 5;
 
 /** Package manifest versions this release can load. */
-export const SUPPORTED_PACKAGE_API_VERSIONS = [1, 2, 3, 4] as const;
+export const SUPPORTED_PACKAGE_API_VERSIONS = [1, 2, 3, 4, 5] as const;
+
+/** The most organization settings fields of one package (version 5). */
+export const MAX_SETTINGS_FIELDS = 64;
+/** The most connection declarations of one package (version 5). */
+export const MAX_CONNECTIONS = 8;
+/** The most hosts of one connection declaration. */
+export const MAX_CONNECTION_HOSTS = 8;
+/** Response bounds of one connection, in bytes. */
+export const MIN_CONNECTION_RESPONSE_BYTES = 1024;
+export const MAX_CONNECTION_RESPONSE_BYTES = 1048576;
+/** The time bound of one connection request, in seconds. */
+export const MAX_CONNECTION_TIMEOUT_SECONDS = 10;
+/**
+ * The methods a connection may declare. A package reads from a provider; a
+ * write waits for a consumer and a contract review.
+ */
+export const CONNECTION_METHODS = ["GET", "HEAD"] as const;
 
 /** Maximum Tilecast service grants one package may request. */
 export const MAX_SERVICE_GRANTS = 16;
@@ -203,6 +223,62 @@ const studioUICapabilitySchema = z
   })
   .describe("Sandboxed Studio UI entry.");
 
+/** A connection identity, the same pattern as a Plugin Manifest API 3 one. */
+export const connectionIdPattern = /^[a-z][a-z0-9_]{0,39}$/;
+
+const connectionSchema = z
+  .strictObject({
+    id: z
+      .string()
+      .regex(connectionIdPattern, "must be a lowercase identity such as github")
+      .describe("Stable connection identity within the package."),
+    title: text(80).describe("What the connection reaches, for operators."),
+    description: text(280).optional(),
+    hosts: z
+      .array(
+        capabilityHost.refine(
+          (host) => host !== "localhost" && !host.endsWith(".localhost"),
+          "must be a public lowercase DNS hostname",
+        ),
+      )
+      .min(1)
+      .max(MAX_CONNECTION_HOSTS)
+      .describe("HTTPS hosts on the default port that the connection reaches."),
+    methods: z
+      .array(z.enum(CONNECTION_METHODS))
+      .min(1)
+      .max(CONNECTION_METHODS.length)
+      .describe("HTTP methods the connection sends."),
+    maxResponseBytes: z
+      .number()
+      .int()
+      .min(MIN_CONNECTION_RESPONSE_BYTES)
+      .max(MAX_CONNECTION_RESPONSE_BYTES)
+      .optional()
+      .describe("Response body bound. The default is 1 MiB."),
+    timeoutSeconds: z
+      .number()
+      .int()
+      .min(1)
+      .max(MAX_CONNECTION_TIMEOUT_SECONDS)
+      .optional()
+      .describe("Time bound of one request. The default is 10 seconds."),
+  })
+  .describe(
+    "One host-owned outbound connection. The host sends each request and adds secret headers; the guest never reads a secret.",
+  );
+
+const settingsSchema = z
+  .strictObject({
+    organization: configFieldsSchema("package")
+      .min(1)
+      .max(MAX_SETTINGS_FIELDS)
+      .describe(
+        "Organization settings fields in the package profile of the configuration schema.",
+      ),
+  })
+  .describe("Host-owned organization settings (version 5).");
+
 const capabilitiesSchema = z
   .strictObject({
     network: networkCapabilitySchema.optional(),
@@ -231,8 +307,13 @@ const capabilitiesSchema = z
       .max(MAX_SERVICE_GRANTS)
       .optional()
       .describe(
-        "Requested versioned Tilecast service grants (versions 3 and 4).",
+        "Requested versioned Tilecast service grants (version 3 and later).",
       ),
+    connections: z
+      .array(connectionSchema)
+      .max(MAX_CONNECTIONS)
+      .optional()
+      .describe("Host-owned outbound connections (version 5)."),
   })
   .describe("Bounded capabilities the package requests.");
 
@@ -245,9 +326,15 @@ const runtimeSchema = z
 export const packageManifestSchema = z
   .strictObject({
     apiVersion: z
-      .union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)])
+      .union([
+        z.literal(1),
+        z.literal(2),
+        z.literal(3),
+        z.literal(4),
+        z.literal(5),
+      ])
       .describe(
-        "Package manifest version. Versions 2 and 3 declare runtime and capabilities; only 3 declares service grants.",
+        "Package manifest version. Version 2 and later declare runtime and capabilities; version 3 adds service grants, version 4 a realtime job, and version 5 settings and connections.",
       ),
     packageId: z
       .string()
@@ -322,8 +409,9 @@ export const packageManifestSchema = z
     capabilities: capabilitiesSchema
       .optional()
       .describe(
-        "Bounded capabilities the package requests (versions 2 to 4; services require version 3 or 4; realtime requires version 4).",
+        "Bounded capabilities the package requests (version 2 and later; services require version 3, realtime version 4, and connections version 5).",
       ),
+    settings: settingsSchema.optional(),
   })
   .describe("Tilecast package manifest (tilecast.package.json).")
   .superRefine((manifest, context) => {
@@ -344,7 +432,94 @@ export const packageManifestSchema = z
       context.addIssue({
         code: "custom",
         path: ["capabilities", "services"],
-        message: "service grants require apiVersion 3 or 4",
+        message: "service grants require apiVersion 3 or later",
+      });
+    }
+    if (manifest.settings !== undefined) {
+      if (manifest.apiVersion < 5) {
+        context.addIssue({
+          code: "custom",
+          path: ["settings"],
+          message: "settings require apiVersion 5",
+        });
+      }
+      if (!manifest.runtime) {
+        context.addIssue({
+          code: "custom",
+          path: ["settings"],
+          message: "settings require a runtime module",
+        });
+      }
+      const declared = new Set(
+        (manifest.capabilities?.connections ?? []).map(
+          (connection) => connection.id,
+        ),
+      );
+      manifest.settings.organization.forEach((field, index) => {
+        for (const id of field.connections ?? []) {
+          if (!declared.has(id)) {
+            context.addIssue({
+              code: "custom",
+              path: ["settings", "organization", index, "connections"],
+              message: `settings field "${field.key}" names connection "${id}", which the package does not declare`,
+            });
+          }
+        }
+      });
+    }
+    const connections = manifest.capabilities?.connections;
+    if (connections !== undefined) {
+      if (manifest.apiVersion < 5) {
+        context.addIssue({
+          code: "custom",
+          path: ["capabilities", "connections"],
+          message: "connections require apiVersion 5",
+        });
+      }
+      const fetch = (manifest.capabilities?.services ?? []).some(
+        (grant) => grant.id === "http.fetch",
+      );
+      if (connections.length > 0 && !fetch) {
+        context.addIssue({
+          code: "custom",
+          path: ["capabilities", "connections"],
+          message: "connections require the http.fetch service grant",
+        });
+      }
+      const ids = new Set<string>();
+      connections.forEach((connection, index) => {
+        if (ids.has(connection.id)) {
+          context.addIssue({
+            code: "custom",
+            path: ["capabilities", "connections", index, "id"],
+            message: "connection ids must be unique",
+          });
+        }
+        ids.add(connection.id);
+        const unique = (values: readonly string[], what: string) => {
+          if (new Set(values).size !== values.length) {
+            context.addIssue({
+              code: "custom",
+              path: ["capabilities", "connections", index, what],
+              message: `connection "${connection.id}" ${what} must be unique`,
+            });
+          }
+        };
+        unique(connection.hosts, "hosts");
+        unique(connection.methods, "methods");
+      });
+    }
+    if (
+      (manifest.capabilities?.services ?? []).some(
+        (grant) => grant.id === "http.fetch",
+      ) &&
+      (connections ?? []).length === 0
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["capabilities", "services"],
+        message:
+          "the http.fetch service grant requires at least one connection",
       });
     }
     const executable = manifest.capabilities
@@ -352,14 +527,15 @@ export const packageManifestSchema = z
         manifest.capabilities.background ??
         manifest.capabilities.realtime ??
         manifest.capabilities.storage ??
-        manifest.capabilities.services)
+        manifest.capabilities.services ??
+        manifest.capabilities.connections)
       : undefined;
     if (executable !== undefined && !manifest.runtime) {
       context.addIssue({
         code: "custom",
         path: ["capabilities"],
         message:
-          "network, background, storage, and service capabilities require a runtime module",
+          "network, background, storage, service, and connection capabilities require a runtime module",
       });
     }
     const capabilities = manifest.capabilities;
@@ -370,7 +546,8 @@ export const packageManifestSchema = z
       capabilities.realtime === undefined &&
       capabilities.storage === undefined &&
       capabilities.studioUI === undefined &&
-      capabilities.services === undefined
+      capabilities.services === undefined &&
+      capabilities.connections === undefined
     ) {
       context.addIssue({
         code: "custom",
@@ -433,11 +610,11 @@ export const packageManifestSchema = z
     });
     const services = manifest.capabilities?.services ?? [];
     const realtime = manifest.capabilities?.realtime;
-    if (realtime && manifest.apiVersion !== 4) {
+    if (realtime && manifest.apiVersion < 4) {
       context.addIssue({
         code: "custom",
         path: ["capabilities", "realtime"],
-        message: "realtime jobs require apiVersion 4",
+        message: "realtime jobs require apiVersion 4 or later",
       });
     }
     for (const [index, job] of (realtime?.jobs ?? []).entries()) {

@@ -16,6 +16,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/authz"
 	"github.com/tilecast/tilecast/apps/server/internal/devices"
 	"github.com/tilecast/tilecast/apps/server/internal/displaycontrol"
+	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
 	"github.com/tilecast/tilecast/apps/server/internal/playercaps"
 	"github.com/tilecast/tilecast/apps/server/internal/takeovers"
 	plugin "github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
@@ -113,11 +114,16 @@ func (d *Dispatcher) managedEnsure(ctx context.Context, call Call) (any, *Denial
 	if err != nil {
 		return nil, nil, unavailable(err)
 	}
+	provider := strings.TrimSpace(input.DataSourceProvider)
+	cachedPayload, err := d.managedPayload(provider, input.DataSourceConfiguration, input.CachedPayload)
+	if err != nil {
+		return nil, nil, invalidInput("%v", err)
+	}
 	managed, err := d.deps.Shared.ManagedPresentations.EnsureInTx(ctx, tx, existing, plugin.ManagedPresentationRequest{
 		Name: name, Description: description,
-		DataSourceProvider:      strings.TrimSpace(input.DataSourceProvider),
+		DataSourceProvider:      provider,
 		DataSourceConfiguration: input.DataSourceConfiguration,
-		CachedPayload:           input.CachedPayload, CacheCategory: input.CacheCategory, CacheExpiresAt: expires,
+		CachedPayload:           cachedPayload, CacheCategory: input.CacheCategory, CacheExpiresAt: expires,
 		WidgetProvider: strings.TrimSpace(input.WidgetProvider),
 		// The host binds the widget to the managed data source it just
 		// created: the guest names every other field, never the link.
@@ -188,11 +194,26 @@ func (d *Dispatcher) managedUpdateData(ctx context.Context, call Call) (any, *De
 	if owned == (plugin.ManagedPresentation{}) {
 		return nil, nil, conflict("no managed presentation exists; call ensure first")
 	}
-	updated, err := d.deps.Shared.ManagedPresentations.UpdateDataInTx(ctx, tx, owned.DataSourceID, input.Configuration, input.CachedPayload, input.CacheCategory, expires)
+	var provider string
+	if err := tx.QueryRow(ctx, `SELECT provider FROM data_sources WHERE id=$1`, owned.DataSourceID).Scan(&provider); err != nil {
+		return nil, nil, unavailable(err)
+	}
+	cachedPayload, err := d.managedPayload(provider, input.Configuration, input.CachedPayload)
+	if err != nil {
+		return nil, nil, invalidInput("%v", err)
+	}
+	updated, err := d.deps.Shared.ManagedPresentations.UpdateDataInTx(ctx, tx, owned.DataSourceID, input.Configuration, cachedPayload, input.CacheCategory, expires)
 	if err != nil {
 		return nil, nil, unavailable(err)
 	}
+	var changes []manifestchanges.Change
 	if updated {
+		// Changed rows reach assigned screens only with a new manifest.
+		if d.deps.Playlists != nil {
+			if changes, err = d.deps.Playlists.DataSourceChangedInTx(ctx, tx, owned.DataSourceID, "package.managed_presentation.data_updated"); err != nil {
+				return nil, nil, unavailable(err)
+			}
+		}
 		if err := d.deps.Shared.Audit.RecordInTx(auditContext(ctx, call), tx, plugin.AuditEvent{
 			Action: "package.managed_presentation.data_updated", ResourceType: "data_source",
 			ResourceID: owned.DataSourceID.String(),
@@ -204,7 +225,28 @@ func (d *Dispatcher) managedUpdateData(ctx context.Context, call Call) (any, *De
 	if err := tx.Commit(ctx); err != nil {
 		return nil, nil, unavailable(err)
 	}
+	if d.deps.Playlists != nil {
+		d.deps.Playlists.NotifyManifestChanges(changes)
+	}
 	return map[string]any{"updated": updated}, nil, nil
+}
+
+// managedPayload returns the Player-facing cache for a managed Data Source
+// write. A manual Data Source takes the Server projection of its
+// configuration, because the Player reads typed datasets and not the
+// configuration; any other provider keeps the payload the package wrote.
+func (d *Dispatcher) managedPayload(provider, configuration, written string) (string, error) {
+	if d.deps.Media == nil {
+		return written, nil
+	}
+	payload, ok, err := d.deps.Media.ManagedManualPayload(provider, json.RawMessage(configuration))
+	if err != nil {
+		return "", errors.New("the configuration does not match the data source")
+	}
+	if !ok {
+		return written, nil
+	}
+	return payload, nil
 }
 
 func (d *Dispatcher) managedGet(ctx context.Context, call Call) (any, *Denial, *CallError) {

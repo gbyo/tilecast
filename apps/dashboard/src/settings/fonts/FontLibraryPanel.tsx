@@ -1,3 +1,7 @@
+import {
+  presentationPath,
+  useOpenNativeWorkflow,
+} from "@/native-presentation/openNativePresentation";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -47,6 +51,21 @@ export function FontLibraryPanel({ canManage }: { canManage: boolean }) {
   const { confirm, dialog: confirmDialog } = useConfirm();
   const library = useLibraryFonts();
   const [dialog, setDialog] = useState<"google" | "upload">();
+  const openNativeWorkflow = useOpenNativeWorkflow();
+  const openFont = (kind: "google" | "upload") => {
+    openNativeWorkflow(
+      {
+        path: presentationPath(
+          kind === "google" ? "font-google" : "font-upload",
+        ),
+        title: t(
+          kind === "google" ? "fonts.google.title" : "fonts.uploadDialog.title",
+        ),
+        size: "full",
+      },
+      () => setDialog(kind),
+    );
+  };
   const [notice, setNotice] = useState<string>();
   const remove = useMutation({
     mutationFn: (family: FontFamily) =>
@@ -74,11 +93,11 @@ export function FontLibraryPanel({ canManage }: { canManage: boolean }) {
       <section className="grid gap-4">
         {canManage && (
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="default" onClick={() => setDialog("google")}>
+            <Button variant="default" onClick={() => void openFont("google")}>
               <CloudDownload size={16} aria-hidden="true" />
               {t("fonts.addGoogle")}
             </Button>
-            <Button variant="outline" onClick={() => setDialog("upload")}>
+            <Button variant="outline" onClick={() => void openFont("upload")}>
               <Upload size={16} aria-hidden="true" />
               {t("fonts.upload")}
             </Button>

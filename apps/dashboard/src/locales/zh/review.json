@@ -22,7 +22,8 @@
     },
     "contentType": {
       "playlist": "播放列表",
-      "layout": "布局"
+      "layout": "布局",
+      "packagePlaylist": "来自 {{package}} 的播放列表"
     },
     "contentTypeName": {
       "playlist": "播放列表",
@@ -33,7 +34,12 @@
     "assignedScreens_other": "已用于 {{count}} 个屏幕",
     "sheet": {
       "lastNote": "最近的备注：{{note}}",
-      "openContent": "打开{{type}}"
+      "openContent": "打开{{type}}",
+      "packageNotice": "此播放列表由扩展包 {{package}} 管理，只能通过该扩展包自身的更新进行更改。数据刷新会保留此批准；新版本会回到这里等待审核。"
+    },
+    "nextStep": {
+      "open": "打开内容审核以批准",
+      "askReviewer": "请让负责审核内容的人员在“内容审核”中批准它。"
     },
     "actions": {
       "approve": "批准",

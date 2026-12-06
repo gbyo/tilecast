@@ -5,7 +5,7 @@ description: Give a Browser Player extra capabilities with the optional Tilecast
 
 import { Steps } from "@astrojs/starlight/components";
 
-The Tilecast Browser Companion is an optional Chrome extension for displays that run Browser Player. It will contribute extra Player capabilities that a plain browser tab cannot reach on its own. It currently contributes none: this page covers connecting it so future capabilities light up when they ship.
+The Tilecast Browser Companion is an optional Chrome extension for displays that run Browser Player. You can connect it now; it contributes no additional Player capabilities yet.
 
 The Companion is optional. A Browser Player works fully without it, and removing the Companion never breaks playback.
 
@@ -30,7 +30,7 @@ The grant covers only your Tilecast address. The Companion never asks for access
 
 ## Check the connection
 
-Open the Screen in Studio and look at its diagnostics. Connected capabilities appear in the **Player capabilities** row. Since the Companion currently contributes none, the row stays empty until the first capability ships — an empty row does not mean the connection failed.
+Open the Screen in Studio and check its diagnostics. Connected capabilities appear in the **Player capabilities** row. The row stays empty until the Companion contributes its first capability.
 
 If a future capability never appears, check that the extension is installed, the origin grant is still in place, and the player page was reloaded after connecting.
 

@@ -9,7 +9,7 @@ A coworking space has several audiences: visitors, members and the staff who ope
 
 Build a [Layout](../../layouts/) with the venue name, desk hours and directions to meeting rooms. A rotating Playlist zone can show upcoming public events. Keep instructions for first-time visitors in a fixed region, where they do not disappear during the rotation.
 
-If rooms are booked through another service, use a dedicated public calendar or status view rather than showing the staff booking interface. Tilecast does not reserve rooms or manage member access. Private meeting names, attendee names and access codes should stay out of the public view.
+If rooms are booked through another service, use a dedicated public calendar or status view. Keep reservations and member access in the existing service. Exclude private meeting names, attendee names and access codes from the public view.
 
 ## Separate shared and tenant content
 

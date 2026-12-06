@@ -5,7 +5,7 @@ import {
   Search,
   TriangleAlert,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import type {
@@ -152,7 +152,7 @@ export function SiteHeader({
       {navigationTrigger && editor && (
         <Separator
           orientation="vertical"
-          className="h-4 self-center max-sm:hidden"
+          className="h-4 max-sm:hidden data-vertical:self-center"
         />
       )}
       {breadcrumbs.length > 0 ? (
@@ -164,7 +164,7 @@ export function SiteHeader({
         >
           <BreadcrumbList className="flex-nowrap overflow-hidden">
             {breadcrumbs.map((item, index) => (
-              <span className="contents" key={`${item.to}:${item.label}`}>
+              <Fragment key={`${item.to}:${item.label}`}>
                 {/* Narrow headers show only the current page; the trail has
                     no room beside the sidebar trigger and search. */}
                 {index > 0 && (
@@ -194,7 +194,7 @@ export function SiteHeader({
                     </BreadcrumbLink>
                   )}
                 </BreadcrumbItem>
-              </span>
+              </Fragment>
             ))}
           </BreadcrumbList>
         </Breadcrumb>

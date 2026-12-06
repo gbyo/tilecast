@@ -1,56 +1,129 @@
 ---
-title: Call Tilecast services from an external package
-description: Use versioned service grants and Player capabilities from external package server code.
+title: Build an external package
+description: Start, build, test, publish, and configure an independent Tilecast extension package, and call Tilecast services from it.
 ---
 
-External packages are untrusted third-party code installed at runtime. Their server logic runs as WebAssembly on Tilecast Server, and it reaches Tilecast through versioned service grants — never through SQL, the filesystem, or OS calls.
+An external package is third-party code that an operator installs at runtime from a public GitHub repository. Its server logic runs as WebAssembly on Tilecast Server and reaches Tilecast only through versioned service grants, never through SQL, the filesystem, or operating system calls.
 
-The public SDKs and Hello Services sample are available under Apache-2.0. Your independent extension does not have to use AGPL just because it uses these SDKs. The [licensing policy](https://github.com/gbyo/tilecast/blob/main/LICENSING.md) explains where AGPL still applies. Package installation, provenance, and Marketplace requirements are unchanged.
+The public SDKs, the samples, and the starter template are Apache-2.0. Your package doesn't have to use AGPL because it uses them. The [licensing policy](https://github.com/gbyo/tilecast/blob/main/LICENSING.md) explains where AGPL still applies.
+
+To check which manifest version you need and which services a package can use, see [Package versions and capabilities](../package-reference/).
+
+## Start from the template
+
+Copy `packages/package-template` from the Tilecast repository into a new repository. It is a complete version 5 package: a manifest, organization settings, a Data Source, a Rust guest with two service grants, build and test scripts, and GitHub Actions workflows. Its [README](https://github.com/gbyo/tilecast/blob/main/packages/package-template/README.md) lists the few lines you change: your package identity, the Tilecast revision you build against, and the guest SDK dependency.
+
+Before you commit the template to your new repository, remove `runtime/notice_board.wasm`, which is a Tilecast test fixture. The build script generates it again. Keep compiled runtime files out of Git and publish them in the OCI artifact.
+
+You don't need to build the Tilecast repository. `scripts/sdk.sh` checks out one Tilecast revision, and the manifest parser, the packing tool, the guest SDK, and the real-host test all come from it.
+
+## Build, validate, and pack
+
+```sh
+scripts/sdk.sh
+cargo test --manifest-path guest/Cargo.toml --locked
+scripts/build.sh
+```
+
+`scripts/build.sh` builds the guest, then runs the package SDK's `tilecast-package validate` and `tilecast-package pack`. Validation uses the same parser as Tilecast Server and checks that every file the manifest names is inside the package. Packing writes the OCI image layout to `build/oci` and prints its digest.
+
+For reproducible release artifacts, build on the same host as the release workflow (Linux x86-64) with the same sources, pinned toolchain, and lockfile. A reviewer can rebuild your release on that host and compare the digest.
+
+## Test against the real host
+
+```sh
+docker compose up -d
+scripts/host-test.sh
+```
+
+The host test runs your built artifact through the same custom-package install path an operator uses: repository resolution, the latest release, the manifest cross-check, OCI resolution, the provenance and compatibility gates, the install review, installation, and removal. Only the network endpoints and the Sigstore check are test doubles.
+
+For a package with an external Player plugin, the Wasm fixture test also runs your guest against Tilecast's state service and realtime scheduler with a scenario you keep in your repository. See [external artifact qualification](https://github.com/gbyo/tilecast/blob/main/docs/package-services.md#external-artifact-qualification).
+
+## Publish a release
+
+Bump `packageVersion`, commit, and push the tag `v<packageVersion>`. The template's release workflow then:
+
+1. builds and packs the artifact,
+2. refuses a version that your registry already holds with a different build,
+3. pushes the artifact to GitHub Container Registry with `oras`,
+4. attests its build provenance with Sigstore, and
+5. creates the GitHub release last, so Tilecast never sees a release without its artifact.
+
+If a run stops after the push, run the workflow again. A registry version that holds the same build resumes from the attestation, so you never publish a new version number for a failed run.
+
+Tilecast installs the latest published release and verifies its provenance against your repository's GitHub Actions identity. A package without verifying provenance installs only on a development build of Tilecast Server with `TILECAST_ALLOW_UNSIGNED_EXTENSIONS=true`; release builds refuse it.
+
+## Install, update, and remove
+
+In Studio, open **Plugins** and choose **Add from GitHub**. Studio shows the review before anything installs: identity, version, compatibility, digest, provenance, contributions, service grants, and connections. **Check for updates** shows the same review for a newer release, and a changed grant or connection shows as a permission change.
+
+Rollback returns to the version that was active before the last update. Settings, secrets, connections, and package storage survive updates and rollbacks. Removal deletes them, and also deletes the package's managed presentation. Operators assign the managed playlist to screens and Display Groups from Studio, but they can't edit or delete it. Tilecast refuses the removal while a screen, Display Group, schedule, Layout, or takeover still uses that playlist.
+
+## Add settings and call an authenticated API
+
+Use manifest version 5 when operators need to configure your package or when it calls an API that needs credentials.
+
+- Declare fields under `settings.organization`. Studio shows them on the package's **Settings** page, and the guest reads them with `settings.read@1`. A `secret` field is write-only: the guest learns only whether it's set.
+- Declare a connection under `capabilities.connections` with its exact HTTPS hosts, `GET` or `HEAD`, a response limit up to 1 MiB, and a timeout up to 10 seconds. Grant `http.fetch@1`. An operator creates the connection record on the package's **Connections** page.
+- In a request, name the secret field for a header such as `Authorization`. Tilecast adds the value. The guest never holds the token.
+
+```rust
+use tilecast_package_guest::{http, settings};
+
+let config = settings::organization()?;
+let connection = config.string("github").unwrap_or_default();
+let request = http::Request::get(connection, "/repos/owner/name")
+    .header("Accept", "application/vnd.github+json")
+    .secret_header("Authorization", "token", "Bearer ");
+let response = http::send(&request)?;
+```
+
+Tilecast refuses another host, method, or request body before the request leaves the server, checks every address, and stops a guest from an earlier version after an update. The [Repository Status sample](https://github.com/gbyo/tilecast/tree/main/packages/package-samples/repository-status) is a complete example: it reads the GitHub REST API, sends conditional requests so an unchanged repository costs no rate limit, and publishes a table to every screen.
 
 ## Request service grants
 
-Use Package API v3 or v4 and list each service in `capabilities.services` with its `{id, version}`. The install review shows every grant and the operations it unlocks before anything installs. Unknown services fail the review.
+List each service in `capabilities.services` with its `{id, version}`. Unknown services fail the review. Guests call `tilecast.call_v1` with an operation token such as `screens.read@1/list` and a JSON input, and get back `{ok: true, data}` or `{ok: false, error}` with a typed failure. A missing grant, a forbidden context, or an unknown operation fails closed.
 
-Services cover organization facts, installation facts, screen and target directories, content, managed presentations, takeovers, the basic user directory, audit events, Player display control, and external Player plugin state. Each grant names its exact supported version. For the full inventory, see the [package service capabilities engineering reference](https://github.com/gbyo/tilecast/blob/main/docs/package-services.md).
+The reference guest SDK (`packages/package-guest-sdk`) owns the unsafe boundary, the envelope parsing, and typed helpers for settings, HTTP, storage, managed presentations, and Player state.
 
-## Call services from Wasm
+Background jobs run with no user actor. They read the installation-wide view that the grant approves and never borrow the access of the person who installed the package. Studio interface calls run as the signed-in account with that operation's dashboard policy.
 
-Guests call `tilecast.call_v1` with an operation token such as `screens.read@1/list` and a JSON input. An executed call answers an envelope: `{ok: true, data}` or `{ok: false, error}` with a typed failure. A missing grant, a forbidden context, or an unknown operation fails closed at the transport.
+`content.read@2` and `activity.read@1` are the current read services for content and Activity. `content.read@1` still works but is a different grant, so moving to `content.read@2` shows as a permission change. See the [plugin read services reference](https://github.com/gbyo/tilecast/blob/main/docs/plugin-read-services.md).
 
-The reference guest SDK (`packages/package-guest-sdk`) owns the unsafe boundary, envelope parsing, and typed shapes. The Hello Services sample (`packages/package-samples/hello-services`) shows a scheduled job that reads screens and writes one audit event.
+## Keep state in package storage
 
-Background jobs run as the system with no user actor. Studio interface calls run as the signed-in account with that operation's dashboard role policy.
+Set `capabilities.storage` to `true` for the `kv_get` and `kv_set` imports. Add the `storage.kv@1` grant to delete a key or to write only when the current value is what you expect (`compareAndSet`). Both use the same package namespace. Keys hold up to 128 bytes, values up to 64 KiB, and the whole package up to 1 MiB.
+
+```rust
+use tilecast_package_guest::storage;
+
+let cursor = storage::get("cursor")?;
+if storage::compare_and_set("cursor", cursor.as_deref(), b"next-page")? {
+    // This run moved the cursor; another run did not get there first.
+}
+```
+
+## Fetch a public URL without credentials
+
+For a public source that needs no headers, list each HTTPS host in `capabilities.network.hosts` and use the `http_fetch` import. It makes one GET to a listed host on the default port through the same outbound engine as connections: no private addresses, no redirects, at most 1 MiB and 10 seconds. A response outside the 2xx range is an error. Use a connection instead when you need headers, `HEAD`, conditional requests, or credentials.
 
 ## Poll a source every few seconds
 
-Use Package API v4 when your integration needs frequent server-side updates. Declare one job in `capabilities.realtime.jobs` with an `id` and `intervalSeconds` between 5 and 60. Its ID must differ from your ordinary jobs. Keep ordinary jobs on their existing minute-based schedule.
+Use manifest version 4 or later when you need frequent server-side updates. Declare one job in `capabilities.realtime.jobs` with an `intervalSeconds` between 5 and 60. Studio shows it as **High-frequency background activity** during the review. The whole run gets four seconds, including host calls, and each fetch at most three. Make repeated runs safe: a server crash can cause another attempt after its lease expires.
 
-Studio identifies this as **High-frequency background activity** during install review and shows the seconds cadence under **Background jobs**. The realtime runner gives the whole job four seconds, including host calls, and gives each fetch at most three seconds. Make repeated execution safe: a server crash can cause another attempt after its lease expires.
-
-An update, rollback, or removal stops the previous activation's code. Package storage survives updates and rollbacks; removing and reinstalling a package starts with empty storage. See the [package execution contract](https://github.com/gbyo/tilecast/blob/main/docs/packages.md#external-runtime) for the exact bounds.
+See the [package execution contract](https://github.com/gbyo/tilecast/blob/main/docs/packages.md#external-runtime) for the exact bounds.
 
 ## Publish an external Player surface
 
-You can qualify a draft package's OCI layout through Tilecast's real Wasm host and database services. Keep the scenario in your package repository and use the external fixture test described in the [package service contract](https://github.com/gbyo/tilecast/blob/main/docs/package-services.md#external-artifact-qualification). The test exercises runtime state, targeting, realtime scheduling, and lifecycle changes using local test records. It uses a temporary compatibility variant to run an unreleased draft; passing this test does not establish release compatibility or native Player qualification.
+An external Player plugin contribution uses a fixed `runtime/index.js` bundle. Tilecast assembles and verifies a sandboxed frame around it. It runs only on Players that report `plugin.external-runtime@1`, which today is Tilecast Edge. Windows and Android have the code but don't report it until their own qualification passes, and the Browser Player has no external Plugin surface. For a presentation every Player can show, use a managed presentation instead.
 
-Install review shows each executable contribution's allowed Player surfaces and priority tier, read from its verified artifact. The custom installer checks that execution permissions match the manifest reviewed from GitHub. Configuration updates require access to both the previous and new targets, so a scoped administrator cannot remove a surface from screens outside their scope.
-
-API 4 guests receive their call input at a non-null memory address. Use the
-addresses supplied to the exports and reserve the framing windows described in
-[the engineering contract](https://github.com/gbyo/tilecast/blob/main/docs/packages.md#external-runtime).
-The Rust guest SDK provides typed state and target helpers, bounded fetch and KV
-imports, and helpers for reading and writing the Studio call frame.
-
-An external Plugin API v2 contribution uses a fixed `runtime/index.js` bundle. Tilecast assembles and verifies a sandboxed frame around that bundle. It executes only on Players that report the generic `plugin.external-runtime@1` capability. Tilecast Edge reports it. Tilecast Player for Windows and Android have the code but do not report it yet, so they receive no executable surface until their own qualification passes. Other Players keep their existing manifest.
-
-Request `plugin-runtime.state@1` to save operator configuration and publish expiring state for your own contribution. Request `targets.resolve@2` for screen, group, location, or explicit-all selection and a scoped target picker. Keep private integration bookkeeping in package storage; publish only the fields the Player needs. The state service checks the configuration revision so an old poll cannot overwrite newly saved settings.
-
-The Player frame receives a corrected clock, motion and presentation hints, and its surface grants. It gets no Player credentials, network, parent DOM, or native bridge. Follow the [external Player plugin contract](https://github.com/gbyo/tilecast/blob/main/docs/external-player-plugins.md) for the descriptor, state operations, frame handshake, and compatibility requirements.
-
-The WPE contributor test `apps/edge/renderer-wpe/ci/run-e2e.sh external-plugin` runs the shipped Runtime in a real WPE engine and exercises a verified surface alongside native video playback, once on an ordinary playlist and once on a synchronized group. It checks preview pixels, sandbox isolation, state refresh, corrupt frame rejection, and removal without another presentation activation or a video restart. A separate engine test checks document navigation with a negative control. These tests do not qualify the WebKit process sandbox, physical display hardware, or the Windows and Android Players; Edge gets a manual canary on a real screen after each coordinated release.
+Request `plugin-runtime.state@1` to save operator configuration and publish expiring state, and `targets.resolve@2` for screen, group, location, or explicit-all selection. The frame gets a corrected clock, motion and presentation hints, and its surface grants. It gets no Player credentials, network, parent DOM, or native bridge. Follow the [external Player plugin contract](https://github.com/gbyo/tilecast/blob/main/docs/external-player-plugins.md).
 
 ## Request Player operations
 
-The `players.display-control@1` service exposes one method per Player Capability operation, for example `display.power`. A call carries the target `screenId` and the operation `input`. The server verifies the target screen reports the matching capability before queueing anything through the ordinary Player command path. Guests never name a command type.
+`players.display-control@1` exposes one method per Player Capability operation, for example `display.power`. A call names the target `screenId` and the operation `input`, and Tilecast checks that the screen reports the matching capability before it queues anything. Guests never name a command type. See the [Player capabilities reference](https://github.com/gbyo/tilecast/blob/main/docs/player-capabilities.md).
 
-Player capabilities are versioned and independent of operating system. No package ships per-platform Player code. For the registry and the reporting contract, see the [Player capabilities engineering reference](https://github.com/gbyo/tilecast/blob/main/docs/player-capabilities.md).
+## List your package in the Marketplace
+
+After a release is published and you have installed and run it on a Tilecast release in your range, open a pull request against [`marketplace/catalog.json`](https://github.com/gbyo/tilecast/blob/main/marketplace/README.md) with the digest your release workflow pushed. The review accepts the listing, and CI validates it.

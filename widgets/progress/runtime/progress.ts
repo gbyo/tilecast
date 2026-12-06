@@ -5,7 +5,7 @@
  * The author picks a records or single-object source, a current-value
  * field, and either a target field or a fixed positive target. A valid
  * target field wins over the fixed target. Values below zero are shown;
- * percentages above one hundred display honestly while the visual fill
+ * percentages above one hundred retain their values while the visual fill
  * clamps to its drawable range. The Widget never branches on the source
  * provider and never divides by zero.
  *

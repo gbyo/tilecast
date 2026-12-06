@@ -20,7 +20,7 @@ import {
 } from "./clock/scheduler";
 import { PlaybackController } from "./engine/controller";
 import { PlaybackDiagnostics } from "./engine/diagnostics";
-import { playerDiscovery, runtimeDiscovery } from "./plugins/discovery";
+import { playerDiscovery } from "./plugins/discovery";
 import { RuntimeSurfaceHost } from "./plugins/host";
 import { PlayerEvents } from "./plugins/events";
 import { PlayerPluginHost } from "./plugins/player-host";
@@ -119,10 +119,7 @@ function run(
       websiteRecovered: () => host.remoteWeb?.reportRecovered(),
     },
   });
-  for (const problem of [
-    ...runtimeDiscovery.problems,
-    ...playerDiscovery.problems,
-  ]) {
+  for (const problem of playerDiscovery.problems) {
     console.error(`tilecast runtime: plugin discovery: ${problem}`);
   }
   for (const problem of widgetDiscovery.problems) {
@@ -140,7 +137,6 @@ function run(
   const pluginMedia = new AuthorizedMedia();
   const surfaces = new RuntimeSurfaceHost({
     clock,
-    plugins: runtimeDiscovery.plugins,
     animationScale,
     reducedMotion,
     externalPluginFrames: capabilities.externalPluginFrames === true,
@@ -245,6 +241,9 @@ function run(
         capabilities.phoneSetup && host.setup?.resumePhoneSetup
           ? () => host.setup?.resumePhoneSetup?.()
           : undefined,
+      respondPhoneSetup: host.setup?.respondPhoneSetup
+        ? (code, accept) => host.setup?.respondPhoneSetup?.(code, accept)
+        : undefined,
     },
   });
 

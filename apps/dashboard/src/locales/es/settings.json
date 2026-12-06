@@ -646,7 +646,8 @@
       "content": "Contenido y reproducción",
       "players": "Gestión de reproductores",
       "operations": "Operaciones",
-      "tools": "Herramientas del sistema"
+      "tools": "Herramientas del sistema",
+      "system": "Sistema"
     },
     "items": {
       "general": "General",
@@ -668,14 +669,20 @@
       "retention": "Retención de datos",
       "backups": "Copia y restauración",
       "notifications": "Notificaciones",
-      "system": "Sistema",
+      "system": "Información general",
       "content-review": "Revisión de contenido",
       "snapshots": "Historial de capturas",
       "integrations": "Tokens de integración",
       "import-export": "Importar y exportar",
       "dependency-graph": "Explorador de dependencias",
       "preferences": "Preferencias",
-      "roles": "Roles"
+      "roles": "Roles",
+      "system-network": "Red",
+      "system-updates": "Actualizaciones",
+      "system-storage": "Almacenamiento",
+      "system-performance": "Rendimiento",
+      "system-email": "e-mail",
+      "system-diagnostics": "Diagnóstico y reparación"
     },
     "sections": {
       "general": {
@@ -756,7 +763,7 @@
       },
       "system": {
         "title": "Sistema",
-        "description": "Diagnósticos seguros y acciones de mantenimiento deliberadas."
+        "description": "Estado, versiones y mantenimiento de esta instalación."
       },
       "content-review": {
         "title": "Revisión de contenido",
@@ -785,6 +792,30 @@
       "roles": {
         "title": "Roles",
         "description": "Decide qué puede hacer cada persona. Usa los roles integrados o crea los tuyos y asígnalos en la página Usuarios."
+      },
+      "system-network": {
+        "title": "Red",
+        "description": "Cómo acceden los navegadores y las pantallas a esta instalación."
+      },
+      "system-updates": {
+        "title": "Actualizaciones",
+        "description": "La versión de Tilecast instalada y cómo se verifica."
+      },
+      "system-storage": {
+        "title": "Almacenamiento",
+        "description": "Espacio libre y uso del almacenamiento."
+      },
+      "system-performance": {
+        "title": "Rendimiento",
+        "description": "Uso de recursos de Tilecast y del equipo anfitrión."
+      },
+      "system-email": {
+        "title": "e-mail",
+        "description": "El servidor de correo que envía las notificaciones."
+      },
+      "system-diagnostics": {
+        "title": "Diagnóstico y reparación",
+        "description": "Problemas, reparaciones, registros e historial de mantenimiento."
       }
     }
   },
@@ -1130,7 +1161,8 @@
       "manual": "Manual",
       "scheduled": "Programada",
       "preRestore": "Antes de restaurar",
-      "imported": "Importada"
+      "imported": "Importada",
+      "preUpdate": "Antes de actualizar"
     },
     "verification": {
       "unverified": "Sin verificar",
@@ -1191,6 +1223,7 @@
     "restoreTitle": "¿Restaurar {{fileName}}?",
     "restoreBody": "Tilecast quedará temporalmente no disponible y la base de datos y el estado multimedia actuales serán reemplazados. Primero se creará una copia previa a la restauración.",
     "restoreBodyMismatch": "Tilecast quedará temporalmente no disponible y la base de datos y el estado multimedia actuales serán reemplazados. Primero se creará una copia previa a la restauración. ADVERTENCIA: Esta copia pertenece a otra instalación. Los reproductores vinculados deberán restablecerse y vincularse de nuevo.",
+    "restoreBodySecrets": "ADVERTENCIA: {{count}} secreto(s) de plugins de esta copia necesitan claves que este servidor no tiene. Tras la restauración mostrarán «necesita un valor nuevo» hasta que alguien los introduzca de nuevo:\n{{list}}\n(y {{more}} más)",
     "restoreAction": "Restaurar",
     "deleteTitle": "¿Eliminar {{fileName}}? Esto no se puede deshacer.",
     "deleteLastTitle": "Esta es la última copia completa. ¿Eliminarla de todos modos?",
@@ -1292,12 +1325,49 @@
     }
   },
   "updates": {
+    "overview": {
+      "selectedTitle": "Revisar actualizaciones seleccionadas",
+      "reviewScreen": "Revisar actualización de pantalla",
+      "selectionChanged": "Algunas actualizaciones seleccionadas ya no están disponibles. Revisa la selección restante o bórrala.",
+      "statusFilter": "Filtro de estado de actualización",
+      "other": "No disponible o desconocido",
+      "selectVisible": "Seleccionar actualizaciones visibles",
+      "buildHint": "Revisa cada compilación por separado. Cambiar los filtros o la búsqueda borra la selección.",
+      "selectScreen": "Seleccionar {{name}}",
+      "installedVersion": "Instalada: {{version}}",
+      "recommendedVersion": "Recomendada: {{version}}",
+      "targetVersion": "Objetivo: {{version}}",
+      "reviewTitle": "Revisar actualización de Player",
+      "title": "Resumen",
+      "allPlayers": "Todos los reproductores",
+      "availableBuilds": "Actualizar varias pantallas",
+      "reviewScreens": "Revisar actualizaciones de {{count}} pantallas",
+      "search": "Buscar pantallas",
+      "noScreens": "No hay pantallas coincidentes",
+      "noScreensHint": "Prueba otra búsqueda o familia de reproductores.",
+      "updateScreen": "Actualizar {{name}}",
+      "update": "Actualizar",
+      "ownerPrepare": "El propietario debe preparar primero esta versión.",
+      "reviewHint": "Revisa las pantallas seleccionadas y elige cuándo instalar.",
+      "changeVersion": "Elegir otra versión",
+      "prepareHint": "Tilecast descargará y verificará la versión firmada antes de desplegarla. Mantén abierta esta revisión hasta que termine la preparación.",
+      "preparing": "Preparando versión…",
+      "prepareFailed": "No se pudo preparar la versión. Comprueba su estado en Versiones e inténtalo de nuevo.",
+      "planChanged": "El plan de actualización cambió. Revisa las pantallas, la versión y la hora de nuevo.",
+      "status": {
+        "available": "Actualizaciones disponibles",
+        "current": "Sin una versión estable más reciente",
+        "updating": "Actualizando / requiere atención",
+        "unavailable": "Sin versión compatible",
+        "unknown": "Versión desconocida"
+      }
+    },
     "console": {
       "incompatibleTargets": "Pantallas incompatibles: {{count}}.",
       "playerFamily": "Familia de reproductor",
       "families": {
         "android": "Android",
-        "linux": "Linux heredado",
+        "linux": "Linux Legacy (retirado)",
         "edge": "Tilecast Edge",
         "windows": "Windows"
       },
@@ -1954,7 +2024,8 @@
       "categoriesHint": "No selecciones ninguna para recibir todas las categorías.",
       "adding": "Añadiendo…",
       "add": "Añadir webhook"
-    }
+    },
+    "smtpSetupManaged": "Configura el servidor de correo en <link>Sistema → Correo electrónico</link>."
   },
   "operations": {
     "system": {
@@ -2012,6 +2083,8 @@
       "importHint": "Tilecast valida el documento y muestra una vista previa antes de cambiar nada.",
       "fileLabel": "Archivo de ajustes",
       "validating": "Validando…",
+      "resetTitle": "Ajustes que se restablecerán",
+      "resetHint": "Estos valores personalizados no están en el archivo y volverán a los valores heredados.",
       "validatePreview": "Validar y previsualizar",
       "validKeys": "{{count}} claves de ajuste válidas.",
       "policiesPresent": "{{group}} políticas de grupo y {{screen}} políticas de pantalla presentes.",
@@ -2111,13 +2184,15 @@
     "categories": {
       "legend": "Información que se compartirá",
       "requiresInstallation": "Requiere las estadísticas de instalación.",
+      "reliabilityDisabledTitle": "Los informes de fallos están desactivados",
+      "reliabilityDisabledBody": "Sin informes de fallos, puede ser más difícil resolver problemas de Tilecast. El diagnóstico local sigue funcionando.",
       "installation": {
         "title": "Estadísticas de instalación",
         "description": "Versiones de software, número de pantallas y plataformas."
       },
       "reliability": {
         "title": "Fiabilidad y rendimiento",
-        "description": "Estabilidad de reproducción, compatibilidad de hardware y resultados de actualizaciones."
+        "description": "Estabilidad de reproducción, compatibilidad de hardware, resultados de actualizaciones y estadísticas de fallos clasificadas."
       },
       "features": {
         "title": "Uso de funciones",
@@ -2129,7 +2204,7 @@
       "nothing": "No hay categorías seleccionadas, así que no se enviaría nada.",
       "error": "No se pudo generar la vista previa. {{error}}",
       "loading": "Generando la vista previa…",
-      "summary": "{{size}}, enviado a {{destination}}. Es el informe exacto, generado por el mismo código que lo envía.",
+      "summary": "{{size}}, se envía a {{destination}}.",
       "label": "Vista previa del informe de Mosaic"
     },
     "dialog": {
@@ -2164,6 +2239,7 @@
     },
     "review": {
       "title": "Mosaic ha cambiado",
+      "releaseAttribution": "Los informes de fiabilidad pueden incluir recuentos de fallos de reproducción y recuperaciones por versión del reproductor. No se comparten los errores sin procesar ni los eventos individuales.",
       "body": "Los informes más recientes pueden incluir información que no ha revisado. No se envía hasta que la revise.",
       "action": "Revisar los cambios"
     },

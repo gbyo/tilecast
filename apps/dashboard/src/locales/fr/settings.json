@@ -646,7 +646,8 @@
       "content": "Contenu et lecture",
       "players": "Gestion Player",
       "operations": "Opérations",
-      "tools": "Outils système"
+      "tools": "Outils système",
+      "system": "Système"
     },
     "items": {
       "general": "Général",
@@ -668,14 +669,20 @@
       "retention": "Conservation des données",
       "backups": "Sauvegarde et restauration",
       "notifications": "Notifications",
-      "system": "Système",
+      "system": "Vue d’ensemble",
       "content-review": "Révision du contenu",
       "snapshots": "Historique des instantanés",
       "integrations": "Jetons d'intégration",
       "import-export": "Importation et exportation",
       "dependency-graph": "Explorateur de dépendances",
       "preferences": "Préférences",
-      "roles": "Rôles"
+      "roles": "Rôles",
+      "system-network": "Réseau",
+      "system-updates": "Mises à jour",
+      "system-storage": "Stockage",
+      "system-performance": "Performances",
+      "system-email": "Email",
+      "system-diagnostics": "Diagnostic et réparation"
     },
     "sections": {
       "general": {
@@ -756,7 +763,7 @@
       },
       "system": {
         "title": "Système",
-        "description": "Diagnostics sûrs et actions de maintenance délibérées."
+        "description": "État, versions et maintenance de cette installation."
       },
       "content-review": {
         "title": "Révision du contenu",
@@ -785,6 +792,30 @@
       "roles": {
         "title": "Rôles",
         "description": "Décidez de ce que les gens peuvent faire. Utilisez les rôles intégrés ou créez les vôtres, puis attribuez-les sur la page Utilisateurs."
+      },
+      "system-network": {
+        "title": "Réseau",
+        "description": "Comment les navigateurs et les écrans accèdent à cette installation."
+      },
+      "system-updates": {
+        "title": "Mises à jour",
+        "description": "La version de Tilecast installée et sa vérification."
+      },
+      "system-storage": {
+        "title": "Stockage",
+        "description": "Espace disponible et utilisation du stockage."
+      },
+      "system-performance": {
+        "title": "Performances",
+        "description": "Utilisation des ressources de Tilecast et de l’hôte."
+      },
+      "system-email": {
+        "title": "Email",
+        "description": "Le serveur de messagerie qui envoie les notifications."
+      },
+      "system-diagnostics": {
+        "title": "Diagnostic et réparation",
+        "description": "Problèmes, réparations, journaux et historique de maintenance."
       }
     }
   },
@@ -1130,7 +1161,8 @@
       "manual": "Manuel",
       "scheduled": "Programmé",
       "preRestore": "Avant la restauration",
-      "imported": "Importé"
+      "imported": "Importé",
+      "preUpdate": "Avant mise à jour"
     },
     "verification": {
       "unverified": "Non vérifié",
@@ -1194,7 +1226,8 @@
     "restoreAction": "Restaurer",
     "deleteTitle": "Supprimer {{fileName}} ? Cela ne peut pas être annulé.",
     "deleteLastTitle": "Il s'agit de la dernière sauvegarde complète. Le supprimer quand même ?",
-    "deleteLastBody": "Vous n'aurez aucune sauvegarde connue en bon état à restaurer."
+    "deleteLastBody": "Vous n'aurez aucune sauvegarde connue en bon état à restaurer.",
+    "restoreBodySecrets": "WARNING: {{count}} plugin secret(s) in this backup need keys this server does not have. After the restore they show “needs a new value” until someone enters them again:\n{{list}}\n(and {{more}} more)"
   },
   "integrations": {
     "ownerOnly": "Seul le Propriétaire peut gérer les jetons d'intégration.",
@@ -1292,12 +1325,49 @@
     "screens_many": "Écrans {{count}}"
   },
   "updates": {
+    "overview": {
+      "selectedTitle": "Vérifier les mises à jour sélectionnées",
+      "reviewScreen": "Vérifier la mise à jour de l’écran",
+      "selectionChanged": "Certaines mises à jour sélectionnées ne sont plus disponibles. Vérifiez la sélection restante ou effacez-la.",
+      "statusFilter": "Filtre d’état des mises à jour",
+      "other": "Indisponible ou inconnu",
+      "selectVisible": "Sélectionner les mises à jour visibles",
+      "buildHint": "Vérifiez chaque build séparément. Modifier les filtres ou la recherche efface la sélection.",
+      "selectScreen": "Sélectionner {{name}}",
+      "installedVersion": "Installée : {{version}}",
+      "recommendedVersion": "Recommandée : {{version}}",
+      "targetVersion": "Cible : {{version}}",
+      "reviewTitle": "Vérifier la mise à jour de Player",
+      "title": "Vue d’ensemble",
+      "allPlayers": "Tous les lecteurs",
+      "availableBuilds": "Mettre à jour plusieurs écrans",
+      "reviewScreens": "Examiner les mises à jour de {{count}} écrans",
+      "search": "Rechercher des écrans",
+      "noScreens": "Aucun écran correspondant",
+      "noScreensHint": "Essayez une autre recherche ou famille de lecteurs.",
+      "updateScreen": "Mettre à jour {{name}}",
+      "update": "Mettre à jour",
+      "ownerPrepare": "Le propriétaire doit d’abord préparer cette version.",
+      "reviewHint": "Vérifiez les écrans sélectionnés et choisissez quand installer.",
+      "changeVersion": "Choisir une autre version",
+      "prepareHint": "Tilecast téléchargera et vérifiera la version signée avant le déploiement. Gardez cette fenêtre ouverte jusqu’à la fin de la préparation.",
+      "preparing": "Préparation de la version…",
+      "prepareFailed": "Impossible de préparer la version. Vérifiez son état dans Versions et réessayez.",
+      "planChanged": "Le plan de mise à jour a changé. Vérifiez à nouveau les écrans, la version et le moment de l’installation.",
+      "status": {
+        "available": "Mises à jour disponibles",
+        "current": "Aucune version stable plus récente",
+        "updating": "Mise à jour / intervention requise",
+        "unavailable": "Aucune version compatible",
+        "unknown": "Version inconnue"
+      }
+    },
     "console": {
       "incompatibleTargets": "Écrans incompatibles : {{count}}.",
       "playerFamily": "Famille Player",
       "families": {
         "android": "Android",
-        "linux": "Héritage Linux",
+        "linux": "Linux Legacy (retiré)",
         "edge": "Bord Tilecast",
         "windows": "Fenêtres"
       },
@@ -1954,7 +2024,8 @@
       "categoriesHint": "N’en sélectionner aucun pour recevoir toutes les catégories.",
       "adding": "Ajout…",
       "add": "Ajouter un webhook"
-    }
+    },
+    "smtpSetupManaged": "Configurez le serveur de messagerie dans <link>Système → E-mail</link>."
   },
   "operations": {
     "system": {
@@ -2012,6 +2083,8 @@
       "importHint": "Tilecast valide le document et affiche un aperçu avant que quoi que ce soit ne change.",
       "fileLabel": "Fichier de paramètres",
       "validating": "Validation…",
+      "resetTitle": "Réglages qui seront réinitialisés",
+      "resetHint": "Ces valeurs personnalisées sont absentes du fichier et retrouveront leurs valeurs héritées.",
       "validatePreview": "Valider et prévisualiser",
       "validKeys": "Les clés de réglage {{count}} sont valides.",
       "policiesPresent": "Les stratégies de groupe {{group}} et les stratégies d’écran {{screen}} sont présentes.",
@@ -2111,13 +2184,15 @@
     "categories": {
       "legend": "Informations à partager",
       "requiresInstallation": "Nécessite les statistiques d'installation.",
+      "reliabilityDisabledTitle": "Les rapports de plantage sont désactivés",
+      "reliabilityDisabledBody": "Sans rapports de plantage, les problèmes de Tilecast peuvent être plus difficiles à corriger. Les diagnostics locaux restent disponibles.",
       "installation": {
         "title": "Statistiques d'installation",
         "description": "Versions logicielles, nombre d'écrans et plateformes."
       },
       "reliability": {
         "title": "Fiabilité et performances",
-        "description": "Stabilité de la lecture, compatibilité matérielle et résultats des mises à jour."
+        "description": "Stabilité de la lecture, compatibilité matérielle, résultats des mises à jour et statistiques d’échecs et de plantages par catégorie."
       },
       "features": {
         "title": "Utilisation des fonctionnalités",
@@ -2129,7 +2204,7 @@
       "nothing": "Aucune catégorie n'est sélectionnée : rien ne serait envoyé.",
       "error": "Impossible de générer l'aperçu. {{error}}",
       "loading": "Génération de l'aperçu…",
-      "summary": "{{size}}, envoyé à {{destination}}. Il s'agit du rapport exact, produit par le code qui l'envoie.",
+      "summary": "{{size}}, envoyé à {{destination}}.",
       "label": "Aperçu du rapport Mosaic"
     },
     "dialog": {
@@ -2164,6 +2239,7 @@
     },
     "review": {
       "title": "Mosaic a changé",
+      "releaseAttribution": "Les rapports de fiabilité peuvent inclure le nombre d’échecs de lecture et de récupérations par version du lecteur. Les erreurs brutes et les événements individuels ne sont pas partagés.",
       "body": "Les nouveaux rapports peuvent contenir des informations que vous n'avez pas examinées. Elles ne sont envoyées qu'après votre examen.",
       "action": "Examiner les changements"
     },

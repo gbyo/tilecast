@@ -482,9 +482,11 @@ projects it onto `PlayerState`. Setup does these steps:
 2. If Core reports `retainedServerUrl`, setup uses that server. Core
    reports it only after the server rejected the credential.
 3. Otherwise, setup browses `_tilecast._tcp` for 5 seconds. If exactly one
-   server answers, setup uses that server. If two or more answer, the
-   screen lists them. If none answers, setup searches again after
-   10 seconds.
+   server answers and phone setup is unavailable or not active, setup uses
+   that server. When phone setup is available, the direct setup surface
+   lists the servers for selection. If no server answers, setup searches
+   again after 10 seconds. Discovery stops when Core has a pairing session
+   or renews it.
 4. Setup reads the public identity of the server without a credential. It
    checks the product, the API version, and that pairing is enabled.
 5. Setup asks Core for a pairing code. The pairing screen shows the code,

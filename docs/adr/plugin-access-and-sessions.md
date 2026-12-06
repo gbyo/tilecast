@@ -1,6 +1,9 @@
 # ADR: Plugin capabilities and plugin sessions
 
-Status: proposed. [ADR: Plugin Model V3](plugin-model-v3.md) depends on this
+Status: proposed. Plugin capabilities are the first priority. Plugin
+capabilities and staff pages are implemented. Additional session types,
+kiosks and participant sessions, are conditional designs, not release
+requirements. [ADR: Plugin Model V3](plugin-model-v3.md) depends on this
 record. The implementation must update `docs/access-control.md`,
 `docs/plugin-api-v2.md` or its successor, `docs/api.md`, and the public
 access-control pages in the same change.
@@ -40,7 +43,12 @@ tablet, or an anonymous phone.
 
 ### Reference
 
-Grafana lets an app plugin declare roles and actions in `plugin.json`. The
+Use the existing role and route model first. Do not create a new
+principal type for a different presentation of an existing page.
+
+[Grafana](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/access-control/)
+uses RBAC for access to plugin features. An app plugin can declare roles
+and actions in `plugin.json`. The
 action names carry the plugin ID as a prefix. Grafana assigns the plugin
 roles to its basic roles from a `grants` list in the same file.
 
@@ -148,89 +156,74 @@ test checks that Owner and Administrator hold each of them.
 
 ## Decision, part 2: plugin sessions
 
-Three kinds of principal reach plugin pages. Each kind has its own
-credential, its own routes, and its own cookie. A credential of one kind is
-never accepted on the routes of another kind, on dashboard routes, or on
-Player routes.
+Use an existing signed-in Studio principal and a plugin capability for a
+focused operator page. A new session type requires a consumer that
+cannot use an existing principal. A kiosk or participant session is
+not a new plugin architecture.
 
 ### Staff
 
-A staff member signs in to Studio as today.
+A staff member signs in to Studio as today. A plugin page can require
+a plugin capability. Use the existing standalone routes and
+`topLevel: true` for a focused page. All live role, scope and credential
+checks remain in effect.
 
-- A plugin page can require a plugin capability.
-- A plugin can show a focused operator page with the existing
-  `standaloneRoutes` and `topLevel: true`. The page has no Studio
-  navigation, so a clerk sees only the keypad.
+### Restricted sessions (conditional)
 
-### Kiosk
+A shared device may need a persistent, revocable kiosk credential.
+An anonymous participant may need a short-lived credential bound to
+one active plugin instance. These are different security boundaries,
+not reasons to implement duplicate lifecycle infrastructure.
 
-A kiosk is a shared device, such as a front-desk tablet or a keypad, that
-runs one plugin page without a personal account.
+Before adding either, review the existing session, pairing, rate-limit,
+audit and credential utilities. Share the smallest useful mechanisms
+for token generation and hashing, expiry, revocation, cleanup, CSRF
+and enrollment where semantics match. Keep credential types, route
+audiences, grant checks and lifetimes distinct. Do not create a general
+credential framework solely for possible future types. A credential of
+one type must never authorize a route of another type, a dashboard
+route or a Player route.
 
-**Enrollment.**
+### Kiosk (candidate)
 
-1. An Owner or Administrator creates a kiosk in Studio. The kiosk names one
-   plugin, one plugin page, optionally one instance, and a set of capabilities
-   of that plugin. The set cannot hold core capabilities.
-2. Studio shows a single-use enrollment code as a QR code and as text. The
-   code expires after ten minutes.
-3. The tablet opens `<public URL>/kiosk/enroll` and submits the code.
-4. The Server returns a kiosk cookie. The cookie value is random. The Server
-   stores only its SHA-256 hash.
+Review the kiosk work in #2222 before merging. Keep it only for a
+concrete shared-device need that a signed-in operator cannot meet.
 
-**Rules.**
+If implemented, bind enrollment to one plugin, page, optional instance
+and a bounded set of approved plugin capabilities. Do not grant core
+capabilities. Use single-use, expiring enrollment, hashed credentials,
+rate limits, secure cookies as appropriate to the deployment and
+session-bound CSRF protection for unsafe requests. Verify the plugin,
+instance and live grant on each request. Use separate route and cookie
+audiences. Attribute actions to the kiosk and its enrolling account
+without impersonating that account. Support revocation, expiry and
+cleanup on plugin removal. Revocation must take effect on the next
+request. Reuse existing operator UI patterns.
 
-- Kiosk enrollment has the same rate limit as pairing code resolution.
-- A kiosk credential reaches only routes that a plugin declares with
-  `AccessKiosk` for the same plugin, and only with the kiosk's capabilities.
-- Unsafe kiosk requests need a CSRF token that is bound to the kiosk session.
-- Each kiosk action records the kiosk name and the account that created the
-  kiosk in the audit event.
-- A kiosk expires after at most 365 days. An Owner or Administrator can
-  revoke it. Revocation takes effect on the next request.
-- Studio lists kiosks with their last use.
+### Participant (candidate)
 
-### Participant
+Add anonymous participation only for a concrete consumer that cannot
+use a signed-in operator or restricted kiosk. Bind a participant to
+one open plugin instance. Use expiring join authorization and a
+separate credential audience. Close or revoke sessions when
+participation ends. Enforce per-participant, address and instance
+limits. Bound requests, state and any fan-out.
 
-A participant is an anonymous person who joins one plugin instance from a
-phone, for example a poll, trivia, or a speaker queue.
-
-**Joining.**
-
-1. A plugin instance opens participation. The host creates a join code that
-   expires when the instance closes participation, or after 24 hours.
-2. Screens show the join code as a QR code for `<public URL>/join/<code>`.
-3. The phone opens the address. The Server returns a participant cookie with
-   a random value. The Server stores only its SHA-256 hash. The session
-   expires after 12 hours or when participation closes.
-
-**Rules.**
-
-- Participant routes are below `/api/v1/participate/{pluginId}/`. A plugin
-  declares each participant endpoint with a body limit of at most 16 KiB.
-- The host applies a rate limit for each participant, for each client
-  address, and for the instance.
-- The host offers one WebSocket channel for each open instance. The plugin
-  sends bounded messages to all participants or to one participant. The host
-  delivers participant messages to the plugin asynchronously.
-- The host limits the number of participants for each instance. The default
-  is 500. An Owner can change it.
-- Free text and media from a participant must enter moderation before they
-  can reach a screen, as for public webhooks. See section 13a of Plugin
-  Model V3.
-- A choice from options that the plugin defined, such as a poll vote, can
-  reach a screen as an aggregate without moderation.
-- A participant has no name unless the plugin asks for one. A name is
-  personal data and follows the personal-data rules of Plugin Manifest API 3.
-- Participation needs an address that phones can reach. On an installation
-  without a public address, only phones on the same network can join. Studio
-  shows the address that it will put in the QR code.
+Do not introduce a WebSocket channel or broadcast service before a
+consumer needs it. Reuse the existing transport and state mechanisms
+where appropriate. Treat participant input as untrusted. Free text
+and media need moderation before they reach a screen; bounded choices
+can use an explicitly safe aggregate. Apply retention, erasure and
+takedown rules to personal and untrusted data. A public link or join
+code must not grant Studio or Player access. Studio must show the
+actual reachable entry address. Do not require a proprietary relay.
 
 ### Order
 
-Staff access and plugin capabilities come first. Kiosks come next.
-Participant sessions come last, because they add an anonymous public
-boundary and a WebSocket fan-out.
+Finish plugin-defined permissions and use existing staff pages first.
+Prioritize installed-plugin parity. Evaluate kiosks and participant
+sessions separately as consumers need them. Keep the access boundary
+and applicable safety controls complete for each surface that ships.
 
 ## Consequences
 
@@ -240,9 +233,10 @@ boundary and a WebSocket fan-out.
   role valid.
 - Reinstalling a plugin restores earlier grants. The install review shows
   this before the operator confirms.
-- Two new credential types exist. Each one needs the same care as the device
+- If a restricted session type is added, apply the same care as the device
   credential: hashed storage, constant-time comparison after lookup, no value
-  in a log or a URL after enrollment, and revocation.
+  in a log or URL after enrollment, and revocation. No new type is required
+  solely to complete the manifest generation.
 
 ## Rejected alternatives
 

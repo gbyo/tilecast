@@ -1328,11 +1328,11 @@ export const fixtures = [
   },
   {
     name: "plugin-state",
-    // Plugin API v2 state travels beside v1 plugins on its own channel. No
-    // bundled plugin owns this entry, so the Runtime keeps it and does
-    // nothing visible; what the fixture proves is that state arriving,
-    // changing and clearing never restarts playback or disturbs a v1 plugin,
-    // on every host that forwards plugin_state.
+    // Plugin API v2 state travels beside Plugin API 1 entries on its own
+    // channel. No bundled plugin owns this entry, so the Runtime keeps it and
+    // does nothing visible; what the fixture proves is that state arriving,
+    // changing and clearing never restarts playback or disturbs a Plugin API 1
+    // entry, on every host that forwards plugin_state.
     legacy: false,
     description:
       "Plugin API v2 state next to a v1 plugin: a plugin-only update restarts nothing.",

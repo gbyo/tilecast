@@ -1,0 +1,25 @@
+---
+import { Code, LinkButton } from "@astrojs/starlight/components";
+import readiness from "../../../../deploy/managed/readiness.json";
+import { managedStatus } from "../managed/status.mjs";
+
+const status = managedStatus(readiness);
+const installer = status.enabled ? "/install-managed.sh" : "/install-managed-preview.sh";
+const available = status.enabled || Boolean(status.earlyAccess);
+---
+
+{
+  available ? (
+    <>
+      <LinkButton href={installer} icon="download" variant="secondary">Download the installer</LinkButton>
+      <Code
+        lang="sh"
+        title="On the Tilecast host"
+        code={`curl -fsSL https://tilecast.org${installer} -o install-managed.sh`}
+      />
+      <Code lang="sh" code="sudo bash install-managed.sh" />
+    </>
+  ) : (
+    <p>Managed installation is not available. <a href="/installation/">Install Tilecast Container.</a></p>
+  )
+}

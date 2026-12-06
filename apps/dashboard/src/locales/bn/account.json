@@ -53,7 +53,11 @@
         "on": "দুই ধাপের যাচাই চালু",
         "required": "দুই ধাপের যাচাই প্রয়োজন, এখনও সেট আপ হয়নি",
         "off": "দুই ধাপের যাচাই নেই"
-      }
+      },
+      "search": "ব্যবহারকারী খুঁজুন",
+      "allRoles": "সব ভূমিকা",
+      "allStatuses": "সব অবস্থা",
+      "noMatches": "এই ফিল্টারের সঙ্গে কোনো ব্যবহারকারী মেলে না।"
     },
     "editDialog": {
       "title": "{{name}} সম্পাদনা করুন",
@@ -261,7 +265,8 @@
       "schedules": "সময়সূচি",
       "activity": "কার্যকলাপ",
       "plugins": "প্লাগইন",
-      "administration": "প্রশাসন"
+      "administration": "প্রশাসন",
+      "plugin": "প্লাগইন সক্ষমতা"
     },
     "capabilities": {
       "media_read": {
@@ -455,6 +460,10 @@
       "player_releases": {
         "label": "Player রিলিজ",
         "description": "Player রিলিজ পরীক্ষা, ক্যাশ ও সরান।"
+      },
+      "plugins_deliveries_manage": {
+        "label": "Parked plugin deliveries",
+        "description": "Retry or discard plugin work that failed eight times."
       }
     },
     "summary": {
@@ -500,7 +509,10 @@
       "ownerOnly": "শুধু মালিক এটি দিতে পারেন।",
       "notYours": "আপনার নিজের ভূমিকায় এই অনুমতি নেই।",
       "createAction": "ভূমিকা তৈরি করুন",
-      "copyName": "{{name}}-এর অনুলিপি"
+      "copyName": "{{name}}-এর অনুলিপি",
+      "pluginInactive": "নিষ্ক্রিয়: প্লাগইন ইনস্টল করা নেই।",
+      "pluginPending": "অপেক্ষমাণ: এই ভূমিকায় এটির প্রয়োজনীয় একটি সক্ষমতা নেই। সেটি যোগ করুন, অথবা এটি সরান।",
+      "pluginGroup": "প্লাগইন: {{name}}"
     }
   },
   "contentAccess": {

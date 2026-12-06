@@ -1,7 +1,5 @@
 # Known Limitations
 
-Tilecast reports platform limits instead of presenting them as completed capabilities.
-
 ## Layout capabilities
 
 Playback supports published multi-zone Layouts and fullscreen playlists.
@@ -23,11 +21,11 @@ Tilecast does report proof of play: a Player confirms what it displayed, and Act
 
 Review these limits before you use an Activity value. The [Activity documentation](https://github.com/tilecast/tilecast/blob/main/docs/activity.md#known-limitations) contains the full list.
 
-- **Playback compliance is not retroactive.** Expectations are recorded as they happen, so compliance over a period before this feature existed reports little or no expected time. It says "No data" rather than inventing a percentage.
+- **Playback compliance is not retroactive.** Tilecast records expectations as they occur. Periods before the feature existed have little or no expected time. Studio shows "No data" when it cannot calculate compliance.
 - **A screen can read healthy seconds after it broke.** Fleet health reflects the last heartbeat and status. Use the per-screen timeline or incidents for what actually happened.
-- **"Interrupted plays" is a floor, not a total.** Sessions recorded by an older Player usually have no recorded reason for ending, and are excluded rather than guessed at.
+- **"Interrupted plays" is a minimum count.** Sessions from older Players usually have no recorded end reason and are excluded.
 - **Some conditions cannot be detected on every device.** A Player that cannot measure screen brightness or frame changes never reports a black or frozen screen. No such event is not proof that the screen is fine.
-- **Cause is often genuinely unknown.** When a screen stops reporting, Tilecast knows that it stopped. It does not know whether the cause was the network, the power, or the device, and it says "Unknown cause" instead of guessing.
+- **Unknown cause.** When a screen stops reporting, Tilecast reports "Unknown cause" if the evidence cannot identify a cause.
 - **Telemetry gaps are not recovered.** Tilecast cannot recover detailed telemetry from an offline period.
 - The Player buffers and retries proof-of-play and Activity events. It does not buffer telemetry during a long outage.
 
@@ -39,7 +37,7 @@ They are intended for public or otherwise directly reachable pages.
 
 ## Website host restriction is not a full proxy
 
-The allowed-host setting restricts top-level navigation. Tilecast does not intercept every subresource request and does not claim complete third-party domain blocking.
+The allowed-host setting restricts top-level navigation. Third-party subresources can still load.
 
 ## No silent APK installation on Android
 
@@ -53,17 +51,11 @@ Depending on device and provisioning, a person may need to:
 
 Tilecast does not use root, ADB deployment, simulated taps, or hidden APIs to bypass these prompts.
 
-Linux updates replace the active AppImage without a prompt. This operation requires a managed AppImage.
-
-The supported `--appimage-extract-and-run` mode keeps the managed state. Development runs and manually unpacked AppImages report an unsupported installation mode.
+Edge installs signed releases with rollback. See the [current Player Updates guide](https://tilecast.org/administration/player-updates/).
 
 ## Linux hardware and session limits
 
-- Only an **x86_64 AppImage** is published and validated. ARM and Raspberry Pi-class hardware can be evaluated with a source build, but there is no published or broadly validated ARM release. Do not assume a Raspberry Pi model is supported until it has been tested with the intended desktop, GPU driver, video formats, and resolution.
-- Tilecast does not create or manage the Linux graphical session. The computer must already start X11, Wayland, a desktop environment, or a kiosk compositor before the player launches.
-- Live screen preview is best on X11. On Wayland it depends on the screen-capture portal and may fall back to window capture that misses hardware-overlay video and website frames.
-- Secure sandboxing for remote `web` declarative presentations is not yet implemented on Linux.
-- Tilecast does not provide HDMI-CEC or TV sleep/wake assistance on Linux.
+Legacy AppImage is retired. Use [Tilecast Edge hardware requirements](https://tilecast.org/edge/requirements/). The Wayland desktop profile is experimental, X11 is unsupported, and Display Group AirPlay has no Edge replacement. Existing Legacy screens can migrate when compatible.
 
 ## Standard Reliability is not a hard kiosk
 

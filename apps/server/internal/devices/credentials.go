@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"time"
 
 	"github.com/google/uuid"
@@ -216,7 +217,7 @@ func (s *Service) AuthenticateDevice(ctx context.Context, credential string) (De
 
 // Least time a player must have been up before its heartbeat settles an update.
 // Long enough that a build which comes up and immediately dies does not report
-// itself finished, short enough that nobody watches a rollout wait on it.
+// itself finished.
 // SettledUptimeSeconds is exported so the reconciler applies the identical
 // threshold; the two paths must not disagree about when a build has stayed up.
 const SettledUptimeSeconds = 120
@@ -258,21 +259,19 @@ func effectiveHealthyPlaybackAt(heartbeat Heartbeat) *time.Time {
 	return heartbeat.LastHealthyPlaybackAt
 }
 
-// knownPlayerFamily keeps only protocol values: a family, and an
-// architecture only for the architecture-specific families (Tilecast Edge,
-// Windows Player).
-func knownPlayerFamily(family, architecture string) (string, string) {
-	switch family {
-	case "edge", "windows":
-		if architecture != "x86_64" && architecture != "aarch64" {
-			architecture = ""
-		}
-		return family, architecture
-	case "android", "electron-linux", "browser":
-		return family, ""
-	default:
+var playerFamilyPattern = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
+
+// reportedPlayerFamily preserves future family identifiers for inventory and
+// leaves them ineligible for current release families. Only known
+// architecture-specific update families use the reported architecture.
+func reportedPlayerFamily(family, architecture string) (string, string) {
+	if !playerFamilyPattern.MatchString(family) {
 		return "", ""
 	}
+	if (family == "edge" || family == "windows") && (architecture == "x86_64" || architecture == "aarch64") {
+		return family, architecture
+	}
+	return family, ""
 }
 
 func (s *Service) Heartbeat(ctx context.Context, principal DevicePrincipal, heartbeat Heartbeat, address string) error {
@@ -302,8 +301,8 @@ func (s *Service) Heartbeat(ctx context.Context, principal DevicePrincipal, hear
 	_, _ = s.db.Exec(ctx, `INSERT INTO screen_player_status(screen_id) VALUES($1) ON CONFLICT DO NOTHING`, principal.ScreenID)
 	// The family is what this heartbeat says, not a sticky value: a screen
 	// migrated back from Edge to the Electron player stops saying `edge`.
-	// An unknown value is dropped, not rejected, like other optional status.
-	family, architecture := knownPlayerFamily(heartbeat.PlayerFamily, heartbeat.PlayerArchitecture)
+	// Invalid identifiers are dropped; valid future families remain distinct.
+	family, architecture := reportedPlayerFamily(heartbeat.PlayerFamily, heartbeat.PlayerArchitecture)
 	_, _ = s.db.Exec(ctx, `UPDATE screen_player_status SET player_version_code=$2,android_sdk=$3,installer_source=NULLIF($4,''),install_permission_status=NULLIF($5,''),current_update_deployment_id=$6,update_state=NULLIF($7,''),update_downloaded_bytes=$8,update_expected_bytes=$9,update_error=NULLIF($10,''),player_family=NULLIF($11,''),player_architecture=NULLIF($12,'') WHERE screen_id=$1`, principal.ScreenID, heartbeat.PlayerVersionCode, heartbeat.AndroidSDK, heartbeat.InstallerSource, heartbeat.InstallPermissionStatus, heartbeat.CurrentUpdateDeploymentID, heartbeat.UpdateState, heartbeat.UpdateDownloadedBytes, heartbeat.UpdateExpectedBytes, heartbeat.UpdateError, family, architecture)
 	// The Browser section is the Browser Player's own facts. It follows the
 	// reported family, so a screen that stops being a Browser Player stops

@@ -3,7 +3,7 @@ title: "Display a dashboard on a TV"
 description: "Show an approved web dashboard on a digital signage display, with read-only access, correct scaling and a fallback."
 ---
 
-Use a dedicated dashboard view rather than putting a staff member's browser session on a shared TV. The dashboard should expose only the values the audience needs to see and should work without anyone at the Player.
+Create a dedicated dashboard view that exposes only the values the audience needs to see. It should run unattended and without a staff member's browser session.
 
 ## Prepare a display view
 
@@ -19,7 +19,7 @@ If a supported [Data Source](../../studio/widgets-and-data/) can supply the requ
 
 ## Check recovery and freshness
 
-Test the page on the chosen Player, not just in Studio. Restart the device and check whether it returns without user interaction. Test slow connectivity and an unavailable data source. Make the time of the latest update visible so a stale dashboard cannot be mistaken for current data.
+Test the page on the chosen Player. Restart the device and check whether the dashboard returns automatically. Test a slow connection and an unavailable data source. Show the time of the latest update so viewers can identify stale data.
 
 A Website is not offline-capable in the same way as downloaded media. Prepare a static fallback with the information staff need during an outage. Check the fallback on the actual screen, and keep critical operational alarms in their original systems.
 

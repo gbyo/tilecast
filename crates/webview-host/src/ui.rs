@@ -55,8 +55,10 @@ pub enum UiEvent {
     Runtime(crate::bridge::RuntimeMessage),
     /// A renderer session began (startup or restart): grants bind to it.
     Session { session: uuid::Uuid },
-    /// A WebView process exited; Core's recovery ladder decides.
+    /// A WebView process failed. The Runtime document may still be active.
     ProcessFailed { kind: String },
+    /// The process hosting the Runtime document exited.
+    RuntimeProcessTerminated,
     /// The controller or environment failed; the session is dead.
     Fatal { reason: String },
     /// A conformance-harness message from the trusted Runtime origin.

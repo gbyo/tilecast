@@ -1,16 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import {
-  defineRuntimePlugin,
-  type RuntimeManifestEntry,
-} from "@tilecast/plugin-sdk/runtime";
-import type { PluginManifestInput } from "@tilecast/plugin-sdk/manifest";
+import type { RuntimeManifestEntry } from "@tilecast/plugin-sdk/runtime";
 import { ManualClock } from "../clock/scheduler";
-import {
-  discoverRuntimePlugins,
-  playerDiscovery,
-  runtimeDiscovery,
-} from "./discovery";
+import { playerDiscovery } from "./discovery";
 import type { RuntimeSurfaceHost } from "./host";
 import { PlayerPlugins } from "./player-plugins";
 
@@ -56,7 +48,6 @@ function player(
   const diagnostics: string[] = [];
   const plugins = new PlayerPlugins({
     clock,
-    runtimePlugins: runtimeDiscovery.plugins,
     playerPlugins: playerDiscovery.plugins,
     animationScale: options.animationScale ?? 1,
     reducedMotion: () => (options.animationScale ?? 1) === 0,
@@ -92,15 +83,8 @@ const holder = (host: RuntimeSurfaceHost, slot: "strip.bottom") =>
   host.describe().surfaces[slot]?.plugin ?? null;
 
 describe("runtime plugin discovery", () => {
-  it("finds every bundled runtime plugin, and each agrees with its manifest", () => {
-    expect(runtimeDiscovery.problems).toEqual([]);
-    expect(
-      runtimeDiscovery.plugins.map((plugin) => [
-        plugin.definition.id,
-        plugin.definition.tier,
-      ]),
-    ).toEqual([["emergency_alerts", "emergency"]]);
-    // Countdown Bar is a Plugin API 2 plugin that still accepts its v1 entry.
+  it("finds every bundled Player plugin, and each agrees with its manifest", () => {
+    // Countdown Bar and Emergency Alerts still accept their v1 entries.
     expect(playerDiscovery.problems).toEqual([]);
     expect(
       playerDiscovery.plugins.map(({ declaration }) => ({
@@ -114,127 +98,12 @@ describe("runtime plugin discovery", () => {
         v1: ["countdown_bar"],
         surfaces: ["scheduled", "scheduled"],
       },
+      {
+        id: "emergency_alerts",
+        v1: ["alert_ticker"],
+        surfaces: ["emergency"],
+      },
     ]);
-  });
-
-  const manifest = (
-    runtime: Record<string, unknown> | undefined,
-    id = "sample_surface",
-  ): PluginManifestInput =>
-    ({
-      apiVersion: 1,
-      id,
-      definitionVersion: 1,
-      name: "Sample",
-      description: "Sample.",
-      category: "Display",
-      icon: "hash",
-      maintainers: ["@gbyo"],
-      instanceNoun: { singular: "item", plural: "items" },
-      capabilities: { playerManifest: true },
-      ...(runtime ? { runtime } : {}),
-    }) as PluginManifestInput;
-  const definition = (changes: Record<string, unknown> = {}) =>
-    defineRuntimePlugin({
-      id: "sample_surface",
-      tier: "live",
-      manifestTypes: ["sample_surface"],
-      surfaces: ["strip.bottom"],
-      create: () => ({
-        mount() {},
-        update: () => [],
-        render() {},
-        dispose() {},
-      }),
-      ...changes,
-    } as never);
-  const declared = {
-    entrypoint: "./runtime/index.ts",
-    manifestTypes: ["sample_surface"],
-    surfaces: ["strip.bottom"],
-    tier: "live",
-  };
-  const discover = (
-    runtime: Record<string, unknown> | undefined,
-    module: unknown = definition(),
-  ) =>
-    discoverRuntimePlugins(
-      {
-        "../../../../plugins/sample-surface/tilecast.plugin.json":
-          manifest(runtime),
-      },
-      {
-        "../../../../plugins/sample-surface/runtime/index.ts": {
-          default: module as never,
-        },
-      },
-    );
-
-  it("accepts a definition that matches its manifest", () => {
-    const found = discover(declared);
-    expect(found.problems).toEqual([]);
-    expect(found.plugins.map((plugin) => plugin.dir)).toEqual([
-      "sample-surface",
-    ]);
-  });
-
-  it.each([
-    [
-      "a different tier",
-      { ...declared, tier: "emergency" },
-      /tier live ≠ emergency/,
-    ],
-    [
-      "different surfaces",
-      { ...declared, surfaces: ["overlay"] },
-      /surfaces differ/,
-    ],
-    [
-      "different types",
-      { ...declared, manifestTypes: ["other"] },
-      /manifestTypes differ/,
-    ],
-    ["no runtime declaration", undefined, /declares no runtime/],
-    [
-      "an undeclared entry point",
-      { ...declared, entrypoint: undefined },
-      /does not declare it/,
-    ],
-  ])("leaves out a plugin whose manifest has %s", (_name, runtime, message) => {
-    const found = discover(runtime as Record<string, unknown> | undefined);
-    expect(found.plugins).toEqual([]);
-    expect(found.problems.join("\n")).toMatch(message);
-  });
-
-  it("leaves out a module without a definition and a mismatched id", () => {
-    expect(discover(declared, null).problems.join()).toMatch(
-      /must default-export/,
-    );
-    expect(
-      discover(declared, definition({ id: "someone_else" })).problems.join(),
-    ).toMatch(/id someone_else ≠ sample_surface/);
-  });
-
-  it("refuses two renderers for one manifest type", () => {
-    const found = discoverRuntimePlugins(
-      {
-        "../../../../plugins/sample-surface/tilecast.plugin.json":
-          manifest(declared),
-        "../../../../plugins/sample-other/tilecast.plugin.json": manifest(
-          declared,
-          "sample_other",
-        ),
-      },
-      {
-        "../../../../plugins/sample-surface/runtime/index.ts": {
-          default: definition(),
-        },
-        "../../../../plugins/sample-other/runtime/index.ts": {
-          default: definition({ id: "sample_other" }),
-        },
-      },
-    );
-    expect(found.problems.join()).toMatch(/also rendered by/);
   });
 });
 
@@ -252,7 +121,7 @@ describe("runtime plugins together", () => {
 
     send([countdown, ticker]);
     // A countdown priority of 1000 still loses to the emergency tier.
-    expect(holder(host, "strip.bottom")).toBe("emergency_alerts");
+    expect(holder(host, "strip.bottom")).toBe("emergency_alerts/ticker");
     expect(host.describe().surfaces["strip.bottom"]?.text).toBe(
       "warning Severe weather warning. Stay indoors.",
     );

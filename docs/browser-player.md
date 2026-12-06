@@ -1,7 +1,7 @@
 # Browser Player architecture
 
-Browser Player is experimental. Tilecast does not claim that it is supported on Chrome or Microsoft Edge.
-Only the bundled Playwright Chromium has run the end-to-end tests.
+Browser Player is experimental. End-to-end tests use the bundled Playwright
+Chromium. Chrome and Microsoft Edge are not yet qualified.
 The implementation must meet this contract before release.
 See [Implementation status](#implementation-status) for what is and is not qualified.
 
@@ -194,7 +194,7 @@ The document runs at an opaque origin and completes the production handshake.
 The shell policy allows same-origin frame navigations on any scheme.
 Navigations carry no client, so the grant capability and its active-trusted state authorize them.
 `fetch()` and media keep the client authorization roundtrip.
-See [Widget sandbox spike](widget-sandbox-spike.md) for the measured behavior.
+See [Widget sandbox spike](records/widget-sandbox-spike.md) for the measured behavior.
 
 ## Installation identity
 

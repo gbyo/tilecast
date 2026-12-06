@@ -60,4 +60,4 @@ Prepare a pilot using original media and the planned device. Tilecast does not d
 - [Compare free software options](../free-digital-signage-software/).
 - [Estimate installation costs](../digital-signage-costs/).
 
-Official pricing documentation reviewed December 1, 2026. No hands-on comparison was performed.
+Based on official pricing documentation reviewed December 1, 2026.

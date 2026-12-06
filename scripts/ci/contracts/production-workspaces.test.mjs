@@ -3,6 +3,28 @@ import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 
 const dockerfile = readFileSync("deploy/docker/Dockerfile", "utf8");
+const composeDev = readFileSync("deploy/docker/compose.dev.yml", "utf8");
+
+test("Studio Docker build has a configurable, build-only Node heap limit", () => {
+  const [beforeDashboard, remaining] = dockerfile.split(
+    "FROM node-deps AS dashboard-build\n",
+  );
+  const [dashboard, ...laterStages] = remaining.split("\nFROM ");
+  assert.match(dashboard, /^ARG TILECAST_DASHBOARD_HEAP_MB=4096$/m);
+  assert.match(
+    dashboard,
+    /RUN [^\n]*\\\n\s+NODE_OPTIONS="--max-old-space-size=\$\{TILECAST_DASHBOARD_HEAP_MB\}" \\\n\s+[^\n]*npm run build --workspace @tilecast\/dashboard/,
+  );
+  assert.doesNotMatch(
+    beforeDashboard + laterStages.join("\nFROM "),
+    /TILECAST_DASHBOARD_HEAP_MB/,
+  );
+  assert.match(
+    composeDev,
+    /TILECAST_DASHBOARD_HEAP_MB: \$\{TILECAST_DASHBOARD_HEAP_MB:-4096\}/,
+  );
+});
+
 const workspaces = new Map();
 for (const parent of ["apps", "packages"]) {
   for (const entry of readdirSync(parent, { withFileTypes: true })) {

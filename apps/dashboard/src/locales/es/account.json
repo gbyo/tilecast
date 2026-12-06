@@ -53,7 +53,11 @@
         "on": "Verificación en dos pasos activada",
         "required": "Verificación en dos pasos requerida, aún no configurada",
         "off": "Sin verificación en dos pasos"
-      }
+      },
+      "search": "Buscar usuarios",
+      "allRoles": "Todos los roles",
+      "allStatuses": "Todos los estados",
+      "noMatches": "Ningún usuario coincide con estos filtros."
     },
     "editDialog": {
       "title": "Editar {{name}}",
@@ -262,7 +266,8 @@
       "schedules": "Programaciones",
       "activity": "Actividad",
       "plugins": "Complementos",
-      "administration": "Administración"
+      "administration": "Administración",
+      "plugin": "Capacidades de complementos"
     },
     "capabilities": {
       "media_read": {
@@ -456,6 +461,10 @@
       "player_releases": {
         "label": "Versiones del reproductor",
         "description": "Comprobar, almacenar en caché y quitar versiones del reproductor."
+      },
+      "plugins_deliveries_manage": {
+        "label": "Entregas de plugins detenidas",
+        "description": "Reintentar o descartar trabajo de plugins que falló ocho veces."
       }
     },
     "summary": {
@@ -504,7 +513,10 @@
       "ownerOnly": "Solo un propietario puede conceder esto.",
       "notYours": "Tu propio rol no incluye esto.",
       "createAction": "Crear rol",
-      "copyName": "Copia de {{name}}"
+      "copyName": "Copia de {{name}}",
+      "pluginInactive": "Inactiva: el complemento no está instalado.",
+      "pluginPending": "En espera: al rol le falta una capacidad que esta necesita. Agréguela o desmarque esta.",
+      "pluginGroup": "Complemento: {{name}}"
     }
   },
   "contentAccess": {

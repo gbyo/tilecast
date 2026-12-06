@@ -9,10 +9,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// StaleTransitionWindow bounds how far back the outbox will look. A server
-// that was down for a week comes back to a table full of transitions nobody
-// can act on any more; sending them would bury whatever is wrong right now.
-// They are marked notified and left in Activity, where history belongs.
+// StaleTransitionWindow bounds the age of incident transitions eligible for
+// notification. Older transitions are marked notified and retained in Activity.
 //
 // It is measured against when Tilecast noticed the condition, not against when
 // the condition began. Several sweeps deliberately backdate opened_at so that

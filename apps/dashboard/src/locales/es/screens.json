@@ -1,4 +1,50 @@
 {
+  "phoneSetup": {
+    "title": "Configurar con tu teléfono",
+    "body": "Envía esta dirección de Studio a la pantalla. Aún tendrás que aprobar la pantalla cuando se conecte.",
+    "send": "Enviar dirección",
+    "sent": "Dirección enviada. Espera a que aparezca un código de vinculación de seis caracteres; introdúcelo abajo o escanea el nuevo código QR.",
+    "expired": "Este código ya se usó o caducó. Si la pantalla muestra un código de vinculación, continúa abajo. Si no, escanea el código QR de configuración actual.",
+    "failed": "No se pudo confirmar el envío. Comprueba la pantalla antes de volver a intentarlo o introduce la dirección en ella.",
+    "httpsRequired": "La configuración con el teléfono requiere HTTPS. Introduce la dirección en la pantalla.",
+    "connectStep": "1 · Conectar",
+    "approveStep": "2 · Aprobar",
+    "continueTitle": "Mira la pantalla",
+    "serverAddress": "Dirección del servidor",
+    "checking": "Comprobando el servidor…",
+    "identityError": "No se pudo comprobar el servidor. Comprueba tu conexión e inténtalo de nuevo.",
+    "pairingDisabled": "La vinculación de pantallas está desactivada. Pide a un administrador que la active.",
+    "sending": "Enviando dirección…",
+    "retry": "Intentar de nuevo",
+    "useCode": "Usar el código de vinculación",
+    "check": "Si la pantalla muestra un código de vinculación de seis caracteres, introdúcelo aquí. Si no, conéctala mediante la detección o la opción de dirección manual.",
+    "invalid": "Este código QR de configuración no es válido. Escanea el código actual en la pantalla o conéctala manualmente."
+  },
+  "edgeInstall": {
+    "installTitle": "Instalar un Player para Linux",
+    "migrationTitle": "Actualizar a Tilecast Edge",
+    "requirements": "Se recomienda Tilecast Edge para pantallas Linux dedicadas. Usa un equipo compatible con Debian 13 y salida DRM/KMS. Linux Legacy está retirado. Comprueba la compatibilidad antes de migrar; el modo de escritorio de Edge es experimental y AirPlay para grupos de pantallas no es compatible.",
+    "reported": "Player detectado: {{player}} · Linux · {{hardware}} · {{architecture}}",
+    "compatibilityUnknown": "Se desconoce la compatibilidad del equipo. Ejecuta la comprobación preliminar del instalador en este equipo antes de migrar.",
+    "confirmArchitecture": "No se ha notificado la arquitectura del equipo. La disponibilidad depende de este equipo. Ejecuta uname -m en él y selecciona el resultado para buscar una versión en caché compatible.",
+    "selectArchitecture": "Seleccionar arquitectura del equipo",
+    "unsupportedArchitecture": "No hay una versión de Edge para la arquitectura indicada.",
+    "loading": "Comprobando versiones estables en caché…",
+    "error": "No se pudieron comprobar las versiones de Edge.",
+    "available": "Versiones estables en caché: {{releases}}",
+    "noRelease": "No hay ninguna versión estable de Edge en caché para esta selección.",
+    "releaseLibrary": "Abrir la biblioteca de versiones de Edge",
+    "askAdministrator": "Pide a un administrador con acceso a las versiones de Player que guarde una versión estable de Edge en caché.",
+    "runInstall": "Ejecuta el comando en el equipo de la pantalla. El instalador detecta su arquitectura.",
+    "runMigration": "Ejecuta el comando en el equipo de la pantalla o por SSH. La migración conserva el emparejamiento, las asignaciones y el historial.",
+    "inspectHttp": "Este servidor HTTP local puede suministrar versiones firmadas, pero HTTP no permite autenticar el script de instalación. No ejecutes un script descargado por HTTP. Obtén una copia de confianza mediante HTTPS o SSH autenticado, o usa los archivos de versión firmados de la guía de Edge.",
+    "copyCommand": "Copiar comando",
+    "command": "Comando",
+    "settlement": "La pantalla puede reconectarse durante la comprobación. Consulta el estado del migrador local para confirmar la aceptación.",
+    "pairNext": "Cuando se inicie Edge, usa el código de la pantalla de configuración para terminar el emparejamiento aquí.",
+    "invalidUrl": "Esta URL del servidor no es compatible. Usa un origen HTTPS accesible o un origen HTTP local compatible (IPv4 privada, localhost o un nombre de host .local o .localhost).",
+    "guide": "Abrir la guía de Edge"
+  },
   "browser": {
     "add": "Añadir Browser Player",
     "createBody": "Conecta una pantalla del navegador a este servidor Tilecast.",
@@ -209,17 +255,17 @@
     "selection": "Selección y alternativas",
     "precedence": "Prioridad {{priority}} · Especificidad del destino {{specificity}}",
     "synchronization": "Sincronización informada",
-    "synchronizationLimit": "La sincronización del manifiesto no demuestra que el contenido esté listo ni que se haya reproducido correctamente.",
+    "synchronizationLimit": "Comprueba por separado el estado de descarga y reproducción.",
     "capabilities": "Compatibilidad informada de las presentaciones de Widgets",
-    "capabilityLimit": "La compatibilidad informada no garantiza la disponibilidad del contenido multimedia, el comportamiento del decodificador, el acceso a la red ni la representación real.",
-    "boundaryLimit": "La próxima reevaluación puede mantener el contenido seleccionado. Las predicciones futuras usan la configuración actual y el último estado informado del Player.",
-    "observationLimit": "Esta es la selección esperada, no una prueba de lo que apareció en la pantalla.",
+    "capabilityLimit": "Comprueba por separado la disponibilidad de los archivos multimedia, el acceso a la red y la reproducción.",
+    "boundaryLimit": "El contenido puede seguir igual en la próxima comprobación de la programación. Las predicciones usan la configuración actual y el último informe del reproductor.",
+    "observationLimit": "Para consultar el historial de reproducción:",
     "viewActivity": "Ver la Actividad confirmada por el Player",
     "recordedPresentation": "Presentación registrada",
     "recordedRevision": "{{type}} · Revisión {{revision}}",
     "recordedInterval": "Intervalo registrado",
     "openWindow": "Intervalo registrado abierto",
-    "historyGap": "Ninguna expectativa registrada cubre este instante. Las asignaciones actuales no pueden completar este vacío histórico.",
+    "historyGap": "No se registró contenido previsto para este momento.",
     "presentationId": "ID de presentación",
     "revision": "Revisión",
     "recordedSource": "Origen registrado",
@@ -469,6 +515,7 @@
       "gatewayUpdated": "Puerta de enlace AirPlay actualizada.",
       "playlistsGroup": "Listas de reproducción",
       "layoutsGroup": "Diseños",
+      "packagePlaylistsGroup": "De paquetes de extensión",
       "fallbackSearch": "Buscar listas de reproducción y diseños…",
       "fallbackNoMatch": "Ninguna presentación coincide",
       "fallbackHint": "Elige «Sin presentación alternativa» para quitar la asignación.",
@@ -612,10 +659,11 @@
     "syncing": "Sincronizando"
   },
   "platform": {
+    "other": "Otros Players",
     "browser": "Browser Player",
     "linux": "Linux",
     "edge": "Tilecast Edge",
-    "legacyLinux": "Linux Player (Legacy)",
+    "legacyLinux": "Linux Player (Legacy · retirado)",
     "windows": "Windows Player",
     "fireTv": "Fire TV",
     "googleTv": "Google TV",
@@ -1197,14 +1245,14 @@
     "retryRecovery": "Reintentar recuperación",
     "exitSafe": "Salir del modo seguro",
     "autostartTitle": "Arranque automático en Linux",
-    "autostartBody": "Instala el servicio systemd propio del reproductor para que inicie con la sesión gráfica y se reinicie tras cada salida. Configurarlo es seguro mientras el reproductor está en marcha: Tilecast captura la pantalla, el directorio de datos y la dirección del servidor de este AppImage, escribe y habilita el servicio, y no inicia un proceso duplicado. El proceso manual actual sigue en marcha hasta el próximo reinicio controlado, reinicio de sesión o reinicio del equipo, cuando systemd toma el control. Nunca se sobrescribe un archivo de servicio que hayas escrito. Una sesión gráfica que inicia al arrancar (inicio de sesión automático o un compositor de quiosco) sigue siendo configuración del sistema operativo.",
+    "autostartBody": "Crea un servicio de usuario de systemd que inicia el reproductor al abrir la sesión gráfica y lo reinicia al salir. El reproductor actual sigue activo hasta el próximo reinicio; los servicios personalizados no cambian. Configura el inicio de sesión automático o una sesión de quiosco en Linux para reproducir al arrancar.",
     "setupAutostart": "Configurar arranque automático",
     "removeAutostartTitle": "¿Quitar el arranque automático del reproductor?",
     "removeAutostartBody": "Esta pantalla seguirá reproduciendo ahora, pero no volverá sola tras un reinicio o una actualización del reproductor.",
     "removeAutostartAction": "Quitar arranque automático",
     "removeAutostart": "Quitar arranque automático",
     "displayTitle": "Control de pantalla",
-    "displayBody": "La conectividad del reproductor y la energía de la pantalla son estados separados. Los controles aparecen solo para las capacidades informadas por este reproductor; los comandos del proveedor tienen un tiempo límite acotado y pueden informar «enviado» sin un estado confirmado del panel.",
+    "displayBody": "Los controles dependen de las funciones que indica el reproductor. Comprueba el estado de alimentación de la pantalla después de enviar un comando.",
     "powerOn": "Encender pantalla",
     "powerOff": "Apagar pantalla",
     "inputTitle": "Definir entrada de pantalla",
@@ -1250,7 +1298,7 @@
     "disableBody": "El reproductor seguirá conectado, pero la reproducción programada ordinaria se detendrá.",
     "disableAction": "Deshabilitar reproducción",
     "enablePlayback": "Habilitar reproducción",
-    "commandQueued": "Comando en cola; esto no significa que haya terminado.",
+    "commandQueued": "Comando en cola.",
     "unknownCommand": "Comando desconocido",
     "noResult": "Aún sin resultado",
     "recentOps": "Operaciones recientes",
@@ -1531,6 +1579,10 @@
     }
   },
   "livePreview": {
+    "startupFailure": {
+      "drm_display_unavailable": "Edge no pudo abrir el dispositivo gráfico. En un reproductor dedicado, comprueba si hay un gestor de pantalla de escritorio en ejecución.",
+      "renderer_startup_failed": "Consulta los registros del servicio de renderizado en el reproductor."
+    },
     "title": "Vista previa en directo",
     "onDemand": "A petición",
     "watchLive": "Ver en directo",
@@ -1639,6 +1691,8 @@
       "unknown": "Desconocido"
     },
     "causes": {
+      "drm_display_unavailable": "Pantalla DRM no disponible",
+      "renderer_startup_failed": "El motor de renderizado no pudo iniciarse",
       "screen_disabled": "Pantalla deshabilitada",
       "credential_revoked": "Credencial revocada",
       "awaiting_player": "Esperando al reproductor",
@@ -1665,5 +1719,76 @@
       "incompatible": "Incompatible",
       "waiting_for_progress": "Esperando progreso"
     }
+  },
+  "setup": {
+    "title": "Añadir pantalla",
+    "chooseTitle": "Elige el dispositivo reproductor",
+    "chooseDescription": "¿Qué conectarás a tu pantalla?",
+    "stage": "Paso {{step}} de {{total}}",
+    "deviceStep": "Elegir dispositivo",
+    "installStep": "Instalar y conectar",
+    "devices": {
+      "edge": {
+        "name": "Tilecast Edge",
+        "description": "Tilecast Edge para equipos dedicados a señalización."
+      },
+      "android": {
+        "name": "Android TV / Fire TV",
+        "description": "Dispositivos Android TV, Google TV y Fire TV."
+      },
+      "windows": {
+        "name": "Windows",
+        "description": "PC y miniordenadores con Windows 10 u 11."
+      },
+      "browser": {
+        "name": "Navegador web",
+        "description": "Crea un enlace de inicio privado. Sin instalar un reproductor."
+      }
+    },
+    "experimental": "Experimental",
+    "install": {
+      "edge": {
+        "title": "Configurar Tilecast Edge",
+        "description": "Usa Edge para una pantalla Linux dedicada compatible.",
+        "instructions": "En el equipo Linux, sigue la guía para verificar la versión firmada y ejecutar el instalador con permisos de administrador. Edge se inicia al arrancar."
+      },
+      "android": {
+        "title": "Configurar Android TV o Fire TV",
+        "description": "Instala el APK firmado de Tilecast Player en el televisor.",
+        "instructions": "Transfiere el APK al televisor, ábrelo con el instalador habitual e inicia Tilecast Player. Consulta la guía si Android pide permiso de instalación."
+      },
+      "windows": {
+        "title": "Configurar Tilecast Player en Windows",
+        "description": "Elige el paquete MSIX firmado para tu PC.",
+        "instructions": "Comprueba que WebView2 está instalado y que el editor es de confianza. Abre el MSIX con el Instalador de aplicaciones, instálalo e inicia Tilecast Player desde Inicio."
+      }
+    },
+    "edgeNoticeTitle": "Solo para pantallas dedicadas",
+    "edgeNotice": "Usa un equipo compatible con Debian 13 y salida DRM/KMS. Edge toma el control de la pantalla; usa la guía de migración si ya tienes Legacy.",
+    "download": "Descargar el reproductor",
+    "architecture": "Arquitectura del dispositivo",
+    "loadingDownloads": "Comprobando descargas…",
+    "loadError": "No se pudieron cargar las descargas ni la dirección del servidor.",
+    "stableRelease": "Estable · {{version}}",
+    "verifiedCached": "Verificado y disponible en este servidor",
+    "downloadRelease": "Descargar",
+    "downloadInBrowser": "Para descargar este paquete, abre Studio en un navegador web e inicia sesión en este servidor.",
+    "noCachedRelease": "No hay un paquete estable verificado en caché para este dispositivo.",
+    "installationGuide": "Guía de instalación",
+    "installPlayer": "Instalar en el dispositivo",
+    "connect": "Conectar a este servidor",
+    "connectDescription": "Si Tilecast Player no encuentra este servidor, introduce la dirección de abajo.",
+    "copyServer": "Copiar dirección del servidor",
+    "codeHint": "Continúa cuando aparezca un código de vinculación.",
+    "migrateGuide": "Migrar un reproductor existente",
+    "haveCode": "Tengo un código de vinculación",
+    "continue": "Continuar",
+    "back": "Atrás",
+    "copy": "Copiar",
+    "copied": "Copiado al portapapeles",
+    "copyFailed": "No se pudo copiar. Selecciona y copia el texto manualmente.",
+    "manageDownloads": "Gestionar descargas",
+    "connectNoAddress": "Abre Tilecast Player y busca tu servidor, o vuelve a cargar la dirección.",
+    "recommended": "Recomendado"
   }
 }

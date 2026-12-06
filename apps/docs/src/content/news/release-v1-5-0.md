@@ -3,14 +3,14 @@ title: "Tilecast 1.5.0"
 description: "Countdowns, Studio translations, and dedicated Linux playback."
 publishedAt: 2026-12-01T20:20:50Z
 historical: true
+category: release
+version: "1.5.0"
 ---
-
-_From the release archive. Written retrospectively; the date above is the original GitHub release date (UTC)._
 
 The Countdown Widget has a new design, supports fonts from the organization font library, and lets you change the background opacity. The ticker also has a configurable text scale, and a manual text-list Data Source gives you another way to enter content without an external feed.
 
-Tilecast Edge is now recommended for dedicated Linux signage, following qualification on Debian 13 with Intel i915 DRM/KMS and HDMI output. Other hardware and optional features have their own qualification limits. This release also includes more Studio translations, improvements to iPad layouts, and fixes for Player recovery, updates, and playlist playback.
+We now recommend [Tilecast Edge](/news/edge-for-dedicated-linux-signage/) for dedicated Linux displays. Our test setup used Debian 13 with Intel i915 graphics and HDMI. This release also adds more Studio languages and fixes problems with iPad layouts, Player recovery, updates, and playlist playback.
 
-Takeovers now use priority classes instead of letting the newest Takeover cancel the others. The release also changes the licensing of public SDKs and integration contracts to Apache-2.0; the core remains AGPL-3.0.
+When Takeovers overlap, Tilecast uses their priorities to decide what plays. The public SDKs and integration contracts now use the Apache-2.0 license. The core keeps its AGPL-3.0 license.
 
 [Original release notes and downloads](https://github.com/gbyo/tilecast/releases/tag/v1.5.0).

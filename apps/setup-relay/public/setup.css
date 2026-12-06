@@ -144,15 +144,15 @@ h1 {
 label {
   font-size: 14px;
   font-weight: 500;
-  line-height: 1;
+  line-height: 1.35;
 }
 
 /* Input: h-8 rounded-lg border-input px-2.5 py-1 text-base md:text-sm */
 input {
   width: 100%;
   min-width: 0;
-  height: 32px;
-  padding: 4px 10px;
+  min-height: 44px;
+  padding: 8px 10px;
   border: 1px solid var(--input);
   border-radius: var(--radius);
   background: transparent;
@@ -191,6 +191,43 @@ input[aria-invalid="true"] {
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
 }
 
+/* Help text and a native, touch-sized preference. */
+.field-hint {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.remember {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.remember input {
+  flex: 0 0 auto;
+  width: 20px;
+  min-height: 20px;
+  height: 20px;
+  padding: 0;
+  accent-color: var(--primary);
+  appearance: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  input,
+  button {
+    transition: none;
+  }
+  button:active {
+    translate: none;
+  }
+}
+
 /* FieldError: text-sm font-normal text-destructive */
 .field-error {
   margin: 0;
@@ -202,13 +239,26 @@ input[aria-invalid="true"] {
   display: none;
 }
 
+#code {
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 /* Button default: h-8 rounded-lg bg-primary text-sm font-medium */
 button {
   display: inline-flex;
-  height: 32px;
+  min-height: 44px;
   align-items: center;
   justify-content: center;
-  padding: 0 10px;
+  padding: 8px 12px;
   border: 1px solid transparent;
   border-radius: var(--radius);
   background: var(--primary);

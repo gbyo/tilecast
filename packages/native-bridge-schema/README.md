@@ -58,21 +58,23 @@ The presentation messages (`presentation/*` and `navigation/open-path`) need the
 
 ## System messages
 
-Milestone 8A adds messages that let Studio use system features. Each one has its own capability, so a host and a Studio negotiate them one by one.
+Studio and the host negotiate a capability for each system feature.
 
 | Type                            | Direction        | Pages              | Purpose                                                   |
 | ------------------------------- | ---------------- | ------------------ | --------------------------------------------------------- |
 | `system/haptic`                 | Studio to native | main, presentation | Standard system feedback for a semantic `feedback` value  |
 | `system/share`                  | Studio to native | main, presentation | The system share sheet for `title`, `text`, and `url`     |
-| `system/media-intake-status`    | Studio to native | main               | Reply payload `{ "available": boolean }`                  |
-| `system/media-intake`           | Studio to native | main               | Choose media with system pickers. The host uploads it     |
-| `system/media-intake-completed` | native to Studio | main               | `requestId`, `outcome`, and `uploadedCount`. No file data |
+| `system/media-intake-status`    | Studio to native | main, presentation | Reply payload `{ "available": boolean }`                  |
+| `system/media-intake`           | Studio to native | main, presentation | Choose media with system pickers. The host uploads it     |
+| `system/media-intake-completed` | native to Studio | main, presentation | `requestId`, `outcome`, and `uploadedCount`. No file data |
+| `system/file-export`            | Studio to native | main, presentation | Start, append, finish or cancel a bounded file export     |
 
-The host offers `systemShare`, `systemHaptics`, `nativeMediaIntake`, and `deepLinks` in the `config/get` reply. Studio reports `nativeMediaIntake` and `deepLinks` in `frontend/ready`, because it must handle the host's messages for them. A deep link reaches Studio as `navigation/open-path`.
+The host offers `systemShare`, `systemHaptics`, `nativeMediaIntake`, `systemFileExport`, and `deepLinks` in the `config/get` reply. Studio reports `nativeMediaIntake` and `deepLinks` in `frontend/ready`, because it must handle the host's messages for them. A deep link reaches Studio as `navigation/open-path`.
 
 - The `feedback` vocabulary is `selection`, `success`, `warning`, `error`, `start`, and `stop`. A host accepts a well-formed value that it does not know and performs nothing.
 - A `url` in `system/share` is an absolute `http` or `https` URL without user information. A host refuses a URL, a title, or text that carries a credential, and a URL whose query or fragment names one.
-- No message carries a credential, a cookie, a CSRF token, a file byte, a file path, or an OAuth token.
+- The bridge does not expose native credentials, cookies, CSRF or OAuth tokens, or native file paths. The explicit `system/file-export` integration alone carries user-requested export bytes, in acknowledged base64 chunks (256 KiB decoded per chunk, 8 GiB per file). It uses an opaque request id and a filename only. The host owns staging, cancellation, and sharing; a filename must be at most 200 UTF-8 bytes and cannot contain a path separator, control character, or leading dot.
+- Toolbar actions and menu items may set `disabled` or `busy`. Absent values mean false; a disabled or busy action must not dispatch.
 
 The `deepLinkPaths` list in the fixtures holds the paths that a deep link may and may not open. Both Studio and the host run it.
 

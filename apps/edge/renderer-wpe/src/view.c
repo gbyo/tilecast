@@ -25,6 +25,7 @@
 
 #define RUNTIME_URI "tilecast://runtime/index.html"
 #define MAX_TEXT 240
+#define WAYLAND_OUTPUT_INTERVAL_SECONDS 10
 
 static void
 deliver_done (GObject *source, GAsyncResult *result, gpointer user_data)
@@ -89,6 +90,7 @@ load_runtime (TcHost *host)
 void
 tc_view_reload_runtime (TcHost *host)
 {
+  tc_view_reset_wayland_output (host);
   /* The document that owned the remote web surfaces is going away. */
   tc_remote_web_reset (host);
   host->runtime_ready = FALSE;
@@ -168,6 +170,77 @@ is_evidence_kind (const char *kind)
 }
 
 static void
+on_wayland_output (gboolean presented, gpointer data)
+{
+  TcHost *host = data;
+  if (!host->wayland_output_enabled || host->current_activation_id == NULL)
+    return;
+  g_autoptr (JsonBuilder) builder = json_builder_new ();
+  json_builder_begin_object (builder);
+  json_builder_set_member_name (builder, "activation");
+  json_builder_begin_object (builder);
+  json_builder_set_member_name (builder, "activationId");
+  json_builder_add_string_value (builder, host->current_activation_id);
+  json_builder_set_member_name (builder, "generation");
+  json_builder_add_int_value (builder, host->current_generation);
+  json_builder_end_object (builder);
+  json_builder_set_member_name (builder, "state");
+  json_builder_add_string_value (builder, presented ? "presented" : "unavailable");
+  json_builder_end_object (builder);
+  tc_ipc_send_event (host, "renderer.output", json_builder_get_root (builder));
+}
+
+void
+tc_view_reset_wayland_output (TcHost *host)
+{
+  g_clear_handle_id (&host->wayland_output_timer, g_source_remove);
+  tc_wayland_presentation_reset (host->wayland_presentation);
+}
+
+static gboolean
+refresh_wayland_output (gpointer data)
+{
+  TcHost *host = data;
+  if (tc_wayland_presentation_request (host->wayland_presentation)) {
+    /* WebKit invalidates the view when its backing color changes. The trusted
+     * Runtime paints an opaque viewport over it, including on status screens.
+     * The new commit uses WPE's normal buffer and damage path. */
+    host->wayland_repaint_alternate = !host->wayland_repaint_alternate;
+    double black = host->wayland_repaint_alternate ? 1.0 / 255.0 : 0;
+    WebKitColor underlay = { black, black, black, 1.0 };
+    webkit_web_view_set_background_color (host->view, &underlay);
+  }
+  return G_SOURCE_CONTINUE;
+}
+
+static void
+request_wayland_output (TcHost *host, JsonObject *message, const char *event)
+{
+  if (!host->wayland_output_enabled)
+    return;
+  JsonObject *activation = json_object_get_object_member (message, "activation");
+  if (g_strcmp0 (json_object_get_string_member_with_default (activation, "activationId", NULL),
+                 host->current_activation_id) != 0
+      || json_object_get_int_member_with_default (activation, "generation", -1) != host->current_generation)
+    return;
+  if (g_str_equal (event, "presentation.rejected")) {
+    tc_view_reset_wayland_output (host);
+  } else if (g_str_equal (event, "renderer.progress")) {
+    const char *kind = json_object_get_string_member_with_default (message, "kind", "");
+    if (g_str_equal (kind, "item_started") || g_str_equal (kind, "item_transition"))
+      tc_view_reset_wayland_output (host);
+    else if (host->wayland_output_timer == 0
+             && (g_str_equal (kind, "surface_shown") || g_str_equal (kind, "image_shown")
+                 || g_str_equal (kind, "video_progress") || g_str_equal (kind, "frame_changed")
+                 || g_str_equal (kind, "widget_shown") || g_str_equal (kind, "layout_shown")
+                 || g_str_equal (kind, "layout_zone_rendered") || g_str_equal (kind, "website_loaded"))) {
+      host->wayland_output_timer = g_timeout_add_seconds (WAYLAND_OUTPUT_INTERVAL_SECONDS, refresh_wayland_output, host);
+      refresh_wayland_output (host);
+    }
+  }
+}
+
+static void
 forward_page_message (TcHost *host, JsonObject *message)
 {
   const char *type = json_object_get_string_member_with_default (message, "type", "");
@@ -227,7 +300,8 @@ forward_page_message (TcHost *host, JsonObject *message)
     g_warning ("view: dropping unrecognized page message");
     return;
   }
-  tc_ipc_send_event (host, event, json_builder_get_root (builder));
+  if (tc_ipc_send_event (host, event, json_builder_get_root (builder)))
+    request_wayland_output (host, message, event);
 }
 
 static JsonObject *
@@ -271,14 +345,18 @@ on_script_request (WebKitUserContentManager *manager, JSCValue *value, WebKitScr
   /* A fixed set of requests, each with a fixed parameter shape. */
   gboolean setup = g_strcmp0 (type, "setup.submit_server_url") == 0;
   gboolean resume = g_strcmp0 (type, "setup.resume_phone_setup") == 0;
+  gboolean respond = g_strcmp0 (type, "setup.respond_phone_setup") == 0;
   gboolean discovery = g_strcmp0 (type, "discovery.list") == 0;
-  if (!setup && !resume && !discovery) {
+  if (!setup && !resume && !respond && !discovery) {
     webkit_script_message_reply_return_error_message (reply, "unsupported request");
     return TRUE;
   }
   g_autoptr (JsonBuilder) params = json_builder_new ();
   json_builder_begin_object (params);
   gboolean ok = setup ? copy_string (params, message, "url", TRUE, 512) : TRUE;
+  if (respond)
+    ok = copy_string (params, message, "code", TRUE, 8)
+         && copy_string (params, message, "decision", TRUE, 7);
   json_builder_end_object (params);
   g_autofree char *id = NULL;
   if (!ok || !tc_ipc_send_request (host, type, json_builder_get_root (params), &id)) {
@@ -348,7 +426,19 @@ on_web_process_terminated (WebKitWebView *view, WebKitWebProcessTerminationReaso
   /* The dead process's last buffer is not what the display will show. */
   tc_preview_clear_presented_buffer (host);
   tc_remote_web_reset (host);
-  tc_protocol_send_health (host, "degraded", "web_process_terminated");
+  const char *failure_code = "renderer_process_unknown";
+  switch (reason) {
+  case WEBKIT_WEB_PROCESS_CRASHED:
+    failure_code = "renderer_process_crashed";
+    break;
+  case WEBKIT_WEB_PROCESS_EXCEEDED_MEMORY_LIMIT:
+    failure_code = "renderer_process_oom";
+    break;
+  case WEBKIT_WEB_PROCESS_TERMINATED_BY_API:
+    failure_code = "renderer_process_terminated";
+    break;
+  }
+  tc_protocol_send_health (host, "degraded", failure_code);
   tc_view_reload_runtime (host);
 }
 
@@ -512,6 +602,8 @@ tc_view_create (TcHost *host, GError **error)
     wpe_toplevel_fullscreen (toplevel);
   wpe_toplevel_set_title (toplevel, "Tilecast");
 
+  if (host->platform == TC_PLATFORM_WAYLAND)
+    host->wayland_presentation = tc_wayland_presentation_watch (wpe_view, on_wayland_output, host);
   load_runtime (host);
   return TRUE;
 }

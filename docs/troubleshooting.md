@@ -3,7 +3,7 @@
 ## Linux Edge renderer and live preview diagnosis
 
 - **Preview unavailable while playback continues:** inspect the Edge `renderer.preview` capability and daemon/renderer diagnostics. Edge can suspend still previews after renderer stalls to protect playback. Reloading Studio does not establish whether a capture reached the renderer. See [Live previews](live-previews.md).
-- **Renderer fails following migration or update:** review the [Edge 0.2.1 sandbox findings](tilecast-edge-sandbox-review.md) and [Edge architecture](tilecast-edge.md). WPE requires its own bubblewrap sandbox and the validated runtime-library closure. Do not use Linux Legacy Electron flags or disable WebKit's sandbox.
+- **Renderer fails following migration or update:** review the [Edge 0.2.1 sandbox findings](records/edge/0.2.1-sandbox-review.md) and [Edge architecture](tilecast-edge.md). WPE requires its own bubblewrap sandbox and the validated runtime-library closure. Do not use Linux Legacy Electron flags or disable WebKit's sandbox.
 - **Remote production display:** collect read-only status and logs first. Do not issue exploratory restarts, credential replacements, or rollbacks without an understood recovery path and physical-access plan.
 
 ## Reliability and power
@@ -98,7 +98,7 @@ For stale player policy, compare the effective configuration revision with the a
 
 ## A Player update is unavailable or waiting
 
-Confirm the release is published rather than draft and contains the three exact asset names. Check the trusted manifest public key, GitHub rate-limit status, `/data/updates` free space, and that the version code exceeds the installed player. Verification failures are intentionally undeployable.
+Confirm the release is published rather than draft and contains the three exact asset names. Check the trusted manifest public key, GitHub rate-limit status, `/data/updates` free space, and that the version code exceeds the installed player. Releases that fail verification cannot be deployed.
 
 If GitHub reports an API rate limit, open Settings → Player Updates and connect a GitHub account. If **Connect GitHub** is disabled, configure `TILECAST_GITHUB_CLIENT_ID` with a device-flow-enabled OAuth App client ID and restart Tilecast Server. An environment-managed `TILECAST_GITHUB_TOKEN` also authenticates requests. Tilecast requests no private-repository scope for the fixed public release source.
 

@@ -1,6 +1,6 @@
 ---
 title: "Open-source digital signage software for Linux"
-description: "Choose Tilecast Edge or the documented Linux AppImage path for dedicated and desktop Linux signage devices."
+description: "Choose Tilecast Edge for Linux signage and check hardware compatibility."
 ---
 
 Tilecast provides Linux Player software for self-hosted digital signage. Choose the installation path according to the hardware and whether the device is dedicated to signage or needs an existing desktop session.
@@ -9,7 +9,7 @@ Tilecast provides Linux Player software for self-hosted digital signage. Choose 
 
 Tilecast Edge runs as a system service for dedicated signage devices. Its production-qualified reference configuration is Debian 13 with Intel i915 DRM/KMS graphics and HDMI output. Other graphics hardware and distributions require separate qualification.
 
-The Linux AppImage Player is a separate release family. Existing installations may still depend on its desktop behavior or capabilities. Follow the current Linux Player documentation rather than installing an Edge archive over an AppImage installation.
+The earlier AppImage Player is retired. If you have an existing installation, [migrate to Edge](../../edge/migrate/) rather than installing an Edge archive over it. Edge has an experimental Wayland desktop profile, not X11 support.
 
 ## Check the operating system and hardware
 

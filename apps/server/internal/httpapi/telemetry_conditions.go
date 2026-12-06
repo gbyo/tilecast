@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/tilecast/tilecast/apps/server/internal/mosaic"
 )
 
 // telemetryMeasurements pulls the numbers each threshold watches out of one
@@ -95,7 +96,7 @@ func (s *server) evaluateTelemetryConditions(
 		state := existing[threshold.Condition]
 		enter, exit := threshold.crossed(value, state.Active)
 		if !enter && !exit {
-			// Inside the hysteresis band: the honest answer is "no change".
+			// Inside the hysteresis band, retain the current state.
 			continue
 		}
 		event := threshold.EnterEvent
@@ -213,6 +214,10 @@ func (s *server) applyTelemetryTransition(
 	}
 
 	metadata := map[string]any{"condition": transition.Condition}
+	if family, version, ok := mosaic.PlaybackRelease(r.Header.Get("Tilecast-Player-Family"), r.Header.Get("Tilecast-Player-Version")); ok {
+		metadata["observedPlayerFamily"] = family
+		metadata["observedPlayerVersion"] = version
+	}
 	if transition.Value != nil {
 		metadata["value"] = *transition.Value
 	}

@@ -306,6 +306,32 @@ test.describe("narrow touch viewports", () => {
     await expect(calendar).toBeHidden();
     await expect(date).toHaveText("9/15/2026");
   });
+
+  test("scrolls the calendar within a short touch viewport", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 300 });
+    await page.goto(
+      "/layouts/de300006-0000-4000-8000-000000000001/preview?date=2026-09-10",
+    );
+    const date = page.getByRole("button", { name: "Preview date" });
+    await date.click();
+    const popup = page.locator('[data-slot="popover-content"]');
+    await expect(popup).toBeInViewport({ ratio: 1 });
+    await expect
+      .poll(() =>
+        popup.evaluate(
+          (element) => element.scrollHeight > element.clientHeight,
+        ),
+      )
+      .toBe(true);
+    const day = popup.getByRole("button", { name: /September 29/ });
+    await day.scrollIntoViewIfNeeded();
+    await expectTarget(day, true);
+    await day.click();
+    await expect(popup).toBeHidden();
+    await expect(date).toHaveText("9/29/2026");
+  });
 });
 
 test("the preview calendar is clickable above the fullscreen canvas on desktop", async ({

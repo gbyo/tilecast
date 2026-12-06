@@ -118,6 +118,28 @@ pub trait WindowCapture: Send + Sync + std::fmt::Debug {
     /// the caller runs it off the async runtime. The error is a bounded
     /// reason code: `no_frame`, `readback`, or another unavailable cause.
     fn capture_bgra(&self, window: usize, wait: Duration) -> Result<CapturedBgra, &'static str>;
+
+    /// Optional platform encoder probe. The caller runs this off the async
+    /// runtime. It must not capture the Player's window.
+    fn probe_live_encoder(&self) {}
+
+    /// Read the completed encoder probe without blocking. Unsupported
+    /// platforms and an incomplete probe keep the legacy MJPEG profile.
+    fn watch_live_capabilities(&self) -> player_core::WatchLiveCapabilities {
+        player_core::WatchLiveCapabilities::legacy()
+    }
+
+    /// Start a persistent final-output encoder for the negotiated lease.
+    /// Stop when the handle drops or the protection check becomes true.
+    fn start_live_encoder(
+        &self,
+        _window: usize,
+        _config: player_core::EncoderConfig,
+        _sink: player_core::EncodedChunkSink,
+        _protected: Box<dyn Fn() -> bool + Send>,
+    ) -> Result<Box<dyn player_core::LiveEncoder>, player_core::CaptureError> {
+        Err(player_core::CaptureError::RendererUnavailable)
+    }
 }
 
 /// Platform update delivery. Core dispatches `install_player_update`; the
@@ -152,5 +174,35 @@ pub struct HostServices {
 impl std::fmt::Debug for HostServices {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("HostServices").field("identity", &self.identity).finish_non_exhaustive()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use player_core::{CaptureError, EncodedChunkSink, EncoderConfig, WatchLiveCapabilities, WatchLiveProfile};
+
+    #[derive(Debug)]
+    struct StillCapture;
+
+    impl WindowCapture for StillCapture {
+        fn capture_bgra(&self, _: usize, _: Duration) -> Result<CapturedBgra, &'static str> {
+            Err("unsupported")
+        }
+    }
+
+    #[test]
+    fn a_still_only_host_keeps_legacy_watch_live() {
+        let host = StillCapture;
+        host.probe_live_encoder();
+        assert_eq!(host.watch_live_capabilities(), WatchLiveCapabilities::legacy());
+        let (sink, _events) = EncodedChunkSink::new(Arc::new(std::sync::atomic::AtomicU64::new(1)));
+        let result = host.start_live_encoder(
+            1,
+            EncoderConfig::for_profile(WatchLiveProfile::H264_540p15),
+            sink,
+            Box::new(|| false),
+        );
+        assert!(matches!(result, Err(CaptureError::RendererUnavailable)));
     }
 }

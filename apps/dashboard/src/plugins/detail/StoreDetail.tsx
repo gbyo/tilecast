@@ -1,3 +1,13 @@
+import { ConnectionReviewSection } from "./ConnectionReviewSection";
+import { EventReviewSection } from "./EventReviewSection";
+import { WebhookReviewSection } from "./WebhookReviewSection";
+import { CapabilityReviewSection } from "./CapabilityReviewSection";
+import { ProviderReviewSection } from "./ProviderReviewSection";
+import { FeedReviewSection } from "./FeedReviewSection";
+import {
+  presentationPath,
+  useOpenNativeWorkflow,
+} from "@/native-presentation/openNativePresentation";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft } from "lucide-react";
@@ -14,7 +24,11 @@ import { Skeleton } from "../../components/ui/skeleton";
 import { useWideLayout } from "../../hooks/use-wide-layout";
 import { PackageJobs } from "../PackageJobs";
 import { PackageStudioUI } from "../PackageStudioUI";
-import { usePackage, type usePackageLifecycle } from "../pluginCatalog";
+import {
+  usePackage,
+  usePackagePreview,
+  type usePackageLifecycle,
+} from "../pluginCatalog";
 import {
   AboutSection,
   CapabilitiesSection,
@@ -29,6 +43,7 @@ import {
   type PluginDetailViewModel,
 } from "./detailView";
 import { OperationError } from "./OperationError";
+import { PackageConfiguration } from "./PackageConfiguration";
 import { PackageDangerZone, PackageManagement } from "./PackageManagement";
 import { PackageReviewDialog } from "./PackageReviewDialog";
 import { PluginDetailHero } from "./PluginDetailHero";
@@ -131,6 +146,7 @@ function PackageManageBlock({
           csrfToken={csrfToken}
         />
       )}
+      <PackageConfiguration installedPackage={installedPackage} />
       {showJobs && <PackageJobs packageId={view.packageId} />}
       {installedPackage.hasRollback && (
         <PackageManagement
@@ -205,7 +221,14 @@ export function StoreDetail({
   const view = buildDetailView(entry);
   const managed = Boolean(view?.external && view.installed);
   const installedQuery = usePackage(entry.packageId, managed);
+  const preview = usePackagePreview(
+    entry.packageId,
+    view?.digest,
+    csrfToken,
+    canInstall && view?.sourceKind === "marketplace" && !view.installed,
+  );
   const [updateOpen, setUpdateOpen] = useState(false);
+  const openNative = useOpenNativeWorkflow();
   if (!view) return null;
 
   const installedPackage = managed ? installedQuery.data : undefined;
@@ -222,8 +245,16 @@ export function StoreDetail({
 
   const runPrimary = () => {
     if (view.plugin) onInstallPlugin(view.plugin);
-    else if (view.sourceKind === "marketplace") onReviewMarketplace();
-    else onInstallExternal();
+    else if (view.sourceKind === "marketplace") {
+      openNative(
+        {
+          path: presentationPath("package-review", "install", view.packageId),
+          title: t("storeDetail.review.installTitle", { name: view.name }),
+          size: "full",
+        },
+        onReviewMarketplace,
+      );
+    } else onInstallExternal();
   };
   const pending = view.plugin
     ? installingPlugin
@@ -248,13 +279,24 @@ export function StoreDetail({
     <p className="text-sm text-muted-foreground">{t("catalog.installNote")}</p>
   ) : null;
 
-  const contributions =
-    installedPackage === undefined
-      ? null
-      : contributionRows(installedPackage.contributions);
-  const capabilities =
-    installedPackage === undefined ? null : installedPackage.capabilities;
-  const loadingPackage = managed && installedQuery.isLoading;
+  // A package that cannot be read leaves both null, and the page refers to
+  // the install review, which reports why.
+  const previewed = view.installed ? undefined : preview.data;
+  const contributions = installedPackage
+    ? contributionRows(installedPackage.contributions)
+    : previewed
+      ? contributionRows(
+          previewed.contributions.map(({ type, path, id }) => ({
+            kind: type,
+            path,
+            id,
+          })),
+        )
+      : null;
+  const manifest = installedPackage ?? previewed;
+  const capabilities = manifest ? manifest.capabilities : null;
+  const loadingPackage =
+    (managed && installedQuery.isLoading) || preview.isLoading;
 
   const technical = view.external
     ? technicalRows(
@@ -319,6 +361,12 @@ export function StoreDetail({
             capabilities={capabilities}
             loading={loadingPackage}
           />
+          <ConnectionReviewSection view={view} />
+          <FeedReviewSection view={view} />
+          <EventReviewSection view={view} />
+          <WebhookReviewSection view={view} />
+          <ProviderReviewSection view={view} />
+          <CapabilityReviewSection view={view} />
           <RequirementsSection view={view} />
         </div>
 
@@ -353,16 +401,31 @@ export function StoreDetail({
                       // then resolves it first and opens the surface as soon
                       // as the resolved review is in hand.
                       onReview: () => {
-                        if (latest && installedPackage) {
-                          setUpdateOpen(true);
-                          return;
-                        }
-                        applyUpdate.reset();
-                        checkUpdate.mutate(view.packageId, {
-                          onSuccess: (result) => {
-                            if (result.available) setUpdateOpen(true);
+                        openNative(
+                          {
+                            path: presentationPath(
+                              "package-review",
+                              "update",
+                              view.packageId,
+                            ),
+                            title: t("storeDetail.review.updateTitle", {
+                              name: view.name,
+                            }),
+                            size: "full",
                           },
-                        });
+                          () => {
+                            if (latest && installedPackage) {
+                              setUpdateOpen(true);
+                              return;
+                            }
+                            applyUpdate.reset();
+                            checkUpdate.mutate(view.packageId, {
+                              onSuccess: (result) => {
+                                if (result.available) setUpdateOpen(true);
+                              },
+                            });
+                          },
+                        );
                       },
                     }
                   : undefined

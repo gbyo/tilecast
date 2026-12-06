@@ -86,9 +86,12 @@ type Field struct {
 	Vocabulary string          `json:"vocabulary,omitempty"`
 	Keys       json.RawMessage `json:"keys,omitempty"`
 	AllowOther bool            `json:"allowOther,omitempty"`
-	Min        *float64        `json:"min,omitempty"`
-	Max        *float64        `json:"max,omitempty"`
-	Bounds     []float64       `json:"bounds,omitempty"`
+	// NamedVersionPolicy requires additional consent before a version
+	// dimension can carry anything other than the unversioned bucket.
+	NamedVersionPolicy int       `json:"namedVersionPolicy,omitempty"`
+	Min                *float64  `json:"min,omitempty"`
+	Max                *float64  `json:"max,omitempty"`
+	Bounds             []float64 `json:"bounds,omitempty"`
 
 	keys []string
 }
@@ -234,6 +237,11 @@ func (r *Registry) prepareMetric(metric *Metric) error {
 			return fmt.Errorf("rows need maxRows and dimensions")
 		}
 		for i := range metric.Dimensions {
+			field := &metric.Dimensions[i]
+			if field.NamedVersionPolicy != 0 &&
+				(field.Type != "version" || !field.AllowOther || field.NamedVersionPolicy <= metric.Introduced.Policy || field.NamedVersionPolicy > r.Policy) {
+				return fmt.Errorf("field %s has an invalid named version policy", field.Name)
+			}
 			if err := r.prepareField(&metric.Dimensions[i], true); err != nil {
 				return err
 			}
@@ -399,7 +407,7 @@ func (r *Registry) validateNode(path string, current *node, value any, policy in
 		if current.metric.Introduced.Policy > policy {
 			return invalid(path, "was introduced after the accepted policy version")
 		}
-		return r.validateMetric(path, current.metric, value)
+		return r.validateMetric(path, current.metric, value, policy)
 	}
 	object, ok := value.(map[string]any)
 	if !ok {
@@ -417,7 +425,7 @@ func (r *Registry) validateNode(path string, current *node, value any, policy in
 	return nil
 }
 
-func (r *Registry) validateMetric(path string, metric *Metric, value any) error {
+func (r *Registry) validateMetric(path string, metric *Metric, value any, policy int) error {
 	switch metric.Type {
 	case "enum":
 		return validateEnum(path, metric.keys, value)
@@ -435,12 +443,12 @@ func (r *Registry) validateMetric(path string, metric *Metric, value any) error 
 	case "histogram":
 		return validateHistogram(path, metric.Bounds, *metric.Max, value)
 	case "rows":
-		return r.validateRows(path, metric, value)
+		return r.validateRows(path, metric, value, policy)
 	}
 	return invalid(path, "has an unsupported type")
 }
 
-func (r *Registry) validateRows(path string, metric *Metric, value any) error {
+func (r *Registry) validateRows(path string, metric *Metric, value any, policy int) error {
 	rows, ok := value.([]any)
 	if !ok || len(rows) > metric.MaxRows {
 		return invalid(path, "must be a bounded list")
@@ -473,6 +481,9 @@ func (r *Registry) validateRows(path string, metric *Metric, value any) error {
 			}
 			if err := r.validateField(rowPath+"."+dimension.Name, dimension, dimensionValue); err != nil {
 				return err
+			}
+			if policy < dimension.NamedVersionPolicy && dimensionValue != OtherValue {
+				return invalid(rowPath+"."+dimension.Name, "named versions require newer policy consent")
 			}
 			identity = append(identity, dimensionValue.(string))
 		}

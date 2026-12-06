@@ -10,6 +10,24 @@ const record = (sequence: number) => ({
 });
 
 describe("durable Activity outbox", () => {
+  it("persists the producing release with failure metadata before upload", async () => {
+    const h = await recorderHarness({ playerVersion: "1.6.0" });
+    h.recorder.record({
+      eventType: "renderer.failure",
+      metadata: { stallReason: "renderer_unresponsive" },
+    });
+    await h.recorder.idle();
+    h.database.close();
+    const reopened = await openDatabase(h.factory);
+    const outbox = new ActivityOutbox(reopened, "slot");
+    expect((await outbox.batch())[0]?.record).toMatchObject({
+      metadata: {
+        stallReason: "renderer_unresponsive",
+        observedPlayerFamily: "browser",
+        observedPlayerVersion: "1.6.0",
+      },
+    });
+  });
   it("keeps events in sequence order and across a restart", async () => {
     const h = await recorderHarness();
     for (const sequence of [3, 1, 2]) await h.outbox.append(record(sequence));

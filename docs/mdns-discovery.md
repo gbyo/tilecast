@@ -1,11 +1,18 @@
 # LAN discovery
 
-Tilecast advertises `_tilecast._tcp.local` when `TILECAST_MDNS_ENABLED=true`. TXT records contain this information:
+Tilecast Container advertises `_tilecast._tcp.local` from the Server when `TILECAST_MDNS_ENABLED=true`. TXT records contain this information:
 
 - Identity path
 - Base URL
 - API version
 - Installation ID
+
+Tilecast Managed sets `TILECAST_MDNS_ENABLED=false` in the Server. The
+Supervisor advertises the same service type and TXT keys through the Avahi
+daemon of the host, with the Avahi D-Bus API. Its base URL is the local
+Player origin, not the public Studio origin. It advertises only on the
+interface of the local address. See
+[Tilecast Managed](tilecast-managed.md#discovery).
 
 Android Player uses the standard `NsdManager` DNS-SD APIs.
 
@@ -23,4 +30,4 @@ Tilecast Edge uses Avahi's `org.freedesktop.Avahi.Server.ServiceBrowserNew` meth
 
 If the signal stream fails or ends before the browse completes, Edge reports that discovery is unavailable. A browse can also complete at its time limit and return the results it collected.
 
-[Phone setup](phone-setup.md) is a third source of the server address. It also operates across VLANs and with Cloudflare Tunnel hostnames.
+[Phone setup](phone-setup.md) is a third source of the server address, enabled by default for early rollout on supported native Players. The draft hybrid protocol and physical devices still require qualification.

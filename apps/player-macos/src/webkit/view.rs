@@ -570,8 +570,12 @@ fn on_script_message(
             };
             match event {
                 Some(event) => {
-                    with_view(|view| emit(&view.events, event));
-                    reply.call((std::ptr::null_mut(), std::ptr::null_mut()));
+                    if with_view(|view| view.events.try_send(event).is_ok()).unwrap_or(false) {
+                        reply.call((std::ptr::null_mut(), std::ptr::null_mut()));
+                    } else {
+                        tracing::warn!(component = "webkit", event = "bridge_message_undeliverable");
+                        refuse(reply);
+                    }
                 }
                 None => {
                     tracing::warn!(component = "webkit", event = "bridge_message_rejected");
@@ -685,8 +689,10 @@ async fn serve_task(
     match response.body {
         webview_host::serve::Body::Empty => {}
         webview_host::serve::Body::Bytes(bytes) => {
-            if !deliver(key, Delivery::Data(bytes)).await {
-                return;
+            for chunk in bytes.chunks(CHUNK_BYTES as usize) {
+                if !deliver(key, Delivery::Data(chunk.to_vec())).await {
+                    return;
+                }
             }
         }
         webview_host::serve::Body::File { file, offset, len } => {
@@ -834,7 +840,7 @@ fn on_content_process_terminated(generation: u64) {
         }
         // The document is gone; a reload starts a new one that pulls again.
         view.document.forget();
-        emit(&view.events, UiEvent::ProcessFailed { kind: "render-process-exited:terminated".to_owned() });
+        emit(&view.events, UiEvent::RuntimeProcessTerminated);
         view.pull.take()
     })
     .flatten();

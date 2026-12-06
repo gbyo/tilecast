@@ -10,11 +10,13 @@ import {
   afterAll,
   afterEach,
   beforeAll,
+  beforeEach,
   describe,
   expect,
   it,
   vi,
 } from "vitest";
+import { mockAuthAs } from "../../test/capabilities";
 import { PlaybackExplanationPanel } from "./PlaybackExplanationPanel";
 import {
   assignmentFixture,
@@ -93,9 +95,13 @@ const server = setupServer(
 );
 
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
+beforeEach(() => {
+  mockAuthAs("owner");
+});
 afterEach(() => {
   cleanup();
   server.resetHandlers();
+  vi.restoreAllMocks();
 });
 afterAll(() => server.close());
 

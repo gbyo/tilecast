@@ -26,12 +26,14 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/tilecast/tilecast/apps/server/internal/releasesignature"
 )
 
 const (
-	ApplicationID      = "org.tilecast.player"
-	SupportedMinSDK    = 23
-	CurrentVersionCode = 5
+	MaxReleaseSignatureBytes = releasesignature.MaxSignatureBytes
+	ApplicationID            = "org.tilecast.player"
+	SupportedMinSDK          = 23
+	CurrentVersionCode       = 5
 
 	PlatformAndroid = "android"
 	PlatformLinux   = "linux"
@@ -282,6 +284,7 @@ func manifestMinimumSDK(m Manifest) any {
 type Config struct {
 	Root                  string
 	TrustedPublicKey      string
+	MLDSAPolicy           string
 	MaxAPKBytes           int64
 	GitHubClientID        string
 	GitHubTokenConfigured bool
@@ -292,6 +295,7 @@ type Service struct {
 	provider Provider
 	root     string
 	key      ed25519.PublicKey
+	policy   releasesignature.Policy
 	maxAPK   int64
 	github   *githubAuthorization
 	// Serialize artifact replacement with Purge's post-commit file removal.
@@ -307,9 +311,11 @@ type ImportedRelease struct {
 	Duplicate          bool
 }
 
-func (s *Service) ManifestKeyConfigured() bool { return len(s.key) == ed25519.PublicKeySize }
-func (s *Service) MaximumUploadBytes() int64   { return s.maxAPK + (256 << 10) }
-func (s *Service) MaximumAPKBytes() int64      { return s.maxAPK }
+func (s *Service) ManifestKeyConfigured() bool {
+	return len(s.key) == ed25519.PublicKeySize || s.policy.Configured()
+}
+func (s *Service) MaximumUploadBytes() int64 { return s.maxAPK + (256 << 10) }
+func (s *Service) MaximumAPKBytes() int64    { return s.maxAPK }
 
 func NewService(db *pgxpool.Pool, provider Provider, cfg Config) (*Service, error) {
 	if err := os.MkdirAll(cfg.Root, 0o750); err != nil {
@@ -327,16 +333,50 @@ func NewService(db *pgxpool.Pool, provider Provider, cfg Config) (*Service, erro
 	if err != nil {
 		return nil, err
 	}
-	return &Service{db: db, provider: provider, root: cfg.Root, key: key, maxAPK: cfg.MaxAPKBytes, github: github}, nil
+	policy, err := releasesignature.ConfiguredPolicy(cfg.MLDSAPolicy)
+	if err != nil {
+		return nil, fmt.Errorf("TILECAST_PLAYER_RELEASE_ML_DSA_POLICY: %w", err)
+	}
+	return &Service{db: db, provider: provider, root: cfg.Root, key: key, policy: policy, maxAPK: cfg.MaxAPKBytes, github: github}, nil
 }
 
 func ParseAndVerifyManifest(raw, signature []byte, key ed25519.PublicKey) (Manifest, error) {
-	if len(key) != ed25519.PublicKeySize {
-		return Manifest{}, errors.New("trusted update manifest public key is not configured")
+	return parseAndVerifyManifest(raw, signature, key, releasesignature.Policy{})
+}
+
+func (s *Service) VerifyManifest(raw, signature []byte) (Manifest, error) {
+	return parseAndVerifyManifest(raw, signature, s.key, s.policy)
+}
+
+// BootstrapReleaseKey is the same pinned policy used by release discovery.
+func (s *Service) BootstrapReleaseKey() (int64, string, error) {
+	return s.policy.BootstrapKey()
+}
+
+// nativeSigningBridge is the one pinned bridge that teaches the native
+// updater to verify ML-DSA-65. Android and legacy Electron use other paths.
+func (s *Service) nativeSigningBridge(family string) int64 {
+	if s == nil || (family != FamilyEdge && family != FamilyWindows) {
+		return 0
 	}
-	decodedSignature, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(signature)))
-	if err != nil || !ed25519.Verify(key, raw, decodedSignature) {
-		return Manifest{}, errors.New("invalid update manifest signature")
+	return s.policy.LegacyCutoff()
+}
+
+// RequiredNativeBridge returns the minimum updater version code for a
+// post-quantum native release. Historical releases have no new prerequisite.
+func (s *Service) RequiredNativeBridge(family string, code int64) int64 {
+	bridge := s.nativeSigningBridge(family)
+	if code > bridge {
+		return bridge
+	}
+	return 0
+}
+
+func (s *Service) RequiresPostQuantum(code int64) bool { return s.policy.RequiresPostQuantum(code) }
+
+func parseAndVerifyManifest(raw, signature []byte, key ed25519.PublicKey, policy releasesignature.Policy) (Manifest, error) {
+	if len(raw) == 0 || len(raw) > 128<<10 {
+		return Manifest{}, errors.New("missing or oversized update manifest")
 	}
 	var manifest Manifest
 	decoder := json.NewDecoder(strings.NewReader(string(raw)))
@@ -346,6 +386,9 @@ func ParseAndVerifyManifest(raw, signature []byte, key ed25519.PublicKey) (Manif
 	}
 	if decoder.Decode(&struct{}{}) != io.EOF {
 		return Manifest{}, errors.New("update manifest must contain one JSON object")
+	}
+	if err := policy.Verify(raw, signature, manifest.VersionCode, key); err != nil {
+		return Manifest{}, err
 	}
 	if manifest.SchemaVersion != 1 || manifest.VersionName == "" {
 		return Manifest{}, errors.New("update manifest metadata is invalid")
@@ -486,7 +529,7 @@ func validateWindowsManifest(m Manifest) error {
 // checks for Android). The caller owns artifactPath and may remove it after this
 // method returns.
 func (s *Service) ImportUpload(ctx context.Context, artifactPath, artifactName string, raw, signature []byte, importedBy *uuid.UUID) (ImportedRelease, error) {
-	manifest, err := ParseAndVerifyManifest(raw, signature, s.key)
+	manifest, err := s.VerifyManifest(raw, signature)
 	if err != nil {
 		return ImportedRelease{}, err
 	}
@@ -586,7 +629,10 @@ func (s *Service) ImportUpload(ctx context.Context, artifactPath, artifactName s
 		_ = os.Remove(part)
 		return ImportedRelease{}, err
 	}
-	if manifest.VersionCode <= latestVersion {
+	// A fleet may need the classical bridge after a newer signed release was
+	// imported. The exact verified bridge is the only historical upload
+	// exception; the existing per-version conflict and rollout checks remain.
+	if manifest.VersionCode <= latestVersion && manifest.VersionCode != s.nativeSigningBridge(family) {
 		_ = os.Remove(part)
 		return ImportedRelease{}, errors.New("player release version code must be newer than every imported release")
 	}
@@ -609,10 +655,11 @@ const rejectedPrefix = "Rejected release asset: "
 func (s *Service) Check(ctx context.Context) error {
 	var etag string
 	var previousFailed bool
+	trustPolicy := s.policy.VerificationIdentity(s.key)
 	// A rejection is not a failed check: the release list was read, and a
-	// rejected asset stays rejected until the release list changes. Only a
-	// transport or provider failure makes the next check ignore the stored ETag.
-	_ = s.db.QueryRow(ctx, `SELECT COALESCE(etag,''),safe_error IS NOT NULL AND safe_error NOT LIKE $1 FROM update_provider_state WHERE provider='github'`, rejectedPrefix+"%").Scan(&etag, &previousFailed)
+	// rejected asset stays rejected until the release list or trust policy
+	// changes. A previous provider failure also invalidates the ETag.
+	_ = s.db.QueryRow(ctx, `SELECT CASE WHEN trust_policy=$2 THEN COALESCE(etag,'') ELSE '' END,safe_error IS NOT NULL AND safe_error NOT LIKE $1 FROM update_provider_state WHERE provider='github'`, rejectedPrefix+"%", trustPolicy).Scan(&etag, &previousFailed)
 	if previousFailed {
 		etag = ""
 	}
@@ -622,9 +669,13 @@ func (s *Service) Check(ctx context.Context) error {
 		return err
 	}
 	if result.NotModified {
+		if etag == "" {
+			return errors.New("GitHub returned an unchanged listing without a saved ETag")
+		}
 		// An unchanged release list leaves a recorded rejection in place.
-		_, _ = s.db.Exec(ctx, `UPDATE update_provider_state SET last_checked_at=now(),safe_error=CASE WHEN safe_error LIKE $1 THEN safe_error ELSE NULL END,updated_at=now() WHERE provider='github'`, rejectedPrefix+"%")
-		return nil
+		// Do not clear an error from a concurrent check.
+		_, err := s.db.Exec(ctx, `UPDATE update_provider_state SET last_checked_at=now(),updated_at=now() WHERE provider='github' AND etag=$1 AND trust_policy=$2`, etag, trustPolicy)
+		return err
 	}
 	// The stored document is the releases that carry player assets, not the
 	// whole repository history: Server images and WPE prebuilds are releases
@@ -639,13 +690,13 @@ func (s *Service) Check(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("encode GitHub release response: %w", err)
 	}
-	if _, err = s.db.Exec(ctx, `INSERT INTO update_provider_state(provider,etag,last_checked_at,rate_limit_reset_at,response,safe_error,updated_at)VALUES('github',$1,now(),$2,$3::jsonb,NULL,now()) ON CONFLICT(provider) DO UPDATE SET etag=$1,last_checked_at=now(),rate_limit_reset_at=$2,response=$3::jsonb,safe_error=NULL,updated_at=now()`, result.ETag, result.RateReset, string(encoded)); err != nil {
-		return fmt.Errorf("store GitHub release response: %w", err)
-	}
 	var imported int
 	var problems []error
 	transient := false
 	for _, release := range playerReleases {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		count, releaseProblems := s.importRelease(ctx, release)
 		imported += count
 		for _, problem := range releaseProblems {
@@ -655,20 +706,27 @@ func (s *Service) Check(ctx context.Context) error {
 			problems = append(problems, fmt.Errorf("%s: %w", release.Tag, problem))
 		}
 	}
-	if len(problems) == 0 {
-		return nil
+	if err := ctx.Err(); err != nil {
+		return err
 	}
-	// A rejected asset is never dropped silently: the first reason is kept
-	// for the dashboard even when other families imported. A rejection keeps
-	// the stored ETag, so an unchanged release list is not downloaded and
-	// verified again. An incomplete download is recorded as a plain error,
-	// which makes the next check read the releases again.
-	recorded := safeError(problems[0])
-	if !transient {
-		recorded = safeError(fmt.Errorf("%s%w", rejectedPrefix, problems[0]))
+	// Publish the ETag and verification identity together with the final
+	// outcome, only after imports finish. An interrupted check cannot mark
+	// an unprocessed listing as verified, even if its context is canceled.
+	// Permanent rejections keep the ETag; transient failures force a retry.
+	var recorded *string
+	if len(problems) > 0 {
+		message := safeError(problems[0])
+		if transient {
+			trustPolicy = ""
+		} else {
+			message = safeError(fmt.Errorf("%s%w", rejectedPrefix, problems[0]))
+		}
+		recorded = &message
 	}
-	_, _ = s.db.Exec(ctx, `UPDATE update_provider_state SET safe_error=$1,updated_at=now() WHERE provider='github'`, recorded)
-	if imported == 0 {
+	if _, err = s.db.Exec(ctx, `INSERT INTO update_provider_state(provider,etag,last_checked_at,rate_limit_reset_at,response,safe_error,trust_policy,updated_at)VALUES('github',$1,now(),$2,$3::jsonb,$4,NULLIF($5,''),now()) ON CONFLICT(provider) DO UPDATE SET etag=$1,last_checked_at=now(),rate_limit_reset_at=$2,response=$3::jsonb,safe_error=$4,trust_policy=NULLIF($5,''),updated_at=now()`, result.ETag, result.RateReset, string(encoded), recorded, trustPolicy); err != nil {
+		return fmt.Errorf("store GitHub release response: %w", err)
+	}
+	if len(problems) > 0 && imported == 0 {
 		return problems[0]
 	}
 	return nil
@@ -676,9 +734,18 @@ func (s *Service) Check(ctx context.Context) error {
 
 func (s *Service) Cache(ctx context.Context, releaseID uuid.UUID) error {
 	var platform, family, assetURL, expectedHash, expectedCert string
-	var expectedSize int64
-	if err := s.db.QueryRow(ctx, `SELECT platform,player_family,apk_download_url,apk_size,apk_sha256,signing_certificate_sha256 FROM player_releases WHERE id=$1 AND verification_status<>'failed'`, releaseID).Scan(&platform, &family, &assetURL, &expectedSize, &expectedHash, &expectedCert); err != nil {
+	var expectedSize, code int64
+	var raw []byte
+	var signature string
+	if err := s.db.QueryRow(ctx, `SELECT platform,player_family,apk_download_url,apk_size,apk_sha256,signing_certificate_sha256,version_code,manifest_bytes,manifest_signature FROM player_releases WHERE id=$1 AND verification_status<>'failed'`, releaseID).Scan(&platform, &family, &assetURL, &expectedSize, &expectedHash, &expectedCert, &code, &raw, &signature); err != nil {
 		return errors.New("verified player release was not found")
+	}
+	if s.RequiresPostQuantum(code) {
+		manifest, err := s.VerifyManifest(raw, []byte(signature))
+		if err != nil || manifest.VersionCode != code || manifest.NormalizedPlatform() != platform || manifest.NormalizedFamily() != family ||
+			manifest.ArtifactSize() != expectedSize || manifest.ArtifactHash() != expectedHash || !strings.EqualFold(manifest.SigningCertificateSHA256, expectedCert) {
+			return errors.New("cached release metadata does not match a verified update manifest")
+		}
 	}
 	response, err := s.provider.Open(ctx, assetURL)
 	if err != nil {
@@ -828,10 +895,18 @@ func apkMetadata(path string) (string, int64, int, error) {
 // ArtifactPath resolves the cached, verified release artifact on disk, returning
 // its path, byte size, SHA-256, and release family.
 func (s *Service) ArtifactPath(ctx context.Context, releaseID uuid.UUID) (string, int64, string, string, error) {
-	var size int64
+	var size, code int64
 	var hash, status, family string
-	if err := s.db.QueryRow(ctx, `SELECT player_family,apk_size,apk_sha256,verification_status FROM player_releases WHERE id=$1`, releaseID).Scan(&family, &size, &hash, &status); err != nil || status != "verified" {
+	var raw []byte
+	var signature string
+	if err := s.db.QueryRow(ctx, `SELECT player_family,apk_size,apk_sha256,verification_status,version_code,manifest_bytes,manifest_signature FROM player_releases WHERE id=$1`, releaseID).Scan(&family, &size, &hash, &status, &code, &raw, &signature); err != nil || status != "verified" {
 		return "", 0, "", "", errors.New("verified cached release was not found")
+	}
+	if s.RequiresPostQuantum(code) {
+		manifest, err := s.VerifyManifest(raw, []byte(signature))
+		if err != nil || manifest.VersionCode != code || manifest.NormalizedFamily() != family || manifest.ArtifactSize() != size || manifest.ArtifactHash() != hash {
+			return "", 0, "", "", errors.New("cached release metadata does not match a verified update manifest")
+		}
 	}
 	return filepath.Join(s.root, ArtifactFileName(releaseID, family)), size, hash, family, nil
 }
@@ -943,5 +1018,60 @@ func (s *Service) LatestInstallableLinux(ctx context.Context) (InstallableReleas
 		return InstallableRelease{}, errors.New("no cached, verified Linux release is available")
 	}
 	release.Path = filepath.Join(s.root, release.ID.String()+artifactSuffix(FamilyElectronLinux))
+	return release, nil
+}
+
+// SetupRelease describes a cached, verified stable release available for a
+// local installation. The ID pins a download to the exact selected artifact.
+type SetupRelease struct {
+	ID           uuid.UUID `json:"id"`
+	Family       string    `json:"playerFamily"`
+	Architecture string    `json:"architecture"`
+	VersionName  string    `json:"versionName"`
+	SizeBytes    int64     `json:"sizeBytes"`
+	SHA256       string    `json:"sha256"`
+	Path         string    `json:"-"`
+}
+
+const setupReleaseFilter = `channel='stable' AND verification_status='verified' AND cache_status='cached'
+    AND (player_family='android' OR (player_family = 'windows' AND architecture IN ('x86_64','aarch64')))`
+
+func (s *Service) SetupReleases(ctx context.Context) ([]SetupRelease, error) {
+	rows, err := s.db.Query(ctx, `SELECT id,player_family,architecture,version_name,apk_size,apk_sha256 FROM player_releases
+        WHERE `+setupReleaseFilter+` ORDER BY player_family,architecture,version_code DESC,id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	releases := []SetupRelease{}
+	seen := map[[2]string]bool{}
+	for rows.Next() {
+		var release SetupRelease
+		if err := rows.Scan(&release.ID, &release.Family, &release.Architecture, &release.VersionName, &release.SizeBytes, &release.SHA256); err != nil {
+			return nil, err
+		}
+		key := [2]string{release.Family, release.Architecture}
+		if seen[key] {
+			continue
+		}
+		release.Path = filepath.Join(s.root, release.ID.String()+artifactSuffix(release.Family))
+		// A cache row without its artifact is not a usable installation.
+		if info, err := os.Stat(release.Path); err == nil && info.Mode().IsRegular() && info.Size() == release.SizeBytes {
+			releases = append(releases, release)
+			seen[key] = true
+		}
+	}
+	return releases, rows.Err()
+}
+
+func (s *Service) SetupRelease(ctx context.Context, id uuid.UUID) (SetupRelease, error) {
+	var release SetupRelease
+	err := s.db.QueryRow(ctx, `SELECT id,player_family,architecture,version_name,apk_size,apk_sha256 FROM player_releases
+        WHERE id=$1 AND `+setupReleaseFilter, id).
+		Scan(&release.ID, &release.Family, &release.Architecture, &release.VersionName, &release.SizeBytes, &release.SHA256)
+	if err != nil {
+		return SetupRelease{}, err
+	}
+	release.Path = filepath.Join(s.root, release.ID.String()+artifactSuffix(release.Family))
 	return release, nil
 }

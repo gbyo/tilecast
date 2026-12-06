@@ -9,6 +9,7 @@ const apache = "Apache-2.0";
 const agpl = "AGPL-3.0-only";
 const sdkPackages = [
   "api-schema",
+  "config-schema",
   "data-source-sdk",
   "layout-schema",
   "manifest-schema",
@@ -41,24 +42,32 @@ test("public SDKs have Apache licenses and compatible workspace dependencies", (
   }
   for (const path of [
     "packages/api-client",
+    "packages/config-schema/go",
     "packages/plugin-sdk/go",
     "packages/package-sdk/go",
     "packages/package-guest-sdk",
     "packages/package-samples/hello-services",
+    "packages/package-samples/shared-storage",
+    "packages/package-samples/repository-status",
+    "packages/package-template",
   ]) {
     assert.equal(read(`${path}/LICENSE`), license, path);
   }
   for (const path of [
     "packages/package-guest-sdk/Cargo.toml",
     "packages/package-samples/hello-services/guest/Cargo.toml",
+    "packages/package-samples/shared-storage/guest/Cargo.toml",
+    "packages/package-samples/repository-status/guest/Cargo.toml",
+    "packages/package-template/guest/Cargo.toml",
   ]) {
     assert.match(read(path), /^license = "Apache-2\.0"$/m, path);
   }
-  assert.equal(
-    json("packages/package-samples/hello-services/tilecast.package.json")
-      .license,
-    apache,
-  );
+  for (const sample of ["hello-services", "shared-storage"]) {
+    assert.equal(
+      json(`packages/package-samples/${sample}/tilecast.package.json`).license,
+      apache,
+    );
+  }
 });
 
 test("core stays AGPL while public HTTP descriptions declare Apache-2.0", () => {
