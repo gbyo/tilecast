@@ -352,6 +352,7 @@ const rules = [
   ],
   [/^packages\/edge-protocol\//, edgeAreas],
   [/^apps\/player-windows\//, ["windows"]],
+  [/^apps\/player-macos\//, ["player_core"]],
   // The WebView host shared by the Windows and macOS Players. The shared
   // Rust matrix also builds and tests it on every host OS through
   // player_core, because cargo-player.sh selects every crate below crates/.

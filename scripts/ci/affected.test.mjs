@@ -224,6 +224,11 @@ test("the Windows host selects only Windows validation", () => {
     assert.deepEqual(selected([path]), ["windows"], path);
   assert.equal(affected(["apps/player-windows/src/main.rs"]).edge_rust, false);
 });
+test("the macOS host selects the shared Rust matrix", () => {
+  const result = affected(["apps/player-macos/src/webkit/view.rs"]);
+  assert.equal(result.player_core, true);
+  assert.equal(result.dashboard, false);
+});
 test("the shared WebView host selects the Windows lane and the shared Rust matrix", () => {
   const result = affected(["crates/webview-host/src/link.rs"]);
   assert.equal(result.windows, true);
