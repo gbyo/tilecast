@@ -189,24 +189,31 @@ final class FixtureStudioServer: @unchecked Sendable {
           ] },
           { id: "secondary", items: [{ id: "settings", title: "Settings", icon: "settings" }] },
         ] };
-        const active = () => Object.keys(paths).find((id) => paths[id] === location.pathname) ?? null;
+        const active = () => Object.keys(paths).find((id) => paths[id] === location.pathname
+          || (paths[id] !== "/" && location.pathname.startsWith(paths[id] + "/"))) ?? null;
         // Fleet and Media are long pages; the others are shorter than the viewport.
-        const tall = new Set(["fleet", "media"]);
+        const tall = new Set(["/fleet", "/media"]);
+        const updateMetrics = () => {
+          document.getElementById("metrics").textContent =
+            `Viewport ${window.innerWidth}x${window.innerHeight}`;
+        };
+        let renderedPath;
         const render = () => {
           const id = active();
           document.getElementById("page").textContent = location.pathname === "/fleet/screen-1" ? "Screen detail page"
             : id ? `${titles[id]} page` : "No destination";
           document.getElementById("document").textContent = `Document ${documentId}`;
-          document.getElementById("rows").replaceChildren(...(tall.has(id) ? Array.from({ length: 60 }, (_, index) => {
+          document.getElementById("rows").replaceChildren(...(tall.has(location.pathname) ? Array.from({ length: 60 }, (_, index) => {
             const row = document.createElement("div");
             row.className = "row";
             row.textContent = `Row ${index + 1}`;
             return row;
           }) : []));
-          document.getElementById("metrics").textContent =
-            `Viewport ${window.innerWidth}x${window.innerHeight}`;
+          updateMetrics();
+          if (renderedPath !== location.pathname) window.scrollTo(0, 0);
+          renderedPath = location.pathname;
         };
-        window.addEventListener("resize", render);
+        window.addEventListener("resize", updateMetrics);
         document.getElementById("bottom-action").addEventListener("click", () => {
           document.getElementById("bottom-pressed").textContent = "Bottom action pressed";
         });
