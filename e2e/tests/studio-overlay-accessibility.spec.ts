@@ -1,7 +1,62 @@
 import { expect, test } from "@playwright/test";
 import { resetDemo } from "../support/demo";
+import { installReview } from "../../apps/dashboard/src/plugins/catalogFixtures";
 
 test.beforeEach(async ({ request }) => resetDemo(request));
+
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test(`custom package review wraps metadata and keeps actions visible at ${viewport.width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const review = installReview({
+      signer: `https://github.com/acme/tilecast-kiosk/.github/workflows/${"release".repeat(28)}.yml@refs/tags/v1.2.0`,
+      releaseName: "Release" + "a".repeat(180),
+    });
+    await page.route("**/api/v1/plugin-store/resolve-github", (route) =>
+      route.fulfill({ json: { data: review } }),
+    );
+    await page.goto("/plugins/store");
+    await page.getByRole("button", { name: "Add from GitHub" }).click();
+    const dialog = page.getByRole("dialog", {
+      name: "Add a custom repository",
+    });
+    await dialog.getByLabel("Repository URL").fill(review.repositoryUrl);
+    const lookup = dialog.getByRole("button", { name: "Look up" });
+    await lookup.click();
+    const signer = dialog.getByText(`Signed by ${review.signer}`, {
+      exact: true,
+    });
+    await expect(signer).toBeVisible();
+    const body = dialog.getByRole("region", {
+      name: "Add a custom repository",
+    });
+    const install = dialog.getByRole("button", { name: "Install package" });
+    const cancel = dialog.getByRole("button", { name: "Cancel" });
+    await expect(lookup).toBeInViewport({ ratio: 1 });
+    await expect(install).toBeEnabled();
+    await expect(install).toBeInViewport({ ratio: 1 });
+    await expect(cancel).toBeInViewport({ ratio: 1 });
+    expect(
+      await body.evaluate((node) => node.scrollWidth <= node.clientWidth + 1),
+    ).toBe(true);
+    expect(
+      await signer.evaluate((node) => node.scrollWidth <= node.clientWidth + 1),
+    ).toBe(true);
+    await dialog.getByRole("button", { name: "Technical details" }).click();
+    await expect(install).toBeInViewport({ ratio: 1 });
+    await expect(cancel).toBeInViewport({ ratio: 1 });
+    expect(
+      await body.evaluate((node) => node.scrollWidth <= node.clientWidth + 1),
+    ).toBe(true);
+    await cancel.click();
+    await expect(dialog).not.toBeVisible();
+  });
+}
 
 for (const viewport of [
   { width: 1440, height: 900 },
