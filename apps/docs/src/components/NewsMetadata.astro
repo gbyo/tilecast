@@ -5,9 +5,10 @@ import { formatNewsDate, newsCategories } from "../news";
 interface Props {
   data: CollectionEntry<"news">["data"];
   article?: boolean;
+  minutes?: number;
 }
 
-const { data, article = false } = Astro.props;
+const { data, article = false, minutes } = Astro.props;
 const { category, version, author, historical, publishedAt } = data;
 ---
 
@@ -16,4 +17,6 @@ const { category, version, author, historical, publishedAt } = data;
   {version && !data.title.includes(version) && <span>Version {version}</span>}
   {author && <span>{author}</span>}
   <span>{historical && (article ? "Archive date: " : "Archive · ")}<time datetime={publishedAt.toISOString()}>{formatNewsDate(publishedAt)}</time></span>
+  {data.milestoneAt && <span>Milestone: {formatNewsDate(data.milestoneAt)}</span>}
+  {minutes !== undefined && <span>{minutes} min read</span>}
 </p>
