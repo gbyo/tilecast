@@ -12,11 +12,11 @@ cover:
 
 Checking that a screen shows the right thing usually means walking down the hall. A preview image helps, but it shows one moment, and the playlist may have moved on by the time you look at it.
 
-Watch Live streams a screen to Studio while you watch. Open a screen, choose **Watch live**, and a dialog shows the display at about eight frames per second, at 640 × 360. That's enough to see a transition land, a video start or a Layout zone advance.
+Open a screen in Studio and choose **Watch live** to see a video start, a transition, or a Layout change as it happens.
 
-The stream exists only while the dialog is open. Each viewing holds a short lease that Studio renews, so the Player stops capturing soon after you close the dialog. Frames pass through the Server's memory and are never written to the database, Activity, logs or backups. If a viewer falls behind, Tilecast drops old frames instead of building up a delay.
+Capture stops shortly after you close the viewer. Tilecast streams the frames without saving them.
 
-The Screens grid also requests fresh previews for the screens you can see on the page, so the thumbnails show what each display has on it now.
+The Screens grid also refreshes preview images for the displays in view.
 
 Watch Live works with the Android and Linux Players.
 

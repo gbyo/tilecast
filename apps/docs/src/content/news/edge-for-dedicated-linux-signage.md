@@ -1,14 +1,12 @@
 ---
 title: "Tilecast Edge for dedicated Linux signage"
-description: "The production qualification for a specific Linux hardware configuration."
+description: "The Debian and Intel setup we tested for dedicated displays."
 publishedAt: 2026-11-30T17:59:09Z
 historical: true
 category: project-update
 ---
 
-Tilecast Edge is now the recommended Player for dedicated Linux signage. This recommendation comes from field experience with the displays at our school and the recorded migration, physical playback, reconnection, and reboot recovery results.
-
-The production reference configuration is Debian 13 with Intel i915 DRM/KMS and HDMI output.
+Tilecast Edge is now the recommended Player for dedicated Linux signage. We tested it on our school displays with Debian 13, Intel i915 graphics, and HDMI. We checked that screens could move to Edge, resume playback after rebooting, and reconnect after a network outage.
 
 At publication, the Legacy AppImage remained supported for installations that used a desktop session or needed features not yet available on Edge. Single-screen AirPlay remains opt-in beta; group AirPlay is not supported on Edge.
 
