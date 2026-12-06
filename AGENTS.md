@@ -26,6 +26,12 @@ internal project terminology that the reader does not need. Cut introductions
 and conclusions that repeat the headline or body. Keep the implementation
 details that help the reader understand, use, or maintain Tilecast.
 
+Never manufacture a problem, anecdote, user frustration, or before-and-after
+contrast to introduce a feature. Do not use punchy fragments or wordplay to make
+ordinary observations sound dramatic. Lead with the actual change. Use examples
+to explain how something works, not to invent a reason for it to exist. Describe
+real problems and previous limitations when they are relevant and supported.
+
 Before submitting, check what each sentence adds. Cut it if the reader loses
 nothing by skipping it. State actual warnings, limits, and requirements next
 to the action they affect.
