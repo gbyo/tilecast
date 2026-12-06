@@ -65,4 +65,4 @@ Use the [pilot guide](../digital-signage-pilot/) with one existing display. Rebu
 - [OptiSigns pricing](https://www.optisigns.com/pricing).
 - [Tilecast Player capability matrix](../../players/capabilities/).
 
-Plan and feature information reviewed December 1, 2026. No hands-on comparison was performed.
+Based on published plan and feature information reviewed December 1, 2026.

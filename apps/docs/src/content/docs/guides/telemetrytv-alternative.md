@@ -55,4 +55,4 @@ Use a pilot with your actual dashboard, device and publishing policy. Recreate p
 - [Monitor unattended screens](../digital-signage-monitoring/).
 - [Estimate deployment costs](../digital-signage-costs/).
 
-Official documentation reviewed December 1, 2026. No comparative benchmark was performed.
+Based on official documentation reviewed December 1, 2026.

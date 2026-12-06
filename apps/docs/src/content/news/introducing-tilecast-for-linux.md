@@ -6,7 +6,7 @@ historical: true
 category: announcement
 ---
 
-_From the project archive. Written retrospectively; the date above marks the original release or development milestone (UTC)._
+_Retrospective article, dated to the original milestone._
 
 Tilecast Player is now available for Linux. The first downloadable Linux version uses Electron and ships as an AppImage. It gives organizations another option for using the computers they already have to run their displays.
 

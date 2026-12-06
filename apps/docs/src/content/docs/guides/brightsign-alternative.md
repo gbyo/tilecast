@@ -59,4 +59,4 @@ Use original source media to recreate one presentation and run a reversible pilo
 - [Choose a Player](../choose-a-signage-player/).
 - [Plan a signage video wall](../video-wall-planning/).
 
-Official Author and hardware documentation reviewed December 1, 2026. This is not a hardware benchmark.
+Based on official Author and hardware documentation reviewed December 1, 2026.

@@ -6,7 +6,7 @@ historical: true
 category: announcement
 ---
 
-_From the project archive. Written retrospectively; July 11, 2026 is the date of the first recorded development milestones, not the date this article was written._
+_Retrospective article, dated to the first recorded development milestones._
 
 Tilecast began with a need to put information on screens without replacing the computers already available to run them. At school, those screens can show announcements, schedules, and other information throughout the day. We wanted to manage the content from one place without depending on a proprietary signage service.
 

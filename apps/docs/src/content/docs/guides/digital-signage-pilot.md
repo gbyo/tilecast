@@ -21,8 +21,6 @@ Prepare the media that will actually play, including the largest video and the m
 | Connection loss | Prepared downloaded content continues; the screen reconnects |
 | Maintenance     | A supported update can be applied and its result checked     |
 
-These are example checks, not a promise that every combination of hardware and software will pass.
-
 ## Record the results
 
 Use [Verify before you leave screens unattended](../../setup/production-readiness/) to exercise the server and network as well as the screen. Record the display and device models, graphics configuration, operating system, Player version and any failures.
