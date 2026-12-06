@@ -2,9 +2,9 @@
 
 The tilecast.org homepage replays real Tilecast Studio sessions. They are DOM
 recordings made with [rrweb](https://github.com/rrweb-io/rrweb), not video or
-screenshots. Playwright drives Studio on a Demo Mode Server seeded with the
-`ninety-six` showcase, and rrweb records the DOM, styles, fonts, scrolling,
-and pointer movement.
+screenshots. Playwright drives Studio on a Demo Mode Server, and rrweb records
+the DOM, styles, fonts, scrolling, and pointer movement. The `create` chapter
+uses the `northward` scenario and the others use the `ninety-six` showcase.
 
 ```sh
 make demo                     # or any disposable Demo Mode Server
@@ -12,11 +12,18 @@ make record-product-tour      # TILECAST_E2E_BASE_URL selects another address
 npm run docs:build
 ```
 
+To record one chapter, name it. The manifest keeps the capture time and commit
+of the others:
+
+```sh
+make record-product-tour CHAPTER=create
+```
+
 Each chapter (`overview`, `create`, `schedule`, `manage`) is recorded once in
-the light Studio theme and once in the dark theme. Every chapter resets the
-showcase, waits until each simulated Edge Player has connected and reported its
-history, opens the showcase Layouts once (Studio stores their previews), and
-then records the scripted workflow in `record.spec.ts`.
+the light Studio theme and once in the dark theme. Every chapter resets its
+scenario and waits until each simulated Edge Player has connected and reported
+its history. Chapters that use the showcase open its Layouts once (Studio stores
+their previews). Then `record.spec.ts` records the scripted workflow.
 
 Packaging (`recorder.ts`) makes each recording self-contained. It downloads
 every URL of the demo Server with the recording session, re-encodes large
@@ -29,7 +36,9 @@ time, removes unreferenced assets, and checks every reference again.
 Targeted adapters keep the replay faithful:
 
 - The recorder starts at document load, so it sees the fonts Studio registers
-  through the FontFace API. The chapter is cut at a fresh full snapshot.
+  through the FontFace API. They are recorded as `@font-face` rules, because a
+  font that rrweb adds to the replay frame can load without being drawn. The
+  chapter is cut at a fresh full snapshot.
 - Watch Live streams multipart JPEG into an `<img>`, which a DOM recording
   cannot carry. A mirror image receives the first frame at once and later
   frames a few times a second, and those frames become ordinary assets. The

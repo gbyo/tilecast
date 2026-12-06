@@ -12,7 +12,11 @@ const ease = (t: number) =>
 export class Director {
   private position: Point = { x: 1180, y: 640 };
 
-  constructor(private readonly page: Page) {}
+  // A pace below 1 shortens the pauses and moves of a long chapter.
+  constructor(
+    private readonly page: Page,
+    private readonly pace = 1,
+  ) {}
 
   async start(at: Point = this.position) {
     this.position = at;
@@ -20,7 +24,7 @@ export class Director {
   }
 
   async pause(milliseconds: number) {
-    await this.page.waitForTimeout(milliseconds);
+    await this.page.waitForTimeout(milliseconds * this.pace);
   }
 
   async target(
@@ -62,7 +66,8 @@ export class Director {
     const from = this.position;
     const distance = Math.hypot(to.x - from.x, to.y - from.y);
     const duration =
-      options.duration ?? Math.min(1100, Math.max(450, distance * 1.1));
+      options.duration ??
+      Math.min(1100, Math.max(450, distance * 1.1)) * this.pace;
     // Each step lands where the clock says it should be, so the move takes
     // its stated time whatever one mouse event costs.
     const start = Date.now();
@@ -88,6 +93,15 @@ export class Director {
     await this.page.mouse.down();
     await this.pause(70);
     await this.page.mouse.up();
+  }
+
+  // Double-clicks at an offset in pixels from the target's corner, such as
+  // over one word of a field.
+  async doubleClick(target: Locator, offset: Point) {
+    const corner = await this.target(target, { x: 0, y: 0 });
+    await this.moveTo({ x: corner.x + offset.x, y: corner.y + offset.y });
+    await this.pause(140);
+    await this.page.mouse.dblclick(this.position.x, this.position.y);
   }
 
   async drag(from: Locator | Point, to: Point, duration = 900) {
@@ -145,6 +159,23 @@ export class Director {
     await this.click(target);
     await this.page.keyboard.press("ControlOrMeta+A");
     await this.type(text, 55);
+  }
+
+  // Eased two-axis wheel panning of the area under the cursor.
+  async pan(deltaX: number, deltaY: number, duration = 500) {
+    const start = Date.now();
+    const moved = { x: 0, y: 0 };
+    for (;;) {
+      const t = Math.min(1, (Date.now() - start) / duration);
+      const x = Math.round(deltaX * ease(t));
+      const y = Math.round(deltaY * ease(t));
+      if (x !== moved.x || y !== moved.y)
+        await this.page.mouse.wheel(x - moved.x, y - moved.y);
+      moved.x = x;
+      moved.y = y;
+      if (t === 1) break;
+      await this.page.waitForTimeout(8);
+    }
   }
 
   // Eased wheel scrolling over the element under the cursor, in whole-pixel
