@@ -61,17 +61,29 @@ struct TransparentTabContainer: UIViewRepresentable {
         func clearContainer() {
             var responder: UIResponder? = self
             while let current = responder {
-                if let controller = current as? UIViewController, let tabs = controller.tabBarController {
+                if let controller = current as? UIViewController,
+                   let tabs = (controller as? UITabBarController) ?? controller.tabBarController {
                     Self.clear(tabs.view, depth: 0)
                     // Report the real obstruction after SwiftUI has finished
                     // its update. Measure again inside the task so rotation
                     // cannot publish a captured, stale frame.
                     Task { @MainActor [weak self, weak tabs] in
-                        guard let self, let tabs, let window = tabs.tabBar.window,
-                              self.window === window, !tabs.tabBar.isHidden else { return }
+                        guard let self, let tabs, let window = self.window,
+                              tabs.view.window === window else { return }
+                        let bar = tabs.tabBar
+                        let frame = bar.window === window && !bar.isHidden
+                            ? bar.convert(bar.bounds, to: window) : .zero
+                        // In landscape the selected content's UIKit safe area can
+                        // carry the obstruction even when the floating bar is not
+                        // exposed as a visible UITabBar.
+                        let content = tabs.selectedViewController?.viewIfLoaded
+                        let contentFrame = content.map { $0.convert($0.bounds, to: window) }
+                        let safeBottom = content?.safeAreaInsets.bottom ?? 0
                         self.slot?.reportTabBar(
-                            frame: tabs.tabBar.convert(tabs.tabBar.bounds, to: window),
-                            window: window.bounds
+                            frame: frame,
+                            window: window.bounds,
+                            contentFrame: contentFrame,
+                            contentSafeBottom: safeBottom
                         )
                     }
                     // The tab controller's view, and every wrapper SwiftUI

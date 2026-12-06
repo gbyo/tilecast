@@ -27,6 +27,8 @@ final class StudioSlot {
     private var extendsBelowTabBar = false
     private var tabBarFrame: CGRect?
     private var tabBarWindow: CGRect?
+    private var tabContentFrame: CGRect?
+    private var tabContentSafeBottom: CGFloat = 0
     @ObservationIgnored private var owner: UUID?
 
     func show(_ frame: CGRect, coveredBottom: CGFloat, extendsBelowTabBar: Bool, for slot: UUID) {
@@ -40,30 +42,45 @@ final class StudioSlot {
     /// SwiftUI can report a zero bottom inset for a NavigationStack inside
     /// the floating TabView (notably in landscape). Use the actual UIKit
     /// tab bar bounds as an additional source of obstruction geometry.
-    func reportTabBar(frame: CGRect, window: CGRect) {
-        guard tabBarFrame != frame || tabBarWindow != window else { return }
+    func reportTabBar(frame: CGRect, window: CGRect, contentFrame: CGRect?, contentSafeBottom: CGFloat) {
+        guard tabBarFrame != frame || tabBarWindow != window ||
+                tabContentFrame != contentFrame || tabContentSafeBottom != contentSafeBottom else { return }
         tabBarFrame = frame
         tabBarWindow = window
+        tabContentFrame = contentFrame
+        tabContentSafeBottom = contentSafeBottom
     }
 
     func layout(in container: CGRect) -> (frame: CGRect, coveredBottom: CGFloat) {
         var result = frame ?? lastFrame
         var covered = coveredBottom
         if extendsBelowTabBar,
-           let bar = tabBarFrame, let window = tabBarWindow,
-           !bar.isEmpty,
+           let window = tabBarWindow,
            abs(window.width - container.width) < 2,
            abs(window.height - container.height) < 2 {
             // Reject an old measurement during rotation or a bar elsewhere
             // in the window. Global SwiftUI coordinates and UIWindow bounds
             // may have different origins.
-            let top = container.minY + bar.minY - window.minY
-            let left = container.minX + bar.minX - window.minX
-            let right = left + bar.width
-            if top >= result.minY, top < container.maxY,
-               left < result.maxX, right > result.minX {
-                result.size.height = max(result.height, container.maxY - result.minY)
-                covered = max(covered, result.maxY - top)
+            var obstructions: [CGRect] = []
+            if let bar = tabBarFrame, !bar.isEmpty {
+                obstructions.append(bar)
+            }
+            if let content = tabContentFrame,
+               content.maxY - tabContentSafeBottom < window.maxY {
+                obstructions.append(CGRect(
+                    x: content.minX, y: content.maxY - tabContentSafeBottom,
+                    width: content.width, height: window.maxY - content.maxY + tabContentSafeBottom
+                ))
+            }
+            for obstruction in obstructions {
+                let top = container.minY + obstruction.minY - window.minY
+                let left = container.minX + obstruction.minX - window.minX
+                let right = left + obstruction.width
+                if top >= result.minY, top < container.maxY,
+                   left < result.maxX, right > result.minX {
+                    result.size.height = max(result.height, container.maxY - result.minY)
+                    covered = max(covered, result.maxY - top)
+                }
             }
         }
         return (result, min(max(0, covered), result.height))
