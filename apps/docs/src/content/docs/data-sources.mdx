@@ -83,9 +83,9 @@ One Data Source can feed several Widgets and Layout bindings. Studio's Data Sour
 
 Open the Data Source and check **Last success**, **Last attempt**, its status, and whether the displayed values are cached. A failed refresh keeps the last-known-good prepared data only until that source's staleness deadline. After the deadline, consuming Widgets use their empty-state behavior instead of presenting the old records indefinitely.
 
-A failed fetch is tried again at the source's configured refresh interval; Tilecast does not add a separate exponential failure backoff. A provider may have its own minimum refresh interval. Fixing and saving the source schedules a new refresh.
+A failed fetch is retried at the configured refresh interval. Some providers set a minimum interval. Save the source again to schedule a refresh after fixing it.
 
-Tilecast Server makes the remote request. The default `TILECAST_SOURCE_ALLOW_PRIVATE_NETWORKS=false` policy blocks private, loopback, link-local, multicast, and other non-global destinations. That check applies during validation, redirects, DNS resolution, and the final connection, so a public URL cannot bypass the policy by redirecting to a private address. An administrator must change the setting only when a source is intentionally hosted on the installation's private network. A source hosted elsewhere must be reachable from the server, not only from your browser or the Player.
+Tilecast Server must be able to reach the source. By default, `TILECAST_SOURCE_ALLOW_PRIVATE_NETWORKS=false` blocks private, loopback, link-local, multicast, and other non-public addresses, including redirects to them. An administrator should change this setting only to connect to a source on the installation's private network.
 
 Players receive prepared source data, not the upstream URL or credentials. A Player that is offline can keep using the prepared data already in its verified manifest until its configured staleness deadline. It cannot fetch a fresh copy itself.
 

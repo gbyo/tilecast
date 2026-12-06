@@ -1151,7 +1151,7 @@
       "checklistTitle": "Lista de verificação de configuração",
       "connectDescription": "Escolha de onde vêm os dados deste conteúdo. Você permanecerá neste editor.",
       "createTitle": "Criar fonte de dados {{label}}",
-      "galleryDescription": "Escolha o que você está conectando. Cada provedor usa o mesmo padrão de configuração compacto e previsível. Os projetores do tipo {{count}} estão disponíveis no catálogo atual do servidor.",
+      "galleryDescription": "Escolha uma fonte de dados para conectar.",
       "galleryTitle": "Criar fonte de dados",
       "goodToKnow": "É bom saber",
       "noProviders": "Nenhum provedor de fonte de dados está disponível nesta instalação.",

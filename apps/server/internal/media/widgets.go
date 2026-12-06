@@ -321,7 +321,7 @@ func insertWidgetAsset(ctx context.Context, tx pgx.Tx, id, organizationID, user 
 // shows. Only a configuration, config version, or preset change discards it, and the editor uploads
 // a replacement immediately after saving. Postgres evaluates every assignment against the row's
 // existing values, so this condition compares what is stored with what is arriving; jsonb equality
-// rather than raw bytes keeps the comparison honest about key order.
+// ignores key order.
 const widgetPreviewStillDepicts = `configuration=$2::jsonb AND config_version=$3 AND preset_id IS NOT DISTINCT FROM $4`
 
 var updateWidgetStatement = fmt.Sprintf(`UPDATE widgets SET configuration=$2::jsonb,config_version=$3,preset_id=$4,updated_at=now(),

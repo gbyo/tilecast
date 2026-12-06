@@ -645,13 +645,13 @@ Windows and Android also activate again when only the alias set changes.
 
 ## Ownership
 
-| Owner          | Owns                                                                                  |
-| -------------- | ------------------------------------------------------------------------------------- |
-| Plugin SDK     | Manifest schema, service vocabulary, SDK contracts, `pluginctl`                       |
-| Server         | Projection, encoding, capability gate, media resolution                               |
-| Player Core    | `plugin_state` validation and routing, capability constants, native contribution host |
-| Shared Runtime | Player Plugin Host, runtime services, surface arbitration                             |
-| Platforms      | Forwarding entries and media grants, reporting truthful support, native providers     |
+| Owner          | Owns                                                                                    |
+| -------------- | --------------------------------------------------------------------------------------- |
+| Plugin SDK     | Manifest schema, service vocabulary, SDK contracts, `pluginctl`                         |
+| Server         | Projection, encoding, capability gate, media resolution                                 |
+| Player Core    | `plugin_state` validation and routing, capability constants, native contribution host   |
+| Shared Runtime | Player Plugin Host, runtime services, surface arbitration                               |
+| Platforms      | Forwarding entries and media grants, reporting supported capabilities, native providers |
 
 ## Capability reporting and qualification
 

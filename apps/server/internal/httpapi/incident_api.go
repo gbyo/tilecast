@@ -68,7 +68,7 @@ type incidentDetail struct {
 	RelatedEvents []screenEventRecord   `json:"relatedEvents"`
 	ProofSessions []proofOfPlayRecord   `json:"proofSessions"`
 	AuditChanges  []auditActivityRecord `json:"auditChanges"`
-	// How the incident ended, in words, or an honest statement that it has not.
+	// How the incident ended, or its current unresolved state.
 	RecoveryPath string `json:"recoveryPath"`
 }
 

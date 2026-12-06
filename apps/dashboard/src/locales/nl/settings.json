@@ -2164,7 +2164,7 @@
       "legend": "Te delen informatie",
       "requiresInstallation": "Vereist installatiestatistieken.",
       "reliabilityDisabledTitle": "Crashrapportage is uitgeschakeld",
-      "reliabilityDisabledBody": "Tilecast ontvangt geen automatische crash- en betrouwbaarheidsrapporten van deze installatie, waardoor het moeilijker kan zijn om crashes te diagnosticeren en problemen op te lossen. Lokale diagnostiek blijft werken.",
+      "reliabilityDisabledBody": "Zonder crashrapporten kunnen problemen in Tilecast moeilijker op te lossen zijn. Lokale diagnose blijft werken.",
       "installation": {
         "title": "Installatiestatistieken",
         "description": "Softwareversies, aantallen schermen en platforms."
@@ -2183,7 +2183,7 @@
       "nothing": "Er zijn geen categorieën geselecteerd, dus er wordt niets verstuurd.",
       "error": "Het voorbeeld kon niet worden gemaakt. {{error}}",
       "loading": "Voorbeeld maken…",
-      "summary": "{{size}}, verstuurd naar {{destination}}. Dit is het exacte rapport, gemaakt door dezelfde code die het verstuurt.",
+      "summary": "{{size}}, verzonden naar {{destination}}.",
       "label": "Voorbeeld van het Mosaic-rapport"
     },
     "dialog": {
@@ -2218,7 +2218,7 @@
     },
     "review": {
       "title": "Mosaic is gewijzigd",
-      "releaseAttribution": "Betrouwbaarheidsrapporten kunnen aantallen foutcodes en herstelredenen bevatten, gegroepeerd op de Player-versie die ze heeft veroorzaakt. Ruwe fouten en afzonderlijke gebeurtenissen worden niet gedeeld.",
+      "releaseAttribution": "Betrouwbaarheidsrapporten kunnen aantallen afspeelfouten en herstelacties per Player-versie bevatten. Ruwe fouten en afzonderlijke gebeurtenissen worden niet gedeeld.",
       "body": "Nieuwere rapporten kunnen informatie bevatten die u nog niet hebt bekeken. Die wordt pas verstuurd nadat u ze hebt bekeken.",
       "action": "Wijzigingen bekijken"
     },

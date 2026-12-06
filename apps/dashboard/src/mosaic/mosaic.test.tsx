@@ -401,7 +401,9 @@ describe("Mosaic settings panel", () => {
     await user.click(screen.getByRole("button", { name: "Review changes" }));
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).getByText(/grouped by the Player release/),
+      within(dialog).getByText(
+        /playback failures and recoveries by Player version/,
+      ),
     ).toBeTruthy();
     await user.click(
       within(dialog).getByRole("button", { name: "Share selected data" }),

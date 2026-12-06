@@ -192,7 +192,7 @@ export function snapshotDeclaredResources(
 /**
  * Enforce the outbound byte ceiling. Messages cross by structured clone,
  * which rejects unserializable values (functions, symbols) instead of
- * silently dropping them; the ceiling additionally bounds honest size.
+ * silently dropping them.
  */
 export function assertBridgeMessageSize(message: unknown): void {
   const encoded = JSON.stringify(message);

@@ -134,7 +134,7 @@ async function api(path, init) {
 function renderControls(config, quota) {
   const interval = el("input", { type: "number", min: "24", max: "720", step: "24", value: String(config.intervalHours), name: "intervalHours" });
   const cap = el("input", { type: "number", min: "0", max: "1000000", value: String(config.maxDailyReports), name: "maxDailyReports" });
-  const save = el("button", { type: "button", class: "secondary" }, "Save cadence and capacity");
+  const save = el("button", { type: "button", class: "secondary" }, "Save settings");
   const toggle = el("button", { type: "button", class: config.ingestionEnabled ? "danger" : "" }, config.ingestionEnabled ? "Pause ingestion" : "Resume ingestion");
   const post = async (body) => {
     $("status").textContent = "Saving…";
@@ -157,7 +157,7 @@ function renderControls(config, quota) {
       : quotaTable(quota);
   return section(
     "Collector",
-    "Ingestion state, the reporting interval sent to Servers, and the daily accepted-report cap.",
+    "",
     el("p", {}, "Ingestion is ", el("strong", { class: config.ingestionEnabled ? "state-ok" : "state-bad" }, config.ingestionEnabled ? "on" : "paused"), "."),
     el("div", { class: "controls" }, el("label", {}, "Reporting interval (hours)", interval), el("label", {}, "Daily report cap", cap), save, toggle),
     el("h3", {}, "Cloudflare quota (last 7 days)"),
@@ -189,9 +189,12 @@ function renderReleaseHealth(data) {
     number(c.current.crashesPer1000Hours, 2), number(c.previous?.crashesPer1000Hours, 2),
     el("div", { class: "comparison-status" }, el("strong", { class: c.status === "potential_regression" ? "state-bad" : "" }, labels[c.status]), c.reasons.join("; "))]);
   const trend = health.trend.map((p) => [p.day, p.family, p.version, number(p.installations), number(p.observedHours, 1), percent(p.healthyShare), number(p.crashes), number(p.crashesPer1000Hours, 2)]);
-  return section("Release health", "Comparisons use aggregation dates " + health.from + " to " + health.to + " (UTC). Each family and channel compares its latest release with observed playback, or the selected release with playback, with the preceding release in the same channel. Warnings require at least " + health.minHours + " observed hours across " + health.minPlaybackBuckets + " playback-bearing buckets and " + health.minContributors + " row contributors in one playback-bearing bucket for both releases. Extend the date range for slower reporting cadences. Contributors may include event-only reports. Warnings are screening signals, not proof of a regression.",
+  return section("Release health", "Compare playback health and crash rates with the previous release in the same channel. Extend the date range if there is too little data.",
     table(["Family", "Release", "Baseline", "Hours", "Baseline hours", "Healthy", "Baseline healthy", "Crashes / 1000 h", "Baseline crashes / 1000 h", "Status"], compare, [3, 4, 5, 6, 7, 8]),
-    el("details", {}, el("summary", {}, "Release trends by aggregation date"), el("p", { class: "supporting" }, "A bucket contains complete report windows, normally assigned to the window’s last UTC day or to the arrival day for late reports. It may include playback from before the selected dates. The table includes crash-only telemetry buckets for compared releases, with no rate when observed hours are zero. Missing buckets are not zero. Contributors are not unique installations across the range."), table(["Aggregation date", "Family", "Release", "Contributors", "Observed hours", "Healthy", "Crashes", "Crashes / 1000 h"], trend, [3, 4, 5, 6, 7])));
+    el("details", {}, el("summary", {}, "How release comparisons work"),
+      el("p", { class: "supporting" }, "Reports aggregated " + health.from + " to " + health.to + " (UTC). Mosaic compares the latest (or selected) release with reported playback against its preceding release in the same Player family and channel."),
+      el("p", { class: "supporting" }, "Both releases need at least " + health.minHours + " playback hours across " + health.minPlaybackBuckets + " aggregation days with playback, and at least " + health.minContributors + " contributors on one of those days. Contributor totals can include reports with events only. Investigate warnings using other evidence before concluding that a release has regressed.")),
+    el("details", {}, el("summary", {}, "Daily release trends"), el("p", { class: "supporting" }, "Reports are grouped by their last UTC day, or by arrival date if late, so totals can include earlier playback. Crash-only days have no crash rate. Missing days have no data; adding daily contributors can count the same installation more than once."), table(["Aggregation date", "Family", "Release", "Contributors", "Observed hours", "Healthy", "Crashes", "Crashes / 1000 h"], trend, [3, 4, 5, 6, 7])));
 }
 
 function renderReliability(data) {
@@ -221,14 +224,21 @@ function renderReliability(data) {
   return [
     renderReleaseHealth(data),
     section(
-      "Release regressions",
-      "Playback by producing Player release. Unknown version includes legacy, unrecognized or grouped releases. Rates use the observed seconds in each row. Activity failure events are shown as counts, not rates. Contributions are installation-days.",
+      "Playback by release",
+      "Playback time, stalls, black screens and crashes by Player version.",
       table(["Family", "Version", "Installation-days", "Observed hours", "Healthy", "Stalled", "Black", "Renderer crashes / 1000 h", "Jank frames / h", "Renderer failure events"], playback, [2, 3, 4, 5, 6, 7, 8, 9]),
+      el("details", {}, el("summary", {}, "About these counts"),
+        el("p", { class: "supporting" }, "Unknown version includes older reports without a recognized release and grouped releases. Rates use observed time. Each installation can contribute once per aggregation day to a row.")),
     ),
-    section("Failure diagnostics", "Allowlisted Activity failure codes and recovery causes. Counts are event observations, not unique crashes. Policy 2 permits family-level counts only; named producing releases require policy 3 consent. Unattributed events and overflow are grouped under Unknown version.", table(["Family", "Version", "Installation-days", "Failure events", "Failure codes", "Stall reasons"], diagnostics, [2])),
-    section("Update outcomes", "Terminal update states by source family, target version and channel. Stage is the last durable step a failed update reached.", table(["Family", "Target", "Channel", "Installation-days", "Succeeded", "Failed", "Success rate", "Failed at"], updates, [3, 4, 5, 6])),
-    section("Hardware and renderer", "Device state from each screen's latest diagnostics, by Player family.", table(["Family", "Installation-days", "Screens", "Safe mode", "Unexpected reboots", "Decode path", "Network link", "Refresh rate", "Last shutdown"], devices, [1, 2, 3, 4])),
-    section("Observation coverage", "How many windows contributed to each reliability metric. For row metrics, a window can contribute to several releases or families. Missing metrics were not observed, which is different from zero. Partial windows: " + number(rel.partialWindows) + " of " + number(rel.installations) + ".", table(["Metric", "Contributions"], coverage, [1])),
+    section("Failure diagnostics", "Playback failures and recoveries by Player type and version.", table(["Family", "Version", "Installation-days", "Failure events", "Failure codes", "Stall reasons"], diagnostics, [2]),
+      el("details", {}, el("summary", {}, "About these counts"),
+        el("p", { class: "supporting" }, "Repeated failures count separately. Policy 2 reports contain Player types only; policy 3 reports can include versions. Events without a version and grouped releases appear under Unknown version."))),
+    section("Update outcomes", "", table(["Family", "Target", "Channel", "Installation-days", "Succeeded", "Failed", "Success rate", "Failed at"], updates, [3, 4, 5, 6]),
+      el("p", { class: "supporting" }, "Failed at shows the last recorded update stage.")),
+    section("Hardware and renderer", "Latest diagnostics from each screen.", table(["Family", "Installation-days", "Screens", "Safe mode", "Unexpected reboots", "Decode path", "Network link", "Refresh rate", "Last shutdown"], devices, [1, 2, 3, 4])),
+    section("Observation coverage", "Partial reports: " + number(rel.partialWindows) + " of " + number(rel.installations) + ".", table(["Metric", "Contributions"], coverage, [1]),
+      el("details", {}, el("summary", {}, "About these counts"),
+        el("p", { class: "supporting" }, "A report can contribute to several rows for different Player types or versions. A missing metric means no data."))),
   ];
 }
 
@@ -250,7 +260,7 @@ function renderSnapshot(data) {
           rowsOf(s, "installation.players.versions").map((row) => [row.dimensions[0], versionLabel(row.dimensions[1]), number(row.measures.screens), number(row.installations)]), [2, 3])),
       countsTable(s, "installation.server.os", "Server OS"),
       countsTable(s, "installation.server.architecture", "Server architecture")),
-    section("Feature adoption", "Adoption is the share of installations sharing feature usage that use each value.",
+    section("Feature adoption", "Percentage of installations sharing feature usage that use each feature.",
       countsTable(s, "features.widgets", "Widgets"),
       countsTable(s, "features.dataSources", "Data sources"),
       countsTable(s, "features.plugins.bundled", "Bundled plugins"),

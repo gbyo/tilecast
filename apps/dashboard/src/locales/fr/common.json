@@ -51,12 +51,6 @@
     "remove": "Retirer le filtre {{label}} : {{value}}",
     "title": "Filtres"
   },
-  "planned": {
-    "eyebrow": "JALON {{milestone}}",
-    "title": "{{feature}} ne sont pas encore activés.",
-    "body": "Cette installation comprend actuellement les fonctions de base du jalon 1. {{feature}} seront implémentés et testés au jalon {{milestone}}.",
-    "backLink": "Revenir à l’état de l’installation"
-  },
   "demo": {
     "title": "Mode démo",
     "description": "Cette installation contient des données d’exemple et peut être réinitialisée automatiquement.",
@@ -97,7 +91,7 @@
     },
     "pairLinux": {
       "title": "Choisir le bon lecteur Linux",
-      "body": "L’ancien lecteur AppImage est en cours de retrait. Si vous l’associez, envisagez Tilecast Edge pour un écran dédié compatible. Gardez l'ancien lecteur pour le bureau ou les fonctions non prises en charge."
+      "body": "Legacy Linux est retiré. Utilisez Tilecast Edge sur les écrans dédiés compatibles. Vérifiez le matériel et les fonctionnalités avant de migrer les lecteurs existants."
     },
     "pairBrowser": {
       "title": "Limites du lecteur web",

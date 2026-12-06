@@ -6,8 +6,6 @@ historical: true
 category: project-update
 ---
 
-In July, Studio added live screen previews, media folders, and passkeys.
-
 ## Create content
 
 Widgets and Data Sources became separate parts of the content model. Studio gained live Widget previews, responsive text sizing, and the ability to create a Data Source from inside an editor. Layouts could appear in playlists, and optional crossfades controlled the transition between items.

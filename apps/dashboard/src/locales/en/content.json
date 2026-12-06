@@ -1116,7 +1116,7 @@
       "checklistTitle": "Setup checklist",
       "connectDescription": "Choose where this content’s data comes from. You will stay in this editor.",
       "createTitle": "Create {{label}} Data Source",
-      "galleryDescription": "Choose what you are connecting. Every provider uses the same compact, predictable setup pattern. {{count}} typed projectors are available in the current server catalog.",
+      "galleryDescription": "Choose a Data Source to connect.",
       "galleryTitle": "Create Data Source",
       "goodToKnow": "Good to know",
       "noProviders": "No Data Source providers are available in this installation.",

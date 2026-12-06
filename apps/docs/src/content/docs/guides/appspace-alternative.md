@@ -38,11 +38,9 @@ Sources for the comparison: [Appspace digital signage features](https://www.apps
 | Proof of play      | [Playout reports for advanced channels](https://community.appspace.com/signage-channels-120/create-content-playout-reports-for-advanced-channels-299); engagement analytics are separate | [Player-reported playback and compliance](../../operations/activity/), with CSV export and retention settings                                       |
 | Team permissions   | Workplace platform governance; confirm licenses and required roles                                                                                                                       | [Built-in and custom roles](../../administration/users-and-roles/) with [content and screen scopes](../../administration/roles-and-content-access/) |
 
-Appspace is the broader workplace platform. Tilecast is designed to manage screens, not replace booking, visitor management or employee communication channels. A reasonable migration may keep Appspace's workplace services and replace only a subset of signage displays.
-
 ## Compare the deployment
 
-If your organization uses Appspace for room reservations, employee communication and visitor management, replacing signage alone will not replace those services. A display that shows a meeting calendar is different from an interactive room booking terminal.
+Keep the Appspace workplace services you still need, and migrate only the signage displays.
 
 If the requirement is public reception information and internal notices, prepare a Tilecast Layout for each audience and restrict staff accounts to their appropriate content and screens. Compare the cost of operating the server with the relevant Appspace licensing terms. Ask about on-premises options if your network policy requires them.
 

@@ -27,7 +27,7 @@ Tilecast Server installs in one of two ways. Both run the same Tilecast Server a
 
 ## When Tilecast Managed fits
 
-Choose Managed for a dedicated Debian or Ubuntu computer if you want Studio to handle server updates, backups, and recovery. Try the early-access installer on a test host while production qualification is in progress.
+Choose Managed for a dedicated Debian or Ubuntu computer if you want Studio to handle server updates, backups, and recovery. Check the availability notice above before installing.
 
 Follow [Install Tilecast Managed](../../administration/managed/#install-tilecast-managed).
 
@@ -39,7 +39,7 @@ The Container installer has a permanent address, [`https://tilecast.org/install-
 
 ## Shared hosts and app platforms
 
-Tilecast Managed is for a computer that does nothing but run Tilecast. It owns the Docker resources of its installation and expects no other Compose project named `tilecast`. It never removes other containers, never changes firewall rules, and installs Docker Engine only after you agree.
+Use a dedicated computer for Managed, with no other Compose project named `tilecast`. Managed leaves other containers and firewall rules unchanged and asks before installing Docker Engine.
 
 Use Tilecast Container when the host also runs other services, when you manage Docker yourself, or when the operating system is not on the supported list. On CasaOS, Runtipi, umbrelOS, or Portainer, see [Install on a self-hosted app platform](../app-platforms/).
 

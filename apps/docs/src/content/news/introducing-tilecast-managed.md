@@ -29,4 +29,4 @@ If you decide to move a compatible installation, Managed shows you the migration
 
 ## Availability
 
-We announced Managed ahead of the 1.6 release while we were still testing the installer. See the [installation methods](/setup/installation-methods/) for current availability or the [Managed guide](/administration/managed/) for supported hardware and setup. The [test results](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-managed-phase7-qualification.md) are on GitHub.
+See [installation methods](/setup/installation-methods/) for availability and the [Managed guide](/administration/managed/) for hardware requirements and setup.

@@ -1194,7 +1194,7 @@ export function LayoutEditorPage() {
     // Wait for embedded V2 Widgets to settle (ready, intentional empty, or
     // an explicitly handled failure) instead of capturing after a fixed
     // delay. A failure or timeout skips the capture: the Layout keeps its
-    // honest missing-preview state instead of a half-rendered thumbnail.
+    // missing-preview state instead of a half-rendered thumbnail.
     // The attempt flag is set only when the async attempt runs to
     // completion. If the inputs change mid-attempt, cleanup cancels it and
     // leaves the flag unset so the effect retries with the current zones

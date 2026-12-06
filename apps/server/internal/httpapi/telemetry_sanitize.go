@@ -13,10 +13,8 @@ import (
 //     rather than a length limit. That is what keeps telemetry from becoming
 //     writable storage, and it is why no column here can hold an SSID, a
 //     hostname, a path, or a URL even if a player sends one.
-//  2. Out-of-range optional measurements are dropped, not clamped. A luminance
-//     of 4 is not a dark screen and should not be recorded as one; absent is
-//     the honest answer, and the conditions already distinguish "not reported"
-//     from zero.
+//  2. Out-of-range optional measurements are dropped to avoid false readings.
+//     Conditions distinguish missing measurements from zero.
 //  3. Counters are clamped into range instead. They are NOT NULL columns that
 //     accumulate, so a negative or absurd delta is not merely wrong — it
 //     violates a CHECK or overflows the bucket, turning one bad sample into a

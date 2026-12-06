@@ -208,7 +208,7 @@ MESSAGE
 fi
 command -v curl >/dev/null || { echo "Install curl first: sudo apt-get install curl" >&2; exit 1; }
 command -v sha256sum >/dev/null || { echo "sha256sum is missing." >&2; exit 1; }
-${preview ? 'echo "Tilecast Managed early access: use a test host while production qualification is in progress." >&2\n' : ""}directory=$(mktemp -d)
+${preview ? 'echo "Tilecast Managed early access: use a test host. Use Tilecast Container for production." >&2\n' : ""}directory=$(mktemp -d)
 trap 'rm -rf "$directory"' EXIT
 curl -fsSL --proto '=https' --tlsv1.2 -o "$directory/${INSTALLER}" "$url"
 if ! echo "$sha256  $directory/${INSTALLER}" | sha256sum --check --status; then

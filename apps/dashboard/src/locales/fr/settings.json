@@ -2185,7 +2185,7 @@
       "legend": "Informations à partager",
       "requiresInstallation": "Nécessite les statistiques d'installation.",
       "reliabilityDisabledTitle": "Les rapports de plantage sont désactivés",
-      "reliabilityDisabledBody": "Tilecast ne recevra pas les rapports automatiques de plantage et de fiabilité de cette installation, ce qui peut compliquer le diagnostic et la résolution des problèmes. Les diagnostics locaux restent disponibles.",
+      "reliabilityDisabledBody": "Sans rapports de plantage, les problèmes de Tilecast peuvent être plus difficiles à corriger. Les diagnostics locaux restent disponibles.",
       "installation": {
         "title": "Statistiques d'installation",
         "description": "Versions logicielles, nombre d'écrans et plateformes."
@@ -2204,7 +2204,7 @@
       "nothing": "Aucune catégorie n'est sélectionnée : rien ne serait envoyé.",
       "error": "Impossible de générer l'aperçu. {{error}}",
       "loading": "Génération de l'aperçu…",
-      "summary": "{{size}}, envoyé à {{destination}}. Il s'agit du rapport exact, produit par le code qui l'envoie.",
+      "summary": "{{size}}, envoyé à {{destination}}.",
       "label": "Aperçu du rapport Mosaic"
     },
     "dialog": {
@@ -2239,7 +2239,7 @@
     },
     "review": {
       "title": "Mosaic a changé",
-      "releaseAttribution": "Les rapports de fiabilité peuvent inclure le nombre de codes de défaillance et de motifs de récupération, regroupés par la version du Player qui les a produits. Les erreurs brutes et les événements individuels ne sont pas partagés.",
+      "releaseAttribution": "Les rapports de fiabilité peuvent inclure le nombre d’échecs de lecture et de récupérations par version du lecteur. Les erreurs brutes et les événements individuels ne sont pas partagés.",
       "body": "Les nouveaux rapports peuvent contenir des informations que vous n'avez pas examinées. Elles ne sont envoyées qu'après votre examen.",
       "action": "Examiner les changements"
     },

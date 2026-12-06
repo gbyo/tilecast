@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { Outlet, useLocation, useNavigate } from "react-router";
 import { RouteAccessGate } from "../navigation/RouteAccessGate";
-import { useTranslation } from "react-i18next";
 import { accountQueries } from "@/data/account";
 import type { User } from "@/api/types";
 import { useAuth } from "@/auth/AuthProvider";
@@ -259,31 +258,5 @@ export function FoundationPage() {
       <ResumeOnboarding />
       <OperationsDashboard />
     </>
-  );
-}
-
-export function PlannedPage({
-  feature,
-  milestone,
-}: {
-  feature: string;
-  milestone: number;
-}) {
-  const { t } = useTranslation("common");
-  return (
-    <section className="mx-auto max-w-2xl py-12">
-      <p className="text-xs font-medium tracking-wide text-muted-foreground">
-        {t("planned.eyebrow", { milestone })}
-      </p>
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight">
-        {t("planned.title", { feature })}
-      </h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        {t("planned.body", { feature, milestone })}
-      </p>
-      <NavLink className="mt-4 inline-flex text-sm underline" to="/">
-        {t("planned.backLink")}
-      </NavLink>
-    </section>
   );
 }

@@ -1,5 +1,5 @@
 ---
-title: "More control over who can access what"
+title: "Custom roles and screen permissions"
 description: "Custom roles, content access and screen access in Tilecast 1.0."
 publishedAt: 2026-11-05T16:55:15Z
 historical: true
@@ -11,8 +11,6 @@ cover:
 ---
 
 The front office, the teachers and the IT staff at a school need different things from Tilecast. Until now, Studio offered a fixed set of roles. A teacher who should update the screen outside one classroom got either broad access or none.
-
-Tilecast 1.0 makes access more specific in three ways.
 
 Custom roles decide which actions an account can take. Create them in **Settings** > **Roles**, next to the built-in roles, and turn on only the actions the role needs.
 

@@ -16,8 +16,6 @@ We've split Apps into two parts. A Data Source provides data, such as a forecast
 
 The split arrives with a broad set of Widgets. Weather, Countdown, Metric, Cards, Spotlight, Stat Grid, Chart, Progress, Timeline and World Clock join the existing Ticker, Menu, List, Table and Agenda. Presets such as a leaderboard, a queue board and opening hours start you from a familiar arrangement. New Data Sources include Manual Table, MET Norway weather, transit, CAP alerts and air quality.
 
-Widgets are described as data rather than written as code for each Player. The Server compiles each one into a presentation that the Player checks and draws natively, and Tilecast confirms that a screen's Player supports a Widget before sending it. Widget and Data Source definitions ship with each release, and Studio builds its galleries and settings forms from them. School Status, with a matching banner, is the first definition built this way.
-
 The Layout preview in Studio now draws Widgets with live data. A clock shows the real time, and a QR code can be scanned before it reaches a screen.
 
 [Widgets and data](/studio/widgets-and-data/) · [Data Sources](/data-sources/)

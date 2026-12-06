@@ -861,7 +861,7 @@ impl PresentationEngine {
 
     /// Tracks a validated remote surface. Returns the code the Runtime
     /// sees on refusal. The caller builds the child view next; if that
-    /// fails it must [`Self::remote_destroy`] to keep the tracker honest.
+    /// fails it must call [`Self::remote_destroy`] to remove the tracked view.
     pub fn remote_create(&mut self, spec: crate::remote_web::SurfaceSpec, now_ms: i64) -> Result<(), &'static str> {
         let surface_id = spec.surface_id.clone();
         self.remote.create(spec)?;

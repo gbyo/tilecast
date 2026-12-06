@@ -9,6 +9,6 @@ version: "1.4.0"
 
 We fixed a black flash between playlist items on Tilecast Edge.
 
-Signed Edge updates now install new service units and runtime libraries along with the application. This release also includes the first native macOS Player host and its integration with Player Core. The macOS Player remains in development.
+Signed Edge updates now install new service units and runtime libraries along with the application. We've started building a native macOS Player using Player Core.
 
 [Original release notes and downloads](https://github.com/gbyo/tilecast/releases/tag/v1.4.0).
