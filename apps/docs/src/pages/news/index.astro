@@ -5,6 +5,12 @@ import NewsMetadata from "../../components/NewsMetadata.astro";
 import { getNewsPosts, newsDescription, newsPath } from "../../news";
 
 const posts = await getNewsPosts();
+const leadStories = posts.slice(0, 3);
+const moreStories = posts.slice(3);
+const sections = [
+  { posts: leadStories, lead: true, label: "Top stories" },
+  { posts: moreStories, lead: false, label: "More news" },
+];
 ---
 
 <NewsLayout title="News" description={newsDescription} head={[{ tag: "meta", attrs: { property: "og:type", content: "website" } }]}>
@@ -16,22 +22,38 @@ const posts = await getNewsPosts();
         Subscribe via RSS
       </a>
     </div>
-    <ul class="news-list" role="list">
-      {posts.map(({ id, data }, index) => (
-        <li class:list={["news-entry", { "news-featured": index === 0, "news-entry-with-cover": !!data.cover }]}>
-          {data.cover && <Image class="news-index-cover" src={data.cover.image} alt={data.cover.alt} width={Math.min(data.cover.image.width, index === 0 ? 1120 : 480)} loading={index === 0 ? "eager" : "lazy"} />}
-          <div class="news-entry-copy">
-            <NewsMetadata data={data} />
-            <h2><a href={newsPath(id)}>{data.title}</a></h2>
-            <p class="news-summary">{data.description}</p>
-          </div>
-        </li>
-      ))}
-    </ul>
+    {sections.filter((section) => section.posts.length > 0).map(({ posts: stories, lead, label }) => {
+      const Heading = lead ? "h2" : "h3";
+      return (
+        <section class:list={["news-edition", { "news-edition-lead": lead }]} aria-label={lead ? label : undefined} aria-labelledby={lead ? undefined : "more-news"}>
+          {!lead && <h2 class="news-section-heading" id="more-news">{label}</h2>}
+          <ul class:list={["news-list", lead ? "news-lead-list" : "news-grid", { "news-single-lead": lead && stories.length === 1 }]} role="list">
+            {stories.map(({ id, data }, index) => {
+              const featured = lead && index === 0;
+              return (
+                <li class:list={["news-entry", { "news-featured": featured, "news-entry-with-cover": !!data.cover }]}>
+                  {data.cover && <Image class="news-index-cover" src={data.cover.image} alt={data.cover.alt} width={Math.min(data.cover.image.width, featured ? 960 : 600)} loading={featured ? "eager" : "lazy"} />}
+                  <div class="news-entry-copy">
+                    {featured && <span class="news-lead-label">Latest news</span>}
+                    <NewsMetadata data={data} />
+                    <Heading class="news-headline"><a href={newsPath(id)}>{data.title}</a></Heading>
+                    <p class="news-summary">{data.description}</p>
+                    {featured && <span class="news-read-story" aria-hidden="true">Read the story <span>→</span></span>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      );
+    })}
     {posts.length === 0 && <p>No announcements yet. Subscribe via RSS for future updates.</p>}
     <div class="news-archive-note">
-      <p>Archive entries were written retrospectively and are ordered by their original release or milestone dates. For individual pre-1.0 releases, see the <a href="https://github.com/gbyo/tilecast/releases">GitHub release archive</a>.</p>
-      <p>For every version and its download links, see <a href="/reference/releases/">Releases and downloads</a>.</p>
+      <p>Archive entries were written retrospectively and are ordered by their original release or milestone dates.</p>
+      <div class="news-archive-links">
+        <a href="https://github.com/gbyo/tilecast/releases">GitHub release archive <span aria-hidden="true">↗</span></a>
+        <a href="/reference/releases/">Releases and downloads <span aria-hidden="true">→</span></a>
+      </div>
     </div>
   </div>
 </NewsLayout>

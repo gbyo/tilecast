@@ -16,6 +16,7 @@ export async function getNewsPosts() {
   return posts.sort(
     (a, b) =>
       b.data.publishedAt.getTime() - a.data.publishedAt.getTime() ||
+      Number(b.data.category === "release") - Number(a.data.category === "release") ||
       a.id.localeCompare(b.id),
   );
 }
