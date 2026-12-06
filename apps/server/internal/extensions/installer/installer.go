@@ -31,6 +31,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tilecast/tilecast/apps/server/internal/audit"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/execution"
+	"github.com/tilecast/tilecast/apps/server/internal/extensions/packages"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/services"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
@@ -329,7 +330,7 @@ func (s *Service) Activate(ctx context.Context, activation Activation) (Installe
 	); err != nil {
 		return InstalledPackage{}, err
 	}
-	if !packagemanifest.SatisfiesTilecastRange(manifest.Tilecast.Version, s.tilecastVersion) {
+	if !packages.AllowsTilecastRange(manifest.Tilecast.Version, s.tilecastVersion) {
 		return InstalledPackage{}, fmt.Errorf("package requires Tilecast %s: %w", manifest.Tilecast.Version, ErrIncompatible)
 	}
 	if err := checkContributions(manifest, activation.Contributions); err != nil {
@@ -436,7 +437,7 @@ func (s *Service) Rollback(ctx context.Context, packageID string, userID uuid.UU
 			return InstalledPackage{}, fmt.Errorf("%w: %v", ErrServiceUnknown, err)
 		}
 	}
-	if !packagemanifest.SatisfiesTilecastRange(snapshot.Manifest.Tilecast.Version, s.tilecastVersion) {
+	if !packages.AllowsTilecastRange(snapshot.Manifest.Tilecast.Version, s.tilecastVersion) {
 		return InstalledPackage{}, fmt.Errorf("package requires Tilecast %s: %w", snapshot.Manifest.Tilecast.Version, ErrIncompatible)
 	}
 	if snapshot.Manifest.PackageID != packageID {

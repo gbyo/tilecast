@@ -18,6 +18,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/installer"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/packages"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/registry"
+	"github.com/tilecast/tilecast/apps/server/internal/version"
 	"github.com/tilecast/tilecast/packages/package-sdk/go/layout"
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
 )
@@ -170,7 +171,7 @@ func TestPublicInstallPathAcceptsExternalPackageFixture(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		service := NewService(f.pool, f.installer, t.TempDir(), serverVersion,
+		service := NewService(f.pool, installer.NewService(f.pool, serverVersion), t.TempDir(), serverVersion,
 			WithGitHub(client), WithRegistry(registry.NewRepository(registry.WithPlainHTTP())), WithAttestations(verifier))
 		return service, verifier, digest
 	}
@@ -203,6 +204,21 @@ func TestPublicInstallPathAcceptsExternalPackageFixture(t *testing.T) {
 		service, _, _ := serve(t, compatible, "1.5.0", false)
 		if _, err := service.ResolveCustom(ctx, repositoryURL); err == nil || !strings.Contains(err.Error(), "no published release") {
 			t.Fatalf("resolve with no published release: %v", err)
+		}
+	})
+
+	t.Run("Development permits testing a published package", func(t *testing.T) {
+		service, _, digest := serve(t, compatible, version.DevelopmentVersion, true)
+		resolution, err := service.ResolveCustom(ctx, repositoryURL)
+		if err != nil || !resolution.Compatible || resolution.Trust != installer.TrustVerified {
+			t.Fatalf("Development resolution: %+v, %v", resolution, err)
+		}
+		installed, err := service.InstallCustom(ctx, repositoryURL, f.userID)
+		if err != nil || installed.Digest != digest || installed.Trust != installer.TrustVerified {
+			t.Fatalf("Development install: %+v, %v", installed, err)
+		}
+		if err := service.Remove(ctx, installed.PackageID, f.userID); err != nil {
+			t.Fatal(err)
 		}
 	})
 
