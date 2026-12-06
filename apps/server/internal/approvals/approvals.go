@@ -823,6 +823,9 @@ func (s *Service) SubmitAndPublish(ctx context.Context, userID uuid.UUID, author
 		return PublicationResult{}, err
 	}
 	provider.NotifyPublication(publication.Published.Changes)
+	// Studio reports how many screens the publication reaches. The content is
+	// already live, so a failed count does not fail the publication.
+	_ = s.populateImpact(ctx, &publication.Submission)
 	return publication, nil
 }
 

@@ -152,7 +152,7 @@ export function SiteHeader({
       {navigationTrigger && editor && (
         <Separator
           orientation="vertical"
-          className="h-4 self-center max-sm:hidden"
+          className="h-4 max-sm:hidden data-vertical:self-center"
         />
       )}
       {breadcrumbs.length > 0 ? (

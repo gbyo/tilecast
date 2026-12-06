@@ -213,7 +213,9 @@ export function WidgetPreviewHost({
       );
     };
 
-    fitToWidth(viewport.getBoundingClientRect().width);
+    // The layout width, before transforms: the zoomed Layout canvas already
+    // scales this preview, so its on-screen width would apply the zoom twice.
+    fitToWidth(viewport.clientWidth);
     if (typeof ResizeObserver === "undefined") return;
 
     const observer = new ResizeObserver((entries) => {
