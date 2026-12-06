@@ -11,7 +11,7 @@ cover:
   alt: "Abstract artwork: four slanted tiles in yellow, coral, blue and pale blue step upward, mixing into new colours where they overlap."
 ---
 
-Tilecast 1.6 puts the setup QR code first on supported Players. In Studio, select a screen to start an update. If you already run Tilecast, [install 1.6 before moving to a later Player release](#updating-to-16) so your Players can verify newer updates.
+Tilecast 1.6 introduces Tilecast Managed, a new way to run Tilecast on a dedicated computer. The release also brings phone-based display setup, redesigned Player updates in Studio, and two new plugins for meeting rooms and digital menus.
 
 ## Tilecast Managed
 
