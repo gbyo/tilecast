@@ -10,9 +10,7 @@ cover:
   alt: "Abstract artwork: a row of tiles of different widths in pale blue and cobalt, with one yellow tile, rising along one line."
 ---
 
-A playlist used to be a list: one row for each item, with its duration and transition in columns. That works for five slides. With forty, it's hard to see how long the loop runs or which items behave differently from the rest.
-
-The playlist editor is now a timeline. Each item appears as a thumbnail with its effective duration, its transition and its audio setting. Items that override the playlist's defaults are marked, so you can find them without opening each one.
+The redesigned playlist editor uses a timeline of thumbnails, with the total playback time at the top. Each item shows its duration, transition and audio setting. Items that override the playlist's defaults are marked.
 
 Drag items to reorder them. Select one to open a drawer with its settings. Other drawers hold the playlist's details, its history and its tag rules, so the timeline stays in view while you work. Select several items to change their transition or duration together.
 

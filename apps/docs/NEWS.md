@@ -1,8 +1,10 @@
 # Publishing Tilecast News
 
 Follow the [repository writing rules](../../AGENTS.md#writing-rules). Lead with
-what changed and show what a reader can do with it. Give an example when it
-explains the change better than a list of features.
+what changed and show what a reader can do with it. Never open an article with
+an invented problem, a hypothetical struggle, or a forced before-and-after
+story to justify a feature. Use examples to explain the change, not to make an
+ordinary improvement sound dramatic.
 
 Articles live in `src/content/news/` as Markdown or MDX. Use the existing title,
 description, publication date and category fields. To attach artwork, put a
