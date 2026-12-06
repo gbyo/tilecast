@@ -1,0 +1,98 @@
+---
+import NewsLayout from "../../layouts/NewsLayout.astro";
+import NewsNavigation from "../../components/NewsNavigation.astro";
+import NewsMetadata from "../../components/NewsMetadata.astro";
+import { getNewsPosts, newsPath, newsSections, newsEdition, type NewsPost } from "../../news";
+
+const posts = await getNewsPosts();
+const months = new Map<string, NewsPost[]>();
+for (const post of posts) {
+  const month = post.data.publishedAt.toISOString().slice(0, 7);
+  const group = months.get(month) ?? [];
+  group.push(post);
+  months.set(month, group);
+}
+const monthLabel = (month: string) => new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(month + "-01T00:00:00Z"));
+---
+
+<NewsLayout title="News archive" description="Browse and search the complete Tilecast news archive." head={[{ tag: "meta", attrs: { property: "og:type", content: "website" } }]}>
+  <div class="news-index news-archive not-content">
+    <NewsNavigation archive />
+    <div class="news-archive-controls" hidden>
+      <label>Search news<input type="search" id="news-search" placeholder="Search titles, topics and summaries" /></label>
+      <label>Category<select id="news-category"><option value="">All categories</option>{newsSections.map(([key, label]) => <option value={key}>{label}</option>)}</select></label>
+      <label>Date<select id="news-month"><option value="">All dates</option>{[...months.keys()].map((month) => <option value={month}>{monthLabel(month)}</option>)}</select></label>
+    </div>
+    <p class="news-results-count" aria-live="polite"></p>
+    {[...months].map(([month, stories]) => (
+      <section class="news-edition news-month" data-month={month} aria-labelledby={`month-${month}`}>
+        <h2 class="news-section-heading" id={`month-${month}`}>{monthLabel(month)}</h2>
+        <ul class="news-list news-archive-list" role="list">
+          {stories.map((post) => (
+            <li class="news-archive-entry" data-category={post.data.category ?? ""} data-search={[post.data.title, post.data.description, newsEdition(post), ...post.data.topics].filter(Boolean).join(" ").toLowerCase()}>
+              <NewsMetadata data={post.data} />
+              <div><a href={newsPath(post.id)}>{post.data.title}</a><p class="news-summary">{post.data.description}</p></div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+    <p id="news-no-results" hidden>No articles match your search. Try a different keyword or clear the filters.</p>
+    <div class="news-archive-note">
+      <p>Historical archive dates refer to the original release or milestone, not necessarily the date the article was written.</p>
+      <div class="news-archive-links"><a href="/rss.xml">All news RSS</a>{newsSections.map(([key, label]) => <a href={`/news-feed/${key}.xml`}>{label} RSS</a>)}<a href="https://github.com/gbyo/tilecast/releases">GitHub releases</a><a href="/reference/releases/">Releases and downloads</a></div>
+    </div>
+  </div>
+</NewsLayout>
+
+<script>
+  const controls = document.querySelector<HTMLElement>(".news-archive-controls");
+  const search = document.querySelector<HTMLInputElement>("#news-search");
+  const category = document.querySelector<HTMLSelectElement>("#news-category");
+  const month = document.querySelector<HTMLSelectElement>("#news-month");
+  const count = document.querySelector<HTMLElement>(".news-results-count");
+  const empty = document.querySelector<HTMLElement>("#news-no-results");
+  if (controls && search && category && month && count && empty) {
+    const params = new URLSearchParams(location.search);
+    search.value = params.get("q") ?? "";
+    category.value = params.get("category") ?? "";
+    month.value = params.get("month") ?? "";
+    if (category.selectedIndex < 0) category.value = "";
+    if (month.selectedIndex < 0) month.value = "";
+    const filter = () => {
+      const terms = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      let visible = 0;
+      for (const group of document.querySelectorAll<HTMLElement>(".news-month")) {
+        let groupCount = 0;
+        for (const entry of group.querySelectorAll<HTMLElement>(".news-archive-entry")) {
+          const matches = (!category.value || entry.dataset.category === category.value)
+            && (!month.value || group.dataset.month === month.value)
+            && terms.every((term) => entry.dataset.search?.includes(term));
+          entry.hidden = !matches;
+          if (matches) groupCount++;
+        }
+        group.hidden = groupCount === 0;
+        visible += groupCount;
+      }
+      count.textContent = `${visible} ${visible === 1 ? "article" : "articles"}`;
+      empty.hidden = visible !== 0;
+      const url = new URL(location.href);
+      for (const [key, value] of [["q", search.value], ["category", category.value], ["month", month.value]]) {
+        if (value) url.searchParams.set(key, value);
+        else url.searchParams.delete(key);
+      }
+      history.replaceState(history.state, "", url);
+      for (const link of document.querySelectorAll<HTMLAnchorElement>(".news-section-nav a")) {
+        const target = new URL(link.href);
+        const active = target.pathname === "/news/archive/" && (target.searchParams.get("category") ?? "") === category.value;
+        if (active) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      }
+    };
+    search.addEventListener("input", filter);
+    category.addEventListener("change", filter);
+    month.addEventListener("change", filter);
+    controls.hidden = false;
+    filter();
+  }
+</script>

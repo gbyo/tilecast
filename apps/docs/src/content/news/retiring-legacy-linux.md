@@ -3,6 +3,8 @@ title: "Retiring the Legacy Linux Player"
 description: "Tilecast Edge replaces the Electron-based Linux Player in Tilecast 1.6."
 publishedAt: 2026-12-04T04:08:00Z
 category: announcement
+edition: "Tilecast 1.6"
+topics: ["players", "linux"]
 ---
 
 Starting with Tilecast 1.6, we're retiring the original Linux Player. The Electron-based AppImage was how Tilecast first ran on the computers we repurposed for school signage. Tilecast Edge now replaces it as our Linux Player.

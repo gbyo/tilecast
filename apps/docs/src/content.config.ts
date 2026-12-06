@@ -22,6 +22,10 @@ export const collections = {
           .enum(["release", "announcement", "project-update", "story"])
           .optional(),
         author: z.string().min(1).optional(),
+        edition: z.string().min(1).optional(),
+        featured: z.boolean().default(false),
+        topics: z.array(z.string().min(1)).default([]),
+        milestoneAt: z.coerce.date().optional(),
         version: z.string().min(1).optional(),
         cover: z.object({ image: image(), alt: z.string().min(1) }).optional(),
       }),

@@ -2,6 +2,8 @@
 title: "Introducing Tilecast Managed"
 description: "A new way to self-host Tilecast, with server setup, updates, backups, and recovery managed from Studio."
 publishedAt: 2026-12-02T20:18:00Z
+edition: "Tilecast 1.6"
+topics: ["managed", "installation"]
 ---
 
 Running your own digital signage server should not mean spending your time maintaining it. Tilecast began as a way to bring old school displays back into use, and it remains free, open source, and self-hosted. With Tilecast 1.6, we're preparing a new installation method for people who want to run Tilecast without managing a Docker Compose project themselves.

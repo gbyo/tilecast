@@ -3,6 +3,8 @@ title: "Introducing Plugin Manifest API 3"
 description: "Shared settings, connections, feeds, and permissions for Tilecast plugins, and a new starting point for independent extensions."
 publishedAt: 2026-12-06T00:00:00Z
 category: announcement
+edition: "Tilecast 1.6"
+topics: ["plugins", "extensions"]
 ---
 
 When we [introduced Plugin API v2](/news/plugin-api-v2/), we separated a plugin's Server, Studio, and Player contributions. A plugin could ask for the specific services it needed rather than being built around a particular type of content on screen. Plugin Manifest API 3 builds on that work.

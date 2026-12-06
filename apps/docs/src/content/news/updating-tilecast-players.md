@@ -3,6 +3,8 @@ title: "Updating your displays from Studio"
 description: "Player Updates now starts with the screens you need to update."
 publishedAt: 2026-12-06T00:00:00Z
 category: announcement
+edition: "Tilecast 1.6"
+topics: ["players", "updates"]
 ---
 
 Until now, updating a Player in Studio meant finding a release, downloading its files to the Server, then creating a deployment and selecting the screens that could use it. That's still useful if you're managing a particular build, but most of the time you already know which screens you want to update.

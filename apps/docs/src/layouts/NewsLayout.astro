@@ -6,10 +6,12 @@ import "../styles/news.css";
 interface Props {
   title: string;
   description: string;
+  imageUrl?: string;
+  imageAlt?: string;
   head?: StarlightPageProps["frontmatter"]["head"];
 }
 
-const { title, description, head = [] } = Astro.props;
+const { title, description, head = [], imageUrl, imageAlt } = Astro.props;
 const siteImage = new URL("/social-card.png", Astro.site).href;
 const pageTitle = `${title.replaceAll("&", "&amp;").replaceAll("<", "&lt;")} | Tilecast`;
 ---
@@ -26,8 +28,8 @@ const pageTitle = `${title.replaceAll("&", "&amp;").replaceAll("<", "&lt;")} | T
   head: [
     { tag: "title", content: pageTitle },
     { tag: "meta", attrs: { property: "og:site_name", content: "Tilecast" } },
-    { tag: "meta", attrs: { property: "og:image", content: siteImage } },
-    { tag: "meta", attrs: { property: "og:image:alt", content: "Tilecast logo and Studio overview" } },
+    { tag: "meta", attrs: { property: "og:image", content: imageUrl ?? siteImage } },
+    { tag: "meta", attrs: { property: "og:image:alt", content: imageAlt ?? "Tilecast logo and Studio overview" } },
     { tag: "meta", attrs: { name: "twitter:card", content: "summary_large_image" } },
     ...head,
   ],

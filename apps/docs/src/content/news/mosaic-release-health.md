@@ -3,6 +3,8 @@ title: "Understanding how Tilecast releases perform"
 description: "Mosaic can use optional, aggregated failure reports to help identify regressions in individual Player releases."
 publishedAt: 2026-12-06T00:00:00Z
 category: project-update
+edition: "Tilecast 1.6"
+topics: ["reliability", "privacy", "updates"]
 ---
 
 A display can stop playing for a number of reasons: a video stalls, a renderer stops responding, or a new presentation never gets its first frame. When several installations see the same problem after an update, we'd like to be able to tell which release introduced it without collecting the content that was on those screens.

@@ -1,0 +1,9 @@
+---
+import { newsSections } from "../news";
+const { archive = false } = Astro.props;
+---
+<nav class="news-section-nav" aria-label="News categories">
+  <a href="/news/" aria-current={!archive ? "page" : undefined}>All</a>
+  {newsSections.map(([key, label]) => <a href={`/news/archive/?category=${key}`}>{label}</a>)}
+  <a class="news-nav-archive" href="/news/archive/" aria-current={archive ? "page" : undefined}>Archive</a>
+</nav>
