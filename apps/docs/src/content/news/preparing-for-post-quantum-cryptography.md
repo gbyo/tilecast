@@ -3,6 +3,8 @@ title: "Preparing Tilecast for post-quantum cryptography"
 description: "How Tilecast 1.6 changes encrypted connections, display setup, and the way updates are signed."
 publishedAt: 2026-12-06T00:00:00Z
 category: project-update
+edition: "Tilecast 1.6"
+topics: ["security", "players", "updates"]
 ---
 
 When you send a presentation to a display, connect to Studio, or install an update, Tilecast depends on cryptography to protect the connection and establish that the software came from the publisher you trust. The algorithms used for much of that work today weren't designed to withstand a sufficiently capable quantum computer.
