@@ -41,17 +41,8 @@ export const newsSections = [
   ["story", "Stories"],
 ] as const;
 
-// Associate the existing 1.6 coverage without rewriting archived frontmatter.
-// Future posts can declare an edition and topics directly in their frontmatter.
-const launchEdition = new Set([
-  "release-v1-6-0", "introducing-tilecast-managed", "tilecast-managed-availability",
-  "plugin-api-v3", "preparing-for-post-quantum-cryptography",
-  "setting-up-a-display-from-your-phone", "mosaic-release-health",
-  "updating-tilecast-players", "retiring-legacy-linux",
-]);
-
 export function newsEdition(post: NewsPost) {
-  return post.data.edition ?? (launchEdition.has(post.id) ? "Tilecast 1.6" : undefined);
+  return post.data.edition;
 }
 
 export function newsLead(posts: NewsPost[]) {
