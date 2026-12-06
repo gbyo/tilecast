@@ -1,7 +1,6 @@
 ---
 // Release status of Tilecast Managed, from deploy/managed/readiness.json.
-// It says "not released" until that model is enabled with a launch record,
-// and lists a platform as qualified only when the launch record names it.
+// Early-access downloads and qualification are separate.
 // Historical VM testing is displayed separately from release qualification.
 import { Aside, Badge } from "@astrojs/starlight/components";
 import readiness from "../../../../deploy/managed/readiness.json";
@@ -33,15 +32,17 @@ const vmReports = Object.values(
         <a href="/setup/installation-methods/">Check the qualified platforms.</a>
       )}
     </Aside>
+  ) : status.earlyAccess ? (
+    <Aside type="note" title="Tilecast Managed early access">
+      Try the signed Tilecast {status.earlyAccess.version} installer on a dedicated
+      Debian or Ubuntu test host. Production host qualification is in progress.
+      {!platforms && (
+        <>{" "}<a href="/administration/managed/#install-tilecast-managed">Install Tilecast Managed.</a></>
+      )}
+    </Aside>
   ) : (
     <Aside type="caution" title="Tilecast Managed is not released yet">
-      Tilecast Managed is {status.label.toLowerCase()}. Don't use it for a
-      production installation. Use Tilecast Container until Managed is released
-      for your host.{!platforms && (
-        <>
-          {" "}<a href="/setup/installation-methods/">See platform test results.</a>
-        </>
-      )}
+      <a href="/installation/">Install Tilecast Container.</a>
     </Aside>
   )
 }

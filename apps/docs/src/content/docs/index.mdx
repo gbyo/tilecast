@@ -88,8 +88,7 @@ hero:
 import ProductTour from "../../components/ProductTour.astro";
 import HomeSections from "../../components/HomeSections.astro";
 import ProductFooter from "../../components/ProductFooter.astro";
-import { Card, CardGrid } from "@astrojs/starlight/components";
-import ManagedStatus from "../../components/ManagedStatus.astro";
+import { Card, CardGrid, LinkButton } from "@astrojs/starlight/components";
 
 <ProductTour />
 
@@ -101,20 +100,18 @@ Choose how to run Tilecast on your own infrastructure. Both methods use the same
 
 <CardGrid>
   <Card title="Tilecast Managed" icon="setting">
-    On a qualified, dedicated Linux host, the Tilecast Supervisor manages installation, updates, and backups for you.
+    On a dedicated Debian or Ubuntu computer, the Tilecast Supervisor manages installation, updates, and backups for you.
 
-    [Tilecast Managed guide](/administration/managed/) · [Introducing Tilecast Managed](/news/introducing-tilecast-managed/)
+    <LinkButton href="/administration/managed/" icon="right-arrow">Install Tilecast Managed</LinkButton>
 
   </Card>
   <Card title="Tilecast Container" icon="seti:docker">
     Run Tilecast with Docker Compose and manage the deployment yourself, including on a host that runs other services.
 
-    [Container installation guide](installation/) · [Read the installer](/install-container.sh)
+    <LinkButton href="/installation/" icon="right-arrow" variant="secondary">Install Tilecast Container</LinkButton>
 
   </Card>
 </CardGrid>
-
-<ManagedStatus />
 
 [Compare installation methods](setup/installation-methods/) · [Find your setup](setup/)
 

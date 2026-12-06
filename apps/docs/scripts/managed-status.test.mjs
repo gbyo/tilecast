@@ -16,6 +16,7 @@ import {
   managedPlatformEvidence,
   managedStatus,
   renderManagedBootstrap,
+  renderManagedPreviewBootstrap,
 } from "../src/managed/status.mjs";
 
 const model = JSON.parse(
@@ -129,6 +130,54 @@ test("the bootstrap installs nothing before launch", () => {
         stdio: "pipe",
       }),
     (error) => error.status === 1,
+  );
+});
+
+test("early access pins the immutable installer without granting production qualification", () => {
+  const release = { ...model, stage: "release", launch: null };
+  const status = managedStatus(release);
+  assert.equal(status.enabled, false);
+  assert.equal(
+    status.platforms.some((platform) => platform.qualified),
+    false,
+  );
+  assert.equal(status.earlyAccess.version, "1.6.0");
+  assert.doesNotMatch(renderManagedBootstrap(release), /releases\/download/);
+  const script = renderManagedPreviewBootstrap(release);
+  assert.match(
+    script,
+    /releases\/download\/v1\.6\.0\/tilecast-managed-install\.sh/,
+  );
+  assert.match(
+    script,
+    /bd6c37079970fc50e848aecfd4f2c1d7c57358a57d1de48951ee22e305e0f2d9/,
+  );
+  assert.match(script, /early access: use a test host/);
+  assert.match(script, /sha256sum --check --status/);
+  execFileSync("bash", ["-n"], { input: script });
+  for (const stage of ["development", "qualification"]) {
+    const beforeRelease = { ...model, stage, launch: null };
+    assert.doesNotMatch(
+      renderManagedPreviewBootstrap(beforeRelease),
+      /releases\/download/,
+    );
+  }
+  const launched = { ...model, stage: "enabled", launch };
+  assert.equal(
+    renderManagedPreviewBootstrap(launched),
+    renderManagedBootstrap(launched),
+  );
+  assert.doesNotMatch(
+    renderManagedPreviewBootstrap({ ...release, earlyAccess: null }),
+    /releases\/download/,
+  );
+  assert.throws(
+    () =>
+      renderManagedPreviewBootstrap({
+        ...release,
+        earlyAccess: { ...release.earlyAccess, version: "1.6.0-beta.1" },
+      }),
+    /Stable release/,
   );
 });
 

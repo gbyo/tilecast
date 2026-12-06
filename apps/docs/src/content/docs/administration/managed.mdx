@@ -5,34 +5,32 @@ description: Install, update, back up, move to, troubleshoot, and remove Tilecas
 
 import { Steps } from "@astrojs/starlight/components";
 import ManagedStatus from "../../../components/ManagedStatus.astro";
+import ManagedInstall from "../../../components/ManagedInstall.astro";
 
 Tilecast Managed runs Tilecast Server on a dedicated Debian or Ubuntu computer. A system service, the **Tilecast Supervisor**, installs the Server and PostgreSQL in Docker, keeps them running, verifies and installs updates, and takes backups. You manage it from Studio or with the `tilecast-admin` command on the host.
 
 <ManagedStatus platforms />
 
-If Managed isn't released for your host, install with [Tilecast Container](../../installation/). [Choose an installation method](../../setup/installation-methods/) compares the two.
-
 ## Requirements
 
-- A Debian or Ubuntu host with systemd marked as Qualified in the table above.
+- Debian 12 or 13, or Ubuntu 22.04 or 24.04, with systemd on AMD64 or ARM64. Use a dedicated test host for early access, or a qualified host for a production installation.
 - At least 2 GB of memory and 10 GB of free space in `/var/lib`. Media and backups need more.
 - A computer that runs nothing else in Docker under the Compose project name `tilecast`.
-- Outbound HTTPS to `ghcr.io`, `github.com`, and `tuf.tilecast.org` during installation and updates.
+- Outbound HTTPS to `ghcr.io`, `github.com`, and `tilecast.org` during installation and updates.
+- Bash and curl.
 - Docker Engine 25 or later. The installer can install it from Docker's repository if you agree.
 
 ## Install Tilecast Managed
 
 Download the installer, read it, then run it with `sudo`.
 
-```sh title="On the Tilecast host"
-curl -fsSL https://tilecast.org/install-managed.sh -o install-managed.sh
-```
+<ManagedInstall />
 
-```sh
-sudo bash install-managed.sh
-```
+`install-managed.sh` downloads the pinned release installer, checks its SHA-256, and runs it. The installer asks before installing Docker Engine. When it finishes, open the Studio address it prints and enter the setup code.
 
-`install-managed.sh` downloads the installer of the released version, checks its SHA-256, and runs it. The site bootstrap relies on HTTPS for its first download. To authenticate the release installer independently, download `tilecast-managed-install.sh` and its `.sigstore.json` bundle from the release page. Set `COMMIT` to the source commit for the intended release. Verify with an independently installed GitHub CLI.
+### Verify the installer independently
+
+The site bootstrap relies on HTTPS for its first download. To authenticate the release installer independently, download `tilecast-managed-install.sh` and its `.sigstore.json` bundle from the [release page](https://github.com/gbyo/tilecast/releases). Set `COMMIT` to the source commit for the intended release. Verify with an independently installed GitHub CLI.
 
 ```sh
 gh attestation verify tilecast-managed-install.sh \
@@ -58,6 +56,12 @@ Common options:
 | `--channel beta`      | Follow Beta releases. Use it only for testing.                                                                                               |
 
 Run `sudo bash install-managed.sh --help` for every option. If the installation stops, fix the problem it reports and run the same command again. It continues from where it stopped.
+
+For a test host with no Docker Engine, you can allow the installer to install Docker without prompting:
+
+```sh
+sudo bash install-managed.sh --install-docker --yes
+```
 
 ## Finish setup in Studio
 
@@ -120,6 +124,8 @@ If a restore cannot confirm that the data is intact, Tilecast Server stays stopp
 Archives stay on the host until you copy them somewhere else. Configure an off-site Restic repository in Studio to keep copies on another computer or service, then check it with `sudo tilecast-admin backup offsite status`. Keep the repository password somewhere other than the Tilecast host.
 
 ## Move from Tilecast Container
+
+Back up your installation and copy its archive and keys off the host first. Test the adoption and recovery process with a separate installation during early access.
 
 Run the Tilecast Managed installer on the host of a Tilecast Container installation. The installer finds the Compose project `tilecast` and asks whether to adopt it. Nothing changes until you accept the adoption plan.
 

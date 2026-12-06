@@ -521,7 +521,7 @@ test("Tilecast Container is the installation method until Managed is released", 
     (item) => item.id === "installation-method",
   );
   assert.equal(note?.placement, "install-server");
-  assert.match(note!.text, /not released yet/);
+  assert.match(note!.text, /Managed early access/);
   assert.match(
     buildSummary(answers),
     /Installation method: Tilecast Container/,

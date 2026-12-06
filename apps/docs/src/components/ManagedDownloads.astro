@@ -1,8 +1,7 @@
 ---
-// Tilecast Managed files of a published release. They are listed only when
-// deploy/managed/readiness.json is enabled and the release carries them;
-// before that, a release may hold qualification builds that are not for
-// installation, so none is linked.
+// Production packages are listed only for qualified architectures.
+// Early access offers the pinned installer, not raw packages.
+import { LinkButton } from "@astrojs/starlight/components";
 import readiness from "../../../../deploy/managed/readiness.json";
 import { managedStatus } from "../managed/status.mjs";
 
@@ -41,6 +40,8 @@ const size = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
 
 {
   listed ? (
+    <>
+    <LinkButton href="/administration/managed/#install-tilecast-managed" icon="right-arrow">Install Tilecast Managed</LinkButton>
     <ul>
       {files.map(({ label, asset }) => (
         <li>
@@ -49,12 +50,20 @@ const size = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
         </li>
       ))}
     </ul>
+    </>
+  ) : status.earlyAccess ? (
+    <>
+      <p>Early access for dedicated Debian and Ubuntu test hosts (Tilecast {status.earlyAccess.version}).</p>
+      <LinkButton href="/administration/managed/#install-tilecast-managed" icon="right-arrow">
+        Install Tilecast Managed
+      </LinkButton>
+      <p><a href="/install-managed-preview.sh">Download the installer</a></p>
+    </>
   ) : status.enabled ? (
     <p>The qualified release's download files are currently unavailable.</p>
   ) : (
     <p>
-      Not released yet: {status.label.toLowerCase()}. No Tilecast Managed
-      package is offered for installation.
+      <a href="/administration/managed/">Tilecast Managed guide</a>
     </p>
   )
 }
