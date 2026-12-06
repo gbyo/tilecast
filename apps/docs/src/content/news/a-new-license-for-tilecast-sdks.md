@@ -5,6 +5,9 @@ publishedAt: 2026-11-29T19:10:16Z
 historical: true
 category: announcement
 topics: ["plugins", "extensions", "licensing"]
+cover:
+  image: "../../assets/news/a-new-license-for-tilecast-sdks.webp"
+  alt: "Abstract artwork: a solid cobalt tile beside a green outline of a tile, with small green tiles moving away to the right."
 ---
 
 Developers can now use Tilecast's development libraries in independent open-source and proprietary projects. You can build a Widget, develop an extension package or connect your own software to Tilecast under a license of your choice, subject to the Apache license terms.
