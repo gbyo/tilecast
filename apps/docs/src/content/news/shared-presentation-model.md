@@ -6,8 +6,6 @@ historical: true
 category: project-update
 ---
 
-_Retrospective article, dated to the original milestone._
-
 A preview in Studio should follow the same presentation rules as the display. If each keeps its own rules for advancing a playlist zone or deciding what to show when content is missing, the two can disagree.
 
 We've extracted a shared Presentation Model. It contains deterministic decisions about content availability, playback defaults, playlist advancement, native video loops, and zone fallback. Studio and the Player Runtime use those decisions while retaining their own rendering and host integration.

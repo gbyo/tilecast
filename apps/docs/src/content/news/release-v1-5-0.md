@@ -7,8 +7,6 @@ category: release
 version: "1.5.0"
 ---
 
-_Retrospective article, dated to the original release._
-
 The Countdown Widget has a new design, supports fonts from the organization font library, and lets you change the background opacity. The ticker also has a configurable text scale, and a manual text-list Data Source gives you another way to enter content without an external feed.
 
 Tilecast Edge is now recommended for dedicated Linux signage, following qualification on Debian 13 with Intel i915 DRM/KMS and HDMI output. Other hardware and optional features have their own qualification limits. This release also includes more Studio translations, improvements to iPad layouts, and fixes for Player recovery, updates, and playlist playback.

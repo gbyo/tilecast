@@ -6,8 +6,6 @@ historical: true
 category: announcement
 ---
 
-_Retrospective article, dated to the original milestone._
-
 We're building an iPhone and iPad app for the people who manage Tilecast installations. Rather than rebuilding every part of Studio in SwiftUI, the app connects to your Server and uses the Studio interface it already provides.
 
 You can add server profiles and switch between them. The host uses separate web storage for each installation, and Studio supplies the navigation catalog. On iPhone, the app uses native tabs. On iPad, it uses a native sidebar.

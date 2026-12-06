@@ -1,22 +1,23 @@
 ---
 import type { CollectionEntry } from "astro:content";
-import { formatNewsDate, newsCategories } from "../news";
+import NewsDateNote from "./NewsDateNote.astro";
+import { formatNewsDate, newsCategories, newsDateNote } from "../news";
 
 interface Props {
   data: CollectionEntry<"news">["data"];
-  article?: boolean;
   minutes?: number;
 }
 
-const { data, article = false, minutes } = Astro.props;
-const { category, version, author, historical, publishedAt } = data;
+const { data, minutes } = Astro.props;
+const { category, version, author, publishedAt } = data;
+const note = newsDateNote(data);
 ---
 
 <p class="news-metadata">
   {category && <span class="news-category">{newsCategories[category]}</span>}
   {version && !data.title.includes(version) && <span>Version {version}</span>}
   {author && <span>{author}</span>}
-  <span>{historical && (article ? "Archive date: " : "Archive · ")}<time datetime={publishedAt.toISOString()}>{formatNewsDate(publishedAt)}</time></span>
+  <span class="news-date"><time datetime={publishedAt.toISOString()}>{formatNewsDate(publishedAt)}</time>{note && <NewsDateNote note={note} />}</span>
   {data.milestoneAt && <span>Milestone: {formatNewsDate(data.milestoneAt)}</span>}
   {minutes !== undefined && <span>{minutes} min read</span>}
 </p>

@@ -7,8 +7,6 @@ category: release
 version: "1.0.0"
 ---
 
-_Retrospective article, dated to the original release._
-
 Tilecast 1.0.0 is our first Stable release. It brings together the work on Studio, the Server and the Players under one coordinated release.
 
 ## Manage access to your installation
