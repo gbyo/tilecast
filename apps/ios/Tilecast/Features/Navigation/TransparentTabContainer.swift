@@ -21,16 +21,19 @@ struct TransparentTabContainer: UIViewRepresentable {
     /// Studio's web view is showing behind the tabs. Only the tab bar and
     /// the navigation bar keep their touches then; the More list keeps all.
     var studioVisible: Bool
+    @Environment(StudioSlot.self) private var slot
 
     func makeUIView(context: Context) -> Probe { Probe() }
 
     func updateUIView(_ view: Probe, context: Context) {
         view.studioVisible = studioVisible
+        view.slot = slot
         view.clearContainer()
     }
 
     final class Probe: UIView {
         var studioVisible = false
+        weak var slot: StudioSlot?
 
         override init(frame: CGRect) {
             super.init(frame: frame)
@@ -60,6 +63,17 @@ struct TransparentTabContainer: UIViewRepresentable {
             while let current = responder {
                 if let controller = current as? UIViewController, let tabs = controller.tabBarController {
                     Self.clear(tabs.view, depth: 0)
+                    // Report the real obstruction after SwiftUI has finished
+                    // its update. Measure again inside the task so rotation
+                    // cannot publish a captured, stale frame.
+                    Task { @MainActor [weak self, weak tabs] in
+                        guard let self, let tabs, let window = tabs.tabBar.window,
+                              self.window === window, !tabs.tabBar.isHidden else { return }
+                        self.slot?.reportTabBar(
+                            frame: tabs.tabBar.convert(tabs.tabBar.bounds, to: window),
+                            window: window.bounds
+                        )
+                    }
                     // The tab controller's view, and every wrapper SwiftUI
                     // puts around it up to its hosting view, can swallow a
                     // touch that no content claims.
@@ -118,10 +132,14 @@ private enum PassthroughHitTest {
         let subclass: AnyClass = objc_getClass(name) as? AnyClass ?? objc_allocateClassPair(base, name, 0)!
         let block: @convention(block) (UIView, CGPoint, UIEvent?) -> UIView? = { view, point, event in
             MainActor.assumeIsolated {
-                guard let hit = original(view, selector, point, event) else { return nil }
+                let hit = original(view, selector, point, event)
                 // While the More list shows, nothing is behind: behave normally.
                 guard studioVisible(on: view) else { return hit }
-                return keeps(hit, below: view) ? hit : nil
+                if let hit, keeps(hit, below: view) { return hit }
+                // SwiftUI can report a hosting container (or nothing) as the
+                // hit for a native toolbar item. Ask the actual visible UIKit
+                // bars for their hit before letting the touch reach Studio.
+                return chromeHit(in: view, at: point, event: event)
             }
         }
         let encoding = method_getTypeEncoding(class_getInstanceMethod(base, selector)!)
@@ -129,6 +147,23 @@ private enum PassthroughHitTest {
         if objc_getClass(name) == nil { objc_registerClassPair(subclass) }
         subclasses[ObjectIdentifier(base)] = subclass
         return subclass
+    }
+
+    @MainActor
+    private static func chromeHit(in root: UIView, at point: CGPoint, event: UIEvent?) -> UIView? {
+        guard !root.isHidden, root.alpha > 0.01, root.isUserInteractionEnabled,
+              root.point(inside: point, with: event) else { return nil }
+        for child in root.subviews.reversed() {
+            let local = root.convert(point, to: child)
+            guard !child.isHidden, child.alpha > 0.01, child.isUserInteractionEnabled,
+                  child.point(inside: local, with: event) else { continue }
+            if child is UITabBar || child is UINavigationBar {
+                if let hit = child.hitTest(local, with: event) { return hit }
+            } else if let hit = chromeHit(in: child, at: local, event: event) {
+                return hit
+            }
+        }
+        return nil
     }
 
     /// A hit on the tab bar or the navigation bar. Everything else, empty

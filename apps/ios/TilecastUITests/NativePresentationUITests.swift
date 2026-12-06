@@ -22,7 +22,7 @@ final class NativePresentationUITests: XCTestCase {
     /// Launches with no servers, then adds the fixture through the app's
     /// own add-server flow.
     @MainActor private func launchWithFixtureServer(extraArguments: [String] = []) {
-        if isPad { XCUIDevice.shared.orientation = .landscapeLeft }
+        XCUIDevice.shared.orientation = isPad ? .landscapeLeft : .portrait
         app = XCUIApplication()
         app.launchArguments = ["-TilecastEphemeralServers", "-AppleLanguages", "(en)"] + extraArguments
         app.launch()
@@ -104,7 +104,16 @@ final class NativePresentationUITests: XCTestCase {
         XCTAssertTrue(webText("Layouts page").waitForExistence(timeout: 10), "Studio's router navigated")
         XCTAssertEqual(webTextStarting("Document ").label, mainDocument, "the main page was not reloaded")
         if isPad {
-            XCTAssertTrue(app.collectionViews["native.sidebar"].exists)
+            // iPad starts with a content-first tab bar. Reveal the system
+            // sidebar when needed; a permanent sidebar is not required.
+            let layouts = app.buttons["Layouts"]
+            if !layouts.exists || !layouts.isHittable {
+                let toggle = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'sidebar'")).firstMatch
+                XCTAssertTrue(toggle.wait(for: \.isHittable, toEqual: true, timeout: 10))
+                toggle.tap()
+            }
+            XCTAssertTrue(layouts.wait(for: \.isHittable, toEqual: true, timeout: 10))
+            XCTAssertTrue(layouts.isSelected, "native selection follows navigation/state")
         } else {
             XCTAssertTrue(app.tabBars.buttons["More"].isSelected, "native selection follows navigation/state")
         }
@@ -113,6 +122,7 @@ final class NativePresentationUITests: XCTestCase {
     @MainActor
     func testADrillInPageGetsANativeBackBar() throws {
         launchWithFixtureServer()
+        let document = webTextStarting("Document ").label
         XCTAssertFalse(app.buttons["native.back"].exists, "a top-level page has no bar")
         app.webViews.buttons["Open screen detail"].tap()
         XCTAssertTrue(webText("Screen detail page").waitForExistence(timeout: 10))
@@ -120,8 +130,10 @@ final class NativePresentationUITests: XCTestCase {
         XCTAssertTrue(back.waitForExistence(timeout: 10), "SwiftUI shows Studio's back button")
         XCTAssertEqual(back.label, "Fleet", "named for the page it leads to")
         XCTAssertTrue(app.navigationBars.staticTexts["Lobby north"].exists, "Studio's title")
+        XCTAssertTrue(back.wait(for: \.isHittable, toEqual: true, timeout: 10), "the back button receives touches above Studio")
         back.tap()
         XCTAssertTrue(webText("Fleet page").waitForExistence(timeout: 10), "Studio's router went back")
+        XCTAssertEqual(webTextStarting("Document ").label, document, "back navigation preserves the Studio document")
         XCTAssertTrue(back.waitForNonExistence(timeout: 10), "the bar goes away with the drill-in")
     }
 
