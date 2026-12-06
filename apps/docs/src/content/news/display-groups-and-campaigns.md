@@ -6,8 +6,6 @@ historical: true
 category: project-update
 ---
 
-_Retrospective article, dated to the original milestone._
-
 The August release series adds ways to manage displays together and separate preparing content from publishing it.
 
 ## Coordinate displays

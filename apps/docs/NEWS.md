@@ -50,5 +50,10 @@ RSS remain chronological. Use `milestoneAt` only when the actual milestone date
 differs from a known publication date. Existing retrospective articles retain
 their historical dates without inventing publication dates.
 
+Set `historical: true` on a retrospective article. Its date then shows a small
+note, "Retrospective article, dated to the original release" (or milestone),
+so the article body does not repeat it. Override the wording with
+`dateNote: "..."` when neither fits.
+
 Run `npm run build --workspace @tilecast/docs` from the repository root to
 validate the static site, links, archive and SEO.

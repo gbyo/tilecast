@@ -1,0 +1,30 @@
+---
+interface Props { note: string }
+const { note } = Astro.props;
+---
+<span class="news-date-note">
+  <button type="button" class="news-date-note-button" aria-label={note} aria-expanded="false">
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5" /><path d="M12 11v5.5" /><path d="M12 7.6v.01" /></svg>
+  </button>
+  <span class="news-date-note-text" aria-hidden="true">{note}</span>
+</span>
+
+<script>
+  // Hover and keyboard focus show the note in CSS; a tap or click toggles it.
+  const close = (except?: Element) => {
+    for (const open of document.querySelectorAll('.news-date-note-button[aria-expanded="true"]')) {
+      if (open !== except) open.setAttribute("aria-expanded", "false");
+    }
+  };
+  document.addEventListener("click", (event) => {
+    const button = (event.target as Element).closest(".news-date-note-button");
+    close(button ?? undefined);
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    button.setAttribute("aria-expanded", button.getAttribute("aria-expanded") === "true" ? "false" : "true");
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") close();
+  });
+</script>

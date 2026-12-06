@@ -3,10 +3,9 @@ title: Introducing Tilecast
 description: Why we started building a self-hosted digital signage platform.
 publishedAt: 2026-07-11
 historical: true
+dateNote: "Retrospective article, dated to the first recorded development milestones."
 category: announcement
 ---
-
-_Retrospective article, dated to the first recorded development milestones._
 
 Tilecast began with a need to put information on screens without replacing the computers already available to run them. At school, those screens can show announcements, schedules, and other information throughout the day. We wanted to manage the content from one place without depending on a proprietary signage service.
 

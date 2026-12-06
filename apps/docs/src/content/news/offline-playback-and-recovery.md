@@ -6,8 +6,6 @@ historical: true
 category: project-update
 ---
 
-_Retrospective article, dated to the original milestone._
-
 A screen can lose its connection to Tilecast Server and still have everything it needs to play downloaded content. Restarting playback every time the network drops would interrupt content that was working.
 
 The early Android Player recovery system distinguishes connection health from playback health. After a connection has been stable, a later disconnect resets the reconnect backoff rather than continuing from a long delay.

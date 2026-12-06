@@ -6,8 +6,6 @@ historical: true
 category: announcement
 ---
 
-_Retrospective article, dated to the original milestone._
-
 Tilecast Edge is a new Linux Player built around a native service and a WPE WebKit renderer. It shares the Player Runtime with the existing Electron-based Linux Player, but handles system integration through Linux services.
 
 The [first downloadable preview](https://github.com/gbyo/tilecast/releases/tag/edge-v0.1.0-preview.1) includes offline playback, schedules, Takeovers, Quick Present, synchronized groups, proof of play, and signed updates with rollback. It ships as a signed x86_64 archive for an existing Linux host rather than an operating system image.

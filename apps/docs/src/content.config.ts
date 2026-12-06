@@ -17,6 +17,7 @@ export const collections = {
         description: z.string().min(1),
         publishedAt: z.coerce.date(),
         historical: z.boolean().default(false),
+        dateNote: z.string().min(1).optional(),
         draft: z.boolean().default(false),
         category: z
           .enum(["release", "announcement", "project-update", "story"])

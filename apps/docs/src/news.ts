@@ -32,6 +32,12 @@ export function formatNewsDate(date: Date) {
   }).format(date);
 }
 
+/** The explanation shown beside a retrospective article's date. */
+export function newsDateNote(data: CollectionEntry<"news">["data"]) {
+  if (!data.historical) return undefined;
+  return data.dateNote ?? `Retrospective article, dated to the original ${data.category === "release" ? "release" : "milestone"}.`;
+}
+
 export type NewsPost = CollectionEntry<"news">;
 
 export const newsSections = [

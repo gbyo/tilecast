@@ -2,7 +2,8 @@
 import { Image } from "astro:assets";
 import NewsLayout from "../../layouts/NewsLayout.astro";
 import NewsNavigation from "../../components/NewsNavigation.astro";
-import { formatNewsDate, getNewsPosts, newsCategories, newsPath, newsSections, newsEdition, type NewsPost } from "../../news";
+import NewsDateNote from "../../components/NewsDateNote.astro";
+import { formatNewsDate, getNewsPosts, newsCategories, newsDateNote, newsPath, newsSections, newsEdition, type NewsPost } from "../../news";
 
 const posts = await getNewsPosts();
 const months = new Map<string, NewsPost[]>();
@@ -38,7 +39,7 @@ const monthLabel = (month: string) => new Intl.DateTimeFormat("en", { month: "lo
                 ? <Image class="news-archive-thumb" src={post.data.cover.image} alt="" widths={[240, 480]} sizes="(min-width: 42rem) 10rem, 6.5rem" loading="lazy" />
                 : <div class:list={["news-archive-thumb", "news-cover-plate", `news-plate-${post.data.category ?? "story"}`]} aria-hidden="true"><svg viewBox="0 0 120 63" focusable="false"><path d="M42 24 78 12v28L42 52Z" /></svg></div>}
               <div class="news-archive-copy">
-                <p class="news-archive-meta">{post.data.category && <span class="news-category">{newsCategories[post.data.category]}</span>}<time datetime={post.data.publishedAt.toISOString()}>{formatNewsDate(post.data.publishedAt)}</time></p>
+                <p class="news-archive-meta">{post.data.category && <span class="news-category">{newsCategories[post.data.category]}</span>}<span class="news-date"><time datetime={post.data.publishedAt.toISOString()}>{formatNewsDate(post.data.publishedAt)}</time>{newsDateNote(post.data) && <NewsDateNote note={newsDateNote(post.data)!} />}</span></p>
                 <h3 class="news-archive-title"><a href={newsPath(post.id)}>{post.data.title}</a></h3>
                 <p class="news-summary">{post.data.description}</p>
               </div>
@@ -49,7 +50,6 @@ const monthLabel = (month: string) => new Intl.DateTimeFormat("en", { month: "lo
     ))}
     <p id="news-no-results" hidden>No articles match your search. Try a different keyword or clear the filters.</p>
     <footer class="news-archive-note">
-      <p>Retrospective articles carry the date of the original release or milestone.</p>
       <p class="news-archive-links">
         <span>Feeds</span>
         <a href="/rss.xml">All news</a>{newsSections.map(([key, label]) => <a href={`/news-feed/${key}.xml`}>{label}</a>)}
