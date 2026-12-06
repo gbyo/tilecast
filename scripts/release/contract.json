@@ -251,7 +251,7 @@
       "group": "ios",
       "label": "iOS and iPadOS app",
       "status": "app-store",
-      "note": "Distributed through Apple's App Store, not as a GitHub release asset. Its availability follows Apple review and never gates a Tilecast release.",
+      "note": "Distributed through Apple's App Store, not as a GitHub release asset. Its availability follows Apple review.",
       "docs": "/developers/ios-app/"
     },
     {
