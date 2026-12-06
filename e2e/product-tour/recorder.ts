@@ -37,7 +37,7 @@ export async function hideDemoChrome(page: Page) {
 // the way Studio and the browser do: the focus ring of a text field, and the
 // highlighted segment of a time field while it is typed into.
 const replayState = `
-input[data-tour-focus]:not([type=checkbox]):not([type=radio]), textarea[data-tour-focus] {
+input[data-tour-focus]:not([type=checkbox]):not([type=radio]):not([data-slot=command-input]), textarea[data-tour-focus] {
   border-color: var(--ring) !important;
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent) !important;
 }
@@ -53,7 +53,7 @@ input[data-tour-segment=meridiem]::-webkit-datetime-edit-ampm-field {
 // The recorder runs from document start on every page, so it observes the
 // fonts Studio registers through the FontFace API (library fonts in Layouts)
 // while the page loads. startRecording then cuts the recording at a fresh
-// full snapshot: only the chapter is replayed, with those fonts.
+// full snapshot: only the chapter is replayed, with those fonts as CSS.
 // The UMD bundle registers its global on `this`, which is the window here.
 const recorderInit = `(function () {\n${recorderSource}\n}).call(window);
 (() => {
@@ -64,7 +64,7 @@ const recorderInit = `(function () {\n${recorderSource}\n}).call(window);
     collectFonts: true,
     slimDOMOptions: "all",
     maskInputOptions: { password: true },
-    sampling: { mousemove: 16, scroll: 16, input: "last", media: 800 },
+    sampling: { mousemove: 16, scroll: 16, media: 800 },
   });
 })();`;
 
@@ -84,6 +84,33 @@ export async function startRecording(page: Page) {
     sheet.setAttribute("data-tour-replay-state", "");
     sheet.textContent = css;
     document.head.append(sheet);
+    // rrweb replays a registered font by adding a FontFace of the host page to
+    // the replay frame. Chromium can load it without laying the text out again,
+    // so the replay keeps the fallback font. An @font-face rule in the snapshot
+    // belongs to the frame and has no such race.
+    const fonts = document.createElement("style");
+    fonts.setAttribute("data-tour-fonts", "");
+    fonts.textContent = (
+      window.__tourEvents as {
+        type: number;
+        data: {
+          source?: number;
+          family?: string;
+          fontSource?: string;
+          descriptors?: { weight?: string; style?: string };
+        };
+      }[]
+    )
+      .filter((event) => event.type === 3 && event.data.source === 10)
+      .map(({ data }) => {
+        const source = data.fontSource?.replace(
+          /url\((["']?)\//g,
+          `url($1${location.origin}/`,
+        );
+        return `@font-face { font-family: "${data.family}"; src: ${source}; font-weight: ${data.descriptors?.weight ?? "400"}; font-style: ${data.descriptors?.style ?? "normal"}; font-display: block; }`;
+      })
+      .join("\n");
+    document.head.append(fonts);
     // Focus is not part of the DOM, so it is mirrored into one.
     const field = (target: EventTarget | null) =>
       target instanceof HTMLInputElement ||
@@ -149,6 +176,11 @@ type RecordedEvent = {
 
 export async function stopRecording(page: Page): Promise<unknown[]> {
   const { events, mark } = await page.evaluate(() => {
+    // A replay ends at its last event, so a closing pause needs one of its own.
+    const record = window.rrwebRecord.record as unknown as {
+      addCustomEvent: (tag: string, payload: unknown) => void;
+    };
+    record.addCustomEvent("tour-end", null);
     window.__tourStop?.();
     return {
       events: window.__tourEvents as RecordedEvent[],
@@ -156,30 +188,9 @@ export async function stopRecording(page: Page): Promise<unknown[]> {
     };
   });
   const chapter = events.slice(mark);
-  const start = chapter[0].timestamp;
-  // Font registrations from page load move to the chapter start.
-  // Their relative sources become absolute so packaging localizes them.
-  const origin = new URL(page.url()).origin;
-  const fonts = events
-    .slice(0, mark)
-    .filter((event) => event.type === 3 && event.data.source === 10)
-    .map((event) => {
-      const data = event.data as { fontSource?: string };
-      const fontSource = data.fontSource?.replace(
-        /url\((["']?)\//g,
-        `url($1${origin}/`,
-      );
-      return {
-        ...event,
-        timestamp: start,
-        data: { ...event.data, fontSource },
-      };
-    });
   if (chapter[0]?.type !== 4 || chapter[1]?.type !== 2)
     throw new Error("The chapter does not start with a full snapshot.");
-  return smoothScrolls(
-    paceEntrances([chapter[0], chapter[1], ...fonts, ...chapter.slice(2)]),
-  );
+  return smoothScrolls(paceEntrances(chapter));
 }
 
 type ScrollEvent = RecordedEvent & {

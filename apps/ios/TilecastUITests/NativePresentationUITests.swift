@@ -106,12 +106,9 @@ final class NativePresentationUITests: XCTestCase {
         if isPad {
             // iPad starts with a content-first tab bar. Reveal the system
             // sidebar when needed; a permanent sidebar is not required.
-            let layouts = app.buttons["Layouts"]
-            if !layouts.exists || !layouts.isHittable {
-                let toggle = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'sidebar'")).firstMatch
-                XCTAssertTrue(toggle.wait(for: \.isHittable, toEqual: true, timeout: 10))
-                toggle.tap()
-            }
+            let sidebar = NativeSidebar(app: app)
+            sidebar.show()
+            let layouts = sidebar.destination("Layouts")
             XCTAssertTrue(layouts.wait(for: \.isHittable, toEqual: true, timeout: 10))
             XCTAssertTrue(layouts.isSelected, "native selection follows navigation/state")
         } else {
@@ -129,7 +126,12 @@ final class NativePresentationUITests: XCTestCase {
         let back = app.buttons["native.back"]
         XCTAssertTrue(back.waitForExistence(timeout: 10), "SwiftUI shows Studio's back button")
         XCTAssertEqual(back.label, "Fleet", "named for the page it leads to")
-        XCTAssertTrue(app.navigationBars.staticTexts["Lobby north"].exists, "Studio's title")
+        // UIKit may expose the title as the navigation bar's label rather
+        // than a separate static text in the adaptive iPad navigation bar.
+        let title = app.navigationBars.matching(identifier: "Lobby north").firstMatch
+        let titleText = app.navigationBars.staticTexts["Lobby north"]
+        XCTAssertTrue(title.exists || titleText.waitForExistence(timeout: 5)
+                      || title.waitForExistence(timeout: 5), "Studio's title")
         XCTAssertTrue(back.wait(for: \.isHittable, toEqual: true, timeout: 10), "the back button receives touches above Studio")
         back.tap()
         XCTAssertTrue(webText("Fleet page").waitForExistence(timeout: 10), "Studio's router went back")
