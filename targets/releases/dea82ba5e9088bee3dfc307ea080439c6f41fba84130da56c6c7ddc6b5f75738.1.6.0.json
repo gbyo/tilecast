@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "version": "1.6.0",
+  "channel": "stable",
+  "commit": "9b4d72986844f4e918ceacabd9619ad29f95a4c3",
+  "serverCommit": "9b4d72986844f4e918ceacabd9619ad29f95a4c3",
+  "server": {
+    "image": "ghcr.io/gbyo/tilecast-server@sha256:a144fc030ecd0b34300d9866e4c3531e237d56ce6ab0d3ac366fe078add18458",
+    "platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ]
+  },
+  "services": {
+    "postgres": {
+      "image": "docker.io/library/postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ]
+    },
+    "proxy": {
+      "image": "docker.io/library/caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ]
+    },
+    "tunnel": {
+      "image": "docker.io/cloudflare/cloudflared:2026.11.2@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ]
+    }
+  },
+  "supervisor": {
+    "packages": [
+      {
+        "platform": "linux/amd64",
+        "format": "deb",
+        "url": "https://github.com/gbyo/tilecast/releases/download/v1.6.0/tilecast-supervisor_1.6.0_amd64.deb",
+        "sha256": "f4ac55e17ee1ded984df6c8b821d57a96490715a02ed30c72d1d73eb4773e2f4",
+        "sizeBytes": 24546666
+      },
+      {
+        "platform": "linux/arm64",
+        "format": "deb",
+        "url": "https://github.com/gbyo/tilecast/releases/download/v1.6.0/tilecast-supervisor_1.6.0_arm64.deb",
+        "sha256": "1d5821615ae214a91e2c7bfbf23c966ee7a334a393c9303b2393ee17c8355bab",
+        "sizeBytes": 22155514
+      }
+    ]
+  },
+  "compatibility": {
+    "deploymentSchema": 2,
+    "supervisorProtocol": 1
+  }
+}
