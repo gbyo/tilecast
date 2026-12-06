@@ -7,12 +7,12 @@ Complete these checks after the first display shows content, while you still hav
 
 ## The server
 
-- **The server starts after a reboot.** Restart the host, then wait. Open Studio without running any command. Docker must start at boot, and the containers use `restart: unless-stopped`. See [Choose where to run Tilecast Server](../choose-a-server/).
-- **`TILECAST_PUBLIC_URL` is correct.** It must be the address people and Players really use. See [Networking and remote access](../../administration/networking/).
-- **HTTPS is on where it's needed.** Any address reachable from the Internet needs HTTPS, with `TILECAST_COOKIE_SECURE=true`. A local HTTP address is acceptable only on a network you trust. See [Installation](../../installation/).
+- **The server starts after a reboot.** Restart the host, then wait. Open Studio without running any command. Managed starts through the Supervisor; Container needs Docker to start at boot.
+- **The server addresses are correct.** On Managed, check [Network settings in Studio](../../administration/system/#network-setup-on-tilecast-managed). On Container, check `TILECAST_PUBLIC_URL` against the address people and Players really use.
+- **HTTPS is on where it's needed.** Any address reachable from the Internet needs HTTPS. Use Studio's Network settings on Managed or set `TILECAST_COOKIE_SECURE=true` on Container. A local HTTP address is acceptable only on a network you trust.
 - **PostgreSQL isn't exposed.** Compose doesn't publish its port. Don't add one.
-- **Credentials are secure.** `POSTGRES_PASSWORD` is long and random, the deployment's `.env` isn't in version control, and the Owner account has a strong password. Turn on two-step verification. See [Sign-in security](../../administration/sign-in-security/). To keep the database URL, SMTP password, or Presentation Network key out of the container environment, pass them as files with the `_FILE` variables in the [deployment reference](https://github.com/gbyo/tilecast/blob/main/docs/deployment.md#secret-files).
-- **Storage is persistent and backed up.** Both Docker volumes are kept. A scheduled backup runs, and you downloaded a copy to another location. See [Back up and restore Tilecast](../../administration/backups/).
+- **Credentials are secure.** Use a strong Owner password and turn on two-step verification. Managed keeps deployment secrets on the host. For Container, use a long random `POSTGRES_PASSWORD`, keep `.env` out of version control, and use the `_FILE` variables in the [deployment reference](https://github.com/gbyo/tilecast/blob/main/docs/deployment.md#secret-files) to keep secrets out of the container environment. See [Sign-in security](../../administration/sign-in-security/).
+- **Storage is persistent and backed up.** Both Docker volumes are kept. A backup runs, and you keep a copy elsewhere. See [Managed backups](../../administration/managed/#back-up-and-restore) or [Container backups](../../administration/backups/).
 
 ## The displays
 
@@ -28,7 +28,7 @@ Complete these checks after the first display shows content, while you still hav
 
 ## Staying current
 
-- **You understand updates.** Server and Player updates are separate. Decide how you will apply each, and take a backup before a server update. See [Update Tilecast Server](../../administration/server-updates/) and [Update a Player](../../players/update-a-player/).
+- **You understand updates.** Server and Player updates are separate. See [Managed updates](../../administration/managed/#update-tilecast) or [Container updates](../../administration/server-updates/), and [Update a Player](../../players/update-a-player/).
 - **You know where to monitor and respond.** [Manage Tilecast](../../manage/) links to monitoring, temporary presentations, and device actions.
 
 ## If something doesn't pass

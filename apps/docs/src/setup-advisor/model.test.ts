@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import {
   QUESTIONS,
   STEPS,
+  MANAGED_STEPS,
+  CONTAINER_INSTALL_STEP,
   buildSummary,
   decodeAnswers,
   effectiveAnswers,
@@ -33,7 +35,11 @@ const slug = (heading: string) =>
     .replace(/[^\p{L}\p{N}\s-]/gu, "")
     .replace(/\s/g, "-");
 
-const base: Answers = { host: "yes", platform: "android" };
+const base: Answers = {
+  host: "yes",
+  serverMethod: "container",
+  platform: "android",
+};
 
 test("everything local with no remote access gets the local network plan", () => {
   const answers = {
@@ -67,9 +73,9 @@ test("everything local with no remote access gets the local network plan", () =>
   );
 });
 
-test("a simple local setup asks at most five questions", () => {
+test("a simple local setup asks six questions including installation method", () => {
   const answers = { ...base, players: "same", studio: "no", network: "flat" };
-  assert.equal(flow(answers).path.length, 5);
+  assert.equal(flow(answers).path.length, 6);
   assert.equal(flow(answers).complete, true);
 });
 
@@ -78,7 +84,13 @@ test("remote Players get Cloudflare Tunnel without asking about the LAN", () => 
     const answers = { ...base, players, domain: "yes" };
     assert.equal(topologyOf(answers), "cloudflare-tunnel");
     const asked = flow(answers).path.map((q) => q.id);
-    assert.deepEqual(asked, ["players", "domain", "host", "platform"]);
+    assert.deepEqual(asked, [
+      "players",
+      "domain",
+      "host",
+      "serverMethod",
+      "platform",
+    ]);
     assert.ok(stepIds(answers).includes("cloudflare-tunnel"));
     assert.ok(considerationIds(answers).includes("access-policy"));
   }
@@ -337,7 +349,13 @@ test("a missing step never hides its configuration guidance", () => {
 });
 
 test("Player platform controls the install steps", () => {
-  const local = { host: "yes", players: "same", studio: "no", network: "flat" };
+  const local = {
+    host: "yes",
+    serverMethod: "container",
+    players: "same",
+    studio: "no",
+    network: "flat",
+  };
   assert.ok(stepIds({ ...local, platform: "linux" }).includes("install-linux"));
   assert.equal(
     stepIds({ ...local, platform: "linux" }).includes("install-android"),
@@ -365,6 +383,7 @@ test("Player platform controls the install steps", () => {
 test("Windows preview option survives the shareable URL round trip", () => {
   const answers: Answers = {
     host: "yes",
+    serverMethod: "container",
     players: "same",
     studio: "no",
     network: "flat",
@@ -484,7 +503,11 @@ test("every question has choices with unique values", () => {
 // see them. Check each one against the content directory here.
 test("every step links to an existing page and heading", () => {
   const docs = fileURLToPath(new URL("../content/docs/", import.meta.url));
-  for (const step of Object.values(STEPS)) {
+  for (const step of [
+    ...Object.values(STEPS),
+    ...Object.values(MANAGED_STEPS),
+    CONTAINER_INSTALL_STEP,
+  ]) {
     const [path, anchor] = step.href.split("#");
     assert.ok(path.endsWith("/"), `${step.id} needs a trailing slash`);
     const candidates = [
@@ -508,11 +531,13 @@ test("every step links to an existing page and heading", () => {
   }
 });
 
-test("Tilecast Container is the installation method until Managed is released", () => {
+test("the chosen method controls the guide rather than globally preferring Managed", () => {
   const answers: Answers = {
     players: "same",
     studio: "no",
+    network: "flat",
     host: "yes",
+    serverMethod: "container",
     platform: "android",
   };
   const plan = recommend(answers);
@@ -521,24 +546,139 @@ test("Tilecast Container is the installation method until Managed is released", 
     (item) => item.id === "installation-method",
   );
   assert.equal(note?.placement, "install-server");
-  assert.match(note!.text, /Managed early access/);
+  assert.match(note!.text, /Docker Compose/);
   assert.match(
     buildSummary(answers),
     /Installation method: Tilecast Container/,
   );
 
-  const released = recommend(answers, { managedAvailable: true });
+  const early = { managedEarlyAccess: true };
+  const qualified = { managedAvailable: true };
+  for (const options of [early, qualified]) {
+    const container = recommend(answers, options);
+    assert.equal(container.installation.id, "container");
+    assert.equal(
+      container.steps.find((step) => step.id === "install-server")?.href,
+      "installation/",
+    );
+  }
+  const managedAnswers = { ...answers, serverMethod: "managed" };
+  const released = recommend(managedAnswers, qualified);
   assert.equal(released.installation.id, "managed");
   assert.match(released.installation.text, /qualified, dedicated/);
   assert.equal(
     released.steps.find((step) => step.id === "install-server")?.href,
-    "setup/installation-methods/",
+    "administration/managed/#install-tilecast-managed",
   );
   assert.match(
-    buildSummary(answers, undefined, { managedAvailable: true }),
+    buildSummary(managedAnswers, undefined, qualified),
     /Installation method: Tilecast Managed/,
   );
   // Without a server yet, the follow-up plan carries the same method.
   const later = recommend({ ...answers, host: "no" });
   assert.equal((later.then ?? later).installation.id, "container");
+  const preview = recommend(managedAnswers, early);
+  assert.equal(preview.installation.id, "managed");
+  assert.match(preview.installation.title, /early access/);
+  assert.equal(
+    preview.steps.find((step) => step.id === "install-server")?.href,
+    "administration/managed/#install-tilecast-managed",
+  );
+  assert.equal(recommend(managedAnswers).installation.id, "container");
+  const unsure = recommend({ ...answers, serverMethod: "unsure" }, early);
+  assert.equal(unsure.installation.id, "container");
+  assert.equal(
+    unsure.steps.find((step) => step.id === "install-server")?.href,
+    "setup/installation-methods/",
+  );
+});
+
+test("Managed networking, backups and updates point to Supervisor-specific guides", () => {
+  const options = { managedEarlyAccess: true };
+  const managed = { ...base, serverMethod: "managed" };
+  const dual = recommend(
+    {
+      ...managed,
+      players: "same",
+      studio: "yes",
+      outage: "yes",
+      network: "flat",
+      domain: "yes",
+    },
+    options,
+  );
+  assert.equal(dual.topology.id, "local-and-remote-studio");
+  assert.doesNotMatch(
+    JSON.stringify(dual),
+    /TILECAST_PUBLIC_URL|Compose profile|no setting for two addresses/,
+  );
+  assert.equal(
+    dual.steps.filter((step) =>
+      step.href.includes("#network-setup-on-tilecast-managed"),
+    ).length,
+    1,
+  );
+  assert.equal(
+    dual.steps.find((step) => step.id === "local-and-remote")?.href,
+    "administration/system/#network-setup-on-tilecast-managed",
+  );
+  assert.equal(
+    dual.steps.find((step) => step.id === "backups")?.href,
+    "administration/managed/#back-up-and-restore",
+  );
+  assert.equal(
+    dual.steps.find((step) => step.id === "updates")?.href,
+    "administration/managed/#update-tilecast",
+  );
+  assert.ok(
+    groupConsiderations(dual)
+      .byStep.get("local-and-remote")
+      ?.some((item) => item.id === "access-policy"),
+  );
+  const remote = recommend(
+    { ...managed, players: "elsewhere", domain: "yes" },
+    options,
+  );
+  assert.doesNotMatch(
+    JSON.stringify(remote),
+    /TILECAST_PUBLIC_URL|Compose profile/,
+  );
+  assert.equal(
+    remote.steps.find((step) => step.id === "cloudflare-tunnel")?.href,
+    "administration/system/#network-setup-on-tilecast-managed",
+  );
+  const local = recommend(
+    { ...managed, players: "same", studio: "no", network: "flat" },
+    options,
+  );
+  assert.equal(
+    local.steps.find((step) => step.id === "local-network")?.href,
+    "administration/system/#network-setup-on-tilecast-managed",
+  );
+});
+
+test("saved method answers round-trip and are ignored if the host is no longer available", () => {
+  const answers: Answers = {
+    ...base,
+    players: "same",
+    studio: "no",
+    network: "flat",
+    serverMethod: "managed",
+  };
+  assert.deepEqual(
+    decodeAnswers(encodeAnswers(answers)),
+    effectiveAnswers(answers),
+  );
+  const oldLink = decodeAnswers(
+    "players=same&studio=no&network=flat&host=yes&platform=android",
+  );
+  assert.equal(flow(oldLink).path.at(-1)?.id, "serverMethod");
+  assert.equal(flow(oldLink).complete, false);
+  answers.host = "no";
+  assert.equal(effectiveAnswers(answers).serverMethod, undefined);
+  assert.equal(
+    recommend(answers, { managedEarlyAccess: true }).then?.installation.id,
+    "container",
+  );
+  assert.equal(flow(answers).complete, true);
 });

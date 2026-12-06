@@ -254,6 +254,68 @@ test("advisor does not load analytics or send answers in query strings", async (
   expect(new URL(page.url()).search).toBe("");
 });
 
+test("advisor offers both installation methods and changes the guide when the answer changes", async ({
+  page,
+}) => {
+  await page.goto(
+    "/setup/#players=same&studio=no&network=flat&host=yes&platform=android",
+  );
+  const advisor = page.locator("[data-advisor]");
+  const question = advisor.locator("[data-question=serverMethod]");
+  await expect(question).toBeVisible();
+  const early =
+    (await advisor.getAttribute("data-managed-early-access")) === "true";
+  const enabled = (await advisor.getAttribute("data-managed")) === "true";
+  await question.getByLabel(/Tilecast Container/).check();
+  await advisor.locator("[data-continue]").click();
+  // The saved Player answer remains in memory, but the wizard revisits that step.
+  await expect(advisor.locator("[data-question=platform]")).toBeVisible();
+  await advisor.locator("[data-continue]").click();
+  const result = advisor.locator("[data-result]");
+  await expect(
+    result.getByRole("link", {
+      name: "Install Tilecast Container",
+      exact: true,
+    }),
+  ).toHaveAttribute("href", "/installation/");
+  await result
+    .getByText("Review or change your answers", { exact: true })
+    .click();
+  await result
+    .getByRole("button", {
+      name: "Change answer: How do you want to run Tilecast Server?",
+    })
+    .click();
+  await expect(question).toBeVisible();
+  await question.getByLabel(/Tilecast Managed/).check();
+  await advisor.locator("[data-continue]").click();
+  await advisor.locator("[data-continue]").click();
+  if (early || enabled) {
+    await expect(
+      result.getByRole("link", {
+        name: "Install Tilecast Managed",
+        exact: true,
+      }),
+    ).toHaveAttribute(
+      "href",
+      "/administration/managed/#install-tilecast-managed",
+    );
+    await expect(
+      result.getByRole("link", { name: "Set up Tilecast on a local network" }),
+    ).toHaveAttribute(
+      "href",
+      "/administration/system/#network-setup-on-tilecast-managed",
+    );
+  } else {
+    await expect(
+      result.getByRole("link", {
+        name: "Install Tilecast Container",
+        exact: true,
+      }),
+    ).toBeVisible();
+  }
+});
+
 // The product tour's behavior is covered in product-tour.spec.ts.
 test("download center exposes direct packages and native channel tabs", async ({
   page,
