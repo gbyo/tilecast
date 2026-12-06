@@ -1242,7 +1242,7 @@
     "disableBody": "播放器将保持配对和连接状态，但普通的预定播放将停止。",
     "disableAction": "禁用播放",
     "enablePlayback": "启用播放",
-    "commandQueued": "命令排队；这并不意味着它已经完成。",
+    "commandQueued": "命令已加入队列。",
     "unknownCommand": "未知命令",
     "noResult": "还没有结果",
     "recentOps": "最近的操作",

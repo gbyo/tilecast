@@ -12,6 +12,6 @@ At publication, the Legacy AppImage remained supported for installations that us
 
 For current hardware recommendations, see the [hardware and setup guides](../../guides/).
 
-[Original development record](https://github.com/gbyo/tilecast/pull/2060).
+[Migration and playback test results](https://github.com/gbyo/tilecast/pull/2060).
 
 _Update: Starting with Tilecast 1.6, the Legacy Linux Player is retired. See [the retirement notice](../retiring-legacy-linux/)._

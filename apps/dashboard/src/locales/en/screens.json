@@ -1270,7 +1270,7 @@
     "disableBody": "The player will remain paired and connected, but ordinary scheduled playback will stop.",
     "disableAction": "Disable playback",
     "enablePlayback": "Enable playback",
-    "commandQueued": "Command queued; this does not mean it has completed.",
+    "commandQueued": "Command queued.",
     "unknownCommand": "Unknown command",
     "noResult": "No result yet",
     "recentOps": "Recent operations",

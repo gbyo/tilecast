@@ -28,6 +28,6 @@ Run `npm run plugins:new` in a Tilecast checkout to start a bundled plugin with 
 
 The starter template can publish a package to a container registry. Packages can declare settings and HTTPS connections, or keep a playlist up to date while you assign it to a screen or Display Group in Studio. Packages run in a WebAssembly sandbox.
 
-The Marketplace is awaiting its first listings. See the package guide for what each Player supports.
+The Marketplace has no listings yet. See the package guide for what each Player supports.
 
 [Build a bundled plugin](/developers/plugins/) · [Build an external package](/developers/external-packages/) · [Manage plugins](/operations/plugins/)

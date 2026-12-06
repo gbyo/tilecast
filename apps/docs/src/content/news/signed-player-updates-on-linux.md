@@ -10,6 +10,6 @@ Before the first Linux Player release, the Player Updates pipeline handled Andro
 
 The Linux update path uses signed AppImage releases published on GitHub. The Server imports their update metadata, and Studio shows Linux releases separately from Android releases.
 
-This work makes it possible to manage Linux updates from the same installation that manages Android screens without treating both as interchangeable packages. It is part of the original Electron-based Linux Player, which predates the native Edge update system.
+This update process was for the original Electron-based Linux Player. Edge uses its own update process.
 
-[Original development record](https://github.com/gbyo/tilecast/pull/202).
+[See the first signed Linux updates](https://github.com/gbyo/tilecast/pull/202).

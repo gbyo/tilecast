@@ -6,10 +6,10 @@ historical: true
 category: announcement
 ---
 
-Tilecast has a native Windows Player host for x64 and ARM64. It uses the same Player Core and Player Runtime as Edge instead of maintaining a separate implementation of playback and scheduling.
+Tilecast has a native Player for Windows on x64 and ARM64. It shares its playback and scheduling code with Edge.
 
-Windows supplies the operating system integration and the renderer host. Pairing, content preparation, updates, commands, telemetry, and recovery remain shared. This also means Studio and the release system can manage Windows as another Player platform.
+You can pair, manage, and update Windows displays from Studio.
 
-This is the implementation milestone ahead of the first coordinated beta. Windows download packages are included in [Tilecast 0.26.0-beta.3](https://github.com/gbyo/tilecast/releases/tag/v0.26.0-beta.3).
+The first downloadable Windows build shipped with [Tilecast 0.26.0-beta.3](https://github.com/gbyo/tilecast/releases/tag/v0.26.0-beta.3).
 
-[Original development record](https://github.com/gbyo/tilecast/pull/1305).
+[See the first Windows Player changes](https://github.com/gbyo/tilecast/pull/1305).

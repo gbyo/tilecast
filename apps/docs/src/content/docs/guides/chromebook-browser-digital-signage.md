@@ -9,7 +9,7 @@ Tilecast does not publish a native ChromeOS Player. You can evaluate the experim
 
 Browser Player uses a private launch link from a Tilecast Server accessed through HTTPS. Follow [Use Browser Player](../../players/install-browser/) on a test device. Testing covers Chromium; verify your browser version and Chromebook model.
 
-A managed Chromebook may restrict application installation, startup URLs or fullscreen operation. Ask its administrator what the device is allowed to do. A normal browser tab does not guarantee automatic recovery after sign-out or a power cut.
+A managed Chromebook may restrict application installation, startup URLs or fullscreen operation. Ask its administrator what the device is allowed to do. Test whether Browser Player starts again after sign-out or a power cut.
 
 ## Test the restrictions
 

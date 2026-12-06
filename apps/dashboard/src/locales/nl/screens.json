@@ -1270,7 +1270,7 @@
     "disableBody": "De speler blijft gekoppeld en verbonden, maar het normale geplande afspelen stopt.",
     "disableAction": "Schakel afspelen uit",
     "enablePlayback": "Schakel afspelen in",
-    "commandQueued": "Commando in wachtrij; dit betekent niet dat het voltooid is.",
+    "commandQueued": "Commando staat in de wachtrij.",
     "unknownCommand": "Onbekend commando",
     "noResult": "Nog geen resultaat",
     "recentOps": "Recente operaties",

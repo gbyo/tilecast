@@ -40,7 +40,7 @@ Sources for the comparison: [Author documentation](https://docs.brightsign.biz/a
 | Fleet monitoring    | Device status and diagnostic tools in BrightSign Control          | [Activity](../../operations/activity/) includes incidents, content health and screen events                           |
 | Automation          | Device APIs and BrightSign developer tools                        | [REST API, CLI and MCP](../../integrations/) for your installation; scoped access tokens                              |
 
-BrightSign is especially worth keeping when your installation uses dedicated media decoding, physical triggers or hardware interfaces that are qualified for a particular appliance. Tilecast can manage a mixed fleet of compatible devices; it is not a replacement for BrightSign's hardware-specific interactive authoring or its operating system.
+Keep BrightSign for displays that rely on its operating system, physical triggers, appliance-specific decoding, or interactive authoring. Tilecast can manage the compatible devices in the rest of a mixed fleet.
 
 ## Compare the hardware
 

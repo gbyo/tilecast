@@ -287,11 +287,9 @@ authorizes.
 The CLI performs a version and capability handshake on first use against a
 server. It reports clear errors for a server that is too old, a CLI that is
 too old, an unsupported operation, an unavailable plugin, and a feature the
-target Player does not support. The project documents a compatibility
-window and fails clearly outside it. It does not promise indefinite
-forward and backward compatibility. A new Tilecast release with a new
-bundled plugin must require no manual central CLI or MCP registration in
-that same release.
+target Player does not support. The CLI and Server must fall within the
+documented compatibility window. A new bundled plugin must work without
+manual CLI or MCP registration in the release that ships it.
 
 ## Break-glass boundary
 

@@ -235,7 +235,7 @@ There are two Widget execution classes.
 A core or bundled-plugin Widget is compiled into the Tilecast release. Hosts
 mount it directly through the trusted Widget registry and `WidgetMount`.
 
-Trusted does not mean unrestricted. The Widget SDK still withholds arbitrary
+The Widget SDK withholds arbitrary
 networking, storage, credentials, host internals, and playback evidence APIs.
 
 ### External Widget
