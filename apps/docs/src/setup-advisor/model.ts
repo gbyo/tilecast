@@ -190,20 +190,17 @@ export const QUESTIONS: Question[] = [
     id: "serverMethod",
     stage: "Server",
     text: "How do you want to run Tilecast Server?",
-    help: "Managed installs, updates, and backs up Tilecast through its Supervisor. Container lets you manage Docker Compose yourself.",
     summaryLabel: "Server installation preference",
     when: (a) => has(a, "host", "yes"),
     choices: [
       {
         value: "managed",
-        label:
-          "Tilecast Managed (Supervisor) — a dedicated, supported Debian or Ubuntu host",
+        label: "Tilecast Managed — dedicated Debian or Ubuntu host",
         summary: "a dedicated Linux host managed by Tilecast",
       },
       {
         value: "container",
-        label:
-          "Tilecast Container — an existing Docker host or installation I manage myself",
+        label: "Tilecast Container — Docker Compose",
         summary: "Docker Compose managed by me",
       },
       { value: "unsure", label: "Help me choose", summary: "not decided" },
