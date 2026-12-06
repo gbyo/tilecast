@@ -211,11 +211,10 @@ test("create", async ({ page }, info) => {
     );
   };
 
-  // Pinches and pans until the canvas is large and centered, clear of the
-  // dock and of the toast that confirms publishing.
+  // Pinches where the pointer is and pans until the canvas is large and
+  // centered, clear of the dock and of the toast that confirms publishing.
   const reveal = async () => {
     const width = 1180;
-    await director.moveTo({ x: 100, y: 800 });
     await page.keyboard.down("Control");
     while (((await canvas.boundingBox())?.width ?? width) < width) {
       await page.mouse.wheel(0, -4);
@@ -230,8 +229,8 @@ test("create", async ({ page }, info) => {
     );
   };
 
-  const director = new Director(page, 0.8);
-  await director.start({ x: 700, y: 760 });
+  const director = new Director(page, 0.7);
+  await director.start({ x: 100, y: 800 });
   await reveal();
   // Reaching the zoom bar scrolled the page.
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -239,7 +238,7 @@ test("create", async ({ page }, info) => {
   await settle(page);
   await begin(page, "create", info.project.name);
 
-  await director.pause(700);
+  await director.pause(500);
   await director.click(canvas.getByText("NO OTHER"));
   await expect(inspector).toBeVisible();
   await director.pause(250);
@@ -286,7 +285,13 @@ test("create", async ({ page }, info) => {
   await director.click(await at(940, 760));
   await director.pause(250);
   await resize(2000, 850, 1200);
-  await director.pause(600);
+  await director.pause(300);
+  // Collapsed, the inspector leaves the QR Code's corner clear. It stays
+  // collapsed for the next selection.
+  await director.click(
+    page.getByRole("button", { name: /Collapse inspector/ }),
+  );
+  await director.pause(150);
 
   await director.click(add);
   await director.pause(350);
@@ -297,10 +302,6 @@ test("create", async ({ page }, info) => {
   await director.pause(350);
   await resize(190, 190, 700);
   await director.pause(150);
-  // Collapsed, the inspector leaves the QR Code's corner clear.
-  await director.click(
-    page.getByRole("button", { name: /Collapse inspector/ }),
-  );
   const code = await selected();
   await director.drag(
     await at(code.x + code.width / 2, code.y + code.height / 2),
@@ -308,10 +309,12 @@ test("create", async ({ page }, info) => {
     1000,
   );
   await director.pause(300);
-  await director.click({ x: 100, y: 800 });
+  // The empty workspace beside the canvas clears the selection.
+  const beside = await at(1920, 874 + code.height / 2);
+  await director.click({ x: beside.x + 60, y: beside.y });
   await director.pause(150);
   await reveal();
-  await director.pause(1300);
+  await director.pause(600);
   const publish = page.getByRole("button", { name: "Publish", exact: true });
   await director.click(publish);
   await expect(page.getByText("9 screens across 3 locations")).toBeVisible();

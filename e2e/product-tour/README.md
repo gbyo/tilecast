@@ -47,6 +47,10 @@ Targeted adapters keep the replay faithful:
   with `data-tour-focus`, and the director marks the time-field segment it
   types with `data-tour-segment`. A style sheet in the recording draws the
   focus ring and the highlighted segment.
+- rrweb follows the pointer with `mousemove`. The Layout canvas cancels
+  `pointerdown` to drag and resize, so the browser sends no `mousemove` until
+  the button is released. The recorder records those pointer moves as rrweb
+  mouse samples, so the replayed cursor stays on the layer it drags.
 - Popups animate in from a starting style that Studio removes on the next
   frame. `paceEntrances` moves each removal at least three frames after the
   event before it, so the replay paints the entrance.

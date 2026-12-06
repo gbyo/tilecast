@@ -22,15 +22,15 @@
     {
       "id": "create",
       "scenario": "northward",
-      "capturedAt": "2026-12-06T19:22:12.408Z",
-      "studioCommit": "5345de697",
+      "capturedAt": "2026-12-06T20:19:16.011Z",
+      "studioCommit": "7f26f87ae",
       "recordings": {
         "light": "create.light.json",
         "dark": "create.dark.json"
       },
       "durations": {
-        "light": 32238,
-        "dark": 32206
+        "light": 25124,
+        "dark": 25227
       }
     },
     {
