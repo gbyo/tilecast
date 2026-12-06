@@ -24,7 +24,18 @@
   if (!transport) {
     return;
   }
-  var post = transport.post;
+  function post(message) {
+    // Notifications have no response to report to their callers.
+    send(message).catch(function () {});
+  }
+
+  function send(message) {
+    try {
+      return Promise.resolve(transport.post(message));
+    } catch (error) {
+      return Promise.reject(error);
+    }
+  }
 
   var listeners = new Set();
   var lastPresentation = null;
@@ -52,6 +63,7 @@
       var waiter = pending.get(message.id);
       if (waiter) {
         pending.delete(message.id);
+        clearTimeout(waiter.timeout);
         if (Object.prototype.hasOwnProperty.call(message, "error")) {
           waiter.reject(new Error(String(message.error || "request failed")));
         } else {
@@ -67,8 +79,23 @@
     return new Promise(function (resolve, reject) {
       var id = String(nextId);
       nextId += 1;
-      pending.set(id, { resolve: resolve, reject: reject });
-      post({ kind: "request", id: id, method: method, params: params || {} });
+      // Pairing can make two Server calls with a 30-second deadline each.
+      var timeout = setTimeout(function () {
+        pending.delete(id);
+        reject(new Error("host request timed out"));
+      }, 90000);
+      pending.set(id, { resolve: resolve, reject: reject, timeout: timeout });
+      send({
+        kind: "request",
+        id: id,
+        method: method,
+        params: params || {},
+      }).catch(function (error) {
+        if (pending.delete(id)) {
+          clearTimeout(timeout);
+          reject(error);
+        }
+      });
     });
   }
 

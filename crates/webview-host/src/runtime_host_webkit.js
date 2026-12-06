@@ -28,7 +28,7 @@
     .join("");
   return {
     post: function (message) {
-      send(JSON.stringify(message)).catch(function () {});
+      return send(JSON.stringify(message));
     },
     listen: function (deliver) {
       var next = function () {

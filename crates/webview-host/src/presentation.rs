@@ -617,7 +617,7 @@ impl PresentationEngine {
         }
     }
 
-    /// A WebView2 process exited. The crash is recorded as the renderer's
+    /// A WebView process failed. The failure is recorded as the renderer's
     /// last failure and reported as a playback error. It is not a refusal of
     /// the activation: as on Edge, a crash during a trial fails it only when
     /// no content evidence follows, and the recovery ladder judges playback
@@ -657,6 +657,16 @@ impl PresentationEngine {
             item_id: None,
             message: format!("renderer process failed: {kind}"),
         });
+    }
+
+    /// A dead Runtime cannot continue showing setup or another status surface.
+    /// Returns false when an attempted restart could not be scheduled.
+    fn runtime_process_terminated(&mut self, session: uuid::Uuid, now_ms: i64) -> bool {
+        self.renderer_process_failed(session, "render-process-exited:terminated");
+        if self.native.ready_without_playback(session) {
+            return self.renderer_fatal(session, "the runtime content process terminated", now_ms);
+        }
+        true
     }
 
     /// The controller or environment failed; the session is dead. Returns
@@ -1497,6 +1507,10 @@ async fn handle_event(context: &Arc<DaemonContext>, ui: &UiHandle, event: UiEven
             }
             false
         }
+        UiEvent::RuntimeProcessTerminated => {
+            let mut engine = lock(context);
+            engine.renderer_session().is_some_and(|session| !engine.runtime_process_terminated(session, now_ms))
+        }
         UiEvent::Fatal { reason } => {
             if reason == crate::ui::WINDOW_CLOSED {
                 tracing::info!(component = "presentation", event = "window_closed");
@@ -1692,6 +1706,33 @@ mod tests {
         bridge::RuntimeReady { contract_version: 1, runtime_version: "0.1.0".into(), support: None }
     }
 
+    #[test]
+    fn dead_runtime_restarts_ready_status_surfaces_and_resends_them_on_ready() {
+        let (mut engine, mut commands, session) = test_engine();
+        let ui = engine.renderer.as_ref().expect("renderer").port().ui();
+        engine.show_setup(None, 1_000);
+        assert!(engine.runtime_process_terminated(session, 1_001));
+        assert!(commands.try_recv().is_err(), "startup keeps its own readiness timer");
+        engine.renderer_ready(session, ready());
+        assert_eq!(next_post(&mut commands)["presentation"]["state"], "setup");
+        assert_eq!(next_post(&mut commands)["type"], "plugins");
+        assert!(engine.runtime_process_terminated(uuid::Uuid::new_v4(), 1_002));
+        assert!(commands.try_recv().is_err(), "an old session cannot restart the current renderer");
+        assert!(engine.runtime_process_terminated(session, 1_003));
+        assert!(matches!(commands.try_recv(), Ok(crate::ui::UiCommand::Restart { .. })));
+        assert_eq!(engine.renderer_session(), None);
+
+        let replacement = uuid::Uuid::new_v4();
+        engine
+            .media
+            .lock()
+            .expect("test fixture")
+            .bind_renderer(crate::media::RendererInstance { session: replacement });
+        engine.renderer_connected(replacement, ui, 2_000);
+        engine.renderer_ready(replacement, ready());
+        assert_eq!(next_post(&mut commands)["presentation"]["state"], "setup");
+    }
+
     fn next_post(commands: &mut tokio::sync::mpsc::Receiver<crate::ui::UiCommand>) -> Value {
         match commands.try_recv().expect("a posted message") {
             crate::ui::UiCommand::Post { message } => message,
@@ -1834,6 +1875,8 @@ mod tests {
         assert!(!engine.current_refused(), "isolated failures do not refuse the activation");
         assert!(engine.current_is_accepted());
         assert_eq!(engine.native.tracker().last_error().map(ShortToken::as_str), Some("gpu-crashed"));
+        assert!(engine.runtime_process_terminated(session, 1_001));
+        assert!(commands.try_recv().is_err(), "active playback keeps its own evidence-based recovery");
         // The item renders on its next turn and proves the activation, so
         // its trial can promote.
         assert!(engine.progress(

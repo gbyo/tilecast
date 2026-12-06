@@ -127,34 +127,35 @@ pub async fn answer(resources: Resources<'_>, request: Request<'_>, now_ms: i64)
     if request.method != "GET" && request.method != "HEAD" {
         return Response::method_not_allowed();
     }
-    let head_only = request.method == "HEAD";
     let parsed = crate::schemes::parse_request_url(request.url);
-    // Everything but the Runtime's own files needs the trusted document.
-    if !matches!(parsed, Some(SchemeRequest::Runtime(_)) | None) && !request.from_runtime {
-        return Response::not_found();
-    }
     let lock = || resources.media.lock().unwrap_or_else(|poison| poison.into_inner());
-    match parsed {
-        Some(SchemeRequest::Runtime(file)) => runtime_file(resources.runtime, &file.path, head_only),
+    let mut response = match parsed {
+        Some(SchemeRequest::Runtime(file)) => runtime_file(resources.runtime, &file.path),
+        // Everything but the Runtime's own files needs the trusted document.
+        _ if !request.from_runtime => Response::not_found(),
         Some(SchemeRequest::Media(media)) => {
             let grant = lock().resolve(resources.session, &media.capability, now_ms).cloned();
-            serve_grant(resources.cas, grant, request.range, head_only).await
+            serve_grant(resources.cas, grant, request.range).await
         }
         Some(SchemeRequest::MediaVariant(variant)) => {
             let grant = lock().resolve_variant(resources.session, variant.asset_id, variant.variant_id, now_ms);
-            serve_grant(resources.cas, grant, request.range, head_only).await
+            serve_grant(resources.cas, grant, request.range).await
         }
         Some(SchemeRequest::Widget(widget)) => {
             // Media capabilities presented here resolve to nothing: grant
             // usage is pinned at mint time.
             let grant = lock().resolve_frame(resources.session, &widget.capability, now_ms).cloned();
-            serve_frame(resources.cas, grant, request.range, head_only).await
+            serve_frame(resources.cas, grant, request.range).await
         }
         None => Response::not_found(),
+    };
+    if request.method == "HEAD" {
+        response.body = Body::Empty;
     }
+    response
 }
 
-fn runtime_file(runtime: &crate::runtime_files::RuntimeFiles, path: &str, head_only: bool) -> Response {
+fn runtime_file(runtime: &crate::runtime_files::RuntimeFiles, path: &str) -> Response {
     let Some(body) = runtime.read(path) else {
         return Response::not_found();
     };
@@ -167,7 +168,7 @@ fn runtime_file(runtime: &crate::runtime_files::RuntimeFiles, path: &str, head_o
             ("Accept-Ranges", "none".to_owned()),
             ("Cache-Control", "no-store".to_owned()),
         ],
-        body: if head_only { Body::Empty } else { Body::Bytes(body) },
+        body: Body::Bytes(body),
     }
 }
 
@@ -182,12 +183,7 @@ async fn open_granted(cas: &player_cas::ContentStore, grant: &MediaGrant) -> Opt
 
 /// Serves one resolved media grant: capability and variant loads share
 /// everything past authorization.
-async fn serve_grant(
-    cas: &player_cas::ContentStore,
-    grant: Option<MediaGrant>,
-    range: Option<&str>,
-    head_only: bool,
-) -> Response {
+async fn serve_grant(cas: &player_cas::ContentStore, grant: Option<MediaGrant>, range: Option<&str>) -> Response {
     let Some(grant) = grant.filter(|grant| grant.kind == MediaGrantKind::Media) else {
         return Response::not_found();
     };
@@ -212,19 +208,14 @@ async fn serve_grant(
         ("Cache-Control", "no-store".to_owned()),
         ("Access-Control-Allow-Origin", crate::schemes::RUNTIME_ORIGIN.to_owned()),
     ]);
-    let body = if head_only || len == 0 { Body::Empty } else { Body::File { file, offset, len } };
+    let body = if len == 0 { Body::Empty } else { Body::File { file, offset, len } };
     Response { status, reason, headers, body }
 }
 
 /// Serves one resolved frame grant: whole documents only, confined by the
 /// shared frame sandbox policy. Any `Range` answers `416` because a partial
 /// frame can never execute.
-async fn serve_frame(
-    cas: &player_cas::ContentStore,
-    grant: Option<MediaGrant>,
-    range: Option<&str>,
-    head_only: bool,
-) -> Response {
+async fn serve_frame(cas: &player_cas::ContentStore, grant: Option<MediaGrant>, range: Option<&str>) -> Response {
     let Some(grant) = grant else {
         return Response::not_found();
     };
@@ -240,11 +231,7 @@ async fn serve_frame(
         return Response::not_found();
     };
     let headers = crate::schemes::frame_headers(grant.size_bytes, kind);
-    let body = if head_only || grant.size_bytes == 0 {
-        Body::Empty
-    } else {
-        Body::File { file, offset: 0, len: grant.size_bytes }
-    };
+    let body = if grant.size_bytes == 0 { Body::Empty } else { Body::File { file, offset: 0, len: grant.size_bytes } };
     Response { status: 200, reason: "OK", headers, body }
 }
 
@@ -436,6 +423,22 @@ mod tests {
         )
         .await;
         assert_eq!(post.status, 405);
+    }
+
+    #[tokio::test]
+    async fn refused_head_requests_keep_the_get_headers_without_the_body() {
+        let fixture = fixture().await;
+        for (url, from_runtime) in
+            [("tilecast://runtime/missing.js", true), (fixture.video.0.as_str(), false), ("file:///draft", false)]
+        {
+            let get = answer(fixture.resources(), Request { url, method: "GET", range: None, from_runtime }, 0).await;
+            let head = answer(fixture.resources(), Request { url, method: "HEAD", range: None, from_runtime }, 0).await;
+            assert_eq!(get.status, 404);
+            assert_eq!(head.status, get.status);
+            assert_eq!(head.headers, get.headers);
+            assert!(head.body.is_empty());
+            assert_eq!(body_bytes(get.body), b"not found");
+        }
     }
 
     #[tokio::test]

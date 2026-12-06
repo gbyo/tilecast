@@ -21,7 +21,7 @@ where
         let app = NSApplication::sharedApplication(mtm);
         app.setActivationPolicy(NSApplicationActivationPolicy::Regular);
         let spawned = std::thread::Builder::new().name("tilecast-player".to_owned()).spawn(move || {
-            let status = player();
+            let status = std::panic::catch_unwind(std::panic::AssertUnwindSafe(player)).unwrap_or(1);
             // The daemon has shut down cleanly (or failed); AppKit has no
             // state worth unwinding.
             std::process::exit(status);
