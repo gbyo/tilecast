@@ -1,4 +1,4 @@
-// Check that the static news index and feed expose exactly the same articles.
+// Check that the static archive and feed expose exactly the same articles.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
@@ -84,6 +84,14 @@ assert.deepEqual(
 );
 assert.deepEqual([...paths].sort(), articleDirs.sort());
 assert.equal(new Set(paths).size, paths.length, "Duplicate stories in news index");
+const categorized = [];
+for (const category of ["release", "announcement", "project-update", "story"]) {
+  const categoryFeed = read("news-feed/" + category + ".xml");
+  const categoryItems = [...categoryFeed.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, item]) => item.match(/<link>([^<]+)<\/link>/)?.[1]);
+  categorized.push(...categoryItems);
+}
+assert.deepEqual(categorized.sort(), paths.map((path) => site + path).sort(), "Category feeds must partition all articles");
+
 let latest = Infinity;
 for (const [i, path] of paths.entries()) {
   const item = items[i];
@@ -102,6 +110,8 @@ for (const [i, path] of paths.entries()) {
   );
   assert.ok(article.includes(`datetime="${new Date(date).toISOString()}"`));
   assert.ok(article.includes('href="/news/"'));
+  assert.match(article, /\d+ min read/);
+  assert.ok(readFileSync(new URL(`news-social/${path.split("/")[2]}.png`, dist)).length > 0);
 }
 
 for (const path of ["index.html", "news/index.html", "news/archive/index.html"]) {
