@@ -20,7 +20,7 @@ Two new plugins show what this looks like in practice:
 
 Both use read-only access to their providers and create Data Sources that can be used in playlists or Layouts. You'll need to configure your own provider application for each; Tilecast doesn't share a credentials service for them. Both have sample data so you can try the presentation first.
 
-Countdown Bar, Emergency Alerts, and Forms have moved onto Manifest API 3 as well. Tilecast's upgrade migrations preserve existing plugin data. Older Player compatibility has automated coverage, with some physical-device checks still open.
+Countdown Bar, Emergency Alerts, and Forms have moved onto Manifest API 3 as well. Tilecast's upgrade migrations preserve existing plugin data. Automated tests cover compatibility with older Players; physical-device testing continues.
 
 ## For plugin developers
 
@@ -36,6 +36,6 @@ Tilecast 1.6 also improves the way you can develop a package outside the main re
 
 An independent package can maintain a playlist and let operators assign it to a screen or Display Group in Studio. Tilecast owns the playlist's assignment and playback rules; the package owns the contents. Installed packages still run inside the Wasm service boundary rather than as unrestricted Server plugins.
 
-This is a foundation for independent development, not a catalog of new third-party plugins. The Marketplace has no published listings yet. External Player plugin surfaces remain gated on Windows and Android pending qualification, and the Browser Player doesn't provide that surface. Kiosks, public link management, and additional Player services are not part of this release.
+Independent developers can now begin building packages for the Marketplace, which is awaiting its first published listings. External Player plugin surfaces remain gated on Windows and Android pending qualification, and the Browser Player doesn't provide that surface. Kiosks, public link management, and additional Player services are not part of this release.
 
 [Build a bundled plugin](/developers/plugins/) · [Build an external package](/developers/external-packages/) · [Manage plugins](/operations/plugins/)
