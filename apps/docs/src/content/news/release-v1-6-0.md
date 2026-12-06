@@ -6,6 +6,9 @@ category: release
 version: "1.6.0"
 edition: "Tilecast 1.6"
 topics: ["releases", "managed", "security", "plugins", "players"]
+cover:
+  image: "../../assets/news/release-v1-6-0.webp"
+  alt: "Abstract artwork: four slanted tiles in yellow, coral, blue and pale blue step upward, mixing into new colours where they overlap."
 ---
 
 Tilecast 1.6 brings a new way to run a self-hosted installation, makes displays easier to set up and maintain, and expands the tools available to extension developers.

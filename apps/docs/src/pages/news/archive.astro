@@ -1,8 +1,8 @@
 ---
+import { Image } from "astro:assets";
 import NewsLayout from "../../layouts/NewsLayout.astro";
 import NewsNavigation from "../../components/NewsNavigation.astro";
-import NewsMetadata from "../../components/NewsMetadata.astro";
-import { getNewsPosts, newsPath, newsSections, newsEdition, type NewsPost } from "../../news";
+import { formatNewsDate, getNewsPosts, newsCategories, newsPath, newsSections, newsEdition, type NewsPost } from "../../news";
 
 const posts = await getNewsPosts();
 const months = new Map<string, NewsPost[]>();
@@ -19,45 +19,65 @@ const monthLabel = (month: string) => new Intl.DateTimeFormat("en", { month: "lo
   <div class="news-index news-archive not-content">
     <NewsNavigation archive />
     <div class="news-archive-controls" hidden>
-      <label>Search news<input type="search" id="news-search" placeholder="Search titles, topics and summaries" /></label>
-      <label>Category<select id="news-category"><option value="">All categories</option>{newsSections.map(([key, label]) => <option value={key}>{label}</option>)}</select></label>
-      <label>Date<select id="news-month"><option value="">All dates</option>{[...months.keys()].map((month) => <option value={month}>{monthLabel(month)}</option>)}</select></label>
+      <div class="news-archive-search">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <label class="sr-only" for="news-search">Search news</label>
+        <input type="search" id="news-search" placeholder="Search the archive" />
+      </div>
+      <label class="sr-only" for="news-month">Date</label>
+      <select id="news-month"><option value="">All dates</option>{[...months.keys()].map((month) => <option value={month}>{monthLabel(month)}</option>)}</select>
+      <p class="news-results-count" aria-live="polite"></p>
     </div>
-    <p class="news-results-count" aria-live="polite"></p>
     {[...months].map(([month, stories]) => (
       <section class="news-edition news-month" data-month={month} aria-labelledby={`month-${month}`}>
         <h2 class="news-section-heading" id={`month-${month}`}>{monthLabel(month)}</h2>
         <ul class="news-list news-archive-list" role="list">
           {stories.map((post) => (
             <li class="news-archive-entry" data-category={post.data.category ?? ""} data-search={[post.data.title, post.data.description, newsEdition(post), ...post.data.topics].filter(Boolean).join(" ").toLowerCase()}>
-              <NewsMetadata data={post.data} />
-              <div><a href={newsPath(post.id)}>{post.data.title}</a><p class="news-summary">{post.data.description}</p></div>
+              {post.data.cover
+                ? <Image class="news-archive-thumb" src={post.data.cover.image} alt="" widths={[240, 480]} sizes="(min-width: 42rem) 10rem, 6.5rem" loading="lazy" />
+                : <div class:list={["news-archive-thumb", "news-cover-plate", `news-plate-${post.data.category ?? "story"}`]} aria-hidden="true"><svg viewBox="0 0 120 63" focusable="false"><path d="M42 24 78 12v28L42 52Z" /></svg></div>}
+              <div class="news-archive-copy">
+                <p class="news-archive-meta">{post.data.category && <span class="news-category">{newsCategories[post.data.category]}</span>}<time datetime={post.data.publishedAt.toISOString()}>{formatNewsDate(post.data.publishedAt)}</time></p>
+                <h3 class="news-archive-title"><a href={newsPath(post.id)}>{post.data.title}</a></h3>
+                <p class="news-summary">{post.data.description}</p>
+              </div>
             </li>
           ))}
         </ul>
       </section>
     ))}
     <p id="news-no-results" hidden>No articles match your search. Try a different keyword or clear the filters.</p>
-    <div class="news-archive-note">
-      <p>Historical archive dates refer to the original release or milestone, not necessarily the date the article was written.</p>
-      <div class="news-archive-links"><a href="/rss.xml">All news RSS</a>{newsSections.map(([key, label]) => <a href={`/news-feed/${key}.xml`}>{label} RSS</a>)}<a href="https://github.com/gbyo/tilecast/releases">GitHub releases</a><a href="/reference/releases/">Releases and downloads</a></div>
-    </div>
+    <footer class="news-archive-note">
+      <p>Retrospective articles carry the date of the original release or milestone.</p>
+      <p class="news-archive-links">
+        <span>Feeds</span>
+        <a href="/rss.xml">All news</a>{newsSections.map(([key, label]) => <a href={`/news-feed/${key}.xml`}>{label}</a>)}
+      </p>
+      <p class="news-archive-links">
+        <span>Releases</span>
+        <a href="/reference/releases/">Releases and downloads</a><a href="https://github.com/gbyo/tilecast/releases">GitHub releases</a>
+      </p>
+    </footer>
   </div>
 </NewsLayout>
 
 <script>
   const controls = document.querySelector<HTMLElement>(".news-archive-controls");
   const search = document.querySelector<HTMLInputElement>("#news-search");
-  const category = document.querySelector<HTMLSelectElement>("#news-category");
   const month = document.querySelector<HTMLSelectElement>("#news-month");
   const count = document.querySelector<HTMLElement>(".news-results-count");
   const empty = document.querySelector<HTMLElement>("#news-no-results");
-  if (controls && search && category && month && count && empty) {
+  if (controls && search && month && count && empty) {
     const params = new URLSearchParams(location.search);
+    const categoryLinks = [...document.querySelectorAll<HTMLAnchorElement>(".news-section-nav a")]
+      .filter((link) => new URL(link.href).pathname === "/news/archive/");
+    const categoryOf = (link: HTMLAnchorElement) => new URL(link.href).searchParams.get("category") ?? "";
+    const known = new Set(categoryLinks.map(categoryOf));
+    const category = { value: params.get("category") ?? "" };
+    if (!known.has(category.value)) category.value = "";
     search.value = params.get("q") ?? "";
-    category.value = params.get("category") ?? "";
     month.value = params.get("month") ?? "";
-    if (category.selectedIndex < 0) category.value = "";
     if (month.selectedIndex < 0) month.value = "";
     const filter = () => {
       const terms = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
@@ -82,15 +102,21 @@ const monthLabel = (month: string) => new Intl.DateTimeFormat("en", { month: "lo
         else url.searchParams.delete(key);
       }
       history.replaceState(history.state, "", url);
-      for (const link of document.querySelectorAll<HTMLAnchorElement>(".news-section-nav a")) {
-        const target = new URL(link.href);
-        const active = target.pathname === "/news/archive/" && (target.searchParams.get("category") ?? "") === category.value;
-        if (active) link.setAttribute("aria-current", "page");
+      for (const link of categoryLinks) {
+        if (categoryOf(link) === category.value) link.setAttribute("aria-current", "page");
         else link.removeAttribute("aria-current");
       }
     };
+    // The category links filter in place; without JavaScript they still load the filtered URL.
+    for (const link of categoryLinks) {
+      link.addEventListener("click", (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+        event.preventDefault();
+        category.value = categoryOf(link);
+        filter();
+      });
+    }
     search.addEventListener("input", filter);
-    category.addEventListener("change", filter);
     month.addEventListener("change", filter);
     controls.hidden = false;
     filter();

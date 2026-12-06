@@ -6,6 +6,9 @@ draft: true
 category: announcement
 edition: "Tilecast 1.6"
 topics: ["managed", "installation"]
+cover:
+  image: "../../assets/news/tilecast-managed-availability.webp"
+  alt: "Abstract artwork: slanted bands in blue, pale blue and yellow stacked so they all start on one line."
 ---
 
 When we [introduced Tilecast Managed](/news/introducing-tilecast-managed/), the idea was to make it possible to run your own Tilecast Server without becoming the person who maintains a Docker Compose project. Tilecast Managed is now available on qualified hosts, starting with Tilecast 1.6.

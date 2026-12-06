@@ -5,6 +5,9 @@ publishedAt: 2026-12-06T00:00:00Z
 category: announcement
 edition: "Tilecast 1.6"
 topics: ["plugins", "extensions"]
+cover:
+  image: "../../assets/news/plugin-api-v3.webp"
+  alt: "Abstract artwork: a coral tile set into the seam between four blue tiles, darkening where they overlap."
 ---
 
 When we [introduced Plugin API v2](/news/plugin-api-v2/), we separated a plugin's Server, Studio, and Player contributions. A plugin could ask for the specific services it needed rather than being built around a particular type of content on screen. Plugin Manifest API 3 builds on that work.

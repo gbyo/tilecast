@@ -61,10 +61,13 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page.locator(".product-footer")).toBeVisible();
     await page.getByRole("link", { name: "Browse all news" }).click();
     await expect(page.getByRole("heading", { name: "News archive", exact: true })).toBeVisible();
-    await page.getByLabel("Category", { exact: true }).selectOption("release");
+    const categories = page.getByRole("navigation", { name: "News categories" });
+    await categories.getByRole("link", { name: "Releases", exact: true }).click();
+    await expect(page).toHaveURL(/category=release/);
     await expect(page.locator('.news-archive-entry[data-category="release"]:visible').first()).toBeVisible();
     await expect(page.locator('.news-archive-entry:not([data-category="release"]):visible')).toHaveCount(0);
-    await page.getByLabel("Category", { exact: true }).selectOption("");
+    await categories.getByRole("link", { name: "All", exact: true }).click();
+    await expect(page.locator('.news-archive-entry:not([data-category="release"]):visible').first()).toBeVisible();
     await page.getByRole("searchbox", { name: "Search news" }).fill("signage without strings");
     await expect(page.locator(".news-archive-entry:visible")).toHaveCount(1);
     await page

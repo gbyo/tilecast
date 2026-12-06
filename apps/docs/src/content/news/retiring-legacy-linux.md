@@ -5,6 +5,9 @@ publishedAt: 2026-12-04T04:08:00Z
 category: announcement
 edition: "Tilecast 1.6"
 topics: ["players", "linux"]
+cover:
+  image: "../../assets/news/retiring-legacy-linux.webp"
+  alt: "Abstract artwork: a solid coral tile followed by copies that thin into fine lines as they move away."
 ---
 
 Starting with Tilecast 1.6, we're retiring the original Linux Player. The Electron-based AppImage was how Tilecast first ran on the computers we repurposed for school signage. Tilecast Edge now replaces it as our Linux Player.

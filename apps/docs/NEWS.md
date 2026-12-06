@@ -7,13 +7,28 @@ WebP, PNG or JPEG in `src/assets/news/` and add frontmatter like:
 ```yaml
 cover:
   image: "../../assets/news/release-v1-6-0.webp"
-  alt: "Tilecast Studio showing the screen management interface"
+  alt: "Abstract artwork: four slanted tiles step upward, mixing where they overlap."
 ```
 
-Use unique descriptive alt text. Design covers at 1600 × 900 or larger (16:9);
-keep important detail away from the edges. The index, article and social previews
-reuse the artwork. A post without artwork has a text-only card and an
-article-specific generated social preview, so no placeholder cover is necessary.
+Covers are 1200 × 630, the social preview ratio. Export them at 2400 × 1260
+WebP. The index, archive, article and social previews show the whole cover and
+never crop it. Describe the composition in the alt text.
+
+Covers are abstract artwork, not screenshots, product UI or photographs. Each
+cover is one composition of the slanted tile from the Tilecast logo:
+
+- Set the composition on the paper colour `#F4EEE3`.
+- Draw every shape as the logo tile: vertical sides, with the top and bottom
+  edges rising at the logo's angle (a rise of 0.34).
+- Use at most three of cobalt `#2F5FE8`, sky `#9DBBFF`, coral `#FF6A45`,
+  sun `#FFC633` and mint `#3CC6A0`.
+- Where tiles overlap, multiply their colours, and let no more than two layers
+  overlap at any point.
+- Tell the story through arrangement only: overlap, scale, nesting, repetition
+  or line texture. Do not add text, icons or devices.
+
+A post without artwork shows a plain paper plate with one tile in its category
+colour and gets an article-specific generated social preview.
 
 Optional editorial metadata:
 

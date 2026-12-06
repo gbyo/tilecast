@@ -5,6 +5,9 @@ publishedAt: 2026-12-06T00:00:00Z
 category: announcement
 edition: "Tilecast 1.6"
 topics: ["players", "updates"]
+cover:
+  image: "../../assets/news/updating-tilecast-players.webp"
+  alt: "Abstract artwork: three rows of identical slanted tiles, blue on the left, pale blue on the right, with a coral tile marking the change between them."
 ---
 
 Until now, updating a Player in Studio meant finding a release, downloading its files to the Server, then creating a deployment and selecting the screens that could use it. That's still useful if you're managing a particular build, but most of the time you already know which screens you want to update.
