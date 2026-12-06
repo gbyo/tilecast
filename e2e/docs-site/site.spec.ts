@@ -20,6 +20,7 @@ for (const theme of ["light", "dark"] as const) {
       "/setup/",
       "/guides/",
       "/news/",
+      "/news/archive/",
       "/news/signage-without-strings/",
       "/download/",
     ]) {
@@ -49,17 +50,19 @@ for (const theme of ["light", "dark"] as const) {
     );
     await expect(page.locator(".news-list .news-featured")).toHaveCount(1);
     await expect(page.locator(".news-lead-list > li")).toHaveCount(1);
-    await expect(page.locator(".news-grid > li")).toHaveCount(4);
-    await expect(page.getByRole("heading", { name: "Earlier posts", exact: true })).toBeVisible();
-    await expect(page.locator(".news-archive-list .news-summary")).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "Recent posts", exact: true })).toBeVisible();
-    const columns = await page.locator(".news-grid").evaluate((grid) =>
+    await expect(page.getByRole("heading", { name: "More from Tilecast 1.6" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Latest stories", exact: true })).toBeVisible();
+    const columns = await page.locator(".news-index .news-grid").first().evaluate((grid) =>
       getComputedStyle(grid).gridTemplateColumns.split(" ").length,
     );
     const viewport = page.viewportSize()!.width;
-    expect(columns).toBe(viewport >= 672 ? 2 : 1);
+    expect(columns).toBe(viewport >= 1024 ? 3 : viewport >= 672 ? 2 : 1);
     await expect(page.locator("nav.sidebar")).toHaveCount(0);
     await expect(page.locator(".product-footer")).toBeVisible();
+    await page.getByRole("link", { name: "Browse all news" }).click();
+    await expect(page.getByRole("heading", { name: "News archive", exact: true })).toBeVisible();
+    await page.getByRole("searchbox", { name: "Search news" }).fill("signage without strings");
+    await expect(page.locator(".news-archive-entry:visible")).toHaveCount(1);
     await page
       .locator('.news-list a[href="/news/signage-without-strings/"]')
       .click();
@@ -71,7 +74,7 @@ for (const theme of ["light", "dark"] as const) {
     ).toBeVisible();
     await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.locator(".news-article .news-standfirst")).toBeVisible();
-    await expect(page.locator(".news-article time")).toHaveAttribute(
+    await expect(page.locator(".news-article-intro time")).toHaveAttribute(
       "datetime",
       "2026-11-29T00:00:00.000Z",
     );
