@@ -70,7 +70,7 @@ The biggest difference between an older smart TV and a current one is often the 
 
 Our Runtime targets ES2022 and many Widgets use [CSS container queries](https://developer.chrome.com/blog/has-with-cq-m105) to rearrange their contents when you resize a zone in Studio. Chromium first supported size-based container queries in version 105. On older engines, compiling JavaScript for an earlier version wouldn't fix the Widget styles, let alone gaps in storage and security APIs.
 
-The 2024 models are a sensible place to begin testing. That's not a compatibility cutoff: a TV's embedded browser may still have restrictions that desktop Chromium doesn't.
+The 2024 models are a sensible place to begin testing, with compatibility depending on the capabilities of each TV's embedded browser.
 
 ### Tizen
 
@@ -118,7 +118,7 @@ Older Chromecast devices present another opportunity, but not necessarily as per
 
 The immediate priorities are finishing the native macOS Player and qualifying Browser Player for production use. ChromeOS is a natural next place to test the browser host. Commercial Samsung and LG displays, newer consumer TVs and BrightSign devices would help us establish how much of that host can be shared with embedded web engines. We'd also like to investigate Vega and a native iPad Player. Apple TV and Roku require a separate decision about rendering.
 
-Before we could recommend any of these platforms, we'd need to see a Player recover from a power cut, play downloaded content during a network outage and keep credentials and native controls separate from untrusted content. The existing capability system in Studio can report differences between Players. We don't need to promise features that a device can't provide.
+Before we could recommend any of these platforms, we'd need to see a Player recover from a power cut, play downloaded content during a network outage and keep credentials and native controls separate from untrusted content. The existing capability system in Studio can report differences between Players.
 
 We're interested in hearing from people who have access to these devices. If you can help test a platform or have experience developing for one, [open an issue on GitHub](https://github.com/gbyo/tilecast/issues) with the hardware model, firmware version and the features you'd use.
 
