@@ -6,7 +6,7 @@ const pathname = Astro.url.pathname;
 ---
 
 {isNewsPath(pathname) ? (
-  <div class:list={["news-page-heading", { "news-article-heading": pathname !== "/news/" }]}>
+  <div class:list={["news-page-heading", { "news-article-heading": pathname !== "/news/" && pathname !== "/news/archive/" }]}>
     {pathname !== "/news/" && <a class="news-back-link" href="/news/"><span aria-hidden="true">←</span> All news</a>}
     <DefaultPageTitle />
   </div>
