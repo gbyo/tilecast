@@ -6,8 +6,6 @@ historical: true
 category: announcement
 ---
 
-_Retrospective article, dated to the original milestone._
-
 Tilecast has a native Windows Player host for x64 and ARM64. It uses the same Player Core and Player Runtime as Edge instead of maintaining a separate implementation of playback and scheduling.
 
 Windows supplies the operating system integration and the renderer host. Pairing, content preparation, updates, commands, telemetry, and recovery remain shared. This also means Studio and the release system can manage Windows as another Player platform.

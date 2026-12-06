@@ -6,8 +6,6 @@ historical: true
 category: project-update
 ---
 
-_Retrospective article, dated to the original milestone._
-
 The first Tilecast Player runs on Android TV. The early July releases establish a way to pair a display with Tilecast Server, download its content, and check on it from Studio.
 
 You can request a live screen preview from Studio and manage Player updates. The first versions play full-screen content; [Player 0.12.0](https://github.com/gbyo/tilecast/releases/tag/player-v0.12.0) adds native Layout playback. A Layout can combine text, images, videos, shapes, playlist zones, and dynamic CSV or JSON fields on the same screen.

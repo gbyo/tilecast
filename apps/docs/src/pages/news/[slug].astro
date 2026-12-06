@@ -49,7 +49,7 @@ const structuredData = JSON.stringify({
   <article class="news-article" aria-labelledby="_top">
     <div class="news-article-intro">
       <p class="news-standfirst">{description}</p>
-      <NewsMetadata data={post.data} article minutes={minutes} />
+      <NewsMetadata data={post.data} minutes={minutes} />
       {edition && <p class="news-article-edition">Part of {edition} coverage</p>}
     </div>
     {cover && <Image class="news-article-cover" src={cover.image} alt={cover.alt} widths={[800, 1280, 2048]} sizes="(min-width: 68rem) 64rem, 94vw" loading="eager" />}

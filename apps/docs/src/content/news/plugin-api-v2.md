@@ -6,8 +6,6 @@ historical: true
 category: announcement
 ---
 
-_Retrospective article, dated to the original milestone._
-
 Plugin API v2 changes how extensions describe their work. A plugin can contribute to the Server, Studio, and Player independently. Its Player contribution asks for the specific versioned services it needs.
 
 A surface is one optional Player service, not the definition of a plugin. This leaves room for extensions that do not draw anything on screen, as well as extensions that need a presentation surface or native integration.
