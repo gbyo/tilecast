@@ -205,7 +205,7 @@ e2e:
 
 # Homepage product tour: records the four chapters from a running Demo Mode
 # Server (make demo) with rrweb, packages them for apps/docs, and writes the
-# manifest. See e2e/product-tour/README.md.
+# manifest. CHAPTER=create records one. See e2e/product-tour/README.md.
 record-product-tour:
-	npx playwright test -c e2e/product-tour/playwright.config.ts
-	node e2e/product-tour/manifest.mjs
+	npx playwright test -c e2e/product-tour/playwright.config.ts $(if $(CHAPTER),-g $(CHAPTER))
+	node e2e/product-tour/manifest.mjs $(CHAPTER)

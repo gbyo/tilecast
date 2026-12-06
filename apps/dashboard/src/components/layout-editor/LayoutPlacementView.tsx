@@ -26,6 +26,7 @@ import type {
   LayoutPlacement,
   Playlist,
 } from "../../api/types";
+import { api } from "../../api/client";
 import { layoutFontStack } from "../../layoutFonts";
 
 export function LayoutPlacementView({
@@ -145,7 +146,13 @@ export function LayoutPlacementView({
         ) : content?.thumbnailUrl ? (
           <img
             className="layout-asset-placement"
-            src={content.thumbnailUrl}
+            // A thumbnail is a small JPEG: it blurs at canvas size and turns
+            // transparency black. Videos keep their poster.
+            src={
+              content.type === "image" && content.processingStatus === "ready"
+                ? api.assetPreviewUrl(content.id)
+                : content.thumbnailUrl
+            }
             alt=""
             draggable={false}
             style={assetPreviewStyle(

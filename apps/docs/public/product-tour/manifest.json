@@ -1,8 +1,5 @@
 {
-  "schemaVersion": 1,
-  "capturedAt": "2026-12-01T17:58:03.175Z",
-  "scenario": "ninety-six",
-  "studioCommit": "6a42cb422",
+  "schemaVersion": 2,
   "viewport": {
     "width": 1440,
     "height": 900
@@ -10,6 +7,9 @@
   "chapters": [
     {
       "id": "overview",
+      "scenario": "ninety-six",
+      "capturedAt": "2026-12-01T17:58:03.175Z",
+      "studioCommit": "6a42cb422",
       "recordings": {
         "light": "overview.light.json",
         "dark": "overview.dark.json"
@@ -21,17 +21,23 @@
     },
     {
       "id": "create",
+      "scenario": "northward",
+      "capturedAt": "2026-12-06T20:19:16.011Z",
+      "studioCommit": "7f26f87ae",
       "recordings": {
         "light": "create.light.json",
         "dark": "create.dark.json"
       },
       "durations": {
-        "light": 17167,
-        "dark": 16975
+        "light": 25124,
+        "dark": 25227
       }
     },
     {
       "id": "schedule",
+      "scenario": "ninety-six",
+      "capturedAt": "2026-12-01T17:58:03.175Z",
+      "studioCommit": "6a42cb422",
       "recordings": {
         "light": "schedule.light.json",
         "dark": "schedule.dark.json"
@@ -43,6 +49,9 @@
     },
     {
       "id": "manage",
+      "scenario": "ninety-six",
+      "capturedAt": "2026-12-01T17:58:03.175Z",
+      "studioCommit": "6a42cb422",
       "recordings": {
         "light": "manage.light.json",
         "dark": "manage.dark.json"

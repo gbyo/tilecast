@@ -32,6 +32,8 @@ jobs:
           cache-dependency-path: .tilecast-sdk/apps/server/go.sum
       - run: rustup show active-toolchain || rustup toolchain install
       - run: cargo test --manifest-path guest/Cargo.toml --locked
+      - name: Require source-only checkout
+        run: test -z "$(git ls-files -- 'runtime/*.wasm' 'widgets/*/runtime/index.js' 'plugins/*/runtime/index.js')"
       - run: scripts/build.sh
       - uses: oras-project/setup-oras@v2
         with:
