@@ -6,7 +6,7 @@ historical: true
 category: announcement
 ---
 
-_From the project archive. Written retrospectively; the date above is the date of the development milestone (UTC)._
+_Retrospective article, dated to the original milestone._
 
 Tilecast has a native Windows Player host for x64 and ARM64. It uses the same Player Core and Player Runtime as Edge instead of maintaining a separate implementation of playback and scheduling.
 

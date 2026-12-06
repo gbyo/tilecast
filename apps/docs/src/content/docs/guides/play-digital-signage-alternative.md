@@ -58,4 +58,4 @@ If the hosted editor and support are important to your team, retaining Play Digi
 - [Compare hosting models](../cloud-vs-self-hosted-digital-signage/).
 - [Prepare media](../prepare-signage-media/).
 
-Pricing and feature documentation reviewed December 1, 2026. No hands-on benchmark was performed.
+Based on pricing and feature documentation reviewed December 1, 2026.

@@ -6,7 +6,7 @@ historical: true
 category: announcement
 ---
 
-_From the project archive. Written retrospectively; the date above is the date of the development milestone (UTC)._
+_Retrospective article, dated to the original milestone._
 
 We're building an iPhone and iPad app for the people who manage Tilecast installations. Rather than rebuilding every part of Studio in SwiftUI, the app connects to your Server and uses the Studio interface it already provides.
 

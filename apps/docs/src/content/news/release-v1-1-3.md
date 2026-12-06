@@ -7,7 +7,7 @@ category: release
 version: "1.1.3"
 ---
 
-_From the release archive. Written retrospectively; the date above is the original GitHub release date (UTC)._
+_Retrospective article, dated to the original release._
 
 Watch Live now negotiates H.264 streaming profiles, with an MJPEG fallback. Edge has its own encoder path. Studio can also preview YouTube Widgets again.
 

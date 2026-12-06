@@ -8,7 +8,7 @@ edition: "Tilecast 1.6"
 topics: ["releases", "managed", "security", "plugins", "players"]
 ---
 
-Tilecast 1.6 brings a new way to run a self-hosted installation, makes displays easier to set up and maintain, and gives extensions more of the tools they need without adding more special cases to Tilecast itself.
+Tilecast 1.6 brings a new way to run a self-hosted installation, makes displays easier to set up and maintain, and expands the tools available to extension developers.
 
 ## Tilecast Managed
 
@@ -30,7 +30,7 @@ We're also [retiring the original Electron-based Linux Player](/news/retiring-le
 
 **Player updates** now begins with your screens instead of the release library. See the installed and recommended compatible versions, select the screens you want to update, and review the rollout. Owners can prepare a missing release as part of that review. A separate release library and deployment history remain available when you need them. [See how the new workflow works](/news/updating-tilecast-players/).
 
-There are a number of smaller changes throughout Studio:
+Other Studio improvements:
 
 - Create a schedule from a Playlist or published Layout, or target a location so the schedule follows the screens at that site.
 - Add published Layouts with a dedicated picker in the Playlist editor. Check publication readiness before publishing a Playlist.
@@ -46,7 +46,7 @@ Plugin Manifest API 3 is now used by all bundled plugins. Shared settings, conne
 
 Two new bundled plugins put those services to use: [Room Sign](/operations/plugins/room-sign/) uses Google Calendar to show room availability, and [Square Menu Board](/operations/plugins/menu-board/) uses Square to show menu items, prices, and pictures. Both use connections you configure on your own Server.
 
-Independent extension packages also gain shared settings and connections, a starter template, and more of the host services. A package can maintain a playlist that you assign to a screen or Display Group while the package owns its contents. The Marketplace itself does not yet have published package listings. [Read about Plugin Manifest API 3](/news/plugin-api-v3/).
+Independent extension packages also gain shared settings and connections, a starter template, and more of the host services. A package can maintain a playlist that you assign to a screen or Display Group while the package owns its contents. The Marketplace is awaiting its first package listings. [Read about Plugin Manifest API 3](/news/plugin-api-v3/).
 
 ## Security and reliability
 

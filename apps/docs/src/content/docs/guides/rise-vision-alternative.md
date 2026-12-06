@@ -44,7 +44,7 @@ Rise Vision's classroom screen sharing, integrated alerting and education templa
 
 Rise Vision documents digital signage, screen sharing and classroom alert features, with availability depending on the device. Check the [media player guide](https://help.risevision.com/hc/en-us/articles/115001817143-What-type-of-device-should-I-use-as-a-media-player) for the intended hardware.
 
-Tilecast can show announcements, cafeteria menus, published Layouts and scheduled content. It offers temporary presentations and platform-dependent presentation features. These are not a promise of compatibility with every classroom casting workflow or approved emergency alert system. Keep required emergency communications in the school's established systems.
+Tilecast can show announcements, cafeteria menus, published Layouts and scheduled content. It offers temporary presentations and platform-dependent presentation features. Test classroom casting on your devices and keep required emergency communications in the school's established systems.
 
 ## Compare a school pilot
 
@@ -58,4 +58,4 @@ Rise Vision may be preferable when the district needs its integrated classroom c
 - [Create cafeteria menu displays](../school-cafeteria-menu/).
 - [Manage staff access](../digital-signage-access-management/).
 
-Official product information reviewed December 1, 2026. This is not a classroom safety or performance assessment.
+Based on official product information reviewed December 1, 2026.

@@ -6,7 +6,7 @@ historical: true
 category: project-update
 ---
 
-_From the project archive. Written retrospectively; the date above is the date of the development milestone (UTC)._
+_Retrospective article, dated to the original milestone._
 
 Tilecast Edge is now the recommended Player for dedicated Linux signage. This recommendation comes from field experience with the displays at our school and the recorded migration, physical playback, reconnection, and reboot recovery results.
 

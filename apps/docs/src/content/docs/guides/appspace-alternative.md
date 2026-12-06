@@ -54,4 +54,4 @@ Recreate a normal office presentation from approved assets. Test your data conne
 - [Display a dashboard on a TV](../tv-dashboard/).
 - [Manage staff access](../digital-signage-access-management/).
 
-Official product documentation reviewed December 1, 2026. No comparative performance testing was performed.
+Based on official product documentation reviewed December 1, 2026.

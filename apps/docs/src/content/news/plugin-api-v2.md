@@ -6,7 +6,7 @@ historical: true
 category: announcement
 ---
 
-_From the project archive. Written retrospectively; the date above is the date of the development milestone (UTC)._
+_Retrospective article, dated to the original milestone._
 
 Plugin API v2 changes how extensions describe their work. A plugin can contribute to the Server, Studio, and Player independently. Its Player contribution asks for the specific versioned services it needs.
 
