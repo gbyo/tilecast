@@ -7,7 +7,7 @@ category: project-update
 
 A display can stop playing for a number of reasons: a video stalls, a renderer stops responding, or a new presentation never gets its first frame. When several installations see the same problem after an update, we'd like to be able to tell which release introduced it without collecting the content that was on those screens.
 
-Tilecast 1.6 expands Mosaic, the optional reporting system introduced to help us understand how Tilecast runs outside our own testing. Reliability reports can now include aggregate counts of known failure and recovery reasons. On supported native Players this includes failures observed by the host, such as renderer crashes or termination. These are counts of observations, not full crash dumps or necessarily unique crashes.
+Tilecast 1.6 expands Mosaic, the optional reporting system introduced to help us understand how Tilecast runs outside our own testing. Reliability reports can now include aggregate counts of known failure and recovery reasons. On supported native Players this includes failures observed by the host, such as renderer crashes or termination. Each count represents an observed failure or recovery; a recurring crash can contribute more than one observation.
 
 With the updated reporting policy, Tilecast records the Player family and version at the time of an observation. A failure that happened on 1.5 won't be attributed to 1.6 just because the screen has updated. Where older records don't have that information, they're shown as an unknown version.
 

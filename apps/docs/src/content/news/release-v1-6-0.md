@@ -12,9 +12,9 @@ Tilecast 1.6 brings a new way to run a self-hosted installation, makes displays 
 
 Tilecast Managed is a second way to run Tilecast on your own hardware. A local Supervisor service manages Tilecast Server and PostgreSQL on a dedicated Debian or Ubuntu computer. Instead of changing a Compose file for routine maintenance, you can manage network settings, updates, backups, and system health from Studio. Server updates verify signed release information and take a backup before installation, with recovery if the update fails.
 
-Tilecast Container, the existing Docker Compose installation, isn't going away. It's still the right choice if you manage your own infrastructure or run other applications on the same server. Nothing changes automatically for existing installations.
+Tilecast Container, the existing Docker Compose installation, remains the right choice if you manage your own infrastructure or run other applications on the same server. Nothing changes automatically for existing installations.
 
-1.6 includes the Managed packages and installer. The public installer is offered once the exact release and its supported hosts have passed launch qualification. Check [installation methods](/setup/installation-methods/) for availability rather than installing from a development build. [Introducing Tilecast Managed](/news/introducing-tilecast-managed/) explains why we're doing this.
+1.6 includes the Managed packages and installer. The public installer is offered once the exact release and its supported hosts have passed launch qualification. See [installation methods](/setup/installation-methods/) for current availability. [Introducing Tilecast Managed](/news/introducing-tilecast-managed/) explains why we're doing this.
 
 ## From a new screen to its first presentation
 
@@ -52,7 +52,7 @@ We've begun moving Tilecast's cryptography to algorithms designed to withstand f
 
 If you share optional Mosaic reliability reports, you can review a new reporting policy that lets us distinguish failure counts by the Player release that produced them. Raw errors, stack traces, screen names, and individual events aren't sent. Mosaic remains off until an administrator chooses to share. [Read about release health reporting](/news/mosaic-release-health/).
 
-Playback recovery has also received fixes for stalled videos, Layout readiness, renderer restarts, update recovery, and incomplete media downloads. Backups retain manually uploaded recovery releases while excluding downloadable Player update caches. Windows has new H.264 Watch Live encoding work, with physical-device qualification still pending. The Browser Player and the native macOS Player remain development work rather than new generally available downloads.
+Playback recovery has also received fixes for stalled videos, Layout readiness, renderer restarts, update recovery, and incomplete media downloads. Backups retain manually uploaded recovery releases while excluding downloadable Player update caches. Windows has new H.264 Watch Live encoding work, with physical-device qualification still pending. Development continues on the Browser Player and the native macOS Player.
 
 ## Updating to 1.6
 

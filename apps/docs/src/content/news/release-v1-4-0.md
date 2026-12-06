@@ -11,6 +11,6 @@ _From the release archive. Written retrospectively; the date above is the origin
 
 We've fixed the black flash that could appear between playlist items on Tilecast Edge. The Player can now move between items without briefly showing a black background during the transition.
 
-Signed Edge updates now install new service units and runtime libraries along with the application. This release also includes the first native macOS Player host and its integration with Player Core. That work is a development milestone, not an announcement of a generally available macOS download.
+Signed Edge updates now install new service units and runtime libraries along with the application. This release also includes the first native macOS Player host and its integration with Player Core. The macOS Player remains in development.
 
 [Original release notes and downloads](https://github.com/gbyo/tilecast/releases/tag/v1.4.0).
