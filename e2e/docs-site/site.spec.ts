@@ -48,13 +48,16 @@ for (const theme of ["light", "dark"] as const) {
       /news-featured/,
     );
     await expect(page.locator(".news-list .news-featured")).toHaveCount(1);
-    await expect(page.locator(".news-lead-list > li")).toHaveCount(3);
-    await expect(page.getByRole("heading", { name: "More news", exact: true })).toBeVisible();
+    await expect(page.locator(".news-lead-list > li")).toHaveCount(1);
+    await expect(page.locator(".news-grid > li")).toHaveCount(4);
+    await expect(page.getByRole("heading", { name: "Earlier posts", exact: true })).toBeVisible();
+    await expect(page.locator(".news-archive-list .news-summary")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Recent posts", exact: true })).toBeVisible();
     const columns = await page.locator(".news-grid").evaluate((grid) =>
       getComputedStyle(grid).gridTemplateColumns.split(" ").length,
     );
     const viewport = page.viewportSize()!.width;
-    expect(columns).toBe(viewport >= 1024 ? 3 : viewport >= 672 ? 2 : 1);
+    expect(columns).toBe(viewport >= 672 ? 2 : 1);
     await expect(page.locator("nav.sidebar")).toHaveCount(0);
     await expect(page.locator(".product-footer")).toBeVisible();
     await page
