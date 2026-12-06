@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -15,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/tilecast/tilecast/apps/server/internal/approvals"
 	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
 	"github.com/tilecast/tilecast/apps/server/internal/externalplugins"
 	"github.com/tilecast/tilecast/apps/server/internal/ids"
@@ -640,8 +642,8 @@ func UsesInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID) (int, error) {
 		(SELECT count(*) FROM schedules WHERE playlist_id=$1 AND deleted_at IS NULL)+
 		(SELECT count(*) FROM takeovers WHERE playlist_id=$1 AND status IN ('draft','active','cancelling'))+
 		(SELECT count(*) FROM presentation_overrides WHERE content_type='playlist' AND content_id=$1 AND stopped_at IS NULL AND (expires_at IS NULL OR expires_at>now()))+
-		(SELECT count(*) FROM layout_draft_dependencies WHERE dependency_type='playlist' AND dependency_id=$1)+
-		(SELECT count(*) FROM layout_revision_dependencies WHERE dependency_type='playlist' AND dependency_id=$1)`, id).Scan(&uses)
+		(SELECT count(*) FROM layout_draft_dependencies d JOIN layouts l ON l.id=d.layout_id AND l.deleted_at IS NULL WHERE d.dependency_type='playlist' AND d.dependency_id=$1)+
+		(SELECT count(*) FROM layout_revision_dependencies d JOIN layout_revisions r ON r.id=d.revision_id JOIN layouts l ON l.id=r.layout_id AND l.deleted_at IS NULL WHERE d.dependency_type='playlist' AND d.dependency_id=$1)`, id).Scan(&uses)
 	return uses, err
 }
 
@@ -1906,26 +1908,55 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 		if readinessErr != nil {
 			return Manifest{}, "", readinessErr
 		}
+		// Existing assignments/schedules may predate an approval policy change.
+		// Omit only roots blocked by managed review; unrelated roots still play.
+		blockedPlaylists, blockedLayouts := map[uuid.UUID]bool{}, map[uuid.UUID]bool{}
 		for _, id := range uniqueUUIDs(playlistIDs) {
 			if readinessErr = s.ValidatePresentationInTx(ctx, readinessTx, "playlist", id, now); readinessErr != nil {
+				if errors.Is(readinessErr, approvals.ErrNotApproved) {
+					blockedPlaylists[id] = true
+					continue
+				}
 				readinessTx.Rollback(ctx)
 				return Manifest{}, "", readinessErr
 			}
 		}
 		for _, id := range uniqueUUIDs(layoutIDs) {
 			if readinessErr = s.ValidatePresentationInTx(ctx, readinessTx, "layout", id, now); readinessErr != nil {
+				if errors.Is(readinessErr, approvals.ErrNotApproved) {
+					blockedLayouts[id] = true
+					continue
+				}
 				readinessTx.Rollback(ctx)
 				return Manifest{}, "", readinessErr
 			}
 		}
 		if presentationOverride != nil && presentationOverride.ContentType == "asset" {
 			if readinessErr = s.ValidatePresentationInTx(ctx, readinessTx, "asset", presentationOverride.ContentID, now); readinessErr != nil {
-				readinessTx.Rollback(ctx)
-				return Manifest{}, "", readinessErr
+				if !errors.Is(readinessErr, approvals.ErrNotApproved) {
+					readinessTx.Rollback(ctx)
+					return Manifest{}, "", readinessErr
+				}
+				manifest.PresentationOverride = nil
+				presentationOverride = nil
 			}
 		}
 		if readinessErr = readinessTx.Commit(ctx); readinessErr != nil {
 			return Manifest{}, "", readinessErr
+		}
+		playlistIDs = slices.DeleteFunc(playlistIDs, func(id uuid.UUID) bool { return blockedPlaylists[id] })
+		layoutIDs = slices.DeleteFunc(layoutIDs, func(id uuid.UUID) bool { return blockedLayouts[id] })
+		manifest.Schedules = slices.DeleteFunc(manifest.Schedules, func(schedule ManifestSchedule) bool {
+			return (schedule.PlaylistID != nil && blockedPlaylists[*schedule.PlaylistID]) ||
+				(schedule.LayoutID != nil && blockedLayouts[*schedule.LayoutID])
+		})
+		if takeover != nil && blockedPlaylists[takeover.PlaylistID] {
+			manifest.Takeover, manifest.LegacyTakeover = nil, nil
+		}
+		if presentationOverride != nil && ((presentationOverride.ContentType == "playlist" && blockedPlaylists[presentationOverride.ContentID]) ||
+			(presentationOverride.ContentType == "layout" && blockedLayouts[presentationOverride.ContentID])) {
+			manifest.PresentationOverride = nil
+			presentationOverride = nil
 		}
 	}
 	// Expand the complete presentation graph before projecting it. Playlists may contain
@@ -1940,8 +1971,9 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 			FROM refs ref
 			CROSS JOIN LATERAL (
 				SELECT 'layout'::text AS kind,item.layout_id AS id
-				FROM playlist_items item
+				FROM playlist_items item JOIN playlists p ON p.id=item.playlist_id
 				WHERE ref.kind='playlist' AND item.playlist_id=ref.id AND item.layout_id IS NOT NULL
+				  AND p.deleted_at IS NULL AND p.source_type='static'
 				UNION
 				SELECT 'playlist'::text,dependency.dependency_id
 				FROM layouts layout

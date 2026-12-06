@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/approvals"
 	"github.com/tilecast/tilecast/apps/server/internal/audit"
 	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
@@ -615,4 +616,8 @@ func installedIDs(t *testing.T, inst *installer.Service) []string {
 		ids = append(ids, item.PackageID)
 	}
 	return ids
+}
+
+func (s *reviewPolicySettings) OrganizationInTx(ctx context.Context, _ pgx.Tx) (settings.Document, error) {
+	return s.Organization(ctx)
 }

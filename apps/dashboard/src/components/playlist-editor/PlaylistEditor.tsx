@@ -109,6 +109,7 @@ export function PlaylistEditorPage() {
   // Publishing directly needs playlist.publish; an author without it submits
   // the draft for review instead.
   const canPublish = hasCapability(auth.status, "playlist.publish");
+  const canReadWidgets = hasCapability(auth.status, "widget.read");
   const canSubmit = canPublish || canManage;
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -709,7 +710,7 @@ export function PlaylistEditorPage() {
             disabled={addWrites > 0 || publish.isPending}
             onAddContent={openPicker}
             onAddLayout={openLayoutPicker}
-            onAddManaged={openManagedPicker}
+            onAddManaged={canReadWidgets ? openManagedPicker : undefined}
           />
         ) : undefined
       }
@@ -811,7 +812,7 @@ export function PlaylistEditorPage() {
           }
           onAddContent={openPicker}
           onAddLayout={openLayoutPicker}
-          onAddManaged={openManagedPicker}
+          onAddManaged={canReadWidgets ? openManagedPicker : undefined}
           onEditSource={() => openDetails("source")}
         />
       </div>
@@ -1024,7 +1025,7 @@ export function PlaylistEditorPage() {
       />
 
       <PlaylistPicker
-        open={managedPicker}
+        open={managedPicker && canReadWidgets}
         managedOnly
         title={t("editor.addManagedTitle")}
         description={t("editor.addManagedDescription")}
@@ -1032,7 +1033,7 @@ export function PlaylistEditorPage() {
         confirming={addingLayout}
         confirmError={addFailure}
         onConfirm={(choice) => {
-          if (choice.kind !== "playlist") return;
+          if (!canReadWidgets || choice.kind !== "playlist") return;
           const items = choice.playlist.items ?? [];
           const item = items[0];
           // Reuse the live backing Widget, with this playlist's independent timing.

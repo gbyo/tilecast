@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/approvals"
 	"github.com/tilecast/tilecast/apps/server/internal/settings"
 )
@@ -117,4 +118,8 @@ func TestSyncGroupAssignmentPassesTheApprovalGate(t *testing.T) {
 	if err := f.service.AssignGroup(f.ctx, group, playlist.ID, f.user); err != nil {
 		t.Fatalf("assigning approved content to a sync group: %v", err)
 	}
+}
+
+func (s approvalAlwaysRequired) OrganizationInTx(ctx context.Context, _ pgx.Tx) (settings.Document, error) {
+	return s.Organization(ctx)
 }

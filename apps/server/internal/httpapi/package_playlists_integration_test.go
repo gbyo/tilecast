@@ -11,10 +11,14 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tilecast/tilecast/apps/server/internal/approvals"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/installer"
+	"github.com/tilecast/tilecast/apps/server/internal/layouts"
 	"github.com/tilecast/tilecast/apps/server/internal/media"
 	"github.com/tilecast/tilecast/apps/server/internal/playlists"
+	"github.com/tilecast/tilecast/apps/server/internal/scheduling"
 	"github.com/tilecast/tilecast/apps/server/internal/settings"
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
 )
@@ -179,6 +183,103 @@ func TestPackagePlaylistsAPI(t *testing.T) {
 			VALUES($1,$2,$3,0,30000,'contain','none',FALSE,0,'stream')`, uuid.New(), parent.ID, widgetID); err != nil {
 			t.Fatal(err)
 		}
+		// Exercise the real settings reader with the only pool connection held
+		// by the caller: a second acquisition used to stall this gate.
+		config := env.pool.Config().Copy()
+		config.MaxConns = 1
+		one, err := pgxpool.NewWithConfig(ctx, config)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer one.Close()
+		realSettings := settings.NewService(one, nil, settings.HardLimits{})
+		if _, err := realSettings.Organization(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := env.pool.Exec(ctx, `UPDATE organization_runtime_settings SET settings=jsonb_set(settings,'{content.review_policy}','"contributors"')`); err != nil {
+			t.Fatal(err)
+		}
+		gateCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		singleReview := approvals.NewService(one, realSettings)
+		singlePlaylists := playlists.NewService(one, nil)
+		singlePlaylists.SetApprovalGate(singleReview.GateTx)
+		if err := singlePlaylists.ValidatePresentation(gateCtx, "playlist", parent.ID, time.Now()); !errors.Is(err, approvals.ErrNotApproved) {
+			t.Fatalf("single-connection managed gate = %v, want ErrNotApproved", err)
+		}
+
+		// An existing screen can have a healthy fallback Layout as well as a
+		// scheduled composition created while the policy was off.
+		layoutService := layouts.NewService(env.pool)
+		layoutService.SetApprovalGate(env.server.approvals.GateTx)
+		fallback, err := layoutService.Create(ctx, owner, "Independent fallback", "", "landscape", 1920, 1080)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := layoutService.Publish(ctx, fallback.ID, owner, fallback.DraftRevision); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := env.pool.Exec(ctx, `INSERT INTO screen_playlist_assignments(id,screen_id,layout_id) VALUES($1,$2,$3)`, uuid.New(), env.screenID, fallback.ID); err != nil {
+			t.Fatal(err)
+		}
+		scheduler := scheduling.NewService(env.pool, nil, scheduling.Limits{MaxSchedules: 100, MaxTargetsPerSchedule: 100, MaxGroupsPerScreen: 10, PrefetchDays: 7, ActivationGraceSeconds: 60})
+		env.server.playlists.SetScheduling(scheduler)
+		start, end := time.Now().Add(-time.Hour), time.Now().Add(time.Hour)
+		scheduled, err := scheduler.Create(ctx, owner, scheduling.Input{Name: "Managed loop", PlaylistID: parent.ID, Type: scheduling.OneTime, Timezone: "UTC", Priority: 500, Enabled: true, OneTimeStart: &start, OneTimeEnd: &end, Targets: []scheduling.Target{{Type: "screen", ID: env.screenID}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		policy.policy = "contributors"
+		playerManifest, _, err := env.server.playlists.BuildManifest(ctx, env.screenID)
+		if err != nil || playerManifest.DirectFallbackLayout == nil || playerManifest.DirectFallbackLayout.ID != fallback.ID || len(playerManifest.Schedules) != 0 || len(playerManifest.Widgets) != 0 {
+			t.Fatalf("manifest with unapproved composition = %#v, %v", playerManifest, err)
+		}
+		if err := scheduler.Delete(ctx, scheduled.ID, owner); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := env.pool.Exec(ctx, `UPDATE screen_playlist_assignments SET layout_id=NULL,playlist_id=$2 WHERE screen_id=$1`, env.screenID, parent.ID); err != nil {
+			t.Fatal(err)
+		}
+		healthy, err := scheduler.Create(ctx, owner, scheduling.Input{Name: "Independent schedule", LayoutID: &fallback.ID, Type: scheduling.OneTime, Timezone: "UTC", Priority: 500, Enabled: true, OneTimeStart: &start, OneTimeEnd: &end, Targets: []scheduling.Target{{Type: "screen", ID: env.screenID}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		// A publisher under Contributors policy cannot publish a snapshot
+		// that would introduce the unapproved dependency.
+		env.server.approvals.SetProvider(approvals.TypePlaylist, env.server.playlists)
+		if status, body := client.call("owner", http.MethodPost, "/api/v1/playlists/"+parent.ID.String()+"/publish", true, "{}"); status != http.StatusConflict || errorCode(body) != "content_not_approved" {
+			t.Fatalf("publish unapproved composition = %d %v", status, body)
+		}
+		playerManifest, _, err = env.server.playlists.BuildManifest(ctx, env.screenID)
+		if err != nil || playerManifest.DirectFallbackPlaylist != nil || len(playerManifest.Schedules) != 1 || playerManifest.Schedules[0].ID != healthy.ID || len(playerManifest.Layouts) != 1 || playerManifest.Layouts[0].ID != fallback.ID || len(playerManifest.Widgets) != 0 {
+			t.Fatalf("manifest with refused assigned composition = %#v, %v", playerManifest, err)
+		}
+		manifestCtx, cancelManifest := context.WithTimeout(ctx, 5*time.Second)
+		defer cancelManifest()
+		if playerManifest, _, err := singlePlaylists.BuildManifest(manifestCtx, env.screenID); err != nil || playerManifest.DirectFallbackPlaylist != nil || len(playerManifest.Widgets) != 0 {
+			t.Fatalf("single-connection managed manifest = %#v, %v", playerManifest, err)
+		}
+		if err := scheduler.Delete(ctx, healthy.ID, owner); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := env.pool.Exec(ctx, `DELETE FROM screen_playlist_assignments WHERE screen_id=$1`, env.screenID); err != nil {
+			t.Fatal(err)
+		}
+
+		zone, err := layoutService.Create(ctx, owner, "Managed zone", "", "landscape", 1920, 1080)
+		if err != nil {
+			t.Fatal(err)
+		}
+		zone.Draft.Placements = append(zone.Draft.Placements, layouts.Placement{ID: uuid.New(), Type: "playlistZone", Name: "Managed", Width: 400, Height: 300, Opacity: 1, Visible: true, PlaylistID: &playlistID})
+		zone, err = layoutService.SaveDraft(ctx, zone.ID, owner, zone.DraftRevision, zone.Draft)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := layoutService.Publish(ctx, zone.ID, owner, zone.DraftRevision); !errors.Is(err, approvals.ErrNotApproved) {
+			t.Fatalf("publish unapproved Layout composition = %v", err)
+		}
 		policy.policy = "everyone"
 		if err := env.server.playlists.ValidatePresentation(ctx, "playlist", parent.ID, time.Now()); !errors.Is(err, playlists.ErrPresentationNotReady) {
 			t.Fatalf("composed presentation before source approval = %v, want not ready", err)
@@ -238,6 +339,32 @@ func TestPackagePlaylistsAPI(t *testing.T) {
 			t.Fatal(err)
 		}
 
+		// The live Layout protects the managed playlist, but the retained
+		// draft and revision rows of a soft-deleted Layout must not block removal.
+		draftOnly, err := layoutService.Create(ctx, owner, "Draft-only zone", "", "landscape", 1920, 1080)
+		if err != nil {
+			t.Fatal(err)
+		}
+		draftOnly, err = layoutService.SaveDraft(ctx, draftOnly.ID, owner, draftOnly.DraftRevision, zone.Draft)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := installService.Remove(ctx, "example.repository-status", owner); !errors.As(err, &inUse) {
+			t.Fatalf("removal while referenced by live drafts = %v, want InUseError", err)
+		}
+		if err := layoutService.Delete(ctx, draftOnly.ID, owner); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := layoutService.Publish(ctx, zone.ID, owner, zone.DraftRevision); err != nil {
+			t.Fatal(err)
+		}
+		if err := installService.Remove(ctx, "example.repository-status", owner); !errors.As(err, &inUse) {
+			t.Fatalf("removal while referenced by live Layout = %v, want InUseError", err)
+		}
+		if err := layoutService.Delete(ctx, zone.ID, owner); err != nil {
+			t.Fatal(err)
+		}
+
 		// After removal the playlist is gone: not listed, not assignable.
 		if err := installService.Remove(ctx, "example.repository-status", owner); err != nil {
 			t.Fatal(err)
@@ -249,4 +376,8 @@ func TestPackagePlaylistsAPI(t *testing.T) {
 			t.Fatalf("assign after removal = %d %v", status, body)
 		}
 	})
+}
+
+func (s *reviewPolicySettings) OrganizationInTx(ctx context.Context, _ pgx.Tx) (settings.Document, error) {
+	return s.Organization(ctx)
 }

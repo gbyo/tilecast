@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/tilecast/tilecast/apps/server/internal/approvals"
 	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
 	"github.com/tilecast/tilecast/apps/server/internal/ids"
 	"github.com/tilecast/tilecast/apps/server/internal/keyset"
@@ -42,6 +43,7 @@ type Service struct {
 	db               *pgxpool.Pool
 	notifier         Notifier
 	invalidator      ManifestInvalidator
+	approvalGate     func(context.Context, pgx.Tx, string, uuid.UUID) error
 	publicationGuard func(context.Context, uuid.UUID, uuid.UUID, int64) error
 	definitions      contentdefs.Catalogs
 }
@@ -62,6 +64,19 @@ func (s *Service) SetManifestInvalidator(invalidator ManifestInvalidator) {
 // remaining callers.
 func (s *Service) SetPublicationGuard(guard func(context.Context, uuid.UUID, uuid.UUID, int64) error) {
 	s.publicationGuard = guard
+}
+
+// SetApprovalGate checks managed dependencies when a Layout is published.
+func (s *Service) SetApprovalGate(gate func(context.Context, pgx.Tx, string, uuid.UUID) error) {
+	s.approvalGate = gate
+}
+
+func (s *Service) gateManagedDependencies(ctx context.Context, tx pgx.Tx, deps []Dependency) error {
+	refs := make([]approvals.Reference, 0, len(deps))
+	for _, dep := range deps {
+		refs = append(refs, approvals.Reference{Kind: dep.Type, ID: dep.ID})
+	}
+	return approvals.GateManagedReferencesTx(ctx, tx, s.approvalGate, refs)
 }
 
 func defaultDocument(orientation string, width, height int) Document {
@@ -391,6 +406,9 @@ func (s *Service) Publish(ctx context.Context, id, userID uuid.UUID, expected in
 		return Revision{}, err
 	}
 	if err = s.validateStructuredBindingsTx(ctx, tx, document); err != nil {
+		return Revision{}, err
+	}
+	if err = s.gateManagedDependencies(ctx, tx, deps); err != nil {
 		return Revision{}, err
 	}
 	canonical, _ := json.Marshal(document)

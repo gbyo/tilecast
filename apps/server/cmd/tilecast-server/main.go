@@ -430,6 +430,7 @@ func serve() {
 	// preview gets the advisory one: it reports what would happen and writes
 	// nothing, and the apply that follows goes through the assignment path.
 	playlistService.SetApprovalGate(approvalService.GateTx)
+	layoutService.SetApprovalGate(approvalService.GateTx)
 	fleetService.SetApprovalGate(approvalService.Gate)
 	fleetService.SetScopeAuthorizer(authz.New(db))
 	// Core events (docs/plugin-events.md): each domain service emits in the

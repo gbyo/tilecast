@@ -139,7 +139,7 @@ function PackageManageBlock({
 }) {
   const { rollback, remove } = packages;
   return (
-    <div className="order-7 grid content-start gap-8 xl:order-none xl:col-start-1">
+    <div className="grid content-start gap-8">
       {showSettings && (
         <PackageStudioUI
           key={installedPackage.digest}
@@ -148,9 +148,6 @@ function PackageManageBlock({
         />
       )}
       <PackageConfiguration installedPackage={installedPackage} />
-      {installedPackage.capabilities?.services?.some(
-        (service) => service.id === "managed-presentations.manage",
-      ) && <InstalledManagedPresentation packageId={view.packageId} />}
       {showJobs && <PackageJobs packageId={view.packageId} />}
       {installedPackage.hasRollback && (
         <PackageManagement
@@ -328,6 +325,11 @@ export function StoreDetail({
     (installedPackage?.capabilities?.background ||
       installedPackage?.capabilities?.realtime);
   const hasManageBlock = manageable && installedPackage !== undefined;
+  const hasManagedPresentation =
+    managed &&
+    installedPackage?.capabilities?.services?.some(
+      (service) => service.id === "managed-presentations.manage",
+    );
 
   return (
     <main className="mx-auto grid w-full max-w-6xl gap-6">
@@ -377,7 +379,7 @@ export function StoreDetail({
         <div
           className={
             "contents xl:sticky xl:top-6 xl:col-start-2 xl:grid xl:content-start xl:gap-4 xl:self-start" +
-            (hasManageBlock ? " xl:row-span-2" : "")
+            (hasManageBlock || hasManagedPresentation ? " xl:row-span-2" : "")
           }
         >
           <div className="order-1 xl:order-none">
@@ -446,16 +448,23 @@ export function StoreDetail({
           )}
         </div>
 
-        {hasManageBlock && installedPackage && (
-          <PackageManageBlock
-            view={view}
-            installedPackage={installedPackage}
-            csrfToken={csrfToken}
-            showSettings={Boolean(settings)}
-            showJobs={Boolean(jobs)}
-            packages={packages}
-            onRemoved={onRemoved}
-          />
+        {(hasManagedPresentation || hasManageBlock) && (
+          <div className="order-7 grid content-start gap-8 xl:order-none xl:col-start-1">
+            {hasManagedPresentation && (
+              <InstalledManagedPresentation packageId={view.packageId} />
+            )}
+            {hasManageBlock && installedPackage && (
+              <PackageManageBlock
+                view={view}
+                installedPackage={installedPackage}
+                csrfToken={csrfToken}
+                showSettings={Boolean(settings)}
+                showJobs={Boolean(jobs)}
+                packages={packages}
+                onRemoved={onRemoved}
+              />
+            )}
+          </div>
         )}
       </div>
 
