@@ -53,7 +53,8 @@ pub enum UiCommand {
 pub enum UiEvent {
     /// A validated Runtime→host bridge message.
     Runtime(crate::bridge::RuntimeMessage),
-    /// A renderer session began (startup or restart): grants bind to it.
+    /// A trusted document starts after startup, restart or reload. The UI
+    /// has already bound its session and retired the old document's grants.
     Session { session: uuid::Uuid },
     /// A WebView process failed. The Runtime document may still be active.
     ProcessFailed { kind: String },

@@ -284,13 +284,13 @@ present.
 
 ### Renderer lifecycle and recovery
 
-| Event                                  | Renderer behavior                                                                                                                             |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Start or `Restart`                     | A new web view with a new generation and a new session. The host binds the session to the media registry and sends `UiEvent::Session`.        |
-| `Reload`                               | The web view reloads the Runtime document. The new document pulls with a new document ID.                                                     |
-| `webViewWebContentProcessDidTerminate` | The host reports the process exit. A ready status surface starts a new renderer session. Startup and playback use the shared recovery ladder. |
-| The Runtime document fails to load     | `UiEvent::Fatal`. The shared engine restarts the renderer within its limit.                                                                   |
-| `Shutdown`                             | The host releases the session grants and closes the window.                                                                                   |
+| Event                                  | Renderer behavior                                                                                                                      |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Start or `Restart`                     | A new web view with a new generation and a new session. The host binds the session to the media registry and sends `UiEvent::Session`. |
+| `Reload`                               | The web view retires the document's grants and reloads it. The new document pulls with a new document ID.                              |
+| `webViewWebContentProcessDidTerminate` | The host reports the process exit and starts a new renderer session within the fatal restart limit.                                    |
+| The Runtime document fails to load     | `UiEvent::Fatal`. The shared engine restarts the renderer within its limit.                                                            |
+| `Shutdown`                             | The host releases the session grants and closes the window.                                                                            |
 
 A restart removes the old web view, its queued messages, its pull, and its
 scheme tasks. A callback from an old generation is ignored. The old
@@ -302,12 +302,11 @@ restore the display.
 
 ### Truthful support
 
-`WebKitHost::presents` is `true`. `engine_version` reports the WebKit
-build and the macOS release. The renderer features are
-`RendererFeatures::BASE`:
+`engine_version` reports the WebKit build and macOS release. In windowed mode:
 
-- `remoteWeb` is `"host-view"`, and the heartbeat reports `web.remote`.
-  Remote web alone does not make the external frame ABI eligible.
+- `remoteWeb` is `"host-view"`. The heartbeat reports the web Runtime
+  version when the UI can create remote views. The Runtime applies the
+  configured Website fallback when it cannot open a view.
 - `externalFrames` is `false`. The host does not serve `tcwidget://` and
   does not report `widget.external-runtime`. External Plugin frames
   (`plugin.external-runtime@1`) stay disabled.
@@ -316,6 +315,7 @@ build and the macOS release. The renderer features are
 
 The heartbeat reports the Runtime's ready report inside the packaged
 ceiling of the platform. Before a Runtime is ready, it reports the ceiling.
+Headless Players report no presentation or web Runtime support.
 
 Unsupported commands:
 

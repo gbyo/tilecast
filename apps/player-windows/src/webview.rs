@@ -171,15 +171,6 @@ impl Host {
         }
     }
 
-    fn reload(&self) {
-        if let Some(webview) = &self.webview {
-            // SAFETY: STA thread owns the WebView2 object.
-            if let Err(error) = unsafe { webview.Reload() } {
-                tracing::warn!(component = "webview", event = "reload_failed", error = %error);
-            }
-        }
-    }
-
     fn current_source_is_runtime(&self) -> bool {
         let webview = match &self.webview {
             Some(webview) => webview,
@@ -899,11 +890,7 @@ fn drain_commands(cell: &SharedHost, queue: &Rc<RefCell<mpsc::Receiver<UiCommand
             }
             UiCommand::CapturePreview { reply } => capture_preview(cell, reply),
             UiCommand::Restart { reason, .. } => restart_controller(cell, &reason),
-            UiCommand::Reload => {
-                if let Some(host) = cell.borrow().as_ref() {
-                    host.reload();
-                }
-            }
+            UiCommand::Reload => reload_runtime(cell),
             UiCommand::Shutdown => {
                 if let Some(host) = cell.borrow().as_ref() {
                     let mut media = host.services.media.lock().unwrap_or_else(|poison| poison.into_inner());
@@ -2313,6 +2300,11 @@ fn remote_clear_data(cell: &SharedHost, reply: Option<tokio::sync::oneshot::Send
 /// The views close (their controllers are dead); the environment stays
 /// for the re-creates the Runtime sends after recovery.
 fn remote_process_failed(cell: &SharedHost) {
+    release_remote_views(cell);
+    emit_event(cell, remote_layer::process_terminated());
+}
+
+fn release_remote_views(cell: &SharedHost) {
     let mut released: Vec<Released<RemoteSurface>> = Vec::new();
     if let Some(mut host) = take_host(cell) {
         released.extend(host.remote_views.drain());
@@ -2328,7 +2320,25 @@ fn remote_process_failed(cell: &SharedHost) {
     for released in released {
         release_remote_surface(cell, released);
     }
-    emit_event(cell, remote_layer::process_terminated());
+}
+
+fn reload_runtime(cell: &SharedHost) {
+    let Some(webview) = cell.borrow().as_ref().and_then(|host| host.webview.clone()) else { return };
+    release_remote_views(cell);
+    let Some(mut host) = take_host(cell) else { return };
+    host.navigated = false;
+    host.pending.clear();
+    let session = host.services.session;
+    host.services.media.lock().unwrap_or_else(|poison| poison.into_inner()).reload_renderer(session);
+    emit(&host.events, UiEvent::Session { session });
+    put_host(cell, host);
+    // SAFETY: the STA thread owns the WebView2 object.
+    if let Err(error) = unsafe { webview.Reload() } {
+        tracing::warn!(component = "webview", event = "reload_failed", error = %error);
+        if let Some(host) = cell.borrow().as_ref() {
+            emit(&host.events, UiEvent::Fatal { reason: "the runtime document could not reload".into() });
+        }
+    }
 }
 
 /// The main controller restarts: remote views go with it, and their
