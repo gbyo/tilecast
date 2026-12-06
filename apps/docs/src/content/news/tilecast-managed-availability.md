@@ -4,6 +4,8 @@ description: "Install Tilecast on a dedicated Linux computer and manage the serv
 publishedAt: 2026-12-05T00:00:00Z
 draft: true
 category: announcement
+edition: "Tilecast 1.6"
+topics: ["managed", "installation"]
 ---
 
 When we [introduced Tilecast Managed](/news/introducing-tilecast-managed/), the idea was to make it possible to run your own Tilecast Server without becoming the person who maintains a Docker Compose project. Tilecast Managed is now available on qualified hosts, starting with Tilecast 1.6.
