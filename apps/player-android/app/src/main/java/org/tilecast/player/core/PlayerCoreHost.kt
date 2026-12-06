@@ -29,6 +29,7 @@ import org.tilecast.player.content.PlayerUpdateManager
 import org.tilecast.player.network.TilecastApi
 import org.tilecast.player.reliability.ReliabilityController
 import org.tilecast.player.security.MigratingCredentialStore
+import org.tilecast.player.storage.MediaCacheStorage
 
 /** Renderer snapshot shared by the native host (bridge contract v3). */
 data class CoreRendererStatus(
@@ -495,10 +496,16 @@ interface CoreBridge {
     fun close(handle: Long): Int
 }
 
-internal class JniCoreBridge : CoreBridge {
+internal class JniCoreBridge(private val mediaRoot: String = "") : CoreBridge {
     override fun version(): String? = PlayerCoreNative.nativeVersion()
-    override fun open(filesDir: String, userAgent: String, setupRelay: String, handler: CoreBridgeHandler): Long =
-        PlayerCoreNative.nativeOpen(filesDir, userAgent, setupRelay, handler)
+    override fun open(filesDir: String, userAgent: String, setupRelay: String, handler: CoreBridgeHandler): Long {
+        val selected = PlayerCoreNative.nativeOpen(filesDir, mediaRoot, userAgent, setupRelay, handler)
+        // A drive can disappear between Android's enumeration and CAS open.
+        // Never prevent startup when internal storage remains usable.
+        return if (selected == 0L && mediaRoot.isNotEmpty()) {
+            PlayerCoreNative.nativeOpen(filesDir, "", userAgent, setupRelay, handler)
+        } else selected
+    }
     override fun statusJson(handle: Long): String? = PlayerCoreNative.nativeStatus(handle)
     override fun startCore(handle: Long): Int = PlayerCoreNative.nativeStartCore(handle)
     override fun beginPairing(handle: Long, url: String): String? =
@@ -860,6 +867,27 @@ class PlayerCoreHost private constructor(
         }
     }
 
+    /**
+     * Serializes destructive cache maintenance with Core stop/start and all
+     * other host operations. Native status is re-read for every deletion;
+     * stale Kotlin StateFlow snapshots cannot authorize cleanup.
+     */
+    suspend fun clearInactiveInternalMediaCache(
+        storage: org.tilecast.player.storage.MediaCacheStorage,
+    ): org.tilecast.player.storage.MediaCacheStorage.CleanupResult =
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                if (_state.value !is CoreHostState.Ready || handle == 0L) {
+                    return@withLock org.tilecast.player.storage.MediaCacheStorage.CleanupResult.NOT_USING_USB
+                }
+                storage.clearInactiveInternalCache {
+                    if (handle == 0L || _state.value !is CoreHostState.Ready) return@clearInactiveInternalCache null
+                    val status = CoreHostStatus.parse(runCatching { bridge.statusJson(handle) }.getOrNull())
+                    status.takeIf { it.ok }?.casDir
+                }
+            }
+        }
+
     /** Stops the host. Safe to call when idle or after a failed start. */
     suspend fun stop() {
         withContext(Dispatchers.IO) {
@@ -892,7 +920,7 @@ class PlayerCoreHost private constructor(
 
         private fun build(context: Context): PlayerCoreHost {
             val app = context.applicationContext
-            val bridge = JniCoreBridge()
+            val bridge = JniCoreBridge(MediaCacheStorage(app).resolvedMediaRoot()?.absolutePath.orEmpty())
             val coreDir = File(app.filesDir, "player-core")
             val credentials = MigratingCredentialStore.forProduction(app)
             val updates = PlayerUpdateManager(app as Application, TilecastApi())
