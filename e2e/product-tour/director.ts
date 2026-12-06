@@ -6,6 +6,11 @@ type Point = { x: number; y: number };
 const ease = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
+// Minimum jerk, the profile of a deliberate hand movement: it speeds up and
+// slows down with no sudden change of acceleration and a lower peak speed
+// than the cubic, so a dragged layer glides rather than lunges.
+const steady = (t: number) => t * t * t * (10 - 15 * t + 6 * t * t);
+
 // Moves the real Playwright mouse the way a presenter does: eased, at a
 // comfortable speed, with a short settle before each click. rrweb records
 // these pointer events, so the replayed cursor follows the same path.
@@ -30,6 +35,7 @@ export class Director {
   private async animate(
     duration: number,
     step: (progress: number) => Promise<void>,
+    profile = ease,
   ) {
     let elapsed = 0;
     let last = Date.now();
@@ -38,7 +44,7 @@ export class Director {
       elapsed += Math.min(now - last, 34);
       last = now;
       const t = Math.min(1, elapsed / duration);
-      await step(ease(t));
+      await step(profile(t));
       if (t === 1) break;
       await this.page.waitForTimeout(8);
     }
@@ -103,6 +109,39 @@ export class Director {
     this.position = to;
   }
 
+  /**
+   * Carries the pressed pointer to a point the way a hand does: along a
+   * slight arc, never a ruled line, with minimum-jerk timing. A layer under
+   * the pointer follows it exactly, so the point must be one the editor can
+   * reach; past the canvas edge the layer would stop and the pointer would
+   * leave it behind.
+   */
+  private async carry(to: Point, stated?: number) {
+    const from = this.position;
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const distance = Math.hypot(dx, dy);
+    const duration = (stated ?? Math.min(1400, 450 + distance)) * this.pace;
+    // The arc bows to one side by a small share of the distance.
+    const bow = distance ? Math.min(28, distance * 0.07) / distance : 0;
+    const control = {
+      x: (from.x + to.x) / 2 - dy * bow,
+      y: (from.y + to.y) / 2 + dx * bow,
+    };
+    await this.animate(
+      duration,
+      (t) => {
+        const u = 1 - t;
+        return this.page.mouse.move(
+          u * u * from.x + 2 * u * t * control.x + t * t * to.x,
+          u * u * from.y + 2 * u * t * control.y + t * t * to.y,
+        );
+      },
+      steady,
+    );
+    this.position = to;
+  }
+
   async click(
     target: Locator | Point,
     options: { anchor?: Point; settle?: number } = {},
@@ -123,13 +162,16 @@ export class Director {
     await this.page.mouse.dblclick(this.position.x, this.position.y);
   }
 
-  async drag(from: Locator | Point, to: Point, duration = 900) {
+  // Presses, holds a moment as a hand takes hold, carries the pointer to the
+  // point, and lets go once it has come to rest. Without a duration, a longer
+  // drag takes longer.
+  async drag(from: Locator | Point, to: Point, duration?: number) {
     await this.moveTo(from);
     await this.pause(160);
     await this.page.mouse.down();
-    await this.pause(90);
-    await this.moveTo(to, { duration });
-    await this.pause(90);
+    await this.pause(140);
+    await this.carry(to, duration);
+    await this.pause(160);
     await this.page.mouse.up();
   }
 

@@ -59,7 +59,7 @@ var northwardOnInk []byte
 
 func init() {
 	register(Scenario{
-		Name: ScenarioNorthward, Description: "A fictional outdoor apparel company with three stores and a climate campaign Layout ready to finish.",
+		Name: ScenarioNorthward, Description: "A fictional outdoor apparel company with three stores and a campaign Layout ready to finish.",
 		organization: "Northward", seed: seedNorthward, screens: northwardScreens,
 	})
 }
@@ -112,13 +112,13 @@ func seedNorthward(b *builder) error {
 		return err
 	}
 	configuration, err := json.Marshal(map[string]any{
-		"payload": "https://www.un.org/en/actnow/ten-actions", "heading": "Take climate action.", "style": "code",
+		"payload": "https://northward.example/", "heading": "Scan to learn more.", "style": "code",
 		"backgroundColor": northwardPaper, "foregroundColor": northwardInk,
 	})
 	if err != nil {
 		return err
 	}
-	if err = b.widget(Northward.ActNow, media.WidgetInput{Provider: "qr-code", Name: "Take climate action", Configuration: configuration}); err != nil {
+	if err = b.widget(Northward.ActNow, media.WidgetInput{Provider: "qr-code", Name: "Learn more", Configuration: configuration}); err != nil {
 		return err
 	}
 	if err = seedNoSparePlanet(b); err != nil {
@@ -165,9 +165,6 @@ func seedNoSparePlanet(b *builder) error {
 	display := func(name, text string, x, y, w, size float64, color string) {
 		add(name, x, y, w, size, layouts.Primitive{Kind: "text", Text: text, FontID: spaceGrotesk, FontFamily: "Inter", FontSize: size, FontWeight: 700, LineHeight: 1, LetterSpacing: -math.Round(size * 0.026), TextAlign: "left", VerticalAlign: "middle", Color: color})
 	}
-	body := func(name, text string, x, y, w float64, weight int, color string) {
-		add(name, x, y, w, 32, layouts.Primitive{Kind: "text", Text: text, FontID: inter, FontFamily: "Inter", FontSize: 25, FontWeight: weight, LineHeight: 1.2, LetterSpacing: -0.3, TextAlign: "left", VerticalAlign: "middle", Color: color})
-	}
 
 	add("Green field", 0, 0, 1110, 850, layouts.Primitive{Kind: "rectangle", FillColor: northwardAcid})
 	// One layer per line, so each line moves and resizes by itself. Each box
@@ -176,18 +173,9 @@ func seedNoSparePlanet(b *builder) error {
 	display("Headline 2", "NO OTHER", 34, 309, 1050, 232, northwardInk)
 	display("Headline 3", "PLANET.", 34, 523, 850, 232, northwardInk)
 	add("Wordmark", 44, 908, 440, 110, layouts.Primitive{Kind: "text", Text: "northward.", FontID: inter, FontFamily: "Inter", FontSize: 84, FontWeight: 800, LineHeight: 1, LetterSpacing: -4.6, TextAlign: "left", VerticalAlign: "middle", Color: northwardPaper})
-	display("Event line 1", "EARTH WEEK", 600, 893, 340, 45, northwardPaper)
-	display("Event line 2", "AT NORTHWARD", 600, 945, 340, 45, northwardPaper)
-	display("Event dates", "APRIL 19–25", 600, 997, 340, 45, northwardAcid)
-	for i, session := range [][2]string{{"10:00 AM", "Gear repair clinic"}, {"12:30 PM", "Climate conversations"}, {"2:00 PM", "Community bike ride"}} {
-		y := 881 + float64(i)*40
-		body(session[1]+" time", session[0], 972, y, 128, 700, northwardAcid)
-		body(session[1], session[1], 1104, y, 300, 500, northwardPaper)
-	}
-	body("Admission", "Free and open to all.", 972, 1021, 400, 700, northwardPaper)
-	add("QR Code label", 1470, 880, 190, 170, layouts.Primitive{Kind: "text", Text: "Take climate action.", FontID: inter, FontFamily: "Inter", FontSize: 40, FontWeight: 800, LineHeight: 1.08, LetterSpacing: -1.2, TextAlign: "right", VerticalAlign: "middle", Color: northwardPaper})
+	add("QR Code label", 1470, 880, 190, 170, layouts.Primitive{Kind: "text", Text: "Scan to learn more.", FontID: inter, FontFamily: "Inter", FontSize: 40, FontWeight: 800, LineHeight: 1.08, LetterSpacing: -1.2, TextAlign: "right", VerticalAlign: "middle", Color: northwardPaper})
 
-	if err = b.layout(id, "No Spare Planet", "Earth Week at Northward.", "landscape", 1920, 1080, false, placements...); err != nil {
+	if err = b.layout(id, "No Spare Planet", "Northward store campaign.", "landscape", 1920, 1080, false, placements...); err != nil {
 		return err
 	}
 	saved, err := b.svc.Layouts.Get(b.ctx, id)
