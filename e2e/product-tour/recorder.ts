@@ -66,6 +66,34 @@ const recorderInit = `(function () {\n${recorderSource}\n}).call(window);
     maskInputOptions: { password: true },
     sampling: { mousemove: 16, scroll: 16, media: 800 },
   });
+  // rrweb follows the pointer with mousemove. When Studio cancels a
+  // pointerdown, as the Layout canvas does to drag and resize, the browser
+  // sends no mousemove until the button is released, and the replayed cursor
+  // would stand still while the layer moves. Those pointer moves are recorded
+  // as rrweb mouse samples here.
+  let mouseMoves = false;
+  let last = 0;
+  document.addEventListener("pointerdown", () => (mouseMoves = false), true);
+  document.addEventListener("mousemove", () => (mouseMoves = true), true);
+  document.addEventListener("pointermove", (event) => {
+    if (mouseMoves || !event.buttons || event.pointerType !== "mouse") return;
+    const now = Date.now();
+    if (now - last < 16) return;
+    last = now;
+    window.__tourEvents.push({
+      type: 3,
+      timestamp: now,
+      data: {
+        source: 1,
+        positions: [{
+          x: event.clientX,
+          y: event.clientY,
+          id: window.rrwebRecord.record.mirror.getId(event.target),
+          timeOffset: 0,
+        }],
+      },
+    });
+  }, true);
 })();`;
 
 export async function installRecorder(page: Page) {
