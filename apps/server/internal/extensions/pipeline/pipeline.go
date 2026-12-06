@@ -210,8 +210,10 @@ type Service struct {
 	tilecastVersion string
 	allowUnsigned   bool
 	logger          *slog.Logger
-	retryMu         sync.Mutex
-	retry           catalogRetry
+	// pulls holds one semaphore (chan struct{}) for each digest.
+	pulls   sync.Map
+	retryMu sync.Mutex
+	retry   catalogRetry
 	// retryInitialDelay overrides the first catalog retry delay in tests.
 	retryInitialDelay time.Duration
 	// Failure-injection seams for post-commit reconciliation. A nil
@@ -666,7 +668,9 @@ func (s *Service) resync(ctx context.Context) error {
 // ensureContent returns the verified layout and extracted content
 // directories for a digest, pulling and extracting when this server has
 // not retained them yet. Retained directories are content-addressed and
-// never rewritten: a complete marker names the digest they hold.
+// never rewritten: a complete marker names the digest they hold. One
+// caller at a time pulls a digest, so a second caller never removes a
+// directory that the first one is reading.
 func (s *Service) ensureContent(ctx context.Context, ref, digest string) (string, string, error) {
 	if s.registry == nil {
 		return "", "", fmt.Errorf("package artifacts are not configured: %w", ErrUpstream)
@@ -676,6 +680,17 @@ func (s *Service) ensureContent(ctx context.Context, ref, digest string) (string
 	}
 	encoded := strings.ReplaceAll(digest, ":", "-")
 	retained := filepath.Join(s.packagesRoot, encoded)
+	if complete(retained, digest) {
+		return filepath.Join(retained, "layout"), filepath.Join(retained, "content"), nil
+	}
+	slot, _ := s.pulls.LoadOrStore(digest, make(chan struct{}, 1))
+	pulling := slot.(chan struct{})
+	select {
+	case pulling <- struct{}{}:
+		defer func() { <-pulling }()
+	case <-ctx.Done():
+		return "", "", ctx.Err()
+	}
 	if complete(retained, digest) {
 		return filepath.Join(retained, "layout"), filepath.Join(retained, "content"), nil
 	}

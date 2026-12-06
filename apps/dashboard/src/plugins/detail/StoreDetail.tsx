@@ -24,7 +24,11 @@ import { Skeleton } from "../../components/ui/skeleton";
 import { useWideLayout } from "../../hooks/use-wide-layout";
 import { PackageJobs } from "../PackageJobs";
 import { PackageStudioUI } from "../PackageStudioUI";
-import { usePackage, type usePackageLifecycle } from "../pluginCatalog";
+import {
+  usePackage,
+  usePackagePreview,
+  type usePackageLifecycle,
+} from "../pluginCatalog";
 import {
   AboutSection,
   CapabilitiesSection,
@@ -217,6 +221,12 @@ export function StoreDetail({
   const view = buildDetailView(entry);
   const managed = Boolean(view?.external && view.installed);
   const installedQuery = usePackage(entry.packageId, managed);
+  const preview = usePackagePreview(
+    entry.packageId,
+    view?.digest,
+    csrfToken,
+    canInstall && view?.sourceKind === "marketplace" && !view.installed,
+  );
   const [updateOpen, setUpdateOpen] = useState(false);
   const openNative = useOpenNativeWorkflow();
   if (!view) return null;
@@ -269,13 +279,24 @@ export function StoreDetail({
     <p className="text-sm text-muted-foreground">{t("catalog.installNote")}</p>
   ) : null;
 
-  const contributions =
-    installedPackage === undefined
-      ? null
-      : contributionRows(installedPackage.contributions);
-  const capabilities =
-    installedPackage === undefined ? null : installedPackage.capabilities;
-  const loadingPackage = managed && installedQuery.isLoading;
+  // A package that cannot be read leaves both null, and the page refers to
+  // the install review, which reports why.
+  const previewed = view.installed ? undefined : preview.data;
+  const contributions = installedPackage
+    ? contributionRows(installedPackage.contributions)
+    : previewed
+      ? contributionRows(
+          previewed.contributions.map(({ type, path, id }) => ({
+            kind: type,
+            path,
+            id,
+          })),
+        )
+      : null;
+  const manifest = installedPackage ?? previewed;
+  const capabilities = manifest ? manifest.capabilities : null;
+  const loadingPackage =
+    (managed && installedQuery.isLoading) || preview.isLoading;
 
   const technical = view.external
     ? technicalRows(

@@ -95,9 +95,9 @@ export function AboutSection({ view }: { view: PluginDetailViewModel }) {
 }
 
 /**
- * What the package adds to Studio. An uninstalled external package states
- * this only in its install review, because the listing names no
- * contributions; the page says so instead of guessing.
+ * What the package adds to Studio. A listing names no contributions, so an
+ * external package that is neither installed nor previewed states them only in
+ * its install review; the page says so instead of guessing.
  */
 export function ContributionsSection({
   view,
