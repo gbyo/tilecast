@@ -1,0 +1,20 @@
+name: Main CI repair verification (temporary)
+
+on:
+  push:
+    branches:
+      - fix/main-ci-dec06-verification
+
+permissions:
+  actions: read
+  contents: read
+  checks: write
+
+jobs:
+  ios:
+    uses: ./.github/workflows/ci-ios.yml
+  studio:
+    uses: ./.github/workflows/validate-browser.yml
+    with:
+      smoke: true
+      visual: true
