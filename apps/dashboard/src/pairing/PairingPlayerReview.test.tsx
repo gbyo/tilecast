@@ -63,9 +63,7 @@ describe("PairingPlayerReview", () => {
       />,
     );
     expect(screen.getByText("Choose the right Linux Player")).toBeVisible();
-    expect(
-      screen.getByText(/legacy AppImage Player is being retired/),
-    ).toBeVisible();
+    expect(screen.getByText(/Legacy Linux is retired/)).toBeVisible();
     rerender(
       <PairingPlayerReview
         request={{ ...req, metadata: { ...req.metadata, platform: "browser" } }}
