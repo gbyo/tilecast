@@ -13,6 +13,8 @@ To check which manifest version you need and which services a package can use, s
 
 Copy `packages/package-template` from the Tilecast repository into a new repository. It is a complete version 5 package: a manifest, organization settings, a Data Source, a Rust guest with two service grants, build and test scripts, and GitHub Actions workflows. Its [README](https://github.com/gbyo/tilecast/blob/main/packages/package-template/README.md) lists the few lines you change: your package identity, the Tilecast revision you build against, and the guest SDK dependency.
 
+Before you commit the template to your new repository, remove `runtime/notice_board.wasm`, which is a Tilecast test fixture. The build script generates it again. Keep compiled runtime files out of Git and publish them in the OCI artifact.
+
 You don't need to build the Tilecast repository. `scripts/sdk.sh` checks out one Tilecast revision, and the manifest parser, the packing tool, the guest SDK, and the real-host test all come from it.
 
 ## Build, validate, and pack

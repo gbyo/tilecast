@@ -47,7 +47,10 @@ connection, read the Repository Status sample in
    (`ghcr.io/<owner>/<repository>`), `name`, `description`, and the
    `tilecast.version` range of releases you test against. In
    `guest/src/lib.rs`, set `DATA_SOURCE` to `<packageId>.notices`.
-6. Remove `runtime/notice_board.wasm`. The build writes it.
+6. Remove `runtime/notice_board.wasm` before your first commit. Tilecast's
+   repository keeps this module as a test fixture. Your package builds it
+   locally and in CI. Keep the source, manifests, and lockfiles in Git;
+   publish generated runtime files in the OCI artifact.
 
 ## Build, validate, and test
 

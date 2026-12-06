@@ -250,6 +250,10 @@ test GitHub endpoint, and then updates, rolls back, and removes it.
 
 The starter template (`packages/package-template`) is the smallest
 complete package to copy into a new repository. See its README.
+Official external package repositories commit source, manifests, and
+lockfiles. Their CI builds the runtime files and includes them in the
+published OCI artifact. The committed modules in this repository are test
+fixtures.
 
 `scripts/package-samples/build.sh` builds every committed sample module and
 the template module on Linux x86-64, the CI build host. Use the pinned Rust

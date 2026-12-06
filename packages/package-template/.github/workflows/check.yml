@@ -32,6 +32,8 @@ jobs:
       - run: cargo fmt --manifest-path guest/Cargo.toml --check
       - run: cargo clippy --manifest-path guest/Cargo.toml --locked --target wasm32-unknown-unknown -- -D warnings
       - run: cargo test --manifest-path guest/Cargo.toml --locked
+      - name: Require source-only checkout
+        run: test -z "$(git ls-files -- 'runtime/*.wasm' 'widgets/*/runtime/index.js' 'plugins/*/runtime/index.js')"
       - run: scripts/build.sh
       - run: scripts/host-test.sh
         env:

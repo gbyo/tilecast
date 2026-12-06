@@ -2,3 +2,6 @@
 /target/
 /guest/target/
 /.tilecast-sdk/
+/runtime/*.wasm
+/widgets/*/runtime/index.js
+/plugins/*/runtime/index.js
