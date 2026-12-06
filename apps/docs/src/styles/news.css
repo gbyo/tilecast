@@ -27,10 +27,6 @@ main:has(.news-page-heading) > .content-panel + .content-panel {
   padding-block-start: 0.75rem;
 }
 
-main:has(.news-article-heading) > .content-panel + .content-panel {
-  padding-block-start: clamp(1.25rem, 3vw, 1.75rem);
-}
-
 .news-page-heading {
   max-width: var(--news-index-width);
   margin-inline: auto;

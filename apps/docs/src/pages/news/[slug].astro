@@ -44,8 +44,8 @@ const structuredData = JSON.stringify({
 <NewsLayout title={title} description={description} imageUrl={imageUrl} imageAlt={cover?.alt ?? title} head={[
   { tag: "meta", attrs: { property: "og:type", content: "article" } },
   ...(!historical ? [{ tag: "meta", attrs: { property: "article:published_time", content: publishedAt.toISOString() } }] : []),
+  { tag: "script", attrs: { type: "application/ld+json" }, content: structuredData },
 ]}>
-  <script type="application/ld+json" is:inline set:html={structuredData} />
   <article class="news-article" aria-labelledby="_top">
     <div class="news-article-intro">
       <p class="news-standfirst">{description}</p>
