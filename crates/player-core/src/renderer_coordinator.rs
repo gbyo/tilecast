@@ -298,12 +298,6 @@ impl RendererCoordinator {
         self.connected.is_some() && self.current.as_ref().is_some_and(|(_, metadata)| !metadata.expectations.is_empty())
     }
 
-    /// A confirmed process exit on a ready status surface requires lifecycle
-    /// recovery. The playback ladder only runs when progress is expected.
-    pub fn ready_without_playback(&self, connection: uuid::Uuid) -> bool {
-        self.connected.as_ref().is_some_and(|(live, _)| *live == connection) && !self.playback_expected()
-    }
-
     fn readiness_stall(since_ms: i64) -> Stall {
         Stall {
             reason: StallReason::RendererNotResponding,

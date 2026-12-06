@@ -597,7 +597,9 @@ impl RendererPort for WebViewPort {
         let message = match command {
             SemanticRendererCommand::RetryItem => serde_json::json!({"type": "command", "command": "retry-item"}),
             SemanticRendererCommand::SkipItem => serde_json::json!({"type": "command", "command": "skip-item"}),
-            SemanticRendererCommand::Reload => serde_json::json!({"type": "reload"}),
+            SemanticRendererCommand::Reload => {
+                return self.ui.reload().map_err(|_| RendererPortError::QueueUnavailable);
+            }
             SemanticRendererCommand::ClearWebsiteData => unreachable!("handled above"),
             SemanticRendererCommand::Identify { name, duration_seconds } => serde_json::json!({
                 "type": "identify", "name": name.as_str(), "durationSeconds": duration_seconds,
@@ -631,6 +633,16 @@ mod tests {
     /// The Windows host: every optional feature.
     const FULL: crate::host::RendererFeatures =
         crate::host::RendererFeatures { remote_web: true, external_frames: true };
+
+    #[test]
+    fn reload_command_reaches_the_native_ui() {
+        let (tx, mut rx) = tokio::sync::mpsc::channel(1);
+        let ui = crate::ui::UiHandle::new(tx, Arc::new(|| {}));
+        let session = uuid::Uuid::new_v4();
+        let port = WebViewPort::new(ui, Arc::new(Mutex::new(MediaRegistry::new())), session);
+        port.send_command(uuid::Uuid::new_v4(), &SemanticRendererCommand::Reload).expect("queue reload");
+        assert!(matches!(rx.try_recv(), Ok(crate::ui::UiCommand::Reload)));
+    }
 
     #[test]
     fn packaged_profile_advertises_remote_web() {

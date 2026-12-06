@@ -408,13 +408,7 @@ fn drain_commands() {
         let Some(command) = with_view(|view| view.commands.try_recv().ok()).flatten() else { return };
         match command {
             UiCommand::Post { message } => post(message),
-            UiCommand::Reload => {
-                if let Some(webview) = with_view(|view| view.webview.clone()).flatten() {
-                    tracing::info!(component = "webkit", event = "renderer_reload");
-                    // SAFETY: main thread.
-                    unsafe { webview.reload() };
-                }
-            }
+            UiCommand::Reload => reload(),
             UiCommand::Restart { reason, .. } => restart(&reason),
             UiCommand::Shutdown => {
                 teardown(None);
@@ -454,6 +448,25 @@ fn restart(reason: &str) {
     if let Err(reason) = create_webview(session) {
         teardown(Some(UiEvent::Fatal { reason }));
     }
+}
+
+fn reload() {
+    let Some((webview, pull)) = with_view(|view| {
+        let webview = view.webview.clone()?;
+        let session = view.services.session;
+        view.services.media.lock().unwrap_or_else(|poison| poison.into_inner()).reload_renderer(session);
+        view.queue.clear();
+        view.document.forget();
+        emit(&view.events, UiEvent::Session { session });
+        Some((webview, view.pull.take()))
+    })
+    .flatten() else {
+        return;
+    };
+    drop(pull);
+    tracing::info!(component = "webkit", event = "renderer_reload");
+    // SAFETY: main thread.
+    unsafe { webview.reload() };
 }
 
 /// Queues one host message and answers a waiting pull.
