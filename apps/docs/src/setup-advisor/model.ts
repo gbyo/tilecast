@@ -670,7 +670,7 @@ export const TOPOLOGIES: Record<TopologyId, TopologyDefinition> = {
     id: "restricted-network",
     title: "Restricted network",
     summary:
-      "Tilecast needs one thing from your network: each Player must be able to reach the server. VLANs, guest Wi-Fi, and client isolation often block that. Tilecast does not bridge networks or work around isolation, so the first job is to get that route opened.",
+      "Each Player must be able to reach the server. Ask your network administrator to allow this connection if VLANs, guest Wi-Fi, or client isolation block it.",
     recommended: [
       "A network route from the Players’ network to the server",
       "Manual server entry on each Player",
@@ -849,14 +849,14 @@ export function installationMethod(
     return {
       id: "managed",
       title: "Tilecast Managed",
-      text: "Use Tilecast Managed on a qualified, dedicated Debian or Ubuntu computer. The Supervisor installs, updates, and backs up Tilecast for you.",
+      text: "Use Tilecast Managed on a supported, dedicated Debian or Ubuntu computer. The Supervisor installs, updates, and backs up Tilecast.",
     };
   }
   if (facts.serverMethod === "managed" && options.managedEarlyAccess) {
     return {
       id: "managed",
       title: "Tilecast Managed (early access)",
-      text: "Try Tilecast Managed on a dedicated Debian or Ubuntu test host. The Supervisor installs, updates, and backs up Tilecast for you. Use Container for production until your host is qualified.",
+      text: "Try Tilecast Managed on a dedicated Debian or Ubuntu test host. Use Container for production.",
     };
   }
   return {
@@ -968,7 +968,7 @@ function considerations(
     items.push({
       id: "no-bridging",
       placement: "details",
-      text: "Tilecast does not bridge VLANs, relay multicast, or turn off client isolation. Someone with control of the network has to allow the connection.",
+      text: "Allow the Player network to reach Tilecast Server before installing.",
     });
     if (f.networkControl === "no" || f.networkControl === "limited") {
       items.push({
@@ -1012,7 +1012,7 @@ function considerations(
     items.push({
       id: "windows-preview",
       placement: "install-windows",
-      text: "Windows Player packages are not published yet, and x64 and ARM64 physical qualification is still in progress. Follow the Windows guide for preview availability and do not use it for unattended production screens.",
+      text: "Download the Windows Player for your PC's architecture. Test playback, startup, and recovery on the actual hardware before leaving the display unattended.",
     });
   }
   if (f.platforms.includes("linux")) {

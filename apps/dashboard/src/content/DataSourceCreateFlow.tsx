@@ -156,10 +156,7 @@ export function DataSourceProviderGallery({
             {t("dataSources.createFlow.galleryTitle")}
           </h2>
           <p className="text-sm text-muted-foreground">
-            {description ??
-              t("dataSources.createFlow.galleryDescription", {
-                count: definitions.offered.length,
-              })}
+            {description ?? t("dataSources.createFlow.galleryDescription")}
           </p>
         </div>
         <Button

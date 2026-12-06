@@ -49,12 +49,6 @@
     "remove": "移除筛选条件 {{label}}：{{value}}",
     "title": "筛选条件"
   },
-  "planned": {
-    "eyebrow": "里程碑 {{milestone}}",
-    "title": "{{feature}}尚未启用。",
-    "body": "此安装目前包含里程碑 1 的基础功能。{{feature}}将在里程碑 {{milestone}} 中实现并测试。",
-    "backLink": "返回安装状态"
-  },
   "demo": {
     "title": "演示模式",
     "description": "此安装包含示例数据，可能会自动重置。",
@@ -95,7 +89,7 @@
     },
     "pairLinux": {
       "title": "选择合适的 Linux 播放器",
-      "body": "旧版 AppImage 播放器正在退出支持。如果正在配对旧版播放器，请考虑为兼容的专用屏幕使用 Tilecast Edge。桌面会话或不支持的功能仍可使用旧版。"
+      "body": "旧版 Linux 播放器已停止维护。请在兼容的专用显示设备上使用 Tilecast Edge。迁移现有播放器前，请检查硬件和功能支持。"
     },
     "pairBrowser": {
       "title": "浏览器播放器的限制",

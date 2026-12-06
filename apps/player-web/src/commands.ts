@@ -237,7 +237,7 @@ export function handlerGaps(
   ];
 }
 
-/** What the Host can do for an operator. Each answer is a fact, not a guess. */
+/** Operator commands supported by the Host. */
 export interface CommandControls {
   /** Reconciles the manifest, configuration and server selection now. */
   syncNow(): Promise<void>;

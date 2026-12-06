@@ -209,10 +209,8 @@ uses the platform sans-serif family at TV scale.
 | Metric label  | `--tc-text-metric-label`  | 13 / 17.55 px, medium      | What that number counts                            |
 | Metric delta  | `--tc-text-metric-delta`  | 12 / 15.6 px, semibold     | Change against a stated comparison period          |
 
-Metric roles are for a tile whose whole purpose is one figure. They are not a
-license to enlarge arbitrary numbers inside body copy or tables. A delta is only
-honest next to a stated comparison period, so do not render one without saying
-what it is compared against.
+Use metric roles in single-figure summary tiles. Use body or table typography
+for other numbers. Label every delta with its comparison period.
 
 Use tabular numerals for counts, timestamps, durations, storage, versions, and
 percentages when values align or update in place. Do not reduce essential

@@ -3,11 +3,11 @@ title: "Monitor unattended digital signage screens"
 description: "Distinguish connectivity from playback and physical display state, with an operational routine for remote fleets."
 ---
 
-A connected signage Player can still be showing the wrong presentation, a blank television or content that failed to load. Monitoring needs to distinguish the connection, playback and physical display.
+A connected Player can still have a playback problem or a blank television.
 
 ## Start with connection status
 
-Open [Screens > Fleet](../../operations/screen-status/) to identify stale and offline Players. A screen marked Online has a connection to Tilecast Server, but the label alone does not establish that the display is showing the expected image.
+Open [Screens > Fleet](../../operations/screen-status/) to identify stale and offline Players.
 
 Group screens by location or status to find clusters of failures. Several offline devices at one location may share a network or power problem; investigate that shared dependency before repeatedly restarting individual Players.
 
@@ -17,7 +17,7 @@ Open a screen's health information and review the available evidence of playback
 
 Where supported, use [Live preview](../../operations/live-preview/) to inspect the Player's output. The preview cannot confirm the TV's power state, selected HDMI input or picture quality.
 
-Ask someone on site to check the physical display when those facts are important. Display Control commands can be useful on compatible hardware, but an unconfirmed command is not physical proof.
+Ask someone on site to check the physical display when its power, input, or picture matters.
 
 ## Establish a routine
 

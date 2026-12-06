@@ -41,17 +41,17 @@ A Player that restarts an item when its manifest is reconciled can fail for a fe
 
 A condition that returns after recovering opens a _new_ incident rather than reviving the old one. Two outages must not be measured as one.
 
-**Probable cause is only stated when the evidence establishes it.** A heartbeat gap proves reporting stopped; it proves nothing about why, so the incident carries no cause and Studio shows "Unknown cause". A renderer failure reported by the Player is evidence, and is stated.
+**Probable cause** comes from reported evidence, such as a renderer failure. A heartbeat gap alone produces "Unknown cause" in Studio.
 
 Owners and Administrators can acknowledge, assign, note, resolve, ignore, and reopen an incident. Acknowledging applies only while the condition is live (`open` or `acknowledged`); a recovered incident can only be reopened. Every applied action is appended to the incident timeline with its actor and written to the audit log; an action that does not apply to the current status returns 409 and records nothing.
 
 ## Proof-of-play derivation
 
-Sessions carry a `session_type`: `presentation` for the root interval, and `content`, `layout_placement`, or `playlist_item` for what plays inside it. This distinction is load-bearing. **Confirmed screen playback** is the union of root presentation intervals per screen, clipped to the range — real wall-clock time on the display. **Content exposure** is the sum of child intervals, and legitimately exceeds wall clock when several layout zones play at once. The two are never added together; doing so counted one second of screen time once per zone.
+Sessions carry a `session_type`: `presentation` for the root interval, and `content`, `layout_placement`, or `playlist_item` for what plays inside it. **Confirmed screen playback** is the union of root presentation intervals per screen, clipped to the range. **Content exposure** is the sum of child intervals and can exceed wall-clock time when several layout zones play at once. Adding the two would double-count playback.
 
-The proof-of-play summary reports a **session completion rate**, not coverage. It is the share of sessions that completed or ran partially. Nothing in Tilecast yet compares actual playback against what was scheduled to play, so calling it coverage would claim a measurement that does not exist.
+The proof-of-play summary's **session completion rate** is the share of sessions that completed or ran partially. Compliance uses recorded expected windows to compare confirmed and expected playback.
 
-Every ended session records a `terminal_reason` (see [the event contract](activity-event-contract.md)). **Interrupted plays** counts only sessions whose reason was unexpected. A schedule transition, a Takeover, and a normal item boundary all end playback early and are exactly what was asked for. `unknown` is excluded too: absence of evidence is not evidence of an interruption, which also means records predating the contract are not retroactively counted as faults.
+Every ended session records a `terminal_reason` (see [the event contract](activity-event-contract.md)). **Interrupted plays** counts sessions with unexpected terminal reasons, excluding schedule transitions, Takeovers, normal item boundaries, and `unknown` reasons (including older records).
 
 ### Minimum play
 
@@ -145,7 +145,7 @@ Deliberately absent: SSID, hostname, IP address, and URL. The columns cannot hol
 
 Six further conditions come from these: weak Wi-Fi signal, clock drift, request failure rate, display disconnected, captive portal suspected, and software decode fallback. Each obeys the same hysteresis and cooldown rules as the original conditions, and each is only evaluated on evidence — a wired screen reporting a meaningless signal figure does not raise a weak-signal condition, and the failure _rate_ is not computed at all below ten requests in the window, because one failed request in an idle window is not a failing screen.
 
-Two sanitization rules apply, and they differ on purpose. An implausible **gauge** is dropped, because absent is honest and a luminance of 4 recorded as darkness is not. An implausible **counter** is clamped, because its column is `NOT NULL` and accumulates, so one bad delta would otherwise fail the whole request for a screen that is reporting fine.
+Implausible **gauges** are omitted so they cannot trigger false readings. Implausible **counters** are clamped: cumulative counter columns are `NOT NULL`, so omitting an invalid delta would reject the request.
 
 Coverage is not yet equal across platforms. Tilecast Player for Linux reports the network, clock, power, display, startup, cache, and request measurements; frame timing, decode path, and cache eviction await renderer and cache-manager instrumentation, and are omitted rather than sent as zero. Tilecast Player for Android does not yet post telemetry samples at all — its heartbeat is unaffected, but the telemetry conditions are dark for Android screens until it does.
 
@@ -199,7 +199,7 @@ The Activity API resolves resource names for historical audit records where poss
 
 ## Metric definitions
 
-Every number Studio shows, stated exactly. Where a metric can be null, null means "no data" and is never rendered as zero — zero is a measurement, and claiming one you do not have is the failure mode this whole area exists to avoid.
+Studio displays null metrics as "no data", separately from measured zeroes.
 
 `GET /api/v1/activity/overview` and `GET /api/v1/activity/screens/{screenId}` return `500 internal_error` when a required database query or row scan fails. A successful query with no matching data can still return an empty list or a null optional value.
 
@@ -298,9 +298,7 @@ Uptime is derived from `screen_state_intervals`, not from these metrics, and use
 
 ## Known limitations
 
-These are real and worth knowing before trusting a number.
-
-**Compliance depends on expectations having been recorded.** Expected windows are materialized going forward from the moment a selection becomes effective. There are no expected windows for playback that happened before this feature existed, so compliance over a historical range will report less expected time than actually occurred — or none at all. It is honest about that (null rather than 0%), but it is not retroactive.
+**Compliance uses recorded expectations.** Expected windows begin when a selection becomes effective. Historical ranges may contain incomplete expected time because older windows were never recorded. Compliance is null when no expected time was recorded.
 
 **Expected windows are anchored to heartbeats.** A screen that is offline when its schedule changes does not get a new expected window until it reports again. Its outage is captured as `screen_offline`, but the window boundary may be later than the schedule's real boundary.
 

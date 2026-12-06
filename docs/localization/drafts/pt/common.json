@@ -51,12 +51,6 @@
     "remove": "Remover filtro {{label}}: {{value}}",
     "title": "Filtros"
   },
-  "planned": {
-    "eyebrow": "MARCO {{milestone}}",
-    "title": "{{feature}} ainda não estão ativados.",
-    "body": "Esta instalação inclui atualmente a base do Marco 1. {{feature}} serão implementados e testados no Marco {{milestone}}.",
-    "backLink": "Voltar ao status da instalação"
-  },
   "demo": {
     "title": "Modo de demonstração",
     "description": "Esta instalação contém dados de exemplo e pode ser redefinida automaticamente.",

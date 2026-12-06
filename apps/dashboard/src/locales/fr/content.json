@@ -1151,7 +1151,7 @@
       "checklistTitle": "Liste de contrôle de configuration",
       "connectDescription": "Choisissez d'où proviennent les données de ce contenu. Vous resterez dans cet éditeur.",
       "createTitle": "Créer une source de données {{label}}",
-      "galleryDescription": "Choisissez ce que vous connectez. Chaque fournisseur utilise le même modèle de configuration compact et prévisible. Les projecteurs typés {{count}} sont disponibles dans le catalogue serveur actuel.",
+      "galleryDescription": "Choisissez une source de données à connecter.",
       "galleryTitle": "Créer une source de données",
       "goodToKnow": "Bon à savoir",
       "noProviders": "Aucun fournisseur de source de données n'est disponible dans cette installation.",

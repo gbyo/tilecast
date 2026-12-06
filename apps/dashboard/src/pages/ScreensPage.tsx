@@ -698,10 +698,8 @@ function useActiveTakeoverCount(enabled: boolean) {
   ).length;
 }
 
-/* A takeover is rare, high-impact, and irreversible from the player's
-   point of view, so it stays a quiet header action until one is actually running.
-   While a takeover is active the banner below becomes the loudest thing on the
-   page, which is the only time the danger treatment is truthful. */
+/* Reserve the danger treatment for the banner of an active Takeover.
+   Keep the header action visually quiet. */
 export function ActiveTakeoverBanners({ canManage }: { canManage: boolean }) {
   const { t } = useTranslation(["screens", "common"]);
   const formatLocale = useFormatLocale();

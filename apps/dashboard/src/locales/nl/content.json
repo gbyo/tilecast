@@ -1116,7 +1116,7 @@
       "checklistTitle": "Controlelijst voor instellen",
       "connectDescription": "Kies waar de gegevens van deze inhoud vandaan komen. Je blijft in deze editor.",
       "createTitle": "Maak een {{label}}-gegevensbron",
-      "galleryDescription": "Kies wat u aansluit. Elke provider gebruikt hetzelfde compacte, voorspelbare installatiepatroon. {{count}}-projectoren zijn beschikbaar in de huidige servercatalogus.",
+      "galleryDescription": "Kies een gegevensbron om te verbinden.",
       "galleryTitle": "Gegevensbron maken",
       "goodToKnow": "Goed om te weten",
       "noProviders": "Er zijn geen gegevensbronproviders beschikbaar in deze installatie.",

@@ -51,12 +51,6 @@
     "remove": "Remover filtro {{label}}: {{value}}",
     "title": "Filtros"
   },
-  "planned": {
-    "eyebrow": "MARCO {{milestone}}",
-    "title": "{{feature}} ainda não estão ativados.",
-    "body": "Esta instalação inclui atualmente a base do Marco 1. {{feature}} serão implementados e testados no Marco {{milestone}}.",
-    "backLink": "Voltar ao status da instalação"
-  },
   "demo": {
     "title": "Modo de demonstração",
     "description": "Esta instalação contém dados de exemplo e pode ser redefinida automaticamente.",
@@ -97,7 +91,7 @@
     },
     "pairLinux": {
       "title": "Escolher o Player Linux adequado",
-      "body": "O antigo Player AppImage está sendo descontinuado. Se estiver pareando-o, considere Tilecast Edge para uma tela dedicada compatível. Mantenha o antigo para desktops ou recursos não compatíveis."
+      "body": "O Legacy Linux foi descontinuado. Use o Tilecast Edge em telas dedicadas compatíveis. Verifique o hardware e os recursos antes de migrar Players existentes."
     },
     "pairBrowser": {
       "title": "Limitações do Player web",

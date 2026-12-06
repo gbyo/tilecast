@@ -44,7 +44,7 @@ Use this distinction when reviewing a change:
 | Edge installation and updates                            | `apps/edge`                           | Legacy import, signed release verification, privileged installer, probation and rollback guards                                                                                            |
 
 Core must not decide behavior from a platform or renderer name.
-Optional unsupported capabilities must remain truthful.
+Report unsupported optional capabilities as unsupported.
 Some platform-owned operations use Server endpoints. Server communication alone
 does not make behavior a Core responsibility.
 
@@ -489,7 +489,7 @@ Keep two renderer profiles:
 - `ConnectedRendererProfile`: support advertised by the current session.
 
 Preparation checks the packaged profile. Activation also checks the connected
-profile. Component version skew produces a truthful incompatibility or error.
+profile. Component version skew produces an incompatibility or error.
 Do not assume these profiles match. Presentation schema, host features,
 declarative capabilities, Widget capabilities, remote web, and synchronization
 remain distinct contracts.

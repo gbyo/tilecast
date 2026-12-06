@@ -2185,7 +2185,7 @@
       "legend": "Informações a compartilhar",
       "requiresInstallation": "Requer as estatísticas de instalação.",
       "reliabilityDisabledTitle": "Os relatórios de falhas estão desativados",
-      "reliabilityDisabledBody": "O Tilecast não receberá relatórios automáticos de falhas e confiabilidade desta instalação, o que pode dificultar o diagnóstico e a resolução de problemas. Os diagnósticos locais continuam funcionando.",
+      "reliabilityDisabledBody": "Sem relatórios de falhas, pode ser mais difícil corrigir problemas no Tilecast. O diagnóstico local continua funcionando.",
       "installation": {
         "title": "Estatísticas de instalação",
         "description": "Versões de software, quantidade de telas e plataformas."
@@ -2204,7 +2204,7 @@
       "nothing": "Nenhuma categoria selecionada, então nada seria enviado.",
       "error": "Não foi possível gerar a prévia. {{error}}",
       "loading": "Gerando a prévia…",
-      "summary": "{{size}}, enviado para {{destination}}. Este é o relatório exato, gerado pelo mesmo código que o envia.",
+      "summary": "{{size}}, enviado para {{destination}}.",
       "label": "Prévia do relatório do Mosaic"
     },
     "dialog": {
@@ -2239,7 +2239,7 @@
     },
     "review": {
       "title": "O Mosaic mudou",
-      "releaseAttribution": "Os relatórios de confiabilidade podem incluir contagens de códigos de falha e motivos de recuperação agrupados pela versão do Player que os gerou. Erros brutos e eventos individuais não são compartilhados.",
+      "releaseAttribution": "Os relatórios de confiabilidade podem incluir contagens de falhas de reprodução e recuperações por versão do Player. Erros brutos e eventos individuais não são compartilhados.",
       "body": "Relatórios mais recentes podem incluir informações que você não revisou. Elas só são enviadas depois da sua revisão.",
       "action": "Revisar as mudanças"
     },

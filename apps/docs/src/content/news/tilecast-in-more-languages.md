@@ -18,6 +18,4 @@ The default setting is **System**, which follows the browser. A browser set to M
 
 The translation covers Studio itself: navigation, forms, messages and errors. Content you create, such as playlist names, Layout text and form questions, stays exactly as you wrote it.
 
-To make this possible, we moved Studio's text out of its code and into translation files. Each new string now goes into every supported language as part of the change that adds it, and the next language starts from a complete list of what needs translating.
-
 [Read about language settings](/administration/language-regional/)

@@ -96,7 +96,7 @@ func (s *server) evaluateTelemetryConditions(
 		state := existing[threshold.Condition]
 		enter, exit := threshold.crossed(value, state.Active)
 		if !enter && !exit {
-			// Inside the hysteresis band: the honest answer is "no change".
+			// Inside the hysteresis band, retain the current state.
 			continue
 		}
 		event := threshold.EnterEvent

@@ -565,7 +565,7 @@ test("the chosen method controls the guide rather than globally preferring Manag
   const managedAnswers = { ...answers, serverMethod: "managed" };
   const released = recommend(managedAnswers, qualified);
   assert.equal(released.installation.id, "managed");
-  assert.match(released.installation.text, /qualified, dedicated/);
+  assert.match(released.installation.text, /supported, dedicated/);
   assert.equal(
     released.steps.find((step) => step.id === "install-server")?.href,
     "administration/managed/#install-tilecast-managed",

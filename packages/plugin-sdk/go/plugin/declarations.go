@@ -11,8 +11,8 @@ import (
 )
 
 // CheckDeclarations compares what a plugin implements with what its manifest
-// declares, so the manifest is an honest description of the plugin. The host
-// refuses to start a plugin that fails it, and plugintest.Conformance runs it
+// declares. The host refuses to start a plugin that fails the check, and
+// plugintest.Conformance runs it
 // in the plugin's own tests.
 func CheckDeclarations(p Plugin) error {
 	m := p.Manifest()

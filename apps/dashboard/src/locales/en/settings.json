@@ -2164,7 +2164,7 @@
       "legend": "Information to share",
       "requiresInstallation": "Requires installation statistics.",
       "reliabilityDisabledTitle": "Crash reporting is disabled",
-      "reliabilityDisabledBody": "Tilecast won't receive automatic crash and reliability reports from this installation, which may make it harder to diagnose crashes and resolve issues. Local diagnostics still work.",
+      "reliabilityDisabledBody": "Without crash reports, it may be harder to fix issues in Tilecast. Local diagnostics still work.",
       "installation": {
         "title": "Installation statistics",
         "description": "Software versions, screen counts and platforms."
@@ -2183,7 +2183,7 @@
       "nothing": "No categories are selected, so nothing would be sent.",
       "error": "The preview could not be built. {{error}}",
       "loading": "Building the preview…",
-      "summary": "{{size}}, sent to {{destination}}. This is the exact report, built by the same code that sends it.",
+      "summary": "{{size}}, sent to {{destination}}.",
       "label": "Mosaic report preview"
     },
     "dialog": {
@@ -2218,7 +2218,7 @@
     },
     "review": {
       "title": "Mosaic has changed",
-      "releaseAttribution": "Reliability reports may include counts of failure codes and recovery reasons grouped by the Player release that produced them. Raw errors and individual events are not shared.",
+      "releaseAttribution": "Reliability reports can include counts of playback failures and recoveries by Player version. Raw errors and individual events are not shared.",
       "body": "Newer reports can include information you have not reviewed. It is not sent until you review it.",
       "action": "Review changes"
     },

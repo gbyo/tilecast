@@ -50,12 +50,6 @@
     "remove": "Remove filter {{label}}: {{value}}",
     "title": "Filters"
   },
-  "planned": {
-    "eyebrow": "MILESTONE {{milestone}}",
-    "title": "{{feature}} are not enabled yet.",
-    "body": "This installation currently includes the Milestone 1 foundation. {{feature}} will be implemented and tested in Milestone {{milestone}}.",
-    "backLink": "Return to installation status"
-  },
   "demo": {
     "title": "Demo mode",
     "description": "This installation contains sample data and may be reset automatically.",
@@ -96,7 +90,7 @@
     },
     "pairLinux": {
       "title": "Choose the right Linux Player",
-      "body": "The legacy AppImage Player is being retired. If you are pairing it, consider Tilecast Edge for a compatible dedicated display. Keep Legacy where Edge does not support your desktop or features."
+      "body": "Legacy Linux is retired. Use Tilecast Edge on compatible dedicated displays. Check hardware and feature support before migrating existing Players."
     },
     "pairBrowser": {
       "title": "Browser Player limitations",

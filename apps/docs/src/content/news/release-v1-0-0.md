@@ -7,7 +7,7 @@ category: release
 version: "1.0.0"
 ---
 
-Tilecast 1.0.0 is our first Stable release. Studio, Server, and Players now share a release version.
+Studio, Server, and Players now share a Stable release version.
 
 ## Manage access to your installation
 
@@ -15,7 +15,7 @@ Administrators can define custom roles and control which Media and screens an ac
 
 ## Create and publish content
 
-In Studio, you can see the week's playback schedule and add fonts for everyone in your organization. Layout zones can contain playlists that mix Widgets with other content. Canva slideshows and new Weather Widget options give you more choices for what appears on a display.
+In Studio, you can see the week's playback schedule and add fonts for everyone in your organization. Layout zones can contain playlists that mix Widgets with other content. This release adds Canva slideshows and new Weather Widget options.
 
 ## Set up and extend your screens
 

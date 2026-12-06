@@ -50,12 +50,6 @@
     "remove": "Filter verwijderen {{label}}: {{value}}",
     "title": "Filters"
   },
-  "planned": {
-    "eyebrow": "MIJLPAAL {{milestone}}",
-    "title": "{{feature}} zijn nog niet ingeschakeld.",
-    "body": "Deze installatie bevat momenteel de basis van mijlpaal 1. {{feature}} worden in mijlpaal {{milestone}} geïmplementeerd en getest.",
-    "backLink": "Terug naar installatiestatus"
-  },
   "demo": {
     "title": "Demomodus",
     "description": "Deze installatie bevat voorbeeldgegevens en kan automatisch worden gereset.",
@@ -96,7 +90,7 @@
     },
     "pairLinux": {
       "title": "De juiste Linux-player kiezen",
-      "body": "De oude AppImage-player wordt uitgefaseerd. Als u die koppelt, overweeg Tilecast Edge voor een compatibel, speciaal scherm. Behoud de oude player voor desktops of niet-ondersteunde functies."
+      "body": "Legacy Linux is uitgefaseerd. Gebruik Tilecast Edge op compatibele, speciale schermen. Controleer hardware en functies voordat je bestaande Players migreert."
     },
     "pairBrowser": {
       "title": "Beperkingen van de browserplayer",

@@ -338,7 +338,7 @@
       "checklistTitle": "设置清单",
       "connectDescription": "选择此内容的数据来源。您将继续留在此编辑器中。",
       "createTitle": "创建 {{label}} 数据源",
-      "galleryDescription": "选择要连接的内容。每个提供方使用相同、简洁且可预测的设置方式。当前服务器目录中有 {{count}} 个类型化投影器。",
+      "galleryDescription": "选择要连接的数据源。",
       "galleryTitle": "创建数据源",
       "goodToKnow": "提示",
       "noProviders": "此安装没有可用的数据源提供方。",
