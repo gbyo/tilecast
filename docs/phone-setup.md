@@ -159,8 +159,7 @@ uses the HPKE context. The relay knows the setup code; it is not a secret
 input to the key derivation function.
 
 The implementations are Rust `hpke` 0.15.2 and browser `@hpke/core` 1.10.1
-with `@hpke/hybridkem-x-wing` 0.7.1. They use the current draft X-Wing suite;
-this is not a claim of compliance with a future final HPKE specification.
+with `@hpke/hybridkem-x-wing` 0.7.1. They use the current draft X-Wing suite.
 Do not implement a KEM combiner or HPKE in Tilecast.
 
 The envelope is a JSON object:

@@ -149,8 +149,8 @@ If the installation uses Presentation Networks, set
 `TILECAST_PRESENTATION_NETWORK_KEY` in the server environment. It must decode
 to exactly 32 bytes as 64-character hex or standard/raw URL-safe Base64. Keep
 the key in the deployment secret store and outside the Compose file, database
-backup, and settings export; the example environment file includes the empty
-placeholder for clarity. The database stores only AES-256-GCM ciphertext, so a
+backup, and settings export; the example environment file contains an empty
+placeholder. The database stores only AES-256-GCM ciphertext, so a
 database restore without the same external key requires every saved Wi-Fi
 credential to be entered again in Studio. See [Presentation Networks](presentation-networks.md).
 

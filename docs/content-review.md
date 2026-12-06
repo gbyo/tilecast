@@ -23,8 +23,7 @@ time, in which case it becomes Scheduled.
 
 The old `content.approval_required` setting is migrated predictably: `true`
 becomes `everyone`, and `false` becomes `off`. The old key remains available
-for compatibility. Review policy is enforced by the server; hiding a Studio
-button is not an authorization boundary.
+for compatibility. The Server enforces review policy independently of Studio controls.
 
 | Role          | Author drafts | Submit | Review | Publish Playlist/Layout | Publish Campaign |
 | ------------- | ------------- | ------ | ------ | ----------------------- | ---------------- |

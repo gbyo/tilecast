@@ -488,17 +488,13 @@ product requirement.
 
 #### Reporting primitives
 
-These primitives exist to keep a number honest, not merely to display it. Each
-rule below is here because a plainer treatment misled.
-
 A `MetricTile` states one figure. Its delta requires a `comparisonLabel`,
 because a change with no stated period is not interpretable, and it takes a
 `direction` so a rise is toned by whether rising is good news rather than by its
 sign. A metric with no better or worse direction reports movement without a
-success or danger tone. Give a tile a `to` when the number has records behind
-it: a count a person cannot open is a dead end.
+success or danger tone. Set `to` when the metric has underlying records that users can open.
 
-The `hint` is not decoration. It carries the measurement's scope. A tile
+The `hint` states the measurement's scope. A tile
 without one invites the reader to assume the selected date range applies, so say
 "Right now, not over the range" wherever that is true.
 
@@ -525,10 +521,8 @@ filters survive, and so a filter the destination cannot apply is dropped rather
 than carried. A link that opens a differently-filtered report is worse than no
 link, because it silently contradicts the figure just read.
 
-**Excluded quantities stay visible.** Where a metric deliberately removes
-something from its denominator, such as emergency-overridden or intentionally
-stopped playback, list those amounts beside it. Silently improving a percentage
-makes it unexplainable.
+**Excluded quantities stay visible.** List quantities excluded from a metric denominator, such as emergency-overridden
+or intentionally stopped playback, beside the metric.
 
 **Severity lives on a rail, not only in color.** Timeline rows carry severity
 as a left border alongside their badge text, so a failure is findable while
@@ -751,7 +745,7 @@ including its larger coarse-pointer target. A collapsed offcanvas sidebar is
 inert, and its mobile Sheet closes after navigation commits.
 
 Use matching foreground/background tokens for controls and status text,
-including on previews. Artwork placeholders on deliberately dark canvases
+including on previews. Artwork placeholders on dark canvases
 need fixed inverse colors independent of the Studio theme. Keep editor
 selection outlines and resize targets in a separate, non-captured overlay above
 all artwork layers: canvas clipping and placement opacity must not affect them.

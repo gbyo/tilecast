@@ -121,8 +121,7 @@ directory name. A package's stable identity comes from
 `tilecast.package.json`, not a repository or OCI path.
 
 Two definitions may project to the same Widget component only when the
-component type, version, tag, and entry point are identical. That case is a
-compatibility alias, not a second component implementation.
+component type, version, tag, and entry point are identical. This is a compatibility alias.
 
 ## 6. Keep version concepts separate
 

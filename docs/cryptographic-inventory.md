@@ -1,8 +1,6 @@
 # Cryptographic inventory
 
-Status as of 2026-12-05. Qualification means that a named implementation and
-path passed the listed checks. It does not imply that Tilecast has activated
-production trust anchors or qualified every platform.
+Status as of 2026-12-05. Qualification applies to the implementation, path, and checks listed. Production trust activation and platform qualification are tracked separately.
 
 | Trust path                              | Protection and remaining classical dependency                                                                                                                                                                                                                                                                            | Migration gate                                                                                                                                                                                                                                                                                                                 |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -83,8 +81,7 @@ production trust anchors or qualified every platform.
   exact installed libraries in a release image and the actual Cloudflare
   TLS legs still need deployment qualification.
 
-This audit uses general-purpose post-quantum algorithms. It does not claim
-CNSA 2.0 compliance.
+This audit covers general-purpose post-quantum algorithms. CNSA 2.0 compliance is outside its scope.
 
 Argon2id, TOTP, random secrets, symmetric backup encryption, and artifact
 digests have separate security roles. The audit leaves these mechanisms in

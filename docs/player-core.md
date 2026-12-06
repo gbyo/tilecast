@@ -90,7 +90,7 @@ Preserve every shipped SQLite migration byte for byte. Preserve WAL,
 refusal, integrity checks after unclean shutdown, and refusal to recreate a
 failed database. Use a local filesystem that supports SQLite WAL semantics.
 
-Shared physical schema compatibility does not imply shared behavioral ownership.
+A shared database schema does not change repository ownership.
 Historical update, legacy import, and Presentation Network repositories remain
 platform-owned. Core must not use them. Clearly identify these repositories
 when state moves. New platform state may use the same database when atomicity,

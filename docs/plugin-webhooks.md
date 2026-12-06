@@ -386,8 +386,7 @@ For example, Microsoft Graph sends `validationToken` and needs the answer
 within 10 seconds. A value that is empty or longer than 512 bytes receives
 `400`.
 
-A handshake never chooses a status, a header, or a body shape. A webhook is
-not a general anonymous HTTP endpoint.
+A handshake never chooses a status, a header, or a body shape. Anonymous webhook requests are limited to the declared operations.
 
 ## Delivery
 

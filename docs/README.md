@@ -1,6 +1,6 @@
 # Engineering documentation
 
-This directory contains Tilecast's versioned engineering contracts, operator-grade technical references, qualification evidence, and historical implementation plans. It is **not** the public user documentation site; that lives in [`apps/docs/src/content/docs`](../apps/docs/src/content/docs/).
+Engineering contracts, technical references, and qualification records. See the [public documentation](../apps/docs/src/content/docs/) for user guides.
 
 ## How to use these files
 
@@ -25,7 +25,7 @@ Start with [`AGENTS.md`](../AGENTS.md) for repository rules, [architecture](arch
 - **Project telemetry:** [Mosaic](mosaic.md), [ADR](adr/mosaic.md), [operations](mosaic-operations.md), [capacity model](mosaic-capacity.md), [metric registry](../apps/mosaic/contract/metrics.json).
 - **Authoring and content:** [Content review](content-review.md), [playback plan](playback-plan.md), [structured sources](structured-sources.md). See also [playlist history](playlist-history.md), [website content](website-content.md), [snapshot history](snapshots.md).
 
-Read the platform's own README and any closer `AGENTS.md` before making changes. The list is navigational and does not override a deeper subsystem contract.
+Read the platform's own README and any closer `AGENTS.md` before making changes.
 
 ## Dated engineering records
 
@@ -39,11 +39,8 @@ architecture instructions.
   milestone sequence, M9/M10/M11 implementation records, and the 0.2.1 field
   hardening review.
 
-Abandoned implementation plans such as Rhea, the old Studio flow plan, the
-Widgets V2 first-wave migration plan, the superseded design-system roadmap, and
-dated CI timing snapshots are intentionally removed from the current tree. The
-[archived plans and previous contract editions](records/README.md#archived-plans-and-previous-contract-editions)
-index links to the full original text in Git history.
+The [archive index](records/README.md#archived-plans-and-previous-contract-editions)
+links to superseded plans and contract editions in Git history.
 
 Architecture decision records are in [`adr/`](adr/). Decisions remain useful
 even when the implementation context that motivated them is historical.

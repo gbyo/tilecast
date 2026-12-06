@@ -6,8 +6,7 @@ direct-display signage on the field-proven reference profile. The
 records the maintainer's confirmation of sustained school production use
 and the earlier physical screen evidence.
 
-The evidence levels distinguish field use from a controlled test. Field
-deployment does not imply every individual test passed.
+Field deployment and individual test results are separate evidence levels.
 
 - Software implemented: the code exists on main.
 - Automated tests passed: the named suite ran green.

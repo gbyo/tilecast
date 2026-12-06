@@ -27,7 +27,7 @@ If Weather looks wrong, there is one Weather renderer to fix.
 
 **Shared Player Runtime** means the complete trusted playback document and engine in `@tilecast/player-runtime`: presentation lifecycle, occurrence staging, transitions, evidence, host capabilities and bridges, synchronized playback, remote-web surfaces, and playback failure policy. Electron, Edge/WPE, and Android host that runtime.
 
-Studio intentionally does **not** instantiate the complete Player Runtime for ordinary Widget authoring preview. It supplies preview-specific `WidgetContext`, `WidgetResources`, locally edited configuration, and intrinsic preview geometry directly to `WidgetMount`.
+Studio does not instantiate the complete Player Runtime for ordinary Widget authoring previews. It supplies preview-specific `WidgetContext`, `WidgetResources`, locally edited configuration, and intrinsic preview geometry directly to `WidgetMount`.
 
 The architectural invariant is: **one Widget component renders fullscreen, Layout zones, Studio, and Storybook.**
 
@@ -122,7 +122,7 @@ With reduced motion or scrolling disabled, the component renders one static
 list from the start. CSS also disables transforms and hides the second group
 when `prefers-reduced-motion` applies. Static lists clip to the viewport.
 
-A **Data Source** owns acquisition, parsing, sanitization, refresh, caching, typed Data Documents, attribution, date-selection policy and diagnostics. Nothing in this document changes that.
+A **Data Source** owns acquisition, parsing, sanitization, refresh, caching, typed Data Documents, attribution, date-selection policy and diagnostics.
 
 Data Document v1 has a `schemaVersion` and a list of datasets. Each dataset has an ID, a kind and a required `cache` object. The cache object has `usingCachedData` and `unavailable` flags. It can also have `cachedAt`, `staleAt`, `lastModified` and `upstreamExpiry` values. A dataset can also carry attribution, a time zone, units and date-selection rules. The document has no cache object at its root. The SDK types follow the manifest v16 schema. When the cache of a typed Data Source expires, the Server removes the expired values but keeps the dataset IDs, kinds and fields. If the last refresh failed, it sets `unavailable` to true on each of these datasets, also when no refresh has succeeded yet.
 

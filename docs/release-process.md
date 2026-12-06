@@ -158,7 +158,7 @@ channels for which it is required, and the exact assets of each component.
 | Windows x64    | Required | Optional | MSIX package, envelope, signature                               |
 | Windows ARM64  | Required | Optional | MSIX package, envelope, signature                               |
 | Android        | Required | Required | `tilecast-player.apk`, `tilecast-player-update.json`, signature |
-| iOS and iPadOS | External | External | App Store. Not a GitHub asset. It never gates a release.        |
+| iOS and iPadOS | External | External | App Store                                                       |
 | Browser Player | Bundled  | Bundled  | In the Server image                                             |
 
 A required component that is missing, incomplete, or not verified fails the
