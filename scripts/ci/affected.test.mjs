@@ -224,6 +224,20 @@ test("the Windows host selects only Windows validation", () => {
     assert.deepEqual(selected([path]), ["windows"], path);
   assert.equal(affected(["apps/player-windows/src/main.rs"]).edge_rust, false);
 });
+test("shared Edge CI images select all container consumers", () => {
+  for (const path of [
+    "apps/edge/renderer-wpe/ci/Dockerfile",
+    "apps/edge/renderer-wpe/ci/Dockerfile.edge",
+  ]) {
+    assert.deepEqual(selected([path]), [
+      "edge_activity",
+      "edge_conformance",
+      "edge_migration",
+      "edge_server",
+      "edge_wpe",
+    ]);
+  }
+});
 test("the shared WebView host selects the Windows lane and the shared Rust matrix", () => {
   const result = affected(["crates/webview-host/src/link.rs"]);
   assert.equal(result.windows, true);
