@@ -1244,7 +1244,6 @@
     "gallery": {
       "title": "创建小组件",
       "subtitle": "为您的标牌选择应用或构建块。",
-      "searchPlaceholder": "搜索应用和小组件",
       "searchLabel": "搜索小组件目录",
       "categoriesLabel": "小组件类别",
       "categories": {
@@ -1254,14 +1253,38 @@
         "dataDisplay": "数据显示",
         "integrations": "集成"
       },
-      "featured": "精选",
-      "featuredHint": "针对常见标牌需求推荐的集成。",
-      "noResults": "没有符合搜索条件的小组件。",
       "noMatch": "没有与“{{search}}”匹配的应用或小组件。",
       "sourcePlugin": "插件 · {{name}}",
       "requiresPlugin": "需要 {{name}}",
       "pluginChecking": "正在检查是否已安装 {{name}}",
-      "pluginUnknown": "无法确认是否已安装 {{name}}"
+      "pluginUnknown": "无法确认是否已安装 {{name}}",
+      "clearSearch": "清除搜索",
+      "browseLabel": "浏览小组件",
+      "browseAll": "全部小组件",
+      "browseSource": "按数据源",
+      "loadFailed": "无法加载小组件",
+      "noMatchTitle": "未找到小组件",
+      "searchEverywhere": "在所有类别中搜索",
+      "moreTitle": "查找更多小组件",
+      "moreBody": "插件可以为此安装添加小组件。",
+      "unavailable": "不可用",
+      "viewPlugin": "查看插件",
+      "results_other": "{{count}} 个小组件",
+      "source": {
+        "choose": "选择数据源",
+        "search": "搜索数据源",
+        "noMatch": "未找到数据源",
+        "noneTitle": "还没有数据源",
+        "noneBody": "添加数据源后，即可看到能显示它的小组件。",
+        "add": "添加数据源",
+        "loadFailed": "无法加载此数据源",
+        "results": "可显示 {{name}} 的小组件",
+        "preview": "用此数据预览",
+        "change": "更换数据源",
+        "noFit": "没有小组件能显示此数据源",
+        "noFitBody": "它的字段与任何可用小组件读取的字段都不匹配。",
+        "sample": "示例"
+      }
     },
     "preview": {
       "webUnavailable": "网页演示 URL 不可用。",

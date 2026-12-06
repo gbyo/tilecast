@@ -5,9 +5,10 @@
   "version": 1,
   "configVersion": 2,
   "name": "Cards",
-  "description": "Show records as a responsive grid of content cards.",
+  "description": "Show records as a grid of cards.",
   "category": "Data display",
   "icon": "cards",
+  "keywords": ["grid", "directory", "staff", "recognition", "people"],
   "runtime": "native",
   "configurationSchema": {
     "fields": [

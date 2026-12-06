@@ -604,7 +604,6 @@
     "gallery": {
       "title": "Maak Widget",
       "subtitle": "Kies een app of bouwsteen voor uw bewegwijzering.",
-      "searchPlaceholder": "Zoekapps en Widgets",
       "searchLabel": "Zoek in de Widget-catalogus",
       "categoriesLabel": "Widget-categorieën",
       "categories": {
@@ -614,14 +613,39 @@
         "dataDisplay": "Gegevensweergave",
         "integrations": "Integraties"
       },
-      "featured": "Uitgelicht",
-      "featuredHint": "Aanbevolen integraties voor algemene signage-behoeften.",
-      "noResults": "Er zijn geen Widgets die overeenkomen met deze zoekopdracht.",
       "noMatch": "Er zijn geen apps of Widgets die overeenkomen met \"{{search}}\".",
       "sourcePlugin": "Plug-in · {{name}}",
       "requiresPlugin": "Vereist {{name}}",
       "pluginChecking": "Controleren of {{name}} is geïnstalleerd",
-      "pluginUnknown": "Kan niet bevestigen dat {{name}} is geïnstalleerd"
+      "pluginUnknown": "Kan niet bevestigen dat {{name}} is geïnstalleerd",
+      "clearSearch": "Zoekopdracht wissen",
+      "browseLabel": "Widgets bekijken",
+      "browseAll": "Alle widgets",
+      "browseSource": "Per gegevensbron",
+      "loadFailed": "Widgets konden niet worden geladen",
+      "noMatchTitle": "Geen widgets gevonden",
+      "searchEverywhere": "Zoeken in alle categorieën",
+      "moreTitle": "Meer widgets zoeken",
+      "moreBody": "Plug-ins kunnen widgets aan deze installatie toevoegen.",
+      "unavailable": "Niet beschikbaar",
+      "viewPlugin": "Plug-in bekijken",
+      "results_one": "{{count}} widget",
+      "results_other": "{{count}} widgets",
+      "source": {
+        "choose": "Kies een gegevensbron",
+        "search": "Gegevensbronnen zoeken",
+        "noMatch": "Geen gegevensbronnen gevonden",
+        "noneTitle": "Nog geen gegevensbronnen",
+        "noneBody": "Voeg een gegevensbron toe om de widgets te zien die deze kunnen tonen.",
+        "add": "Gegevensbron toevoegen",
+        "loadFailed": "Deze gegevensbron kon niet worden geladen",
+        "results": "Widgets die {{name}} kunnen tonen",
+        "preview": "Voorbeeld met deze gegevens",
+        "change": "Gegevensbron wijzigen",
+        "noFit": "Geen widgets kunnen deze gegevensbron tonen",
+        "noFitBody": "De velden komen niet overeen met wat een beschikbare widget leest.",
+        "sample": "Voorbeeld"
+      }
     },
     "preview": {
       "webUnavailable": "Webpresentatie URL is niet beschikbaar.",

@@ -1,0 +1,169 @@
+{
+  "name": "Gallery",
+  "description": "A ferry timetable with one column for each landing.",
+  "frame": {
+    "width": 400,
+    "height": 225
+  },
+  "configuration": {
+    "dataSourceId": "11111111-1111-4111-8111-111111111111",
+    "columns": [
+      {
+        "field": "harbor",
+        "label": "Harbor Point",
+        "align": "center"
+      },
+      {
+        "field": "mill",
+        "label": "Mill Island",
+        "align": "center"
+      },
+      {
+        "field": "gull",
+        "label": "Gull Rock",
+        "align": "center"
+      }
+    ],
+    "heading": "Ferry times",
+    "maximumRows": 6,
+    "emptyText": "",
+    "showHeader": true,
+    "density": "comfortable",
+    "alternatingRows": true,
+    "backgroundColor": "#123C4A",
+    "foregroundColor": "#FFF3D6"
+  },
+  "documents": {
+    "11111111-1111-4111-8111-111111111111": {
+      "schemaVersion": 1,
+      "datasets": [
+        {
+          "id": "records",
+          "kind": "records",
+          "fields": [
+            {
+              "key": "harbor",
+              "label": "Harbor Point",
+              "type": "text"
+            },
+            {
+              "key": "mill",
+              "label": "Mill Island",
+              "type": "text"
+            },
+            {
+              "key": "gull",
+              "label": "Gull Rock",
+              "type": "text"
+            }
+          ],
+          "records": [
+            {
+              "id": "r1",
+              "values": {
+                "harbor": {
+                  "kind": "text",
+                  "text": "7:10"
+                },
+                "mill": {
+                  "kind": "text",
+                  "text": "7:35"
+                },
+                "gull": {
+                  "kind": "text",
+                  "text": "8:00"
+                }
+              }
+            },
+            {
+              "id": "r2",
+              "values": {
+                "harbor": {
+                  "kind": "text",
+                  "text": "8:25"
+                },
+                "mill": {
+                  "kind": "text",
+                  "text": "8:50"
+                },
+                "gull": {
+                  "kind": "text",
+                  "text": "9:15"
+                }
+              }
+            },
+            {
+              "id": "r3",
+              "values": {
+                "harbor": {
+                  "kind": "text",
+                  "text": "9:40"
+                },
+                "mill": {
+                  "kind": "text",
+                  "text": "10:05"
+                },
+                "gull": {
+                  "kind": "text",
+                  "text": "10:30"
+                }
+              }
+            },
+            {
+              "id": "r4",
+              "values": {
+                "harbor": {
+                  "kind": "text",
+                  "text": "12:15"
+                },
+                "mill": {
+                  "kind": "text",
+                  "text": "12:40"
+                },
+                "gull": {
+                  "kind": "text",
+                  "text": "1:05"
+                }
+              }
+            },
+            {
+              "id": "r5",
+              "values": {
+                "harbor": {
+                  "kind": "text",
+                  "text": "3:30"
+                },
+                "mill": {
+                  "kind": "text",
+                  "text": "3:55"
+                },
+                "gull": {
+                  "kind": "text",
+                  "text": "4:20"
+                }
+              }
+            },
+            {
+              "id": "r6",
+              "values": {
+                "harbor": {
+                  "kind": "text",
+                  "text": "6:00"
+                },
+                "mill": {
+                  "kind": "text",
+                  "text": "6:25"
+                },
+                "gull": {
+                  "kind": "text",
+                  "text": "6:50"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "expect": "ready"
+}

@@ -6876,6 +6876,32 @@ paths:
               schema: { type: string }
         "401": { description: Dashboard authentication required }
         "404": { description: package_widget_unavailable }
+  /api/v1/packages/{packageId}/widgets/{widgetId}/preview:
+    parameters:
+      - { $ref: "#/components/parameters/PackageID" }
+      - {
+          in: path,
+          name: widgetId,
+          required: true,
+          schema: { type: string, maxLength: 80 },
+        }
+    get:
+      operationId: packageWidgetGalleryImage
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Gallery image of one installed Widget contribution, read from the
+        package's verified content. The catalog's galleryPreview.url
+        carries the image hash, so the response is immutable. Unknown
+        packages and missing images share one package_widget_unavailable
+        404.
+      responses:
+        "200":
+          description: Gallery image
+          content:
+            image/webp:
+              schema: { type: string, format: binary }
+        "401": { description: Dashboard authentication required }
+        "404": { description: package_widget_unavailable }
   /api/v1/packages/{packageId}/studio/frame:
     parameters:
       - { $ref: "#/components/parameters/PackageID" }
@@ -19437,6 +19463,17 @@ components:
         component: { $ref: "#/components/schemas/ContentDefinitionComponent" }
         compatibility:
           { $ref: "#/components/schemas/ContentDefinitionCompatibility" }
+        galleryPreview:
+          { $ref: "#/components/schemas/ContentWidgetGalleryPreview" }
+    ContentWidgetGalleryPreview:
+      type: object
+      additionalProperties: false
+      description: Gallery image of an installed package Widget. The Server sets it from the package's verified content.
+      required: [url, width, height]
+      properties:
+        url: { type: string, description: Versioned path on this Server }
+        width: { type: integer, minimum: 64, maximum: 1920 }
+        height: { type: integer, minimum: 64, maximum: 1920 }
     ContentDataSourceDefinition:
       type: object
       additionalProperties: false

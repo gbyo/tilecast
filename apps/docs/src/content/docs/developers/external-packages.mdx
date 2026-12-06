@@ -17,6 +17,10 @@ Before you commit the template to your new repository, remove `runtime/notice_bo
 
 You don't need to build the Tilecast repository. `scripts/sdk.sh` checks out one Tilecast revision, and the manifest parser, the packing tool, the guest SDK, and the real-host test all come from it.
 
+## Give a Widget a gallery picture
+
+A package Widget appears in **Create Widget** with a picture. Put a WebP image at `gallery/preview.webp` in the Widget's contribution directory. It must be at most 256 KiB, and each side must be from 64 to 1920 pixels. Use the shape of your Widget, because Studio shows the picture whole. Tilecast Server checks the image when it installs the package and refuses the package if the image is unusable. The manifest doesn't name the file. A Widget without a picture shows its icon. Studio never runs package code to browse the gallery.
+
 ## Build, validate, and pack
 
 ```sh
