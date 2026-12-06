@@ -18,7 +18,7 @@ A self-hosted server can run in a rented virtual machine as well as on premises.
 
 ## Understand offline playback
 
-Tilecast can run on a private network without a required cloud management account. Players can continue prepared downloaded playback when they lose the server connection. Live websites and data still have their own connectivity requirements. A hosted system may also cache media, so test that feature rather than assuming that cloud signage always stops during an outage.
+Tilecast can run on a private network without a required cloud management account. Players can continue prepared downloaded playback when they lose the server connection. Live websites and data still have their own connectivity requirements. Test offline playback on any hosted system you evaluate, too.
 
 ## Compare actual services
 

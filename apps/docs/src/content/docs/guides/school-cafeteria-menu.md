@@ -3,7 +3,7 @@ title: "Show school lunch menus on cafeteria TVs"
 description: "Prepare dated school cafeteria menu displays with breakfast and lunch schedules, readable meal choices and offline fallback content."
 ---
 
-A cafeteria screen should show the meal choices for the current service period. Keep the menu visible while students move through the line, rather than alternating it with announcements that obscure the choices.
+A cafeteria screen should show the meal choices for the current service period. Keep the menu visible throughout service.
 
 ## Build a menu for the serving line
 
@@ -15,7 +15,7 @@ For menus supplied as a PDF or slide deck, export the relevant page as an image 
 
 For example, show breakfast from 07:15 to 08:15 and lunch from 10:45 to 13:15 on school days. Create separate [weekly Schedules](../../schedules/) or one-time schedules for specific dates, and check the timezone and targets. Avoid showing yesterday's meal during the gap between services; use a cafeteria information presentation as fallback.
 
-If your food service system offers a suitable public data feed, use the [Data Source and Widget](../../studio/widgets-and-data/) options to display it. Check the exact fields and update interval. Tilecast does not automatically know which items your cafeteria has run out of.
+If your food service system offers a suitable public data feed, use the [Data Source and Widget](../../studio/widgets-and-data/) options to display it. Check the fields and update interval, including whether the source reports sold-out items.
 
 ## Prepare for substitutions
 

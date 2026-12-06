@@ -18,7 +18,7 @@ The built-in roles and their capabilities are documented in [Manage users and ro
 
 ## Limit where the role applies
 
-A role controls actions. Content access determines which library folders the user can reach, and screen access determines which displays they can reach. Configure all three rather than assuming the role alone restricts a department to its screens.
+A role controls actions. Content access determines which library folders the user can reach, and screen access determines which displays they can reach. Configure all three to restrict a department to its screens and content.
 
 For example, give a cafeteria staff member access to the cafeteria content folder and displays, without access to unrelated hallway announcements. Have the account holder sign in and confirm that the intended work is available and unrelated content is not.
 

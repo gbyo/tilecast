@@ -48,6 +48,8 @@ and respects the reader's time.
 - Don't call a procedure easy, simple, quick, or obvious. It may not be for the
   person reading it.
 - Don't praise Tilecast. Describe what it does and let the reader decide.
+- State what the reader can do and what the system does. Keep warnings and limits
+  that affect the task; omit disclaimers about unrelated features.
 
 ### Words and patterns to avoid
 

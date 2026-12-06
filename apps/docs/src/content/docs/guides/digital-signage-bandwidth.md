@@ -11,7 +11,7 @@ Multiply the prepared presentation's total media size by the number of Players t
 
 If all of that transfer shares a 20 Mbit/s connection, the theoretical minimum transfer time is about 27 minutes. Real completion can take longer because the connection is shared, the server has other work to do and a Player may retry a download.
 
-Use the size of prepared playback files, not just the size of the original uploads.
+Base calculations on the size of prepared playback files, which can differ from the original uploads.
 
 ## Compare playback delivery
 
@@ -21,7 +21,7 @@ Check the [Playlist delivery options](../../playlists/) and test a representativ
 
 ## Plan for more than one site
 
-Measure available upload capacity at the server and download capacity at remote sites. Stagger initial installation and large content changes when necessary. Check the actual time until the last Player is ready, rather than estimating only from an office speed test.
+Measure available upload capacity at the server and download capacity at remote sites. Stagger initial installation and large content changes when necessary. Measure how long it takes for the last Player to be ready.
 
 Keep downloaded fallback content prepared for outages and choose a publishing window that leaves time to recover from a failed transfer.
 

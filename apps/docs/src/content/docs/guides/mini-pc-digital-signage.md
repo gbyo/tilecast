@@ -3,11 +3,11 @@ title: "Use a mini PC as a digital signage player"
 description: "Choose a mini PC, thin client or Intel NUC-style computer for signage based on graphics, power recovery and operating system."
 ---
 
-A mini PC can turn an ordinary HDMI display into a managed digital sign. Before purchasing one, check its graphics hardware and restart behavior rather than choosing only by processor speed or physical size.
+A mini PC can turn an ordinary HDMI display into a managed digital sign. Before purchasing one, check its graphics hardware and restart behavior.
 
 ## Check the model
 
-Identify its CPU architecture, GPU, video outputs, storage and operating system. For a dedicated Linux setup, compare it with the [Edge requirements](../../edge/requirements/). Intel i915 graphics with the documented Debian configuration is a qualified reference profile; that does not make every Intel mini PC automatically supported.
+Identify its CPU architecture, GPU, video outputs, storage and operating system. For a dedicated Linux setup, compare it with the [Edge requirements](../../edge/requirements/). Intel i915 graphics with the documented Debian configuration is a qualified reference profile; qualify other configurations before production use.
 
 For Windows, check the supported Windows version, package architecture and WebView2 runtime. A refurbished thin client may have limited storage or a firmware password that prevents changing its boot configuration.
 
