@@ -376,8 +376,7 @@ export function SubmissionEditor({
 
   // handleFieldChange records the edit and re-checks only fields that are already flagged, so a
   // corrected field stops showing red immediately instead of waiting for another submit attempt.
-  // Clean fields are never validated mid-typing — nobody wants "must be a valid URL" after one
-  // character.
+  // Fields without existing errors are not validated mid-typing.
   function handleFieldChange(key: string, value: string | string[] | boolean) {
     setValues((current) => ({ ...current, [key]: value }));
     const field = schema.fields.find((candidate) => candidate.key === key);

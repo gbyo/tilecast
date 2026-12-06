@@ -420,9 +420,6 @@ func (s *server) writePlaylistError(w http.ResponseWriter, r *http.Request, err 
 	}
 }
 
-// Playlist revision history. Layouts have had this; playlists are the thing
-// most likely to be edited in a hurry while sitting on every screen.
-
 func (s *server) listPlaylistRevisions(w http.ResponseWriter, r *http.Request) {
 	id, ok := urlUUID(w, r, "id")
 	if !ok {

@@ -10,9 +10,7 @@ cover:
   alt: "Abstract artwork: five tall tiles growing from narrow to wide, four cobalt and one coral."
 ---
 
-Signage often has to match everything else an organization prints: a school's athletics lettering, a library's posters, a church's weekly bulletin. Until now, Layouts offered a fixed set of fonts.
-
-**Settings** > **Fonts** adds a font library. You can choose fonts from the Google Fonts catalog, or upload your own TTF or OTF files. When you upload a font, Tilecast asks you to confirm that you have the right to use it.
+A new font library in **Settings** > **Fonts** lets you choose fonts from the Google Fonts catalog, or upload your own TTF or OTF files. When you upload a font, Tilecast asks you to confirm that you have the right to use it.
 
 Fonts in the library appear in the Layout text picker, and the Countdown Bar can use them too.
 

@@ -10,8 +10,6 @@ cover:
   alt: "Abstract artwork: four groups of small outlined blue tiles, with one solid coral tile in the third group."
 ---
 
-Evaluating Tilecast properly takes screens. Without them, Studio shows an empty fleet, and you can't see how pairing, status or scheduling behave. Setting up several displays just to try the software is a lot to ask.
-
 Demo Mode runs Tilecast Server and Studio on your computer with sample data and simulated Players. Start it with `make demo`, or set `TILECAST_ENV=demo`. The kitchen-sink scenario creates 13 screens across four locations, a mix of Fire TV, Android TV and Linux Players, and a pairing request waiting for approval.
 
 The simulated Players pair, report status, and receive content the same way as physical Players.

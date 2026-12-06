@@ -10,9 +10,7 @@ cover:
   alt: "Abstract artwork: a coral tile drawn in fine lines, with solid blue and pale blue tiles of different shapes overlapping its edge."
 ---
 
-Until now, a Tilecast App did two jobs: it fetched information and it drew that information on screen. A weather App knew where its forecast came from and how to display it. That made it hard to show the same data a different way, or to use one connection on several screens.
-
-We've split Apps into two parts. A Data Source provides data, such as a forecast, a table you keep up to date by hand, or a school's status for the day. A Widget displays content. Layouts arrange Widgets and media, and Playlists sequence them. One Data Source can now feed a ticker in the hallway and a table in the library.
+We've split Apps into Widgets and Data Sources. A Data Source provides information, such as a weather forecast or a manually maintained table. Widgets display that information. One Data Source can supply several Widgets, such as a ticker and a table. Layouts arrange Widgets and media, and Playlists sequence them.
 
 The split arrives with a broad set of Widgets. Weather, Countdown, Metric, Cards, Spotlight, Stat Grid, Chart, Progress, Timeline and World Clock join the existing Ticker, Menu, List, Table and Agenda. Presets such as a leaderboard, a queue board and opening hours start you from a familiar arrangement. New Data Sources include Manual Table, MET Norway weather, transit, CAP alerts and air quality.
 

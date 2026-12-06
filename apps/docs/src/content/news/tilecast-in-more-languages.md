@@ -10,8 +10,6 @@ cover:
   alt: "Abstract artwork: three equal yellow, coral and cobalt tiles, each overlapping the next."
 ---
 
-The people who manage Tilecast don't all work in English. A volunteer at a church or a member of staff at a library should be able to manage the screens in the language they're most comfortable with.
-
 Studio is now available in Spanish and Russian as well as English. Each person chooses a language in **My Account** > **Preferences**, so people on one installation can work in different languages at the same time.
 
 The default setting is **System**, which follows the browser. A browser set to Mexican Spanish (`es-MX`) gets Spanish. A language Tilecast doesn't support yet falls back to English.

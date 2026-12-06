@@ -10,9 +10,7 @@ cover:
   alt: "Abstract artwork: a large cobalt tile with a small yellow tile fitted against its right edge, darkening where they overlap."
 ---
 
-A Studio password controls what every screen in a building shows. If it's reused or guessed, someone else can change that.
-
-Studio accounts can now add a second factor. You can set up an authenticator app, a passkey, or both. A passkey signs you in with the device you already unlock with a fingerprint, face or PIN, without typing a username or password, and it counts as a second factor on its own. When you set up a factor, Tilecast also gives you ten single-use recovery codes for the day your phone goes missing.
+Studio accounts can now add a second factor. You can set up an authenticator app, a passkey, or both. A passkey signs you in with the device you already unlock with a fingerprint, face or PIN, without typing a username or password, and it counts as a second factor on its own. When you set up a factor, Tilecast also gives you ten single-use recovery codes for account recovery.
 
 On an account with a factor, a correct password no longer opens a session. It starts a challenge that lasts ten minutes and works once. Tilecast sets no cookie until you complete it. Authenticator codes can't be replayed: after Tilecast accepts a code, it refuses that code and any older one.
 

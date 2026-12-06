@@ -10,9 +10,7 @@ cover:
   alt: "Abstract artwork: a large cobalt tile, two smaller sky and yellow tiles beside it, and a long sky band below, arranged like regions of one screen."
 ---
 
-A playlist shows one thing at a time. Many screens need more than that: a lunch menu beside the day's announcements, or a clock in the corner of a slideshow. Layouts put those pieces on the same screen.
-
-The Layout Editor is a visual canvas in Studio. You can place text, rectangles, circles and lines, group them, and move them into position. It works for portrait and landscape screens, supports undo and redo, and saves your work as you go.
+The Layout Editor in Studio lets you arrange content on a screen. You can place text, rectangles, circles and lines, group them, and move them into position. It works for portrait and landscape screens, supports undo and redo, and saves your work as you go.
 
 A Layout can also hold content from the rest of Tilecast. An Asset placement shows an image or video from the library. An App placement shows a native App, such as a Menu, List, Table or Agenda. Playlist zones run their own playlists independently, so one corner of the screen can rotate through photos while the rest stays put.
 

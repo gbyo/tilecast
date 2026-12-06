@@ -10,9 +10,7 @@ cover:
   alt: "Abstract artwork: the same slanted tile at four sizes, from large to very small, one of them coral."
 ---
 
-Tilecast's logo was a wordmark: the name, set in type. The app icons used something else, a pair of amber and blue tiles, and the Android TV banner still had placeholder bars where its text should be.
-
-The new logo is a single slanted tile. It sits next to the Tilecast name or stands on its own as an app icon or browser tab icon.
+The new Tilecast logo is a single slanted tile. It sits next to the Tilecast name or stands on its own as an app icon or browser tab icon. It replaces the previous wordmark, the amber and blue app icons, and the placeholder Android TV banner.
 
 It uses one colour and works on both light and dark backgrounds.
 

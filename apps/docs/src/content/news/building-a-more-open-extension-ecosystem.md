@@ -10,8 +10,6 @@ cover:
   alt: "Abstract artwork: a grid of empty outlined blue tiles, with one solid yellow tile arriving at its edge."
 ---
 
-Until now, adding a plugin meant contributing it to the Tilecast repository.
-
 Developers can now distribute their own Tilecast packages through a container registry. Tilecast installs the exact build you chose and rolls back a failed installation.
 
 Packages can add Widgets for preview in Studio or run background jobs on Tilecast Server. When the store opened, we were still testing external Widgets on Players.

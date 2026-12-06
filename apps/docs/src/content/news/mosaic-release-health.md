@@ -10,7 +10,7 @@ cover:
   alt: "Abstract artwork: a mosaic of small blue and pale blue tiles with a small cluster of coral tiles."
 ---
 
-When a video freezes after an update, we want to know whether other installations are seeing the same thing. In Tilecast 1.6, optional Mosaic reports can count playback failures and recoveries by Player type and version.
+In Tilecast 1.6, optional Mosaic reports can count playback failures and recoveries by Player type and version.
 
 A failure on 1.5 still counts toward 1.5 if the screen has since updated. Older counts without a recorded version appear as **Unknown version**. The project keeps the detailed counts private.
 
