@@ -665,6 +665,7 @@
     "edge": "Borda Tilecast",
     "legacyLinux": "Linux Player (legado · descontinuado)",
     "windows": "Janelas Player",
+    "macos": "macOS",
     "fireTv": "TV de fogo",
     "googleTv": "GoogleTV",
     "androidTv": "Android TV",
