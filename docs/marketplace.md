@@ -195,15 +195,15 @@ The server binary ships a bundled snapshot of the repository catalog.
 Before the first successful refresh, the store serves that snapshot, so
 a fresh installation lists the marketplace even when GitHub is
 unreachable at first boot. A later successful refresh replaces the
-snapshot. The snapshot is a build copy of `marketplace/catalog.json`,
-not a second source of truth. Repository checks fail when the copy
+snapshot. The snapshot is a build copy of `marketplace/catalog.json`. Repository checks fail when the copy
 drifts from its source.
 
 ## Store merge
 
 The plugin store joins cached listings with the release-owned entries.
 Each marketplace entry carries the listing, the compatibility result
-against the running release, the installed state from
+against the running build (see [Installer lifecycle](packages.md#installer-lifecycle)),
+the installed state from
 `installed_packages`, and the update state. The store answers a
 marketplace status block with the last fetch time, the stale flag, and
 the last error.
@@ -224,6 +224,12 @@ pins identity, version, and digest; the pipeline verifies provenance
 and reads the published manifest for review, and the install
 re-resolves and activates through the same path as a custom install.
 See [Extension packages](packages.md).
+
+The detail page of a listing that is not installed calls the same
+`resolve` route for an account with `plugins.manage`. The page shows the
+contributions and the permissions from the published manifest. Studio
+reads a digest one time. For other accounts, and when the read fails, the
+page refers to the install review.
 
 ## Offline behavior
 

@@ -9,6 +9,7 @@ import {
   HardDrive,
   KeyRound,
   LayoutPanelTop,
+  Network,
   Puzzle,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -20,8 +21,11 @@ import {
   ItemSeparator,
   ItemTitle,
 } from "../../components/ui/item";
+import type { PackageServiceGrant } from "../../api/types";
 import type { CapabilityRow, ContributionRow } from "./detailView";
+import { serviceAccess } from "./detailView";
 import { formatSecondsCadence } from "./format";
+import { formatBytes } from "../../lib/formatBytes";
 
 const noClamp = "line-clamp-none";
 
@@ -127,6 +131,7 @@ const capabilityIcons = {
   realtime: Clock,
   studioUI: AppWindow,
   service: KeyRound,
+  connection: Network,
 } as const;
 
 function serviceCategoryLabel(
@@ -145,6 +150,38 @@ function serviceCategoryLabel(
     default:
       return category;
   }
+}
+
+/**
+ * Where a service grant may run, in words. Only the shared read services
+ * have an installation-wide unattended view.
+ */
+function ServiceAccessLine({ grant }: { grant: PackageServiceGrant }) {
+  const { t } = useTranslation("plugins");
+  const access = serviceAccess(grant);
+  if (!access) return null;
+  const places = [
+    access.studio && t("storeDetail.capabilities.service.contexts.studio"),
+    access.background &&
+      t("storeDetail.capabilities.service.contexts.background"),
+    access.system && t("storeDetail.capabilities.service.contexts.system"),
+  ].filter(Boolean);
+  const summary = !access.unattended
+    ? t("storeDetail.capabilities.service.studioOnly")
+    : (grant.id === "content.read" && grant.version === 2) ||
+        (grant.id === "activity.read" && grant.version === 1)
+      ? t("storeDetail.capabilities.service.unattendedRead")
+      : t("storeDetail.capabilities.service.unattended");
+  return (
+    <>
+      <span className="block">{summary}</span>
+      <span className="block text-xs text-foreground/70">
+        {t("storeDetail.capabilities.service.runsIn", {
+          places: places.join(" · "),
+        })}
+      </span>
+    </>
+  );
 }
 
 /**
@@ -168,7 +205,9 @@ export function CapabilityItem({
         <ItemTitle>
           {row.kind === "service"
             ? row.grant.name
-            : t(`storeDetail.capabilities.${row.kind}.title`)}
+            : row.kind === "connection"
+              ? row.connection.title
+              : t(`storeDetail.capabilities.${row.kind}.title`)}
         </ItemTitle>
         {row.kind === "service" && (
           <ItemDescription className={noClamp}>
@@ -179,6 +218,7 @@ export function CapabilityItem({
               · {serviceCategoryLabel(row.grant.category, t)}
             </span>
             <span className="block">{row.grant.description}</span>
+            <ServiceAccessLine grant={row.grant} />
             {row.grant.operations.map((operation) => (
               <span key={operation.name} className="block">
                 {operation.mutating
@@ -205,6 +245,7 @@ export function CapabilityItem({
             ))}
           </ItemDescription>
         )}
+        {row.kind === "connection" && <ConnectionLines row={row} />}
         {row.kind === "storage" && (
           <ItemDescription className={noClamp}>
             {t("storeDetail.capabilities.storage.body")}
@@ -236,5 +277,44 @@ export function CapabilityItem({
         )}
       </ItemContent>
     </ItemRow>
+  );
+}
+
+/**
+ * A package connection: where its requests go, which methods it may send,
+ * its bounds, and who holds the credentials.
+ */
+function ConnectionLines({
+  row,
+}: {
+  row: Extract<CapabilityRow, { kind: "connection" }>;
+}) {
+  const { t, i18n } = useTranslation("plugins");
+  const { connection } = row;
+  return (
+    <ItemDescription className={noClamp}>
+      {connection.description && (
+        <span className="block">{connection.description}</span>
+      )}
+      <span className="block">
+        {t("storeDetail.capabilities.connection.body", {
+          methods: connection.methods.join(", "),
+        })}
+      </span>
+      {connection.hosts.map((host) => (
+        <span key={host} className="block font-mono text-xs text-foreground/80">
+          {host}
+        </span>
+      ))}
+      <span className="block text-xs text-foreground/70">
+        {t("storeDetail.capabilities.connection.limits", {
+          size: formatBytes(connection.maxResponseBytes, i18n.language),
+          seconds: connection.timeoutSeconds,
+        })}
+      </span>
+      <span className="block">
+        {t("storeDetail.capabilities.connection.credentials")}
+      </span>
+    </ItemDescription>
   );
 }

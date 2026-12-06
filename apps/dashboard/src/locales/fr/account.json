@@ -53,7 +53,11 @@
         "on": "Vérification en deux étapes sur",
         "required": "Vérification en deux étapes requise, pas encore inscrit",
         "off": "Pas de vérification en deux étapes"
-      }
+      },
+      "search": "Rechercher des utilisateurs",
+      "allRoles": "Tous les rôles",
+      "allStatuses": "Tous les statuts",
+      "noMatches": "Aucun utilisateur ne correspond à ces filtres."
     },
     "editDialog": {
       "title": "Modifier {{name}}",
@@ -154,6 +158,7 @@
       "regenerate": "Régénérer",
       "generate": "Générer",
       "remaining_one": "{{count}} code inutilisé restant",
+      "remaining_many": "{{count}} codes inutilisés restants",
       "remaining_other": "{{count}} codes inutilisés restants",
       "empty": "Aucun code de récupération",
       "dialogTitle": "Générer des codes de récupération",
@@ -161,8 +166,7 @@
       "shownOnceTitle": "Ces codes sont affichés une fois.",
       "shownOnceDescription": "Enregistrez-les dans un endroit sûr maintenant. Tilecast stocke uniquement leurs hachages et ne peut pas les afficher à nouveau.",
       "copyAll": "Copier tout",
-      "savedConfirm": "je les ai sauvés",
-      "remaining_many": "{{count}} codes inutilisés restants"
+      "savedConfirm": "je les ai sauvés"
     },
     "passwordDialog": {
       "passwordLabel": "Mot de passe du compte"
@@ -262,7 +266,8 @@
       "schedules": "Horaires",
       "activity": "Activité",
       "plugins": "Plugins",
-      "administration": "Administration"
+      "administration": "Administration",
+      "plugin": "Capacités des plugins"
     },
     "capabilities": {
       "media_read": {
@@ -456,6 +461,10 @@
       "player_releases": {
         "label": "Sorties Player",
         "description": "Vérifiez, mettez en cache et supprimez les versions de Player."
+      },
+      "plugins_deliveries_manage": {
+        "label": "Parked plugin deliveries",
+        "description": "Retry or discard plugin work that failed eight times."
       }
     },
     "summary": {
@@ -468,8 +477,10 @@
       "builtin": "Intégré",
       "custom": "Personnalisé",
       "people_one": "Personne {{count}}",
+      "people_many": "Personnes {{count}}",
       "people_other": "Personnes {{count}}",
       "capabilityCount_one": "Capacité {{count}}",
+      "capabilityCount_many": "Capacités {{count}}",
       "capabilityCount_other": "Capacités {{count}}",
       "viewAction": "Voir",
       "duplicateAction": "Dupliquer",
@@ -477,10 +488,8 @@
       "deleteTitle": "Supprimer le rôle {{name}} ?",
       "deleteBody": "Personne ne tient ce rôle. Sa suppression est irréversible.",
       "deleteInUse_one": "La personne {{count}} occupe toujours ce rôle. Déplacez-les d'abord vers un autre rôle.",
-      "deleteInUse_other": "Les personnes de {{count}} occupent toujours ce rôle. Déplacez-les d'abord vers un autre rôle.",
-      "people_many": "Personnes {{count}}",
-      "capabilityCount_many": "Capacités {{count}}",
-      "deleteInUse_many": "Les personnes de {{count}} occupent toujours ce rôle. Déplacez-les d'abord vers un autre rôle."
+      "deleteInUse_many": "Les personnes de {{count}} occupent toujours ce rôle. Déplacez-les d'abord vers un autre rôle.",
+      "deleteInUse_other": "Les personnes de {{count}} occupent toujours ce rôle. Déplacez-les d'abord vers un autre rôle."
     },
     "toasts": {
       "created": "Rôle créé.",
@@ -504,7 +513,10 @@
       "ownerOnly": "Seul un propriétaire peut l'accorder.",
       "notYours": "Votre propre rôle n’inclut pas cela.",
       "createAction": "Créer un rôle",
-      "copyName": "Copie {{name}}"
+      "copyName": "Copie {{name}}",
+      "pluginInactive": "Inactive : le plugin n’est pas installé.",
+      "pluginPending": "En attente : il manque au rôle une capacité dont celle-ci a besoin. Ajoutez-la ou décochez celle-ci.",
+      "pluginGroup": "Plugin : {{name}}"
     }
   },
   "contentAccess": {
@@ -522,6 +534,7 @@
       "allHint": "Chaque dossier, ainsi que les médias qui ne se trouvent pas dans un dossier.",
       "restricted": "Uniquement les dossiers sélectionnés",
       "restrictedHint_one": "Dossier {{count}} sélectionné. Les médias extérieurs, y compris les médias non archivés, restent cachés.",
+      "restrictedHint_many": "Dossiers {{count}} sélectionnés. Les médias extérieurs, y compris les médias non archivés, restent cachés.",
       "restrictedHint_other": "Dossiers {{count}} sélectionnés. Les médias extérieurs, y compris les médias non archivés, restent cachés.",
       "searchLabel": "Rechercher des dossiers",
       "searchPlaceholder": "Rechercher des dossiers",
@@ -529,8 +542,7 @@
       "noMatch": "Aucun dossier ne correspond.",
       "included": "Inclus",
       "subtreeNote": "Les téléchargements de cette personne atterrissent dans l'un de ces dossiers.",
-      "emptyNote": "Si aucun dossier n'est sélectionné, cette personne ne peut ni voir ni télécharger aucun média.",
-      "restrictedHint_many": "Dossiers {{count}} sélectionnés. Les médias extérieurs, y compris les médias non archivés, restent cachés."
+      "emptyNote": "Si aucun dossier n'est sélectionné, cette personne ne peut ni voir ni télécharger aucun média."
     },
     "tags": {
       "legend": "Balises qu'ils peuvent appliquer",
@@ -538,9 +550,9 @@
       "all": "N'importe quelle balise",
       "restricted": "Seules les balises sélectionnées",
       "restrictedHint_one": "Balise {{count}} sélectionnée.",
+      "restrictedHint_many": "Balises {{count}} sélectionnées.",
       "restrictedHint_other": "Balises {{count}} sélectionnées.",
-      "noTags": "Il n'y a pas encore de balises.",
-      "restrictedHint_many": "Balises {{count}} sélectionnées."
+      "noTags": "Il n'y a pas encore de balises."
     }
   }
 }

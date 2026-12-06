@@ -5,12 +5,27 @@ set -euo pipefail
 : "${TILECAST_ANDROID_KEYSTORE_PASSWORD:?Set TILECAST_ANDROID_KEYSTORE_PASSWORD}"
 : "${TILECAST_ANDROID_KEY_ALIAS:?Set TILECAST_ANDROID_KEY_ALIAS}"
 : "${TILECAST_ANDROID_KEY_PASSWORD:?Set TILECAST_ANDROID_KEY_PASSWORD}"
-: "${TILECAST_UPDATE_MANIFEST_PRIVATE_KEY:?Set TILECAST_UPDATE_MANIFEST_PRIVATE_KEY}"
 
 CHANNEL="${TILECAST_RELEASE_CHANNEL:-stable}"
 NOTES="${TILECAST_RELEASE_NOTES:-Tilecast Player release}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUTPUT="${TILECAST_RELEASE_OUTPUT:-$ROOT/release-output}"
+
+# Local builds must use the current checkout's policy, just like CI.
+if [[ -z ${TILECAST_RELEASE_VERIFIER:-} ]]; then
+	verifier_dir="$(mktemp -d "${TMPDIR:-/tmp}/tilecast-release-verify.XXXXXX")"
+	verifier_dir="$(cd "$verifier_dir" && pwd)"
+	trap 'rm -rf -- "$verifier_dir"' EXIT
+	export TILECAST_RELEASE_VERIFIER="$verifier_dir/tilecast-release-verify"
+	(cd "$ROOT/apps/server" && CGO_ENABLED=0 go build -o "$TILECAST_RELEASE_VERIFIER" ./cmd/tilecast-release-verify)
+fi
+if ! verifier="$(command -v "$TILECAST_RELEASE_VERIFIER")" || [[ ! -f $verifier || ! -x $verifier ]]; then
+	echo 'TILECAST_RELEASE_VERIFIER must point to an executable release verifier.' >&2
+	exit 1
+fi
+# Resolve relative paths before changing into the Android project.
+[[ $verifier = /* ]] || verifier="$PWD/$verifier"
+export TILECAST_RELEASE_VERIFIER="$verifier"
 mkdir -p "$OUTPUT"
 
 cd "$ROOT/apps/player-android"
@@ -71,6 +86,5 @@ fi
 
 cp "$APK" "$OUTPUT/tilecast-player.apk"
 jq -n --argjson versionCode "$VERSION_CODE" --arg versionName "$VERSION_NAME" --arg channel "$CHANNEL" --argjson minimumSdk "$MINIMUM_SDK" --argjson size "$APK_SIZE" --arg sha "$APK_SHA" --arg cert "$CERT_SHA" --arg notes "$NOTES" '{schemaVersion:1,product:"tilecast-player",applicationId:"org.tilecast.player",versionCode:$versionCode,versionName:$versionName,channel:$channel,minimumSdk:$minimumSdk,apkAssetName:"tilecast-player.apk",apkSizeBytes:$size,apkSha256:$sha,signingCertificateSha256:$cert,releaseNotes:$notes}' > "$OUTPUT/tilecast-player-update.json"
-openssl pkeyutl -sign -rawin -inkey "$TILECAST_UPDATE_MANIFEST_PRIVATE_KEY" -in "$OUTPUT/tilecast-player-update.json" | openssl base64 -A > "$OUTPUT/tilecast-player-update.json.sig"
-openssl pkeyutl -verify -rawin -pubin -inkey "${TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_FILE:?Set TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_FILE}" -in "$OUTPUT/tilecast-player-update.json" -sigfile <(openssl base64 -d -A -in "$OUTPUT/tilecast-player-update.json.sig")
+bash "$ROOT/scripts/release/sign-player-release.sh" "$OUTPUT/tilecast-player-update.json"
 echo "Created signed Tilecast Player $VERSION_NAME ($VERSION_CODE) release assets in $OUTPUT"

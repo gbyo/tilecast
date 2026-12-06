@@ -1,3 +1,4 @@
+import { GuidanceNotice } from "../guidance/GuidanceNotice";
 import { useTranslation } from "react-i18next";
 import type { PairingRequest } from "../api/types";
 import {
@@ -50,6 +51,19 @@ export function PairingPlayerReview({ request }: { request: PairingRequest }) {
         </ItemContent>
       </Item>
       <p className="text-sm text-muted-foreground">{t("review.compareHint")}</p>
+      {metadata.platform.toLowerCase() === "linux" && (
+        <GuidanceNotice
+          id="pairLinux"
+          href="https://tilecast.org/edge/requirements/"
+          warning
+        />
+      )}
+      {metadata.platform.toLowerCase() === "browser" && (
+        <GuidanceNotice
+          id="pairBrowser"
+          href="https://tilecast.org/players/install-browser/"
+        />
+      )}
       <Collapsible>
         <CollapsibleTrigger className="flex w-fit cursor-pointer items-center gap-1.5 rounded-md text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
           {t("review.technicalDetails")}

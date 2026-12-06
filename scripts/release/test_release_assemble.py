@@ -4,6 +4,7 @@ import re
 import shutil
 import tempfile
 import unittest
+from unittest import mock
 
 import release_assemble as ra
 
@@ -25,6 +26,10 @@ class Fixture(unittest.TestCase):
         self.root = tempfile.mkdtemp()
         self.addCleanup(lambda: shutil.rmtree(self.root, ignore_errors=True))
         self.contract = ra.load_contract()
+        readiness = {**ra.mr.load(), "stage": "qualification", "launch": None}
+        patcher = mock.patch.object(ra, "load_readiness", return_value=readiness)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def path(self, *parts):
         return os.path.join(self.root, *parts)
@@ -132,6 +137,12 @@ class Build(Fixture):
         self.assertIn("tilecast-release.json", listed)
         self.assertFalse([n for n in listed if "windows" in n])
 
+    def test_failed_server_job_cannot_supply_an_available_digest(self):
+        for result, reason in (("failure", "failed"), ("cancelled", "cancelled"), ("skipped", "skipped")):
+            with self.subTest(result=result):
+                with self.assertRaisesRegex(ra.ReleaseError, "server .*the build " + reason):
+                    self.build(REQUIRED_BETA, results={"server": result})
+
     def test_stable_requires_windows(self):
         self.version, self.channel = "0.26.0", "stable"
         with self.assertRaisesRegex(ra.ReleaseError, r"windows-x86_64 \(the build failed\)"):
@@ -140,7 +151,7 @@ class Build(Fixture):
     def test_a_complete_stable_publishes_everything(self):
         self.version, self.channel = "0.26.0", "stable"
         _, _, inventory = self.build(ALL)
-        self.assertEqual([c["status"] for c in inventory["components"]], ["available"] * 6)
+        self.assertEqual([c["status"] for c in inventory["components"] if c["group"] != "managed"], ["available"] * 6)
         self.assertEqual(len(inventory["assets"]), 12 + 6 + 3, "Edge x2 (6 files), Windows x2 (3), Android (3)")
 
     def test_a_missing_required_asset_fails_the_release(self):
@@ -331,14 +342,14 @@ class Resume(Fixture):
         report = self.report(["edge-x86_64", "windows-x86_64"], problems=[("windows", "x86_64", "artifact does not match")])
         result = ra.resume(self.contract, self.version, self.channel, draft, report, self.path("reuse"))
         self.assertEqual(result["verified"], ["edge-x86_64"])
-        self.assertEqual(sorted(result["pending"]), ["android", "edge-aarch64", "windows-aarch64", "windows-x86_64"])
+        self.assertEqual(sorted(c for c in result["pending"] if not c.startswith("managed-")), ["android", "edge-aarch64", "windows-aarch64", "windows-x86_64"])
         self.assertEqual(sorted(os.listdir(self.path("reuse"))), sorted(self.names("edge-x86_64")))
 
     def test_an_empty_draft_rebuilds_everything(self):
         os.makedirs(self.path("draft"))
         result = ra.resume(self.contract, self.version, self.channel, self.path("draft"), self.report([]), self.path("reuse"))
         self.assertEqual(result["verified"], [])
-        self.assertEqual(len(result["pending"]), 5)
+        self.assertEqual(len([c for c in result["pending"] if not c.startswith("managed-")]), 5)
 
     def test_a_verified_component_with_a_missing_file_is_rebuilt(self):
         draft = self.path("draft")
@@ -368,9 +379,16 @@ class Contract(unittest.TestCase):
 
     def test_stable_requires_every_platform_and_beta_makes_windows_optional(self):
         contract = ra.load_contract()
-        required = {c: {x["id"] for x in contract["components"] if ra.is_required(x, c)} for c in ("stable", "beta")}
-        self.assertEqual(required["stable"], {"server", "edge-x86_64", "edge-aarch64", "windows-x86_64", "windows-aarch64", "android"})
-        self.assertEqual(required["beta"], {"server", "edge-x86_64", "edge-aarch64", "android"})
+        stable = {"server", "edge-x86_64", "edge-aarch64", "windows-x86_64", "windows-aarch64", "android"}
+        beta = {"server", "edge-x86_64", "edge-aarch64", "android"}
+        managed = {"managed-amd64", "managed-arm64", "managed-installer"}
+        for stage in ra.mr.STAGES:
+            with self.subTest(stage=stage):
+                readiness = {**ra.mr.load(), "stage": stage, "launch": None}
+                required = {c: {x["id"] for x in contract["components"] if ra.is_required(x, c, readiness)} for c in ("stable", "beta")}
+                extra = managed if stage in ("release", "enabled") else set()
+                self.assertEqual(required["stable"], stable | extra)
+                self.assertEqual(required["beta"], beta | extra)
 
 
 if __name__ == "__main__":

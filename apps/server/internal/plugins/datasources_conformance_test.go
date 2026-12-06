@@ -22,7 +22,7 @@ import (
 // by plugin identity.
 func syntheticManifest(id, name string) []byte {
 	return []byte(fmt.Sprintf(`{
-  "apiVersion": 1,
+  "apiVersion": 2,
   "id": %q,
   "definitionVersion": 1,
   "name": %q,

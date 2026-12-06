@@ -1,9 +1,11 @@
 /**
- * The Player runtime half of the Tilecast Plugin API v1.
+ * Shared Player runtime vocabulary: surface slots and tiers, manifest entry
+ * shapes, and drawing helpers that Player plugins and the surface host use.
  *
- * A plugin's `runtime/index.ts` default-exports `defineRuntimePlugin(...)`.
- * The shared Player runtime (Electron and WPE hosts alike) discovers it when
- * the runtime is built. Nothing is loaded at run time.
+ * Plugin API v1 is retired. A plugin's `runtime/index.ts` default-exports
+ * `definePlayerPlugin(...)` from `@tilecast/plugin-sdk/player`. The
+ * surface-only definition below remains only as the surface host's internal
+ * contract, which its tests use; no manifest can declare one.
  *
  * The host owns geometry, arbitration, and time: which plugin holds a strip
  * or a corner, how tall the strip is, whether it pushes content away, the
@@ -152,7 +154,12 @@ export interface RuntimePluginDefinition {
   create(context: RuntimePluginContext): RuntimePluginInstance;
 }
 
-/** Identity helper that type-checks a plugin's runtime contribution. */
+/**
+ * Identity helper that type-checks a surface-only definition.
+ *
+ * @deprecated Plugin API v1 is retired. Plugins use `definePlayerPlugin` from
+ * `@tilecast/plugin-sdk/player`. Only the surface host's tests use this.
+ */
 export function defineRuntimePlugin<
   const Definition extends RuntimePluginDefinition,
 >(definition: Definition): Definition {

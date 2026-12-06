@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"bytes"
+	"context"
 	_ "embed"
 	"errors"
 	"net/http"
@@ -14,7 +15,11 @@ import (
 )
 
 // defaultLoginBackground is built-in artwork, so the sign-in page needs no
-// external host when no background is configured.
+// external host when no background is configured. It is the full-frame
+// composite of the Blender scene in assets/login-background.py. Studio's
+// sign-in page does not use it: it draws the same backdrop as a CSS gradient
+// with the glass panels as a separate transparent layer. The composite
+// stays the image API clients receive from GET /api/v1/auth/background.
 //
 //go:embed assets/login-background.webp
 var defaultLoginBackground []byte
@@ -23,6 +28,20 @@ func serveDefaultLoginBackground(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "image/webp")
 	w.Header().Set("Cache-Control", "public, max-age=300")
 	http.ServeContent(w, r, "login-background.webp", time.Time{}, bytes.NewReader(defaultLoginBackground))
+}
+
+// loginBackgroundKind reports whether an administrator chose a sign-in
+// background ("custom") or the built-in artwork applies ("default").
+func (s *server) loginBackgroundKind(ctx context.Context) (string, error) {
+	var custom bool
+	err := s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM organization_login_branding WHERE background_asset_id IS NOT NULL)`).Scan(&custom)
+	if err != nil {
+		return "", err
+	}
+	if custom {
+		return "custom", nil
+	}
+	return "default", nil
 }
 
 func (s *server) loginBackgroundRoutes(next http.Handler) http.Handler {

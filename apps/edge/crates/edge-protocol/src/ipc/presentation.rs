@@ -161,10 +161,16 @@ pub struct StatusSurface {
 pub enum PhoneSetupDocument {
     /// Show `url`, the setup page address, as a QR code.
     Ready {
-        url: SafeText<512>,
+        url: SafeText<4096>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        code: Option<SafeText<8>>,
         /// The last address from a phone could not be used.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         rejected: bool,
+    },
+    Confirm {
+        url: SafeText<512>,
+        code: SafeText<8>,
     },
     /// The session reached its time limit; offer to resume it.
     Paused {},

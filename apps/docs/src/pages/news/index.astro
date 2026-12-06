@@ -1,71 +1,41 @@
 ---
-import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { formatNewsDate, getNewsPosts, newsDescription, newsPath } from "../../news";
+import NewsLayout from "../../layouts/NewsLayout.astro";
+import NewsCard from "../../components/NewsCard.astro";
+import NewsNavigation from "../../components/NewsNavigation.astro";
+import { getNewsPosts, newsDescription, newsEdition, newsLead } from "../../news";
 
 const posts = await getNewsPosts();
+const lead = newsLead(posts);
+const edition = lead && newsEdition(lead);
+const collection = edition ? posts.filter((post) => post.id !== lead?.id && newsEdition(post) === edition).slice(0, 6) : [];
+const included = new Set([lead?.id, ...collection.map((post) => post.id)]);
+const recent = posts.filter((post) => !included.has(post.id)).slice(0, 10 - included.size);
 ---
 
-<StarlightPage frontmatter={{ title: "News", description: newsDescription, tableOfContents: false, prev: false, next: false }}>
-  <div class="news-intro">
-    <p>{newsDescription}</p>
-    <a href="/rss.xml">Subscribe via RSS</a>
+<NewsLayout title="News" description={newsDescription} head={[{ tag: "meta", attrs: { property: "og:type", content: "website" } }]}>
+  <div class="news-index not-content">
+    <NewsNavigation />
+    {lead && <ul class="news-list news-lead-list" role="list"><NewsCard post={lead} featured /></ul>}
+    {collection.length > 0 && (
+      <section class="news-edition" aria-labelledby="edition-heading">
+        <h2 class="news-section-heading" id="edition-heading">More from {edition}</h2>
+        <ul class="news-list news-grid" role="list">{collection.map((post) => <NewsCard post={post} />)}</ul>
+      </section>
+    )}
+    {recent.length > 0 && (
+      <section class="news-edition" aria-labelledby="more-news">
+        <h2 class="news-section-heading" id="more-news">Latest stories</h2>
+        <ul class="news-list news-grid" role="list">{recent.map((post) => <NewsCard post={post} />)}</ul>
+      </section>
+    )}
+    {!posts.length && <p>No announcements yet. Subscribe via RSS for future updates.</p>}
+    <div class="news-archive-cta">
+      <div class="news-archive-cta-copy">
+        <h2>News archive</h2>
+        <a href="/news/archive/">Browse all news <span aria-hidden="true">→</span></a>
+      </div>
+      <svg class="news-archive-art news-archive-art-narrow" viewBox="0 0 442 331" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><g style="isolation:isolate"><path d="M20 168.9L146 126.1V272.1L20 314.9Z" fill="#9dbbff" stroke="#9dbbff" stroke-width="24" stroke-linejoin="round"/><path d="M112 137.6L238 94.8V240.8L112 283.6Z" fill="#2f5fe8" stroke="#2f5fe8" stroke-width="24" stroke-linejoin="round" style="mix-blend-mode:multiply"/><path d="M204 106.4L330 63.5V209.5L204 252.4Z" fill="#ff6a45" stroke="#ff6a45" stroke-width="24" stroke-linejoin="round" style="mix-blend-mode:multiply"/><path d="M296 75.1L422 32.2V178.2L296 221.1Z" fill="#ffc633" stroke="#ffc633" stroke-width="24" stroke-linejoin="round" style="mix-blend-mode:multiply"/></g></svg>
+      <svg class="news-archive-art news-archive-art-wide" viewBox="0 0 520 240" preserveAspectRatio="xMinYMid slice" aria-hidden="true" focusable="false"><g style="isolation:isolate"><path d="M29.0 109.5L211.0 47.6V209.6L29.0 271.5Z" fill="#9dbbff" stroke="#9dbbff" stroke-width="28" stroke-linejoin="round"/><path d="M149.0 68.7L331.0 6.8V168.8L149.0 230.7Z" fill="#2f5fe8" stroke="#2f5fe8" stroke-width="28" stroke-linejoin="round" style="mix-blend-mode:multiply"/><path d="M269.0 27.9L451.0 -34.0V128.0L269.0 189.9Z" fill="#ff6a45" stroke="#ff6a45" stroke-width="28" stroke-linejoin="round" style="mix-blend-mode:multiply"/><path d="M389.0 -12.9L571.0 -74.8V87.2L389.0 149.1Z" fill="#ffc633" stroke="#ffc633" stroke-width="28" stroke-linejoin="round" style="mix-blend-mode:multiply"/></g></svg>
+    </div>
   </div>
-  <p>Archive entries were written retrospectively and are ordered by their original release or milestone dates. For individual pre-1.0 releases, see the <a href="https://github.com/gbyo/tilecast/releases">GitHub release archive</a>.</p>
-  <ul class="news-list" role="list">
-    {posts.map(({ id, data }) => (
-      <li>
-        {data.historical && <span class="archive-label">Archive · </span>}<time datetime={data.publishedAt.toISOString()}>{formatNewsDate(data.publishedAt)}</time>
-        <h2><a href={newsPath(id)}>{data.title}</a></h2>
-        <p>{data.description}</p>
-      </li>
-    ))}
-  </ul>
-  <p>For every version and its download links, see <a href="/reference/releases/">Releases and downloads</a>.</p>
-</StarlightPage>
-
-<style>
-  .news-intro {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.5rem 1rem;
-    flex-wrap: wrap;
-  }
-  .news-intro > * {
-    margin: 0;
-  }
-  .news-intro a {
-    white-space: nowrap;
-    font-size: var(--sl-text-sm);
-  }
-  .news-list {
-    list-style: none;
-    padding: 0;
-    margin-block: 2rem;
-  }
-  .news-list li {
-    padding-block: 1.5rem;
-    border-block-start: 1px solid var(--sl-color-hairline);
-  }
-  .news-list li:last-child {
-    border-block-end: 1px solid var(--sl-color-hairline);
-  }
-  .archive-label,
-  .news-list time {
-    color: var(--sl-color-gray-3);
-    font-size: var(--sl-text-sm);
-  }
-  .news-list h2 {
-    margin-block: 0.5rem;
-  }
-  .news-list h2 a {
-    color: var(--sl-color-white);
-    text-decoration: none;
-  }
-  .news-list h2 a:hover {
-    text-decoration: underline;
-  }
-  .news-list p {
-    margin: 0;
-  }
-</style>
+</NewsLayout>

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Runs ci/activity_parity_e2e.py: the Electron Linux Player and Tilecast Edge
-# side by side against one real Tilecast Server (the M8 exit criterion). Run
-# in the tilecast-edge-parity image with the repository at /src, after
-# building the Player Runtime and the Linux player:
+# Runs the real-server Activity scenario. Edge CI uses --edge-only in the
+# tilecast-edge-e2e image after building @tilecast/player-runtime. With no
+# arguments, the historical M8 comparison can still be run manually in the
+# tilecast-edge-parity image after building the Linux player:
 #
 #   npm run build --workspace @gibsonmb71/tilecast-player-linux
 #   docker run --rm -v "$PWD:/src" -v tilecast-edge-target:/target \
@@ -22,4 +22,4 @@ cmake -S renderer-wpe -B /target/renderer -G Ninja -DTILECAST_ALLOW_UNSANDBOXED_
 cmake --build /target/renderer
 renderer-wpe/assemble-runtime.sh /target/runtime
 cd /src
-python3 apps/edge/ci/activity_parity_e2e.py
+python3 apps/edge/ci/activity_parity_e2e.py "$@"

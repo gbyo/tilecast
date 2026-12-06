@@ -1,3 +1,5 @@
+import type { CompatibilityProfile } from "../../guidance/PlayerCompatibilityHelp";
+import { GuidanceNotice } from "../../guidance/GuidanceNotice";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -5,8 +7,10 @@ import { Link } from "react-router";
 import { CircleAlert, Ellipsis } from "lucide-react";
 import { api } from "../../api/client";
 import type { PlaylistAssignment } from "../../api/types";
+import type { PackagePlaylist } from "../../api/domains/playlists";
 import type { PlaylistPickerChoice } from "../../components/content-picker/PlaylistPicker";
 import { PlaylistPicker } from "../../components/content-picker/PlaylistPicker";
+import { AssignmentErrorAlert } from "../../components/AssignmentErrorAlert";
 import { Alert, AlertDescription, AlertTitle } from "../../components/ui/alert";
 import {
   AlertDialog,
@@ -211,11 +215,32 @@ function ExpectedNowSection({
 }
 
 type PendingChange =
-  { kind: "assign"; choice: PlaylistPickerChoice } | { kind: "remove" };
+  | { kind: "assign"; choice: PlaylistPickerChoice }
+  | { kind: "assignPackage"; playlist: PackagePlaylist }
+  | { kind: "remove" };
+
+/** Writes one default-content change through the screen assignment routes. */
+function commitDefaultChange(
+  screenId: string,
+  change: PendingChange,
+  csrfToken: string,
+): Promise<PlaylistAssignment> {
+  if (change.kind === "remove") {
+    return api.unassignPlaylist(screenId, csrfToken);
+  }
+  if (change.kind === "assignPackage") {
+    return api.assignPlaylist(screenId, change.playlist.playlistId, csrfToken);
+  }
+  if (change.choice.kind === "layout") {
+    return api.assignLayout(screenId, change.choice.layout.id, csrfToken);
+  }
+  return api.assignPlaylist(screenId, change.choice.playlist.id, csrfToken);
+}
 
 function DefaultContentSection({
   screenId,
   screenName,
+  compatibilityProfile,
   assignment,
   assignmentLoading,
   canManage,
@@ -223,6 +248,7 @@ function DefaultContentSection({
 }: {
   screenId: string;
   screenName: string;
+  compatibilityProfile?: CompatibilityProfile;
   assignment?: PlaylistAssignment;
   assignmentLoading: boolean;
   canManage: boolean;
@@ -242,14 +268,8 @@ function DefaultContentSection({
   const memberCount = groupDetail.data?.membershipCount;
 
   const commit = useMutation({
-    mutationFn: (change: PendingChange) => {
-      if (change.kind === "remove") {
-        return api.unassignPlaylist(screenId, csrfToken);
-      }
-      return change.choice.kind === "layout"
-        ? api.assignLayout(screenId, change.choice.layout.id, csrfToken)
-        : api.assignPlaylist(screenId, change.choice.playlist.id, csrfToken);
-    },
+    mutationFn: (change: PendingChange) =>
+      commitDefaultChange(screenId, change, csrfToken),
     // Failures surface on the card itself, so any open picker or scope
     // confirmation closes: the server message must stay visible, and the
     // previous default stays selected until an explicit retry succeeds.
@@ -316,6 +336,16 @@ function DefaultContentSection({
         {t("playback.defaultBody")}
       </p>
 
+      {assignment &&
+        canManage &&
+        content.state === "none" &&
+        assignment.relevantSchedules?.some(
+          (schedule) => schedule.presentationType !== "display_control",
+        ) && (
+          <div className="mt-3">
+            <GuidanceNotice id="fallback" warning />
+          </div>
+        )}
       {content.state === "none" ? (
         <Empty className="mt-3 gap-2 border border-dashed py-6">
           <EmptyHeader>
@@ -392,6 +422,7 @@ function DefaultContentSection({
         open={pickerOpen}
         title={t("playback.pickerTitle")}
         description={t("playback.pickerDescription")}
+        compatibilityProfile={compatibilityProfile}
         confirmLabel={
           commit.isPending
             ? t("common:status.loading")
@@ -400,6 +431,9 @@ function DefaultContentSection({
         includeLayouts
         selectedId={content.state === "assigned" ? content.id : undefined}
         onConfirm={(choice) => requestChange({ kind: "assign", choice })}
+        onConfirmPackagePlaylist={(playlist) =>
+          requestChange({ kind: "assignPackage", playlist })
+        }
         onClose={() => {
           if (!commit.isPending) setPickerOpen(false);
         }}
@@ -455,11 +489,11 @@ function DefaultContentSection({
       </AlertDialog>
 
       {commit.isError && (
-        <Alert variant="destructive" className="mt-3">
-          <CircleAlert aria-hidden="true" />
-          <AlertTitle>{t("playback.assignError")}</AlertTitle>
-          <AlertDescription>{apiErrorMessage(commit.error)}</AlertDescription>
-        </Alert>
+        <AssignmentErrorAlert
+          className="mt-3"
+          title={t("playback.assignError")}
+          error={commit.error}
+        />
       )}
     </section>
   );
@@ -538,6 +572,7 @@ function PlaybackFaults({
 export function ScreenPlaybackCard({
   screenId,
   screenName,
+  compatibilityProfile,
   screenStatus,
   lastContactAt,
   assignment,
@@ -553,6 +588,7 @@ export function ScreenPlaybackCard({
 }: {
   screenId: string;
   screenName: string;
+  compatibilityProfile?: CompatibilityProfile;
   screenStatus: string;
   lastContactAt?: string;
   assignment?: PlaylistAssignment;
@@ -593,6 +629,7 @@ export function ScreenPlaybackCard({
         <DefaultContentSection
           screenId={screenId}
           screenName={screenName}
+          compatibilityProfile={compatibilityProfile}
           assignment={assignment}
           assignmentLoading={assignmentLoading}
           canManage={canManage}

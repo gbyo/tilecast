@@ -36,7 +36,7 @@ Player ──(existing telemetry, Activity)──▶ Tilecast Server ──(1 si
    contact Mosaic.
 2. The Server builds one report from records that it already keeps. The report
    contains only fields that the metric registry describes.
-3. The Server signs the report with a Mosaic-only Ed25519 key and sends it over
+3. The Server signs the report with a Mosaic-only ML-DSA-65 key and sends it over
    HTTPS to `https://mosaic.tilecast.org/v1/reports`.
 4. The collector verifies the signature, validates the report against the same
    registry, and stores one snapshot row and at most one reliability window row
@@ -109,11 +109,41 @@ administrator accepted in `mosaic_state.policy_version`.
 
 - The Server leaves out each metric whose `introduced.policy` is greater than the accepted version.
 - The collector refuses a report that contains such a metric.
+- A version dimension with `namedVersionPolicy` permits only `other` until the administrator accepts that policy. The collector refuses named versions before that policy.
 - When the registry policy is greater than the accepted version and reporting is on, the API sets `reviewRequired`. Studio then asks an administrator to review the change.
+- An ordinary preference save does not change the accepted policy. To start reporting, or to accept a new policy, the administrator must submit `reviewedPolicyVersion` from the consent dialog. It must match the current registry policy.
+- Stopping reporting clears the accepted policy. An administrator can stop reporting without a policy review.
 - A declined installation is not asked again.
 
 A material change to the collected data or to its purpose must increase
 `policy`.
+
+### Failure diagnostics (policies 2 and 3)
+
+Reliability and performance reporting includes bounded counts of Activity
+failure events, failure codes and recovery stall reasons, grouped by Player
+family (policy 2). Policy 3 also permits grouping by the producing release
+when known, including Activity event counts in playback rows. These distinguish frozen video, missing first render,
+silent layout zones, unresponsive renderers and recovery escalation. These
+counts describe observations, not unique process crashes. Edge WPE, Android
+WebView and Windows WebView2 additionally report host-observed process
+failures as a separate Activity event. Known causes include crashes, memory
+limit or out-of-memory exits, termination, launch failure and
+unresponsiveness, according to each host's available evidence. Android
+system kills are not assumed to be out-of-memory. Players store release metadata
+when they record events, before upload. Until acceptance of policy 3, the Server
+sends Activity counts with version `other`. Historical events without this metadata
+and excess release rows use version `other` (Unknown version). The Server does
+not infer a release from a later heartbeat.
+
+Only fixed registry vocabulary values are transmitted. Unknown nonempty
+codes and reasons become other; missing values are omitted. Raw error
+messages, stack traces, arbitrary metadata, content identifiers and individual
+event times are never transmitted. The new metric is maintainer-only and is
+excluded from public statistics. Accepting the expanded policy restarts the
+reliability observation window so no newly eligible historical observations
+are shared before acceptance. The existing report preview displays the new
+metric when available. Deploy the updated collector before policy-3 Servers.
 
 ### Prompt and concurrency
 
@@ -133,6 +163,11 @@ Studio does not show the dialog in these conditions:
 Every preference change sends the `revision` that Studio read. If the stored
 revision is different, the Server returns `409 mosaic_preferences_changed` and
 keeps the stored decision. Studio then shows the current decision.
+The consent dialog also sends the policy version that was current when it
+opened. If that version is not current, or a request starts reporting without
+this acknowledgement, the Server returns `409 mosaic_policy_review_required`.
+An unrelated category change does not accept a new policy or restart the
+reliability observation window.
 
 The Server records `mosaic.preferences_updated`,
 `mosaic.report_requested`, and `mosaic.deletion_requested` in the audit log.
@@ -164,16 +199,20 @@ value must be an HTTPS origin or a loopback HTTP origin.
 When an administrator first enables reporting, the Server generates:
 
 - a 128-bit random installation identifier, encoded as 22 base64url characters, and
-- an Ed25519 key, from Go `crypto/ed25519` and `crypto/rand`.
+- a 32-byte signing seed from Go `crypto/rand`.
 
 Neither value comes from the Tilecast installation ID, a Player ID, a machine
 ID, a hostname, hardware, an account, or an address. The Server stores the key
 seed in `mosaic_state.signing_key`. No API response, settings export, preview,
 or log contains the seed.
+The Server uses HKDF-SHA-256 to derive the ML-DSA-65 seed for this purpose.
+An upgraded Server can restore the same public key from a backup made before
+rotation. Restore those backups into a Server that supports ML-DSA-65.
 
 ### Request signature
 
-Each request carries four headers:
+The Server signs reports and deletions with ML-DSA-65. The collector also
+accepts these legacy headers from older Servers:
 
 | Header                | Value                                             |
 | --------------------- | ------------------------------------------------- |
@@ -190,7 +229,28 @@ mosaic-v1\n<METHOD>\n<PATH>\n<UNIX_SECONDS>\n<lowercase hex SHA-256 of the body>
 
 The collector uses trust on first use. The first key that reports an
 identifier registers that identifier. The collector then refuses any other key
-for it with `409 identity_conflict`. The Server then generates a new identity.
+for it with `409 identity_conflict`. When a report or deletion reaches a
+record that still holds the Ed25519 key, the upgraded Server tries key
+rotation and retries the original request with ML-DSA-65. It never sends
+reports or deletions signed with Ed25519. A conflict where neither key matches
+uses the existing identity conflict handling.
+
+The collector also accepts ML-DSA-65 with `Mosaic-Algorithm: ML-DSA-65`.
+The public key and signature are unpadded base64url encodings of the raw
+FIPS 204 values. They have 2603 and 4412 characters, respectively. The
+signed prefix is `mosaic-v2\n<installation identifier>` in place of `mosaic-v1`.
+The other signed fields stay in the same order.
+
+To rotate a retained identity, send `POST /v1/rotate-key` with the
+`installationId` and `publicKey` JSON fields. Sign these exact bytes with the
+registered Ed25519 key in the usual headers for this path. Put the new
+ML-DSA-65 signature of the same request and timestamp in `Mosaic-New-Signature`.
+The collector changes the stored key only if it still matches the old key.
+The snapshot, first-seen date, and reliability windows stay with the same
+identifier. A retry that proves possession of the installed ML-DSA key
+returns success. Report and deletion requests for retained rotated identities
+must verify with that key. An expired record follows the existing retention
+policy. A retired identity cannot rotate or register again while retained.
 
 The collector refuses a timestamp more than 600 seconds from its clock with
 `401 clock_skew`. Because the signature covers the method, the path, and the
@@ -227,7 +287,7 @@ window, the report leaves out its window counters.
 
 1. The Server claims a two-minute lease on `mosaic_state`. With several Server replicas on one database, only the replica that holds the lease sends.
 2. The Server stores one pending report: an identifier and a window. A retry uses the same identifier and window.
-3. The Server builds the report, validates it against the registry, and checks the 16 KiB size limit.
+3. The Server builds the report, validates it against the registry, and checks the 32 KiB size limit.
 4. The Server reads the consent revision again. If it changed, the Server cancels the report.
 5. The Server sends the report with a 30-second limit.
 
@@ -339,11 +399,17 @@ The Server and the collector both refuse:
 - a dependent category without installation statistics,
 - a metric that the report's policy version does not cover,
 - a window that is longer than 7 days, not a whole UTC minute, or ends in the future,
-- a body larger than 16,384 bytes.
+- a body larger than 32,768 bytes.
 
 The registry's row and key limits keep the largest possible valid report below
 the size limit. `TestWorstCaseReportFitsTheSizeLimit` builds that report and
 checks the bound.
+
+Policy 2 increases the hard limit from 16 KiB to 32 KiB to allow all bounded
+failure diagnostics by Player family at the same time as the existing metrics.
+The target report size remains 5 KiB. The collector still checks the body size
+before it reads the full body, and the metric allowlist and individual limits
+remain in effect. The larger body limit does not enable additional fields.
 
 ### Missing, unknown and zero
 
@@ -373,7 +439,7 @@ Source, bundled plugin, or Player capability is missing from them.
 A new or changed metric must follow this procedure:
 
 1. Add or change the metric in `apps/mosaic/contract/metrics.json` with every documentation field.
-2. If the change adds data or changes its purpose, increase `policy` and set `introduced.policy` to the new value.
+2. If the change adds data or changes its purpose, increase `policy`. Set `introduced.policy` for new metrics, or `namedVersionPolicy` for new release attribution in a version dimension.
 3. Copy the file to `apps/server/internal/mosaic/metrics.json`.
 4. Add the collection in `apps/server/internal/mosaic/collect.go`.
 5. Get a review from a maintainer who did not write the change. The reviewer checks the privacy rules in this document.
@@ -438,7 +504,7 @@ the database.
 1. Rate limit by client address (30 requests a minute).
 2. Body size limit, before the body is read in full.
 3. Header format and timestamp.
-4. Ed25519 signature.
+4. Ed25519 and ML-DSA-65 signatures and retention of the same identity through rotation.
 5. JSON parse and registry validation.
 6. Rate limit by installation (4 a minute), and for a new identifier, a registration limit by client address (5 a minute).
 7. Kill switch and daily capacity.
@@ -494,7 +560,7 @@ the interval is longer.
 - Counts metrics are summed for each key. The aggregate counts the installations with a value above zero for each key.
 - Histograms are merged bucket by bucket. They are never converted to averages.
 - Rows are merged for each set of dimension values. Measures are summed.
-- Historical playback observations have no recorded producing release. They use version `other` rather than the latest heartbeat version; release-specific playback comparisons require new observation-time instrumentation. Update outcomes still use the actual target release.
+- Native Players capture their release family and version with each sample, including offline samples. The Server retains a bounded release-specific playback breakdown alongside its ordinary five-minute rollup. Legacy or unrecognized samples and overflow use version `other` (shown as Unknown version); historical data is never labeled with the latest heartbeat version. Activity events use their observation-time release when valid, but remain counts, not per-release rates. Update outcomes still use the actual target release. The playback row bound is 12 (previously 4); deploy the updated collector before distributing a Server that emits the expanded breakdown.
 - Rates use pooled sums: healthy share is the sum of healthy seconds divided by the sum of observed seconds. Mosaic never averages ratios, averages, or percentiles.
 
 Some Player telemetry is already a five-minute average or percentile. Mosaic
@@ -538,7 +604,8 @@ returns `503 maintainer_disabled`.
 
 The interface shows:
 
-- release regressions: playback health, renderer crashes, jank and renderer failures for each Player family and version,
+- release health: comparison of each family's latest release with observed playback (or selected release with playback) against the preceding release with playback in the same channel, and trends by aggregation date,
+- release regressions: playback health, renderer crashes and jank for each Player family and version; renderer failure event counts,
 - update outcomes for each family, target version and channel, with the failure stage,
 - hardware and renderer state for each family,
 - observation coverage for each reliability metric,
@@ -550,6 +617,25 @@ The interface shows:
 Filters: date range (at most 31 days), Player family, version. The interface
 returns project-level aggregates only. A configuration change must come from
 the interface's own origin with a JSON body.
+
+Release health compares the selected range of aggregation dates (UTC). An
+aggregation bucket contains complete report windows. The collector assigns a
+window to its last UTC day or, for late windows, to the arrival day. A bucket
+can include playback from before the selected dates. Both releases must have
+at least 100 observed playback hours across two buckets with playback and the
+configured minimum row contributor count in at least one such bucket.
+Select a longer date range for slower reporting intervals.
+A warning appears if the renderer crash rate doubles with at least five excess
+crashes, or if the healthy share decreases by at least one percentage point.
+These are screening rules, not statistical proof or automatic release gates.
+Row contributors can include event-only reports and are not distinct
+installations across the full range. Crash counts from telemetry buckets with
+zero observed hours contribute to the pooled rates, but not to the playback
+bucket minimum or release selection. The individual bucket has no rate.
+Activity-only rows and unknown versions do not enter comparisons.
+The maintainer endpoint calculates the comparisons
+from existing daily aggregates. It does not collect extra metrics or retain
+individual records.
 
 ## Not instrumented
 

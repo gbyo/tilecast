@@ -30,6 +30,8 @@ public struct PresentationHeader: Equatable, Sendable {
         public let label: String
         /// Advisory. An unknown token shows the generic icon.
         public let icon: String
+        public var isDisabled = false
+        public var isBusy = false
     }
 
     public struct MenuItem: Equatable, Sendable, Identifiable {
@@ -37,6 +39,7 @@ public struct PresentationHeader: Equatable, Sendable {
         public let label: String
         public let icon: String?
         public let isDisabled: Bool
+        public var isBusy = false
     }
 
     /// The action id a back button reports.
@@ -49,6 +52,14 @@ public struct PresentationHeader: Equatable, Sendable {
     public var menuLabel: String?
     public var actions: [Action]
     public var menu: [MenuItem]
+
+    /// IDs are opaque; only actions offered by the current header can run.
+    public func permitsAction(_ id: String) -> Bool {
+        if id == Self.backActionID, navigation == .back { return true }
+        if let action = actions.first(where: { $0.id == id }) { return !action.isDisabled && !action.isBusy }
+        if let item = menu.first(where: { $0.id == id }) { return !item.isDisabled && !item.isBusy }
+        return false
+    }
 
     public init(
         title: String,

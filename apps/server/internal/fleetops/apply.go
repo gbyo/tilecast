@@ -184,7 +184,7 @@ func (s *Service) record(ctx context.Context, user uuid.UUID, request Request, o
 	}
 	if undo == nil {
 		// json.Marshal of a nil slice is "null", not "[]", and this column is
-		// declared as an array. Keep the stored shape honest.
+		// declared as an array.
 		undo = []undoEntry{}
 	}
 	results, _ := json.Marshal(operation.Results)

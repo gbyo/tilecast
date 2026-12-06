@@ -6,7 +6,7 @@ The watchdog, recovery, safe-mode, and [meaningful render progress](#meaningful-
 
 Tilecast Studio exposes Linux kiosk fullscreen and display-sleep prevention alongside the shared watchdog and recovery policy. These settings apply immediately when the Linux player receives configuration. `TILECAST_WINDOWED=1` remains a local development override that prevents remote policy from forcing kiosk fullscreen.
 
-Linux boot startup, restart after process exit, and desktop lockdown are operating-system responsibilities provided by the installed systemd unit and kiosk compositor. Studio does not claim those external safeguards are active merely because a policy value is enabled. Android device-owner, lock-task, Accessibility Control Assist, and Power Assist settings do not apply to Linux.
+Linux boot startup, restart after process exit, and desktop lockdown are operating-system responsibilities provided by the installed systemd unit and kiosk compositor. An enabled policy does not verify that these operating-system safeguards are active. Android device-owner, lock-task, Accessibility Control Assist, and Power Assist settings do not apply to Linux.
 
 Release AppImages use a static runtime that does not dynamically load the
 legacy `libfuse.so.2` compatibility library. The supplied and in-product
@@ -18,8 +18,8 @@ used by signed, atomic Studio updates.
 The managed systemd unit also runs a best-effort pre-start cleanup. It unmounts
 only FUSE filesystems under `/tmp/.mount_*` and removes only empty mount
 directories, so a failed legacy launcher can recover on the next systemd retry.
-The cleanup is not a substitute for `--appimage-extract-and-run`; it is a
-bounded recovery step for stale mounts left by older artifacts.
+Keep `--appimage-extract-and-run` for the launcher. The cleanup removes stale
+mounts left by older artifacts.
 
 Tilecast Player has two reliability modes. **Standard Reliability** works with a normally installed APK and provides cached startup, boot recovery, immersive fullscreen, keep-awake behavior, bounded playback recovery, safe mode, and locally approved Accessibility Control Assist. Android can still let a user leave the app. **Managed Kiosk** is effective only when Android confirms device-owner/device-policy provisioning and active lock task. Requesting it in policy is not proof that it is active.
 
@@ -94,9 +94,9 @@ Silence means different things depending on what is on screen, so each kind of c
 | Layout            | Every zone rendering, then every rotating zone advancing | A blank zone, or a rotation that stopped          | 5 minutes per zone                                                          |
 | Indefinite        | A periodic renderer health confirmation                  | A stall                                           | 10 minutes                                                                  |
 
-**A valid long-lived still image is never called frozen for having identical pixels.** That is the case this design exists to protect. For the same reason a fingerprint change _under_ a still image is treated as noise rather than evidence — accepting it would let compression artefacts mask a real overrun.
+Identical pixels in a static image do not indicate a freeze. Ignore fingerprint changes under a static image because compression artefacts can mask an overrun.
 
-Layouts are judged per zone, because a whole-layout signal hides the case that matters: one zone dying while its neighbours keep the presentation looking alive. Every zone owes a first render; only a rotating playlist zone owes continuing evidence, since a static widget or image zone renders once and legitimately holds. A single-item zone loops in place rather than advancing, so it is not held to a cadence either.
+Measure Layout health per zone. Each zone must render once. Rotating playlist zones must continue to report progress. Static Widget and image zones require no further progress after the first render. Single-item zones have no item-advance requirement.
 
 ### What the player reports
 

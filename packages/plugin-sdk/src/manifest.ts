@@ -1,11 +1,16 @@
 /**
- * The Tilecast plugin manifest (`tilecast.plugin.json`), Plugin API v1 and v2.
+ * The Tilecast plugin manifest (`tilecast.plugin.json`): Plugin API v2 and
+ * Plugin Manifest API 3.
  *
- * Plugin API v1 is frozen: its `runtime` member describes surface-only Player
- * behavior. Plugin API v2 describes a plugin by independent contributions:
- * Server and Studio exactly as in v1, and an optional `player` contribution
+ * Plugin API v1 is retired: a v1 manifest is refused with a message that names
+ * the replacement. Plugin API v2 describes a plugin by independent
+ * contributions: Server, Studio, and an optional `player` contribution
  * whose Shared Runtime and native parts request versioned Player services.
- * A surface is one of those services, not what defines a plugin.
+ * A surface is one of those services, not what defines a plugin. Plugin
+ * Manifest API 3 keeps the v2 Player contribution and adds host-owned
+ * settings and instance kinds described with `@tilecast/config-schema`, the
+ * Server services the plugin's typed Go client calls, and host-owned
+ * outbound connections.
  *
  * This Zod schema is the source of the portable JSON Schema in
  * `schema/tilecast-plugin.schema.json` (Draft 2020-12). The Go SDK parses the
@@ -17,6 +22,69 @@
  */
 import { z } from "zod";
 import {
+  configFieldSchema,
+  configSchemaProblems,
+  type ConfigField,
+} from "@tilecast/config-schema";
+import serverServices from "../server-services.json" with { type: "json" };
+import {
+  connectionProblems,
+  MAX_OAUTH_ENDPOINT_LENGTH,
+  MAX_OAUTH_PARAMETER_VALUE,
+  MAX_OAUTH_PARAMETERS,
+  MAX_OAUTH_SCOPE_LENGTH,
+  MAX_OAUTH_SCOPES,
+  MAX_CONNECTION_ORIGINS,
+  MAX_CONNECTIONS,
+  MAX_MAX_RESPONSE_BYTES,
+  MAX_ORIGIN_LENGTH,
+  MAX_TIMEOUT_SECONDS,
+  MIN_MAX_RESPONSE_BYTES,
+  OPERATOR_ORIGIN,
+} from "./connections.ts";
+import {
+  FEED_CONTROLS,
+  feedIdPattern,
+  feedProblems,
+  MAX_FEED_FIELDS,
+  MAX_FEED_REFRESH_SECONDS,
+  MAX_FEEDS,
+  MIN_FEED_REFRESH_SECONDS,
+  OVERRIDE_POLICIES,
+} from "./feeds.ts";
+import {
+  CORE_EVENTS,
+  eventProblems,
+  pluginEventPattern,
+  MAX_EVENT_FIELDS,
+  MAX_EVENT_SUBSCRIPTIONS,
+  MAX_EVENT_VERSION,
+  MAX_PUBLISHED_EVENTS,
+  serverEventNamePattern,
+} from "./events.ts";
+import {
+  CONTENT_KINDS,
+  MAX_CONTENT_CHECKS,
+  MAX_NOTIFICATION_CHANNELS,
+  providerIdPattern,
+  providerProblems,
+} from "./providers.ts";
+import {
+  HANDSHAKE_TYPES,
+  MAX_FETCH_BACK_PATTERN_LENGTH,
+  MAX_WEBHOOK_HEADERS,
+  MAX_WEBHOOK_POINTER_LENGTH,
+  MAX_WEBHOOKS,
+  SIGNATURE_ENCODINGS,
+  SIGNATURE_FORMATS,
+  SIGNATURE_SCHEMES,
+  SIGNED_PAYLOADS,
+  WEBHOOK_AUTHENTICATIONS,
+  webhookHeaderPattern,
+  webhookIdPattern,
+  webhookProblems,
+} from "./webhooks.ts";
+import {
   parseServiceReference,
   serviceReferencePattern,
   serviceReferenceProblem,
@@ -24,10 +92,59 @@ import {
 } from "./services.ts";
 
 /** The newest Tilecast Plugin API this SDK implements. */
-export const PLUGIN_API_VERSION = 2;
+export const PLUGIN_API_VERSION = 3;
 
 /** Plugin API versions this release can load. */
-export const SUPPORTED_PLUGIN_API_VERSIONS = [1, 2] as const;
+export const SUPPORTED_PLUGIN_API_VERSIONS = [1, 2, 3] as const;
+
+/**
+ * The most instance kinds one plugin may declare. The bound limits generated
+ * contract surface: each kind creates generated routes, CRUD OpenAPI
+ * operations, automation commands, Studio resources, and validation work.
+ * Sixteen permits complex plugins while keeping that surface bounded and
+ * reviewable. Studio shows two to four kinds as tabs and more as a selector.
+ */
+export const MAX_INSTANCE_KINDS = 16;
+/** The most fields of one settings scope or instance kind. */
+export const MAX_SCHEMA_FIELDS = 64;
+/** The most Server services one plugin declares. */
+export const MAX_SERVICE_DECLARATIONS = 16;
+
+/** Host members of an instance document. A kind's field cannot use one as its key. */
+export const reservedInstanceKeys = [
+  "id",
+  "kind",
+  "plugin",
+  "name",
+  "enabled",
+  "priority",
+  "targetScope",
+  "targetIds",
+  "schedule",
+  "revision",
+  "expectedRevision",
+  "secrets",
+  "clearSecrets",
+  "createdAt",
+  "updatedAt",
+  "createdBy",
+] as const;
+
+const reservedKindPaths = [
+  "settings",
+  "secrets",
+  "status",
+  "install",
+  "kinds",
+  "connections",
+];
+
+/** Server services a bundled API 3 plugin may declare, from the registry. */
+export const bundledServerServices: readonly {
+  id: string;
+  version: number;
+  name: string;
+}[] = serverServices.capabilities;
 
 export const pluginIdPattern = /^[a-z][a-z0-9_]{0,79}$/;
 
@@ -268,49 +385,6 @@ const sharedMembers = {
     .optional(),
 };
 
-const v1Members = {
-  apiVersion: z
-    .literal(1)
-    .describe("Version of the Tilecast Plugin API the plugin is written for."),
-  capabilities: z
-    .strictObject({
-      playerManifest: z
-        .boolean()
-        .default(false)
-        .describe("Contributes entries to the authenticated Player manifest."),
-      backgroundWorkers: z.boolean().default(false),
-      network: z
-        .array(hostname)
-        .default([])
-        .describe("Hosts Tilecast Server contacts for this plugin."),
-    })
-    .default({
-      playerManifest: false,
-      backgroundWorkers: false,
-      network: [],
-    }),
-  runtime: z
-    .strictObject({
-      entrypoint: z
-        .literal(conventionalEntrypoints.runtime)
-        .optional()
-        .describe(
-          "Shared Player runtime module that renders the manifest types. Always ./runtime/index.ts; omitted when only native Players render them.",
-        ),
-      manifestTypes: z
-        .array(z.string().regex(pluginIdPattern))
-        .min(1)
-        .describe("Player manifest plugin entry types this runtime renders."),
-      surfaces: z.array(z.enum(surfaceSlots)).default([]),
-      tier: z
-        .enum(surfaceTiers)
-        .describe(
-          "Arbitration tier of the plugin's surfaces: emergency, live, scheduled, or ambient. Declared once; a claim cannot choose its own tier.",
-        ),
-    })
-    .optional(),
-};
-
 /**
  * One visual contribution that uses `player.surface@1`. The tier belongs to
  * the contribution, not to the whole plugin, and a claim can never name or
@@ -466,9 +540,505 @@ const v2Members = {
   player: playerContribution.optional(),
 };
 
-export const pluginManifestV1Schema = z
-  .strictObject({ ...sharedMembers, ...v1Members })
-  .describe("Tilecast plugin manifest (tilecast.plugin.json), Plugin API v1.");
+const pluginFields = z
+  .array(configFieldSchema("plugin"))
+  .max(MAX_SCHEMA_FIELDS)
+  .default([]);
+
+const instanceKind = z.strictObject({
+  kind: z
+    .string()
+    .regex(/^[a-z][a-z0-9_]{0,39}$/)
+    .describe("Identifier stored with every instance. It never changes."),
+  noun: z.strictObject({ singular: text(40), plural: text(40) }),
+  path: z
+    .string()
+    .regex(/^[a-z][a-z0-9-]{0,39}$/)
+    .describe(
+      "URL segment below the plugin's API base path and Studio route, for example instances.",
+    ),
+  operations: z
+    .strictObject({
+      singular: z.string().regex(/^[A-Z][A-Za-z0-9]{0,63}$/),
+      plural: z.string().regex(/^[A-Z][A-Za-z0-9]{0,63}$/),
+    })
+    .describe(
+      "Names of the generated operations: list<Plural>, get<Singular>, create<Singular>, update<Singular>, delete<Singular>.",
+    ),
+  targeting: z
+    .enum(["screens", "none"])
+    .describe(
+      "screens: the host projects the instance to its target screens. none: the instance is never projected.",
+    ),
+  schedule: z
+    .enum(["none", "window", "weekly"])
+    .describe(
+      "When the host projects the instance. A domain calendar stays plugin data.",
+    ),
+  priority: z
+    .strictObject({
+      minimum: z.int().min(-1000000).max(1000000),
+      maximum: z.int().min(-1000000).max(1000000),
+      default: z.int().min(-1000000).max(1000000),
+    })
+    .optional()
+    .describe(
+      "Gives each instance a priority. The host projects the strongest first.",
+    ),
+  fields: pluginFields,
+});
+
+const networkRule = z.enum(["refused", "allowed"]);
+
+const connectionDeclaration = z.strictObject({
+  id: z
+    .string()
+    .regex(/^[a-z][a-z0-9_]{0,39}$/)
+    .describe(
+      "Identifier that connection records and connection fields name. It never changes.",
+    ),
+  title: text(80),
+  description: text(280).optional(),
+  type: z
+    .enum(["http", "oauth2"])
+    .describe(
+      "http: requests through http.fetch@1. oauth2: the same, with a host-run OAuth 2.0 authorization code flow and PKCE.",
+    ),
+  origins: z
+    .union([
+      z.literal(OPERATOR_ORIGIN),
+      z
+        .array(z.string().min(1).max(MAX_ORIGIN_LENGTH))
+        .min(1)
+        .max(MAX_CONNECTION_ORIGINS),
+    ])
+    .describe(
+      'A fixed list of canonical https origins (scheme, host, and port), or "operator": an Owner or Administrator enters one origin in Studio.',
+    ),
+  privateNetwork: networkRule
+    .optional()
+    .describe(
+      "allowed makes private addresses possible after a separate operator consent. Loopback and link-local addresses are never reached.",
+    ),
+  plainHttp: networkRule
+    .optional()
+    .describe(
+      'allowed makes an operator-entered http origin on private addresses possible after its own consent. Needs origins "operator" and privateNetwork "allowed".',
+    ),
+  allowPlaintextSecret: z
+    .boolean()
+    .optional()
+    .describe(
+      "Lets a secret header travel over plain HTTP after a third consent. Needs plainHttp allowed.",
+    ),
+  maxResponseBytes: z
+    .int()
+    .min(MIN_MAX_RESPONSE_BYTES)
+    .max(MAX_MAX_RESPONSE_BYTES)
+    .optional()
+    .describe(
+      "Response body bound. Default 1 MiB, at most 16 MiB. The install review shows a larger value.",
+    ),
+  timeoutSeconds: z
+    .int()
+    .min(1)
+    .max(MAX_TIMEOUT_SECONDS)
+    .optional()
+    .describe(
+      "Time bound of one request, redirects and body included. Default 10 seconds.",
+    ),
+  oauth: z
+    .strictObject({
+      authorizationEndpoint: z.string().min(1).max(MAX_OAUTH_ENDPOINT_LENGTH),
+      tokenEndpoint: z.string().min(1).max(MAX_OAUTH_ENDPOINT_LENGTH),
+      revocationEndpoint: z
+        .string()
+        .min(1)
+        .max(MAX_OAUTH_ENDPOINT_LENGTH)
+        .optional(),
+      scopes: z
+        .array(z.string().min(1).max(MAX_OAUTH_SCOPE_LENGTH))
+        .min(1)
+        .max(MAX_OAUTH_SCOPES),
+      tokenEndpointAuthMethod: z.enum([
+        "client_secret_basic",
+        "client_secret_post",
+        "none",
+      ]),
+      tokenRequestFormat: z
+        .enum(["form", "json"])
+        .optional()
+        .describe(
+          "Token request body encoding. RFC 6749 uses form; some providers take JSON.",
+        ),
+      authorizationParameters: z
+        .record(z.string(), z.string().min(1).max(MAX_OAUTH_PARAMETER_VALUE))
+        .optional()
+        .refine(
+          (value) => Object.keys(value ?? {}).length <= MAX_OAUTH_PARAMETERS,
+          {
+            message: `at most ${MAX_OAUTH_PARAMETERS} authorization parameters`,
+          },
+        ),
+    })
+    .optional()
+    .describe(
+      "The provider side of an oauth2 connection. The host runs the flow; plugin code never receives a token.",
+    ),
+});
+
+const feedField = z.strictObject({
+  key: z.string(),
+  label: z.string(),
+  labelKey: z.string().optional(),
+  description: z.string().optional(),
+  descriptionKey: z.string().optional(),
+  control: z.enum(FEED_CONTROLS),
+  required: z.boolean().optional(),
+  default: z.unknown().optional(),
+  minimum: z.number().optional(),
+  maximum: z.number().optional(),
+  minLength: z.int().min(0).optional(),
+  maxLength: z.int().min(0).optional(),
+  options: z
+    .array(
+      z.strictObject({
+        value: z.string(),
+        label: z.string(),
+        labelKey: z.string().optional(),
+      }),
+    )
+    .optional(),
+  personal: z
+    .strictObject({ retentionDays: z.int().min(1).max(3650) })
+    .optional(),
+  override: z.enum(OVERRIDE_POLICIES).optional(),
+  image: z.strictObject({ connection: z.string() }).optional(),
+});
+
+const feedDeclaration = z.strictObject({
+  id: z.string().regex(feedIdPattern),
+  version: z
+    .int()
+    .min(1)
+    .describe("The feed version. A schema change is a new version."),
+  title: z.string().min(1).max(80),
+  description: z.string().max(280).optional(),
+  dataset: z.enum(["organization", "instance"]),
+  instanceKind: z.string().optional(),
+  expectedRefreshSeconds: z
+    .int()
+    .min(MIN_FEED_REFRESH_SECONDS)
+    .max(MAX_FEED_REFRESH_SECONDS),
+  fields: z.array(feedField).min(1).max(MAX_FEED_FIELDS),
+});
+
+const publishedEvent = z.strictObject({
+  name: z.string().regex(serverEventNamePattern),
+  version: z
+    .int()
+    .min(1)
+    .max(MAX_EVENT_VERSION)
+    .describe("The event version. A changed payload is a new version."),
+  title: z.string().min(1).max(80),
+  description: z.string().max(200).optional(),
+  fields: z.array(configFieldSchema("event")).min(1).max(MAX_EVENT_FIELDS),
+});
+
+const eventsDeclaration = z.strictObject({
+  publishes: z.array(publishedEvent).max(MAX_PUBLISHED_EVENTS).optional(),
+  subscribes: z
+    .array(z.union([z.enum(CORE_EVENTS), z.string().regex(pluginEventPattern)]))
+    .max(MAX_EVENT_SUBSCRIPTIONS)
+    .optional()
+    .describe(
+      "Full event names: a core event such as incident.opened@1, or plugin.<plugin id>.<name>@<version>.",
+    ),
+});
+
+const webhookHeader = z.string().regex(webhookHeaderPattern);
+const webhookPointer = z.string().min(1).max(MAX_WEBHOOK_POINTER_LENGTH);
+
+const webhookDeclaration = z.strictObject({
+  id: z
+    .string()
+    .regex(webhookIdPattern)
+    .describe(
+      "The last segment of the endpoint /api/v1/hooks/{pluginId}/{webhookId}. It never changes.",
+    ),
+  title: z.string().min(1).max(80),
+  description: z.string().max(280).optional(),
+  authentication: z
+    .enum(WEBHOOK_AUTHENTICATIONS)
+    .describe(
+      "token, signature, or fetch-back. The public mode needs moderation and is not part of this release.",
+    ),
+  ackStatus: z
+    .union([z.literal(200), z.literal(202)])
+    .optional()
+    .describe(
+      "The status of an accepted or repeated delivery, after the host queued it durably. Default 202.",
+    ),
+  handshake: z
+    .strictObject({
+      type: z.enum(HANDSHAKE_TYPES),
+      parameter: z.string().max(64).optional(),
+      pointer: webhookPointer.optional(),
+    })
+    .optional()
+    .describe("An endpoint check the host answers itself."),
+  signature: z
+    .strictObject({
+      scheme: z.enum(SIGNATURE_SCHEMES),
+      secret: z
+        .string()
+        .max(64)
+        .optional()
+        .describe(
+          "Key of the organization secret setting that holds the signing secret.",
+        ),
+      header: webhookHeader.optional(),
+      format: z.enum(SIGNATURE_FORMATS).optional(),
+      timestampHeader: webhookHeader.optional(),
+      timestampKey: z.string().max(32).optional(),
+      signatureKey: z.string().max(32).optional(),
+      prefix: z.string().max(16).optional(),
+      encoding: z.enum(SIGNATURE_ENCODINGS).optional(),
+      signedPayload: z.enum(SIGNED_PAYLOADS).optional(),
+      headers: z.array(webhookHeader).max(MAX_WEBHOOK_HEADERS).optional(),
+    })
+    .optional(),
+  deliveryId: z
+    .strictObject({
+      header: webhookHeader.optional(),
+      pointer: webhookPointer.optional(),
+    })
+    .optional()
+    .describe(
+      "The provider's delivery ID: a header or a JSON Pointer into the body.",
+    ),
+  fetchBack: z
+    .strictObject({
+      eventId: webhookPointer,
+      pattern: z.string().min(2).max(MAX_FETCH_BACK_PATTERN_LENGTH),
+    })
+    .optional(),
+  forwardHeaders: z.array(webhookHeader).max(MAX_WEBHOOK_HEADERS).optional(),
+});
+
+const providerText = {
+  id: z.string().regex(providerIdPattern),
+  title: z.string().min(1).max(80),
+  description: z.string().max(280).optional(),
+};
+
+const providersDeclaration = z.strictObject({
+  notifications: z
+    .strictObject({
+      channels: z
+        .array(z.strictObject(providerText))
+        .min(1)
+        .max(MAX_NOTIFICATION_CHANNELS),
+    })
+    .optional()
+    .describe(
+      "notifications.channels: deliver a notification that Tilecast already decided to send.",
+    ),
+  contentHealth: z
+    .strictObject({
+      checks: z
+        .array(
+          z.strictObject({
+            ...providerText,
+            kinds: z
+              .array(z.enum(CONTENT_KINDS))
+              .min(1)
+              .max(CONTENT_KINDS.length),
+          }),
+        )
+        .min(1)
+        .max(MAX_CONTENT_CHECKS),
+    })
+    .optional()
+    .describe(
+      "contenthealth.checks: check one content item that Content Health passes in.",
+    ),
+});
+
+export const MAX_PLUGIN_CAPABILITIES = 32;
+
+const accessDeclaration = z
+  .strictObject({
+    capabilities: z
+      .array(
+        z.strictObject({
+          name: z
+            .string()
+            .regex(/^[a-z][a-z0-9_]{0,31}$/)
+            .describe(
+              "Short name. The role capability key is plugin.<plugin id>.<name>, and its meaning never changes.",
+            ),
+          title: z.string().min(1).max(80),
+          description: z.string().min(1).max(280),
+          requires: z
+            .array(z.string().regex(/^[a-z][a-z0-9_.]{0,63}$/))
+            .max(MAX_PLUGIN_CAPABILITIES)
+            .optional()
+            .describe(
+              "Short names of this plugin's capabilities, or full core capability keys. plugins.use is always required.",
+            ),
+        }),
+      )
+      .max(MAX_PLUGIN_CAPABILITIES)
+      .optional(),
+  })
+  .superRefine((access, context) => {
+    const names = new Set<string>();
+    for (const capability of access.capabilities ?? []) {
+      if (names.has(capability.name))
+        context.addIssue({
+          code: "custom",
+          message: `capability ${capability.name} is declared twice`,
+        });
+      names.add(capability.name);
+    }
+    for (const capability of access.capabilities ?? []) {
+      for (const reference of capability.requires ?? []) {
+        if (reference.startsWith("plugin."))
+          context.addIssue({
+            code: "custom",
+            message: `${capability.name} requires ${reference}; use the short name of a capability of this plugin`,
+          });
+        else if (!reference.includes(".") && !names.has(reference))
+          context.addIssue({
+            code: "custom",
+            message: `${capability.name} requires ${reference}, which is not declared`,
+          });
+        else if (reference === capability.name)
+          context.addIssue({
+            code: "custom",
+            message: `${capability.name} requires itself`,
+          });
+      }
+    }
+    const byName = new Map(
+      (access.capabilities ?? []).map((capability) => [
+        capability.name,
+        capability,
+      ]),
+    );
+    const visiting = new Set<string>();
+    const visited = new Set<string>();
+    const visit = (name: string): boolean => {
+      if (visiting.has(name)) return false;
+      if (visited.has(name)) return true;
+      visiting.add(name);
+      const valid = (byName.get(name)?.requires ?? [])
+        .filter((required) => byName.has(required))
+        .every(visit);
+      visiting.delete(name);
+      visited.add(name);
+      return valid;
+    };
+    if (![...byName.keys()].every(visit))
+      context.addIssue({
+        code: "custom",
+        message: "plugin capability requirements contain a cycle",
+      });
+  });
+
+/** The role capability key of a plugin capability. */
+export function pluginCapabilityKey(pluginId: string, name: string): string {
+  return `plugin.${pluginId}.${name}`;
+}
+
+const v3Members = {
+  apiVersion: z
+    .literal(3)
+    .describe("Version of the Tilecast Plugin API the plugin is written for."),
+  capabilities: z
+    .strictObject({ backgroundWorkers: z.boolean().default(false) })
+    .default({ backgroundWorkers: false })
+    .describe(
+      "Server declarations. Outbound access is declared with connections.",
+    ),
+  studio: z
+    .strictObject({
+      route: z
+        .string()
+        .regex(/^\/[a-z0-9][a-z0-9/-]{0,119}$/)
+        .describe(
+          "The Studio route that manages the plugin and holds its generated pages.",
+        ),
+      entrypoint: z
+        .literal(conventionalEntrypoints.studio)
+        .optional()
+        .describe(
+          "Optional Studio module. Omit it when the host's generated pages are all the plugin needs.",
+        ),
+      additionalRoutes: z
+        .array(
+          z.string().regex(/^\/[a-z0-9][a-z0-9/-]{0,119}$/, "must be /path"),
+        )
+        .optional(),
+    })
+    .optional(),
+  player: playerContribution.optional(),
+  services: z
+    .array(z.string().regex(serviceReferencePattern))
+    .max(MAX_SERVICE_DECLARATIONS)
+    .default([])
+    .describe(
+      "Server services (name@version) the plugin's typed Go client calls. The registry decides which a bundled plugin may declare.",
+    ),
+  settings: z
+    .strictObject({ organization: pluginFields, screen: pluginFields })
+    .optional()
+    .describe(
+      "Host-owned settings. The organization scope holds one value for each field; the screen scope holds one for each field and screen.",
+    ),
+  instances: z
+    .array(instanceKind)
+    .max(MAX_INSTANCE_KINDS)
+    .default([])
+    .describe("Host-owned instance kinds."),
+  connections: z
+    .array(connectionDeclaration)
+    .max(MAX_CONNECTIONS)
+    .default([])
+    .describe(
+      "Host-owned outbound connections. Plugin code names a connection record and never states an origin, an address rule, or a credential.",
+    ),
+  feeds: z
+    .array(feedDeclaration)
+    .max(MAX_FEEDS)
+    .default([])
+    .describe(
+      "Datasets the plugin publishes with feeds.publish@1. Each appears as the Data Source provider <plugin id>.<feed id>.",
+    ),
+  events: eventsDeclaration
+    .optional()
+    .describe(
+      "Server events the plugin publishes with events.publish@1, and the events it receives in HandleEvent.",
+    ),
+  webhooks: z
+    .array(webhookDeclaration)
+    .max(MAX_WEBHOOKS)
+    .optional()
+    .describe(
+      "Inbound endpoints the host owns at /api/v1/hooks/{pluginId}/{webhookId}. The plugin receives each accepted request in HandleWebhook.",
+    ),
+  providers: providersDeclaration
+    .optional()
+    .describe(
+      "Core provider slots the plugin fills: notification channels and Content Health checks.",
+    ),
+  access: accessDeclaration
+    .optional()
+    .describe(
+      "Plugin capabilities that roles can hold. Owner and Administrator hold every one; custom roles hold those an operator grants.",
+    ),
+};
 
 export const pluginManifestV2Schema = z
   .strictObject({ ...sharedMembers, ...v2Members })
@@ -476,15 +1046,25 @@ export const pluginManifestV2Schema = z
     "Tilecast plugin manifest (tilecast.plugin.json), Plugin API v2: independent Server, Studio, and Player contributions.",
   );
 
+export const pluginManifestV3Schema = z
+  .strictObject({ ...sharedMembers, ...v3Members })
+  .describe(
+    "Tilecast plugin manifest (tilecast.plugin.json), Plugin Manifest API 3: host-owned settings and instances beside the v2 contributions.",
+  );
+
 export const pluginManifestSchema = z
   .discriminatedUnion("apiVersion", [
-    pluginManifestV1Schema,
     pluginManifestV2Schema,
+    pluginManifestV3Schema,
   ])
   .superRefine((manifest, context) => {
-    if (manifest.apiVersion !== 2) return;
     for (const message of playerContributionProblems(manifest.player)) {
       context.addIssue({ code: "custom", path: ["player"], message });
+    }
+    if (manifest.apiVersion === 3) {
+      for (const message of manifestV3Problems(manifest)) {
+        context.addIssue({ code: "custom", message });
+      }
     }
   })
   .describe("Tilecast plugin manifest (tilecast.plugin.json).");
@@ -492,12 +1072,219 @@ export const pluginManifestSchema = z
 export type PluginManifestInput = z.input<typeof pluginManifestSchema>;
 export type PluginManifest = z.output<typeof pluginManifestSchema>;
 
+/** The refusal for a manifest of the retired Plugin API v1. */
+export const retiredPluginAPIMessage =
+  "Plugin API v1 is retired; use Plugin Manifest API 3 (apiVersion 3).";
+
+/** Whether a raw manifest declares the retired Plugin API v1. */
+export function isRetiredPluginAPI(value: unknown): boolean {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    (value as { apiVersion?: unknown }).apiVersion === 1
+  );
+}
+
 export function parsePluginManifest(value: unknown): PluginManifest {
+  if (isRetiredPluginAPI(value)) throw new Error(retiredPluginAPIMessage);
   return pluginManifestSchema.parse(value);
 }
 
-export type PluginManifestV1 = Extract<PluginManifest, { apiVersion: 1 }>;
 export type PluginManifestV2 = Extract<PluginManifest, { apiVersion: 2 }>;
+export type PluginManifestV3 = Extract<PluginManifest, { apiVersion: 3 }>;
+export type InstanceKind = PluginManifestV3["instances"][number];
+export type ConnectionDeclaration = PluginManifestV3["connections"][number];
+export type FeedManifestDeclaration = PluginManifestV3["feeds"][number];
+export type EventsManifestDeclaration = NonNullable<PluginManifestV3["events"]>;
+export type WebhookManifestDeclaration = NonNullable<
+  PluginManifestV3["webhooks"]
+>[number];
+
+/** Problems of one API 3 field list beyond the shared schema rules. */
+export function pluginFieldProblems(
+  where: string,
+  fields: readonly ConfigField[],
+): string[] {
+  const problems = configSchemaProblems(fields, "plugin").map(
+    (problem) => `${where}: ${problem}`,
+  );
+  const walk = (fields: readonly ConfigField[]) => {
+    for (const field of fields) {
+      if (field.personal && field.required)
+        problems.push(
+          `${where} field "${field.key}" is personal and required; a personal value must be removable when its retention ends`,
+        );
+      if (
+        field.control === "data_source" ||
+        field.control === "data_source_field"
+      )
+        problems.push(
+          `${where} field "${field.key}" uses a Data Source control, which plugin settings do not support yet`,
+        );
+      if (field.control === "repeating_group") {
+        if ((field.itemFields ?? []).some((item) => item.personal))
+          problems.push(
+            `${where} field "${field.key}" holds a personal field; personal fields are top-level until per-record retention exists`,
+          );
+        walk(field.itemFields ?? []);
+      }
+    }
+  };
+  walk(fields);
+  return problems;
+}
+
+/**
+ * Cross-field rules of a Plugin Manifest API 3 manifest. The Go SDK applies
+ * the same rules; the v3 fixtures keep them in agreement.
+ */
+export function manifestV3Problems(
+  manifest: z.input<typeof pluginManifestV3Schema>,
+): string[] {
+  const problems: string[] = [];
+  const declared = new Set<string>();
+  for (const value of manifest.services ?? []) {
+    const reference = parseServiceReference(value);
+    if (!reference) continue;
+    if (declared.has(reference.name))
+      problems.push(`service ${reference.name} is declared twice`);
+    declared.add(reference.name);
+    if (
+      !bundledServerServices.some(
+        (service) =>
+          service.id === reference.name &&
+          service.version === reference.version,
+      )
+    )
+      problems.push(
+        `service ${value} is not a Server service a bundled plugin can call`,
+      );
+  }
+  problems.push(
+    ...pluginFieldProblems(
+      "settings.organization",
+      (manifest.settings?.organization ?? []) as ConfigField[],
+    ),
+    ...pluginFieldProblems(
+      "settings.screen",
+      (manifest.settings?.screen ?? []) as ConfigField[],
+    ),
+  );
+  const kinds = new Set<string>();
+  const paths = new Set<string>();
+  const operations = new Set<string>();
+  for (const kind of manifest.instances ?? []) {
+    if (kinds.has(kind.kind))
+      problems.push(`instance kind "${kind.kind}" is declared twice`);
+    kinds.add(kind.kind);
+    if (reservedKindPaths.includes(kind.path))
+      problems.push(
+        `instance kind "${kind.kind}" has a reserved path "${kind.path}"`,
+      );
+    if (paths.has(kind.path))
+      problems.push(`instance path "${kind.path}" is declared twice`);
+    paths.add(kind.path);
+    const { singular, plural } = kind.operations;
+    if (
+      singular === plural ||
+      operations.has(singular) ||
+      operations.has(plural)
+    )
+      problems.push(`instance kind "${kind.kind}" repeats an operation name`);
+    operations.add(singular);
+    operations.add(plural);
+    if ((kind.schedule ?? "none") !== "none" && kind.targeting !== "screens")
+      problems.push(
+        `instance kind "${kind.kind}" has a ${kind.schedule} schedule but no screen targeting; the host schedules only what it projects`,
+      );
+    const priority = kind.priority;
+    if (
+      priority &&
+      (priority.minimum > priority.default ||
+        priority.default > priority.maximum)
+    )
+      problems.push(
+        `instance kind "${kind.kind}" has an invalid priority range`,
+      );
+    const fields = (kind.fields ?? []) as ConfigField[];
+    problems.push(...pluginFieldProblems(`instances.${kind.kind}`, fields));
+    for (const field of fields)
+      if ((reservedInstanceKeys as readonly string[]).includes(field.key))
+        problems.push(
+          `instance kind "${kind.kind}" field "${field.key}" uses a key the host owns`,
+        );
+  }
+  problems.push(
+    ...feedProblems(manifest as Parameters<typeof feedProblems>[0]),
+  );
+  problems.push(
+    ...eventProblems(manifest as Parameters<typeof eventProblems>[0]),
+  );
+  problems.push(
+    ...webhookProblems(manifest as Parameters<typeof webhookProblems>[0]),
+  );
+  problems.push(
+    ...providerProblems(manifest as Parameters<typeof providerProblems>[0]),
+  );
+  const connections = new Set<string>();
+  for (const connection of manifest.connections ?? []) {
+    if (connections.has(connection.id))
+      problems.push(`connection "${connection.id}" is declared twice`);
+    connections.add(connection.id);
+    problems.push(...connectionProblems(connection));
+    // The provider returns the operator to a Studio page, which finishes the
+    // sign-in. Without a Studio route, nothing would complete it.
+    if (connection.type === "oauth2" && !manifest.studio?.route)
+      problems.push(
+        `connection "${connection.id}" is an OAuth connection; the plugin needs a studio route so the operator can finish the sign-in`,
+      );
+  }
+  const checkConnectionFields = (
+    where: string,
+    fields: readonly ConfigField[],
+  ) => {
+    for (const field of fields)
+      if (field.control === "connection")
+        for (const id of field.connections ?? [])
+          if (!connections.has(id))
+            problems.push(
+              `${where} field "${field.key}" accepts connection "${id}", which the manifest does not declare`,
+            );
+  };
+  checkConnectionFields(
+    "settings.organization",
+    (manifest.settings?.organization ?? []) as ConfigField[],
+  );
+  checkConnectionFields(
+    "settings.screen",
+    (manifest.settings?.screen ?? []) as ConfigField[],
+  );
+  for (const kind of manifest.instances ?? [])
+    checkConnectionFields(
+      `instances.${kind.kind}`,
+      (kind.fields ?? []) as ConfigField[],
+    );
+  if ((manifest.instances ?? []).length > 0) {
+    if (!manifest.api)
+      problems.push(
+        "instances need api.basePaths: the host mounts their routes below the first base path",
+      );
+    if (!manifest.studio)
+      problems.push(
+        "instances need a studio route: the host mounts their pages there",
+      );
+  }
+  if (
+    manifest.studio &&
+    manifest.settings?.organization?.length &&
+    !manifest.api
+  ) {
+    problems.push(
+      "hosted Studio settings need api.basePaths: the host mounts their routes below the first base path",
+    );
+  }
+  return problems;
+}
 export type PlayerContribution = NonNullable<PluginManifestV2["player"]>;
 export type SurfaceContribution = NonNullable<
   PlayerContribution["runtime"]
@@ -633,13 +1420,10 @@ export function playerContributionProblems(
 }
 
 /**
- * Player manifest entry types the plugin owns: v1 `runtime.manifestTypes`,
- * or v2 `player.state` types and `player.v1ManifestTypes`. One namespace
- * across every plugin.
+ * Player manifest entry types the plugin owns: `player.state` types and
+ * `player.v1ManifestTypes`. One namespace across every plugin.
  */
 export function playerEntryTypes(manifest: PluginManifest): string[] {
-  if (manifest.apiVersion === 1)
-    return [...(manifest.runtime?.manifestTypes ?? [])];
   return [
     ...new Set([
       ...(manifest.player?.state ?? []).map((state) => state.type),
@@ -650,18 +1434,14 @@ export function playerEntryTypes(manifest: PluginManifest): string[] {
 
 /** Whether the Server projects Player manifest data for this plugin. */
 export function isPlayerFacing(manifest: PluginManifest): boolean {
-  return manifest.apiVersion === 1
-    ? manifest.capabilities.playerManifest
-    : manifest.player !== undefined;
+  return manifest.player !== undefined;
 }
 
 /** The Shared Runtime entry point the manifest declares, if any. */
 export function runtimeEntrypoint(
   manifest: PluginManifest,
 ): string | undefined {
-  return manifest.apiVersion === 1
-    ? manifest.runtime?.entrypoint
-    : manifest.player?.runtime?.entrypoint;
+  return manifest.player?.runtime?.entrypoint;
 }
 
 /** The portable Draft 2020-12 JSON Schema generated from the Zod schema. */

@@ -20,7 +20,7 @@ import type {
 } from "@tilecast/player-runtime/host-contract";
 
 // A sandboxed preload cannot require the runtime package, so the contract's
-// two constants are restated here; the type import above keeps them honest.
+// two constants are restated here and checked against the imported types.
 const CONTRACT_VERSION: TilecastRuntimeHostV1["contractVersion"] = 1;
 /** The evidence vocabulary the player's supervisor understands. */
 const PLAYER_EVIDENCE = new Set<string>([

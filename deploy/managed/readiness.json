@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "stage": "release",
+  "stages": {
+    "development": "The coordinated release does not build Tilecast Managed. Packages exist only from a manual supervisor-release.yml run or a local build.",
+    "qualification": "The coordinated release builds, attests and verifies the Managed packages and the stamped installer and publishes them as optional assets. They are qualification builds: no TUF inventory lists them and nothing public offers them.",
+    "release": "The Managed packages and the installer are required in every Stable and Beta release, the trust anchor is embedded, and maintainers approve automated TUF release signing in the main repository. The website may offer a pinned early-access installer for test hosts. Tilecast Container remains the production recommendation.",
+    "enabled": "One qualified release is the public Tilecast Managed installation. The website serves the Managed bootstrap for exactly that release and recommends Managed on qualified hosts."
+  },
+  "launch": null,
+  "earlyAccess": {
+    "version": "1.6.0",
+    "installer": {
+      "name": "tilecast-managed-install.sh",
+      "sha256": "bd6c37079970fc50e848aecfd4f2c1d7c57358a57d1de48951ee22e305e0f2d9"
+    }
+  },
+  "platforms": [
+    {
+      "id": "debian-12-amd64",
+      "os": "debian",
+      "version": "12",
+      "architecture": "amd64"
+    },
+    {
+      "id": "debian-12-arm64",
+      "os": "debian",
+      "version": "12",
+      "architecture": "arm64"
+    },
+    {
+      "id": "debian-13-amd64",
+      "os": "debian",
+      "version": "13",
+      "architecture": "amd64"
+    },
+    {
+      "id": "debian-13-arm64",
+      "os": "debian",
+      "version": "13",
+      "architecture": "arm64"
+    },
+    {
+      "id": "ubuntu-22.04-amd64",
+      "os": "ubuntu",
+      "version": "22.04",
+      "architecture": "amd64"
+    },
+    {
+      "id": "ubuntu-22.04-arm64",
+      "os": "ubuntu",
+      "version": "22.04",
+      "architecture": "arm64"
+    },
+    {
+      "id": "ubuntu-24.04-amd64",
+      "os": "ubuntu",
+      "version": "24.04",
+      "architecture": "amd64"
+    },
+    {
+      "id": "ubuntu-24.04-arm64",
+      "os": "ubuntu",
+      "version": "24.04",
+      "architecture": "arm64"
+    }
+  ],
+  "scenarios": {
+    "install": [
+      "install.clean-host-without-docker",
+      "install.existing-docker-engine",
+      "install.unrelated-containers-preserved",
+      "install.unsupported-host-refused",
+      "install.port-conflict-refused",
+      "install.release-metadata-unavailable",
+      "install.noninteractive",
+      "install.interrupted-and-rerun",
+      "install.setup-code-issued",
+      "install.no-manual-configuration",
+      "install.studio-onboarding",
+      "install.services-socket-and-watchdog",
+      "install.guest-reboot-recovers"
+    ],
+    "network": [
+      "network.local-access",
+      "network.avahi-discovery",
+      "network.change-confirmed",
+      "network.managed-https-public-acme",
+      "network.cloudflare-tunnel",
+      "network.mixed-local-players-remote-studio",
+      "network.internet-outage-local-players",
+      "network.change-rolled-back",
+      "network.external-proxy",
+      "network.guest-reboot"
+    ],
+    "updates": [
+      "updates.server-update-verified",
+      "updates.pre-update-backup",
+      "updates.failed-migration-rolls-back",
+      "updates.supervisor-package-update",
+      "updates.offline-restore",
+      "updates.restic-local-repository"
+    ],
+    "adoption": [
+      "adoption.container-adopted",
+      "adoption.player-credentials-kept",
+      "adoption.detach-and-attach",
+      "adoption.disaster-recovery-fresh-host",
+      "adoption.ordinary-restore-refuses-other-installation"
+    ]
+  },
+  "gates": [
+    {
+      "id": "ci",
+      "title": "Required CI checks pass for the release commit."
+    },
+    {
+      "id": "artifacts",
+      "title": "Every Managed release artifact exists and verifies."
+    },
+    {
+      "id": "trust",
+      "title": "The production trust anchor and the TUF repository are configured."
+    },
+    {
+      "id": "server-provenance",
+      "title": "The Server image provenance verifies for the exact release digest."
+    },
+    {
+      "id": "digests",
+      "title": "The package and installer digests verify against the release inventory."
+    },
+    {
+      "id": "platforms",
+      "title": "Each advertised operating system and architecture has qualification evidence."
+    },
+    {
+      "id": "install",
+      "title": "Real-host installation and reboot scenarios pass."
+    },
+    {
+      "id": "updates",
+      "title": "Update and rollback qualification passes."
+    },
+    {
+      "id": "adoption",
+      "title": "Adoption and disaster recovery qualification passes."
+    },
+    {
+      "id": "docs-accessibility",
+      "title": "Documentation and accessibility checks pass."
+    },
+    {
+      "id": "security-review",
+      "title": "Required security review findings are resolved."
+    },
+    {
+      "id": "approval",
+      "title": "A maintainer approves the launch."
+    }
+  ]
+}

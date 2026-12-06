@@ -189,3 +189,22 @@ func TestParseAcceptsSampleManifest(t *testing.T) {
 		t.Fatalf("services = %+v", manifest.Capabilities)
 	}
 }
+
+// The Repository Status sample is the version 5 validation package.
+func TestParseAcceptsRepositoryStatusSample(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "package-samples", "repository-status", "tilecast.package.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifest, err := Parse(data)
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	connection, ok := manifest.ConnectionByID("github")
+	if manifest.APIVersion != 5 || !ok || connection.ResponseLimit() != 256<<10 || !connection.AllowsMethod("GET") || connection.AllowsMethod("POST") {
+		t.Fatalf("manifest = %+v", manifest)
+	}
+	if len(manifest.OrganizationSettings()) != 3 {
+		t.Fatalf("settings = %+v", manifest.Settings)
+	}
+}

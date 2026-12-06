@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""M8 exit criterion: Activity from Tilecast Edge matches the Electron Linux
-Player on the same schedule, as the real server records it.
+"""Real-server proof of play from Tilecast Edge.
 
-Runs in the tilecast-edge-parity image (ci/Dockerfile.parity) with the
-repository at /src (run-activity-parity.sh). One real Tilecast Server, two
-screens:
+With --edge-only (CI), run in tilecast-edge-e2e and validate the Edge screen
+against its assigned content, item durations, takeover, outage and the
+server's measured playback windows. Without this flag, the historical M8
+comparison remains available on demand in tilecast-edge-parity:
 
 * the Electron Linux Player (apps/player-linux, the real application under a
   virtual framebuffer), paired through the ordinary protocol;
@@ -36,12 +36,11 @@ ITEM_MS = 4000
 TAKEOVER_ITEM_MS = 5000
 # The server judges an expected-playback window only when it lasts at least
 # two minutes, and a window opens when that player first reports the
-# manifest. Each phase outlasts that from the moment the later player plays,
-# so both players' windows are measured.
+# manifest. Each phase outlasts that from the moment playback is reported,
+# so the expected-playback windows are measured.
 PHASE_S = 130
-# Over a common window the players differ only by when each reconnected
-# after the outage (both use a 2 s jittered backoff) and a few item
-# boundaries.
+# Allow reconnect jitter and item boundaries, but not a substantial gap in
+# playback. The same tolerance was used for the cross-player comparison.
 MISSED_TOLERANCE_MS = 15_000
 
 
@@ -182,6 +181,50 @@ def compare(electron, edge, outage):
     print(f"parity: {sum(d_roots.values())} root sessions and {sum(d_items.values())} item sessions match")
 
 
+def verify_edge_activity(records, loop_id, alert_id, loop_items, alert_items, outage):
+    """Check the scenario's known outcomes rather than another running player."""
+    print_item_gaps("edge", records, outage)
+    roots, items, reasons, _ = summarize(records)
+    assert roots[(loop_id, "direct", "takeover")], "takeover did not interrupt the assigned playlist"
+    assert any(key[0] == alert_id and key[1] == "takeover" and key[2] != "open" for key in roots), \
+        "takeover did not end"
+    assert sum(count for key, count in roots.items() if key[:2] == (loop_id, "direct")) >= 2, \
+        "the assigned playlist did not resume after takeover"
+
+    direct_items = {key[2] for key in items if key[:2] == ("direct", "image")}
+    takeover_items = {key[2] for key in items if key[:2] == ("takeover", "image")}
+    assert direct_items == loop_items, f"unexpected loop items: {direct_items}"
+    assert takeover_items == alert_items, f"unexpected alert items: {takeover_items}"
+    assert len(items) == len(loop_items) + len(alert_items), f"unexpected proof-of-play items: {items}"
+    for record in records:
+        if record.get("sessionType") != "presentation" and (record.get("actualDurationMs") or 0) >= BOUNDARY_STUB_MS:
+            expected_id = {"direct": loop_id, "takeover": alert_id}.get(record.get("trigger"))
+            assert expected_id and record.get("presentationId") == expected_id, record
+    # Two long direct-play phases run for at least PHASE_S each. Allow a
+    # full 30 s flush interval plus two plays per item at the boundaries,
+    # but do not pass if proof of play merely contains a few sample rows.
+    min_loop_plays = (2 * PHASE_S - 30) * 1000 // (len(loop_items) * ITEM_MS) - 2
+    assert all(items[("direct", "image", item)] >= min_loop_plays for item in loop_items), \
+        f"too few proof-of-play loop sessions: {items}"
+    assert all(items[("takeover", "image", item)] >= 2 for item in alert_items), \
+        f"the takeover did not repeat: {items}"
+    assert ("direct", "takeover") in reasons
+
+    for trigger, expected in (("direct", ITEM_MS), ("takeover", TAKEOVER_ITEM_MS)):
+        boundaries = [r.get("actualDurationMs") for r in records
+                      if r.get("sessionType") != "presentation" and r.get("trigger") == trigger
+                      and r.get("terminalReason") == "expected_item_boundary"]
+        assert boundaries and all(ms is not None and abs(ms - expected) <= 600 for ms in boundaries), \
+            f"{trigger}: boundaries off the schedule: {boundaries}"
+
+    during = [r for r in records if r.get("sessionType") != "presentation"
+              and r.get("trigger") == "direct" and r.get("terminalReason") == "expected_item_boundary"
+              and outage[0] <= stamp(r["startedAt"]) <= outage[1]]
+    assert len(during) >= 3, "offline item sessions did not reach the server on reconnect"
+    print(f"Edge Activity: {sum(roots.values())} root sessions, {sum(items.values())} item sessions, "
+          f"{len(during)} item sessions flushed from the outage")
+
+
 # The results the server counts as confirmed playback
 # (matchExpectedWindow in apps/server/internal/httpapi/expected_playback.go).
 CONFIRMING_RESULTS = ("playing", "completed", "recovered", "partial", "failed")
@@ -259,13 +302,33 @@ def compare_windows(electron, edge, t0):
     print(f"parity: {compared} common expected-playback windows played alike")
 
 
+def verify_edge_windows(windows, roots, compliance):
+    """Require substantial root coverage and correct reported compliance."""
+    assert compliance, "missing Edge compliance row"
+    for field in ("neverStarted", "offlineMisses"):
+        assert compliance[field] == 0, f"unexpected {field}: {compliance[field]}"
+    measured = 0
+    for version, status, start, end, confirmed, reason in windows:
+        if end - start < 120_000 or status in ("overridden_by_takeover", "cancelled", "not_measurable"):
+            continue
+        coverage = covered(roots, start, end)
+        print(f"Edge v{version} window {status}: expected {end - start} ms, "
+              f"root coverage {coverage} ms, reported {confirmed} ms ({reason})")
+        assert status in ("confirmed", "partial", "started_late", "ended_early"), status
+        assert abs((end - start) - coverage) <= MISSED_TOLERANCE_MS, "missing or overlapping root coverage"
+        assert abs(coverage - confirmed) <= MISSED_TOLERANCE_MS, "server reported different root coverage"
+        measured += 1
+    assert measured, "no measurable expected-playback window"
+    print(f"Edge Activity: {measured} measured expected-playback windows")
+
+
 def stamp(value):
     return datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp()
 
 
-def main():
+def main(edge_only=False):
     sys.stdout.reconfigure(line_buffering=True)
-    work = tempfile.mkdtemp(prefix="tilecast-parity-")
+    work = tempfile.mkdtemp(prefix="tilecast-activity-")
     processes = []
     target = os.path.join(os.environ.get("CARGO_TARGET_DIR", os.path.join(e2e.ROOT, "target")), "debug")
     renderer_bin, runtime, gst = "/target/renderer/tilecast-renderer-wpe", "/target/runtime", "/target/renderer/gstreamer-1.0"
@@ -281,6 +344,7 @@ def main():
                    TILECAST_MDNS_ENABLED="false", TILECAST_MEDIA_ROOT=os.path.join(work, "server-media"),
                    TILECAST_UPDATE_ROOT=os.path.join(work, "server-updates"),
                    TILECAST_BACKUP_ROOT=os.path.join(work, "server-backups"),
+                   TILECAST_SECRETS_KEY_FILE=os.path.join(work, "server-secrets", "kek.json"),
                    TILECAST_FFMPEG_PATH=shutil.which("ffmpeg"), TILECAST_FFPROBE_PATH=shutil.which("ffprobe"),
                    # A CI container's disk is small; the media here is a few KiB.
                    TILECAST_MEDIA_RESERVED_FREE_BYTES=str(64 * 1024 * 1024))
@@ -301,7 +365,7 @@ def main():
         installation_id = client.call("GET", "/api/v1/system/identity", expect=200)[1]["data"]["installationId"]
 
         electron_id, edge_id = str(uuid.uuid4()), str(uuid.uuid4())
-        electron = pair(client, installation_id, electron_id, "linux")
+        electron = None if edge_only else pair(client, installation_id, electron_id, "linux")
         edge = pair(client, installation_id, edge_id, "linux")
 
         media = os.path.join(work, "media")
@@ -321,11 +385,15 @@ def main():
                                       e2e.item(asset_id, duration), expect=(200, 201))[1]["data"]
             client.call("POST", f"/api/v1/playlists/{created['id']}/publish",
                         {"expectedDraftRevision": created["draftRevision"]}, expect=(200, 201))
-            return created["id"]
+            return created["id"], {item["id"] for item in created["items"]}
 
-        loop_id = playlist("Parity loop", [(left["id"], ITEM_MS), (right["id"], ITEM_MS)])
-        alert_id = playlist("Parity alert", [(alert["id"], TAKEOVER_ITEM_MS)])
-        screens = (electron["screenId"], edge["screenId"])
+        loop_id, loop_items = playlist("Parity loop", [(left["id"], ITEM_MS), (right["id"], ITEM_MS)])
+        alert_id, alert_items = playlist("Parity alert", [(alert["id"], TAKEOVER_ITEM_MS)])
+        players = [("edge", edge["screenId"])]
+        if electron:
+            players.insert(0, ("electron", electron["screenId"]))
+        screens = [screen for _, screen in players]
+        assigned_at = time.time()
         for screen in screens:
             client.call("PUT", f"/api/v1/screens/{screen}/playlist-assignment", {"playlistId": loop_id}, expect=200)
 
@@ -347,25 +415,26 @@ def main():
             renderer, runtime_dir, gst_plugin_dir = renderer_bin, runtime, gst
         processes.append(e2e.Renderer(Args, run_dir, work).start())
 
-        # The Electron Linux Player: the real application.
-        electron_data = os.path.join(work, "electron-data")
-        # The Electron player compares the saved address literally.
-        legacy_state(electron_data, electron_id, installation_id, electron, server_url=e2e.BASE)
-        electron_log = open(os.path.join(work, "electron.log"), "w")
-        electron_env = dict(os.environ, TILECAST_DATA_DIR=electron_data, TILECAST_SERVER_URL=e2e.BASE,
-                            TILECAST_WINDOWED="1", TILECAST_DISABLE_GPU="1", TILECAST_LOG_LEVEL="info")
-        processes.append(subprocess.Popen(
-            ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", os.environ["TILECAST_ELECTRON"], "--no-sandbox",
-             "--disable-gpu", os.path.join(e2e.ROOT, "apps", "player-linux")],
-            env=electron_env, stdout=electron_log, stderr=subprocess.STDOUT, start_new_session=True))
+        if electron:
+            # The Electron Linux Player: the real application.
+            electron_data = os.path.join(work, "electron-data")
+            # The Electron player compares the saved address literally.
+            legacy_state(electron_data, electron_id, installation_id, electron, server_url=e2e.BASE)
+            electron_log = open(os.path.join(work, "electron.log"), "w")
+            electron_env = dict(os.environ, TILECAST_DATA_DIR=electron_data, TILECAST_SERVER_URL=e2e.BASE,
+                                TILECAST_WINDOWED="1", TILECAST_DISABLE_GPU="1", TILECAST_LOG_LEVEL="info")
+            processes.append(subprocess.Popen(
+                ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", os.environ["TILECAST_ELECTRON"], "--no-sandbox",
+                 "--disable-gpu", os.path.join(e2e.ROOT, "apps", "player-linux")],
+                env=electron_env, stdout=electron_log, stderr=subprocess.STDOUT, start_new_session=True))
 
         def playing(screen):
             data = client.call("GET", f"/api/v1/screens/{screen}/playlist-assignment", expect=200)[1]["data"] or {}
             return data.get("playerActiveManifestVersion") == data.get("manifestVersion") and data.get("manifestVersion")
 
-        e2e.wait_for(lambda: all(playing(screen) for screen in screens), "both players playing the loop", timeout=240)
+        e2e.wait_for(lambda: all(playing(screen) for screen in screens), "players playing the loop", timeout=240)
         started = time.time()
-        print("parity: both players play the loop")
+        print("Activity: players play the loop")
         time.sleep(PHASE_S)
 
         takeover = client.call("POST", "/api/v1/takeovers", {
@@ -396,8 +465,9 @@ def main():
                             "password": "correct horse battery staple"}, expect=200)[1]["data"]
         client.csrf = login.get("csrfToken")
         results = {}
-        for label, screen in (("electron", electron["screenId"]), ("edge", edge["screenId"])):
-            records = [r for r in sessions(client, screen, started - 2, until) if stamp(r["startedAt"]) >= started]
+        for label, screen in players:
+            since = assigned_at if edge_only else started
+            records = [r for r in sessions(client, screen, since - 2, until) if stamp(r["startedAt"]) >= since]
             results[label] = records
             roots, items, reasons, boundary = summarize(records)
             print(f"parity {label}: {len(records)} sessions")
@@ -407,28 +477,37 @@ def main():
                 print(f"  item {key} x{count}")
             print(f"  endings {sorted(reasons)}")
         with open("/target/activity-parity-records.json", "w") as handle:
-            json.dump({"started": started, "outage": outage, "until": until, **results}, handle)
-        compare(results["electron"], results["edge"], outage)
+            json.dump({"started": started, "outage": outage, "until": until, "loopId": loop_id,
+                       "alertId": alert_id, "loopItems": sorted(loop_items), "alertItems": sorted(alert_items),
+                       **results}, handle)
+        if edge_only:
+            verify_edge_activity(results["edge"], loop_id, alert_id, loop_items, alert_items, outage)
+        else:
+            compare(results["electron"], results["edge"], outage)
 
         # A new assignment closes the window that holds the outage, so the
         # server judges it too.
-        client.call("PUT", f"/api/v1/screens/{screens[0]}/playlist-assignment", {"playlistId": alert_id}, expect=200)
-        client.call("PUT", f"/api/v1/screens/{screens[1]}/playlist-assignment", {"playlistId": alert_id}, expect=200)
-        e2e.wait_for(lambda: all(playing(screen) for screen in screens), "both players playing the alert", timeout=120)
+        for screen in screens:
+            client.call("PUT", f"/api/v1/screens/{screen}/playlist-assignment", {"playlistId": alert_id}, expect=200)
+        e2e.wait_for(lambda: all(playing(screen) for screen in screens), "players playing the alert", timeout=120)
         time.sleep(5)
         compliance = client.call("GET", f"/api/v1/activity/compliance?dimension=screen&from={iso(started - 300)}"
                                  f"&to={iso(time.time())}", expect=200)[1]["data"]
         rows = {row["key"]: row for row in compliance.get("breakdown", [])}
-        e_row, d_row = rows.get(electron["screenId"]), rows.get(edge["screenId"])
-        print(f"parity compliance: electron {e_row}, edge {d_row}")
-        assert e_row and d_row, "compliance measured for only one player"
-        for field in ("neverStarted", "offlineMisses"):
-            assert e_row[field] == d_row[field], f"compliance {field}: electron {e_row[field]}, edge {d_row[field]}"
-        compare_windows(
-            {"windows": expected_windows(electron["screenId"]), "roots": root_sessions(electron["screenId"])},
-            {"windows": expected_windows(edge["screenId"]), "roots": root_sessions(edge["screenId"])},
-            int(started * 1000))
-        print("parity: Electron and Edge produce the same proof of play")
+        if edge_only:
+            verify_edge_windows(expected_windows(edge["screenId"]), root_sessions(edge["screenId"]),
+                                rows.get(edge["screenId"]))
+        else:
+            e_row, d_row = rows.get(electron["screenId"]), rows.get(edge["screenId"])
+            print(f"parity compliance: electron {e_row}, edge {d_row}")
+            assert e_row and d_row, "compliance measured for only one player"
+            for field in ("neverStarted", "offlineMisses"):
+                assert e_row[field] == d_row[field], f"compliance {field}: electron {e_row[field]}, edge {d_row[field]}"
+            compare_windows(
+                {"windows": expected_windows(electron["screenId"]), "roots": root_sessions(electron["screenId"])},
+                {"windows": expected_windows(edge["screenId"]), "roots": root_sessions(edge["screenId"])},
+                int(started * 1000))
+            print("parity: Electron and Edge produce the same proof of play")
     except Exception:
         for name in ("electron.log", "tilecastd.log", "renderer.log", "server.log"):
             path = os.path.join(work, name)
@@ -452,6 +531,12 @@ if __name__ == "__main__":
         # Re-checks saved records without running the players again.
         with open(sys.argv[2]) as handle:
             saved = json.load(handle)
-        compare(saved["electron"], saved["edge"], saved["outage"])
+        if "electron" in saved:
+            compare(saved["electron"], saved["edge"], saved["outage"])
+        else:
+            verify_edge_activity(saved["edge"], saved["loopId"], saved["alertId"],
+                                 set(saved["loopItems"]), set(saved["alertItems"]), saved["outage"])
+    elif sys.argv[1:] in ([], ["--edge-only"]):
+        sys.exit(main(edge_only="--edge-only" in sys.argv))
     else:
-        sys.exit(main())
+        sys.exit("usage: activity_parity_e2e.py [--edge-only | --compare RECORDS]")

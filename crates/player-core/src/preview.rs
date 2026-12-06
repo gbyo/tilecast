@@ -26,6 +26,14 @@ impl PreviewHealth {
         self.suspended_until.is_some_and(|until| now < until)
     }
 
+    /// A connected renderer invalidates startup-only observations, even when
+    /// there is no active preview lease. Preserve other capture outcomes.
+    pub fn clear_startup_failure(&mut self) {
+        if matches!(self.last, Some(Err("renderer_startup_failed" | "drm_display_unavailable"))) {
+            self.last = None;
+        }
+    }
+
     /// Records a capture; returns the suspension it started, if any.
     pub fn record(&mut self, outcome: Result<(), &'static str>, now: Instant) -> Option<Duration> {
         self.last = Some(outcome);
@@ -69,6 +77,9 @@ impl PreviewHealth {
                     Some("renderer_capture_unavailable"),
                     Some("The renderer could not produce a preview image."),
                 ),
+                Some(Err(reason @ ("renderer_startup_failed" | "drm_display_unavailable"))) => {
+                    (CapabilityState::Degraded, Some(reason), None)
+                }
                 Some(Err(reason)) => (CapabilityState::Supported, Some(reason), None),
             }
         };
@@ -199,6 +210,8 @@ pub async fn drive_preview<H, A>(
                 Err(
                     reason @ ("renderer_timeout"
                     | "renderer_disconnected"
+                    | "renderer_startup_failed"
+                    | "drm_display_unavailable"
                     | "capture_invalid"
                     | "capture_out_of_bounds"),
                 ),
@@ -222,6 +235,7 @@ mod tests {
     struct Host {
         health: Mutex<PreviewHealth>,
         captures: AtomicUsize,
+        failure: CaptureError,
     }
 
     #[async_trait::async_trait]
@@ -229,7 +243,7 @@ mod tests {
         async fn capture_preview(&self, width: u32, height: u32, bytes: u32) -> Result<CapturedFrame, CaptureError> {
             assert_eq!((width, height, bytes), (960, 540, MAX_PREVIEW_BYTES as u32));
             self.captures.fetch_add(1, Ordering::SeqCst);
-            Err(CaptureError::RendererTimeout)
+            Err(self.failure)
         }
         fn preview_health(&self) -> &Mutex<PreviewHealth> {
             &self.health
@@ -265,7 +279,11 @@ mod tests {
 
     #[tokio::test(start_paused = true)]
     async fn active_preview_lease_reports_faults_and_suspended_requests_without_recapturing() {
-        let host = Arc::new(Host { health: Mutex::new(PreviewHealth::default()), captures: AtomicUsize::new(0) });
+        let host = Arc::new(Host {
+            health: Mutex::new(PreviewHealth::default()),
+            captures: AtomicUsize::new(0),
+            failure: CaptureError::RendererTimeout,
+        });
         let (uploads, mut results) = tokio::sync::mpsc::channel(2);
         let (server, receiver) = tokio::sync::watch::channel(Some(Api(uploads)));
         let shutdown = tokio_util::sync::CancellationToken::new();
@@ -286,6 +304,43 @@ mod tests {
     }
 
     #[derive(Clone)]
+    struct StartupApi(tokio::sync::mpsc::Sender<String>);
+    #[async_trait::async_trait]
+    impl PreviewApi for StartupApi {
+        async fn preview_session(&self) -> Result<PreviewSession, ServerError> {
+            Ok(PreviewSession { active: true, capture_now: true, capture_interval_seconds: 20 })
+        }
+        async fn post_preview(&self, upload: &PreviewUpload<'_>) -> Result<(), ServerError> {
+            let PreviewUpload::Failure { reason, .. } = upload else {
+                panic!("startup failure must be reported, without an image");
+            };
+            self.0.send((*reason).to_owned()).await.unwrap();
+            Ok(())
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn preview_reports_a_known_startup_failure_without_suspending() {
+        let host = Arc::new(Host {
+            health: Mutex::new(PreviewHealth::default()),
+            captures: AtomicUsize::new(0),
+            failure: CaptureError::DrmDisplayUnavailable,
+        });
+        let (uploads, mut results) = tokio::sync::mpsc::channel(2);
+        let (_server, receiver) = tokio::sync::watch::channel(Some(StartupApi(uploads)));
+        let shutdown = tokio_util::sync::CancellationToken::new();
+        let worker_host = Arc::clone(&host);
+        let worker_shutdown = shutdown.clone();
+        let worker = tokio::spawn(async move {
+            drive_preview(worker_host, receiver, &tokio::sync::Notify::new(), &worker_shutdown).await
+        });
+        assert_eq!(results.recv().await.as_deref(), Some("drm_display_unavailable"));
+        assert_eq!(host.health.lock().unwrap().faults, 0);
+        shutdown.cancel();
+        worker.await.unwrap();
+    }
+
+    #[derive(Clone)]
     struct IdleApi(tokio::sync::mpsc::UnboundedSender<()>);
 
     #[async_trait::async_trait]
@@ -301,7 +356,11 @@ mod tests {
 
     #[tokio::test(start_paused = true)]
     async fn socket_wake_reconciles_without_waiting_for_the_fifteen_second_poll() {
-        let host = Arc::new(Host { health: Mutex::new(PreviewHealth::default()), captures: AtomicUsize::new(0) });
+        let host = Arc::new(Host {
+            health: Mutex::new(PreviewHealth::default()),
+            captures: AtomicUsize::new(0),
+            failure: CaptureError::RendererTimeout,
+        });
         let (observed, mut fetched) = tokio::sync::mpsc::unbounded_channel();
         let (_server, receiver) = tokio::sync::watch::channel(Some(IdleApi(observed)));
         let wake = Arc::new(tokio::sync::Notify::new());
@@ -357,5 +416,32 @@ mod tests {
             (capability.state, capability.reason_code.unwrap().as_str()),
             (CapabilityState::Supported, "protected_state")
         );
+    }
+
+    #[test]
+    fn renderer_reconnection_clears_only_startup_failures_without_a_capture() {
+        let mut health = PreviewHealth::default();
+        let now = Instant::now();
+        let observed = Timestamp::from_unix_millis(0).unwrap();
+        for reason in ["renderer_startup_failed", "drm_display_unavailable"] {
+            health.record(Err(reason), now);
+            let capability = health.capability_at(now, observed).unwrap();
+            assert_eq!(capability.state, CapabilityState::Degraded);
+            assert_eq!(capability.reason_code.unwrap().as_str(), reason);
+
+            health.clear_startup_failure();
+            let capability = health.capability_at(now, observed).unwrap();
+            assert_eq!(capability.state, CapabilityState::Supported);
+            assert_eq!(capability.reason_code.unwrap().as_str(), "preview_not_requested");
+        }
+
+        health.record(Err("renderer_unavailable"), now);
+        health.clear_startup_failure();
+        let capability = health.capability_at(now, observed).unwrap();
+        assert_eq!(capability.reason_code.unwrap().as_str(), "renderer_capture_unavailable");
+
+        health.record(Err("renderer_timeout"), now);
+        health.clear_startup_failure();
+        assert!(health.suspended(now));
     }
 }

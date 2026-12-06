@@ -1,0 +1,60 @@
+{
+  "apiVersion": 5,
+  "packageId": "example.notice-board",
+  "packageVersion": "1.0.0",
+  "name": "Notice Board",
+  "description": "Short notices that an operator types in Studio, shown as a table on every screen.",
+  "publisher": {
+    "id": "example",
+    "name": "Example"
+  },
+  "repository": "https://github.com/example/tilecast-notice-board",
+  "license": "Apache-2.0",
+  "tilecast": {
+    "version": ">=1.0.0 <2.0.0"
+  },
+  "distribution": {
+    "oci": "ghcr.io/example/tilecast-notice-board"
+  },
+  "contributions": [
+    {
+      "type": "dataSource",
+      "path": "./data-sources/notices"
+    }
+  ],
+  "runtime": {
+    "module": "./runtime/notice_board.wasm"
+  },
+  "settings": {
+    "organization": [
+      {
+        "key": "notices",
+        "label": "Notices",
+        "description": "Up to ten notices, one per row.",
+        "control": "string_list",
+        "maximumItems": 10,
+        "maxLength": 120
+      }
+    ]
+  },
+  "capabilities": {
+    "background": {
+      "jobs": [
+        {
+          "id": "publish",
+          "intervalMinutes": 5
+        }
+      ]
+    },
+    "services": [
+      {
+        "id": "settings.read",
+        "version": 1
+      },
+      {
+        "id": "managed-presentations.manage",
+        "version": 1
+      }
+    ]
+  }
+}

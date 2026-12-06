@@ -58,8 +58,20 @@ export function findDocumentationDrift({
   if (/Reserved: (composition|proof-of-play)[^\n]*not started/.test(plugins)) {
     errors.push("plugin-api.md: stale milestone status");
   }
-  if (!edge.includes("Historical milestone snapshot")) {
-    errors.push("tilecast-edge-next.md: missing historical status label");
+  const readinessLinks = [
+    "tilecast-edge-readiness.md",
+    "tilecast-edge-qualification.md",
+    "tilecast-edge-readiness-checklist.md",
+    "tilecast-edge-capabilities.md",
+    "records/edge/edge-1-milestones.md",
+  ];
+  if (
+    !edge.includes("Current readiness sources") ||
+    readinessLinks.some((path) => !edge.includes(`](${path})`))
+  ) {
+    errors.push(
+      "tilecast-edge-next.md: point current readiness at dedicated evidence and archive milestones",
+    );
   }
   if (!websites.includes("Layout zone")) {
     errors.push("website-content.md: document Website playback inside Layouts");

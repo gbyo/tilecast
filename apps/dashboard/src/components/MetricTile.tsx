@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Minus, TrendingDown, TrendingUp } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
 
-/** Whether a rising number is good news, so the delta can be toned honestly. */
+/** Whether an increase, decrease, or neither is favorable. */
 export type MetricDirection = "up-is-good" | "up-is-bad" | "neutral";
 
 export type MetricDelta = {

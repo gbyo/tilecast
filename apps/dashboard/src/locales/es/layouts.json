@@ -63,7 +63,7 @@
     "createDescription": "Nombra el lienzo, elige su tamaño y un punto de partida.",
     "formName": "Nombre *",
     "formDescription": "Descripción",
-    "formDescriptionHint": "Contexto opcional para encontrar el diseño más tarde.",
+    "formDescriptionHint": "Descripción opcional.",
     "templateLegend": "Punto de partida",
     "templateBlank": "Lienzo en blanco",
     "templateBlankHint": "Empieza con un diseño vacío.",

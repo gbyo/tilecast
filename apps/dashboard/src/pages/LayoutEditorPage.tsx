@@ -941,9 +941,7 @@ export function LayoutEditorPage() {
   const fitZoom = useCallback(
     (animate = true) => {
       const viewport = getViewport();
-      const canvas = document?.canvas;
-      if (!viewport || !canvas?.width || !canvas.height) return;
-      const { width, height } = canvas;
+      if (!viewport || !canvasWidth || !canvasHeight) return;
       if (!viewport.clientWidth || !viewport.clientHeight) return;
       const rightPadding = desktop
         ? DESKTOP_STAGE_PADDING_RIGHT
@@ -958,20 +956,27 @@ export function LayoutEditorPage() {
       );
       const fitValue = Math.max(
         MIN_ZOOM,
-        Math.min(1, availW / width, availH / height),
+        Math.min(1, availW / canvasWidth, availH / canvasHeight),
       );
       const next = {
         zoom: fitValue,
-        panX: STAGE_PADDING.left + (availW - width * fitValue) / 2,
-        panY: STAGE_PADDING.top + (availH - height * fitValue) / 2,
+        panX: STAGE_PADDING.left + (availW - canvasWidth * fitValue) / 2,
+        panY: STAGE_PADDING.top + (availH - canvasHeight * fitValue) / 2,
       };
       if (animate) animateViewport(next);
       else setViewport(next);
     },
-    [document?.canvas, animateViewport, setViewport, getViewport, desktop],
+    [
+      canvasWidth,
+      canvasHeight,
+      animateViewport,
+      setViewport,
+      getViewport,
+      desktop,
+    ],
   );
   // Fit on load, when the pane or window resizes, and when the canvas
-  // orientation or size changes.
+  // orientation or size changes. Other edits keep the user's zoom and pan.
   useEffect(() => {
     const viewport = getViewport();
     if (!viewport) return;
@@ -1194,7 +1199,7 @@ export function LayoutEditorPage() {
     // Wait for embedded V2 Widgets to settle (ready, intentional empty, or
     // an explicitly handled failure) instead of capturing after a fixed
     // delay. A failure or timeout skips the capture: the Layout keeps its
-    // honest missing-preview state instead of a half-rendered thumbnail.
+    // missing-preview state instead of a half-rendered thumbnail.
     // The attempt flag is set only when the async attempt runs to
     // completion. If the inputs change mid-attempt, cleanup cancels it and
     // leaves the flag unset so the effect retries with the current zones
@@ -2606,6 +2611,7 @@ export function LayoutEditorPage() {
         meta={String(document.placements.length)}
       />
       <ItemGroup
+        role="list"
         data-density-surface="collection"
         className="gap-0.5 p-2"
         aria-label={t("editor.sectionLayers")}

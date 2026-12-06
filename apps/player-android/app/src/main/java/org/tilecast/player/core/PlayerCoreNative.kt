@@ -26,6 +26,7 @@ internal object PlayerCoreNative {
     external fun nativeResetPairing(handle: Long): Int
     external fun nativeResetServer(handle: Long): Int
     external fun nativeResumePhoneSetup(handle: Long): Int
+    external fun nativeRespondPhoneSetup(handle: Long, code: String, decision: String): Int
     external fun nativeClose(handle: Long): Int
     external fun nativeInitTls(context: Context): Int
     /**

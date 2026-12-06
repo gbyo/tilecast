@@ -7,9 +7,9 @@
 //! the shared presentation engine and its `RendererPort`.
 //!
 //! The WKWebView renderer ([`crate::webkit`]) presents the shared Runtime.
-//! What it does not do yet is truthful, not faked: no remote web views
-//! (gbyo/tilecast#1927), no external Widget or plugin frames, no
-//! final-output capture (#1928), and no Server-managed updates (#1933).
+//! Remote web views (gbyo/tilecast#1927), external Widget and plugin frames,
+//! final-output capture (#1928), and Server-managed updates (#1933) are
+//! unavailable.
 
 use player_client::pairing::DeviceMetadata;
 use player_client::player_api::ServerCommand;

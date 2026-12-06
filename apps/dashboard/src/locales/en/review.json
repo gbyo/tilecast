@@ -22,7 +22,8 @@
     },
     "contentType": {
       "playlist": "Playlist",
-      "layout": "Layout"
+      "layout": "Layout",
+      "packagePlaylist": "Playlist from {{package}}"
     },
     "contentTypeName": {
       "playlist": "playlist",
@@ -34,7 +35,12 @@
     "assignedScreens_other": "Already on {{count}} screens",
     "sheet": {
       "lastNote": "Last note: {{note}}",
-      "openContent": "Open {{type}}"
+      "openContent": "Open {{type}}",
+      "packageNotice": "The {{package}} extension package manages this playlist and changes it only through its own updates. Its data refreshes keep this approval; a new revision comes back here for review."
+    },
+    "nextStep": {
+      "open": "Open Content review to approve it",
+      "askReviewer": "Ask someone who reviews content to approve it under Content review."
     },
     "actions": {
       "approve": "Approve",

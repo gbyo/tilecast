@@ -30,6 +30,8 @@ type Service struct {
 	logger   *slog.Logger
 	email    EmailSender
 	webhooks WebhookSender
+	// channels are the plugin notification channels. Nil sends to none.
+	channels ChannelProvider
 
 	// batchBudget bounds how long one DeliverDue call keeps sending before it
 	// releases the rest of its claim.
@@ -116,6 +118,18 @@ func (s *Service) Enqueue(ctx context.Context, event Event) error {
 			return err
 		}
 	}
+	channels, err := s.pluginTargets(ctx)
+	if err != nil {
+		return err
+	}
+	for _, channel := range channels {
+		// A plugin channel is a machine receiver too: no quiet hours, no
+		// digest. Only a channel that is ready now gets a row, so an
+		// intentionally disabled channel leaves no failed delivery behind.
+		if err := s.insertDelivery(ctx, event, ChannelPlugin, channel.Target, now); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -126,12 +140,12 @@ func (s *Service) insertDelivery(ctx context.Context, event Event, channel, targ
 	}
 	_, err = s.db.Exec(ctx, `
 		INSERT INTO notification_deliveries(
-			id,event_key,category,severity,channel,target,subject,body,payload,status,next_attempt_at)
-		VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,'pending',$10)
+			id,event_key,category,severity,channel,target,subject,body,payload,status,next_attempt_at,occurred_at)
+		VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,'pending',$10,$11)
 		ON CONFLICT (event_key,channel,target) DO NOTHING`,
 		uuid.New(), event.Key, event.Category, event.Severity, channel, target,
 		truncate(event.Subject, 240), truncate(event.Body, s.cfg.MaxDeliveryBodyLen),
-		string(payload), at)
+		string(payload), at, event.OccurredAt)
 	return err
 }
 
@@ -267,7 +281,11 @@ func (s *Service) DeliverDue(ctx context.Context) (int, error) {
 			unsent = append(unsent, item)
 			continue
 		}
-		if s.deliverWebhook(ctx, item) {
+		deliver := s.deliverWebhook
+		if item.channel == ChannelPlugin {
+			deliver = s.deliverPlugin
+		}
+		if deliver(ctx, item) {
 			sent++
 		}
 	}
@@ -300,6 +318,9 @@ type pendingDelivery struct {
 	body     string
 	payload  []byte
 	attempts int
+	// occurredAt is when the notified event happened. Rows queued before the
+	// column existed have none, and use the time they were queued.
+	occurredAt time.Time
 	// lease is the next_attempt_at value this worker wrote when it claimed
 	// the row. Every later update is fenced on it.
 	lease time.Time
@@ -324,7 +345,7 @@ func (s *Service) claimDue(ctx context.Context) ([]pendingDelivery, error) {
 		SET next_attempt_at = now() + make_interval(secs => $1)
 		FROM due WHERE d.id = due.id
 		RETURNING d.id,d.event_key,d.category,d.severity,d.channel,d.target,
-		          d.subject,d.body,d.payload,d.attempts,d.next_attempt_at`, deliveryLease.Seconds())
+		          d.subject,d.body,d.payload,d.attempts,d.next_attempt_at,COALESCE(d.occurred_at,d.created_at)`, deliveryLease.Seconds())
 	if err != nil {
 		return nil, err
 	}
@@ -333,7 +354,7 @@ func (s *Service) claimDue(ctx context.Context) ([]pendingDelivery, error) {
 	for rows.Next() {
 		var d pendingDelivery
 		if err := rows.Scan(&d.id, &d.eventKey, &d.category, &d.severity, &d.channel,
-			&d.target, &d.subject, &d.body, &d.payload, &d.attempts, &d.lease); err != nil {
+			&d.target, &d.subject, &d.body, &d.payload, &d.attempts, &d.lease, &d.occurredAt); err != nil {
 			return nil, err
 		}
 		out = append(out, d)

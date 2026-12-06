@@ -9,6 +9,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/tilecast/tilecast/apps/server/internal/approvals"
+	"github.com/tilecast/tilecast/apps/server/internal/auth"
 	"github.com/tilecast/tilecast/apps/server/internal/playlists"
 )
 
@@ -66,10 +67,19 @@ func (s *server) getPlaylist(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	result, err := s.playlists.GetDraft(r.Context(), id)
+	var result playlists.Playlist
+	var err error
+	if r.URL.Query().Get("view") == "published" {
+		result, err = s.playlists.Get(r.Context(), id)
+	} else {
+		result, err = s.playlists.GetDraft(r.Context(), id)
+	}
 	if err != nil {
 		s.writePlaylistError(w, r, err)
 		return
+	}
+	if principal, ok := principalOf(r); !ok || !principal.Can(auth.CapDataSourceRead) {
+		result.DataSourceIDs = []uuid.UUID{}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"data": result})
 }
@@ -385,9 +395,14 @@ func (s *server) writePlaylistError(w http.ResponseWriter, r *http.Request, err 
 	case errors.Is(err, approvals.ErrNotApproved):
 		// A refusal an operator can act on, not a server fault: the content
 		// exists and the request was well formed, it just has not been reviewed.
+		// The reason is one sentence: "This playlist has not been approved at
+		// its current revision. Approve it under Content review first."
+		reason := strings.TrimPrefix(err.Error(), approvals.ErrNotApproved.Error()+": ")
+		if reason != "" {
+			reason = strings.ToUpper(reason[:1]) + reason[1:] + "."
+		}
 		writeError(w, http.StatusConflict, "content_not_approved",
-			strings.TrimPrefix(err.Error(), approvals.ErrNotApproved.Error()+": ")+
-				" Approve it under Content review first.")
+			strings.TrimSpace(reason+" Approve it under Content review first."))
 	case errors.Is(err, playlists.ErrNotFound):
 		writeError(w, http.StatusNotFound, "playlist_not_found", "The requested playlist was not found.")
 	case errors.Is(err, playlists.ErrInvalidAsset):
@@ -404,9 +419,6 @@ func (s *server) writePlaylistError(w http.ResponseWriter, r *http.Request, err 
 		s.internalError(w, r, err)
 	}
 }
-
-// Playlist revision history. Layouts have had this; playlists are the thing
-// most likely to be edited in a hurry while sitting on every screen.
 
 func (s *server) listPlaylistRevisions(w http.ResponseWriter, r *http.Request) {
 	id, ok := urlUUID(w, r, "id")

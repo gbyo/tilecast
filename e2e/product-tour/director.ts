@@ -12,7 +12,37 @@ const ease = (t: number) =>
 export class Director {
   private position: Point = { x: 1180, y: 640 };
 
-  constructor(private readonly page: Page) {}
+  // A pace below 1 shortens every pause, move, drag, and scroll of a long
+  // chapter, including those with a stated duration.
+  constructor(
+    private readonly page: Page,
+    private readonly pace = 1,
+  ) {}
+
+  /**
+   * Calls step with the eased progress of a motion until its duration has
+   * passed, about once a frame. Each step lands where the clock says, so a
+   * motion takes its stated time whatever one event costs. When the page is
+   * busy (Studio rendering a Layout after an edit, for example), a delayed
+   * step counts as at most two frames, so the motion resumes where it stopped
+   * instead of leaping ahead in the replay.
+   */
+  private async animate(
+    duration: number,
+    step: (progress: number) => Promise<void>,
+  ) {
+    let elapsed = 0;
+    let last = Date.now();
+    for (;;) {
+      const now = Date.now();
+      elapsed += Math.min(now - last, 34);
+      last = now;
+      const t = Math.min(1, elapsed / duration);
+      await step(ease(t));
+      if (t === 1) break;
+      await this.page.waitForTimeout(8);
+    }
+  }
 
   async start(at: Point = this.position) {
     this.position = at;
@@ -20,7 +50,7 @@ export class Director {
   }
 
   async pause(milliseconds: number) {
-    await this.page.waitForTimeout(milliseconds);
+    await this.page.waitForTimeout(milliseconds * this.pace);
   }
 
   async target(
@@ -62,20 +92,14 @@ export class Director {
     const from = this.position;
     const distance = Math.hypot(to.x - from.x, to.y - from.y);
     const duration =
-      options.duration ?? Math.min(1100, Math.max(450, distance * 1.1));
-    // Each step lands where the clock says it should be, so the move takes
-    // its stated time whatever one mouse event costs.
-    const start = Date.now();
-    for (;;) {
-      const t = Math.min(1, (Date.now() - start) / duration);
-      const eased = ease(t);
-      await this.page.mouse.move(
+      (options.duration ?? Math.min(1100, Math.max(450, distance * 1.1))) *
+      this.pace;
+    await this.animate(duration, (eased) =>
+      this.page.mouse.move(
         from.x + (to.x - from.x) * eased,
         from.y + (to.y - from.y) * eased,
-      );
-      if (t === 1) break;
-      await this.page.waitForTimeout(8);
-    }
+      ),
+    );
     this.position = to;
   }
 
@@ -88,6 +112,15 @@ export class Director {
     await this.page.mouse.down();
     await this.pause(70);
     await this.page.mouse.up();
+  }
+
+  // Double-clicks at an offset in pixels from the target's corner, such as
+  // over one word of a field.
+  async doubleClick(target: Locator, offset: Point) {
+    const corner = await this.target(target, { x: 0, y: 0 });
+    await this.moveTo({ x: corner.x + offset.x, y: corner.y + offset.y });
+    await this.pause(140);
+    await this.page.mouse.dblclick(this.position.x, this.position.y);
   }
 
   async drag(from: Locator | Point, to: Point, duration = 900) {
@@ -147,25 +180,32 @@ export class Director {
     await this.type(text, 55);
   }
 
+  // Eased two-axis wheel panning of the area under the cursor.
+  async pan(deltaX: number, deltaY: number, stated = 500) {
+    const moved = { x: 0, y: 0 };
+    await this.animate(stated * this.pace, async (eased) => {
+      const x = Math.round(deltaX * eased);
+      const y = Math.round(deltaY * eased);
+      if (x !== moved.x || y !== moved.y)
+        await this.page.mouse.wheel(x - moved.x, y - moved.y);
+      moved.x = x;
+      moved.y = y;
+    });
+  }
+
   // Eased wheel scrolling over the element under the cursor, in whole-pixel
   // steps so the recording samples an even curve.
   async scroll(
     deltaY: number,
-    duration = Math.min(1400, Math.max(800, Math.abs(deltaY) * 2.2)),
+    stated = Math.min(1400, Math.max(800, Math.abs(deltaY) * 2.2)),
   ) {
-    // Paced against the clock like moveTo, so the scroll takes its stated
-    // time whatever one wheel event costs.
-    const start = Date.now();
     let scrolled = 0;
-    for (;;) {
-      const t = Math.min(1, (Date.now() - start) / duration);
-      const next = Math.round(deltaY * ease(t));
+    await this.animate(stated * this.pace, async (eased) => {
+      const next = Math.round(deltaY * eased);
       if (next !== scrolled) {
         await this.page.mouse.wheel(0, next - scrolled);
         scrolled = next;
       }
-      if (t === 1) break;
-      await this.page.waitForTimeout(8);
-    }
+    });
   }
 }

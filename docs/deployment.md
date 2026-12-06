@@ -27,6 +27,19 @@ container when it exits. It checks for an existing project after address input,
 after lock acquisition, and again before service startup. Run subsequent
 Compose commands from the installation directory.
 
+`https://tilecast.org/install-container.sh` serves the same installer at a
+permanent address. `https://tilecast.org/install-managed.sh` is the Tilecast
+Managed bootstrap. It installs nothing until `deploy/managed/readiness.json`
+is `enabled`. See [Tilecast Managed packages](release-process.md#tilecast-managed-packages).
+
+The definitions for self-hosted app platforms (CasaOS, Runtipi, and Umbrel)
+are Container installations in `deploy/catalog`. They pin the Server and
+PostgreSQL images of one Stable release and keep the settings of
+`deploy/docker/compose.yml` except for a container-local HTTP listener while
+the pinned Server lacks protected setup. These draft definitions are blocked
+from normal use until a compatible release is qualified. See
+[`deploy/catalog/README.md`](../deploy/catalog/README.md).
+
 `TILECAST_BIND_ADDRESS` limits the published HTTP port to a host IP address.
 An empty value preserves the normal Compose behavior. The installer sets
 loopback for local-only or HTTPS proxy deployments, and the selected private
@@ -34,11 +47,93 @@ IPv4 address for direct LAN HTTP deployments. Loopback installer deployments
 require Docker Engine 28.0.0 or later. Earlier versions can expose loopback
 ports to other hosts on the same network segment. See [Docker port publishing](https://docs.docker.com/engine/network/port-publishing/).
 
+## Secret files
+
+The Server reads these secrets from a file when the variable with the `_FILE`
+suffix names the file:
+
+- `TILECAST_DATABASE_URL_FILE`
+- `TILECAST_PRESENTATION_NETWORK_KEY_FILE`
+- `TILECAST_SMTP_PASSWORD_FILE`
+- `TILECAST_GITHUB_TOKEN_FILE`
+- `TILECAST_RELEASE_PUBLISH_TOKEN_FILE`
+- `TILECAST_SUPERVISOR_TOKEN_FILE` (Managed only)
+
+Use Compose or Docker secrets to keep these values out of the container
+environment. Set the variable or its `_FILE` form, not both: the Server
+refuses to start when both are set. The Server removes trailing line breaks
+from the file and keeps all other characters. The file must be readable by
+the `tilecast` account in the image, uid 100 and gid 101, and must not be
+larger than 64 KiB. Tilecast Managed uses these files. See
+[Tilecast Managed](tilecast-managed.md).
+
+`TILECAST_SETUP_CODE_FILE` names a setup code document: the SHA-256 hash and
+the expiry of a one-time code, never the code. When it is set, first-run
+setup requires the code, and a missing or malformed file stops the Server.
+Tilecast Managed writes and rotates this file (`tilecast-admin setup-code`).
+Tilecast Container does not set it and keeps the open first-run setup.
+
+Managed also sets `TILECAST_SUPERVISOR_SOCKET` and
+`TILECAST_SUPERVISOR_TOKEN_FILE` together. These are installation-owned.
+The token file is copied into the Server container with mode 0400 and
+uid 100, gid 101. The restricted socket directory is the only host bind
+mount. Do not mount the Docker socket or the local administration socket.
+A disconnected socket does not change the installation to Container.
+The public installer still installs Tilecast Container; Managed remains
+in development. See [Tilecast Managed](tilecast-managed.md).
+
 ## HTTPS reverse proxy
 
 Set `TILECAST_PUBLIC_URL` to the external URL and `TILECAST_COOKIE_SECURE=true`. Forward HTTP to `server:8080` on a private Docker network. Preserve WebSocket upgrade headers for the existing Player and Studio realtime connections.
 
+When Players stay on the local network and staff use the public URL, Players use the local address of the Server. The optional `TILECAST_LOCAL_PLAYER_URL` (an HTTP or HTTPS origin) lets `GET /install-edge.sh?network=local` write that address into an Edge Player. The former Legacy endpoint remains for recovery only. It changes no cookie, CSRF, or passkey behavior. Tilecast Managed sets it from its network settings.
+
 This is also what makes passkeys possible. Browsers refuse WebAuthn outside a secure context and reject an IP address as a relying party identifier, so a plain-HTTP LAN installation can offer authenticator apps and recovery codes but not passkeys. `TILECAST_PUBLIC_URL` must be the address browsers actually use. When the proxy's external hostname differs from what the server sees, set `TILECAST_WEBAUTHN_RP_ID` (a bare hostname) and `TILECAST_WEBAUTHN_ORIGINS` (comma-separated, with scheme) together. The server logs the reason at startup whenever passkeys are disabled. See [multi-factor-authentication.md](multi-factor-authentication.md).
+
+Behind a proxy, every sender shares the proxy's address, and the address limits of inbound plugin webhooks would count them together. Set `TILECAST_TRUSTED_PROXIES` to the proxy addresses or CIDR ranges, such as the Docker network of the proxy. The Server then counts a webhook request under the client address that a listed proxy reports in `X-Forwarded-For`. It reads that header from no other peer, and it uses the setting for no other limit. See [plugin-webhooks.md](plugin-webhooks.md).
+
+### TLS key agreement
+
+Edge, Windows, Android, and macOS use the shared native Player TLS client for
+HTTPS and secure WebSockets. It prefers TLS 1.3 with `X25519MLKEM768` from
+[RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html). The hybrid group
+combines X25519 with ML-KEM-768 to protect recorded traffic against future
+quantum decryption. Certificate signatures can still use classical algorithms.
+The Player accepts classical TLS 1.3 and TLS 1.2 peers and verifies the
+certificate and host name for each TLS connection. A configured HTTPS address
+does not fall back to HTTP. Explicit local HTTP carries traffic in the clear.
+
+TLS protects the connection from the client to the point that terminates it.
+This includes API and authentication traffic, media uploads and downloads,
+commands, previews, Watch Live, and updates that use that connection. Managed
+HTTPS terminates TLS at [Caddy](tilecast-managed.md#managed-https) and uses
+private HTTP from Caddy to the Server. For an external reverse proxy, check the
+proxy version and configuration. Check each TLS connection independently if
+the proxy also uses HTTPS to reach its upstream.
+
+| Connection                                   | Key agreement depends on                                                                                                                                                                                                                                                                                                                                                                                                 |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Studio and Browser Player                    | The browser and the endpoint. Tilecast JavaScript uses the browser's TLS implementation.                                                                                                                                                                                                                                                                                                                                 |
+| Legacy Electron Player                       | Electron's Node.js stack for the Player WebSocket and Electron or Chromium networking for browser and media requests.                                                                                                                                                                                                                                                                                                    |
+| iOS and iPadOS Studio                        | Apple's TLS stack for `URLSession` and the system WebKit for Studio. Apple enables the hybrid group by default for `URLSession` starting in iOS and iPadOS 26. [Apple TLS security](https://support.apple.com/guide/security/tls-security-sec100a75d12/web)                                                                                                                                                              |
+| Player Websites and direct third-party media | The renderer or platform media stack and the destination. The shared client covers media delivered by the Tilecast Server. It does not set TLS policy for third-party content. Local presentation protocols such as AirPlay have their own transport.                                                                                                                                                                    |
+| Server, CLI, and Supervisor outbound TLS     | Go defaults for HTTPS and SMTP with TLS. These defaults include `X25519MLKEM768` on the Tilecast Go toolchain. The peer must also support the group. This applies to HTTPS webhooks, remote data sources, package and update downloads, and registry requests. HTTP or SMTP without TLS carries traffic in the clear. [Go TLS defaults](https://go.dev/doc/go1.24#crypto/tls)                                            |
+| Offsite backups                              | Restic and the S3 endpoint set the HTTPS behavior. For SFTP, OpenSSH and the SSH server select the SSH key exchange. The Supervisor keeps its host key check.                                                                                                                                                                                                                                                            |
+| Cloudflare Tunnel                            | The client to Cloudflare edge and `cloudflared` to Cloudflare are distinct connections. The tunnel supports hybrid key agreement over QUIC. Check the connection mode in use. The documented local route uses HTTP from `cloudflared` to Tilecast. [Cloudflare Tunnel parameters](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/run-parameters/#post-quantum) |
+
+Use OpenSSL 3.5 or later to check the TLS endpoint. Include the public host
+name for certificate verification and SNI. Add `-CAfile path/to/ca.pem` if
+the installation uses a private CA. Check the `Negotiated TLS1.3 group` line
+for `X25519MLKEM768`.
+
+```sh
+openssl s_client -brief -connect signage.example.org:443 -servername signage.example.org \
+  -verify_hostname signage.example.org -verify_return_error -tls1_3 </dev/null
+```
+
+This tests the endpoint with OpenSSL. To verify a specific Player or browser,
+inspect that connection's negotiated group in the TLS endpoint's diagnostics
+or in its TLS 1.3 ServerHello. The expected group code is `4588` (`0x11ec`).
 
 ## Cloudflare Tunnel
 
@@ -54,10 +149,35 @@ If the installation uses Presentation Networks, set
 `TILECAST_PRESENTATION_NETWORK_KEY` in the server environment. It must decode
 to exactly 32 bytes as 64-character hex or standard/raw URL-safe Base64. Keep
 the key in the deployment secret store and outside the Compose file, database
-backup, and settings export; the example environment file includes the empty
-placeholder for clarity. The database stores only AES-256-GCM ciphertext, so a
+backup, and settings export; the example environment file contains an empty
+placeholder. The database stores only AES-256-GCM ciphertext, so a
 database restore without the same external key requires every saved Wi-Fi
 credential to be entered again in Studio. See [Presentation Networks](presentation-networks.md).
+
+## Plugin secrets
+
+A plugin can store a secret, such as an API token, in its settings. The Server
+encrypts it with a key in `TILECAST_SECRETS_KEY_FILE`. The default is
+`/data/secrets/kek.json`, in the `tilecast_data` volume. The Server creates the
+file at first start with mode `0600`. Keep the file across container
+recreation. The path must not be inside `TILECAST_MEDIA_ROOT`,
+`TILECAST_UPDATE_ROOT`, `TILECAST_BACKUP_ROOT`, or `TILECAST_PACKAGES_ROOT`. The
+Server refuses to start when it is.
+
+Tilecast backups never contain the key. A file-level copy of the whole
+`tilecast_data` volume does contain it. To prevent that, mount the key file from
+a separate secret or volume and set `TILECAST_SECRETS_KEY_FILE`.
+
+After the first start, export the keys and store the file apart from your
+backups:
+
+```sh
+tilecast-server secrets export-kek /secure/location/keys.json
+```
+
+Studio warns Owners until an Owner confirms the export. A restore without the
+keys starts, and each lost secret shows `needs a new value`. See
+[Plugin secrets](plugin-secrets.md).
 
 ## Marketplace
 
@@ -96,6 +216,8 @@ Installations that still use the former Compose file with a `build:` section und
 docker compose --env-file deploy/docker/.env -f deploy/docker/compose.yml -f deploy/docker/compose.dev.yml up -d --build
 ```
 
+The Docker build sets the Studio Node.js old-generation heap limit to 4096 MiB. Set `TILECAST_DASHBOARD_HEAP_MB` in the development build environment to change this limit. Give the Docker builder sufficient memory for the heap and other build processes. This setting does not change Server runtime memory limits.
+
 The running server reports its build identity through `tilecastVersion`, `channel`, `buildCommit`, and `buildDate` in the system status response. Stable builds report the bare version with channel `stable`. Beta builds report `X.Y.Z-beta.N` with channel `beta`. Development builds report `0.0.0-dev` with channel `development` plus their real commit, so they are never mistaken for a release. The same identity is stamped into backup manifests (`tilecastVersion`, `serverChannel`, `buildCommit`, `buildDate`); archives written before these fields existed remain valid and decode with empty values.
 
 A Beta server satisfies the compatibility range of an extension package in the same way as its Stable release. A Beta and the Stable release of the same version have the same core version.
@@ -132,6 +254,10 @@ Backup format version 2 requires this reconciliation. Older servers reject
 version 2 archives. Servers that support version 2 can still restore version 1
 archives.
 
+Also preserve the exported plugin secret keys (see
+[Plugin secrets](plugin-secrets.md)) when any plugin stores a secret. A Tilecast
+backup holds the encrypted secrets and never the keys.
+
 Also preserve the external `TILECAST_PRESENTATION_NETWORK_KEY` separately when
 Presentation Networks are in use. It is not stored in Tilecast backups. A
 database/media restore is incomplete until the key is restored and assigned
@@ -146,7 +272,7 @@ recovery operation is idempotent; it does not create a second asset/variant,
 and abandoned temporary data is cleaned only after its recovery window. Do not
 manually delete rows in `finalizing` while recovery is running.
 
-Take database and media snapshots from a consistent maintenance window. Restoring only PostgreSQL produces missing-file errors. Restoring only media produces unreferenced files. Pin released Tilecast image tags rather than `latest`, back up both volumes before upgrades, and review migration notes. Automated backup/restore tooling remains a Milestone 9 deliverable.
+Take database and media snapshots from a consistent maintenance window. Restoring only PostgreSQL produces missing-file errors. Restoring only media produces unreferenced files. Pin released Tilecast image tags rather than `latest`, back up both volumes before upgrades, and review migration notes.
 Scheduling limits are configured with `TILECAST_MAX_SCHEDULES` (1000), `TILECAST_MAX_SCHEDULE_TARGETS` (250), `TILECAST_MAX_GROUPS_PER_SCREEN` (50), `TILECAST_SCHEDULE_PREFETCH_DAYS` (14), `TILECAST_SCHEDULE_ACTIVATION_GRACE_SECONDS` (30), and `TILECAST_CLOCK_SKEW_WARNING_SECONDS` (300). Players need reasonably accurate clocks and current timezone data. Studio surfaces reported skew rather than changing offline evaluation time.
 Website defaults are `TILECAST_WEBSITE_ALLOW_PRIVATE_HTTP=false`, `TILECAST_WEBSITE_DEFAULT_TIMEOUT_SECONDS=20`, `TILECAST_WEBSITE_MAX_TIMEOUT_SECONDS=120`, `TILECAST_WEBSITE_MIN_REFRESH_SECONDS=30`, `TILECAST_WEBSITE_MAX_ALLOWED_HOSTS=25`, and `TILECAST_WEBSITE_MAX_ASSETS=500`. Enabling private HTTP is appropriate only for trusted LAN destinations. It does not permit public HTTP or nonstandard ports.
 
@@ -165,4 +291,4 @@ Automated NWS monitoring is configured in Studio under Plugins → Emergency Ale
 
 Database URLs, bind addresses, storage roots, executable paths, worker limits, logging, tunnel tokens, signing keys, and hard security limits remain deployment configuration. Studio shows only safe configured/healthy status and cannot read or edit secret values. Runtime settings may narrow but never exceed these hard limits.
 
-Player updates use `TILECAST_UPDATE_MANIFEST_PUBLIC_KEY` (base64 raw Ed25519 public key), `TILECAST_UPDATE_ROOT` (default `/data/updates`), `TILECAST_UPDATE_MAX_APK_BYTES` (default 512 MiB), and `TILECAST_UPDATE_RETENTION_DAYS` (default 90). Set `TILECAST_GITHUB_CLIENT_ID` to the public client ID of a device-flow-enabled GitHub OAuth App to let an Owner connect GitHub from Studio. `TILECAST_GITHUB_TOKEN` remains an optional environment-managed alternative for higher API limits and takes precedence over Studio authorization. GitHub synchronization itself is optional because Owners can upload signed release bundles directly. `TILECAST_RELEASE_PUBLISH_TOKEN` optionally enables the narrowly scoped CI release-upload endpoint. Tokens are not returned by diagnostics. Never install an OAuth client secret, update-manifest private key, or Android keystore on Tilecast Server. Preserve `/data/updates` through the existing `/data` volume because it contains verified APKs and any locally authorized GitHub credential.
+Player updates use `TILECAST_UPDATE_MANIFEST_PUBLIC_KEY` (base64 raw Ed25519 public key), `TILECAST_UPDATE_ROOT` (default `/data/updates`), `TILECAST_UPDATE_MAX_APK_BYTES` (default 512 MiB), and `TILECAST_UPDATE_RETENTION_DAYS` (default 90). Custom Player builds can supply `TILECAST_PLAYER_RELEASE_ML_DSA_POLICY` through the Container `.env` file while the official policy is empty; see [Release verification](release-process.md#ml-dsa-65-qualification). Set `TILECAST_GITHUB_CLIENT_ID` to the public client ID of a device-flow-enabled GitHub OAuth App to let an Owner connect GitHub from Studio. `TILECAST_GITHUB_TOKEN` remains an optional environment-managed alternative for higher API limits and takes precedence over Studio authorization. GitHub synchronization itself is optional because Owners can upload signed release bundles directly. `TILECAST_RELEASE_PUBLISH_TOKEN` optionally enables the narrowly scoped CI release-upload endpoint. Tokens are not returned by diagnostics. Never install an OAuth client secret, update-manifest private key, or Android keystore on Tilecast Server. Preserve `/data/updates` through the existing `/data` volume because it contains verified APKs and any locally authorized GitHub credential.

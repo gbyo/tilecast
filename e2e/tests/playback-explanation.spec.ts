@@ -21,7 +21,7 @@ test("Screen explanation follows server selection and preserves historical gaps"
   await expect(panel.getByText("Selection precedence")).toBeVisible();
   await expect(
     panel.getByText(
-      "The next reevaluation may leave the selected content unchanged. Future predictions use current configuration and the latest reported Player state.",
+      "Content may stay the same at the next schedule check. Predictions use current settings and the latest Player report.",
     ),
   ).toBeVisible();
   await expect(
@@ -45,9 +45,7 @@ test("Screen explanation follows server selection and preserves historical gaps"
     panel.getByText("Historical expectation unavailable"),
   ).toBeVisible();
   await expect(
-    panel.getByText(
-      "No recorded expectation covers this instant. Current assignments cannot fill this historical gap.",
-    ),
+    panel.getByText("No playback expectation was recorded for this time."),
   ).toBeVisible();
   await expect(panel.getByText("Selection precedence")).toHaveCount(0);
   await expect(

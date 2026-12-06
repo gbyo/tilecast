@@ -248,7 +248,7 @@ viewer.
 | Player                | Watch Live                                                                                                                                               |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Tilecast Edge         | H.264 when its encoder probe finds a working encoder (up to `h264-720p30` for a hardware encoder, `h264-540p15` for software); otherwise `mjpeg-540p10`. |
-| Windows native Player | `mjpeg-360p8`. H.264 through Media Foundation is a separate change.                                                                                      |
+| Windows native Player | H.264 when its Media Foundation probe passes (up to `h264-720p15` for hardware and `h264-540p15` for software); otherwise `mjpeg-360p8`.                 |
 | Android Player        | `mjpeg-360p8`. H.264 through MediaCodec is a separate change.                                                                                            |
 | Linux Legacy          | `mjpeg-360p8`, unchanged. Linux Legacy (Electron) does not get H.264.                                                                                    |
 
@@ -317,6 +317,25 @@ tested with a fake probe (`test-live-profiles`). VA-API encoders
 device to qualify. Until a device test, treat a hardware encoder's 720p30
 advertisement as probed, not qualified. The 2012-era Intel HD 3000 devices
 (Acer Veriton) are the reference test: see "Diagnostics on a Player".
+
+### Windows encoder
+
+The shared WebView host starts the platform encoder probe on a blocking
+thread. Windows tests each H.264 profile independently at its specified size,
+frame rate, and bitrate. It accepts a profile when a Media Foundation encoder
+produces a bounded Constrained Baseline keyframe at level 3.1 or lower with SPS,
+PPS, and IDR. Only hardware encoders can qualify for `h264-720p15`.
+Windows does not advertise `h264-720p30`. The Player retains
+`mjpeg-360p8` as a fallback.
+
+For an active H.264 lease, the encoder thread owns a Windows Graphics
+Capture session for the Player window and a Media Foundation transform.
+The host changes the frame pool size when the window changes size.
+Core owns session lifetime, protection, transport, and degradation.
+Preview and MJPEG use the one-shot capture path.
+
+Physical qualification of the hardware and software encoder profiles
+is pending. See [Windows qualification](tilecast-windows-qualification.md).
 
 ## Diagnostics on a Player
 

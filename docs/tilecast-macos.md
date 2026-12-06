@@ -209,10 +209,8 @@ build and the macOS release. The renderer features are
 The heartbeat reports the Runtime's ready report inside the packaged
 ceiling of the platform. Before a Runtime is ready, it reports the ceiling.
 
-Other behavior:
+Unsupported commands:
 
-- Capture returns `unavailable`. Player Core settles preview requests as
-  unavailable.
 - `install_player_update` fails with `unsupported_command`. The heartbeat
   reports the build's version code.
 - Autostart, Power Assist, AirPlay, and Presentation Network commands fail

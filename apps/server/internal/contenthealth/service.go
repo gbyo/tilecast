@@ -10,13 +10,17 @@ package contenthealth
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
+	"github.com/tilecast/tilecast/apps/server/internal/coreevents"
 	"github.com/tilecast/tilecast/apps/server/internal/settings"
+	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
 )
 
 // SettingsReader is the part of the settings service this package needs.
@@ -29,11 +33,51 @@ type Service struct {
 	db          *pgxpool.Pool
 	settings    SettingsReader
 	definitions contentdefs.Catalogs
+	// events receives incident.opened@1, incident.recovered@1, and
+	// feed.stale@1 in the sweep's transaction. Nil drops them.
+	events coreevents.Sink
+	// now dates those events. Tests replace it.
+	now func() time.Time
+	// checks and models are the contenthealth.checks provider slot. Nil
+	// runs no plugin check.
+	checks PluginChecks
+	models ContentModels
+	logger *slog.Logger
+	// sweepCursor is the (check, kind) pair the next plugin check sweep
+	// starts with.
+	sweepMu     sync.Mutex
+	sweepCursor int
+}
+
+// SetClock replaces the clock that dates the sweep's core events.
+func (s *Service) SetClock(now func() time.Time) { s.now = now }
+
+func (s *Service) clock() time.Time {
+	if s.now == nil {
+		return time.Now().UTC()
+	}
+	return s.now().UTC()
+}
+
+// SetEvents wires the core event sink.
+func (s *Service) SetEvents(events coreevents.Sink) { s.events = events }
+
+// emitIDs collects the incident IDs a statement returned and emits their
+// core event in the same transaction.
+func (s *Service) emitIDs(ctx context.Context, tx pgx.Tx, rows pgx.Rows, err error, name, reason string) error {
+	if err != nil {
+		return err
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return err
+	}
+	return coreevents.EmitIncidents(ctx, tx, s.events, name, reason, s.clock(), ids...)
 }
 
 // NewService builds the content health service.
 func NewService(db *pgxpool.Pool, reader SettingsReader) *Service {
-	return &Service{db: db, settings: reader, definitions: contentdefs.MustLoad()}
+	return &Service{db: db, settings: reader, definitions: contentdefs.MustLoad(), now: time.Now, logger: slog.Default()}
 }
 
 // SetContentDefinitions shares the release catalog used for playback projection.
@@ -76,7 +120,18 @@ func (s *Service) Sweep(ctx context.Context) error {
 	if err := s.sweepDataSources(ctx, staleAfter); err != nil {
 		return err
 	}
-	return s.sweepEmptyPlaylists(ctx)
+	if err := s.sweepFeeds(ctx); err != nil {
+		return err
+	}
+	if err := s.sweepEmptyPlaylists(ctx); err != nil {
+		return err
+	}
+	// Plugin checks are not part of this sweep. The notification worker
+	// waits for every sweeper before it sends queued alerts, and a plugin
+	// check can run for as long as its timeouts allow, so a check could
+	// delay an outage alert. PluginCheckWorker runs them (see
+	// SweepPluginChecks).
+	return nil
 }
 
 func (s *Service) sweepDataSources(ctx context.Context, staleAfter time.Duration) error {
@@ -120,7 +175,7 @@ func (s *Service) sweepDataSources(ctx context.Context, staleAfter time.Duration
 	// when it has never succeeded and has had long enough to try. Serving
 	// cached data is not itself a fault -- that is the cache working -- so the
 	// age of the data, not the flag, is the condition.
-	if _, err := tx.Exec(ctx, `
+	rows, err = tx.Query(ctx, `
 		INSERT INTO incidents(
 			id,incident_type,severity,status,title,description,opened_at,last_seen_at,
 			failure_code,probable_cause,related_type,related_id,dedupe_key,metadata)
@@ -142,11 +197,14 @@ func (s *Service) sweepDataSources(ctx context.Context, staleAfter time.Duration
 		WHERE d.deleted_at IS NULL
 		  AND COALESCE(r.last_success_at,d.created_at) < now()-$1::interval
 		  AND d.id=ANY($2::uuid[])
-		ON CONFLICT DO NOTHING`, staleAfter, used); err != nil {
+		  AND NOT EXISTS (SELECT 1 FROM plugin_feed_datasets f WHERE f.id=d.id)
+		ON CONFLICT DO NOTHING
+		RETURNING id`, staleAfter, used)
+	if err := s.emitIDs(ctx, tx, rows, err, plugin.CoreIncidentOpened, coreevents.IncidentDetected); err != nil {
 		return err
 	}
 
-	_, err = tx.Exec(ctx, `
+	rows, err = tx.Query(ctx, `
 		UPDATE incidents i SET status='recovered',recovered_at=COALESCE(r.last_success_at,now()),
 			recovery_mode='automatic',
 			resolution_reason=COALESCE(NULLIF(i.resolution_reason,''),'The Data Source refreshed successfully.'),
@@ -155,10 +213,99 @@ func (s *Service) sweepDataSources(ctx context.Context, staleAfter time.Duration
 		JOIN data_source_refresh_states r ON r.data_source_id=d.id
 		WHERE i.incident_type='data_source' AND i.status IN('open','acknowledged')
 		  AND i.dedupe_key='data_source:source:'||d.id::text
+		  AND NOT EXISTS (SELECT 1 FROM plugin_feed_datasets f WHERE f.id=d.id)
 		  AND (d.deleted_at IS NOT NULL
-		       OR (r.last_success_at IS NOT NULL AND r.last_success_at >= now()-$1::interval))`,
+		       OR (r.last_success_at IS NOT NULL AND r.last_success_at >= now()-$1::interval))
+		RETURNING i.id`,
 		staleAfter)
+	if err := s.emitIDs(ctx, tx, rows, err, plugin.CoreIncidentRecovered, coreevents.IncidentAutomatic); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// sweepFeeds is the Content Health condition of plugin feeds
+// (docs/plugin-feeds.md#staleness). A feed dataset that a Widget uses is
+// stale when its last publication is older than twice the feed's expected
+// refresh interval; a fresh publication recovers it. It is the same
+// data_source incident as any other Data Source.
+func (s *Service) sweepFeeds(ctx context.Context) error {
+	tx, err := s.db.Begin(ctx)
 	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	// The incident and feed.stale@1 have separate transitions. The incident
+	// reopens whenever an operator closed it and the feed is still stale.
+	// The event marks the dataset and fires once for each outage, which ends
+	// with a fresh publication or when no Widget uses the dataset.
+	const staleFeeds = `FROM plugin_feed_datasets f JOIN data_sources d ON d.id=f.id AND d.deleted_at IS NULL
+		WHERE COALESCE(f.published_at,f.created_at) < now()-make_interval(secs=>2*f.expected_refresh_seconds)
+		  AND EXISTS (SELECT 1 FROM widgets w JOIN assets a ON a.id=w.asset_id AND a.deleted_at IS NULL
+		              WHERE w.configuration->>'dataSourceId'=d.id::text OR w.managed_data_source_id=d.id)`
+	rows, err := tx.Query(ctx, `
+		INSERT INTO incidents(
+			id,incident_type,severity,status,title,description,opened_at,last_seen_at,
+			failure_code,probable_cause,related_type,related_id,dedupe_key,metadata)
+		SELECT gen_random_uuid(),'data_source','warning','open',
+		       'Data Source is not refreshing',
+		       d.name||' last published '||
+		           COALESCE(to_char(f.published_at AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI')||' UTC','never')||
+		           '. The plugin publishes it every '||(f.expected_refresh_seconds/60)||' minutes.',
+		       COALESCE(f.published_at,f.created_at)+make_interval(secs=>2*f.expected_refresh_seconds), now(),
+		       'feed_stale','The plugin has not published this feed on time.',
+		       'data_source',d.id::text,'data_source:source:'||d.id::text,
+		       jsonb_build_object('source','content_health','dataSourceId',d.id::text,'dataSourceName',d.name,
+		                          'provider',d.provider,'pluginId',f.plugin_id,'feed',f.feed_id)
+		`+staleFeeds+`
+		ON CONFLICT DO NOTHING
+		RETURNING id`)
+	now := s.clock()
+	if err := s.emitIDs(ctx, tx, rows, err, plugin.CoreIncidentOpened, coreevents.IncidentDetected); err != nil {
+		return err
+	}
+	rows, err = tx.Query(ctx, `
+		UPDATE plugin_feed_datasets m SET stale_reported_at=now()
+		FROM (SELECT f.id `+staleFeeds+`) stale
+		WHERE m.id=stale.id AND m.stale_reported_at IS NULL
+		RETURNING m.id, m.plugin_id, m.feed_id, m.instance_id, m.published_at, m.expected_refresh_seconds,
+			COALESCE(m.published_at,m.created_at)+make_interval(secs=>2*m.expected_refresh_seconds)`)
+	if err != nil {
+		return err
+	}
+	type staleFeed struct {
+		event coreevents.FeedStale
+		owner string
+	}
+	stale, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (staleFeed, error) {
+		var item staleFeed
+		err := row.Scan(&item.event.DatasetID, &item.owner, &item.event.Feed, &item.event.InstanceID,
+			&item.event.PublishedAt, &item.event.ExpectedRefreshSeconds, &item.event.StaleSince)
+		return item, err
+	})
+	if err != nil {
+		return err
+	}
+	for _, item := range stale {
+		if err := coreevents.Emit(ctx, tx, s.events, coreevents.Event{Name: plugin.CoreFeedStale, Subject: coreevents.FeedSubject(item.event.DatasetID),
+			OccurredAt: now, Payload: item.event, Owner: item.owner}); err != nil {
+			return err
+		}
+	}
+	if _, err = tx.Exec(ctx, `UPDATE plugin_feed_datasets m SET stale_reported_at=NULL
+		WHERE m.stale_reported_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM (SELECT f.id `+staleFeeds+`) stale WHERE stale.id=m.id)`); err != nil {
+		return err
+	}
+	rows, err = tx.Query(ctx, `
+		UPDATE incidents i SET status='recovered',recovered_at=COALESCE(f.published_at,now()),recovery_mode='automatic',
+			resolution_reason=COALESCE(NULLIF(i.resolution_reason,''),'The plugin published the feed again.'),updated_at=now()
+		FROM plugin_feed_datasets f JOIN data_sources d ON d.id=f.id
+		WHERE i.incident_type='data_source' AND i.status IN('open','acknowledged')
+		  AND i.dedupe_key='data_source:source:'||d.id::text
+		  AND (d.deleted_at IS NOT NULL
+		       OR (f.published_at IS NOT NULL AND f.published_at >= now()-make_interval(secs=>2*f.expected_refresh_seconds)))
+		RETURNING i.id`)
+	if err := s.emitIDs(ctx, tx, rows, err, plugin.CoreIncidentRecovered, coreevents.IncidentAutomatic); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
@@ -171,7 +318,12 @@ func (s *Service) sweepEmptyPlaylists(ctx context.Context) error {
 	// A tag playlist is evaluated through its tags, because it legitimately
 	// has no playlist_items rows at all; treating it like a static playlist
 	// would report every tag playlist in the installation as broken.
-	if _, err := s.db.Exec(ctx, `
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	rows, err := tx.Query(ctx, `
 		WITH assigned AS (
 			SELECT DISTINCT p.id, p.name, p.source_type, p.tag_match
 			FROM playlists p
@@ -223,19 +375,23 @@ func (s *Service) sweepEmptyPlaylists(ctx context.Context) error {
 		       'content:playlist:'||v.id::text,
 		       jsonb_build_object('source','content_health','playlistId',v.id::text,'playlistName',v.name)
 		FROM available v WHERE v.playable=0
-		ON CONFLICT DO NOTHING`); err != nil {
+		ON CONFLICT DO NOTHING
+		RETURNING id`)
+	if err := s.emitIDs(ctx, tx, rows, err, plugin.CoreIncidentOpened, coreevents.IncidentDetected); err != nil {
 		return err
 	}
 
 	// Recover when the playlist has content again or is no longer assigned.
 	// Both are genuine ends of the condition: nothing is on a screen with
-	// nothing to play any more.
-	_, err := s.db.Exec(ctx, `
+	// nothing to play any more. A plugin check's condition is also a
+	// content incident; only its own check recovers it.
+	rows, err = tx.Query(ctx, `
 		UPDATE incidents i SET status='recovered',recovered_at=now(),
 			recovery_mode='automatic',
 			resolution_reason=COALESCE(NULLIF(i.resolution_reason,''),'The playlist has content available again.'),
 			updated_at=now()
 		WHERE i.incident_type='content' AND i.status IN('open','acknowledged')
+		  AND i.failure_code IS DISTINCT FROM 'plugin_check'
 		  AND NOT EXISTS(
 		      WITH assigned AS (
 		          SELECT p.id, p.source_type, p.tag_match
@@ -278,8 +434,12 @@ func (s *Service) sweepEmptyPlaylists(ctx context.Context) error {
 		                      AND (s.available_from IS NULL OR s.available_from<=now())
 		                      AND (s.expires_at IS NULL OR s.expires_at>now())))
 		          )
-		          END) = 0)`)
-	return err
+		          END) = 0)
+		RETURNING i.id`)
+	if err := s.emitIDs(ctx, tx, rows, err, plugin.CoreIncidentRecovered, coreevents.IncidentAutomatic); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 // StaleSource is one Data Source that is not refreshing.

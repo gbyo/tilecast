@@ -363,6 +363,8 @@ describe("Layout editor chrome", () => {
     ).toBeInTheDocument();
 
     const layers = await openLayers();
+    const layerList = layers.getByRole("list", { name: "Layers" });
+    expect(within(layerList).getAllByRole("listitem")).toHaveLength(1);
     fireEvent.click(layers.getByRole("button", { name: "Text" }));
     expect(
       await screen.findByRole("complementary", { name: "Layer inspector" }),
@@ -644,6 +646,29 @@ describe("Layout editor layers and zoom controls", () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
     expect(await screen.findByText("110%")).toBeInTheDocument();
+  });
+
+  it("keeps the zoom when the Layout changes", async () => {
+    mockDesktop();
+    mockAuth();
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1400);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(900);
+    renderLayoutEditor();
+    const placement = await screen.findByText("New text");
+    const presets = screen.getByRole("button", { name: "Zoom presets" });
+    // The fit zoom for this stage and canvas.
+    await waitFor(() => expect(presets).not.toHaveTextContent("100%"));
+    const fit = parseInt(presets.textContent, 10);
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    const zoomed = `${fit + 10}%`;
+    await waitFor(() => expect(presets).toHaveTextContent(zoomed));
+
+    dragBy(placement.closest(".layout-placement")!, 40, 20);
+
+    await screen.findByText("Unsaved");
+    // A refit would land on the next animation frame.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(presets).toHaveTextContent(zoomed);
   });
 
   it("keeps related inspector sections independently expandable", async () => {

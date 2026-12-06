@@ -473,44 +473,131 @@ body {
 #setup-input {
   font-family: inherit;
 }
-/* Setup: the phone setup QR code, above discovery and manual entry. */
+/* Keep the scan surface large and the secondary direct option reachable.
+ * The layout scrolls on small or portrait displays. */
+#message .setup-layout {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(16px, 4vw, 64px);
+  width: 100%;
+  min-height: 0;
+  max-width: 1500px;
+  overflow: auto;
+  padding: 8px;
+}
+#message .setup-address,
 #message .phone-setup {
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
   align-items: center;
-  gap: 40px;
-  max-width: min(90%, 1200px);
-  text-align: left;
+  gap: 16px;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 680px;
+}
+#message .setup-layout h2 {
+  margin: 0;
+  font-size: clamp(24px, 3.3vmin, 40px);
+  color: #fff;
+}
+#message .setup-layout p {
+  max-width: 100%;
+  font-size: clamp(18px, 2.6vmin, 28px);
+  line-height: 1.35;
 }
 #message .phone-setup__qr {
-  width: clamp(160px, 26vmin, 300px);
+  width: min(100%, clamp(224px, 52vmin, 500px));
   height: auto;
+  flex-shrink: 0;
   image-rendering: crisp-edges;
 }
 #message .phone-setup__text {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
-#message .phone-setup__text h2 {
-  margin: 0;
-  font-size: 40px;
+#message .setup-layout--remote {
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+#message .setup-layout--remote .phone-setup {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 1200px;
+}
+#message .phone-setup__body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(20px, 5vw, 64px);
+  width: 100%;
+}
+#message .phone-setup__text {
+  text-align: left;
+  align-items: flex-start;
+  min-width: 0;
+}
+#message .phone-setup__site {
+  font-size: clamp(24px, 3.5vmin, 42px);
+  overflow-wrap: anywhere;
+}
+#message .phone-setup__code {
+  font-size: clamp(32px, 6vmin, 64px);
+  letter-spacing: 0.08em;
+  font-weight: 600;
   color: #fff;
+  white-space: nowrap;
 }
-#message .phone-setup__text p {
-  max-width: 100%;
+#message .setup-link,
+#message .setup-action {
+  padding: 12px 20px;
+  border: 1px solid #65717e;
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: clamp(16px, 2.3vmin, 24px);
+  cursor: pointer;
+}
+#message .setup-action {
+  background: #16202b;
+  border-color: #4c8bf5;
+}
+#message .setup-link:focus-visible,
+#message .setup-action:focus-visible {
+  outline: 3px solid #4c8bf5;
+  outline-offset: 2px;
 }
 #message .phone-setup__notice {
   color: #ffb4a8;
 }
-#message .phone-setup--paused {
-  flex-direction: column;
-  gap: 16px;
-  text-align: center;
+#message .setup-layout #discovered {
+  width: 100%;
 }
+#message .setup-layout #discovered:empty {
+  display: none;
+}
+#setup-manual {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  gap: 10px;
+  text-align: left;
+  font-size: clamp(18px, 2.2vmin, 24px);
+}
+#message #setup-input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  font-size: clamp(18px, 2.6vmin, 28px);
+}
+#setup-manual button,
 #phone-setup-resume {
   font: inherit;
-  font-size: 24px;
+  font-size: clamp(18px, 2.2vmin, 24px);
   padding: 14px 28px;
   border-radius: 8px;
   border: 1px solid #4c8bf5;
@@ -518,14 +605,28 @@ body {
   color: #fff;
   cursor: pointer;
 }
+#setup-manual button:focus-visible,
 #phone-setup-resume:focus-visible {
   outline: 3px solid #4c8bf5;
   outline-offset: 2px;
 }
-@media (max-aspect-ratio: 1/1) {
-  #message .phone-setup {
+@media (max-aspect-ratio: 1/1), (max-width: 650px) {
+  #message .phone-setup__body {
     flex-direction: column;
+  }
+  #message .phone-setup__text {
     text-align: center;
+    align-items: center;
+  }
+  #message .setup-layout {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+  }
+  #message .setup-address,
+  #message .phone-setup {
+    flex: 0 0 auto;
+    width: 100%;
   }
 }
 tc-player,

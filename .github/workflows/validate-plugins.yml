@@ -22,6 +22,8 @@ jobs:
       - run: npm ci
       - name: Check plugins and generated files
         run: npm run plugins:check
+      - name: Test the configuration schema
+        run: npm test --workspace @tilecast/config-schema
       - name: Test the plugin SDK and pluginctl
         run: npm test --workspace @tilecast/plugin-sdk
       - name: Test the package SDK
@@ -36,3 +38,27 @@ jobs:
             git fetch --no-tags --depth=1 origin "$BASE_SHA" || true
           fi
           npm run openapi:compat
+
+  package-guests:
+    name: Package guest SDK and samples
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # rust-toolchain.toml pins the toolchain; the samples need its
+      # wasm32-unknown-unknown target.
+      - run: rustup target add wasm32-unknown-unknown
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: package-guests-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - name: Test the guest SDK, the sample guests, and the starter template
+        run: cargo test --locked -p tilecast-package-guest -p hello-services -p shared-storage -p repository-status -p notice-board
+      - name: Lint the guest SDK, the samples, and the template for WebAssembly
+        run: cargo clippy --locked -p tilecast-package-guest -p hello-services -p shared-storage -p repository-status -p notice-board --target wasm32-unknown-unknown -- -D warnings
+      - name: Check that the committed modules match their sources
+        run: scripts/package-samples/build.sh --check

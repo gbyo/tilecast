@@ -10,6 +10,7 @@ use std::time::Duration;
 use async_trait::async_trait;
 use edge_protocol::bounded::ShortToken;
 use edge_protocol::ipc::status::{DaemonMode, DaemonStatus};
+use edge_release::desktop::SOCKET_UNIT as DESKTOP_SOCKET;
 
 use crate::host::{EDGE_DAEMON, EDGE_RENDERER, EDGE_WEB, HostError, UnitActivity, UpdateHost};
 
@@ -206,12 +207,17 @@ impl UpdateHost for FakeHost {
     }
 
     async fn daemon_status(&self) -> Option<DaemonStatus> {
-        let (version, behavior) = self.with(|s| {
+        let (version, behavior, desktop, renderer) = self.with(|s| {
             let version = s.running_version.clone().filter(|_| s.active.contains(EDGE_DAEMON))?;
             let behavior = s.behavior.get(&version).copied().unwrap_or(Behavior::Healthy);
-            Some((version, behavior))
+            Some((version, behavior, s.active.contains(DESKTOP_SOCKET), s.active.contains(EDGE_RENDERER)))
         })?;
-        status_for(&version, behavior)
+        let mut status = status_for(&version, behavior)?;
+        if desktop {
+            status.renderer.connected = renderer;
+            status.renderer.platform = renderer.then(|| ShortToken::new("wayland").unwrap());
+        }
+        Some(status)
     }
 
     fn boot_id(&self) -> String {

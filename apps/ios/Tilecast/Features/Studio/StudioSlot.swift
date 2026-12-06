@@ -24,13 +24,66 @@ final class StudioSlot {
     /// height as a bottom safe area: content can scroll under the bar and
     /// still stop above it.
     private(set) var coveredBottom: CGFloat = 0
+    private var extendsBelowTabBar = false
+    private var tabBarFrame: CGRect?
+    private var tabBarWindow: CGRect?
+    private var tabContentFrame: CGRect?
+    private var tabContentSafeBottom: CGFloat = 0
     @ObservationIgnored private var owner: UUID?
 
-    func show(_ frame: CGRect, coveredBottom: CGFloat, for slot: UUID) {
+    func show(_ frame: CGRect, coveredBottom: CGFloat, extendsBelowTabBar: Bool, for slot: UUID) {
         owner = slot
         self.frame = frame
         lastFrame = frame
         self.coveredBottom = coveredBottom
+        self.extendsBelowTabBar = extendsBelowTabBar
+    }
+
+    /// SwiftUI can report a zero bottom inset for a NavigationStack inside
+    /// the floating TabView (notably in landscape). Use the actual UIKit
+    /// tab bar bounds as an additional source of obstruction geometry.
+    func reportTabBar(frame: CGRect, window: CGRect, contentFrame: CGRect?, contentSafeBottom: CGFloat) {
+        guard tabBarFrame != frame || tabBarWindow != window ||
+                tabContentFrame != contentFrame || tabContentSafeBottom != contentSafeBottom else { return }
+        tabBarFrame = frame
+        tabBarWindow = window
+        tabContentFrame = contentFrame
+        tabContentSafeBottom = contentSafeBottom
+    }
+
+    func layout(in container: CGRect) -> (frame: CGRect, coveredBottom: CGFloat) {
+        var result = frame ?? lastFrame
+        var covered = coveredBottom
+        if extendsBelowTabBar,
+           let window = tabBarWindow,
+           abs(window.width - container.width) < 2,
+           abs(window.height - container.height) < 2 {
+            // Reject an old measurement during rotation or a bar elsewhere
+            // in the window. Global SwiftUI coordinates and UIWindow bounds
+            // may have different origins.
+            var obstructions: [CGRect] = []
+            if let bar = tabBarFrame, !bar.isEmpty {
+                obstructions.append(bar)
+            }
+            if let content = tabContentFrame,
+               content.maxY - tabContentSafeBottom < window.maxY {
+                obstructions.append(CGRect(
+                    x: content.minX, y: content.maxY - tabContentSafeBottom,
+                    width: content.width, height: window.maxY - content.maxY + tabContentSafeBottom
+                ))
+            }
+            for obstruction in obstructions {
+                let top = container.minY + obstruction.minY - window.minY
+                let left = container.minX + obstruction.minX - window.minX
+                let right = left + obstruction.width
+                if top >= result.minY, top < container.maxY,
+                   left < result.maxX, right > result.minX {
+                    result.size.height = max(result.height, container.maxY - result.minY)
+                    covered = max(covered, result.maxY - top)
+                }
+            }
+        }
+        return (result, min(max(0, covered), result.height))
     }
 
     func hide(for slot: UUID) {
@@ -43,6 +96,7 @@ final class StudioSlot {
 nonisolated private struct SlotMeasure: Equatable, Sendable {
     var frame: CGRect
     var coveredBottom: CGFloat
+    var extendsBelowTabBar: Bool
 }
 
 /// Marks where Studio appears in a layout. Show at most one at a time.
@@ -53,6 +107,17 @@ struct StudioSlotView: View {
     var extendsBelowTabBar = false
     @Environment(StudioSlot.self) private var slot
     @State private var id = UUID()
+    @State private var isVisible = false
+    @State private var measurement: SlotMeasure?
+
+    private func show(_ measure: SlotMeasure) {
+        slot.show(
+            measure.frame,
+            coveredBottom: measure.coveredBottom,
+            extendsBelowTabBar: measure.extendsBelowTabBar,
+            for: id
+        )
+    }
 
     var body: some View {
         Color.clear
@@ -62,11 +127,19 @@ struct StudioSlotView: View {
                 let covered = extendsBelowTabBar ? $0.safeAreaInsets.bottom : 0
                 var frame = $0.frame(in: .global)
                 frame.size.height += covered
-                return SlotMeasure(frame: frame, coveredBottom: covered)
+                return SlotMeasure(frame: frame, coveredBottom: covered, extendsBelowTabBar: extendsBelowTabBar)
             } action: { measure in
-                slot.show(measure.frame, coveredBottom: measure.coveredBottom, for: id)
+                measurement = measure
+                if isVisible { show(measure) }
             }
-            .onDisappear { slot.hide(for: id) }
+            .onAppear {
+                isVisible = true
+                if let measurement { show(measurement) }
+            }
+            .onDisappear {
+                isVisible = false
+                slot.hide(for: id)
+            }
     }
 }
 
@@ -78,12 +151,14 @@ struct StudioOverlay: View {
     var body: some View {
         GeometryReader { proxy in
             if let page = host.page {
-                let origin = proxy.frame(in: .global).origin
-                let frame = slot.frame ?? slot.lastFrame
+                let container = proxy.frame(in: .global)
+                let origin = container.origin
+                let layout = slot.layout(in: container)
+                let frame = layout.frame
                 let visible = slot.frame != nil
                 StudioPageView(page: page)
                     .id(ObjectIdentifier(page))
-                    .safeAreaPadding(.bottom, slot.coveredBottom)
+                    .safeAreaPadding(.bottom, layout.coveredBottom)
                     .frame(width: frame.width, height: frame.height)
                     .offset(x: frame.minX - origin.x, y: frame.minY - origin.y)
                     .opacity(visible ? 1 : 0)

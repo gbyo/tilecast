@@ -1,10 +1,11 @@
-import type { ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router";
 import { Alert, AlertDescription } from "../components/ui/alert";
 import { PluginActionsMenu } from "../plugins/PluginActionsMenu";
 import { usePluginCatalog } from "../plugins/pluginCatalog";
+import { PluginPageChromeContext } from "./pageChrome";
 import { useStudioSession } from "./session";
 
 /**
@@ -30,6 +31,7 @@ export function PluginPage({
   const { t } = useTranslation("plugins");
   const session = useStudioSession();
   const catalog = usePluginCatalog();
+  const chrome = useContext(PluginPageChromeContext);
   const plugin = catalog.data?.items.find((item) => item.id === pluginId);
   return (
     <main className="grid gap-4">
@@ -37,21 +39,21 @@ export function PluginPage({
         <div className="grid min-w-0 gap-1">
           <Link
             className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
-            to="/plugins"
+            to={chrome?.backTo ?? "/plugins"}
           >
             <ArrowLeft size={15} aria-hidden="true" />{" "}
-            {t("shared.backToPlugins")}
+            {chrome?.backLabel ?? t("shared.backToPlugins")}
           </Link>
           <h1 className="text-2xl font-semibold tracking-tight">
-            {title ?? plugin?.name}
+            {title ?? chrome?.name ?? plugin?.name}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {description ?? plugin?.description}
+            {description ?? chrome?.description ?? plugin?.description}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {actions}
-          <PluginActionsMenu pluginId={pluginId} />
+          {!chrome && <PluginActionsMenu pluginId={pluginId} />}
         </div>
       </header>
       {!session.canManage && (

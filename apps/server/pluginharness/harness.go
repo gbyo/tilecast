@@ -18,6 +18,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -28,10 +29,13 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/audit"
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
 	"github.com/tilecast/tilecast/apps/server/internal/database"
+	"github.com/tilecast/tilecast/apps/server/internal/extensions/services"
 	"github.com/tilecast/tilecast/apps/server/internal/managedpresentations"
 	"github.com/tilecast/tilecast/apps/server/internal/media"
+	"github.com/tilecast/tilecast/apps/server/internal/outbound"
 	"github.com/tilecast/tilecast/apps/server/internal/playlists"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
+	"github.com/tilecast/tilecast/apps/server/internal/pluginsecrets"
 	"github.com/tilecast/tilecast/apps/server/internal/takeovers"
 	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
 	"time"
@@ -44,20 +48,56 @@ type Harness struct {
 	Host    plugin.Host
 	OrgID   uuid.UUID
 	OwnerID uuid.UUID
+	// Secrets is the plugin secret store, on a key file in a temporary
+	// directory.
+	Secrets *pluginsecrets.Store
+
+	// Plugins is the plugin host service: tests drive its timers, image
+	// imports, OAuth flow, and feeds directly.
+	Plugins *plugins.Service
+	// Media is the media service the host stores private plugin assets in.
+	Media *media.Service
 
 	t         *testing.T
 	id        string
 	service   *plugins.Service
 	takeovers *takeovers.Service
 	playlists *playlists.Service
+	clock     plugin.Clock
 }
 
 // Option adjusts how a Harness is built.
 type Option func(*options)
 
 type options struct {
+	outbound       *outbound.Engine
+	clock          plugin.Clock
 	maxConnections int
 	backgroundJobs *bool
+	upgradeFrom    int64
+	seed           func(context.Context, *pgxpool.Pool) (orgID, ownerID uuid.UUID)
+	alongside      []plugin.Plugin
+}
+
+// Alongside hosts more plugins beside the plugin under test, for example a
+// test subscriber of the plugin's events. They are not installed until the
+// test installs them with InstallPlugin.
+func Alongside(plugins ...plugin.Plugin) Option {
+	return func(o *options) { o.alongside = append(o.alongside, plugins...) }
+}
+
+// UpgradeFrom builds the harness on a scratch database stopped at an older
+// schema version. seed writes the rows an installation of that version would
+// hold, including its organization and an Owner, and returns their IDs; the
+// harness then migrates to the current schema and hosts the plugin on that
+// data. A plugin uses it to prove its migrations keep existing data working.
+func UpgradeFrom(version int64, seed func(ctx context.Context, pool *pgxpool.Pool) (orgID, ownerID uuid.UUID)) Option {
+	return func(o *options) { o.upgradeFrom, o.seed = version, seed }
+}
+
+// Clock replaces the host clock, for timers and token expiry.
+func Clock(clock plugin.Clock) Option {
+	return func(o *options) { o.clock = clock }
 }
 
 // MaxConnections bounds the plugin's database pool. With 1, a plugin that
@@ -101,6 +141,19 @@ func New(t *testing.T, p plugin.Plugin, opts ...Option) *Harness {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _, _ = lock.Exec(ctx, `SELECT pg_advisory_unlock(7421999)`) })
+	var seededOrg, seededOwner uuid.UUID
+	if chosen.upgradeFrom > 0 {
+		databaseURL = scratchDatabase(t, ctx, databaseURL)
+		if err = database.MigrateTo(ctx, databaseURL, chosen.upgradeFrom); err != nil {
+			t.Fatal(err)
+		}
+		seedPool, seedErr := pgxpool.New(ctx, databaseURL)
+		if seedErr != nil {
+			t.Fatal(seedErr)
+		}
+		seededOrg, seededOwner = chosen.seed(ctx, seedPool)
+		seedPool.Close()
+	}
 	if err = database.Migrate(ctx, databaseURL); err != nil {
 		t.Fatal(err)
 	}
@@ -120,14 +173,23 @@ func New(t *testing.T, p plugin.Plugin, opts ...Option) *Harness {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	if _, err = pool.Exec(ctx, `TRUNCATE organization_settings,users,plugin_installations CASCADE`); err != nil {
+	h := &Harness{Ctx: ctx, Pool: pool, OrgID: uuid.New(), OwnerID: uuid.New(), t: t, id: p.Manifest().ID}
+	if chosen.upgradeFrom > 0 {
+		h.OrgID, h.OwnerID = seededOrg, seededOwner
+	} else {
+		if _, err = pool.Exec(ctx, `TRUNCATE organization_settings,users,plugin_installations,plugin_secret_deks,plugin_kv,plugin_deliveries,plugin_delivery_status CASCADE`); err != nil {
+			t.Fatal(err)
+		}
+		h.exec(`INSERT INTO organization_settings(singleton,organization_name,id) VALUES(TRUE,'Plugin Harness',$1)`, h.OrgID)
+		h.exec(`INSERT INTO users(id,name,username,password_hash,role,active) VALUES($1,'Owner','harness-owner','unused','owner',TRUE)`, h.OwnerID)
+		h.exec(`INSERT INTO user_content_access(user_id,library_mode,tag_mode) VALUES($1,'all','all')`, h.OwnerID)
+		h.exec(`INSERT INTO user_screen_access(user_id,mode) VALUES($1,'all')`, h.OwnerID)
+	}
+	ring, _, err := pluginsecrets.LoadOrCreate(filepath.Join(t.TempDir(), "kek.json"))
+	if err != nil {
 		t.Fatal(err)
 	}
-	h := &Harness{Ctx: ctx, Pool: pool, OrgID: uuid.New(), OwnerID: uuid.New(), t: t, id: p.Manifest().ID}
-	h.exec(`INSERT INTO organization_settings(singleton,organization_name,id) VALUES(TRUE,'Plugin Harness',$1)`, h.OrgID)
-	h.exec(`INSERT INTO users(id,name,username,password_hash,role,active) VALUES($1,'Owner','harness-owner','unused','owner',TRUE)`, h.OwnerID)
-	h.exec(`INSERT INTO user_content_access(user_id,library_mode,tag_mode) VALUES($1,'all','all')`, h.OwnerID)
-	h.exec(`INSERT INTO user_screen_access(user_id,mode) VALUES($1,'all')`, h.OwnerID)
+	h.Secrets = pluginsecrets.NewStore(pool, ring, nil)
 	playlistService := playlists.NewService(pool, nil)
 	storage, err := media.NewLocalStorage(t.TempDir())
 	if err != nil {
@@ -140,13 +202,39 @@ func New(t *testing.T, p plugin.Plugin, opts ...Option) *Harness {
 	if chosen.backgroundJobs != nil {
 		jobsAllowed = *chosen.backgroundJobs
 	}
-	h.service = plugins.NewService(pool, nil, plugins.WithPlugins(p),
+	serviceOptions := []plugins.Option{plugins.WithPlugins(append([]plugin.Plugin{p}, chosen.alongside...)...), plugins.WithSecrets(h.Secrets),
 		plugins.WithTakeovers(h.takeovers),
 		plugins.WithManagedPresentations(managedpresentations.NewService(pool)),
 		plugins.WithBackgroundJobsAllowed(func() bool { return jobsAllowed }),
 		plugins.WithDataSourceInvalidator(playlistService),
 		plugins.WithAttachments(mediaService),
-		plugins.WithPublicURL("https://tilecast.example"))
+		plugins.WithPublicURL("https://tilecast.example")}
+	if chosen.outbound != nil {
+		serviceOptions = append(serviceOptions, plugins.WithOutbound(chosen.outbound))
+	}
+	if chosen.clock != nil {
+		serviceOptions = append(serviceOptions, plugins.WithClock(chosen.clock))
+	}
+	h.service = plugins.NewService(pool, nil, serviceOptions...)
+	h.Plugins, h.Media = h.service, mediaService
+	// Core producers emit their events to the plugin host, as main wires
+	// them.
+	h.clock = chosen.clock
+	h.takeovers.SetEvents(h.service)
+	if h.clock != nil {
+		h.takeovers.SetClock(h.clock.Now)
+	}
+	providers, err := h.service.DataSourceProviders()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := mediaService.SetDataSourceProviders(providers...); err != nil {
+		t.Fatal(err)
+	}
+	// The one service registry, as main wires it, so the plugin's typed
+	// client reaches the same dispatcher.
+	h.service.SetServiceCaller(services.NewDispatcher(services.Dependencies{DB: pool, Playlists: playlistService,
+		Media: mediaService, Plugins: h.service}))
 	h.Host, _ = h.service.Host(h.id)
 	return h
 }
@@ -161,7 +249,7 @@ func (h *Harness) OperatorTakeover(class plugin.TakeoverClass, playlistID uuid.U
 		h.t.Fatal(err)
 	}
 	defer tx.Rollback(h.Ctx) //nolint:errcheck
-	now := time.Now().UTC()
+	now := h.now()
 	result, _, err := h.takeovers.ActivateInTx(h.Ctx, tx, plugin.TakeoverRequest{
 		Class: class, Name: "Operator takeover", PlaylistID: playlistID,
 		Targets:     plugin.ScreenTargets{ScreenIDs: screens},
@@ -180,7 +268,7 @@ func (h *Harness) OperatorTakeover(class plugin.TakeoverClass, playlistID uuid.U
 // uuid.Nil.
 func (h *Harness) ShownTakeover(screenID uuid.UUID) uuid.UUID {
 	h.t.Helper()
-	takeover, err := h.playlists.ActiveTakeoverAt(h.Ctx, screenID, time.Now().UTC())
+	takeover, err := h.playlists.ActiveTakeoverAt(h.Ctx, screenID, h.now())
 	if err != nil {
 		h.t.Fatal(err)
 	}
@@ -188,6 +276,14 @@ func (h *Harness) ShownTakeover(screenID uuid.UUID) uuid.UUID {
 		return uuid.Nil
 	}
 	return takeover.ID
+}
+
+// now is the harness clock, the wall clock without the Clock option.
+func (h *Harness) now() time.Time {
+	if h.clock != nil {
+		return h.clock.Now().UTC()
+	}
+	return time.Now().UTC()
 }
 
 func (h *Harness) exec(query string, args ...any) {
@@ -389,6 +485,30 @@ func (h *Harness) Serve(role, method, path, body string) Response {
 // that the owner principal cannot represent.
 func (h *Harness) ServeAs(userID uuid.UUID, role, method, path, body string) Response {
 	h.t.Helper()
+	capabilities, _ := auth.BuiltinCapabilities(role)
+	held := capabilities.Strings()
+	// Owner and Administrator hold every plugin capability, as they do on
+	// a Server where the plugin is installed.
+	if role == auth.RoleOwner || role == auth.RoleAdministrator {
+		held = append(held, h.pluginCapabilityKeys()...)
+	}
+	return h.serve(userID, role, held, method, path, body)
+}
+
+// ServeWithCapabilities calls a route as a custom role that holds exactly the
+// given capabilities: core keys and plugin capability keys
+// (plugin.<id>.<name>).
+func (h *Harness) ServeWithCapabilities(userID uuid.UUID, capabilities []string, method, path, body string) Response {
+	h.t.Helper()
+	return h.serve(userID, auth.CustomRolePrefix+"harness", capabilities, method, path, body)
+}
+
+func (h *Harness) pluginCapabilityKeys() []string {
+	return h.service.DeclaredCapabilityKeys()
+}
+
+func (h *Harness) serve(userID uuid.UUID, role string, held []string, method, path, body string) Response {
+	h.t.Helper()
 	routes, err := h.service.Routes()
 	if err != nil {
 		h.t.Fatal(err)
@@ -398,8 +518,12 @@ func (h *Harness) ServeAs(userID uuid.UUID, role, method, path, body string) Res
 		mux.HandleFunc(route.Method+" "+route.Pattern, func(w http.ResponseWriter, r *http.Request) {
 			// The harness resolves a built-in role the way the host does, so a
 			// plugin test sees the same capabilities a real request carries.
-			capabilities, _ := auth.BuiltinCapabilities(role)
-			principal := plugin.Principal{UserID: userID, Role: role, Capabilities: capabilities.Strings()}
+			principal := plugin.Principal{UserID: userID, Role: role, Capabilities: held}
+			if route.Access.IsCapability() && !principal.Can(string(route.Capability)) {
+				plugins.WriteError(w, r, &plugin.APIError{Status: http.StatusForbidden, Code: "insufficient_role",
+					Message: "Your role does not allow this action."}, nil)
+				return
+			}
 			if route.Access == plugin.AccessManager && !principal.Can(string(auth.CapPluginsManage)) {
 				plugins.WriteError(w, r, &plugin.APIError{Status: http.StatusForbidden, Code: "insufficient_role",
 					Message: "Your role does not allow this action."}, nil)
@@ -423,4 +547,35 @@ func (h *Harness) ServeAs(userID uuid.UUID, role, method, path, body string) Res
 	decoded := map[string]any{}
 	_ = json.Unmarshal(raw, &decoded)
 	return Response{Status: recorder.Code, Body: decoded}
+}
+
+// scratchDatabase creates an empty database beside the test database and
+// drops it when the test ends.
+func scratchDatabase(t *testing.T, ctx context.Context, baseURL string) string {
+	t.Helper()
+	admin, err := pgx.Connect(ctx, baseURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := "tilecast_upgrade_" + strings.ReplaceAll(uuid.NewString(), "-", "")[:16]
+	if _, err = admin.Exec(ctx, `CREATE DATABASE `+name); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = admin.Exec(context.Background(), `DROP DATABASE IF EXISTS `+name+` WITH (FORCE)`)
+		_ = admin.Close(context.Background())
+	})
+	parsed, err := url.Parse(baseURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed.Path = "/" + name
+	return parsed.String()
+}
+
+// SeedDemo builds the plugin's Demo Mode data through the host, as the demo
+// scenario builder does: it installs the plugin and creates its demo
+// instances with every check a Studio write gets.
+func (h *Harness) SeedDemo(demo plugin.Demo) error {
+	return h.service.SeedDemo(h.Ctx, demo)
 }

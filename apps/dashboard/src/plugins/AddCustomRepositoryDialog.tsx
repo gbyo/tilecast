@@ -1,21 +1,15 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CircleAlert } from "lucide-react";
 import { useNavigate } from "react-router";
+import { useNativePresentation } from "@/native-presentation/presentationContext";
 import { apiErrorMessage } from "../i18n";
 import { Alert, AlertDescription } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "../components/ui/dialog";
 import { Field, FieldLabel } from "../components/ui/field";
 import { Input } from "../components/ui/input";
 import { Spinner } from "../components/ui/spinner";
+import { ResponsiveDialog } from "./detail/ResponsiveDialog";
 import { InstallReview } from "./InstallReview";
 import { usePackageLifecycle } from "./pluginCatalog";
 
@@ -26,17 +20,21 @@ import { usePackageLifecycle } from "./pluginCatalog";
  * dialog closes onto the new store entry.
  */
 export function AddCustomRepositoryDialog({
+  embedded = false,
   open,
   onClose,
   csrfToken,
 }: {
+  embedded?: boolean;
   open: boolean;
   onClose: () => void;
   csrfToken: string;
 }) {
   const { t } = useTranslation(["plugins", "common"]);
   const navigate = useNavigate();
+  const presentation = useNativePresentation();
   const { resolve, install } = usePackageLifecycle(csrfToken);
+  const repositoryInput = useRef<HTMLInputElement>(null);
   const [repository, setRepository] = useState("");
   // A review belongs to the URL it resolved; editing the field retires it
   // so Install never submits a repository other than the one shown.
@@ -63,80 +61,37 @@ export function AddCustomRepositoryDialog({
       { packageId: review.packageId, repository: review.repositoryUrl },
       {
         onSuccess: (installed) => {
-          close();
-          void navigate(
-            `/plugins/store/${encodeURIComponent(installed.packageId)}`,
-          );
+          const path = `/plugins/store/${encodeURIComponent(installed.packageId)}`;
+          if (embedded && presentation) {
+            presentation.navigate(path);
+          } else {
+            close();
+            void navigate(path);
+          }
         },
       },
     );
   };
 
   return (
-    <Dialog
+    <ResponsiveDialog
+      embedded={embedded}
+      title={t("store.add.title")}
+      description={t("store.add.description")}
+      initialFocus={repositoryInput}
+      busy={install.isPending}
       open={open}
       onOpenChange={(next) => {
-        if (!next) close();
+        if (!next && !install.isPending) close();
       }}
-    >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t("store.add.title")}</DialogTitle>
-          <DialogDescription>{t("store.add.description")}</DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-4">
-          <Field>
-            <FieldLabel htmlFor="custom-repository-url">
-              {t("store.add.urlLabel")}
-            </FieldLabel>
-            <div className="flex gap-2">
-              <Input
-                id="custom-repository-url"
-                autoFocus
-                inputMode="url"
-                autoComplete="url"
-                placeholder={t("store.add.urlPlaceholder")}
-                value={repository}
-                onChange={(event) => setRepository(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.nativeEvent.isComposing) return;
-                  if (event.key === "Enter" && repository.trim()) lookUp();
-                }}
-              />
-              <Button
-                variant="outline"
-                disabled={!repository.trim() || resolve.isPending}
-                onClick={lookUp}
-              >
-                {resolve.isPending && (
-                  <Spinner data-icon="inline-start" aria-hidden="true" />
-                )}
-                {resolve.isPending
-                  ? t("store.add.resolving")
-                  : t("store.add.resolve")}
-              </Button>
-            </div>
-          </Field>
-          {resolve.error && (
-            <Alert variant="destructive">
-              <CircleAlert aria-hidden="true" />
-              <AlertDescription>
-                {apiErrorMessage(resolve.error)}
-              </AlertDescription>
-            </Alert>
-          )}
-          {review && <InstallReview review={review} />}
-          {install.error && (
-            <Alert variant="destructive">
-              <CircleAlert aria-hidden="true" />
-              <AlertDescription>
-                {apiErrorMessage(install.error)}
-              </AlertDescription>
-            </Alert>
-          )}
-        </div>
-        <DialogFooter>
-          <Button variant="outline" type="button" onClick={close}>
+      footer={
+        <>
+          <Button
+            variant="outline"
+            type="button"
+            disabled={install.isPending}
+            onClick={close}
+          >
             {t("common:actions.cancel")}
           </Button>
           <Button
@@ -151,8 +106,61 @@ export function AddCustomRepositoryDialog({
               ? t("store.add.installing")
               : t("store.add.install")}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </>
+      }
+    >
+      <div className="grid min-w-0 grid-cols-1 gap-4 wrap-anywhere">
+        <Field>
+          <FieldLabel htmlFor="custom-repository-url">
+            {t("store.add.urlLabel")}
+          </FieldLabel>
+          <div className="flex min-w-0 gap-2">
+            <Input
+              ref={repositoryInput}
+              id="custom-repository-url"
+              autoFocus={embedded}
+              inputMode="url"
+              autoComplete="url"
+              placeholder={t("store.add.urlPlaceholder")}
+              value={repository}
+              onChange={(event) => setRepository(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return;
+                if (event.key === "Enter" && repository.trim()) lookUp();
+              }}
+            />
+            <Button
+              variant="outline"
+              disabled={!repository.trim() || resolve.isPending}
+              onClick={lookUp}
+            >
+              {resolve.isPending && (
+                <Spinner data-icon="inline-start" aria-hidden="true" />
+              )}
+              {resolve.isPending
+                ? t("store.add.resolving")
+                : t("store.add.resolve")}
+            </Button>
+          </div>
+        </Field>
+        {resolve.error && (
+          <Alert variant="destructive">
+            <CircleAlert aria-hidden="true" />
+            <AlertDescription>
+              {apiErrorMessage(resolve.error)}
+            </AlertDescription>
+          </Alert>
+        )}
+        {review && <InstallReview review={review} />}
+        {install.error && (
+          <Alert variant="destructive">
+            <CircleAlert aria-hidden="true" />
+            <AlertDescription>
+              {apiErrorMessage(install.error)}
+            </AlertDescription>
+          </Alert>
+        )}
+      </div>
+    </ResponsiveDialog>
   );
 }

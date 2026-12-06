@@ -3,7 +3,7 @@ title: "Prepare images and videos for digital signage"
 description: "Choose image dimensions, video formats and playback settings that fit the display and available hardware."
 ---
 
-Prepare media for the screens that will play it, not just for the computer that creates it. A file that opens in a desktop editor may still be too demanding for a small signage Player.
+Prepare media for the least capable Player that will use it. A file that opens in a desktop editor may exceed a Player's processing or decoding limits.
 
 ## Choose image dimensions
 
@@ -21,7 +21,7 @@ Choose a frame rate and resolution the hardware can sustain. Remove unused audio
 
 ## Check the prepared result
 
-Wait until the asset is Ready. Preview the presentation and watch it on the least capable planned Player. Check fine text, crop, dropped or uneven frames and transitions. If an asset fails processing, inspect the error rather than repeatedly uploading the same file.
+Wait until the asset is Ready. Preview the presentation and watch it on the least capable planned Player. Check fine text, crop, dropped or uneven frames and transitions. If asset processing fails, inspect the error before trying again.
 
 - [Troubleshoot media](../../troubleshooting/media/).
 - [Compare Player capabilities](../../players/capabilities/).

@@ -1,4 +1,36 @@
 {
   "formatVersion": 1,
-  "listings": []
+  "listings": [
+    {
+      "packageId": "gbyo.fleet-monitor",
+      "name": "Fleet Monitor",
+      "description": "See every screen on one wallboard: what is playing, what needs attention, and the last 24 hours.",
+      "longDescription": "Put Fleet Monitor on a screen in your office to see how every other screen is doing.\n\nThe board shows how many screens are playing and lists the ones that need attention, such as a screen that went offline or has a playback error. A timeline shows when each screen played during the last 24 hours, so you can tell when an outage started and which screens it affected.\n\nAbout 20 screens fit on one page. In a larger fleet, the board changes pages every 12 seconds and puts screens that need attention first. It lists up to 99 screens, and its totals and graph count all of them. It also works on portrait screens.\n\nTo set it up, install the plugin and wait about five minutes for the first update. Then assign Fleet Monitor to a screen or Display Group, under From extension packages. The board updates every five minutes.\n\nThe board shows screen and playlist names from your whole installation, so use it on screens for staff. Fleet Monitor reads Activity and updates its own playlist. It can't change your screens or content, and it doesn't connect to other services.",
+      "publisher": { "id": "gbyo", "name": "Tilecast" },
+      "repository": "https://github.com/gbyo/tilecast-fleet-monitor",
+      "documentation": "https://github.com/gbyo/tilecast-fleet-monitor/blob/main/README.md",
+      "issues": "https://github.com/gbyo/tilecast-fleet-monitor/issues",
+      "version": "0.2.0",
+      "tilecastRange": ">=1.6.0 <2.0.0",
+      "oci": "ghcr.io/gbyo/tilecast-fleet-monitor",
+      "digest": "sha256:2555f2168cf31eba41f092d7b9964edfdea24dab722a9991d80dc1e57563eff7",
+      "license": "Apache-2.0",
+      "categories": ["operations", "monitoring"],
+      "icon": "https://raw.githubusercontent.com/gbyo/tilecast-fleet-monitor/main/store/icon.png",
+      "screenshots": [
+        {
+          "src": "https://raw.githubusercontent.com/gbyo/tilecast-fleet-monitor/main/store/01-wallboard.webp",
+          "alt": "The Fleet Monitor wallboard: 9 of 12 screens are playing, one is offline, one has a playback error, and a timeline shows each screen's last 24 hours."
+        },
+        {
+          "src": "https://raw.githubusercontent.com/gbyo/tilecast-fleet-monitor/main/store/02-large-fleet.webp",
+          "alt": "Fleet Monitor with 61 screens. Screens that need attention come first, and the board shows 16 screens at a time."
+        },
+        {
+          "src": "https://raw.githubusercontent.com/gbyo/tilecast-fleet-monitor/main/store/03-all-playing.webp",
+          "alt": "Fleet Monitor when all nine screens are playing."
+        }
+      ]
+    }
+  ]
 }

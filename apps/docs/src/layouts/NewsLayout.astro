@@ -1,0 +1,39 @@
+---
+import StarlightPage, { type StarlightPageProps } from "@astrojs/starlight/components/StarlightPage.astro";
+import ProductFooter from "../components/ProductFooter.astro";
+import "../styles/news.css";
+
+interface Props {
+  title: string;
+  description: string;
+  imageUrl?: string;
+  imageAlt?: string;
+  head?: StarlightPageProps["frontmatter"]["head"];
+}
+
+const { title, description, head = [], imageUrl, imageAlt } = Astro.props;
+const siteImage = new URL("/social-card.png", Astro.site).href;
+const pageTitle = `${title.replaceAll("&", "&amp;").replaceAll("<", "&lt;")} | Tilecast`;
+---
+
+<StarlightPage frontmatter={{
+  title,
+  description,
+  template: "splash",
+  editUrl: false,
+  lastUpdated: false,
+  tableOfContents: false,
+  prev: false,
+  next: false,
+  head: [
+    { tag: "title", content: pageTitle },
+    { tag: "meta", attrs: { property: "og:site_name", content: "Tilecast" } },
+    { tag: "meta", attrs: { property: "og:image", content: imageUrl ?? siteImage } },
+    { tag: "meta", attrs: { property: "og:image:alt", content: imageAlt ?? "Tilecast logo and Studio overview" } },
+    { tag: "meta", attrs: { name: "twitter:card", content: "summary_large_image" } },
+    ...head,
+  ],
+}}>
+  <slot />
+  <ProductFooter />
+</StarlightPage>

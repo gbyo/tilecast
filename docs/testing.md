@@ -158,6 +158,23 @@ Each test resets the demo. Run functional and Studio visual suites in sequence b
 
 The functional journeys cover authoring, publication, previews, settings, plugin discovery, manifest delivery, commands, CSRF, and reset recovery. Component tests remain the source for individual control behavior.
 
+## Accessibility tests
+
+Two suites use axe-core through `@axe-core/playwright` and check WCAG 2.2 A and AA.
+
+The Studio suite in `e2e/accessibility` covers the Tilecast Managed journeys: first-run setup with a setup code, restore during setup, the System pages, the network change wizard, the update review dialog, a running adoption and a running update, a Supervisor that does not answer, a phone-width layout, and all nine Studio languages. It starts a real Server on a new PostgreSQL database with a setup code file. Only the routes that the Supervisor answers are replaced, with values typed by the API contract. The suite also checks focus movement, visible focus, and validation messages, because axe-core cannot see them. The Dashboard workflow runs it.
+
+```sh
+npm run build --workspace @tilecast/dashboard
+npx playwright install chromium
+TILECAST_A11Y_DATABASE_URL='postgres://localhost:5432/postgres?sslmode=disable' \
+  npx playwright test -c e2e/accessibility/playwright.config.ts
+```
+
+The database role must be able to create and drop a database. The suite needs `psql` and Go.
+
+The public website suite in `e2e/docs-site/accessibility.spec.ts` checks the installation pages in light and dark themes, and the Setup Advisor with the keyboard. The website quality workflow runs it with the other website tests.
+
 ## Screenshot review
 
 Linux Chromium is the committed screenshot authority for Studio and Widgets. The lockfile pins Playwright and its browser revision. Visual jobs use Ubuntu 24.04. The suite fixes the viewport, scale, locale, timezone, theme, and reduced motion. It disables animations and hides the caret during comparison. It waits for fonts, decoded images, and Widget render completion.
@@ -267,7 +284,41 @@ go tool cover -func=coverage.out
 cd ../cli
 go test -coverprofile=coverage.out ./...
 go tool cover -func=coverage.out
+cd ../supervisor
+go test -race -coverprofile=coverage.out ./...
+go tool cover -func=coverage.out
 ```
+
+The Supervisor Docker integration test and the package test are opt-in. They
+need a Docker Engine and a Server image built from the same commit. The package
+test also needs a `tilecast-supervisor` package for the Engine architecture
+and privileged containers. See [Tilecast Managed](tilecast-managed.md#tests).
+
+Phase 3 also requires the restricted Unix socket integration tests. They
+check peer uid, token rotation, protocol negotiation, and the read-only
+mount from a real Server container. The Server integration tests use
+`TEST_DATABASE_URL` and cover Studio session authorization, CSRF, Owner
+operations, disconnected and incompatible Supervisor states, and setup
+code checks. Supervisor settings tests cover SMTP rollback and recovery
+from an interrupted change. Studio Vitest covers System and guided setup.
+Run locale parity, type checking, lint, OpenAPI compatibility, generated
+contracts, and docs checks for changes to these interfaces.
+
+Phase 4 adds the network test, which must run on the Docker host. Run
+`apps/supervisor/internal/integration/run-on-docker-host.sh` with a Server
+image of the same commit. It uses Caddy's local test CA and a real Avahi
+daemon, and does not contact a public certificate authority or Cloudflare. Unit tests cover
+network validation, interface classification, the Avahi state machine,
+route classification, the transaction with confirmation, timeout,
+cancellation, rollback, and restart recovery, and token handling. The
+Server integration tests cover the network routes, Origin-based
+confirmation, and the passkey guard. Studio Vitest covers the network page
+and the wizard.
+
+A build container without Docker, systemd, or Unix socket permissions
+cannot qualify the host lifecycle. Run the real package and Docker tests
+on a Linux host, then qualify the supported VM distributions and reboot
+paths before release.
 
 Studio produces a terminal summary, JSON summary, LCOV data, and HTML. Server and CLI jobs produce Go profiles. Each CI job writes a summary to the Actions job summary and uploads the coverage files.
 
@@ -321,4 +372,4 @@ The scheduled Go race workflow runs the server integration contract with `-race`
 node scripts/ci/timing.mjs 36385719535 36385719698
 ```
 
-The [CI timing record](ci-timings.md) contains representative runs and selection comparisons.
+Use the timing script against current workflow runs when evaluating CI cost or cache behavior. Dated timing snapshots are not maintained as an engineering contract.

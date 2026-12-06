@@ -144,6 +144,12 @@
       host.setup.resumePhoneSetup = function () {
         request("setup.resumePhoneSetup", {}).catch(function () {});
       };
+      host.setup.respondPhoneSetup = function (code, accept) {
+        request("setup.respondPhoneSetup", {
+          code: text(code, 8),
+          accept: accept === true,
+        }).catch(function () {});
+      };
     }
   }
   if (capabilities && capabilities.discovery) {

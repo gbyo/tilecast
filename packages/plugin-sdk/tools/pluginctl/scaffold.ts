@@ -28,10 +28,27 @@ export interface ScaffoldOptions {
   name?: string;
   category: string;
   maintainer: string;
-  /** Dashboard API routes and an OpenAPI fragment. */
+  /**
+   * Hand-written dashboard API routes and an OpenAPI fragment. A Plugin
+   * Manifest API 3 plugin gets its settings and instance routes from the
+   * host, so it needs this only for routes of its own.
+   */
   api: boolean;
-  /** Plugin API version; new plugins use 2. */
-  pluginApi?: 1 | 2;
+  /**
+   * Plugin API version. New plugins use Plugin Manifest API 3 (the default):
+   * the host generates the plugin's routes, OpenAPI operations, automation
+   * mapping, and Studio pages from the manifest. Plugin API v2 stays
+   * available with an explicit 2.
+   */
+  pluginApi?: 2 | 3;
+  /**
+   * Plugin Manifest API 3 without instance kinds, for a plugin built from
+   * settings, services, connections, feeds, events, webhooks, or providers.
+   * The scaffold then declares one organization setting, so Studio has a
+   * generated landing page. It grants no read service: a plugin adds
+   * `content.read@2` or `activity.read@1` itself when it needs one.
+   */
+  noInstances?: boolean;
   /** Studio pages. Default true. */
   studio?: boolean;
   /**
@@ -87,11 +104,23 @@ export function scaffold(root: string, options: ScaffoldOptions): string[] {
   const pkg = goPackageFor(id);
   const files = new Map<string, string>();
 
-  const pluginApi = options.pluginApi ?? 2;
+  const pluginApi = options.pluginApi ?? 3;
   const studio = options.studio ?? true;
   const player = options.player;
-  if (player && pluginApi !== 2)
-    throw new Error("a Player contribution needs Plugin API 2");
+  const noInstances = options.noInstances ?? false;
+  if (noInstances && pluginApi !== 3)
+    throw new Error("--no-instances needs --plugin-api 3");
+  // Instances and settings are Studio pages, so a Plugin Manifest API 3 plugin
+  // without Studio has neither.
+  const serverOnly = pluginApi === 3 && !studio;
+  if (serverOnly && !noInstances)
+    throw new Error(
+      "a Plugin Manifest API 3 plugin with instances needs its Studio pages; add --no-instances for a Server-only plugin",
+    );
+  if (noInstances && player)
+    throw new Error(
+      "a Plugin Manifest API 3 Player contribution projects instances; drop --no-instances or --player",
+    );
   const surfaces = player?.surfaces ?? [];
   const playerManifest = player
     ? {
@@ -124,15 +153,73 @@ export function scaffold(root: string, options: ScaffoldOptions): string[] {
     uses: [],
     capabilities: {},
     server: { entrypoint: conventionalEntrypoints.server },
-    ...(options.api
+    ...(pluginApi === 3
       ? {
-          api: {
-            basePaths: [`/plugins/${dir}`],
-            openapi: "./api/openapi.yaml",
-          },
+          // The host mounts the generated routes below this path and the
+          // generated pages at the Studio route; neither needs a file here.
+          // A Server-only plugin without settings, instances, or routes of
+          // its own has no API.
+          ...(serverOnly && !options.api
+            ? {}
+            : {
+                api: {
+                  basePaths: [`/plugins/${dir}`],
+                  ...(options.api ? { openapi: "./api/openapi.yaml" } : {}),
+                },
+              }),
+          ...(serverOnly ? {} : { studio: { route: `/plugins/${dir}` } }),
+          services: [],
+          ...(noInstances && !serverOnly
+            ? {
+                settings: {
+                  organization: [
+                    {
+                      key: "label",
+                      label: "Label",
+                      control: "text",
+                      maxLength: 120,
+                    },
+                  ],
+                },
+              }
+            : {}),
+          instances: noInstances
+            ? []
+            : [
+                {
+                  kind: "item",
+                  noun: { singular: "item", plural: "items" },
+                  path: "items",
+                  operations: {
+                    singular: `${title(id).replaceAll(" ", "")}Item`,
+                    plural: `${title(id).replaceAll(" ", "")}Items`,
+                  },
+                  targeting: player ? "screens" : "none",
+                  schedule: "none",
+                  fields: [
+                    {
+                      key: "title",
+                      label: "Title",
+                      control: "text",
+                      required: true,
+                      maxLength: 120,
+                    },
+                  ],
+                },
+              ],
         }
       : {}),
-    ...(studio
+    ...(pluginApi === 3
+      ? {}
+      : options.api
+        ? {
+            api: {
+              basePaths: [`/plugins/${dir}`],
+              openapi: "./api/openapi.yaml",
+            },
+          }
+        : {}),
+    ...(studio && pluginApi !== 3
       ? {
           studio: {
             route: `/plugins/${dir}`,
@@ -151,8 +238,88 @@ export function scaffold(root: string, options: ScaffoldOptions): string[] {
 
   files.set(
     "plugin.go",
+    pluginApi === 3 && noInstances
+      ? `// Package ${pkg} is the ${name} plugin on Plugin Manifest API 3. It has
+// no instance kinds${
+          serverOnly
+            ? " and no Studio pages."
+            : ": the host stores its organization settings and\n// generates their Studio page from the manifest."
+        } Add the members the plugin
+// needs, such as services, connections, feeds, events, webhooks, or
+// providers, and declare only the Server services it calls.
+package ${pkg}
+
+import (
+	_ "embed"
+
+	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
+)
+
+//go:embed tilecast.plugin.json
+var manifest []byte
+
+// Plugin is the ${name} server contribution.
+type Plugin struct {
+	plugin.Bundle
+}
+
+func New() plugin.Plugin {
+	return &Plugin{Bundle: plugin.NewBundle(manifest, nil)}
+}
+`
+      : pluginApi === 3
+        ? `// Package ${pkg} is the ${name} plugin on Plugin Manifest API 3. The host
+// stores, authorizes, audits, and serves its instances and generates its
+// routes and Studio pages from the manifest; this package judges what an
+// instance means${player ? " and turns one into Player state" : ""}.
+package ${pkg}
+
+import (
+	"context"
+	_ "embed"
+
+	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
+)
+
+//go:embed tilecast.plugin.json
+var manifest []byte
+
+// Plugin is the ${name} server contribution.
+type Plugin struct {
+	plugin.Bundle
+}
+
+var (
+	_ plugin.InstanceValidator = (*Plugin)(nil)${
     player
-      ? `// Package ${pkg} is the ${name} plugin.
+      ? `
+	_ plugin.InstanceProjector = (*Plugin)(nil)`
+      : ""
+  }
+)
+
+func New() plugin.Plugin {
+	return &Plugin{Bundle: plugin.NewBundle(manifest, nil)}
+}
+
+// ValidateInstance applies the rules a field schema cannot state. The host
+// has already checked every field against the manifest.
+func (p *Plugin) ValidateInstance(context.Context, plugin.HostedInstance) error {
+	return nil
+}${
+            player
+              ? `
+
+// ProjectInstance maps one eligible instance to Player state. The host has
+// chosen the instance for the screen and sets the state's ID.
+func (p *Plugin) ProjectInstance(_ context.Context, instance plugin.HostedInstance, _ plugin.ProjectionTarget) (plugin.InstanceProjection, error) {
+	return plugin.InstanceProjection{State: &plugin.PlayerState{Type: ${JSON.stringify(id)}, Version: 1, State: instance.Configuration}}, nil
+}`
+              : ""
+          }
+`
+        : player
+          ? `// Package ${pkg} is the ${name} plugin.
 package ${pkg}
 
 import (
@@ -188,7 +355,7 @@ func (p *Plugin) ProjectPlayerState(context.Context, uuid.UUID) ([]plugin.Player
 	return []plugin.PlayerState{}, nil
 }
 `
-      : `// Package ${pkg} is the ${name} plugin.
+          : `// Package ${pkg} is the ${name} plugin.
 package ${pkg}
 
 import (
@@ -235,7 +402,7 @@ func TestConformance(t *testing.T) {
 `,
   );
 
-  if (studio) {
+  if (studio && pluginApi !== 3) {
     files.set(
       "studio/index.tsx",
       `import { Puzzle } from "lucide-react";

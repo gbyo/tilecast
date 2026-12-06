@@ -10,13 +10,13 @@ import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { Checkbox } from "../../components/ui/checkbox";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "../../components/ui/dialog";
+  WorkflowDialog,
+  WorkflowContent,
+  WorkflowDescription,
+  WorkflowFooter,
+  WorkflowHeader,
+  WorkflowTitle,
+} from "@/native-presentation/WorkflowDialog";
 import {
   Field,
   FieldDescription,
@@ -34,6 +34,7 @@ import {
   grantableSubset,
   groupCatalog,
   toggleCapability,
+  withPending,
 } from "./capabilitySelection";
 
 export type RoleEditorMode =
@@ -48,6 +49,7 @@ export type RoleEditorMode =
  * account cannot grant is shown, disabled, with the reason.
  */
 export function RoleEditorDialog({
+  embedded = false,
   mode,
   catalog,
   roles,
@@ -55,6 +57,7 @@ export function RoleEditorDialog({
   onClose,
   onSaved,
 }: {
+  embedded?: boolean;
   mode: RoleEditorMode;
   catalog: readonly CapabilityDefinition[];
   roles: readonly Role[];
@@ -87,7 +90,11 @@ export function RoleEditorDialog({
   const [selected, setSelected] = useState<Set<string>>(() =>
     mode.kind === "view"
       ? new Set(mode.role.capabilities)
-      : grantableSubset(catalog, source?.capabilities ?? []),
+      : withPending(
+          grantableSubset(catalog, source?.capabilities ?? []),
+          catalog,
+          mode.kind === "edit" ? mode.role.pendingCapabilities : [],
+        ),
   );
   const groups = useMemo(() => groupCatalog(catalog), [catalog]);
   const save = useMutation({
@@ -120,28 +127,54 @@ export function RoleEditorDialog({
             name: labels.name(mode.role.key, mode.role.name),
           })
         : labels.name(mode.role.key, mode.role.name);
+  // Plugin capabilities the role holds while their plugin is not installed.
+  // The server keeps them when the role is saved; the editor shows them,
+  // checked and locked.
+  const inactiveHeld = useMemo(
+    () =>
+      new Set(
+        mode.kind === "create" ? [] : (source?.inactiveCapabilities ?? []),
+      ),
+    [mode.kind, source],
+  );
+  // Saved grants that wait for a prerequisite. They start selected without
+  // their prerequisites, so a save adds those or clears the grant only when
+  // the person does it; the Server refuses a grant without them.
+  const pendingHeld = useMemo(
+    () => new Set(mode.kind === "edit" ? mode.role.pendingCapabilities : []),
+    [mode],
+  );
+  const waiting = (definition: CapabilityDefinition) =>
+    pendingHeld.has(definition.key) &&
+    selected.has(definition.key) &&
+    definition.requires.some((requirement) => !selected.has(requirement));
   const reason = (definition: CapabilityDefinition) => {
+    if (definition.active === false)
+      return t("roleAdmin.editor.pluginInactive");
     if (definition.ownerReserved) return t("roleAdmin.editor.ownerReserved");
     if (!definition.delegable) return t("roleAdmin.editor.ownerOnly");
     return t("roleAdmin.editor.notYours");
   };
 
   return (
-    <Dialog
+    <WorkflowDialog
+      embedded={embedded}
+      title={title}
+      busy={save.isPending}
       open
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && !save.isPending) onClose();
       }}
     >
-      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>
+      <WorkflowContent className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto">
+        <WorkflowHeader>
+          <WorkflowTitle>{title}</WorkflowTitle>
+          <WorkflowDescription>
             {readOnly && mode.role.builtin
               ? t("roleAdmin.editor.builtinDescription")
               : t("roleAdmin.editor.description")}
-          </DialogDescription>
-        </DialogHeader>
+          </WorkflowDescription>
+        </WorkflowHeader>
         <form
           className="grid gap-5"
           onSubmit={(event) => {
@@ -188,18 +221,22 @@ export function RoleEditorDialog({
                 : t("roleAdmin.editor.capabilitiesHint")}
             </p>
           </div>
-          {groups.map(({ group, items }) => {
-            const chosen = items.filter((item) =>
-              selected.has(item.key),
-            ).length;
+          {groups.map(({ id: groupId, group, plugin, items }) => {
+            const held = (key: string) =>
+              selected.has(key) || inactiveHeld.has(key);
+            const chosen = items.filter((item) => held(item.key)).length;
             if (readOnly && chosen === 0) return null;
             return (
               <FieldSet
-                key={group}
+                key={groupId}
                 className="gap-2 border-t border-border pt-4"
               >
                 <FieldLegend className="flex w-full items-center justify-between gap-2">
-                  <span>{translate(`roleAdmin.groups.${group}`)}</span>
+                  <span>
+                    {plugin
+                      ? t("roleAdmin.editor.pluginGroup", { name: plugin.name })
+                      : translate(`roleAdmin.groups.${group}`)}
+                  </span>
                   <Badge variant="secondary">
                     {t("roleAdmin.editor.groupCount", {
                       count: chosen,
@@ -209,13 +246,15 @@ export function RoleEditorDialog({
                 </FieldLegend>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {items
-                    .filter((item) => !readOnly || selected.has(item.key))
+                    .filter((item) => !readOnly || held(item.key))
                     .map((item) => {
                       const id = `role-capability-${capabilityMessageKey(item.key)}`;
+                      const inactive = item.active === false;
                       const selectable =
                         readOnly || canSelect(catalog, item.key);
-                      const checked = selected.has(item.key);
-                      const locked = !readOnly && !selectable && !checked;
+                      const checked = held(item.key);
+                      const locked =
+                        !readOnly && (inactive || (!selectable && !checked));
                       return (
                         <Field
                           key={item.key}
@@ -240,19 +279,23 @@ export function RoleEditorDialog({
                           />
                           <div className="grid gap-0.5">
                             <FieldLabel htmlFor={id}>
-                              {translate(
-                                `roleAdmin.capabilities.${capabilityMessageKey(item.key)}.label`,
-                                { defaultValue: item.key },
-                              )}
+                              {item.title ??
+                                translate(
+                                  `roleAdmin.capabilities.${capabilityMessageKey(item.key)}.label`,
+                                  { defaultValue: item.key },
+                                )}
                               {locked && <Lock size={12} aria-hidden="true" />}
                             </FieldLabel>
                             <FieldDescription className="text-xs">
                               {locked
                                 ? reason(item)
-                                : translate(
-                                    `roleAdmin.capabilities.${capabilityMessageKey(item.key)}.description`,
-                                    { defaultValue: "" },
-                                  )}
+                                : waiting(item)
+                                  ? t("roleAdmin.editor.pluginPending")
+                                  : (item.description ??
+                                    translate(
+                                      `roleAdmin.capabilities.${capabilityMessageKey(item.key)}.description`,
+                                      { defaultValue: "" },
+                                    ))}
                             </FieldDescription>
                           </div>
                         </Field>
@@ -269,8 +312,13 @@ export function RoleEditorDialog({
               </AlertDescription>
             </Alert>
           )}
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={onClose}>
+          <WorkflowFooter>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={save.isPending}
+              onClick={onClose}
+            >
               {readOnly
                 ? t("common:actions.close")
                 : t("common:actions.cancel")}
@@ -292,9 +340,9 @@ export function RoleEditorDialog({
                     : t("roleAdmin.editor.createAction")}
               </Button>
             )}
-          </DialogFooter>
+          </WorkflowFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+      </WorkflowContent>
+    </WorkflowDialog>
   );
 }

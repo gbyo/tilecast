@@ -65,6 +65,8 @@ e2e/test-results/
 e2e/playwright-report/
 e2e/visual/test-results/
 e2e/visual/playwright-report/
+e2e/accessibility/test-results/
+e2e/accessibility/playwright-report/
 e2e/docs-screenshots/test-results/
 e2e/product-tour/test-results/
 apps/player-web/e2e/test-results/

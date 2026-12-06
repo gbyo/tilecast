@@ -21,7 +21,7 @@ Staff can have their own Studio accounts with limited screen and folder access. 
 
 Test the screen using downloaded notices and a live data source separately. If a live source goes down, its latest value may be unavailable or stale. Keep essential contact details in downloaded content and provide another way to get urgent updates.
 
-Tilecast signage is not a replacement for required emergency notification, accessibility or public safety systems. Use approved communication channels for emergency instructions and legally required notices.
+Use approved emergency notification, accessibility, and public safety systems for emergency instructions and legally required notices.
 
 When expanding to another public building, coordinate network access with IT, confirm each Player can reach the server and test a restart at the new location.
 

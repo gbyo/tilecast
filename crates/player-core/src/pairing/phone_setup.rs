@@ -10,8 +10,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
-use player_client::ServerClient;
-use player_client::phone_setup::{Envelope, PhoneSetupError, RelayAddress, RelayOutcome, SetupKey, wait_for_envelope};
+use player_client::phone_setup::{
+    PhoneSetupError, RelayAddress, RelayOutcome, SetupKey, SetupPayload, wait_for_envelope,
+};
 use player_client::url_policy::normalize_server_url;
 use tokio::time::Instant;
 
@@ -27,7 +28,9 @@ const MAX_BACKOFF: Duration = Duration::from_secs(5 * 60);
 pub enum PhoneSetupView {
     /// Show `url` as a QR code. `rejected` is true after the last address
     /// from a phone could not be used.
-    Ready { url: String, rejected: bool },
+    Ready { url: String, rejected: bool, code: Option<String> },
+    /// Code entry (unlike a QR scan) needs local approval before contacting the server.
+    Confirm { url: String, code: String },
     /// The session reached its limit. Offer a control that resumes it.
     Paused,
     /// The relay cannot be reached. Show no QR code.
@@ -38,6 +41,10 @@ pub enum PhoneSetupView {
 #[async_trait]
 pub trait PhoneRelay: Send + Sync + std::fmt::Debug {
     fn address(&self) -> &RelayAddress;
+    async fn register_code(&self, _key: &SetupKey, _user_agent: &str) -> Result<(), PhoneSetupError> {
+        Err(PhoneSetupError::Network)
+    }
+    async fn revoke_code(&self, _key: &SetupKey, _user_agent: &str) {}
     async fn wait(&self, code: &str, user_agent: &str) -> Result<RelayOutcome, PhoneSetupError>;
 }
 
@@ -59,6 +66,12 @@ impl SetupRelay {
 impl PhoneRelay for SetupRelay {
     fn address(&self) -> &RelayAddress {
         &self.0
+    }
+    async fn register_code(&self, key: &SetupKey, user_agent: &str) -> Result<(), PhoneSetupError> {
+        key.register_code(&self.0, user_agent).await
+    }
+    async fn revoke_code(&self, key: &SetupKey, user_agent: &str) {
+        let _ = key.revoke_code(&self.0, user_agent).await;
     }
     async fn wait(&self, code: &str, user_agent: &str) -> Result<RelayOutcome, PhoneSetupError> {
         wait_for_envelope(&self.0, code, user_agent).await
@@ -86,6 +99,16 @@ impl PairingCoordinator {
         self.control.phone_resume.notify_waiters();
     }
 
+    /// Only a response to the current visible confirmation can advance setup.
+    /// A stale or duplicated response never contacts a server.
+    pub fn respond_phone_setup(&self, code: &str, accept: bool) -> bool {
+        let mut pending = self.control.phone_confirmation.lock().unwrap_or_else(|error| error.into_inner());
+        if !pending.as_ref().is_some_and(|(current, _)| current == code) {
+            return false;
+        }
+        pending.take().is_some_and(|(_, response)| response.send(accept).is_ok())
+    }
+
     pub(super) fn phone_view(&self) -> Option<PhoneSetupView> {
         self.control.phone_view.lock().unwrap_or_else(|error| error.into_inner()).clone()
     }
@@ -94,7 +117,7 @@ impl PairingCoordinator {
         self.control.phone_active.send_if_modified(|current| std::mem::replace(current, active) != active);
     }
 
-    fn phone_active(&self) -> bool {
+    pub(super) fn phone_active(&self) -> bool {
         *self.control.phone_active.borrow()
     }
 
@@ -154,16 +177,86 @@ impl PairingCoordinator {
                 self.show_phone(host, Some(PhoneSetupView::Unavailable)).await;
                 return Ended::Paused;
             };
-            self.show_phone(host, Some(PhoneSetupView::Ready { url: key.qr_url(relay.address()), rejected })).await;
-            let outcome = tokio::select! {
+            let resume = self.control.phone_resume.notified();
+            tokio::pin!(resume);
+            let url = key.qr_url(relay.address());
+            let code_key = key.code_entry_key();
+            self.show_phone(host, Some(PhoneSetupView::Ready { url: url.clone(), rejected, code: None })).await;
+            let registered = tokio::select! {
                 () = self.until_inactive() => return Ended::Inactive,
                 () = tokio::time::sleep_until(deadline) => return Ended::Paused,
+                () = &mut resume => continue,
+                result = relay.register_code(&code_key, user_agent) => result.is_ok(),
+            };
+            let code = registered.then(|| code_key.short_code());
+            if registered {
+                self.show_phone(host, Some(PhoneSetupView::Ready { url, rejected, code: code.clone() })).await;
+            }
+            let outcome = tokio::select! {
+                () = self.until_inactive() => {
+                    if registered { relay.revoke_code(&code_key, user_agent).await; }
+                    return Ended::Inactive;
+                }
+                () = tokio::time::sleep_until(deadline) => {
+                    if registered { relay.revoke_code(&code_key, user_agent).await; }
+                    return Ended::Paused;
+                }
+                () = &mut resume => {
+                    if registered { relay.revoke_code(&code_key, user_agent).await; }
+                    continue;
+                }
                 outcome = relay.wait(key.code(), user_agent) => outcome,
             };
+            if registered {
+                relay.revoke_code(&code_key, user_agent).await;
+            }
+            if !self.phone_active() {
+                return Ended::Inactive;
+            }
             match outcome {
                 Ok(RelayOutcome::Envelope(envelope)) => {
                     backoff = FIRST_BACKOFF;
-                    match self.accept(key, &envelope, user_agent, host).await {
+                    let result = match key.open(&envelope) {
+                        Ok(payload) => self.accept(payload, user_agent, host).await,
+                        Err(_) if registered => match code_key.open(&envelope) {
+                            Ok(payload) => {
+                                let Ok(url) = normalize_server_url(&payload.server_url) else {
+                                    rejected = true;
+                                    continue;
+                                };
+                                if !url.starts_with("https://") {
+                                    rejected = true;
+                                    continue;
+                                }
+                                let code = code.expect("a registered code");
+                                let (response, decision) = tokio::sync::oneshot::channel();
+                                *self.control.phone_confirmation.lock().unwrap_or_else(|error| error.into_inner()) =
+                                    Some((code.clone(), response));
+                                self.show_phone(host, Some(PhoneSetupView::Confirm { url, code })).await;
+                                let decision = tokio::select! {
+                                    () = self.until_inactive() => None,
+                                    () = tokio::time::sleep_until(deadline) => None,
+                                    result = decision => result.ok(),
+                                };
+                                self.control
+                                    .phone_confirmation
+                                    .lock()
+                                    .unwrap_or_else(|error| error.into_inner())
+                                    .take();
+                                match decision {
+                                    Some(true) if self.phone_active() => self.accept(payload, user_agent, host).await,
+                                    Some(false) => {
+                                        rejected = false;
+                                        continue;
+                                    }
+                                    _ => return if self.phone_active() { Ended::Paused } else { Ended::Inactive },
+                                }
+                            }
+                            Err(_) => Err("envelope_unopened"),
+                        },
+                        Err(_) => Err("envelope_unopened"),
+                    };
+                    match result {
                         Ok(()) => return Ended::Paired,
                         Err(reason) => {
                             tracing::warn!(component = "phone_setup", event = "address_rejected", reason);
@@ -195,22 +288,14 @@ impl PairingCoordinator {
     /// server answers as the installation Studio named.
     async fn accept(
         &self,
-        key: SetupKey,
-        envelope: &Envelope,
+        payload: SetupPayload,
         user_agent: &str,
         host: &impl PairingHost,
     ) -> Result<(), &'static str> {
-        let payload = key.open(envelope).map_err(|_| "envelope_unopened")?;
         let url = normalize_server_url(&payload.server_url).map_err(|_| "server_url_rejected")?;
-        let identity = ServerClient::new(&url, user_agent)
-            .map_err(|_| "server_url_rejected")?
-            .identity()
+        self.begin_with_identity(&url, Some(payload.installation_id), user_agent, host)
             .await
-            .map_err(|error| error.reason_code())?;
-        if identity.installation_id != payload.installation_id {
-            return Err("installation_identity_mismatch");
-        }
-        self.begin(&url, user_agent, host).await.map_err(|_| "pairing_not_started")
+            .map_err(|_| "pairing_not_started")
     }
 }
 
@@ -220,10 +305,10 @@ mod tests {
     use base64::Engine as _;
     use base64::engine::general_purpose::URL_SAFE_NO_PAD;
     use player_client::pairing::{DeviceMetadata, PairingFileError};
+    use player_client::phone_setup::Envelope;
     use player_client::{CredentialError, CredentialStore, DeviceCredential, PairingSession, PairingStore};
     use player_state::{OpenOptions, StateDb};
     use player_types::{InstallationId, PlayerId, Timestamp, time::ManualClock};
-    use ring::{aead, agreement, hkdf, rand::SecureRandom as _};
     use std::sync::Mutex;
     use tokio::sync::mpsc;
 
@@ -304,11 +389,18 @@ mod tests {
         address: RelayAddress,
         outcomes: tokio::sync::Mutex<mpsc::UnboundedReceiver<Result<RelayOutcome, PhoneSetupError>>>,
         codes: Mutex<Vec<String>>,
+        code_urls: Mutex<Option<Vec<String>>>,
     }
     #[async_trait]
     impl PhoneRelay for ScriptedRelay {
         fn address(&self) -> &RelayAddress {
             &self.address
+        }
+        async fn register_code(&self, key: &SetupKey, _: &str) -> Result<(), PhoneSetupError> {
+            let mut urls = self.code_urls.lock().unwrap();
+            let Some(urls) = urls.as_mut() else { return Err(PhoneSetupError::Network) };
+            urls.push(key.qr_url(&self.address));
+            Ok(())
         }
         async fn wait(&self, code: &str, _: &str) -> Result<RelayOutcome, PhoneSetupError> {
             self.codes.lock().unwrap().push(code.to_owned());
@@ -324,14 +416,20 @@ mod tests {
     }
 
     /// Public identity and one pairing session, as a Tilecast Server serves them.
-    async fn server() -> String {
+    async fn server_with_creation_status(status: hyper::StatusCode) -> String {
         async fn handle(
             request: hyper::Request<hyper::body::Incoming>,
+            status: hyper::StatusCode,
         ) -> Result<hyper::Response<http_body_util::Full<bytes::Bytes>>, std::convert::Infallible> {
+            let mut response_status = hyper::StatusCode::OK;
             let body = match (request.method().as_str(), request.uri().path()) {
                 ("GET", "/api/v1/system/identity") => serde_json::json!({"data": {
                     "product": "tilecast", "installationId": installation().to_string(),
                     "organizationName": "Library", "apiVersion": "v1", "pairingEnabled": true}}),
+                ("POST", "/api/v1/player/pairing-sessions") if !status.is_success() => {
+                    response_status = status;
+                    serde_json::json!({"error": {"code": "rate_limited", "message": "Try again later."}})
+                }
                 ("POST", "/api/v1/player/pairing-sessions") => serde_json::json!({"data": {
                     "id": uuid::Uuid::from_u128(9), "code": "ABC123", "pollSecret": "p".repeat(43),
                     "expiresAt": "2027-01-15T08:10:00Z", "serverTime": "2027-01-15T08:00:00Z",
@@ -339,6 +437,7 @@ mod tests {
                 _ => serde_json::json!({"error": {"code": "not_found", "message": "Not found."}}),
             };
             Ok(hyper::Response::builder()
+                .status(response_status)
                 .header("content-type", "application/json")
                 .body(http_body_util::Full::new(bytes::Bytes::from(body.to_string())))
                 .unwrap())
@@ -348,13 +447,18 @@ mod tests {
         tokio::spawn(async move {
             loop {
                 let Ok((stream, _)) = listener.accept().await else { return };
+                let service = hyper::service::service_fn(move |request| handle(request, status));
                 tokio::spawn(
                     hyper::server::conn::http1::Builder::new()
-                        .serve_connection(hyper_util::rt::TokioIo::new(stream), hyper::service::service_fn(handle)),
+                        .serve_connection(hyper_util::rt::TokioIo::new(stream), service),
                 );
             }
         });
         format!("http://{address}")
+    }
+
+    async fn server() -> String {
+        server_with_creation_status(hyper::StatusCode::OK).await
     }
 
     /// Studio's half: seals `payload` for the key in a QR code URL.
@@ -364,35 +468,14 @@ mod tests {
             fragment.split('&').map(|pair| pair.split_once('=').unwrap()).collect();
         let code = params["r"];
         let player = URL_SAFE_NO_PAD.decode(params["k"]).unwrap();
-        let rng = ring::rand::SystemRandom::new();
-        let ephemeral = agreement::EphemeralPrivateKey::generate(&agreement::ECDH_P256, &rng).unwrap();
-        let epk = ephemeral.compute_public_key().unwrap().as_ref().to_vec();
-        let mut salt = epk.clone();
-        salt.extend_from_slice(&player);
-        let key: aead::UnboundKey = agreement::agree_ephemeral(
-            ephemeral,
-            &agreement::UnparsedPublicKey::new(&agreement::ECDH_P256, &player),
-            |shared| {
-                hkdf::Salt::new(hkdf::HKDF_SHA256, &salt)
-                    .extract(shared)
-                    .expand(&[b"tilecast-setup-v1".as_slice()], &aead::AES_256_GCM)
-                    .unwrap()
-                    .into()
-            },
-        )
-        .unwrap();
-        let mut iv = [0u8; 12];
-        rng.fill(&mut iv).unwrap();
-        let mut ct = payload.to_string().into_bytes();
-        aead::LessSafeKey::new(key)
-            .seal_in_place_append_tag(aead::Nonce::assume_unique_for_key(iv), aead::Aad::from(code.as_bytes()), &mut ct)
-            .unwrap();
-        Envelope::parse(
-            &serde_json::json!({"v": 1, "epk": URL_SAFE_NO_PAD.encode(epk), "iv": URL_SAFE_NO_PAD.encode(iv),
-                "ct": URL_SAFE_NO_PAD.encode(ct)})
-            .to_string(),
-        )
-        .unwrap()
+        use hpke::{Deserializable, Kem, Serializable, aead::AesGcm256, kdf::HkdfSha256, kem::XWing};
+        let player = <XWing as Kem>::PublicKey::from_bytes(&player).unwrap();
+        let (enc, mut sender) =
+            hpke::setup_sender::<AesGcm256, HkdfSha256, XWing>(&hpke::OpModeS::Base, &player, b"tilecast-setup-v2")
+                .unwrap();
+        let ct = sender.seal(payload.to_string().as_bytes(), code.as_bytes()).unwrap();
+        let envelope = serde_json::json!({"v": 2, "enc": URL_SAFE_NO_PAD.encode(enc.to_bytes()), "ct": URL_SAFE_NO_PAD.encode(ct)});
+        Envelope::parse(&envelope.to_string()).unwrap()
     }
 
     struct Running {
@@ -412,6 +495,10 @@ mod tests {
     }
 
     fn start() -> Running {
+        start_with_code(false)
+    }
+
+    fn start_with_code(code: bool) -> Running {
         let dir = tempfile::tempdir().unwrap();
         let state = StateDb::open(dir.path().join("state.db"), OpenOptions::default()).unwrap();
         let clock = ManualClock::new(Timestamp::from_unix_millis(1_800_000_000_000).unwrap());
@@ -421,6 +508,7 @@ mod tests {
             address: RelayAddress::default(),
             outcomes: tokio::sync::Mutex::new(outcomes),
             codes: Mutex::default(),
+            code_urls: Mutex::new(code.then(Vec::new)),
         });
         let core = PlayerCore::new(Dependencies { state, clock })
             .pairing(stores.clone(), stores.clone())
@@ -447,7 +535,7 @@ mod tests {
 
     fn ready_url(host: &Host) -> Option<(String, bool)> {
         match host.last_phone() {
-            Some(PhoneSetupView::Ready { url, rejected }) => Some((url, rejected)),
+            Some(PhoneSetupView::Ready { url, rejected, .. }) => Some((url, rejected)),
             _ => None,
         }
     }
@@ -458,7 +546,7 @@ mod tests {
         let server = server().await;
         let (url, rejected) = until(&running.host, ready_url).await;
         assert!(!rejected);
-        assert!(url.starts_with("https://setup.tilecast.org/#v=1&r="));
+        assert!(url.starts_with("https://setup.tilecast.org/#v=2&r="));
         let envelope = seal(&url, serde_json::json!({"serverUrl": server, "installationId": installation()}));
         running.script.send(Ok(RelayOutcome::Envelope(envelope))).unwrap();
         until(&running.host, |host| {
@@ -466,6 +554,87 @@ mod tests {
         })
         .await;
         assert_eq!(running.stores.session.lock().unwrap().as_ref().map(|s| s.code.clone()), Some("ABC123".into()));
+        assert!(!running.core.phone_active());
+    }
+
+    #[tokio::test]
+    async fn a_code_entry_requires_local_confirmation_and_decline_rotates_it() {
+        let running = start_with_code(true);
+        let (qr, code) = until(&running.host, |host| match host.last_phone() {
+            Some(PhoneSetupView::Ready { url, code: Some(code), .. }) => Some((url, code)),
+            _ => None,
+        })
+        .await;
+        let code_url = running.relay.code_urls.lock().unwrap().as_ref().unwrap()[0].clone();
+        assert_ne!(code_url, qr);
+        let envelope = seal(
+            &code_url,
+            serde_json::json!({
+                "serverUrl": "https://studio.example.org", "installationId": installation()
+            }),
+        );
+        running.script.send(Ok(RelayOutcome::Envelope(envelope))).unwrap();
+        until(&running.host, |host| match host.last_phone() {
+            Some(PhoneSetupView::Confirm { url, code: current }) => {
+                assert_eq!(url, "https://studio.example.org");
+                assert_eq!(current, code);
+                Some(())
+            }
+            _ => None,
+        })
+        .await;
+        assert!(running.stores.session.lock().unwrap().is_none());
+        assert!(!running.core.respond_phone_setup("ZZZZZZZZ", true));
+        assert!(running.core.respond_phone_setup(&code, false));
+        assert!(!running.core.respond_phone_setup(&code, true));
+        until(&running.host, |host| match host.last_phone() {
+            Some(PhoneSetupView::Ready { code: Some(next), .. }) if next != code => Some(()),
+            _ => None,
+        })
+        .await;
+        assert!(running.stores.session.lock().unwrap().is_none());
+    }
+
+    #[tokio::test]
+    async fn a_rate_limited_handoff_replaces_the_consumed_code_and_can_retry() {
+        let running = start();
+        let rate_limited = server_with_creation_status(hyper::StatusCode::TOO_MANY_REQUESTS).await;
+        let (first, _) = until(&running.host, ready_url).await;
+        let envelope = seal(&first, serde_json::json!({"serverUrl": rate_limited, "installationId": installation()}));
+        running.script.send(Ok(RelayOutcome::Envelope(envelope))).unwrap();
+        let (next, rejected) = until(&running.host, |host| ready_url(host).filter(|(url, _)| *url != first)).await;
+        assert!(rejected);
+        assert!(running.core.phone_active());
+        assert!(running.stores.session.lock().unwrap().is_none());
+
+        let server = server().await;
+        let envelope = seal(&next, serde_json::json!({"serverUrl": server, "installationId": installation()}));
+        running.script.send(Ok(RelayOutcome::Envelope(envelope))).unwrap();
+        until(&running.host, |host| {
+            matches!(host.statuses().last(), Some(PairingStatus::Waiting { .. })).then_some(())
+        })
+        .await;
+        assert!(!running.core.phone_active());
+        assert!(running.stores.session.lock().unwrap().is_some());
+    }
+
+    #[tokio::test]
+    async fn a_rate_limited_manual_address_keeps_phone_setup_available() {
+        let running = start();
+        let rate_limited = server_with_creation_status(hyper::StatusCode::TOO_MANY_REQUESTS).await;
+        let (first, _) = until(&running.host, ready_url).await;
+        assert!(running.core.begin(&rate_limited, "test", &*running.host).await.is_err());
+        assert!(running.core.phone_active());
+        assert!(running.stores.session.lock().unwrap().is_none());
+
+        let (url, _) = until(&running.host, |host| ready_url(host).filter(|(url, _)| *url != first)).await;
+        let server = server().await;
+        let envelope = seal(&url, serde_json::json!({"serverUrl": server, "installationId": installation()}));
+        running.script.send(Ok(RelayOutcome::Envelope(envelope))).unwrap();
+        until(&running.host, |host| {
+            matches!(host.statuses().last(), Some(PairingStatus::Waiting { .. })).then_some(())
+        })
+        .await;
         assert!(!running.core.phone_active());
     }
 

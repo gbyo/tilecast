@@ -21,12 +21,10 @@ credential, or, for a command, when playback is disabled.
 ## Sync groups change more screens than you select
 
 A screen in a sync group shares that group's assignment. Assigning one member
-assigns every member. This is how sync groups work, and it is the reason the
-preview exists.
+assigns every member.
 
 The preview adds those screens, marks each one with the group that included it,
-and states the total in a warning. A selection of six screens can be a change
-to sixty, and you see that before it happens.
+and states the total in a warning.
 
 ## Actions
 
@@ -49,32 +47,22 @@ and the audit entries are identical.
 - **Player policy.** A group policy already applies one policy to every screen
   in the group. Use **Settings** on the sync group.
 
-Both already do this work. A second path to the same result would drift from the
-first.
-
 ## Undo
 
 An assignment change or an enable change can be undone for 15 minutes. Undo
 restores the previous assignment for each screen it changed.
 
-The window is short on purpose. Undo is for the misclick you notice at once. The
-longer the window, the more likely undo would quietly reverse a deliberate later
-change by somebody else.
+Undo writes new audit entries and increments the manifest revision.
 
-Undo is an ordinary change: it writes its own audit entries and bumps the
-manifest again. It does not rewrite history.
-
-**A command cannot be undone.** A Player may collect it immediately. Tilecast
-says so before you send, and offers no undo control afterward.
+**A command cannot be undone.** A Player may collect it immediately. Studio warns you before sending.
 
 ## Limits and safety
 
-- No more than 500 screens in one operation. A larger request is refused rather
-  than half applied.
+- The Server rejects requests for more than 500 screens.
 - Apply sends the change count from the preview you confirmed. When the fleet
   has moved since -- somebody else reassigned a screen, a group gained a member
   -- the apply is refused with `bulk_operation_stale` and you review again.
 - A screen that fails during apply is reported with its reason. The rest of the
-  operation continues; an operation that half worked says which half.
+  operation continues.
 - Every operation is recorded with the per-screen outcome, and the individual
   changes keep their own audit entries.

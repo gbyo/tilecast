@@ -90,6 +90,7 @@ stage() {
     --bin-dir "$CARGO_TARGET_DIR/release" --renderer /cache/renderer/tilecast-renderer-wpe \
     --web-renderer /cache/web-renderer/tilecast-web-renderer-wpe \
     --session-bridge /cache/bridge/tilecast-session-bridge \
+    --wayland-connector /cache/bridge/tilecast-wayland-connector \
     --gst-plugin-dir /cache/renderer/gstreamer-1.0 --runtime-dir /cache/runtime --sbom "$1" \
     --uxplay-dir /cache/uxplay-out \
     --updater-compatibility-file "$release/updater-compatibility.txt" \
@@ -104,14 +105,8 @@ stage /cache/sbom.cdx.json
 cp /cache/sbom.cdx.json "/out/tilecast-edge-$version-$arch.sbom.cdx.json"
 
 manifest=/out/tree/tilecast-edge-release.json
-if [ -n "${TILECAST_UPDATE_MANIFEST_PRIVATE_KEY:-}" ]; then
-  openssl pkeyutl -sign -rawin -inkey "$TILECAST_UPDATE_MANIFEST_PRIVATE_KEY" -in "$manifest" |
-    openssl base64 -A > "$manifest.sig"
-  openssl pkeyutl -verify -rawin -pubin -inkey "${TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_FILE:?}" -in "$manifest" \
-    -sigfile <(openssl base64 -d -A -in "$manifest.sig")
-  # The migrator verifies the same way it will on a screen.
-  mkdir -p /cache/verify
-  openssl pkey -pubin -in "$TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_FILE" -outform DER | tail -c 32 | base64 > /cache/verify/key
+if [[ -n ${TILECAST_UPDATE_MANIFEST_PRIVATE_KEY:-} || -n ${TILECAST_PLAYER_RELEASE_ML_DSA_PRIVATE_KEY:-} || -n ${TILECAST_RELEASE_VERIFIER:-} ]]; then
+  bash /src/scripts/release/sign-player-release.sh "$manifest"
 else
   echo "build-edge-release: no signing key; the tree is unsigned" >&2
 fi
@@ -128,11 +123,8 @@ state_schema=$(python3 "$release/inputs.py" state-schema)
 envelope="/out/tilecast-edge-update-$arch.json"
 python3 "$release/envelope.py" --tree /out/tree --archive "/out/$archive" --arch "$arch" \
   --state-schema "$state_schema" --channel "${TILECAST_EDGE_CHANNEL:-stable}" --out "$envelope"
-if [ -n "${TILECAST_UPDATE_MANIFEST_PRIVATE_KEY:-}" ]; then
-  openssl pkeyutl -sign -rawin -inkey "$TILECAST_UPDATE_MANIFEST_PRIVATE_KEY" -in "$envelope" |
-    openssl base64 -A > "$envelope.sig"
-  openssl pkeyutl -verify -rawin -pubin -inkey "$TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_FILE" -in "$envelope" \
-    -sigfile <(openssl base64 -d -A -in "$envelope.sig")
+if [[ -n ${TILECAST_UPDATE_MANIFEST_PRIVATE_KEY:-} || -n ${TILECAST_PLAYER_RELEASE_ML_DSA_PRIVATE_KEY:-} || -n ${TILECAST_RELEASE_VERIFIER:-} ]]; then
+  bash /src/scripts/release/sign-player-release.sh "$envelope"
 fi
 (cd /out && sha256sum "$archive" "tilecast-edge-$version-$arch.json" "tilecast-edge-$version-$arch.sbom.cdx.json" \
   "tilecast-edge-update-$arch.json" \

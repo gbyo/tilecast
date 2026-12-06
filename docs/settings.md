@@ -1,6 +1,31 @@
 # Settings and player policies
 
-Tilecast separates deployment configuration, organization settings, group policies, screen overrides, and user preferences. Deployment values remain environment-controlled and secret values or sensitive paths are never returned by the API.
+Tilecast separates deployment configuration, organization settings, group policies, screen overrides, and user preferences. Deployment settings are separate from organization settings. The System
+configuration endpoint lists a closed set of deployment settings and their
+sources. It never returns secret values or secret file paths.
+
+The Container installation reads external environment values or built-in
+defaults. Studio does not write these settings. For Managed installations,
+the Supervisor handshake identifies settings that it owns and those that
+it permits Studio to change. A configured value outside that list is
+external. If the Supervisor is unreachable, Studio offers no host changes.
+An Owner can change SMTP and network settings through the restricted
+Supervisor protocol. System Overview, Performance, and Storage also let an Owner
+change log level, online font catalog availability, media worker count, video
+width, height and frame rate limits, scheduling capacity, the prefetch ceiling,
+upload ceiling, media disk reserve, and cached Player update retention.
+The Supervisor checks the deployment revision,
+restarts the Server, and restores the previous generation if activation
+fails. The organization upload limit and Player prefetch window can be lower than
+the corresponding Server ceilings. The effective prefetch window is capped
+even when an inherited default or older override exceeds the ceiling.
+Other deployment settings remain read-only. See [Tilecast Managed](tilecast-managed.md).
+
+The organization setting `onboarding.state` stores the state of Managed
+guided setup: `pending`, `completed`, or `dismissed`. It does not change
+Container setup or installation detection.
+Organization settings PATCH requests change only the specified keys at the
+requested revision. Reset and import can replace the stored settings.
 
 The typed registry in `apps/server/internal/settings/registry.go` is closed: every key has a stable name, scope, type, default, validation, application timing, and documentation metadata. Unknown keys and keys used at the wrong scope are rejected. Runtime values remain bounded by deployment hard limits.
 
@@ -47,7 +72,7 @@ The supported playback defaults are `defaultVolume`, `defaultFitMode`, `defaultI
 
 Raw HDMI-CEC is not a supported Android player setting. Android Power Assist uses the platform's bounded sleep/wake behavior, while Linux Display Control is capability-reported and separately managed. The former `power.cec_assist_enabled` write-only setting is no longer exposed or included in effective PlayerConfig.
 
-The registry intentionally does not expose scheduling keys that have no runtime effect. Scheduling defaults are the typed schedule fields and the production resolver's built-in precedence, not hidden write-only policy values.
+The registry exposes only scheduling keys with a runtime effect. Scheduling defaults come from the typed schedule fields and the resolver's built-in precedence.
 
 The policy key `edge.airplay.beta_enabled` defaults to `false` and is managed by the dedicated **AirPlay · Beta** card on an Edge screen's Settings page rather than the generic policy editor. The Server projects it as `features.airplayBetaEnabled`. Edge applies a new configuration revision immediately: enabling it allows single-screen AirPlay when the receiver dependencies are healthy, and disabling it ends an active AirPlay session. The setting does not enable Display Group AirPlay.
 
@@ -59,7 +84,20 @@ Enforcement is a session flag, not a login refusal. A covered account with no fa
 
 ## Import, export, and maintenance
 
-Owner exports contain schema version, timestamp, Tilecast version, organization settings, and group policy metadata. They exclude passwords, sessions, device credentials, connection strings, signing keys, website state, media files, and user preferences. Import requires validation, preview, confirmation, revision checking, and audit.
+Owner exports contain schema version, timestamp, Tilecast version, organization settings, and active Display Group and screen policies. Exports omit policies for deleted groups and archived screens. They exclude passwords, sessions, device credentials, connection strings, signing keys, website state, media files, and user preferences. Import requires validation, preview, confirmation, revision checking, and audit.
+
+The organization export contains explicit writable overrides and the
+organization name, not the merged defaults. An inherited upload limit does
+not become an explicit override during import. Preview and apply check
+explicit values against deployment hard limits. Preview also lists receiver
+overrides that will reset. Studio sends the receiver organization revision
+with the apply request; if it changed after preview, the import is rejected.
+Replacing a timezone override synchronizes the scheduling default timezone,
+including when an omitted timezone returns to its inherited default.
+Import rejects policies for inactive or missing targets. Settings and policy
+writes and changes to target membership or retirement take the same
+transaction lock before row locks. An import commits all settings, policies,
+revision changes, and audit records together.
 
 Retention values are typed and bounded, and cover raw Player events, proof-of-play sessions, screen-state intervals, audit logs, detailed diagnostic metadata, and telemetry rollups. Telemetry rollups are the only telemetry dataset that accumulates — the snapshot is one row per screen updated in place and raw samples are never stored — so they are the only one with a retention bound. See [Activity retention](activity.md#retention) for defaults and hard limits.
 

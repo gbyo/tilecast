@@ -193,11 +193,9 @@ Owners and Administrators can also use typed recovery and synchronization comman
 
 On the TV, allow Tilecast Player under **Install unknown apps**, then approve the Android or Fire OS system installer.
 
-These states are expected. Tilecast does not claim silent installation.
-
 ## Linux player issues
 
-These apply to the Linux AppImage. Server, network, pairing, content, and playback-selection sections above apply to Linux screens too.
+These apply only to recovery of existing retired Legacy AppImage screens. For Edge, see the [Edge documentation](https://tilecast.org/edge/). Server, network, pairing, content, and playback-selection sections above apply to Linux screens too.
 
 ### Start with the logs
 

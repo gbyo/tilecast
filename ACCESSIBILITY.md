@@ -8,7 +8,7 @@ This document describes the accessibility outcomes Tilecast works toward, what w
 
 ## Priorities
 
-Tilecast works toward **WCAG 2.2 Level AA** for user-facing software and documentation where the guidelines apply. This is a development target, not a claim that Tilecast has been independently evaluated or fully conforms to WCAG 2.2 AA.
+Tilecast targets **WCAG 2.2 Level AA** for applicable user-facing software and documentation. Independent evaluation and full conformance have not been established.
 
 We prioritize:
 
@@ -17,7 +17,7 @@ We prioritize:
 - **Clear visual communication.** Color, position, animation, or an icon alone should not be the only way important status or meaning is communicated.
 - **Readable and adaptable interfaces.** Text should remain readable with increased zoom or text size, and interfaces should continue to work at narrow viewport sizes without hiding required actions.
 - **Reduced motion.** Management interfaces, previews, Widgets, and other animated experiences should respect reduced-motion preferences where a user preference is available. Essential information must not depend on motion.
-- **Accessible content authoring.** Tilecast should help people create signage that remains understandable to as many viewers as possible rather than encouraging inaccessible defaults.
+- **Accessible content authoring.** Provide accessible defaults for signage authoring.
 - **Localization.** User-facing text belongs in Tilecast's localization system. English, Spanish, and Russian are currently shipped, and language metadata and translated labels should remain usable by assistive technology.
 - **Consistent interaction patterns.** Prefer established Tilecast design-system components and platform-native controls over custom interaction models when they provide the required behavior.
 
@@ -149,7 +149,7 @@ Accessibility is a shared responsibility of the Tilecast maintainers and contrib
 Maintainers are responsible for:
 
 - Triaging accessibility reports.
-- Preventing known accessibility regressions from being introduced intentionally.
+- Preventing known accessibility regressions.
 - Tracking significant known barriers.
 - Keeping shared UI primitives and design guidance accessible.
 - Making accessibility part of review for significant user-facing work.

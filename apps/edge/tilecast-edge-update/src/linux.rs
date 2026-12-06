@@ -18,9 +18,10 @@ use edge_ipc::client::{ClientOptions, IpcClient};
 use edge_protocol::ipc::Role;
 use edge_protocol::ipc::method::{Empty, Method};
 use edge_protocol::ipc::status::DaemonStatus;
-use zbus::zvariant::OwnedObjectPath;
+use edge_release::desktop::SOCKET_UNIT as DESKTOP_SOCKET;
+use zbus::OwnedObjectPath;
 
-use crate::host::{GUARD_SERVICE, GUARD_TIMER, HostError, UnitActivity, UpdateHost};
+use crate::host::{EDGE_RENDERER, GUARD_SERVICE, GUARD_TIMER, HostError, UnitActivity, UpdateHost};
 
 const EDGE_SOCKET: &str = "/run/tilecast-edge/edge.sock";
 const JOB_TIMEOUT: Duration = Duration::from_secs(90);
@@ -68,14 +69,12 @@ impl LinuxHost {
 
     async fn property<T>(&self, path: &OwnedObjectPath, interface: &str, name: &str) -> Result<T, HostError>
     where
-        T: TryFrom<zbus::zvariant::OwnedValue>,
-        T::Error: Into<zbus::Error>,
+        T: serde::de::DeserializeOwned + zbus::Type,
     {
         let proxy: zbus::Proxy<'_> = zbus::proxy::Builder::new(&self.system)
             .destination("org.freedesktop.systemd1")
-            .and_then(|b| b.path(path.clone()))
-            .and_then(|b| b.interface(interface.to_owned()))
-            .map_err(|e| failed("unit proxy", e))?
+            .path(path.clone())
+            .interface(interface.to_owned())
             .cache_properties(zbus::proxy::CacheProperties::No)
             .build()
             .await
@@ -136,6 +135,9 @@ impl UpdateHost for LinuxHost {
 
     async fn start(&self, unit: &str) -> Result<(), HostError> {
         let manager = self.manager().await?;
+        if unit == DESKTOP_SOCKET {
+            let _ = manager.reset_failed_unit(EDGE_RENDERER).await;
+        }
         let _ = manager.reset_failed_unit(unit).await;
         manager.start_unit(unit, "replace").await.map_err(|e| failed(unit, e))?;
         Ok(())

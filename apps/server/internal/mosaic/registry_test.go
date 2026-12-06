@@ -93,6 +93,34 @@ func TestRegistryDocumentsEveryMetric(t *testing.T) {
 	}
 }
 
+func TestNamedFailureDiagnosticsRequireNewPolicy(t *testing.T) {
+	registry := DefaultRegistry()
+	for _, tc := range []struct {
+		policy  int
+		version string
+		valid   bool
+	}{
+		{1, "other", false},
+		{2, "other", true},
+		{2, "1.6.0", false},
+		{3, "other", true},
+		{3, "1.6.0", true},
+	} {
+		report := validReport()
+		report["policy"] = float64(tc.policy)
+		report["categories"] = []any{"installation", "reliability"}
+		report["reliability"] = map[string]any{
+			"failureDiagnostics": []any{map[string]any{
+				"family": "edge", "version": tc.version,
+				"events": map[string]any{"renderer.failure": float64(1)},
+			}},
+		}
+		if err := registry.Validate(report); (err == nil) != tc.valid {
+			t.Errorf("policy %d version %s: %v (want valid=%v)", tc.policy, tc.version, err, tc.valid)
+		}
+	}
+}
+
 func validReport() map[string]any {
 	return map[string]any{
 		"schema": float64(1), "policy": float64(1),
@@ -202,7 +230,10 @@ func worstCaseReport(t *testing.T, registry *Registry) map[string]any {
 		case "version":
 			return "100.100." + strings.Repeat("9", 2) + string(rune('0'+index%10)) + "-beta.99"[:0] + ""
 		case "packageId":
-			return "org" + string(rune('a'+index%26)) + ".example-package-name.widgets"
+			// The longest accepted ID has four 63-character labels.
+			// Keep IDs distinct across the bounded marketplace rows.
+			label := strings.Repeat("a", 63)
+			return string(rune('a'+index%26)) + label[1:] + "." + label + "." + label + "." + label
 		case "integer":
 			return int64(*field.Max)
 		case "counts":
@@ -535,5 +566,55 @@ func TestPlayerFamilyClassification(t *testing.T) {
 		if got := playerFamily(input[0], input[1]); got != want {
 			t.Errorf("playerFamily(%q, %q) = %q, want %q", input[0], input[1], got, want)
 		}
+	}
+}
+
+func TestPlaybackOverflowDeduplicatesScreensAndPreservesFamilies(t *testing.T) {
+	var rows []row
+	screens := map[string]map[string]bool{}
+	for _, family := range []string{"edge", "android"} {
+		for _, version := range []string{"1.5.0", "1.6.0", OtherValue} {
+			rows = append(rows, row{dimensions: []string{family, version}, values: map[string]any{"observed": int64(60)}})
+			screens[family+"\x00"+version] = map[string]bool{family + "-screen": true}
+		}
+	}
+	bounded := boundPlaybackRows(rows, screens, 4)
+	var total int64
+	families := map[string]bool{}
+	for _, item := range bounded {
+		total += item.values["observed"].(int64)
+		families[item.dimensions[0]] = true
+		if item.values["screens"] != int64(1) {
+			t.Fatalf("screen counted twice after folding: %+v", item)
+		}
+	}
+	if len(bounded) > 4 || total != 360 || len(families) != 2 {
+		t.Fatalf("overflow dropped observations: %+v", bounded)
+	}
+}
+
+func TestDiagnosticOverflowPreservesEventsAndFamilies(t *testing.T) {
+	var rows []row
+	for _, family := range []string{"edge", "android"} {
+		for _, version := range []string{"1.5.0", "1.6.0", "1.7.0", OtherValue} {
+			item := row{dimensions: []string{family, version}, values: map[string]any{}}
+			addCount(item.values, "events", "renderer.process_failed", 1)
+			addCount(item.values, "failureCodes", "renderer_failure", 1)
+			rows = append(rows, item)
+		}
+	}
+	bounded := boundDiagnosticRows(rows, 6)
+	var total int64
+	families := map[string]bool{}
+	for _, item := range bounded {
+		families[item.dimensions[0]] = true
+		count := item.values["events"].(map[string]any)["renderer.process_failed"].(int64)
+		if item.values["failureCodes"].(map[string]any)["renderer_failure"] != count {
+			t.Fatal("failure-code breakdown drifted")
+		}
+		total += count
+	}
+	if len(bounded) > 6 || len(families) != 2 || total != 8 {
+		t.Fatalf("diagnostic overflow: %+v", bounded)
 	}
 }

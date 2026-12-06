@@ -7,9 +7,34 @@ Use **Settings** > **Player updates** to deploy signed Tilecast Player releases.
 
 import { Steps, TabItem, Tabs } from "@astrojs/starlight/components";
 
-## Find or add a release
+## Update a screen
 
-Choose **Android**, **Linux Legacy**, **Tilecast Edge**, or **Windows** in the **Player family** filter, then open **Releases**. Your family and view stay in the URL, so bookmarks and browser navigation restore them.
+**Overview** opens by default and shows the installed version, recommended
+compatible Stable release, and update status across Player families.
+Select a status count to filter the fleet. Search by screen name and use the
+Player family filter to narrow the results. Each screen shows its connection
+status and installed version next to the recommended version.
+
+<Steps>
+
+1. Find the screen and select **Update**. The recommended version and screen are already selected. To update several screens, select their checkboxes or **Select visible updates**. Review the selected screens in each build's group. Changing the status, family, or search filter clears your selection.
+2. Review the target version, release size and preparation status, and the installed versions of the selected screens. Select an installation mode and optional canary, then select **Deploy update**. Use **Choose another version** to review a different version for the same Player family and architecture where applicable.
+
+</Steps>
+
+Owners can prepare a signed GitHub artifact as part of this review. Keep the
+review open while the server downloads and verifies it; Tilecast checks the
+selected screens again before creating a rollout. Select **Cancel** during
+preparation to stop the rollout; the Server can finish preparing the artifact
+without deploying it. Once Studio submits the rollout, wait for the response.
+Administrators need an already-prepared artifact. If selected screens require different builds, review
+each build separately. Select **View rollout** to follow an existing update.
+After an Android **Download only** rollout is ready, the screen can be selected
+for installation from the Overview.
+
+## Find or add a release (advanced)
+
+Choose **Android**, **Linux Legacy (retired)**, **Tilecast Edge**, or **Windows** in the **Player family** filter, then open **Releases**. Your family and view stay in the URL, so bookmarks and browser navigation restore them.
 
 <Steps>
 
@@ -21,7 +46,7 @@ Choose **Android**, **Linux Legacy**, **Tilecast Edge**, or **Windows** in the *
 
 Edge and Windows versions can have both `x86_64` and `aarch64` artifacts. The library groups those variants under the GitHub version, but each deployment uses one architecture. Direct uploads remain separate entries.
 
-If GitHub reports an error, the library keeps the releases it already has and shows the error. Use **Sync releases** to retry. Owners can open **More** > **Configure source** to configure GitHub's OAuth App client ID, connect with a device code, or disconnect a local connection. An environment-managed token must be changed on the server.
+If GitHub reports an error, Tilecast keeps the releases it already has and shows the error across all Player Updates views. Use **Sync releases** to retry. Owners can open **More** > **Configure source** to configure GitHub's OAuth App client ID, connect with a device code, or disconnect a local connection. An environment-managed token must be changed on the server.
 
 ### Upload signed files directly
 
@@ -38,12 +63,12 @@ Select **Upload and verify**. Transfer shows actual upload progress. Verificatio
 
 Cache removal asks for confirmation and is unavailable while an active or paused deployment uses the release. A GitHub artifact can be downloaded again. A purged direct upload must be uploaded again.
 
-## Deploy an update
+## Choose a release and targets manually
 
 <Steps>
 
 1. Select **Deploy update**, or choose an artifact's **Deploy** action in **Releases**.
-2. Choose a ready release in **Release**. Check the architecture for Edge or Windows, then select **Continue**.
+2. Choose a ready release in **Release**, or if you are an Owner, a signed GitHub release that can be prepared. Check the architecture for Edge or Windows, then select **Continue**.
 3. Search for screens or Display Groups in **Targets**. Add targets or use **Select all eligible**. Review the resolved screen count and warnings, then select **Continue**.
 4. Choose **Install now**, **Download only**, or **Maintenance window** in **Rollout**. For a maintenance window, choose a future date and time in your browser's local timezone.
 5. Enable **Canary rollout** if you want a small cohort to update first. Choose a size smaller than the eligible fleet. Remaining screens wait until every canary succeeds.
@@ -59,7 +84,7 @@ Offline screens can receive queued commands after reconnecting, within the seven
 
 ## Follow a rollout
 
-**Deployments** opens by default. Active deployments and attention states appear before recent history. Each row shows a version, architecture, status, target count, and a sentence describing the outcome.
+Open **Deployments** to see active rollouts and history. Active deployments and attention states appear before recent history. Each row shows a version, architecture, status, target count, and a sentence describing the outcome.
 
 Select **View rollout** to inspect screens. Use **Needs attention**, **In progress**, **Finished**, or **All**, and search by screen name. Each screen shows its current and expected version, canary status, and last report. Downloading shows actual bytes and percentage; installation and reconnection show status without a percentage.
 
@@ -79,7 +104,7 @@ The operating system may require local installation permission or approval on ea
 
 <TabItem label="Linux">
 
-Linux Legacy updates apply to Players running as a managed AppImage. Each Player restarts into the new version.
+Linux Legacy is retired. Historical verified releases remain available for recovery of existing managed AppImage screens. No new Legacy releases are published.
 
 </TabItem>
 

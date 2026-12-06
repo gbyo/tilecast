@@ -25,6 +25,7 @@ tracing.workspace = true
 uuid.workspace = true
 
 [dev-dependencies]
+hpke.workspace = true
 player-cas = { workspace = true, features = ["test-util"] }
 player-types = { workspace = true, features = ["test-util"] }
 tempfile.workspace = true

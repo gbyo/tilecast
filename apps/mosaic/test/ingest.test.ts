@@ -2,12 +2,14 @@ import { env, exports } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { resetConfigCache } from "../src/config";
 import { meter, resetMeter } from "../src/db";
+import { MAX_REPORT_BYTES } from "../src/registry";
 import {
   newInstallation,
   ORIGIN,
   randomId,
   report,
   send,
+  signedHeaders,
   today,
 } from "./helpers";
 
@@ -38,6 +40,54 @@ beforeEach(async () => {
 });
 
 describe("report ingestion", () => {
+  it("rotates a retained identity once, with proof from both keys", async () => {
+    const previous = await newInstallation();
+    const next = { ...(await newInstallation("ML-DSA-65")), id: previous.id };
+    const other = { ...(await newInstallation("ML-DSA-65")), id: previous.id };
+    const document = report(previous);
+    expect((await send(previous, "/v1/reports", document)).status).toBe(202);
+
+    const path = "/v1/rotate-key";
+    const rotation = JSON.stringify({
+      installationId: previous.id,
+      publicKey: next.publicKey,
+    });
+    const bytes = new TextEncoder().encode(rotation);
+    const timestamp = Math.floor(Date.now() / 1000);
+    const headers = await signedHeaders(previous, path, bytes, { timestamp });
+    const signatures = await Promise.all(
+      [next, other].map(
+        async (identity) =>
+          (await signedHeaders(identity, path, bytes, { timestamp }))[
+            "Mosaic-Signature"
+          ] ?? "",
+      ),
+    );
+    const rotate = (proof: string) =>
+      exports.default.fetch(`${ORIGIN}${path}`, {
+        method: "POST",
+        headers: { ...headers, "Mosaic-New-Signature": proof },
+        body: rotation,
+      });
+    expect((await rotate(signatures[1]!)).status).toBe(401);
+    expect((await rotate(signatures[0]!)).status).toBe(200);
+    expect((await rotate(signatures[0]!)).status).toBe(200);
+    expect((await send(next, "/v1/reports", document)).status).toBe(200);
+    const usage = await env.DB.prepare(
+      "SELECT accepted, registered FROM usage",
+    ).first();
+    expect(usage).toEqual({ accepted: 1, registered: 1 });
+    expect(await count("windows")).toBe(1);
+
+    expect(
+      (await send(previous, "/v1/delete", { installationId: previous.id }))
+        .status,
+    ).toBe(401);
+    expect(
+      (await send(next, "/v1/delete", { installationId: next.id })).status,
+    ).toBe(200);
+  });
+
   it("accepts a signed, valid report and stores one snapshot and one window", async () => {
     const installation = await newInstallation();
     const response = await send(
@@ -214,11 +264,22 @@ describe("report ingestion", () => {
 
   it("refuses oversized bodies before reading them", async () => {
     const installation = await newInstallation();
-    const big = JSON.stringify({
+    const document = JSON.stringify({
       ...report(installation),
-      padding: "x".repeat(20_000),
+      policy: 2,
     });
+    const big = document.padEnd(MAX_REPORT_BYTES + 1, " ");
     expect((await send(installation, "/v1/reports", big)).status).toBe(413);
+    expect(await count("installations")).toBe(0);
+    expect(
+      (
+        await send(
+          installation,
+          "/v1/reports",
+          document.padEnd(MAX_REPORT_BYTES, " "),
+        )
+      ).status,
+    ).toBe(202);
     const declared = await exports.default.fetch(`${ORIGIN}/v1/reports`, {
       method: "POST",
       headers: {
@@ -228,6 +289,40 @@ describe("report ingestion", () => {
       body: "{}",
     });
     expect(declared.status).toBe(413);
+  });
+
+  it("accepts family-only policy 2 diagnostics but requires policy 3 for named releases", async () => {
+    const first = await newInstallation();
+    const named = {
+      family: "edge",
+      version: "1.6.0",
+      events: { "renderer.failure": 1 },
+      failureCodes: { renderer_failure: 1 },
+    };
+    const diagnosticsReport = (policy: number, version: string) => ({
+      ...report(first),
+      policy,
+      reliability: { failureDiagnostics: [{ ...named, version }] },
+    });
+    resetMeter();
+    expect(
+      (await send(first, "/v1/reports", diagnosticsReport(1, "other"))).status,
+    ).toBe(400);
+    expect(
+      (await send(first, "/v1/reports", diagnosticsReport(2, named.version)))
+        .status,
+    ).toBe(400);
+    expect(meter.rowsWritten).toBe(0);
+    expect(
+      (await send(first, "/v1/reports", diagnosticsReport(2, "other"))).status,
+    ).toBe(202);
+    const second = await newInstallation();
+    const upgraded = {
+      ...diagnosticsReport(3, named.version),
+      installationId: second.id,
+    };
+    expect((await send(second, "/v1/reports", upgraded)).status).toBe(202);
+    expect(await count("windows")).toBe(2);
   });
 
   it("pauses ingestion with the kill switch and caps daily reports", async () => {

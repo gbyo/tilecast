@@ -1,0 +1,23 @@
+[Unit]
+Description=Tilecast Edge Wayland session handoff
+Documentation=https://github.com/gbyo/tilecast/blob/main/docs/tilecast-edge-desktop.md
+ConditionPathExists=/etc/tilecast-edge/desktop-session.conf
+# This is a graphical-session listener, not an early-boot socket. Allow
+# migration recovery to finish before it can activate the renderer.
+DefaultDependencies=no
+After=local-fs.target systemd-logind.service
+Before=display-manager.service shutdown.target
+Conflicts=shutdown.target
+
+[Socket]
+ListenSequentialPacket=/run/tilecast-edge-desktop/wayland.sock
+FileDescriptorName=wayland-session
+# Provisioning sets SocketUser to the selected local UID in a root-owned
+# drop-in. Until then only root can reach the listener.
+SocketMode=0600
+DirectoryMode=0755
+Backlog=4
+RemoveOnStop=yes
+
+[Install]
+WantedBy=multi-user.target

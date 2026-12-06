@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "status": "active",
+  "repository": {
+    "name": "gbyo/tilecast",
+    "branch": "managed-tuf",
+    "hostName": "tilecast.org",
+    "metadataUrl": "https://tilecast.org/managed-tuf/metadata/",
+    "targetsUrl": "https://tilecast.org/managed-tuf/targets/"
+  },
+  "onlineSigning": {
+    "method": "file",
+    "algorithm": "ml-dsa-65/1",
+    "githubEnvironment": "tuf-online",
+    "environmentSecret": "TUF_ONLINE_PRIVATE_KEY"
+  },
+  "roles": {
+    "root": {
+      "keys": "offline",
+      "signers": 3,
+      "threshold": 2,
+      "expiryDays": 365,
+      "signingPeriodDays": 60
+    },
+    "targets": {
+      "keys": "online",
+      "signers": 1,
+      "threshold": 1,
+      "expiryDays": 90,
+      "signingPeriodDays": 30
+    },
+    "snapshot": {
+      "keys": "online",
+      "signers": 1,
+      "threshold": 1,
+      "expiryDays": 14,
+      "signingPeriodDays": 7
+    },
+    "timestamp": {
+      "keys": "online",
+      "signers": 1,
+      "threshold": 1,
+      "expiryDays": 7,
+      "signingPeriodDays": 5
+    }
+  },
+  "releaseSigning": {
+    "method": "file",
+    "algorithm": "ml-dsa-65/1",
+    "githubEnvironment": "tuf-release",
+    "environmentSecret": "TUF_RELEASE_PRIVATE_KEY"
+  }
+}

@@ -15,7 +15,7 @@ If the normal fallback contains outdated hours, correct it as well. A temporary 
 
 Follow [Create a recurring weekday schedule](../../schedules/) and choose the one-time timing option for a specific holiday closure. For a notice spanning a weekend, enter both the start and end with the venue's timezone.
 
-Select the screens that need the notice, such as entrances and service desks. Some departments may stay open while others close, so check targets rather than applying the same message to the entire fleet.
+Select the screens that need the notice, such as entrances and service desks. Check which departments remain open before choosing your targets.
 
 Inspect the next-run check for competing schedules. A higher-priority presentation or temporary Takeover may affect what visitors see.
 

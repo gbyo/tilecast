@@ -1,5 +1,6 @@
 import type {
   PackageCapabilities,
+  PackageConnectionReview,
   PackageServiceGrant,
   PluginStoreEntry,
   PluginStoreScreenshot,
@@ -237,7 +238,8 @@ export type CapabilityRow =
   | { kind: "background"; jobs: { id: string; intervalMinutes: number }[] }
   | { kind: "realtime"; jobs: { id: string; intervalSeconds: number }[] }
   | { kind: "studioUI" }
-  | { kind: "service"; grant: PackageServiceGrant };
+  | { kind: "service"; grant: PackageServiceGrant }
+  | { kind: "connection"; connection: PackageConnectionReview };
 
 export function capabilityRows(
   capabilities: PackageCapabilities | undefined,
@@ -257,12 +259,46 @@ export function capabilityRows(
   for (const grant of capabilities?.services ?? []) {
     rows.push({ kind: "service", grant });
   }
+  for (const connection of capabilities?.connections ?? []) {
+    rows.push({ kind: "connection", connection });
+  }
   return rows;
+}
+
+/**
+ * How a reviewed service grant may run. `unattended` grants work while the
+ * plugin runs automatically, without a signed-in person, so the review says
+ * so in words instead of leaving it to the service name.
+ */
+export type ServiceAccess = {
+  studio: boolean;
+  background: boolean;
+  system: boolean;
+  unattended: boolean;
+};
+
+export function serviceAccess(
+  grant: PackageServiceGrant,
+): ServiceAccess | null {
+  const contexts = new Set(grant.contexts ?? []);
+  for (const operation of grant.operations) {
+    for (const context of operation.contexts ?? []) contexts.add(context);
+  }
+  if (contexts.size === 0) return null;
+  const background = contexts.has("background");
+  const system = contexts.has("system");
+  return {
+    studio: contexts.has("studio"),
+    background,
+    system,
+    unattended: background || system,
+  };
 }
 
 export function capabilityRowKey(row: CapabilityRow): string {
   if (row.kind === "service")
     return `service:${row.grant.id}@${row.grant.version}`;
+  if (row.kind === "connection") return `connection:${row.connection.id}`;
   return row.kind;
 }
 

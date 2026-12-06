@@ -47,7 +47,7 @@ Tilecast has separate credentials for each kind of client. One credential cannot
 
 A [personal access token](../../integrations/personal-access-tokens/) reaches the same management routes as Studio. Tilecast Server checks the account's current role and screen access on every request, and the token's `read`, `write`, and `admin` scopes limit it further. Bearer requests don't send a CSRF token. The [`tilecast` CLI](../../integrations/cli/) and [MCP server](../../integrations/mcp/) use this same API.
 
-Integration tokens are intentionally limited. The supported capabilities are **Write Manual Table rows** and **Read fleet health**. They do not provide general Studio access. See [Create an integration token](../../integrations/tokens/) for token lifecycle and [supported integration requests](../../integrations/) for examples.
+Integration tokens support only **Write Manual Table rows** and **Read fleet health**. See [Create an integration token](../../integrations/tokens/) and [supported integration requests](../../integrations/) for examples.
 
 ## Handle limits and retries
 
@@ -78,18 +78,16 @@ visible as `historical_expectation_unavailable`; today's assignments do not
 fill it.
 
 Current evidence includes the selected source, alternatives, schedule
-precedence, the next reevaluation boundary, manifest synchronization, and
-reported Widget presentation support. A reevaluation boundary does not promise
-that the content changes. Synchronization and capability reports describe the
-latest known state, including when you ask about the future.
+precedence, the time of the next schedule check, manifest synchronization,
+and reported Widget support. Future requests use the latest synchronization
+and capability reports.
 
 Selected content also includes its current name and known revision. Layout
 revisions refer to the published version. Historical responses keep recorded
 identities and revisions; they do not borrow today's names.
 
-This response describes expected selection. It does not prove what appeared
-on the physical display, report media readiness, or reproduce device decoder
-behavior. The [Screen playback explanation](../../screens/explain-playback/)
+Use Activity for Player-reported playback and diagnostics for media readiness
+and decoder behavior. The [Screen playback explanation](../../screens/explain-playback/)
 uses this endpoint in Studio. See the
 [Playback Plan engineering contract](https://github.com/gbyo/tilecast/blob/main/docs/playback-plan.md)
 for evidence boundaries and error codes.

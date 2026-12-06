@@ -2,9 +2,9 @@
   "$comment": "Mosaic metric registry. This file is the outbound allowlist for Tilecast Server and the inbound schema for the Mosaic collector. A field that is not listed here can never be sent or accepted. Change it only through the review process in docs/mosaic.md.",
   "registryVersion": 1,
   "schema": 1,
-  "policy": 1,
+  "policy": 3,
   "limits": {
-    "maxReportBytes": 16384,
+    "maxReportBytes": 32768,
     "targetReportBytes": 5120
   },
   "patterns": {
@@ -137,8 +137,16 @@
     "videoCodec": ["h264", "hevc", "vp8", "vp9", "av1", "other"],
     "scheduleType": ["one_time", "weekly"],
     "reviewPolicy": ["off", "contributors", "everyone"],
-    "bundledPlugin": ["countdown_bar", "emergency_alerts", "forms"],
+    "bundledPlugin": [
+      "countdown_bar",
+      "emergency_alerts",
+      "forms",
+      "menu_board",
+      "room_sign"
+    ],
     "widget": [
+      "menu_board_menu",
+      "room_sign_room-sign",
       "text-notice",
       "qr-call-to-action",
       "website",
@@ -245,7 +253,46 @@
       "update",
       "unknown"
     ],
-    "refreshRateBucket": ["<30", "30-49", "50-61", "62-119", "120+"]
+    "refreshRateBucket": ["<30", "30-49", "50-61", "62-119", "120+"],
+    "diagnosticEvent": [
+      "renderer.failure",
+      "decoder.failure",
+      "safe_mode.entered",
+      "self_heal.attempted",
+      "storage.pressure",
+      "connection.lost",
+      "heartbeat.gap_detected",
+      "content.failed",
+      "presentation.failed",
+      "renderer.process_failed"
+    ],
+    "diagnosticFailureCode": [
+      "renderer_failure",
+      "playback_error",
+      "decoder_failure",
+      "enter_safe_mode",
+      "reactivate_content",
+      "recreate_renderer",
+      "restart_renderer_process",
+      "cache_pressure",
+      "heartbeat_gap",
+      "renderer_process_crashed",
+      "renderer_process_terminated",
+      "renderer_process_oom",
+      "renderer_process_launch_failed",
+      "renderer_process_unresponsive",
+      "renderer_process_profile_deleted",
+      "renderer_process_unexpected",
+      "renderer_process_unknown",
+      "other"
+    ],
+    "diagnosticStallReason": [
+      "video_position_frozen",
+      "website_never_rendered",
+      "layout_zones_silent",
+      "renderer_not_responding",
+      "other"
+    ]
   },
   "metrics": [
     {
@@ -770,7 +817,7 @@
       "id": "reliability.playback",
       "category": "reliability",
       "type": "rows",
-      "maxRows": 4,
+      "maxRows": 12,
       "dimensions": [
         {
           "name": "family",
@@ -851,17 +898,68 @@
           "max": 100000000
         }
       ],
-      "description": "Playback stability by last known Player family for the window; historical version is other until observations carry their producing release. Seconds are summed from five-minute rollups: observed is healthy plus stalled plus black. Frame and failure counts are summed rollup counters. events counts allowlisted Activity events.",
-      "purpose": "Playback and renderer stability; version regression analysis requires observation-time release attribution.",
-      "source": "screen_telemetry_rollups and player_activity_events",
+      "description": "Playback stability by producing Player family and release, when supplied at observation time. Unattributed observations use the last known family and version other. Seconds are summed from five-minute rollups: observed is healthy plus stalled plus black. Frame and failure counts are summed rollup counters. events counts allowlisted Activity events.",
+      "purpose": "Playback and renderer stability and release regression analysis using observation-time release attribution.",
+      "source": "screen_telemetry_rollups, screen_telemetry_playback_releases and player_activity_events",
       "unit": "seconds, frames, failures, events",
-      "aggregation": "sum per (family, version). Rates divide by observed seconds of the same rows.",
-      "availability": "A measure no Player in the row reported is omitted, so absence means not observed and 0 means observed with no occurrences. Historical rollups and events do not record the producing release; their version is other. Rows beyond the limit merge into (family, other).",
+      "aggregation": "sum per (family, version). Playback-counter rates divide by observed seconds of the same rows; Activity events are separate counts, not rates.",
+      "availability": "A measure no Player in the row reported is omitted, so absence means not observed and 0 means observed with no occurrences. Legacy, missing, or non-release telemetry and Activity events without a valid observation-time release use other. Rows beyond the limit merge into (family, other).",
       "retention": "window",
       "public": true,
       "introduced": {
         "schema": 1,
         "policy": 1
+      }
+    },
+    {
+      "id": "reliability.failureDiagnostics",
+      "category": "reliability",
+      "type": "rows",
+      "maxRows": 6,
+      "dimensions": [
+        {
+          "name": "family",
+          "type": "enum",
+          "vocabulary": "playerFamily"
+        },
+        {
+          "name": "version",
+          "type": "version",
+          "allowOther": true,
+          "namedVersionPolicy": 3
+        }
+      ],
+      "measures": [
+        {
+          "name": "events",
+          "type": "counts",
+          "keys": "diagnosticEvent",
+          "max": 100000000
+        },
+        {
+          "name": "failureCodes",
+          "type": "counts",
+          "keys": "diagnosticFailureCode",
+          "max": 100000000
+        },
+        {
+          "name": "stallReasons",
+          "type": "counts",
+          "keys": "diagnosticStallReason",
+          "max": 100000000
+        }
+      ],
+      "description": "Counts of allowlisted failure events, failure codes, and recovery stall reasons from Activity. Unknown nonempty codes and stall reasons are grouped as other; missing values are omitted. These are event observations, not unique crashes.",
+      "purpose": "Identify recurring renderer, playback, decoder and recovery failure causes without sending raw diagnostic text.",
+      "source": "player_activity_events (event_type, failure_code, metadata.stallReason and validated observation-time Player release)",
+      "unit": "events",
+      "aggregation": "sum per (family, version); each count map is a separate breakdown of the same observations",
+      "availability": "Only events in the consented observation window. Policy 2 permits only version other. Policy 3 permits named releases; historical events without a valid producing release use other. Rows beyond the limit merge into (family, other). No rows means no matching observations.",
+      "retention": "window",
+      "public": false,
+      "introduced": {
+        "schema": 1,
+        "policy": 2
       }
     },
     {

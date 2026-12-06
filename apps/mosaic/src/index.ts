@@ -12,13 +12,20 @@ import {
   validateReport,
   ValidationError,
 } from "./registry";
-import { readHeaders, verify } from "./signature";
+import {
+  PQ_ALGORITHM,
+  PQ_KEY_PATTERN,
+  PQ_SIGNATURE_PATTERN,
+  readHeaders,
+  verify,
+} from "./signature";
 import { readConfig, type Config } from "./config";
 import { batch, first } from "./db";
 import { error, json } from "./http";
 import { toCSV, type PublishedStatistics } from "./statistics";
 
 const MAX_DELETE_BYTES = 256;
+const MAX_ROTATION_BYTES = 3 * 1024;
 const STATISTICS_MAX_AGE = 3600;
 
 export default {
@@ -37,6 +44,10 @@ export default {
     if (path === "/v1/delete")
       return request.method === "POST"
         ? remove(request, env)
+        : methodNotAllowed("POST");
+    if (path === "/v1/rotate-key")
+      return request.method === "POST"
+        ? rotateKey(request, env)
         : methodNotAllowed("POST");
     if (
       path === "/v1/statistics" ||
@@ -398,6 +409,105 @@ async function remove(request: Request, env: Env): Promise<Response> {
     return unavailable(now);
   }
   return json(200, { data: { deleted: true } });
+}
+
+async function rotateKey(request: Request, env: Env): Promise<Response> {
+  const now = Date.now();
+  if (await limited(env.IP_LIMITER, clientKey(request))) return rateLimited(60);
+  const previous = readHeaders(request.headers, Math.floor(now / 1000));
+  const proof = request.headers.get("Mosaic-New-Signature") ?? "";
+  if (
+    !previous.ok ||
+    previous.value.algorithm !== "Ed25519" ||
+    !PQ_SIGNATURE_PATTERN.test(proof)
+  ) {
+    return error(
+      401,
+      "invalid_signature",
+      "The key rotation signature is not valid.",
+    );
+  }
+  const body = await readCapped(request, MAX_ROTATION_BYTES);
+  if (body === null)
+    return error(413, "request_too_large", "The request is too large.");
+
+  let rotation: { installationId?: unknown; publicKey?: unknown } | null;
+  try {
+    rotation = JSON.parse(
+      new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(body),
+    );
+  } catch {
+    return error(400, "invalid_json", "The request is not valid JSON.");
+  }
+  const id = previous.value.installationId;
+  if (
+    !rotation ||
+    typeof rotation !== "object" ||
+    Object.keys(rotation).length !== 2 ||
+    rotation.installationId !== id ||
+    typeof rotation.publicKey !== "string" ||
+    !PQ_KEY_PATTERN.test(rotation.publicKey)
+  ) {
+    return error(
+      400,
+      "invalid_request",
+      "Send the installation identifier and the new public key.",
+    );
+  }
+  const next = {
+    ...previous.value,
+    algorithm: PQ_ALGORITHM,
+    publicKey: rotation.publicKey,
+    signature: proof,
+  } as const;
+  if (
+    !(await verify(previous.value, "POST", "/v1/rotate-key", body)) ||
+    !(await verify(next, "POST", "/v1/rotate-key", body))
+  ) {
+    return error(
+      401,
+      "invalid_signature",
+      "The key rotation signature is not valid.",
+    );
+  }
+  if (await limited(env.INSTALLATION_LIMITER, id)) return rateLimited(3600);
+
+  try {
+    // Only the registered Ed25519 key can authorize the change. A concurrent
+    // delete or competing rotation wins at most once. Keep all report state.
+    const changed = await first(
+      env.DB.prepare(
+        `UPDATE installations SET public_key = ?1 WHERE id = ?2 AND public_key = ?3
+       AND NOT EXISTS (SELECT 1 FROM retired_installations WHERE id = ?2) RETURNING id`,
+      ).bind(next.publicKey, id, previous.value.publicKey),
+    );
+    if (changed) return json(200, { data: { algorithm: PQ_ALGORITHM } });
+    const current = await first<{ public_key: string | null; retired: number }>(
+      env.DB.prepare(
+        `SELECT (SELECT public_key FROM installations WHERE id = ?1) AS public_key,
+       EXISTS (SELECT 1 FROM retired_installations WHERE id = ?1) AS retired`,
+      ).bind(id),
+    );
+    if (
+      current?.retired ||
+      (current?.public_key && current.public_key !== next.publicKey)
+    ) {
+      return error(
+        409,
+        "identity_conflict",
+        "This reporting identity cannot change to that key.",
+      );
+    }
+    if (current?.public_key === next.publicKey)
+      return json(200, { data: { algorithm: PQ_ALGORITHM } });
+    return error(
+      404,
+      "identity_expired",
+      "No data is retained for this installation.",
+    );
+  } catch {
+    return unavailable(now);
+  }
 }
 
 async function statistics(

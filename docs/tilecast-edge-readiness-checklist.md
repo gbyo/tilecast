@@ -6,8 +6,7 @@ direct-display signage on the field-proven reference profile. The
 records the maintainer's confirmation of sustained school production use
 and the earlier physical screen evidence.
 
-The evidence levels distinguish field use from a controlled test. Field
-deployment does not imply every individual test passed.
+Field deployment and individual test results are separate evidence levels.
 
 - Software implemented: the code exists on main.
 - Automated tests passed: the named suite ran green.
@@ -72,6 +71,13 @@ legacy import and reboot recovery; stock-release migration and induced
 settlement rollback remain separate qualification tasks. Legacy binaries,
 instructions, and compatibility code stay.
 
+The signed Server bootstrap reuses the archive verifier and migration
+service. The 2026-11-30 aarch64 real-systemd suite verified signed archive
+installation, rejection of invalid signatures and corrupt archives,
+failed import and rollback, accepted migration, and interrupted updates
+and recovery. It used a release fixture and headless WPE. The stock
+release and physical installation checks remain open.
+
 ## Requirements for Edge as the default Linux target
 
 The maintainer approved Edge as the recommended Linux Player for new
@@ -83,27 +89,26 @@ own evidence is recorded. A release must still pass its automated
 release gates. Continue the signed-artifact, physical acceptance and
 instrumented soak procedures to expand the supported profile.
 
-Computers that must keep a graphical desktop session, or depend on
-Legacy-only features, continue to use the AppImage Player.
+## Tilecast 1.6 Legacy retirement decision
 
-## Requirements for discontinuing Linux Legacy
+The maintainer has elected to retire the Electron Linux Player starting with
+Tilecast 1.6. This supersedes the maintenance-mode policy. It does not broaden
+Edge hardware qualification or certify a missing feature.
 
-Production qualification is not the same as ending Legacy support.
+- Stop publishing new Legacy releases and remove Legacy from installation
+  recommendations and the Add screen wizard. The Server's old installer is
+  recovery-only and refuses new installations and account creation.
+- Keep existing pairing credentials, release-family targeting, historical
+  signed assets, Server compatibility, import, and rollback. No automatic
+  migration, credential revocation, or removal of installed files occurs.
+- The retired Player receives no new maintenance or security releases.
+  There is no scheduled Server protocol cutoff.
+- The Wayland desktop profile remains experimental. Edge does not support X11
+  or Display Group AirPlay. Operators with these requirements must plan a
+  compatible replacement before migrating. They can temporarily retain an
+  existing installation at their own risk.
+- Keep qualification results unchanged. Stock signed-artifact migration and
+  induced rollback, wider hardware coverage, and physical desktop and AirPlay
+  tests remain open.
 
-1. Record migration and settlement rollback with stock signed artifacts
-   on the affected kiosk hardware classes.
-2. Provide a supported path for installations that must retain their
-   graphical desktop session and for other remaining compatibility gaps.
-3. AirPlay-dependent screens have a documented path. Single-screen AirPlay
-   is an opt-in Edge Beta while physical hardware qualification is pending.
-   It is off by default (`beta_disabled`) and can be enabled per screen in
-   Studio; do not present it as production-qualified until hardware evidence
-   is recorded ([`tilecast-edge-airplay.md`](tilecast-edge-airplay.md) §12).
-   Group sessions stay on the Electron Player.
-
-## Current blockers
-
-- To broader hardware support: the outstanding reference-device and
-  optional-feature tests in the qualification ledger.
-- To Legacy retirement: stock-artifact migration/rollback proof and a
-  path for desktop-session and AirPlay-dependent screens.
+The public retirement notice and recovery guide describe these limitations.

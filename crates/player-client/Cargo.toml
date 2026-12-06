@@ -8,9 +8,11 @@ publish.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+hpke.workspace = true
 async-trait.workspace = true
 base64.workspace = true
 player-types.workspace = true
+player-release.workspace = true
 futures-util.workspace = true
 reqwest.workspace = true
 ring.workspace = true
@@ -35,7 +37,9 @@ hyper.workspace = true
 hyper-util.workspace = true
 http-body-util.workspace = true
 bytes.workspace = true
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs"] }
 tempfile.workspace = true
+tokio-rustls = { version = "0.26", default-features = false }
 uuid = { workspace = true, features = ["v4"] }
 
 [lints]

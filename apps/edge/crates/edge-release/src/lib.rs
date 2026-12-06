@@ -18,6 +18,8 @@ pub mod protocol;
 #[cfg(feature = "install")]
 pub mod archive;
 #[cfg(feature = "install")]
+pub mod desktop;
+#[cfg(feature = "install")]
 pub mod install;
 #[cfg(feature = "test-util")]
 pub mod testing;

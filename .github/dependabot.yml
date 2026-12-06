@@ -72,6 +72,12 @@ updates:
       time: "09:00"
       timezone: "America/New_York"
     groups:
+      # Match the Windows stack before the general Rust group.
+      windows-dependencies:
+        patterns:
+          - "windows"
+          - "windows-*"
+          - "webview2-com*"
       rust-dependencies:
         patterns:
           - "*"
@@ -79,6 +85,21 @@ updates:
           - "minor"
           - "patch"
     ignore:
+      # Cargo treats 0.x minor bumps as potentially breaking. Keep these
+      # interdependent bindings on their compatible release lines until a
+      # coordinated Windows migration. Patch and security updates remain eligible.
+      - dependency-name: "windows"
+        update-types:
+          ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "windows-core"
+        update-types:
+          ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "windows-collections"
+        update-types:
+          ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "webview2-com"
+        update-types:
+          ["version-update:semver-minor", "version-update:semver-major"]
       # The Android Gradle verification metadata must be refreshed alongside
       # native verifier upgrades; keep that coordinated in a separate PR.
       - dependency-name: "rustls-platform-verifier"
@@ -122,6 +143,17 @@ updates:
         versions: [">= 2.12"]
       - dependency-name: "androidx.webkit:webkit"
         versions: [">= 1.16"]
+      # Compose BOM 2026.11 brings material3-ripple 1.5 (minSdk 24) and needs
+      # compileSdk 37.1.
+      - dependency-name: "androidx.compose:compose-bom"
+        versions: [">= 2026.11"]
+      # The instrumented tests build a legacy Room database fixture. WorkManager
+      # brings Room to the app runtime (2.7.0 for work-runtime 2.11), and
+      # Gradle's consistent resolution keeps the test classpath on that same
+      # version, so a newer Room here fails to resolve. Bump with WorkManager.
+      - dependency-name: "androidx.room:room-runtime"
+      - dependency-name: "androidx.room:room-ktx"
+      - dependency-name: "androidx.room:room-compiler"
 
   # Server container base images
   - package-ecosystem: "docker"

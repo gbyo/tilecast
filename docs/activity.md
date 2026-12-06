@@ -1,6 +1,6 @@
 # Activity
 
-Tilecast Activity is divided into four reporting domains. They intentionally use separate storage and APIs so an assigned schedule is never mistaken for proof that content actually appeared on a screen.
+Tilecast Activity is divided into four reporting domains. Each domain uses separate storage and APIs. Assigned schedules are not proof of play.
 
 | Domain        | Question answered                                                       | Source                                                            |
 | ------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------- |
@@ -21,9 +21,7 @@ Heartbeat and WebSocket status transitions are serialized per screen in one data
 
 ## Incidents
 
-Activity used to treat the latest bad event on a screen as an unresolved issue. A screen that dropped out five times showed five problems, a screen that had recovered still showed its last failure, and nothing could be acknowledged or closed. Incidents replace that with a record of the underlying condition.
-
-An incident opens once, absorbs repeats into `last_seen_at` and an occurrence count, and recovers when the evidence says the condition ended. Statuses are `open`, `acknowledged`, `recovered`, `resolved`, and `ignored`. **Recovered** and **resolved** are deliberately different: recovered means the condition ended on its own, resolved means a person closed the matter. That distinction is what makes the automatic-versus-manual recovery breakdown meaningful.
+An incident opens once, absorbs repeats into `last_seen_at` and an occurrence count, and recovers when the evidence says the condition ended. Statuses are `open`, `acknowledged`, `recovered`, `resolved`, and `ignored`. **Recovered** means the condition ended automatically. **Resolved** means a user closed the incident.
 
 **A recovered incident is logged, not queued.** The condition ended without anyone doing anything, so it is a record of an outage rather than work waiting on an operator: it leaves the active list, is not counted as an active incident, and nobody is asked to acknowledge or close it. It stays readable on the Incidents tab under `status=recovered` or `status=all`, keeps its recovery timestamp and mode, counts toward time-to-recover, and can be reopened if the record turns out to be wrong.
 
@@ -41,17 +39,17 @@ A Player that restarts an item when its manifest is reconciled can fail for a fe
 
 A condition that returns after recovering opens a _new_ incident rather than reviving the old one. Two outages must not be measured as one.
 
-**Probable cause is only stated when the evidence establishes it.** A heartbeat gap proves reporting stopped; it proves nothing about why, so the incident carries no cause and Studio shows "Unknown cause". A renderer failure reported by the Player is evidence, and is stated.
+**Probable cause** comes from reported evidence, such as a renderer failure. A heartbeat gap alone produces "Unknown cause" in Studio.
 
 Owners and Administrators can acknowledge, assign, note, resolve, ignore, and reopen an incident. Acknowledging applies only while the condition is live (`open` or `acknowledged`); a recovered incident can only be reopened. Every applied action is appended to the incident timeline with its actor and written to the audit log; an action that does not apply to the current status returns 409 and records nothing.
 
 ## Proof-of-play derivation
 
-Sessions carry a `session_type`: `presentation` for the root interval, and `content`, `layout_placement`, or `playlist_item` for what plays inside it. This distinction is load-bearing. **Confirmed screen playback** is the union of root presentation intervals per screen, clipped to the range — real wall-clock time on the display. **Content exposure** is the sum of child intervals, and legitimately exceeds wall clock when several layout zones play at once. The two are never added together; doing so counted one second of screen time once per zone.
+Sessions carry a `session_type`: `presentation` for the root interval, and `content`, `layout_placement`, or `playlist_item` for what plays inside it. **Confirmed screen playback** is the union of root presentation intervals per screen, clipped to the range. **Content exposure** is the sum of child intervals and can exceed wall-clock time when several layout zones play at once. Adding the two would double-count playback.
 
-The proof-of-play summary reports a **session completion rate**, not coverage. It is the share of sessions that completed or ran partially. Nothing in Tilecast yet compares actual playback against what was scheduled to play, so calling it coverage would claim a measurement that does not exist.
+The proof-of-play summary's **session completion rate** is the share of sessions that completed or ran partially. Compliance uses recorded expected windows to compare confirmed and expected playback.
 
-Every ended session records a `terminal_reason` (see [the event contract](activity-event-contract.md)). **Interrupted plays** counts only sessions whose reason was unexpected. A schedule transition, a Takeover, and a normal item boundary all end playback early and are exactly what was asked for. `unknown` is excluded too: absence of evidence is not evidence of an interruption, which also means records predating the contract are not retroactively counted as faults.
+Every ended session records a `terminal_reason` (see [the event contract](activity-event-contract.md)). **Interrupted plays** counts sessions with unexpected terminal reasons, excluding schedule transitions, Takeovers, normal item boundaries, and `unknown` reasons (including older records).
 
 ### Minimum play
 
@@ -69,7 +67,7 @@ Migration `00111_playback_micro_sessions` applies the same rule to rows that wer
 
 ### Expected duration
 
-`expectedDurationMs` is the duration an item was supposed to run for. An item with no duration, or one that plays until something else ends it, has none. Zero is how stored item data spells "no duration", and it is not an expectation. The server stores an expected duration of zero as null, and the Players do not send it.
+`expectedDurationMs` is the duration an item was supposed to run for. An item with no duration, or one that plays until something else ends it, has none. A stored item duration of zero means no duration. The Server stores a zero expected duration as null. Players omit it.
 
 The server derives `playback_sessions` from matching start and terminal events. A session is not considered completed until the Player reports a completion. Missing terminal events become:
 
@@ -145,7 +143,7 @@ Deliberately absent: SSID, hostname, IP address, and URL. The columns cannot hol
 
 Six further conditions come from these: weak Wi-Fi signal, clock drift, request failure rate, display disconnected, captive portal suspected, and software decode fallback. Each obeys the same hysteresis and cooldown rules as the original conditions, and each is only evaluated on evidence — a wired screen reporting a meaningless signal figure does not raise a weak-signal condition, and the failure _rate_ is not computed at all below ten requests in the window, because one failed request in an idle window is not a failing screen.
 
-Two sanitization rules apply, and they differ on purpose. An implausible **gauge** is dropped, because absent is honest and a luminance of 4 recorded as darkness is not. An implausible **counter** is clamped, because its column is `NOT NULL` and accumulates, so one bad delta would otherwise fail the whole request for a screen that is reporting fine.
+Implausible **gauges** are omitted so they cannot trigger false readings. Implausible **counters** are clamped: cumulative counter columns are `NOT NULL`, so omitting an invalid delta would reject the request.
 
 Coverage is not yet equal across platforms. Tilecast Player for Linux reports the network, clock, power, display, startup, cache, and request measurements; frame timing, decode path, and cache eviction await renderer and cache-manager instrumentation, and are omitted rather than sent as zero. Tilecast Player for Android does not yet post telemetry samples at all — its heartbeat is unaffected, but the telemetry conditions are dark for Android screens until it does.
 
@@ -199,7 +197,7 @@ The Activity API resolves resource names for historical audit records where poss
 
 ## Metric definitions
 
-Every number Studio shows, stated exactly. Where a metric can be null, null means "no data" and is never rendered as zero — zero is a measurement, and claiming one you do not have is the failure mode this whole area exists to avoid.
+Studio displays null metrics as "no data", separately from measured zeroes.
 
 `GET /api/v1/activity/overview` and `GET /api/v1/activity/screens/{screenId}` return `500 internal_error` when a required database query or row scan fails. A successful query with no matching data can still return an empty list or a null optional value.
 
@@ -298,9 +296,7 @@ Uptime is derived from `screen_state_intervals`, not from these metrics, and use
 
 ## Known limitations
 
-These are real and worth knowing before trusting a number.
-
-**Compliance depends on expectations having been recorded.** Expected windows are materialized going forward from the moment a selection becomes effective. There are no expected windows for playback that happened before this feature existed, so compliance over a historical range will report less expected time than actually occurred — or none at all. It is honest about that (null rather than 0%), but it is not retroactive.
+**Compliance uses recorded expectations.** Expected windows begin when a selection becomes effective. Historical ranges may contain incomplete expected time because older windows were never recorded. Compliance is null when no expected time was recorded.
 
 **Expected windows are anchored to heartbeats.** A screen that is offline when its schedule changes does not get a new expected window until it reports again. Its outage is captured as `screen_offline`, but the window boundary may be later than the schedule's real boundary.
 
@@ -362,6 +358,15 @@ Defaults and deployment hard limits:
 Two telemetry datasets deliberately do **not** appear in that table, because neither grows: the snapshot is one row per screen updated in place, and raw high-frequency samples are never stored at all. Rollups are the only telemetry that accumulates, which is why they are the only telemetry with a retention bound.
 
 Cleanup runs periodically and after Activity ingestion, changing at most 500 rows per dataset per invocation in short statements. It never deletes open playback sessions or open screen-state intervals, restores the default singleton safely if it is missing, and logs only safe row counts and errors. Derived sessions retain the evidence needed for reporting after their source raw events age out.
+
+## Report ownership
+
+`internal/activityreport` implements the proof list, the proof summary, the
+compliance report, the expected-window judgement, and the fleet
+classification. The Studio Activity routes and the `activity.read@1` service
+both call it. The metric definitions in this document apply to both. The
+service returns the safe view only. See
+[Plugin read services](plugin-read-services.md#activityread1).
 
 ## API summary
 

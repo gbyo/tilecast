@@ -25,6 +25,7 @@ export class ActivityEngine {
       eligible: () => boolean;
       uuid?: () => string;
       timezone?: string;
+      playerVersion?: string;
       onStorageError?: (error: unknown) => void;
     },
   ): Promise<ActivityEngine> {
@@ -36,6 +37,7 @@ export class ActivityEngine {
       options.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
       await outbox.nextSequence(),
       options.onStorageError,
+      options.playerVersion,
     );
     const proof = new ProofOfPlay(recorder, options.eligible, () =>
       clock.monotonicNow(),

@@ -224,7 +224,7 @@
     "windowLabel": "Fenêtre de disponibilité",
     "loading": "Chargement de la santé de la flotte",
     "loadFailed": "La disponibilité n'a pas pu être chargée",
-    "emptyState": "Pas d'écrans à mesurer. <pairLink>Associez un écran</pairLink> pour démarrer l'état d'enregistrement.",
+    "emptyState": "Pas d'écrans à mesurer. <pairLink>Ajoutez un écran</pairLink> pour démarrer l'état d'enregistrement.",
     "noStateTitle": "Aucun état du joueur enregistré pour le moment",
     "noStateHint": "La disponibilité apparaît une fois que les joueurs couplés signalent l’état de connexion et de lecture pour cette fenêtre.",
     "upNow": "Haut · {{window}}",
@@ -862,5 +862,35 @@
     "takeoverActive_many": "Reprise active sur les écrans {{count}}",
     "mediaFailed_many": "Les éléments {{count}} n'ont pas pu être traités",
     "pairDetail_many": "Demandes d'association {{count}} en attente"
+  },
+  "firstRun": {
+    "title": "Bien démarrer avec Tilecast",
+    "description": "Connectez votre premier écran et lancez la lecture de contenu.",
+    "dismiss": "Masquer le guide de configuration",
+    "progress": "{{count}} étapes sur {{total}} terminées",
+    "steps": {
+      "organization": {
+        "title": "Créer votre organisation",
+        "description": "Votre serveur Tilecast est configuré."
+      },
+      "screen": {
+        "title": "Ajouter votre premier écran",
+        "description": "Choisissez un appareil, installez le lecteur et associez-le."
+      },
+      "content": {
+        "title": "Préparer du contenu",
+        "description": "Ajoutez une image ou une vidéo à votre médiathèque."
+      },
+      "playback": {
+        "title": "Lancer la lecture du contenu",
+        "description": "Attribuez du contenu à votre écran et attendez la confirmation de lecture."
+      }
+    },
+    "complete": "Terminé",
+    "upload": "Ouvrir la médiathèque",
+    "assign": "Ouvrir l’écran",
+    "contentUnavailable": "Impossible de vérifier la progression du contenu.",
+    "retry": "Réessayer",
+    "done": "Terminé"
   }
 }

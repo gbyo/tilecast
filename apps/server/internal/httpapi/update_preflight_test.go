@@ -77,6 +77,26 @@ func TestEdgeUpdaterBootstrapCompatibility(t *testing.T) {
 	}
 }
 
+func TestPostQuantumBridgeCompatibility(t *testing.T) {
+	before, bridge := int64(2600001), int64(2600002)
+	for _, family := range []string{"edge", "windows"} {
+		release := deploymentRelease{family: family, architecture: "x86_64", versionCode: 2600101, minimumBridgeCode: bridge}
+		for _, tc := range []struct {
+			current     *int64
+			provisional bool
+			want        string
+		}{
+			{nil, false, "incompatible"}, {&before, false, "incompatible"}, {&bridge, true, "incompatible"}, {&bridge, false, "eligible"},
+		} {
+			target := resolvedUpdateTarget{Family: family, Architecture: "x86_64", Current: tc.current, RecentlyContacted: true, updaterUnconfirmed: tc.provisional}
+			evaluateUpdateTarget(release, &target)
+			if target.Outcome != tc.want {
+				t.Errorf("%s: outcome=%s want=%s", family, target.Outcome, tc.want)
+			}
+		}
+	}
+}
+
 func TestUpdatePreviewRoles(t *testing.T) {
 	s := &server{}
 	for _, role := range []string{"owner", "administrator", "editor", "viewer"} {

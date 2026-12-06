@@ -3,15 +3,15 @@ title: Player development
 description: Choose where Player code belongs, then build and test the Android Player and Tilecast Edge.
 ---
 
-Before changing Player behavior, [choose its implementation owner](../player-ownership/). The native Player extraction contract keeps shared behavior separate from Linux integration and presentation execution. It does not change the current Edge process or security boundaries.
+Before changing Player behavior, [choose its implementation owner](../player-ownership/). The native Player Core contract keeps shared behavior separate from platform integration and presentation execution.
 
 ## Work on the Android Player
 
-The Android Player is a native Kotlin and Jetpack Compose app in `apps/player-android`. The [Android Player development guide](https://github.com/gbyo/tilecast/blob/main/docs/android-development.md) covers Android build and device workflows, including the Rust toolchain, `cargo-ndk`, and the pinned Android NDK.
+The Android Player uses Kotlin and Jetpack Compose for platform UI and lifecycle, Rust Player Core for shared native behavior, and Player Runtime in a trusted WebView. Its host lives in `apps/player-android`. The [Android Player development guide](https://github.com/gbyo/tilecast/blob/main/docs/android-development.md) covers Android build and device workflows, including the Rust toolchain, `cargo-ndk`, and the pinned Android NDK.
 
 ## Work on Tilecast Edge
 
-Tilecast Edge lives in `apps/edge`. Edge is included in every Tilecast release. Its software milestones M1 to M10 and the M11 remote-web implementation are merged. Read [`apps/edge/README.md`](https://github.com/gbyo/tilecast/blob/main/apps/edge/README.md) and [`apps/edge/AGENTS.md`](https://github.com/gbyo/tilecast/blob/main/apps/edge/AGENTS.md) first. From the repository root:
+Tilecast Edge lives in `apps/edge`. Edge ships through the coordinated release process. See the [hardware qualification ledger](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-edge-qualification.md) for the production reference profile and remaining qualification work. Read [`apps/edge/README.md`](https://github.com/gbyo/tilecast/blob/main/apps/edge/README.md) and [`apps/edge/AGENTS.md`](https://github.com/gbyo/tilecast/blob/main/apps/edge/AGENTS.md) first. From the repository root:
 
 ```sh
 make edge-check
@@ -25,4 +25,12 @@ comes from `apps/edge/release/VERSION`, separately from Rust library versions.
 The release SBOM uses packages from the actual shipped-binary build, so another
 native product's dependencies won't appear merely because they share a lockfile.
 
-The renderer and the session bridge are C projects built with CMake on Linux. The session bridge needs GLib, json-glib, GStreamer, and WirePlumber 0.5 development packages. Hardware tests never touch a real TV or monitor: test daemons use empty device directories, the HDMI-CEC test in CI uses the kernel's `vivid` virtual driver, and the session bridge test uses a real PipeWire with a virtual microphone. The [hardware capability matrix](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-edge-capabilities.md) says what each feature needs and how it is tested.
+The renderer and session bridge are C projects built with CMake on Linux. The renderer uses WPE WebKit, GLib, json-glib, GStreamer, DRM and Wayland libraries. The session bridge uses GIO and json-glib; the retired Noise Meter capture path is no longer part of it. Automated tests use simulated devices and headless output, including the kernel's `vivid` virtual driver for HDMI-CEC. The [hardware capability matrix](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-edge-capabilities.md) explains the software checks and remaining physical qualification. The [desktop session profile](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-edge-desktop.md) is experimental.
+
+## Work on other Player hosts
+
+- [Windows Player](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-windows.md): native Rust host with WebView2.
+- [macOS Player](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-macos.md): native Rust host in development, sharing the WebView host composition with Windows.
+- [Browser Player](https://github.com/gbyo/tilecast/blob/main/docs/browser-player.md): experimental browser host with a separate session and offline model. See the [Browser Companion](https://github.com/gbyo/tilecast/blob/main/docs/browser-companion.md) for optional Chromium capabilities.
+
+Keep protocol compatibility and recovery for retired Legacy Electron installations during migration. Do not use its standalone host as the starting point for a new native Player.
