@@ -228,10 +228,12 @@ export function resolveGitHubRepository(
 export function resolveMarketplacePackage(
   packageId: string,
   csrfToken: string,
+  signal?: AbortSignal,
 ): Promise<GitHubInstallReview> {
   return apiPost("/api/v1/plugin-store/{packageId}/resolve", {
     params: { path: { packageId } },
     csrfToken,
+    signal,
   });
 }
 

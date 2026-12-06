@@ -188,6 +188,28 @@ export function usePackage(packageId: string, enabled = true) {
 }
 
 /**
+ * What a Marketplace package adds and requests, read from the package its
+ * listing pins. The catalog carries neither, so this runs the same resolution
+ * as the install review, which only someone who can install may do. A digest
+ * never changes content, so one read per digest is enough.
+ */
+export function usePackagePreview(
+  packageId: string,
+  digest: string | undefined,
+  csrfToken: string,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: ["package-preview", packageId, digest],
+    queryFn: ({ signal }) =>
+      api.resolveMarketplacePackage(packageId, csrfToken, signal),
+    enabled: enabled && digest !== undefined,
+    staleTime: Infinity,
+    retry: false,
+  });
+}
+
+/**
  * External package lifecycle: resolving a repository for review,
  * installing it, and managing the installation. Every success settles
  * both the packages and the store queries, since installation state

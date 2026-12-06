@@ -604,15 +604,54 @@ describe("Marketplace detail page", () => {
     }
   });
 
-  it("states that contributions and permissions come with the install review", async () => {
+  const resolutions = () =>
+    calls.filter((call) => call.path.endsWith("/resolve"));
+
+  it("lists what the package adds and requests before it is installed", async () => {
+    reviews["acme.weather"] = installReview({
+      packageId: "acme.weather",
+      contributions: [{ type: "widget", path: "./widgets/forecast" }],
+      capabilities: richCapabilities,
+    });
+    renderDetail("acme.weather");
+    expect(await screen.findByText("Network access")).toBeVisible();
+    expect(screen.getByText("Local storage")).toBeVisible();
+    const adds = screen.getByRole("region", { name: "What this plugin adds" });
+    expect(within(adds).getByText("Forecast")).toBeVisible();
+    expect(resolutions()).toEqual([
+      { method: "POST", path: "/plugin-store/acme.weather/resolve" },
+    ]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("refers to the install review when the package cannot be read", async () => {
+    reviews = {};
     renderDetail("acme.weather");
     expect(
-      await screen.findByRole("heading", { name: "What this plugin adds" }),
-    ).toBeVisible();
-    expect(
-      screen.getByText(/What it adds is listed in the install review/),
+      await screen.findByText(/What it adds is listed in the install review/),
     ).toBeVisible();
     expect(screen.getByText(/Requested permissions are listed/)).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("does not read the package for someone who cannot install it", async () => {
+    auth.role = "editor";
+    renderDetail("acme.weather");
+    expect(
+      await screen.findByText(/Requested permissions are listed/),
+    ).toBeVisible();
+    expect(resolutions()).toEqual([]);
+  });
+
+  it("does not read the Marketplace package once it is installed", async () => {
+    entries["acme.weather"] = marketplaceEntry({ installed: true });
+    packages["acme.weather"] = installedPackage({
+      packageId: "acme.weather",
+      capabilities: richCapabilities,
+    });
+    renderDetail("acme.weather");
+    expect(await screen.findByText("Network access")).toBeVisible();
+    expect(resolutions()).toEqual([]);
   });
 
   it("uses the Marketplace artwork and falls back to the generic icon", async () => {

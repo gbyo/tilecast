@@ -224,6 +224,12 @@ and reads the published manifest for review, and the install
 re-resolves and activates through the same path as a custom install.
 See [Extension packages](packages.md).
 
+The detail page of a listing that is not installed calls the same
+`resolve` route for an account with `plugins.manage`. The page shows the
+contributions and the permissions from the published manifest. Studio
+reads a digest one time. For other accounts, and when the read fails, the
+page refers to the install review.
+
 ## Offline behavior
 
 An installed package keeps working when the marketplace is
