@@ -11,7 +11,9 @@ const archive = read("news/archive/index.html");
 const items = [...feed.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(
   ([, item]) => item,
 );
-const lists = [...archive.matchAll(/<ul class="news-list[^"]*"[^>]*>([\s\S]*?)<\/ul>/g)].map(([, list]) => list);
+const lists = [
+  ...archive.matchAll(/<ul class="news-list[^"]*"[^>]*>([\s\S]*?)<\/ul>/g),
+].map(([, list]) => list);
 assert.ok(lists.length > 0, "News index has no article list");
 const list = lists.join("\n");
 const paths = [...list.matchAll(/href="(\/news\/[^\"]+\/)"/g)].map(
@@ -66,13 +68,28 @@ function checkNewsLayout(html, path, current) {
 
 checkNewsLayout(index, "/news/", "page");
 checkNewsLayout(archive, "/news/archive/", "location");
-const landingLists = [...index.matchAll(/<ul class="news-list[^"]*"[^>]*>([\s\S]*?)<\/ul>/g)].map(([, value]) => value).join("\n");
-const landingPaths = [...landingLists.matchAll(/href="(\/news\/[^"]+\/)"/g)].map(([, path]) => path);
-assert.equal(new Set(landingPaths).size, landingPaths.length, "Duplicate landing stories");
+const landingLists = [
+  ...index.matchAll(/<ul class="news-list[^"]*"[^>]*>([\s\S]*?)<\/ul>/g),
+]
+  .map(([, value]) => value)
+  .join("\n");
+const landingPaths = [
+  ...landingLists.matchAll(/href="(\/news\/[^"]+\/)"/g),
+].map(([, path]) => path);
+assert.equal(
+  new Set(landingPaths).size,
+  landingPaths.length,
+  "Duplicate landing stories",
+);
 assert.equal(landingPaths.length, Math.min(paths.length, 10));
 assert.ok(landingPaths.every((path) => paths.includes(path)));
 assert.match(index, /href="\/news\/archive\/"/);
-if (paths.length) assert.equal([...landingLists.matchAll(/<li\b[^>]*class="[^"]*\bnews-featured\b/g)].length, 1);
+if (paths.length)
+  assert.equal(
+    [...landingLists.matchAll(/<li\b[^>]*class="[^"]*\bnews-featured\b/g)]
+      .length,
+    1,
+  );
 
 assert.match(feed, /<rss version="2.0"/);
 assert.ok(feed.includes(`<link>${site}/news/</link>`));
@@ -83,14 +100,24 @@ assert.deepEqual(
   "Feed and news archive must contain the same articles in the same order",
 );
 assert.deepEqual([...paths].sort(), articleDirs.sort());
-assert.equal(new Set(paths).size, paths.length, "Duplicate stories in news index");
+assert.equal(
+  new Set(paths).size,
+  paths.length,
+  "Duplicate stories in news index",
+);
 const categorized = [];
 for (const category of ["release", "announcement", "project-update", "story"]) {
   const categoryFeed = read("news-feed/" + category + ".xml");
-  const categoryItems = [...categoryFeed.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, item]) => item.match(/<link>([^<]+)<\/link>/)?.[1]);
+  const categoryItems = [
+    ...categoryFeed.matchAll(/<item>([\s\S]*?)<\/item>/g),
+  ].map(([, item]) => item.match(/<link>([^<]+)<\/link>/)?.[1]);
   categorized.push(...categoryItems);
 }
-assert.deepEqual(categorized.sort(), paths.map((path) => site + path).sort(), "Category feeds must partition all articles");
+assert.deepEqual(
+  categorized.sort(),
+  paths.map((path) => site + path).sort(),
+  "Category feeds must partition all articles",
+);
 
 let latest = Infinity;
 for (const [i, path] of paths.entries()) {
@@ -111,10 +138,17 @@ for (const [i, path] of paths.entries()) {
   assert.ok(article.includes(`datetime="${new Date(date).toISOString()}"`));
   assert.ok(article.includes('href="/news/"'));
   assert.match(article, /\d+ min read/);
-  assert.ok(readFileSync(new URL(`news-social/${path.split("/")[2]}.png`, dist)).length > 0);
+  assert.ok(
+    readFileSync(new URL(`news-social/${path.split("/")[2]}.png`, dist))
+      .length > 0,
+  );
 }
 
-for (const path of ["index.html", "news/index.html", "news/archive/index.html"]) {
+for (const path of [
+  "index.html",
+  "news/index.html",
+  "news/archive/index.html",
+]) {
   assert.match(
     read(path),
     /<link rel="alternate" type="application\/rss\+xml"[^>]*href="\/rss\.xml"/,

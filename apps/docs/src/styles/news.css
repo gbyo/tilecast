@@ -169,7 +169,6 @@ main:has(.news-page-heading) > .content-panel + .content-panel {
   font-size: var(--sl-text-lg);
 }
 
-
 .news-article {
   --news-section-gap: clamp(3rem, 5vw, 4rem);
   color: var(--tc-site-ink);
@@ -198,7 +197,6 @@ main:has(.news-page-heading) > .content-panel + .content-panel {
 .news-article-intro .news-metadata {
   margin-block-start: 1.5rem;
 }
-
 
 /* Give long-form articles more room between blocks and especially sections,
  * without changing Starlight's typography or the internals of MDX components. */
@@ -266,27 +264,91 @@ main:has(.news-page-heading) > .content-panel + .content-panel {
   min-height: 2.75rem;
 }
 
-.news-section-heading { font-size: clamp(1.4rem, 2.5vw, 1.85rem); }
-.news-archive [hidden], .news-copy-link[hidden] { display: none !important; }
-.news-article-heading h1 { font-size: clamp(2.35rem, 5.5vw, 3.75rem); letter-spacing: -0.02em; }
-.news-article-edition { color: var(--tc-site-muted); font-size: var(--sl-text-sm); margin-top: .75rem; }
-.news-related { margin: var(--news-section-gap) auto 0; max-width: var(--news-reading-width); border-top: 1px solid var(--tc-site-border); padding-top: 2rem; }
-.news-related .news-grid { gap: 1.5rem; }
-.news-related .news-summary { color: var(--tc-site-muted); font-size: var(--sl-text-sm); }
-.news-copy-link { color: var(--tc-site-link); background: none; border: 0; padding: 0; min-height: 2.75rem; font: inherit; cursor: pointer; }
-.news-copy-link:hover { text-decoration: underline; }
-.news-share-status { max-width: var(--news-reading-width); margin-inline: auto; font-size: var(--sl-text-sm); color: var(--tc-site-muted); }
+.news-section-heading {
+  font-size: clamp(1.4rem, 2.5vw, 1.85rem);
+}
+.news-archive [hidden],
+.news-copy-link[hidden] {
+  display: none !important;
+}
+.news-article-heading h1 {
+  font-size: clamp(2.35rem, 5.5vw, 3.75rem);
+  letter-spacing: -0.02em;
+}
+.news-article-edition {
+  color: var(--tc-site-muted);
+  font-size: var(--sl-text-sm);
+  margin-top: 0.75rem;
+}
+.news-related {
+  margin: var(--news-section-gap) auto 0;
+  max-width: var(--news-reading-width);
+  border-top: 1px solid var(--tc-site-border);
+  padding-top: 2rem;
+}
+.news-related .news-grid {
+  gap: 1.5rem;
+}
+.news-related .news-summary {
+  color: var(--tc-site-muted);
+  font-size: var(--sl-text-sm);
+}
+.news-copy-link {
+  color: var(--tc-site-link);
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 2.75rem;
+  font: inherit;
+  cursor: pointer;
+}
+.news-copy-link:hover {
+  text-decoration: underline;
+}
+.news-share-status {
+  max-width: var(--news-reading-width);
+  margin-inline: auto;
+  font-size: var(--sl-text-sm);
+  color: var(--tc-site-muted);
+}
 @media (min-width: 42rem) {
 }
 @media (min-width: 64rem) {
-  .news-index > .news-edition .news-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .news-index > .news-edition .news-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
-.news-adjacent { max-width: var(--news-reading-width); margin: 2.5rem auto 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; font-size: var(--sl-text-base); }
-.news-adjacent a { color: var(--tc-site-ink); text-decoration: none; font-weight: 600; }
-.news-adjacent a:hover, .news-adjacent a:focus-visible { color: var(--tc-site-link); text-decoration: underline; }
-.news-adjacent a span { display: block; font-size: var(--sl-text-sm); color: var(--tc-site-muted); font-weight: 400; margin-bottom: .35rem; }
-@media (max-width: 30rem) { .news-adjacent { grid-template-columns: minmax(0, 1fr); } }
+.news-adjacent {
+  max-width: var(--news-reading-width);
+  margin: 2.5rem auto 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  font-size: var(--sl-text-base);
+}
+.news-adjacent a {
+  color: var(--tc-site-ink);
+  text-decoration: none;
+  font-weight: 600;
+}
+.news-adjacent a:hover,
+.news-adjacent a:focus-visible {
+  color: var(--tc-site-link);
+  text-decoration: underline;
+}
+.news-adjacent a span {
+  display: block;
+  font-size: var(--sl-text-sm);
+  color: var(--tc-site-muted);
+  font-weight: 400;
+  margin-bottom: 0.35rem;
+}
+@media (max-width: 30rem) {
+  .news-adjacent {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 
 /* Artwork-led layout. Covers are 1200 × 630 compositions on the news paper
  * colour; they are never cropped, so the full composition is always seen. */
@@ -467,7 +529,6 @@ main:has(.news-page-heading) > .content-panel + .content-panel {
   }
 }
 
-
 .news-grid {
   row-gap: clamp(2.5rem, 5vw, 3.5rem);
 }
@@ -531,7 +592,8 @@ main:has(.news-page-heading) > .content-panel + .content-panel {
   order: -1;
   width: calc(100% + 2 * var(--news-cta-pad) + 3rem);
   height: clamp(10rem, 45vw, 13rem);
-  margin: calc(-1 * var(--news-cta-pad)) calc(-1 * var(--news-cta-pad) - 1.5rem) 1.75rem;
+  margin: calc(-1 * var(--news-cta-pad)) calc(-1 * var(--news-cta-pad) - 1.5rem)
+    1.75rem;
 }
 
 .news-archive-art-wide {
@@ -582,10 +644,22 @@ main:has(.news-page-heading) > .content-panel + .content-panel {
   stroke-linejoin: round;
 }
 
-.news-plate-release path { fill: #2f5fe8; stroke: #2f5fe8; }
-.news-plate-announcement path { fill: #ff6a45; stroke: #ff6a45; }
-.news-plate-project-update path { fill: #9dbbff; stroke: #9dbbff; }
-.news-plate-story path { fill: #ffc633; stroke: #ffc633; }
+.news-plate-release path {
+  fill: #2f5fe8;
+  stroke: #2f5fe8;
+}
+.news-plate-announcement path {
+  fill: #ff6a45;
+  stroke: #ff6a45;
+}
+.news-plate-project-update path {
+  fill: #9dbbff;
+  stroke: #9dbbff;
+}
+.news-plate-story path {
+  fill: #ffc633;
+  stroke: #ffc633;
+}
 
 /* On wide screens the lead's copy sits beside its artwork, so the headline
  * is visible without scrolling. */
@@ -612,8 +686,6 @@ main:has(.news-page-heading) > .content-panel + .content-panel {
     font-size: clamp(2.5rem, 4.2vw, 3.75rem);
   }
 }
-
-
 
 /* Archive: one search row, then an even list where every story has art. */
 .news-archive-controls {
@@ -867,7 +939,10 @@ main:has(.news-page-heading) > .content-panel + .content-panel {
   opacity: 0;
   visibility: hidden;
   translate: 0 0.25rem;
-  transition: opacity 120ms ease, translate 120ms ease, visibility 120ms;
+  transition:
+    opacity 120ms ease,
+    translate 120ms ease,
+    visibility 120ms;
   pointer-events: none;
 }
 
