@@ -17,6 +17,19 @@ Favor the smallest **complete** change that solves the requested problem, not th
 
 These principles are self-contained. No external agent plugin or skill is required to contribute. The optional [repository Agent Skills](CONTRIBUTING.md#optional-agent-workflows) in `.agents/skills/` (mirrored in `.claude/skills/`) describe recurring workflows. Use the relevant skill when appropriate, but always follow these rules, the nearest agent guide, and the engineering contracts even if skills are unavailable.
 
+## Writing rules
+
+Apply this rule to all prose in the repository, including news, docs, READMEs,
+comments, and interface text. Never add filler, defensive disclaimers about
+claims nobody made, repeated explanations, vague promises of improvement, or
+internal project terminology that the reader does not need. Cut introductions
+and conclusions that repeat the headline or body. Keep the implementation
+details that help the reader understand, use, or maintain Tilecast.
+
+Before submitting, check what each sentence adds. Cut it if the reader loses
+nothing by skipping it. State actual warnings, limits, and requirements next
+to the action they affect.
+
 ## Product and license
 
 Tilecast is a polished, open-source, self-hosted digital signage platform.
