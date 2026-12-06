@@ -516,6 +516,13 @@ Only a maintainer moves the stage. A move to `enabled` also adds the launch
 record. The current evidence is in
 [`tilecast-managed-phase7-qualification.md`](tilecast-managed-phase7-qualification.md).
 
+In the `release` stage, the optional `earlyAccess` record pins an immutable
+Stable installer by version and SHA-256. The website offers that installer
+separately at `/install-managed-preview.sh` for test hosts. The production
+bootstrap and the recommendation for production installations still require
+a passing launch gate report. Remove the early-access record when the stage
+changes to `enabled`.
+
 ## Server image aliases
 
 | Alias    | Names                                                    |

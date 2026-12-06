@@ -58,6 +58,18 @@ class Model(unittest.TestCase):
         model = {**mr.load(), "stage": "qualification", "launch": {"version": VERSION}}
         self.assertIn("only the enabled stage has a launch record", mr.validate_model(model))
 
+    def test_early_access_is_a_pinned_stable_release_not_a_launch(self):
+        model = mr.load()
+        early = {"version": "1.6.0", "installer": {"name": "tilecast-managed-install.sh", "sha256": "a" * 64}}
+        release = {**model, "stage": "release", "launch": None, "earlyAccess": early}
+        self.assertEqual(mr.validate_model(release), [])
+        self.assertIn("only the release stage may offer early access",
+                      mr.validate_model({**release, "stage": "qualification"}))
+        self.assertIn("early access must name a Stable release",
+                      mr.validate_model({**release, "earlyAccess": {**early, "version": "1.6.0-beta.1"}}))
+        self.assertIn("early access must pin the stamped installer SHA-256",
+                      mr.validate_model({**release, "earlyAccess": {**early, "installer": {"name": "install.sh"}}}))
+
     def test_unknown_stage_and_missing_gate(self):
         model = mr.load()
         broken = {**model, "stage": "beta", "gates": model["gates"][:-1]}

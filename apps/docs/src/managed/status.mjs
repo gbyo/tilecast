@@ -1,8 +1,8 @@
 // Tilecast Managed on the public site. deploy/managed/readiness.json is the
 // one readiness model (scripts/release/managed_readiness.py owns its rules).
-// The site recommends Managed and serves its bootstrap only when the model
-// is in the "enabled" stage and carries a launch record. Until then Managed
-// is shown as unreleased and /install-managed.sh refuses to install.
+// The production bootstrap and recommendation require a launch record.
+// A separate, explicitly selected early-access bootstrap is available
+// for the pinned signed release while host qualification continues.
 
 const REPOSITORY = "https://github.com/gbyo/tilecast";
 const STABLE = /^\d+\.\d+\.\d+$/;
@@ -14,7 +14,7 @@ export const CONTAINER_INSTALLER_URL =
 const STAGE_LABELS = {
   development: "In development",
   qualification: "In qualification",
-  release: "Built with releases, not released",
+  release: "Early access",
   enabled: "Released",
 };
 
@@ -48,7 +48,7 @@ function launchRecord(launch) {
 
 /**
  * @param {any} model deploy/managed/readiness.json
- * @returns {{stage: string, label: string, enabled: boolean, launch: any, platforms: ManagedPlatform[]}}
+ * @returns {{stage: string, label: string, enabled: boolean, launch: any, earlyAccess: any, platforms: ManagedPlatform[]}}
  */
 export function managedStatus(model) {
   if (!model || model.schemaVersion !== 1 || !(model.stage in STAGE_LABELS)) {
@@ -61,12 +61,25 @@ export function managedStatus(model) {
     );
   }
   const launch = enabled ? launchRecord(model.launch) : null;
+  const earlyAccess =
+    model.stage === "release" ? (model.earlyAccess ?? null) : null;
+  if (
+    earlyAccess &&
+    (!STABLE.test(earlyAccess.version ?? "") ||
+      earlyAccess.installer?.name !== INSTALLER ||
+      !SHA256.test(earlyAccess.installer?.sha256 ?? ""))
+  ) {
+    throw new Error(
+      "deploy/managed/readiness.json early access requires a Stable release and installer SHA-256",
+    );
+  }
   const qualified = new Set(launch?.platforms ?? []);
   return {
     stage: model.stage,
     label: STAGE_LABELS[model.stage],
     enabled,
     launch,
+    earlyAccess,
     platforms: model.platforms.map((platform) => ({
       ...platform,
       name: `${platform.os === "debian" ? "Debian" : "Ubuntu"} ${platform.version}`,
@@ -129,10 +142,10 @@ export function renderManagedBootstrap(model) {
   const status = managedStatus(model);
   if (!status.enabled) {
     return `#!/usr/bin/env bash
-# Tilecast Managed bootstrap. Tilecast Managed is not released yet; this
-# script installs nothing. Status: ${status.label}.
+# Tilecast Managed production bootstrap. This script installs nothing
+# before launch. Status: ${status.label}.
 cat >&2 <<'MESSAGE'
-Tilecast Managed is not released yet (${status.label.toLowerCase()}).
+${status.earlyAccess ? "The Managed production installer is not enabled yet. See https://tilecast.org/administration/managed/ for early access." : `Tilecast Managed is not released yet (${status.label.toLowerCase()}).`}
 Nothing was installed.
 
 Install Tilecast Container, which runs Tilecast with Docker Compose:
@@ -145,11 +158,24 @@ MESSAGE
 exit 1
 `;
   }
-  const { version, installer } = status.launch;
+  return renderPinnedBootstrap(
+    status.launch,
+    status.platforms.filter((platform) => platform.qualified),
+  );
+}
+
+/** An explicitly selected test installation, separate from the launch gate. */
+export function renderManagedPreviewBootstrap(model) {
+  const status = managedStatus(model);
+  if (!status.earlyAccess) return renderManagedBootstrap(model);
+  return renderPinnedBootstrap(status.earlyAccess, status.platforms, true);
+}
+
+function renderPinnedBootstrap(record, platforms, preview = false) {
+  const { version, installer } = record;
   const url = `${REPOSITORY}/releases/download/v${version}/${INSTALLER}`;
-  const qualified = status.platforms.filter((platform) => platform.qualified);
-  const platformIds = qualified.map((platform) => platform.id).join(" ");
-  const platformNames = qualified
+  const platformIds = platforms.map((platform) => platform.id).join(" ");
+  const platformNames = platforms
     .map((platform) => `${platform.name} (${platform.architecture})`)
     .join(", ");
   return `#!/usr/bin/env bash
@@ -164,13 +190,13 @@ set -euo pipefail
 version=${shellQuote(version)}
 url=${shellQuote(url)}
 sha256=${shellQuote(installer.sha256)}
-# Only the platforms that this release was qualified on.
+# ${preview ? "Only the target platforms for early access." : "Only the platforms that this release was qualified on."}
 qualified=${shellQuote(platformIds)}
 os_id=$( (. /etc/os-release && echo "\${ID:-}-\${VERSION_ID:-}") 2>/dev/null || true)
 arch=$(dpkg --print-architecture 2>/dev/null || uname -m)
 if [[ " $qualified " != *" $os_id-$arch "* ]]; then
   cat >&2 <<'MESSAGE'
-Tilecast Managed ${version} is qualified on: ${platformNames}.
+Tilecast Managed ${version} ${preview ? "early access targets" : "is qualified on"}: ${platformNames}.
 This host is not one of them. Nothing was installed.
 
 Install Tilecast Container, which runs on any host with Docker:
@@ -182,7 +208,7 @@ MESSAGE
 fi
 command -v curl >/dev/null || { echo "Install curl first: sudo apt-get install curl" >&2; exit 1; }
 command -v sha256sum >/dev/null || { echo "sha256sum is missing." >&2; exit 1; }
-directory=$(mktemp -d)
+${preview ? 'echo "Tilecast Managed early access: use a test host while production qualification is in progress." >&2\n' : ""}directory=$(mktemp -d)
 trap 'rm -rf "$directory"' EXIT
 curl -fsSL --proto '=https' --tlsv1.2 -o "$directory/${INSTALLER}" "$url"
 if ! echo "$sha256  $directory/${INSTALLER}" | sha256sum --check --status; then

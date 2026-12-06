@@ -776,7 +776,7 @@ export function installationMethod(
   return {
     id: "container",
     title: "Tilecast Container",
-    text: "Install with Tilecast Container (Docker Compose). Tilecast Managed is not released yet.",
+    text: "Install with Tilecast Container (Docker Compose). For a dedicated Debian or Ubuntu test host, see Tilecast Managed early access in the installation methods guide.",
   };
 }
 

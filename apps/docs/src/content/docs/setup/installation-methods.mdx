@@ -4,8 +4,17 @@ description: Compare Tilecast Container and Tilecast Managed, the two ways to in
 ---
 
 import ManagedStatus from "../../../components/ManagedStatus.astro";
+import { LinkButton } from "@astrojs/starlight/components";
 
 Tilecast Server installs in one of two ways. Both run the same Tilecast Server and Studio, and both keep all of your data on a computer you control.
+
+<LinkButton href="../../administration/managed/" icon="right-arrow">
+  Install Tilecast Managed
+</LinkButton>
+
+<LinkButton href="../../installation/" icon="right-arrow" variant="secondary">
+  Install Tilecast Container
+</LinkButton>
 
 <ManagedStatus platforms />
 
@@ -16,13 +25,19 @@ Tilecast Server installs in one of two ways. Both run the same Tilecast Server a
 | Updates    | You pull a new image and restart the containers.                                                         | Studio checks signed release information, backs up first, and rolls back a failed update.                      |
 | Backups    | Studio backups. You copy the archives off the host.                                                      | Studio backups, plus copies to an off-site Restic repository.                                                  |
 
+## When Tilecast Managed fits
+
+Choose Managed for a dedicated Debian or Ubuntu computer if you want Studio to handle server updates, backups, and recovery. Try the early-access installer on a test host while production qualification is in progress.
+
+Follow [Install Tilecast Managed](../../administration/managed/#install-tilecast-managed).
+
 ## Use Tilecast Container
 
 Choose Tilecast Container if Managed isn't available for your host or you want to manage Docker yourself. Follow [Install Tilecast Server with Docker Compose](../../installation/).
 
 The Container installer has a permanent address, [`https://tilecast.org/install-container.sh`](/install-container.sh). Use this address to select Container explicitly.
 
-## When Tilecast Managed fits
+## Shared hosts and app platforms
 
 Tilecast Managed is for a computer that does nothing but run Tilecast. It owns the Docker resources of its installation and expects no other Compose project named `tilecast`. It never removes other containers, never changes firewall rules, and installs Docker Engine only after you agree.
 

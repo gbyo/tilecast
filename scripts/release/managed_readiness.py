@@ -13,7 +13,7 @@ Stages, in order:
                  and the installer as optional assets; nothing offers them
   release        the Managed artifacts are required in every release and the
                  maintainers sign release inventories into the TUF repository;
-                 the website still offers only Tilecast Container
+                 the website may offer a pinned early-access test installer
   enabled        one qualified release (the launch record) is the public
                  Tilecast Managed installation
 
@@ -144,6 +144,19 @@ def validate_model(model):
         problems.extend(validate_launch(model, launch))
     elif launch is not None:
         problems.append("only the enabled stage has a launch record")
+    early = model.get("earlyAccess")
+    if early is not None:
+        if stage != "release":
+            problems.append("only the release stage may offer early access")
+        if not isinstance(early, dict):
+            problems.append("early access must name a Stable release and installer")
+        else:
+            version = early.get("version", "")
+            installer = early.get("installer")
+            if not isinstance(version, str) or not re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", version):
+                problems.append("early access must name a Stable release")
+            if not isinstance(installer, dict) or installer.get("name") != "tilecast-managed-install.sh" or not SHA256.fullmatch(str(installer.get("sha256", ""))):
+                problems.append("early access must pin the stamped installer SHA-256")
     return problems
 
 

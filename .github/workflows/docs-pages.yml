@@ -13,6 +13,7 @@ on:
       - "package-lock.json"
       - ".github/workflows/docs-pages.yml"
       - "deploy/managed/tuf/**"
+      - "deploy/managed/readiness.json"
       - "apps/supervisor/internal/release/trust/**"
   release:
     types: [published]
