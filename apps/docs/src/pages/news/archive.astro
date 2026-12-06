@@ -40,7 +40,7 @@ const monthLabel = (month: string) => new Intl.DateTimeFormat("en", { month: "lo
     <p id="news-no-results" hidden>No articles match your search. Try a different keyword or clear the filters.</p>
     <div class="news-archive-note">
       <p>Historical archive dates refer to the original release or milestone, not necessarily the date the article was written.</p>
-      <div class="news-archive-links"><a href="/rss.xml">Subscribe via RSS</a><a href="https://github.com/gbyo/tilecast/releases">GitHub releases</a><a href="/reference/releases/">Releases and downloads</a></div>
+      <div class="news-archive-links"><a href="/rss.xml">All news RSS</a>{newsSections.map(([key, label]) => <a href={`/news-feed/${key}.xml`}>{label} RSS</a>)}<a href="https://github.com/gbyo/tilecast/releases">GitHub releases</a><a href="/reference/releases/">Releases and downloads</a></div>
     </div>
   </div>
 </NewsLayout>
