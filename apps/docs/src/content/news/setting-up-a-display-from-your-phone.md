@@ -3,6 +3,8 @@ title: "Setting up a display from your phone"
 description: "Scan a QR code or enter a setup code to connect a new Tilecast Player to your Server."
 publishedAt: 2026-12-06T00:00:00Z
 category: announcement
+edition: "Tilecast 1.6"
+topics: ["players", "pairing", "security"]
 ---
 
 Typing a server address on a television with a remote isn't a particularly good way to start setting up a display. With Tilecast 1.6, we've made the phone setup flow the first option on supported native Players.
