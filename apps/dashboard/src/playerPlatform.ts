@@ -158,10 +158,11 @@ const tabOfFamily = (family?: string): UpdateFamilyTab | undefined =>
 export const screenUpdateTab = (
   screen: ReportedPlayer,
 ): UpdateFamilyTab | undefined => {
-  const family = screenPlatformFamily(screen.platform);
-  if (family === "browser" || family === "macos") return undefined;
+  if (screen.platform === "browser" || screen.platform === "macos")
+    return undefined;
   if (screen.playerFamily) return tabOfFamily(screen.playerFamily);
-  return family;
+  const family = screenPlatformFamily(screen.platform);
+  return family === "linux" ? "linux" : tabOfFamily(family);
 };
 
 export const releaseUpdateTab = (release: {
