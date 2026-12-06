@@ -10,10 +10,9 @@ const index = read("news/index.html");
 const items = [...feed.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(
   ([, item]) => item,
 );
-const list = index.match(
-  /<ul class="news-list[^\"]*"[^>]*>([\s\S]*?)<\/ul>/,
-)?.[1];
-assert.ok(list !== undefined, "News index has no article list");
+const lists = [...index.matchAll(/<ul class="news-list[^"]*"[^>]*>([\s\S]*?)<\/ul>/g)].map(([, list]) => list);
+assert.ok(lists.length > 0, "News index has no article list");
+const list = lists.join("\n");
 const paths = [...list.matchAll(/href="(\/news\/[^\"]+\/)"/g)].map(
   ([, path]) => path,
 );
@@ -86,6 +85,12 @@ assert.deepEqual(
   "Feed and news index must contain the same articles in the same order",
 );
 assert.deepEqual([...paths].sort(), articleDirs.sort());
+assert.equal(new Set(paths).size, paths.length, "Duplicate stories in news index");
+if (paths.length > 3) {
+  assert.equal(lists.length, 2, "Expected separate lead and more-news sections");
+  assert.equal([...lists[0].matchAll(/<li\b/g)].length, 3);
+  assert.match(index, /id="more-news"/);
+}
 
 let latest = Infinity;
 for (const [i, path] of paths.entries()) {
