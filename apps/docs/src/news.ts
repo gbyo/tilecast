@@ -13,7 +13,7 @@ export const newsDescription =
 
 export async function getNewsPosts() {
   const posts = await getCollection("news", ({ data }) => !data.draft);
-  return posts.sort(
+  return posts.map((post) => ({ ...post, data: { ...post.data, category: post.data.category ?? inferCategory(post.id) } })).sort(
     (a, b) =>
       b.data.publishedAt.getTime() - a.data.publishedAt.getTime() ||
       Number(b.data.category === "release") - Number(a.data.category === "release") ||
@@ -71,4 +71,11 @@ export function relatedNews(post: NewsPost, posts: NewsPost[]) {
 export function readingMinutes(body = "") {
   const words = body.replace(/<[^>]*>/g, " ").replace(/https?:\/\/\S+/g, "").trim().split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.ceil(words / 225));
+}
+
+function inferCategory(id: string): keyof typeof newsCategories {
+  if (id.startsWith("release-")) return "release";
+  if (id.startsWith("introducing-") || id === "tilecast-on-android" || id === "retiring-legacy-linux") return "announcement";
+  if (id === "signage-without-strings") return "story";
+  return "project-update";
 }
