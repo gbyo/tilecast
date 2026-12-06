@@ -7,7 +7,7 @@ import { getNewsPosts, newsDescription, newsEdition, newsLead } from "../../news
 const posts = await getNewsPosts();
 const lead = newsLead(posts);
 const edition = lead && newsEdition(lead);
-const collection = edition ? posts.filter((post) => post.id !== lead.id && newsEdition(post) === edition).slice(0, 6) : [];
+const collection = edition ? posts.filter((post) => post.id !== lead?.id && newsEdition(post) === edition).slice(0, 6) : [];
 const included = new Set([lead?.id, ...collection.map((post) => post.id)]);
 const recent = posts.filter((post) => !included.has(post.id)).slice(0, 10 - included.size);
 ---
