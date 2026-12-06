@@ -1,16 +1,12 @@
 ---
 import { Image } from "astro:assets";
 import NewsLayout from "../../layouts/NewsLayout.astro";
-import NewsMetadata from "../../components/NewsMetadata.astro";
-import { getNewsPosts, newsDescription, newsPath } from "../../news";
+import { formatNewsDate, getNewsPosts, newsDescription, newsPath } from "../../news";
 
 const posts = await getNewsPosts();
-const leadStories = posts.slice(0, 3);
-const moreStories = posts.slice(3);
-const sections = [
-  { posts: leadStories, lead: true, label: "Top stories" },
-  { posts: moreStories, lead: false, label: "More news" },
-];
+const lead = posts.slice(0, 1);
+const recent = posts.slice(1, 5);
+const archive = posts.slice(5);
 ---
 
 <NewsLayout title="News" description={newsDescription} head={[{ tag: "meta", attrs: { property: "og:type", content: "website" } }]}>
@@ -18,41 +14,57 @@ const sections = [
     <div class="news-intro">
       <p>{newsDescription}</p>
       <a class="news-rss" href="/rss.xml">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="19" r="1" fill="currentColor" /><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16" /></svg>
-        Subscribe via RSS
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="19" r="1" fill="currentColor" /><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16" /></svg>
+        RSS
       </a>
     </div>
-    {sections.filter((section) => section.posts.length > 0).map(({ posts: stories, lead, label }) => {
-      const Heading = lead ? "h2" : "h3";
-      return (
-        <section class:list={["news-edition", { "news-edition-lead": lead }]} aria-label={lead ? label : undefined} aria-labelledby={lead ? undefined : "more-news"}>
-          {!lead && <h2 class="news-section-heading" id="more-news">{label}</h2>}
-          <ul class:list={["news-list", lead ? "news-lead-list" : "news-grid", { "news-single-lead": lead && stories.length === 1 }]} role="list">
-            {stories.map(({ id, data }, index) => {
-              const featured = lead && index === 0;
-              return (
-                <li class:list={["news-entry", { "news-featured": featured, "news-entry-with-cover": !!data.cover }]}>
-                  {data.cover && <Image class="news-index-cover" src={data.cover.image} alt={data.cover.alt} width={Math.min(data.cover.image.width, featured ? 960 : 600)} loading={featured ? "eager" : "lazy"} />}
-                  <div class="news-entry-copy">
-                    {featured && <span class="news-lead-label">Latest news</span>}
-                    <NewsMetadata data={data} />
-                    <Heading class="news-headline"><a href={newsPath(id)}>{data.title}</a></Heading>
-                    <p class="news-summary">{data.description}</p>
-                    {featured && <span class="news-read-story" aria-hidden="true">Read the story <span>→</span></span>}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      );
-    })}
+    {lead.length > 0 && (
+      <ul class="news-list news-lead-list" role="list">
+        {lead.map(({ id, data }) => (
+          <li class:list={["news-entry", "news-featured", { "news-entry-with-cover": !!data.cover }]}>
+            <div class="news-entry-copy">
+              <p class="news-date">{data.historical && "Archive · "}<time datetime={data.publishedAt.toISOString()}>{formatNewsDate(data.publishedAt)}</time></p>
+              <h2 class="news-headline"><a href={newsPath(id)}>{data.title}</a></h2>
+              <p class="news-summary">{data.description}</p>
+            </div>
+            {data.cover && <Image class="news-index-cover" src={data.cover.image} alt={data.cover.alt} width={Math.min(data.cover.image.width, 960)} loading="eager" />}
+          </li>
+        ))}
+      </ul>
+    )}
+    {recent.length > 0 && (
+      <section class="news-edition" aria-labelledby="more-news">
+        <h2 class="news-section-heading" id="more-news">Recent posts</h2>
+        <ul class="news-list news-grid" role="list">
+          {recent.map(({ id, data }) => (
+            <li class="news-entry">
+              <p class="news-date">{data.historical && "Archive · "}<time datetime={data.publishedAt.toISOString()}>{formatNewsDate(data.publishedAt)}</time></p>
+              <h3 class="news-headline"><a href={newsPath(id)}>{data.title}</a></h3>
+              <p class="news-summary">{data.description}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+    {archive.length > 0 && (
+      <section class="news-edition news-archive" aria-labelledby="older-posts">
+        <h2 class="news-section-heading" id="older-posts">Earlier posts</h2>
+        <ul class="news-list news-archive-list" role="list">
+          {archive.map(({ id, data }) => (
+            <li class="news-archive-entry">
+              <p class="news-date">{data.historical && "Archive · "}<time datetime={data.publishedAt.toISOString()}>{formatNewsDate(data.publishedAt)}</time></p>
+              <a href={newsPath(id)}>{data.title}</a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
     {posts.length === 0 && <p>No announcements yet. Subscribe via RSS for future updates.</p>}
     <div class="news-archive-note">
-      <p>Archive entries were written retrospectively and are ordered by their original release or milestone dates.</p>
+      <p>Archive dates refer to the original release or milestone.</p>
       <div class="news-archive-links">
-        <a href="https://github.com/gbyo/tilecast/releases">GitHub release archive <span aria-hidden="true">↗</span></a>
-        <a href="/reference/releases/">Releases and downloads <span aria-hidden="true">→</span></a>
+        <a href="https://github.com/gbyo/tilecast/releases">GitHub releases</a>
+        <a href="/reference/releases/">Releases and downloads</a>
       </div>
     </div>
   </div>
