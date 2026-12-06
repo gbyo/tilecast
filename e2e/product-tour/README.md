@@ -51,6 +51,13 @@ Targeted adapters keep the replay faithful:
   `pointerdown` to drag and resize, so the browser sends no `mousemove` until
   the button is released. The recorder records those pointer moves as rrweb
   mouse samples, so the replayed cursor stays on the layer it drags.
+- A drag is one continuous pointer move with minimum-jerk timing, and every
+  drag target is a point the layer reaches: the editor stops a layer at the
+  canvas edge and moves it on a 10 px grid, and a pointer that runs past
+  either would leave the layer behind. While a button is held, Studio redraws
+  the dragged layer about every other pointer sample, so packaging moves each
+  sample to the time of the redraw that shows it and drops the ones between.
+  The replay draws the cursor without a transition.
 - Popups animate in from a starting style that Studio removes on the next
   frame. `paceEntrances` moves each removal at least three frames after the
   event before it, so the replay paints the entrance.

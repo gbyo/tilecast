@@ -218,7 +218,117 @@ export async function stopRecording(page: Page): Promise<unknown[]> {
   const chapter = events.slice(mark);
   if (chapter[0]?.type !== 4 || chapter[1]?.type !== 2)
     throw new Error("The chapter does not start with a full snapshot.");
-  return smoothScrolls(paceEntrances(chapter));
+  return smoothPointer(smoothScrolls(paceEntrances(chapter)));
+}
+
+type Sample = { x: number; y: number; id: number; at: number };
+
+/**
+ * Prepares the pointer for a replay that draws the cursor exactly at each
+ * sample, with no transition, so the cursor stays on a layer it drags.
+ *
+ * While a button is held, the recording browser draws the dragged layer
+ * about every other pointer sample. The sample each redraw shows is moved to
+ * the time of that redraw and the samples in between are dropped, so cursor
+ * and layer change in the same replay frame. Elsewhere, two samples of one
+ * motion that are more than a frame apart get samples a frame apart between
+ * them, so the cursor moves on every display frame.
+ */
+export function smoothPointer<T extends RecordedEvent>(events: T[]): T[] {
+  type Data = {
+    source?: number;
+    type?: number;
+    positions?: { x: number; y: number; id: number; timeOffset: number }[];
+  };
+  const data = (event: RecordedEvent) => event.data as Data;
+  const isPointer = (event: RecordedEvent) =>
+    event.type === 3 && data(event).source === 1;
+  const samples: Sample[] = events
+    .filter(isPointer)
+    .flatMap((event) =>
+      (data(event).positions ?? []).map(({ x, y, id, timeOffset }) => ({
+        x,
+        y,
+        id,
+        at: event.timestamp + timeOffset,
+      })),
+    )
+    .sort((a, b) => a.at - b.at);
+  const rest = events.filter((event) => !isPointer(event));
+  // rrweb records MouseDown (1) and MouseUp (0) from pointer events, so a
+  // press is known even where Studio cancels the compatibility mouse events.
+  const presses: [number, number][] = [];
+  let down: number | null = null;
+  for (const event of rest) {
+    if (event.type !== 3 || data(event).source !== 2) continue;
+    if (data(event).type === 1) down = event.timestamp;
+    if (data(event).type === 0 && down !== null) {
+      presses.push([down, event.timestamp]);
+      down = null;
+    }
+  }
+  const pressed = (at: number) => presses.some(([a, b]) => at > a && at < b);
+  const redraws = rest
+    .filter((event) => event.type === 3 && data(event).source === 0)
+    .map((event) => event.timestamp)
+    .sort((a, b) => a - b);
+  const nextRedraw = (at: number) => redraws.find((time) => time >= at);
+
+  const timed: Sample[] = [];
+  samples.forEach((sample, index) => {
+    if (!pressed(sample.at)) return timed.push(sample);
+    const redraw = nextRedraw(sample.at);
+    if (redraw === undefined || redraw - sample.at > 24)
+      return timed.push(sample);
+    const next = samples[index + 1];
+    if (next && next.at <= redraw) return;
+    timed.push({ ...sample, at: redraw });
+  });
+
+  const result: Sample[] = [];
+  timed.forEach((sample, index) => {
+    const previous = timed[index - 1];
+    const gap = previous ? sample.at - previous.at : 0;
+    if (
+      previous &&
+      gap > 20 &&
+      gap <= 60 &&
+      !(pressed(previous.at) && pressed(sample.at))
+    ) {
+      const steps = Math.round(gap / 16);
+      for (let step = 1; step < steps; step++) {
+        const f = step / steps;
+        result.push({
+          x: Math.round(previous.x + (sample.x - previous.x) * f),
+          y: Math.round(previous.y + (sample.y - previous.y) * f),
+          id: sample.id,
+          at: previous.at + gap * f,
+        });
+      }
+    }
+    result.push(sample);
+  });
+
+  // rrweb's other events keep the order they were recorded in; each pointer
+  // sample goes after the events up to its time, and the replay orders by time.
+  // A batch can hold samples from just before the chapter's full snapshot,
+  // which open the chapter at the snapshot's time.
+  const merged = [...rest];
+  const opening = merged[1]?.timestamp ?? 0;
+  for (const sample of result) {
+    sample.at = Math.max(sample.at, opening);
+    let index = merged.length;
+    while (index > 2 && merged[index - 1].timestamp > sample.at) index--;
+    merged.splice(index, 0, {
+      type: 3,
+      timestamp: sample.at,
+      data: {
+        source: 1,
+        positions: [{ x: sample.x, y: sample.y, id: sample.id, timeOffset: 0 }],
+      },
+    } as unknown as T);
+  }
+  return merged;
 }
 
 type ScrollEvent = RecordedEvent & {
