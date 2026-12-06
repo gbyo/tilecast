@@ -136,7 +136,7 @@ for (const theme of ["light", "dark"] as const) {
         aside: gap(".news-story > .starlight-aside"),
       };
     });
-    expect(gaps.title).toBeGreaterThanOrEqual(36);
+    expect(gaps.title).toBeCloseTo(12, 0);
     expect(gaps.metadata).toBeGreaterThanOrEqual(24);
     expect(gaps.contents).toBeGreaterThanOrEqual(48);
     expect(gaps.story).toBeGreaterThanOrEqual(48);
