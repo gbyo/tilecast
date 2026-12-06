@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useRef, type ReactNode, type RefObject } from "react";
 import {
   Dialog,
   DialogContent,
@@ -20,6 +20,7 @@ import {
   WorkflowContent,
   WorkflowDescription,
   WorkflowFooter,
+  WorkflowTitle,
 } from "@/native-presentation/WorkflowDialog";
 import { usePhoneLayout } from "../../hooks/use-phone-layout";
 
@@ -36,6 +37,7 @@ export function ResponsiveDialog({
   onOpenChange,
   title,
   description,
+  initialFocus,
   footer,
   children,
 }: {
@@ -45,6 +47,7 @@ export function ResponsiveDialog({
   onOpenChange: (open: boolean) => void;
   title: string;
   description: string;
+  initialFocus?: RefObject<HTMLElement | null>;
   footer: ReactNode;
   children: ReactNode;
 }) {
@@ -64,8 +67,9 @@ export function ResponsiveDialog({
         onOpenChange={onOpenChange}
       >
         <WorkflowContent>
+          <WorkflowTitle>{title}</WorkflowTitle>
           <WorkflowDescription>{description}</WorkflowDescription>
-          <div className="flex-1">{children}</div>
+          <div className="min-w-0 flex-1">{children}</div>
           <WorkflowFooter>{footer}</WorkflowFooter>
         </WorkflowContent>
       </WorkflowDialog>
@@ -88,7 +92,7 @@ export function ResponsiveDialog({
             tabIndex={0}
             role="region"
             aria-label={title}
-            className="min-h-0 flex-1 overflow-y-auto px-4 py-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
+            className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
           >
             {children}
           </div>
@@ -103,8 +107,8 @@ export function ResponsiveDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-h-[min(90dvh,48rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:max-w-2xl"
-        initialFocus={bodyRef}
+        className="max-h-[min(90dvh,48rem)] grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:max-w-2xl"
+        initialFocus={initialFocus ?? bodyRef}
       >
         <DialogHeader className="px-4 pt-4 pr-12 pb-3">
           <DialogTitle className="text-base">{title}</DialogTitle>
@@ -115,7 +119,7 @@ export function ResponsiveDialog({
           tabIndex={0}
           role="region"
           aria-label={title}
-          className="overflow-y-auto px-4 py-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
+          className="min-h-0 min-w-0 overflow-y-auto px-4 py-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
         >
           {children}
         </div>
