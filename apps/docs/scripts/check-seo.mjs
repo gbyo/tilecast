@@ -40,6 +40,7 @@ const required = new Set([
   "/setup/",
   "/guides/",
   "/news/",
+  "/news/archive/",
   "/download/",
 ]);
 const titles = new Map();
@@ -85,7 +86,7 @@ for (const file of walk(dist).filter(
     assert.ok(data.some((entry) => entry["@type"] === "WebSite"));
     assert.ok(data.some((entry) => entry["@type"] === "SoftwareApplication"));
   }
-  if (route.startsWith("/news/") && route !== "/news/") {
+  if (route.startsWith("/news/") && route !== "/news/" && route !== "/news/archive/") {
     assert.ok(
       data.some((entry) => entry["@type"] === "BlogPosting"),
       `${route}: missing article metadata`,
