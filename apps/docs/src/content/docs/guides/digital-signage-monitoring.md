@@ -15,7 +15,7 @@ Group screens by location or status to find clusters of failures. Several offlin
 
 Open a screen's health information and review the available evidence of playback and recent failures. Check [playback selection](../../screens/explain-playback/) to understand why a schedule or fallback is active.
 
-Where supported, use [Live preview](../../operations/live-preview/) to inspect the Player's output. A capture from the Player is not a camera pointed at the TV. It does not prove the panel has power, the correct HDMI input or a clear picture.
+Where supported, use [Live preview](../../operations/live-preview/) to inspect the Player's output. The preview cannot confirm the TV's power state, selected HDMI input or picture quality.
 
 Ask someone on site to check the physical display when those facts are important. Display Control commands can be useful on compatible hardware, but an unconfirmed command is not physical proof.
 

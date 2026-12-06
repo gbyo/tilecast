@@ -27,7 +27,7 @@ Owners and Administrators can inspect **Screen Events** and diagnostic telemetry
 
 For a screen using a multi-zone Layout, **confirmed screen playback** counts wall-clock screen time once even when several zones play at the same time. **Content exposure** adds the time of each zone's content, so it can exceed the time the screen was on. These answer different questions and should not be added together.
 
-**Session completion rate** describes how playback sessions ended. It is not a measure of whether scheduled content played. For that, use **Playback compliance**, which compares Player-confirmed screen time with expected windows Tilecast recorded when a selection became effective. Takeover time and intentionally cancelled windows are reported separately and excluded from the percentage. If there is no measurable expected time, Studio shows **No data**, not `0%`.
+**Session completion rate** describes how playback sessions ended. **Playback compliance** compares Player-confirmed screen time with expected windows Tilecast recorded when a selection became effective. Takeover time and intentionally cancelled windows are reported separately and excluded from the percentage. If there is no measurable expected time, Studio shows **No data**, not `0%`.
 
 A short network outage does not end a playback session when the Player reconnects. If a screen stops reporting for more than three minutes, Tilecast closes the session at the last confirmed heartbeat and records the gap as unknown. See the [Activity event contract](https://github.com/gbyo/tilecast/blob/main/docs/activity-event-contract.md) for the exact derivation rules.
 
@@ -45,11 +45,11 @@ includes nested Data Source selections and sources owned by an App. IDs written
 in an ordinary text field do not establish a dependency. Deleted Widgets and
 deleted sources do not create new stale-source incidents.
 
-An incident represents a continuing condition, not every repeated error. Tilecast updates the same incident while the condition continues. When the condition ends on its own, it is marked recovered and remains in the report as history; it does not stay in the active list. A person can resolve an active incident, which is recorded separately from automatic recovery.
+An incident represents a continuing condition. Tilecast updates the same incident while that condition persists. When it ends on its own, the incident is marked recovered and moves from the active list to the report history. Manual resolution is recorded separately from automatic recovery.
 
-A playback incident recovers on its own when the content that failed plays through to a normal end again. A different item playing fine on the same screen doesn't close it. If the same condition returns after an incident recovered, Tilecast opens a new incident instead of merging two separate outages into one.
+A playback incident recovers automatically when the affected content plays through to a normal end again. Successful playback of a different item does not close it. If the condition returns after recovery, Tilecast opens a new incident.
 
-Tilecast states a probable cause only when the evidence establishes one. A renderer failure can name its reported reason. A heartbeat gap proves only that reporting stopped, so an incident can correctly show an unknown cause instead of guessing whether power, Wi-Fi, or the device failed.
+Tilecast reports a probable cause only when the evidence establishes one. A renderer failure can name its reported reason. A heartbeat gap establishes only that reporting stopped; the cause may remain unknown.
 
 Owners and Administrators can acknowledge, assign, add a note, resolve, ignore, and reopen incidents. Other roles can read incidents. Use [Understand a screen's status](../screen-status/) to separate connectivity from playback health.
 

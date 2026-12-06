@@ -14,7 +14,7 @@ A library entrance screen can answer questions about opening hours and services,
 | Meeting rooms   | Public program times and room names                        |
 | Checkout        | Borrowing reminders, new books and upcoming events         |
 
-Keep essential information visible for long enough to read from the normal viewing distance. Put the library's name, hours and contact details in a fixed area of a [Layout](../../layouts/) instead of making visitors wait through a long slideshow.
+Keep essential information visible for long enough to read from the normal viewing distance. Put the library's name, hours and contact details in a fixed area of a [Layout](../../layouts/).
 
 ## Keep the information current
 

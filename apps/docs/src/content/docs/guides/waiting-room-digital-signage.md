@@ -3,7 +3,7 @@ title: "Digital signage for clinic waiting rooms"
 description: "Prepare a public waiting-room information screen for opening hours, visitor instructions and general notices without exposing patient data."
 ---
 
-A waiting-room display can explain check-in, opening hours, service changes and where visitors should go next. Start with information that is useful to everyone in the room. Do not connect a public screen to a clinical record system just because the system has a web interface.
+A waiting-room display can explain check-in, opening hours, service changes and where visitors should go next. Start with information that is useful to everyone in the room. Keep public screens separate from clinical record systems.
 
 ## Choose content suitable for a public area
 
@@ -11,7 +11,7 @@ Keep check-in instructions, directions and accessibility information visible in 
 
 Avoid patient names, appointment details, medical record numbers and staff-only dashboards. Review health information with the person responsible for approving it and provide an accessible way to obtain essential instructions outside the screen. Captions are useful for any video; waiting rooms do not always have sound enabled.
 
-A public number-based queue display may be suitable if your appointment system provides a deliberately public view. Tilecast is not itself a patient queue or appointment management system.
+If your appointment system provides a public number-based queue view, test it on the Player. Keep queue and appointment management in the existing system.
 
 ## Keep the screen useful when a service changes
 

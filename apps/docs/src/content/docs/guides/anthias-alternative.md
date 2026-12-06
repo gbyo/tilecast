@@ -52,7 +52,7 @@ The controller can manage multiple Anthias screens, so do not assume Anthias is 
 
 ## Consider a mixed-device fleet
 
-Tilecast also provides native Android TV and Windows Players. If you are extending an installation to devices that run different operating systems, compare the exact Player requirements, not just whether each project runs on Linux.
+Tilecast also provides native Android TV and Windows Players. Compare Player requirements for each operating system in your installation.
 
 Test the media, browser content and restart behavior on the actual device before changing its operating system. No automatic Anthias-to-Tilecast configuration importer is documented.
 
