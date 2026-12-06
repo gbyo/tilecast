@@ -86,10 +86,17 @@ assert.deepEqual(
 );
 assert.deepEqual([...paths].sort(), articleDirs.sort());
 assert.equal(new Set(paths).size, paths.length, "Duplicate stories in news index");
-if (paths.length > 3) {
-  assert.equal(lists.length, 2, "Expected separate lead and more-news sections");
-  assert.equal([...lists[0].matchAll(/<li\b/g)].length, 3);
+if (paths.length > 0) {
+  assert.equal([...lists[0].matchAll(/<li\b/g)].length, 1);
+}
+if (paths.length > 1) {
+  assert.equal([...lists[1].matchAll(/<li\b/g)].length, Math.min(4, paths.length - 1));
   assert.match(index, /id="more-news"/);
+}
+if (paths.length > 5) {
+  assert.equal(lists.length, 3, "Expected a lead, recent posts and a compact archive");
+  assert.match(index, /id="older-posts"/);
+  assert.doesNotMatch(lists[2], /news-summary/);
 }
 
 let latest = Infinity;
