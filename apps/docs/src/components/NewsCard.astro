@@ -1,0 +1,18 @@
+---
+import { Image } from "astro:assets";
+import NewsMetadata from "./NewsMetadata.astro";
+import { newsPath, type NewsPost } from "../news";
+interface Props { post: NewsPost; featured?: boolean }
+const { post, featured = false } = Astro.props;
+const { id, data } = post;
+const Heading = featured ? "h2" : "h3";
+---
+<li class:list={["news-entry", { "news-featured": featured, "news-entry-with-cover": !!data.cover }]}>
+  {data.cover && <Image class="news-index-cover" src={data.cover.image} alt={data.cover.alt} width={Math.min(data.cover.image.width, featured ? 1100 : 640)} loading={featured ? "eager" : "lazy"} />}
+  <div class="news-entry-copy">
+    <NewsMetadata data={data} />
+    <Heading class="news-headline"><a href={newsPath(id)}>{data.title}</a></Heading>
+    <p class="news-summary">{data.description}</p>
+    {featured && <span class="news-read-story" aria-hidden="true">Read the story →</span>}
+  </div>
+</li>
