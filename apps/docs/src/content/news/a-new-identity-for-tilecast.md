@@ -12,10 +12,10 @@ cover:
 
 Tilecast's logo was a wordmark: the name, set in type. The app icons used something else, a pair of amber and blue tiles, and the Android TV banner still had placeholder bars where its text should be.
 
-The new identity puts one mark in all of those places. The mark is a single slanted tile. It sits beside the wordmark as a lockup, and it stands alone where there's no room for a name, such as a launcher icon or a browser tab.
+The new logo is a single slanted tile. It sits next to the Tilecast name or stands on its own as an app icon or browser tab icon.
 
-The logo is now one colour. It works on light and dark backgrounds, and in places that allow only a single colour.
+It uses one colour and works on both light and dark backgrounds.
 
-You'll find it throughout Tilecast: Studio, the sign-in page, the documentation, the Player's status screens and the Android app. The Android launcher icon, the TV banner and the documentation's favicon now use the new mark, and the TV banner shows the full lockup.
+You'll see it in Studio, on Player status screens, and on the Android TV banner.
 
-Every version of the logo is drawn as plain vector paths, with no nested transforms or editor metadata. Guidance for using the logo is in the [design system documentation](https://github.com/gbyo/tilecast/blob/main/docs/design-system.md).
+[See how to use the logo](https://github.com/gbyo/tilecast/blob/main/docs/design-system.md).

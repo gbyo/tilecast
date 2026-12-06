@@ -12,12 +12,10 @@ cover:
 
 Bundled plugins ship with Tilecast and are reviewed with it. That works for the features we maintain, but anyone else who wants to extend Tilecast has to change Tilecast itself.
 
-We've built the groundwork for extensions that are developed and distributed separately. A package is described by a `tilecast.package.json` file and distributed as an OCI artifact, the format container registries use. When you install a package, Tilecast pins it to an exact digest, so the version that runs is the version you chose. If an installation fails partway through, the installer rolls it back.
+Developers can now distribute their own Tilecast packages through a container registry. Tilecast installs the exact build you chose and rolls back a failed installation.
 
-Packages can contribute two kinds of behavior so far. External Widgets run in a sandboxed frame, and Studio can preview them; running them on Players is still being qualified. Server behavior runs in a WebAssembly runtime, where a package can run background jobs, make HTTPS requests only to the hosts it declares, and store its own data.
+A package can add a Widget you can preview in Studio or run background jobs on Tilecast Server. Player support for external Widgets was still in testing at this point.
 
-Studio has a new Plugin Store with **Installed** and **Explore** views. Explore reads a curated catalog kept in the Tilecast repository. Listings are added through reviewed pull requests, and your Server fetches and caches the catalog. A listing means a package was accepted into the catalog. It isn't a security audit.
-
-The catalog is empty for now. This work puts the pieces in place so the first packages can be listed when they're ready.
+The new Plugin Store in Studio shows your installed packages and has an **Explore** tab for the catalog. The catalog opened without any listings. Developers can submit a listing through a pull request.
 
 [About the marketplace](/operations/marketplace/) · [Building external packages](/developers/external-packages/)

@@ -14,9 +14,9 @@ import {
   LinkCard,
 } from "@astrojs/starlight/components";
 
-Tilecast began as a way to put unused computers and displays at our school back into service. Our goal is to support more of the hardware people already have, without requiring dedicated signage equipment.
+We started Tilecast to put unused computers and displays at our school back into service. The next steps are to finish the native macOS Player and get Browser Player ready for everyday use. ChromeOS is a good place to test next because some schools already run Chromebooks or Chromeboxes in kiosk mode.
 
-Tilecast already has an experimental Browser Player, and a native Player for macOS is in development. The browser implementation gives us a starting point for supporting devices that can't run the native Player, including many smart TVs.
+We're also looking at Samsung and LG TVs and BrightSign devices. A browser gives us a way to reuse some of the Player on those platforms. Apple TV and Roku would need different approaches.
 
 | Platform                                             | Player status                                   |
 | ---------------------------------------------------- | ----------------------------------------------- |
@@ -44,15 +44,13 @@ The optional [Browser Companion](../../players/browser-companion/) will help us 
 
 We already use web engines on the native Players. WPE WebKit on Edge, WebView2 on Windows and Android WebView all run the shared TypeScript Runtime that draws Layouts, Widgets and media.
 
-The other part of those Players is Player Core, written in Rust. It handles pairing, downloads, scheduling and recovery using SQLite and the operating system's filesystem and networking facilities. The host supplies operating system integrations, such as credential storage and display control.
+The native Players use a shared Rust library, Player Core, to pair a screen, download content, keep to its schedule, and recover from failures.
 
-Browser Player doesn't use Rust. Its TypeScript host has its own authentication and storage using WebCrypto, IndexedDB and the Origin Private File System (OPFS). Web Locks prevent competing Player instances and a service worker delivers verified media to the Runtime. Tilecast Server selects what the browser should play, rather than the browser running the native scheduling engine.
+Browser Player uses the same code to draw Layouts, Widgets and media. It uses browser storage for downloads and gets its schedule from Tilecast Server.
 
-That means we can bring the shared Runtime to a platform that doesn't accept native binaries without first porting all of Player Core to WebAssembly. WebAssembly alone would still leave us to implement filesystem access, SQLite, networking and the rest of the operating system integration.
+A TV's browser needs [HTTPS and specific web APIs](https://github.com/gbyo/tilecast/blob/main/apps/player-web/src/compatibility.ts). A smart TV app would also need a reliable way to verify downloads, store credentials, and keep third-party content separate.
 
-A television with a web browser isn't necessarily compatible, though. [Browser Player requires HTTPS and specific web APIs](https://github.com/gbyo/tilecast/blob/main/apps/player-web/src/compatibility.ts). A packaged application running from local files may lack a suitable secure origin, service workers or writable file streams. We'd have to adapt the host while preserving how it verifies downloaded media, stores credentials and isolates content.
-
-There are also differences in what a screen can do. Browser Player can keep playing its last prepared content without a connection, but can't choose the next scheduled presentation offline. It doesn't yet support Watch Live, synchronized playback, direct display control or isolated Website and YouTube playback. Native Rust plugin contributions need a compatible host or alternatives to the services they use.
+Browser Player can keep showing its last downloaded presentation offline. It needs a connection to switch to the next scheduled presentation. See the [capability matrix](../../players/capabilities/) for the full comparison.
 
 ## Samsung and LG TVs
 
@@ -117,11 +115,9 @@ tvOS can also [purge large cached files](https://developer.apple.com/videos/play
 
 Older Chromecast devices present another opportunity, but not necessarily as permanent screens. A [Cast web receiver](https://developers.google.com/cast/docs/web_receiver/basic) can stop when the sender disconnects or a new session begins. It would make more sense to explore this for temporary presentations. Chromecast with Google TV can use the Android application environment instead.
 
-## Where we'd start
+## Help test a Player
 
-The immediate priorities are finishing the native macOS Player and qualifying Browser Player for production use. ChromeOS is a natural next place to test the browser host. Commercial Samsung and LG displays, newer consumer TVs and BrightSign devices would help us establish how much of that host can be shared with embedded web engines. We'd also like to investigate Vega and a native iPad Player. Apple TV and Roku require a separate decision about rendering.
-
-Before we could recommend any of these platforms, we'd need to see a Player recover from a power cut, play downloaded content during a network outage and keep credentials and native controls separate from untrusted content. The existing capability system in Studio can report differences between Players.
+Before recommending any of these platforms, we'd test whether a display restarts after a power cut, plays downloaded content during a network outage, and keeps third-party content away from credentials and device controls.
 
 We're interested in hearing from people who have access to these devices. If you can help test a platform or have experience developing for one, [open an issue on GitHub](https://github.com/gbyo/tilecast/issues) with the hardware model, firmware version and the features you'd use.
 
