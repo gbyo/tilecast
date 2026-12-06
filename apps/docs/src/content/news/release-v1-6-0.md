@@ -4,6 +4,8 @@ description: "A new way to run Tilecast, a shorter path from setup to playback, 
 publishedAt: 2026-12-06T00:00:00Z
 category: release
 version: "1.6.0"
+edition: "Tilecast 1.6"
+topics: ["releases", "managed", "security", "plugins", "players"]
 ---
 
 Tilecast 1.6 brings a new way to run a self-hosted installation, makes displays easier to set up and maintain, and gives extensions more of the tools they need without adding more special cases to Tilecast itself.
