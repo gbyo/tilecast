@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/catalog"
+	"github.com/tilecast/tilecast/apps/server/internal/extensions/packages"
 	"github.com/tilecast/tilecast/apps/server/internal/version"
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
 )
@@ -303,7 +304,7 @@ func customEntry(snapshot CustomSnapshot, installedVersion string, installed boo
 		License:          snapshot.Manifest.License,
 		TilecastRange:    snapshot.Manifest.Tilecast.Version,
 		Digest:           snapshot.Digest,
-		Compatible:       packagemanifest.SatisfiesTilecastRange(snapshot.Manifest.Tilecast.Version, version.Display()),
+		Compatible:       packages.AllowsTilecastRange(snapshot.Manifest.Tilecast.Version, version.Display()),
 		Installed:        installed,
 		InstalledVersion: installedVersion,
 	}
@@ -430,7 +431,7 @@ func marketplaceEntry(listing catalog.Listing, installedVersion string, installe
 		Categories:       listing.Categories,
 		Featured:         listing.Featured,
 		Artwork:          marketplaceArtwork(listing),
-		Compatible:       packagemanifest.SatisfiesTilecastRange(listing.TilecastRange, version.Display()),
+		Compatible:       packages.AllowsTilecastRange(listing.TilecastRange, version.Display()),
 		Installed:        installed,
 		InstalledVersion: installedVersion,
 		UpdateAvailable:  installed && catalog.UpdateAvailable(installedVersion, listing.Version),

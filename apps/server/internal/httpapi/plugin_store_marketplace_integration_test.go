@@ -206,9 +206,8 @@ func TestPluginStoreMarketplaceMerge(t *testing.T) {
 		if categories, _ := listing["categories"].([]any); len(categories) != 1 || categories[0] != "display" {
 			t.Fatalf("marketplace entry categories = %v", listing["categories"])
 		}
-		// Development builds report 0.0.0-dev, which is not a release
-		// triple, so compatibility fails closed in tests.
-		if listing["compatible"] != false {
+		// Development builds permit testing packages with valid release ranges.
+		if listing["compatible"] != true {
 			t.Fatalf("marketplace entry compatible = %v on a dev build", listing["compatible"])
 		}
 
