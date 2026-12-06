@@ -1,5 +1,9 @@
 # Publishing Tilecast News
 
+Follow the [repository writing rules](../../AGENTS.md#writing-rules). Lead with
+what changed and show what a reader can do with it. Give an example when it
+explains the change better than a list of features.
+
 Articles live in `src/content/news/` as Markdown or MDX. Use the existing title,
 description, publication date and category fields. To attach artwork, put a
 WebP, PNG or JPEG in `src/assets/news/` and add frontmatter like:
