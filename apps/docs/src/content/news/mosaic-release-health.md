@@ -5,6 +5,9 @@ publishedAt: 2026-12-06T00:00:00Z
 category: project-update
 edition: "Tilecast 1.6"
 topics: ["reliability", "privacy", "updates"]
+cover:
+  image: "../../assets/news/mosaic-release-health.webp"
+  alt: "Abstract artwork: a mosaic of small blue and pale blue tiles with a small cluster of coral tiles."
 ---
 
 A display can stop playing for a number of reasons: a video stalls, a renderer stops responding, or a new presentation never gets its first frame. When several installations see the same problem after an update, we'd like to be able to tell which release introduced it without collecting the content that was on those screens.
