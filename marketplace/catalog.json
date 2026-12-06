@@ -1,4 +1,20 @@
 {
   "formatVersion": 1,
-  "listings": []
+  "listings": [
+    {
+      "packageId": "gbyo.fleet-monitor",
+      "name": "Fleet Monitor",
+      "description": "An operations wallboard showing Tilecast fleet reachability, playback health, and current presentations.",
+      "publisher": { "id": "gbyo", "name": "Tilecast" },
+      "repository": "https://github.com/gbyo/tilecast-fleet-monitor",
+      "documentation": "https://github.com/gbyo/tilecast-fleet-monitor/blob/main/README.md",
+      "issues": "https://github.com/gbyo/tilecast-fleet-monitor/issues",
+      "version": "0.1.0",
+      "tilecastRange": ">=1.6.0 <2.0.0",
+      "oci": "ghcr.io/gbyo/tilecast-fleet-monitor",
+      "digest": "sha256:86525cb924d7fcf1d8c237649adcb94003e2c4b83d73d2eddbd9abea713699b2",
+      "license": "Apache-2.0",
+      "categories": ["operations"]
+    }
+  ]
 }
