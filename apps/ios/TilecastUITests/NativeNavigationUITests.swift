@@ -90,6 +90,7 @@ final class NativeNavigationUITests: XCTestCase {
     @MainActor
     func testStudioReachesBeneathTheFloatingTabBar() throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "iPadOS uses a top adaptable tab bar")
+        XCUIDevice.shared.orientation = .portrait
         launchWithFixtureServer()
         assertStudioReachesBeneathTheTabBar()
     }
@@ -107,9 +108,11 @@ final class NativeNavigationUITests: XCTestCase {
 
     @MainActor private func assertStudioReachesBeneathTheTabBar() {
         let tabBar = app.tabBars.firstMatch
-        XCTAssertTrue(tabBar.waitForExistence(timeout: 20))
+        // A cold WebKit document may negotiate the native catalog later
+        // than the add-server sheet closes. Wait for both real readiness signals.
+        XCTAssertTrue(studioText("Overview page").waitForExistence(timeout: 40))
+        XCTAssertTrue(tabBar.waitForExistence(timeout: 30), "Studio negotiated native tabs")
         // A short page: the fixed marker sits at the bottom of the web view.
-        XCTAssertTrue(studioText("Overview page").waitForExistence(timeout: 10))
         let webView = app.webViews.firstMatch
         let marker = app.webViews.staticTexts["Viewport bottom"]
         XCTAssertTrue(marker.waitForExistence(timeout: 5))
