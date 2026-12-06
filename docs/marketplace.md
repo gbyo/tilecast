@@ -202,7 +202,8 @@ drifts from its source.
 
 The plugin store joins cached listings with the release-owned entries.
 Each marketplace entry carries the listing, the compatibility result
-against the running release, the installed state from
+against the running build (see [Installer lifecycle](packages.md#installer-lifecycle)),
+the installed state from
 `installed_packages`, and the update state. The store answers a
 marketplace status block with the last fetch time, the stale flag, and
 the last error.

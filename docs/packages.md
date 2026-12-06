@@ -200,7 +200,9 @@ and contribution ownership in `installed_package_contributions`
    unsigned development packages cannot carry one.
 4. Unsigned installs are refused unless the service allows development
    installs. That allowance is a constructor choice, never a request flag.
-5. The Tilecast compatibility range holds for the running release.
+5. The Tilecast compatibility range holds for the running Stable or Beta release.
+   Development builds (`0.0.0-dev`) permit tests with any valid release range.
+   This does not change the other validation or trust checks.
 6. Every derived contribution exactly matches one declared manifest
    `(type, path)`, sits inside the package namespace, and every declared
    contribution is accounted for.

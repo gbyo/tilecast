@@ -25,6 +25,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/installer"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/packages"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/registry"
+	"github.com/tilecast/tilecast/apps/server/internal/version"
 )
 
 const (
@@ -647,9 +648,24 @@ func TestUpdateFlow(t *testing.T) {
 }
 
 func TestInstallMarketplace(t *testing.T) {
+	for _, serverVersion := range []string{pipelineTile, version.DevelopmentVersion} {
+		t.Run(serverVersion, func(t *testing.T) {
+			testInstallMarketplace(t, serverVersion)
+		})
+	}
+}
+
+func testInstallMarketplace(t *testing.T, serverVersion string) {
 	f := newPipelineFixture(t)
+	f.installer = installer.NewService(f.pool, serverVersion)
+	f.service.installer = f.installer
+	f.service.tilecastVersion = serverVersion
 	ctx := context.Background()
 	f.listing = f.catalogListing()
+	resolution, err := f.service.ResolveMarketplace(ctx, pipelinePID)
+	if err != nil || !resolution.Compatible || resolution.Trust != installer.TrustVerified {
+		t.Fatalf("marketplace resolution = %+v, %v", resolution, err)
+	}
 	installed, err := f.service.InstallMarketplace(ctx, pipelinePID, f.userID)
 	if err != nil {
 		t.Fatal(err)
@@ -680,6 +696,10 @@ func TestInstallMarketplace(t *testing.T) {
 	}
 	if !result.Updated || result.Installed.Version != "2.5.0" {
 		t.Fatalf("result = %+v", result)
+	}
+	rolled, err := f.service.Rollback(ctx, pipelinePID, f.userID)
+	if err != nil || rolled.Version != "2.4.1" {
+		t.Fatalf("rollback = %+v, %v", rolled, err)
 	}
 	// A non-GitHub listing repository refuses.
 	f.listing.Repository = "https://example.com/acme/tilecast-athletics"

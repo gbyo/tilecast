@@ -398,7 +398,7 @@ func (s *Service) ResolveCustom(ctx context.Context, repoURL string) (Resolution
 		RepositoryURL: repo.URL(),
 		Signer:        signer,
 		Trust:         trustState,
-		Compatible:    packagemanifest.SatisfiesTilecastRange(manifest.Tilecast.Version, s.tilecastVersion),
+		Compatible:    packages.AllowsTilecastRange(manifest.Tilecast.Version, s.tilecastVersion),
 	}, nil
 }
 
@@ -741,7 +741,7 @@ func (s *Service) resolveMarketplace(ctx context.Context, packageID string) (Res
 		return Resolution{}, nil, err
 	}
 	resolution.Manifest = ociManifest
-	resolution.Compatible = packagemanifest.SatisfiesTilecastRange(ociManifest.Tilecast.Version, s.tilecastVersion)
+	resolution.Compatible = packages.AllowsTilecastRange(ociManifest.Tilecast.Version, s.tilecastVersion)
 	return resolution, contributions, nil
 }
 
@@ -959,7 +959,7 @@ func (s *Service) resolveListing(ctx context.Context, listing catalog.Listing) (
 		RepositoryURL: repo.URL(),
 		Signer:        signer,
 		Trust:         trustState,
-		Compatible:    packagemanifest.SatisfiesTilecastRange(listing.TilecastRange, s.tilecastVersion),
+		Compatible:    packages.AllowsTilecastRange(listing.TilecastRange, s.tilecastVersion),
 	}, nil
 }
 
