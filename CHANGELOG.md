@@ -13,7 +13,7 @@ All notable changes to Tilecast, newest first, from the first commit on 2026-07-
 
 | Line                    | First                        | Latest                       | Notes                                                                                          |
 | ----------------------- | ---------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------- |
-| Coordinated release     | 0.26.0-beta.3 (2026-10-10)   | 1.5.0 (2026-12-01)           | Server, Edge, Windows, and Android from one commit. Stable is `X.Y.Z`, Beta is `X.Y.Z-beta.N`. |
+| Coordinated release     | 0.26.0-beta.3 (2026-10-10)   | 1.6.0 (2026-12-06)           | Server, Edge, Windows, and Android from one commit. Stable is `X.Y.Z`, Beta is `X.Y.Z-beta.N`. |
 | Tilecast Edge (Linux)   | 0.1.0-preview.1 (2026-09-26) | 0.2.2-preview.1 (2026-10-10) | Native Linux Player. Joined the coordinated release in 0.26.0.                                 |
 | Windows Player          | 0.18.0 (2026-09-22)          | Coordinated release          | Native Windows Player. Joined the coordinated release in 0.26.0.                               |
 | Android Player          | 0.10.1 (2026-07-13)          | 0.29.2 (2026-09-23)          | Android TV, Google TV, and Fire TV. Joined the coordinated release in 0.26.0.                  |
@@ -21,9 +21,9 @@ All notable changes to Tilecast, newest first, from the first commit on 2026-07-
 
 Dates are the dates of the release tags.
 
-## Unreleased (1.6.0)
+## 1.6.0 (2026-12-06)
 
-These changes are relative to [Tilecast 1.5.0](https://github.com/gbyo/tilecast/releases/tag/v1.5.0). The release and the public Tilecast Managed installer have separate publication gates. See the [comparison](https://github.com/gbyo/tilecast/compare/v1.5.0...main) for the complete development history.
+These changes are relative to [Tilecast 1.5.0](https://github.com/gbyo/tilecast/releases/tag/v1.5.0). The release and the public Tilecast Managed installer have separate publication gates. See the [comparison](https://github.com/gbyo/tilecast/compare/v1.5.0...v1.6.0) for the complete development history.
 
 ### Server installation and maintenance
 

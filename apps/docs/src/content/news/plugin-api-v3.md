@@ -1,8 +1,7 @@
 ---
 title: "Introducing Plugin Manifest API 3"
 description: "Shared settings, connections, feeds, and permissions for Tilecast plugins, and a new starting point for independent extensions."
-publishedAt: 2026-12-05T00:00:00Z
-draft: true
+publishedAt: 2026-12-06T00:00:00Z
 category: announcement
 ---
 

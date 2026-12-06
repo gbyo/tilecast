@@ -1,8 +1,7 @@
 ---
 title: "Understanding how Tilecast releases perform"
 description: "Mosaic can use optional, aggregated failure reports to help identify regressions in individual Player releases."
-publishedAt: 2026-12-05T00:00:00Z
-draft: true
+publishedAt: 2026-12-06T00:00:00Z
 category: project-update
 ---
 

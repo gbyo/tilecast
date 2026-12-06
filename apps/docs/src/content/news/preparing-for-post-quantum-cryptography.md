@@ -1,8 +1,7 @@
 ---
 title: "Preparing Tilecast for post-quantum cryptography"
 description: "How Tilecast 1.6 changes encrypted connections, display setup, and the way updates are signed."
-publishedAt: 2026-12-05T00:00:00Z
-draft: true
+publishedAt: 2026-12-06T00:00:00Z
 category: project-update
 ---
 

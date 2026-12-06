@@ -1,8 +1,7 @@
 ---
 title: "Setting up a display from your phone"
 description: "Scan a QR code or enter a setup code to connect a new Tilecast Player to your Server."
-publishedAt: 2026-12-05T00:00:00Z
-draft: true
+publishedAt: 2026-12-06T00:00:00Z
 category: announcement
 ---
 
