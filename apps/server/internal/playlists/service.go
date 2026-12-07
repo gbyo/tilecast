@@ -2496,6 +2496,11 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 			if projectionErr != nil {
 				return Manifest{}, "", fmt.Errorf("%w: Data Source cannot be projected to v13: %v", ErrConflict, projectionErr)
 			}
+			// A Player that cannot enforce the expiry offline gets the dataset
+			// without values. Its other content keeps playing.
+			if playerCapabilities.Native[dataExpiryCapability] < 1 && s.sourceRequiresExpiry(manifest.DataSources[index].Provider) {
+				withholdDocument(document)
+			}
 			manifest.DataSources[index].DataDocument = document
 			manifest.DataSources[index].Configuration = nil
 		}

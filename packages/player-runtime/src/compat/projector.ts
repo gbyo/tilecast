@@ -13,6 +13,7 @@ import type {
   RuntimeItem,
   RuntimePresentation,
 } from "../host/contract";
+import { expireDataSources } from "./projection/expiry";
 import { resolveRegionalFormatting } from "./projection/format";
 import {
   layoutFonts,
@@ -52,6 +53,8 @@ export interface Projector {
     presentation: RuntimePresentation,
     wallNowMs: number,
   ): RuntimePresentation;
+  /** The next wall-clock time at which shown data expires, if any does. */
+  nextExpiry(wallNowMs: number): number | null;
 }
 
 const UNAVAILABLE: RuntimePresentation = {
@@ -163,10 +166,10 @@ export function createProjector(
   for (const widget of (raw["widgets"] as ManifestWidget[] | undefined) ?? []) {
     widgets.set(widget.assetId, widget);
   }
-  const dataSources = new Map<string, ManifestDataSource>();
+  const sources = new Map<string, ManifestDataSource>();
   for (const source of (raw["dataSources"] as
     ManifestDataSource[] | undefined) ?? []) {
-    dataSources.set(source.id, source);
+    sources.set(source.id, source);
   }
   const layouts = new Map<string, ManifestLayoutEntry>();
   for (const layout of (raw["layouts"] as ManifestLayoutEntry[] | undefined) ??
@@ -228,10 +231,15 @@ export function createProjector(
   return {
     offsetMs,
     needsProjection: presentationNeedsProjection,
+    nextExpiry(wallNowMs) {
+      const { next } = expireDataSources(sources, wallNowMs + offsetMs);
+      return next === null ? null : next - offsetMs;
+    },
     project(presentation, wallNowMs) {
       if (presentation.state !== "playing") return presentation;
       if (!presentationNeedsProjection(presentation)) return presentation;
       const at = new Date(wallNowMs + offsetMs);
+      const { dataSources } = expireDataSources(sources, at.getTime());
       const items: RuntimeItem[] = [];
       for (const item of presentation.items) {
         if (isWidgetReference(item)) {

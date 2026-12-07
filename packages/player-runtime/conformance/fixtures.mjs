@@ -243,6 +243,84 @@ const scrollerBoundaryDocuments = {
   },
 };
 
+/**
+ * Data that expires 5 s into the run (`data.expiry@1`), bound to a Widget and
+ * to a Layout zone. The host sends references, so the runtime projects it.
+ */
+const expiringProjection = {
+  schema: 1,
+  clockOffsetMs: 0,
+  media: [],
+  manifest: {
+    assets: [],
+    playlists: [],
+    widgets: [
+      {
+        assetId: "expiring-widget",
+        name: "Expiring",
+        provider: "event-scroller",
+        configVersion: 1,
+        configuration: {},
+        presentation: {
+          schemaVersion: 2,
+          kind: "component",
+          requiredCapabilities: {},
+          component: (({ empty: _empty, ...component }) => component)(
+            eventScrollerComponent().component,
+          ),
+        },
+      },
+    ],
+    dataSources: [
+      {
+        id: eventScrollerFixture.configuration.dataSourceId,
+        name: "Expiring feed",
+        provider: "example.feed",
+        configVersion: 1,
+        dataDocument: {
+          schemaVersion: 1,
+          datasets: [
+            {
+              ...scrollerBoundaryDocuments[
+                eventScrollerFixture.configuration.dataSourceId
+              ].datasets[0],
+              cache: {
+                cachedAt: "2026-09-01T15:55:00.000Z",
+                upstreamExpiry: "2026-09-01T16:00:05.000Z",
+                usingCachedData: false,
+                unavailable: false,
+              },
+            },
+          ],
+        },
+      },
+    ],
+    layouts: [
+      {
+        id: "expiring-layout",
+        document: {
+          schemaVersion: 2,
+          canvas: { width: 1920, height: 1080, backgroundColor: "#0e141b" },
+          placements: [
+            {
+              id: "zone-feed",
+              type: "widget",
+              widgetId: "expiring-widget",
+              x: 60,
+              y: 60,
+              width: 1200,
+              height: 900,
+              layer: 0,
+              opacity: 1,
+              visible: true,
+            },
+          ],
+        },
+      },
+    ],
+  },
+};
+
 /** The one stable current-widget compatibility fixture. */
 const compatWidget = {
   background: "#101826",
@@ -1223,6 +1301,66 @@ export const fixtures = [
               },
               { selector: ".group", property: "align-content", value: "start" },
             ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    name: "data-expiry",
+    legacy: false,
+    description:
+      "Data Source values leave a mounted Widget and a Layout zone at their hard expiry, and do not come back when the host starts the same content again.",
+    steps: [
+      {
+        present: {
+          presentation: playing([
+            item("expiring", {
+              kind: "widget",
+              durationMs: null,
+              widget: { widgetAssetId: "expiring-widget" },
+            }),
+          ]),
+          projection: expiringProjection,
+          activation: activation(1),
+        },
+      },
+      { checkpoint: "before" },
+      {
+        assertWidgets: [
+          { type: "tilecast.event-scroller", textIncludes: ["Next event"] },
+        ],
+      },
+      { advance: 5_000 },
+      { advance: 0 },
+      { checkpoint: "expired" },
+      {
+        assertWidgets: [
+          {
+            type: "tilecast.event-scroller",
+            textExcludes: ["Current event", "Next event"],
+          },
+        ],
+      },
+      {
+        present: {
+          presentation: playing([
+            item("expiring-layout", {
+              kind: "layout",
+              durationMs: null,
+              layout: { layoutId: "expiring-layout" },
+            }),
+          ]),
+          projection: expiringProjection,
+          activation: activation(2),
+        },
+      },
+      { checkpoint: "restarted" },
+      {
+        assertWidgets: [
+          {
+            type: "tilecast.event-scroller",
+            textExcludes: ["Current event", "Next event"],
           },
         ],
       },

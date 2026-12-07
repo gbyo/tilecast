@@ -336,6 +336,7 @@
       "player_capabilities_not_reported": "De Player heeft geen profiel voor presentatiemogelijkheden gerapporteerd.",
       "no_widget_presentation_requirements": "Deze selectie heeft geen Widget-presentatievereisten.",
       "manifest_v13_capabilities_not_reported": "Deze inhoud vereist manifest v13-ondersteuning, maar de Player heeft geen mogelijkheden gerapporteerd.",
+      "data_expiry_unsupported": "Deze inhoud gebruikt gegevens die verlopen. Werk de Player bij naar een versie die verlopen gegevens offline kan verwijderen.",
       "widget_requirements_unsupported": "Ten minste één Widget-vereiste kan het gerapporteerde profiel van deze Player niet gebruiken."
     },
     "widgetReasons": {

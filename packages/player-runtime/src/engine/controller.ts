@@ -16,6 +16,7 @@ import type {
   EvidenceKind,
   PresentationMessage,
   PresentationResultV1,
+  RuntimeItem,
   RuntimePresentation,
 } from "../host/contract";
 import { TimerGroup, type RuntimeClock } from "../clock/scheduler";
@@ -25,7 +26,7 @@ import {
   PROJECTION_INTERVAL_MS,
   type Projector,
 } from "../compat/projector";
-import type { EngineReporter, StageEntry } from "./model";
+import { contentKey, type EngineReporter, type StageEntry } from "./model";
 import {
   PRESENTATION_ACTOR_ID,
   playerMachine,
@@ -77,6 +78,12 @@ export interface ControllerOptions {
 
 type Playing = Extract<RuntimePresentation, { state: "playing" }>;
 
+interface Projected {
+  projector: Projector;
+  message: PresentationMessage;
+  key: string;
+}
+
 export class PlaybackController {
   private readonly clock: RuntimeClock;
   private readonly reports: HostReports;
@@ -84,6 +91,14 @@ export class PlaybackController {
   private readonly memory: StageMemory = { nextMount: 1, lastItemId: null };
   private readonly timeline: SynchronizedTimeline;
   private readonly projectionTimers: TimerGroup;
+  private readonly expiryTimers: TimerGroup;
+  /** Wall times at which data that was put on screen expires. */
+  private readonly expiries = new Set<number>();
+  private readonly expiryListeners = new Set<
+    (current: ReadonlySet<string>) => void
+  >();
+  private projected: Projected | null = null;
+  private items: RuntimeItem[] = [];
   readonly diagnostics: PlaybackDiagnostics;
   private readonly listeners = new Set<(state: RuntimeViewState) => void>();
   private readonly syncListeners = new Set<(p: SyncPosition | null) => void>();
@@ -121,6 +136,7 @@ export class PlaybackController {
       () => ++this.generation,
     );
     this.projectionTimers = new TimerGroup(this.clock);
+    this.expiryTimers = new TimerGroup(this.clock);
     this.player.subscribe(() => this.onPlayerSnapshot());
     this.player.start();
   }
@@ -157,20 +173,77 @@ export class PlaybackController {
     this.reports.presentationResult({ activation, outcome: "accepted" });
     this.projectionTimers.cancelAll();
     this.timeline.stop();
+    this.projected =
+      projector && projected.state === "playing"
+        ? { projector, message, key: JSON.stringify(projected) }
+        : null;
+    this.items = projected.state === "playing" ? projected.items : [];
     this.start(projected, message);
-    if (projector && projected.state === "playing") {
-      let key = JSON.stringify(projected);
-      // Re-render on the reference player's selection cadence; only a changed
-      // projection restarts playback.
-      this.projectionTimers.every(PROJECTION_INTERVAL_MS, () => {
-        const next = projector.project(source, this.clock.wallNow());
-        const nextKey = JSON.stringify(next);
-        if (nextKey === key) return;
-        key = nextKey;
-        this.timeline.stop();
-        this.start(next, message);
-      });
+    // Re-render on the reference player's selection cadence.
+    if (this.projected) {
+      this.projectionTimers.every(PROJECTION_INTERVAL_MS, () => this.refresh());
     }
+    // The occurrence this one replaces can still be on screen, so an expiry it
+    // carries is kept.
+    this.watchExpiry();
+  }
+
+  /** Project again; only a changed projection restarts playback. */
+  private refresh(expired = false): void {
+    const current = this.projected;
+    let next: RuntimePresentation | null = null;
+    if (current) {
+      next = current.projector.project(
+        current.message.presentation,
+        this.clock.wallNow(),
+      );
+      const key = JSON.stringify(next);
+      if (key === current.key) {
+        next = null;
+      } else {
+        current.key = key;
+        this.items = next.state === "playing" ? next.items : [];
+      }
+    }
+    if (current && next) {
+      this.timeline.stop();
+      this.start(next, current.message);
+    }
+    if (expired) {
+      // In the same task, so the expired content is never painted again while
+      // its replacement prepares.
+      const keys = new Set(this.items.map(contentKey));
+      for (const listener of this.expiryListeners) listener(keys);
+    }
+  }
+
+  /**
+   * Wake at the next expiry. A long wait is split, so a wall clock that is
+   * corrected in the meantime is noticed.
+   */
+  private watchExpiry(): void {
+    this.expiryTimers.cancelAll();
+    const now = this.clock.wallNow();
+    const own = this.projected?.projector.nextExpiry(now) ?? null;
+    if (own !== null) this.expiries.add(own);
+    if (this.expiries.size === 0) return;
+    const wait = Math.max(0, Math.min(...this.expiries) - now);
+    this.expiryTimers.after(Math.min(wait, PROJECTION_INTERVAL_MS), () => {
+      const at = this.clock.wallNow();
+      const due = [...this.expiries].filter((expiry) => expiry <= at);
+      for (const expiry of due) this.expiries.delete(expiry);
+      if (due.length > 0) this.refresh(true);
+      this.watchExpiry();
+    });
+  }
+
+  /**
+   * Data on screen has expired. The listener releases what does not match the
+   * keys of the current content at once, without keeping it as a fallback.
+   */
+  onExpired(listener: (current: ReadonlySet<string>) => void): () => void {
+    this.expiryListeners.add(listener);
+    return () => this.expiryListeners.delete(listener);
   }
 
   retry(): void {
@@ -245,6 +318,7 @@ export class PlaybackController {
 
   stop(): void {
     this.projectionTimers.cancelAll();
+    this.expiryTimers.cancelAll();
     this.timeline.stop();
     // Stopping the parent does not run the presentation's exit actions;
     // let it cancel its own deadlines and heartbeats first.

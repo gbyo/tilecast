@@ -336,6 +336,7 @@
       "player_capabilities_not_reported": "Player ने प्रस्तुति क्षमता प्रोफ़ाइल की रिपोर्ट नहीं की है।",
       "no_widget_presentation_requirements": "इस चयन में कोई Widget प्रस्तुति आवश्यकताएँ नहीं हैं।",
       "manifest_v13_capabilities_not_reported": "इस सामग्री को मैनिफ़ेस्ट v13 समर्थन की आवश्यकता है, लेकिन Player ने क्षमताओं की सूचना नहीं दी है।",
+      "data_expiry_unsupported": "यह सामग्री समाप्त होने वाले डेटा का उपयोग करती है। Player को ऐसे संस्करण में अपडेट करें जो ऑफ़लाइन रहते हुए समाप्त डेटा हटा सके।",
       "widget_requirements_unsupported": "कम से कम एक Widget आवश्यकता इस Player की रिपोर्ट की गई प्रोफ़ाइल का उपयोग नहीं कर सकती है।"
     },
     "widgetReasons": {

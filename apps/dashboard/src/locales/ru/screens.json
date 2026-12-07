@@ -336,6 +336,7 @@
       "player_capabilities_not_reported": "Player не сообщил профиль возможностей презентации.",
       "no_widget_presentation_requirements": "У этого выбора нет требований к презентациям виджетов.",
       "manifest_v13_capabilities_not_reported": "Этот контент требует поддержки манифеста v13, но Player не сообщил свои возможности.",
+      "data_expiry_unsupported": "Этот контент использует данные с ограниченным сроком действия. Обновите Player до версии, которая может удалять устаревшие данные без подключения к сети.",
       "widget_requirements_unsupported": "Как минимум одно требование виджета не поддерживается сообщённым профилем этого Player."
     },
     "widgetReasons": {
