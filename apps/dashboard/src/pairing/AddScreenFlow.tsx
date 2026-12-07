@@ -7,14 +7,13 @@ import {
   Download,
   ExternalLink,
   Globe,
-  Laptop,
-  Monitor,
-  Tv,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCapabilities } from "../auth/capabilities";
 import { api } from "../api/client";
+import { AndroidIcon, WindowsIcon } from "../components/PlatformIcons";
+import { TilecastEdgeMark } from "../components/TilecastEdgeMark";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Badge } from "../components/ui/badge";
 import { Button, buttonVariants } from "../components/ui/button";
@@ -52,9 +51,9 @@ import { BrowserPlayerSetup } from "../screens/browser/BrowserPlayerControls";
 import { PairScreenFlow } from "./PairScreenFlow";
 
 const devices = [
-  { id: "edge", icon: Monitor },
-  { id: "android", icon: Tv },
-  { id: "windows", icon: Laptop },
+  { id: "edge", icon: TilecastEdgeMark },
+  { id: "android", icon: AndroidIcon },
+  { id: "windows", icon: WindowsIcon },
   { id: "browser", icon: Globe },
 ] as const;
 type Device = (typeof devices)[number]["id"];
