@@ -6,7 +6,7 @@ Do not open a public issue for a suspected vulnerability. Send a private report 
 
 ## Supported versions
 
-Before the first stable release, security fixes are made on the main development line. A supported release table will be published with versioned releases.
+Security fixes are made on `main` and ship in the next release. Run the latest Stable release to get them. See [Releases](https://tilecast.org/reference/releases/) for the Stable and Beta lines.
 
 ## Deployment responsibilities
 
