@@ -1,0 +1,57 @@
+---
+/** A page of the plugin or Widget directory. */
+import StarlightPage, { type StarlightPageProps } from "@astrojs/starlight/components/StarlightPage.astro";
+import ProductFooter from "../components/ProductFooter.astro";
+import "../catalog/catalog.css";
+
+interface Props {
+  /** The page's name in breadcrumbs and shared links. */
+  title: string;
+  /** The page's title in search results. */
+  pageTitle: string;
+  description: string;
+  /** The page's picture for search results and shared links. */
+  image?: { path: string; alt: string };
+  head?: StarlightPageProps["frontmatter"]["head"];
+}
+
+const { title, pageTitle, description, image, head = [] } = Astro.props;
+const escapedTitle = pageTitle.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+---
+
+<StarlightPage frontmatter={{
+  title,
+  description,
+  template: "splash",
+  editUrl: false,
+  lastUpdated: false,
+  tableOfContents: false,
+  prev: false,
+  next: false,
+  head: [
+    { tag: "title", content: `${escapedTitle} | Tilecast` },
+    { tag: "meta", attrs: { name: "twitter:card", content: "summary_large_image" } },
+    ...(image
+      ? [
+          { tag: "meta" as const, attrs: { property: "og:image", content: new URL(image.path, Astro.site).href } },
+          { tag: "meta" as const, attrs: { property: "og:image:alt", content: image.alt } },
+        ]
+      : []),
+    ...head,
+  ],
+}}>
+  <div class="tc-catalog not-content" id="_top">
+    <slot />
+  </div>
+  <ProductFooter />
+  <noscript>
+    <style is:inline>
+      /* Search, filters, and arrows need a script. Every entry is on the
+         page without one, and carousels scroll. */
+      .tc-catalog [data-needs-script],
+      .tc-catalog [data-slot="carousel-previous"],
+      .tc-catalog [data-slot="carousel-next"] { display: none; }
+      .tc-catalog [data-slot="carousel-content"] { overflow-x: auto; }
+    </style>
+  </noscript>
+</StarlightPage>

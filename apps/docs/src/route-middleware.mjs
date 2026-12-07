@@ -29,7 +29,8 @@ function newestCommitDate(filePath) {
   return Number.isFinite(seconds) ? new Date(seconds * 1000) : undefined;
 }
 
-// Starlight also runs this middleware for custom news and changelog pages.
+// Starlight also runs this middleware for custom news, changelog, and
+// directory pages.
 const routeLabels = async () =>
   new Map([
     ...(await getCollection("docs", ({ data }) => !data.draft)).map(
@@ -38,6 +39,8 @@ const routeLabels = async () =>
     ["/reference/api/endpoints/", "API endpoints"],
     ["/news/", "News"],
     ["/changelog/", "Changelog"],
+    ["/plugins/", "Plugins"],
+    ["/widgets/", "Widgets"],
   ]);
 let labels;
 const descriptions = endpointDescriptions(parse(openapi));

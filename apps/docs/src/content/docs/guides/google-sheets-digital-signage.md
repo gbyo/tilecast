@@ -15,7 +15,7 @@ Check the Google Sheet provider's connection requirements in the current Tilecas
 
 Open **Content** > **Data Sources** and choose **Create Data Source**. Select **Google Sheet**, follow the provider's setup checklist and check the preview. See [Connect a Data Source](../../data-sources/).
 
-Create a compatible [Table or List Widget](../../widgets/) and select the source. Choose the display fields and style. Add the Widget to a Layout if it needs a permanent heading or other content around it.
+Create a compatible [Table](../../widgets/table/) or [List](../../widgets/list/) Widget and select the source. Choose the display fields and style. Add the Widget to a Layout if it needs a permanent heading or other content around it.
 
 ## Verify changes
 

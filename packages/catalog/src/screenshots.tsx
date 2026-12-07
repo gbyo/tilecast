@@ -88,7 +88,7 @@ export function PluginScreenshotCarousel({
                 >
                   <img
                     src={shot.url}
-                    alt=""
+                    alt={shot.alt}
                     loading="lazy"
                     decoding="async"
                     draggable={false}

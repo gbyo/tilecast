@@ -1,0 +1,41 @@
+---
+import CatalogLayout from "../../layouts/CatalogLayout.astro";
+import { CopyPackageId } from "../../catalog/CopyPackageId";
+import { PluginPage } from "../../catalog/PluginPage";
+import { PluginScreenshots } from "../../catalog/PluginScreenshots";
+import { pluginCard, relatedPlugins, widgetsOf, type PublicPlugin } from "../../catalog/catalog.ts";
+import { publicCatalog } from "../../catalog/public-catalog.ts";
+import { pluginSchema, structuredDataHead } from "../../seo.mjs";
+
+export function getStaticPaths() {
+  return publicCatalog.plugins.map((plugin) => ({
+    params: { id: plugin.detail.packageId },
+    props: { plugin },
+  }));
+}
+
+interface Props {
+  plugin: PublicPlugin;
+}
+
+const { plugin } = Astro.props;
+const { detail } = plugin;
+const image = `/catalog-social/plugins/${detail.packageId}.png`;
+---
+
+<CatalogLayout
+  title={detail.name}
+  pageTitle={`${detail.name} plugin`}
+  description={detail.description}
+  image={{ path: image, alt: `${detail.name}, a Tilecast plugin` }}
+  head={[structuredDataHead(pluginSchema({ ...detail, path: plugin.path, image, since: plugin.since }))]}
+>
+  <PluginPage
+    plugin={plugin}
+    widgets={widgetsOf(publicCatalog, plugin)}
+    related={relatedPlugins(publicCatalog, plugin).map(pluginCard)}
+  >
+    <PluginScreenshots client:visible slot="screenshots" screenshots={detail.screenshots} />
+    <CopyPackageId client:visible slot="copy" packageId={detail.packageId} />
+  </PluginPage>
+</CatalogLayout>

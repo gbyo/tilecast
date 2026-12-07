@@ -3,9 +3,9 @@ title: Create and reuse Widgets
 description: Choose a Widget by what the screen should show, connect a compatible Data Source, and check the result in Studio's live preview.
 ---
 
-import Screenshot from "../../components/Screenshot.astro";
-import screenshot from "../../assets/screenshots/widget-editor.png";
-import darkScreenshot from "../../assets/screenshots/widget-editor-dark.png";
+import Screenshot from "../../../components/Screenshot.astro";
+import screenshot from "../../../assets/screenshots/widget-editor.png";
+import darkScreenshot from "../../../assets/screenshots/widget-editor-dark.png";
 
 import { Steps } from "@astrojs/starlight/components";
 
@@ -35,13 +35,13 @@ Choose by what you want people to see. The **Works with** column says what kind 
 | **Event Scroller** | A scrolling event board with a fixed heading, or a horizontal rail in a short, wide zone.  | Any records source with event titles and start dates or times.     |
 | **Weather**        | Current conditions and a forecast of several days.                                         | A Weather Data Source.                                             |
 
-A **records source** is any Data Source that provides rows of fields, such as a feed, a CSV file, a Google Sheet, a Manual Table, or a plugin source like Forms. See [Connect a Data Source](../data-sources/).
+A **records source** is any Data Source that provides rows of fields, such as a feed, a CSV file, a Google Sheet, a Manual Table, or a plugin source like Forms. See [Connect a Data Source](../../data-sources/).
 
 Cards can show a managed image when **Image field** uses an asset field and the Player can use the image. Extra or unavailable images stay hidden. The [Widgets V2 contract](https://github.com/gbyo/tilecast/blob/main/docs/widgets-v2.md#6-manifest-v16-and-v17-component-presentations) defines the image grant limit.
 
 News shows text only. It doesn't show article images.
 
-Status is a panel. **Alert Banner** is the Widget for shallow horizontal Layout bands. It needs only a message; a severity badge and a label appear when your source has them. When you place it in a Layout, Studio keeps its wide, shallow shape and sizes it to the canvas. Agenda has **Agenda**, **Now and next**, and **Schedule board** styles. A **web App** shows a page or a document as it appears online; see [Website Apps](../website-content/). The [content definition reference](../reference/content-definitions/) lists everything your Tilecast version includes. For the exact saved-provider mappings, see the [Widgets V2 catalog contract](https://github.com/gbyo/tilecast/blob/main/docs/widgets-v2-catalog.md).
+Status is a panel. **Alert Banner** is the Widget for shallow horizontal Layout bands. It needs only a message; a severity badge and a label appear when your source has them. When you place it in a Layout, Studio keeps its wide, shallow shape and sizes it to the canvas. Agenda has **Agenda**, **Now and next**, and **Schedule board** styles. A **web App** shows a page or a document as it appears online; see [Website Apps](../../website-content/). The [content definition reference](../../reference/content-definitions/) lists everything your Tilecast version includes. For the exact saved-provider mappings, see the [Widgets V2 catalog contract](https://github.com/gbyo/tilecast/blob/main/docs/widgets-v2-catalog.md).
 
 Status uses the screen's time zone for date-only effective and expiry fields. An expiry date stays active through that day. In Schedule board, the next event's start ends a current event that has no end time.
 
@@ -104,7 +104,7 @@ for the exact time and movement rules.
 
 There is no one pixel breakpoint shared by every Widget. Each Widget adapts to its own bounds and may hide secondary fields or change arrangement at different sizes. Use **Wide strip**, **Tall sidebar**, **Small zone**, or **Custom size** in the live preview at the dimensions you plan to use instead of designing around a universal breakpoint.
 
-Tilecast's built-in Widgets use the bundled Tilecast typeface and the styles exposed by that Widget. They do not load an arbitrary uploaded font or Google Font. Layout text has its own small built-in font list; see [Build a Layout](../layouts/#plan-for-canvas-size-and-tv-edges).
+Tilecast's built-in Widgets use the bundled Tilecast typeface and the styles exposed by that Widget. They do not load an arbitrary uploaded font or Google Font. Layout text has its own small built-in font list; see [Build a Layout](../../layouts/#plan-for-canvas-size-and-tv-edges).
 
 ### Save your Widget
 
@@ -124,7 +124,7 @@ Anyone with the **Edit Widgets** capability can create and edit Widgets in the f
 
 If your account has access to only part of the library, the editor shows **Save to**. Studio selects your only available folder automatically; if you have access to several folders, choose one before saving. If none are available, ask an administrator to grant you access to a folder.
 
-Every Widget type uses this one editor, including [Website](../website-content/) and YouTube. Their settings use the same controls, and Studio shows the labels and help text in your language.
+Every Widget type uses this one editor, including [Website](../../website-content/) and YouTube. Their settings use the same controls, and Studio shows the labels and help text in your language.
 
 Studio shows only the setting groups a Widget has. A Widget with one group shows its settings without tabs. Rarely changed settings sit under **Advanced**.
 
@@ -194,7 +194,7 @@ Studio saves the Widget first. Then it captures the Widget's thumbnail, no matte
 
 ### Recommended shape
 
-Some Widgets are built for a shape. The Ticker and Alert Banner are wide, shallow strips. When you add such a Widget to a [Layout](../layouts/), its placement starts with that shape instead of a 16:9 box, and you can resize it as usual. Existing Layouts don't change.
+Some Widgets are built for a shape. The Ticker and Alert Banner are wide, shallow strips. When you add such a Widget to a [Layout](../../layouts/), its placement starts with that shape instead of a 16:9 box, and you can resize it as usual. Existing Layouts don't change.
 
 When a content manager opens **Widgets**, Studio checks the full library for missing or outdated thumbnails in the background. Search and provider filters do not limit this check, and Studio captures one Widget at a time.
 
@@ -207,7 +207,7 @@ A repeating Countdown keeps the selected local wall time in its configured IANA 
 Countdown sizes its numbers to fill its box, in a full screen or a small Layout zone. Unit labels grow and shrink with the numbers. In a very small zone, Countdown shows compact units such as `5d 00h 35m`. Set the look under **Style**:
 
 - **Numbers**: **Tiles** sets each unit on its own panel. **Plain** shows the numbers alone, which reads better over a busy background.
-- **Font**: a family from your organization's [font library](../administration/fonts/), or **Tilecast font**.
+- **Font**: a family from your organization's [font library](../../administration/fonts/), or **Tilecast font**.
 - **Background opacity**: lower it to let a Layout show through, both in the Layout preview and on the Player. At 0 the background is transparent. Tiles keep at least 60% opacity so the numbers stay readable over a photograph.
 
 Screens on an older Player show the Countdown in its earlier style. They keep the background opacity but use the Tilecast font.
@@ -232,7 +232,7 @@ The Clock arranges itself for the space it has. In a wide strip it becomes a sin
 
 Current Linux Players and Tilecast Edge show the Widgets in the table above the way the Studio preview does.
 
-Android Players, and Linux Players that haven't been updated, show a compatibility version instead. It shows the same information, but it can look different from the preview. For example, the Clock shows the time on its own, without the chosen style. To see the current design, [update the Player](../players/update-a-player/).
+Android Players, and Linux Players that haven't been updated, show a compatibility version instead. It shows the same information, but it can look different from the preview. For example, the Clock shows the time on its own, without the chosen style. To see the current design, [update the Player](../../players/update-a-player/).
 
 **News**, **QR Code**, and **Event Scroller** have no compatibility version. Tilecast won't assign them to a screen whose Player can't show them. Use a current Linux Player or Tilecast Edge for these Widgets. For the technical rules, see [Widgets V2](https://github.com/gbyo/tilecast/blob/main/docs/widgets-v2.md).
 
@@ -248,6 +248,6 @@ Check the Data Source's status and refresh diagnostics in **Content** > **Data S
 
 ## Next steps
 
-- Create a reusable [Data Source](../data-sources/).
-- Add a Widget to a [Playlist](../playlists/).
-- Arrange Widgets with other content in a [Layout](../layouts/).
+- Create a reusable [Data Source](../../data-sources/).
+- Add a Widget to a [Playlist](../../playlists/).
+- Arrange Widgets with other content in a [Layout](../../layouts/).

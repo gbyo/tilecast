@@ -95,12 +95,15 @@ export function PackageAboutCard({
   view,
   verified = false,
   listing,
+  description,
 }: {
   view: PluginDetail;
   /** A custom package whose provenance this installation verified. */
   verified?: boolean;
   /** Another place this plugin is listed. */
   listing?: { href: string; label: string };
+  /** Where the package comes from, when the host says it in its own words. */
+  description?: string;
 }) {
   const { t } = useTranslation("plugins");
   const links = [
@@ -135,11 +138,12 @@ export function PackageAboutCard({
               : t("storeDetail.about.cardTitle")}
         </CardTitle>
         <CardDescription>
-          {view.sourceKind === "included"
-            ? t("storeDetail.about.noDownload")
-            : view.sourceKind === "custom"
-              ? t("store.detail.customNote")
-              : t("store.detail.officialCatalog")}
+          {description ??
+            (view.sourceKind === "included"
+              ? t("storeDetail.about.noDownload")
+              : view.sourceKind === "custom"
+                ? t("store.detail.customNote")
+                : t("store.detail.officialCatalog"))}
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">

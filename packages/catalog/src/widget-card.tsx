@@ -22,9 +22,13 @@ const STAGE_RATIO = 16 / 9;
  */
 function PreviewImage({
   preview,
+  alt,
+  lead,
   onError,
 }: {
   preview: GalleryPreview;
+  alt: string;
+  lead: boolean;
   onError: () => void;
 }) {
   // The preview's shape against the stage: 1 is the same, below 1 is taller.
@@ -35,11 +39,15 @@ function PreviewImage({
       src={preview.src}
       srcSet={preview.srcSet}
       // A card is never wider than its column; see WidgetGrid.
-      sizes="(min-width: 40rem) 24rem, 100vw"
+      sizes={
+        lead
+          ? "(min-width: 60rem) 48rem, 100vw"
+          : "(min-width: 40rem) 24rem, 100vw"
+      }
       width={preview.width}
       height={preview.height}
-      alt=""
-      loading="lazy"
+      alt={alt}
+      loading={lead ? "eager" : "lazy"}
       decoding="async"
       draggable={false}
       onError={onError}
@@ -53,15 +61,24 @@ function PreviewImage({
   );
 }
 
-/** What fills the stage: the Widget's image, or its icon when none loads. */
-function Stage({
+/**
+ * A Widget as it looks on a screen: its image, or its icon when none loads.
+ * `lead` is for the one Widget a page is about.
+ */
+export function WidgetStage({
   widget,
   live,
-  muted,
+  muted = false,
+  lead = false,
+  alt = "",
 }: {
   widget: WidgetListing;
+  /** Drawn over the image once there is something to show. */
   live?: ReactNode;
-  muted: boolean;
+  muted?: boolean;
+  lead?: boolean;
+  /** Describes the image where nothing beside it does. */
+  alt?: string;
 }) {
   const [failed, setFailed] = useState(false);
   return (
@@ -76,6 +93,8 @@ function Stage({
       {widget.preview && !failed ? (
         <PreviewImage
           preview={widget.preview}
+          alt={alt}
+          lead={lead}
           onError={() => setFailed(true)}
         />
       ) : (
@@ -192,7 +211,7 @@ export function WidgetCard({
       unavailable={unavailable}
       className="grid min-w-0 content-start gap-2.5"
     >
-      <Stage widget={widget} live={live} muted={Boolean(unavailable)} />
+      <WidgetStage widget={widget} live={live} muted={Boolean(unavailable)} />
     </WidgetEntry>
   );
 }
