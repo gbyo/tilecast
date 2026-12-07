@@ -99,10 +99,28 @@ test.describe("without JavaScript", () => {
       main.getByRole("button", { name: "Copy package ID" }),
     ).toBeHidden();
 
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/widgets/");
     await expect(main.getByLabel(/^Search/)).toBeHidden();
+    await expect(
+      main.getByRole("button", { name: /^Integrations/ }),
+    ).toBeHidden();
+    const browser = main.locator("[data-widget-browser]");
+    await expect(browser).toHaveCSS(
+      "grid-template-columns",
+      /^\d+(?:\.\d+)?px$/,
+    );
     expect(
       await main.locator('a[href^="/widgets/"]').count(),
     ).toBeGreaterThanOrEqual(33);
+    await main.getByRole("link", { name: /^Website/ }).click();
+    await expect(page).toHaveURL("/widgets/website/");
+    const status = main.getByRole("region", { name: "Get this Widget" });
+    await expect(status.getByText("Optional", { exact: true })).toBeVisible();
+    await expect(
+      main.getByText(
+        /Under Content, if the web address uses Data Source values/,
+      ),
+    ).toBeVisible();
   });
 });
