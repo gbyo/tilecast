@@ -1323,6 +1323,15 @@
     }
   },
   "updates": {
+    "sourceMode": {
+      "default": "डिफ़ॉल्ट (अनुशंसित)",
+      "defaultDescription": "GitHub खाते के बिना सार्वजनिक रिलीज़ प्राप्त करें।",
+      "authenticated": "प्रमाणित",
+      "authenticatedDescription": "अधिक API सीमाओं के लिए Tilecast Updates से कनेक्ट करें।",
+      "advanced": "उन्नत",
+      "advancedDescription": "कस्टम OAuth ऐप या सर्वर-प्रबंधित टोकन का उपयोग करें।",
+      "existingClient": "पहले से कॉन्फ़िगर किए गए क्लाइंट का उपयोग करने के लिए इसे खाली छोड़ें।"
+    },
     "overview": {
       "selectedTitle": "चुने गए अपडेट की समीक्षा करें",
       "reviewScreen": "स्क्रीन अपडेट की समीक्षा करें",

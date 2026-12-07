@@ -1323,6 +1323,15 @@
     }
   },
   "updates": {
+    "sourceMode": {
+      "default": "Default (recommended)",
+      "defaultDescription": "Retrieve public releases without a GitHub account.",
+      "authenticated": "Authenticated",
+      "authenticatedDescription": "Connect with Tilecast Updates for higher API limits.",
+      "advanced": "Advanced",
+      "advancedDescription": "Use a custom OAuth app or a server-managed token.",
+      "existingClient": "Leave this blank to use the previously configured client."
+    },
     "overview": {
       "selectedTitle": "Review selected updates",
       "reviewScreen": "Review screen update",

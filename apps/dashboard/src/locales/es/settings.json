@@ -1325,6 +1325,15 @@
     }
   },
   "updates": {
+    "sourceMode": {
+      "default": "Predeterminado (recomendado)",
+      "defaultDescription": "Obtén las versiones públicas sin una cuenta de GitHub.",
+      "authenticated": "Autenticado",
+      "authenticatedDescription": "Conéctate con Tilecast Updates para obtener límites de API más altos.",
+      "advanced": "Avanzado",
+      "advancedDescription": "Usa una aplicación OAuth propia o un token gestionado por el servidor.",
+      "existingClient": "Déjalo vacío para usar el cliente configurado anteriormente."
+    },
     "overview": {
       "selectedTitle": "Revisar actualizaciones seleccionadas",
       "reviewScreen": "Revisar actualización de pantalla",
