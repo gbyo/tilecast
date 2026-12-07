@@ -6,10 +6,10 @@
 //! commands, Activity, and telemetry, and drives offline activation through
 //! the shared presentation engine and its `RendererPort`.
 //!
-//! The WKWebView renderer ([`crate::webkit`]) presents the shared Runtime.
-//! Remote web views (gbyo/tilecast#1927), external Widget and plugin frames,
-//! final-output capture (#1928), and Server-managed updates (#1933) are
-//! unavailable.
+//! The WKWebView renderer ([`crate::webkit`]) presents the shared Runtime and
+//! hosts isolated Website and YouTube views. External Widget and plugin
+//! frames, final-output capture (#1928), and Server-managed updates (#1933)
+//! are unavailable.
 
 use player_client::pairing::DeviceMetadata;
 use player_client::player_api::ServerCommand;
@@ -98,10 +98,10 @@ impl RendererHost for WebKitHost {
         cfg!(target_os = "macos")
     }
     fn features(&self) -> RendererFeatures {
-        // Website and YouTube views need isolated WKWebViews
-        // (gbyo/tilecast#1927). External Widget and plugin frames are not
-        // served or qualified on WebKit here.
-        RendererFeatures::BASE
+        // Websites and YouTube render in isolated WKWebViews above the
+        // Runtime (`webkit::remote`). External Widget and plugin frames are
+        // not served or qualified on WebKit here.
+        RendererFeatures { remote_web: cfg!(target_os = "macos"), external_frames: false }
     }
 }
 
@@ -181,7 +181,10 @@ mod tests {
     #[test]
     fn nothing_unavailable_is_claimed() {
         assert_eq!(WebKitHost.presents(), cfg!(target_os = "macos"));
-        assert_eq!(WebKitHost.features(), RendererFeatures::BASE);
+        assert_eq!(
+            WebKitHost.features(),
+            RendererFeatures { remote_web: cfg!(target_os = "macos"), external_frames: false }
+        );
         assert_eq!(NoCapture.capture_bgra(1, Duration::from_millis(1)).err(), Some("unavailable"));
     }
 }
