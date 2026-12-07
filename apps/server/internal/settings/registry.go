@@ -6,7 +6,6 @@ import (
 	"net/mail"
 	"regexp"
 	"strings"
-	"time"
 
 	"github.com/tilecast/tilecast/apps/server/internal/regional"
 )
@@ -284,12 +283,7 @@ func validateValue(d Definition, value any) (any, error) {
 			return nil, errors.New("must be a six-digit hex color")
 		}
 		if d.Type == "timezone" {
-			if s == "Local" || isLegacyTimezoneAbbreviation(s) {
-				return nil, errors.New("must be a canonical IANA timezone")
-			}
-			if _, err := time.LoadLocation(s); err != nil {
-				return nil, errors.New("must be a canonical IANA timezone")
-			}
+			return regional.NormalizeTimezone(s)
 		}
 		if d.Type == "locale" {
 			if len(s) > 255 {
@@ -356,14 +350,6 @@ func validateValue(d Definition, value any) (any, error) {
 	return value, nil
 }
 
-func isLegacyTimezoneAbbreviation(value string) bool {
-	switch value {
-	case "EST", "EDT", "CST", "CDT", "MST", "MDT", "PST", "PDT":
-		return true
-	default:
-		return false
-	}
-}
 func contains(values []string, value string) bool {
 	for _, candidate := range values {
 		if candidate == value {

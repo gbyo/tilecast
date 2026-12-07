@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tilecast/tilecast/apps/server/internal/ids"
+	"github.com/tilecast/tilecast/apps/server/internal/regional"
 )
 
 var (
@@ -113,6 +114,12 @@ func (s *Service) Setup(ctx context.Context, input SetupInput) (Session, error) 
 			return Session{}, ErrSetupComplete
 		}
 		if err := s.setupCode.Check(input.SetupCode, time.Now()); err != nil {
+			return Session{}, err
+		}
+	}
+	if input.Timezone != "" {
+		input.Timezone, err = regional.NormalizeTimezone(input.Timezone)
+		if err != nil {
 			return Session{}, err
 		}
 	}

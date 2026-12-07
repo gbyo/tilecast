@@ -2,6 +2,7 @@ package auth_test
 
 import (
 	"context"
+	"errors"
 	"os"
 	"testing"
 	"time"
@@ -45,16 +46,29 @@ func TestSetupStoresOrganizationTimezone(t *testing.T) {
 
 	for _, tc := range []struct{ sent, stored, setting string }{
 		{sent: "America/Chicago", stored: "America/Chicago", setting: "America/Chicago"},
+		{sent: " UTC ", stored: "UTC", setting: "UTC"},
 		{sent: "", stored: "UTC", setting: ""},
 	} {
 		if _, err := pool.Exec(ctx, "TRUNCATE sessions, audit_logs, users, organization_settings CASCADE"); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := service.Setup(ctx, auth.SetupInput{
+		input := auth.SetupInput{
 			OrganizationName: "Riverside Library", OwnerName: "Owner", Username: "owner",
-			Password: "correct horse battery", Timezone: tc.sent,
-		}); err != nil {
+			Password: "correct horse battery", Timezone: "Local",
+		}
+		if _, err := service.Setup(ctx, input); err == nil {
+			t.Fatal("invalid timezone accepted")
+		}
+		if required, err := service.SetupRequired(ctx); err != nil || !required {
+			t.Fatalf("invalid timezone closed setup: required=%v, err=%v", required, err)
+		}
+		input.Timezone = tc.sent
+		if _, err := service.Setup(ctx, input); err != nil {
 			t.Fatalf("setup with %q: %v", tc.sent, err)
+		}
+		input.Timezone = "Local"
+		if _, err := service.Setup(ctx, input); !errors.Is(err, auth.ErrSetupComplete) {
+			t.Fatalf("stale setup must report setup complete, got %v", err)
 		}
 		var stored string
 		var setting *string
