@@ -1,0 +1,95 @@
+---
+import NewsLayout from "../../layouts/NewsLayout.astro";
+import { changelogDate, changelogPath, changelogSummary, getChangelogEntries, getChangelogNews, githubRelease } from "../../changelog";
+import "../../styles/changelog.css";
+
+const entries = await getChangelogEntries();
+const news = await getChangelogNews();
+const latest = entries.find((entry) => entry.data.channel === "stable")?.id;
+---
+<NewsLayout title="Changelog" description="Features, improvements and fixes in every Tilecast release." head={[
+  { tag: "meta", attrs: { property: "og:type", content: "website" } },
+  { tag: "link", attrs: { rel: "alternate", type: "application/rss+xml", title: "Tilecast Changelog", href: "/changelog/rss.xml" } },
+]}>
+  <div class="changelog not-content">
+    <p class="changelog-intro">Features, improvements and fixes in Tilecast, from the first commit to the latest release.</p>
+    <nav class="changelog-links" aria-label="Release resources">
+      <a href="/news/">News</a>
+      <a href="/download/">Download Tilecast</a>
+      <a href="/reference/releases/">Release channels</a>
+      <a href="/changelog/rss.xml">RSS feed</a>
+    </nav>
+    <div class="changelog-controls" hidden>
+      <div class="changelog-field">
+        <label for="changelog-search">Search changes</label>
+        <input id="changelog-search" type="search" placeholder="Search versions, features and fixes" />
+      </div>
+      <div class="changelog-field">
+        <label for="changelog-channel">Release channel</label>
+        <select id="changelog-channel">
+          <option value="all">All releases and history</option>
+          <option value="default">Stable and history</option>
+          <option value="stable">Stable</option>
+          <option value="beta">Beta</option>
+          <option value="history">Early development</option>
+        </select>
+      </div>
+      <p id="changelog-count" role="status"></p>
+    </div>
+    <ol class="changelog-releases">
+      {entries.map((entry) => {
+        const post = news.get(entry.id);
+        const releaseUrl = githubRelease(entry);
+        return (
+          <li data-changelog-entry data-channel={entry.data.channel} data-search={`${entry.id} ${entry.data.title} ${entry.data.date} ${entry.data.search}`.toLowerCase()}>
+            <div class="changelog-date"><time datetime={entry.data.date}>{changelogDate(entry)}</time></div>
+            <div class="changelog-release">
+              <div class="changelog-release-heading">
+                <h2><a href={changelogPath(entry.id)}>{entry.data.title}</a></h2>
+                {entry.id === latest && <span class="changelog-badge">Latest stable</span>}
+                {entry.data.channel === "beta" && <span class="changelog-badge">Beta</span>}
+                {entry.data.channel === "history" && <span class="changelog-badge">Development history</span>}
+              </div>
+              {entry.data.channel !== "history" && <p>{post?.data.description ?? changelogSummary(entry)}</p>}
+              <div class="changelog-links">
+                <a href={changelogPath(entry.id)}>View changes</a>
+                {post && <a href={`/news/${post.id}/`}>Release announcement</a>}
+                {releaseUrl && <a href={releaseUrl}>GitHub release</a>}
+              </div>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+    <p id="changelog-empty" hidden>No changes match your search. Try a different keyword or channel.</p>
+    <p class="changelog-source">Read or contribute to the <a href="https://github.com/gbyo/tilecast/blob/main/CHANGELOG.md">source changelog on GitHub</a>.</p>
+  </div>
+</NewsLayout>
+<script>
+  const controls = document.querySelector<HTMLElement>(".changelog-controls");
+  const search = document.querySelector<HTMLInputElement>("#changelog-search");
+  const channel = document.querySelector<HTMLSelectElement>("#changelog-channel");
+  const count = document.querySelector<HTMLElement>("#changelog-count");
+  const empty = document.querySelector<HTMLElement>("#changelog-empty");
+  const entries = [...document.querySelectorAll<HTMLElement>("[data-changelog-entry]")];
+  if (controls && search && channel && count && empty) {
+    const update = () => {
+      const query = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      let shown = 0;
+      for (const entry of entries) {
+        const matchesChannel = channel.value === "all" ||
+          (channel.value === "default" ? entry.dataset.channel !== "beta" : channel.value === entry.dataset.channel);
+        const matchesText = query.every((word) => (entry.dataset.search ?? "").includes(word));
+        entry.hidden = !matchesChannel || !matchesText;
+        if (!entry.hidden) shown++;
+      }
+      count.textContent = `${shown} of ${entries.length} entries`;
+      empty.hidden = shown !== 0;
+    };
+    channel.value = "default";
+    search.addEventListener("input", update);
+    channel.addEventListener("change", update);
+    controls.hidden = false;
+    update();
+  }
+</script>

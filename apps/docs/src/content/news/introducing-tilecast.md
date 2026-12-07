@@ -15,4 +15,4 @@ The first Player targets Android TV. Early versions support accounts, screen pai
 
 We're building Tilecast as an open-source project. Schools, libraries, and other organizations should be able to use the equipment they have and decide where their signage system runs.
 
-[Source code](https://github.com/gbyo/tilecast) · [Changelog](https://github.com/gbyo/tilecast/blob/main/CHANGELOG.md)
+[Source code](https://github.com/gbyo/tilecast) · [Changelog](/changelog/)
