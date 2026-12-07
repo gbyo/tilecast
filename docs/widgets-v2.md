@@ -246,6 +246,8 @@ interface WidgetResources {
 
 The context has no size. The element measures its own box with CSS container queries (§9). A size change never rerenders a Widget that does not measure.
 
+Widgets use the existing `fieldRef`, `optionalBoolean`, and other configuration and prepared-data helpers from `@tilecast/widget-kit` rather than duplicating their validation rules. Feature-specific defaults and schema validation stay with each Widget.
+
 Time-sensitive Widgets use the `ClockController` from `@tilecast/widget-kit`. It schedules against `context.clock`, can wake once at a declared future boundary, then returns to its normal second or minute cadence. A Widget must not create its own timer or read wall-clock time.
 
 `WidgetResources` answers only for Data Sources, media variants, and library fonts that the component presentation declares (§6). `font` is optional: the sandbox frame of a package Widget has no library fonts, so a Widget calls it as `resources.font?.(id) ?? null`. Every other lookup returns `null`. The resources object has no network, file, storage or host access.

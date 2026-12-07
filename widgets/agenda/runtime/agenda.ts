@@ -36,6 +36,8 @@ import {
   localDayKey,
   TilecastWidgetElement,
   emptyState,
+  fieldRef,
+  optionalBoolean,
   type HourCycle,
 } from "@tilecast/widget-kit";
 
@@ -86,19 +88,6 @@ export interface AgendaData {
   readonly total: number;
   /** Legacy now-and-next records with no usable time mapping retain source order. */
   readonly sourceOrderFallback: boolean;
-}
-
-const MAX_FIELD_LENGTH = 120;
-
-function fieldRef(value: unknown): string | null {
-  if (value === undefined || value === null) return "";
-  if (typeof value !== "string" || value.length > MAX_FIELD_LENGTH) return null;
-  return value;
-}
-
-function optionalBoolean(value: unknown, fallback: boolean): boolean | null {
-  if (value === undefined) return fallback;
-  return typeof value === "boolean" ? value : null;
 }
 
 /** Read one event instant from a date or datetime value. */
