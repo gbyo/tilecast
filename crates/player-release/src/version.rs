@@ -199,7 +199,8 @@ mod tests {
         let beta = parse_version("0.26.0-beta.98").unwrap();
         assert_eq!(beta, ParsedVersion { code: 2_600_098, channel: Some("beta"), slot: Some(98), parts: (0, 26, 0) });
         let stable = parse_version("0.26.0").unwrap();
-        assert_eq!(stable, ParsedVersion { code: 2_600_099, channel: Some("stable"), slot: Some(99), parts: (0, 26, 0) });
+        let expected = ParsedVersion { code: 2_600_099, channel: Some("stable"), slot: Some(99), parts: (0, 26, 0) };
+        assert_eq!(stable, expected);
     }
 
     #[test]
