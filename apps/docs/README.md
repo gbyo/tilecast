@@ -210,9 +210,11 @@ documentation and are not included.
 scale variables to Tilecast tokens.
 
 `src/components/Header.astro` gives product and news pages a compact navigation
-with Features, Docs, Guides, News, GitHub, search, and the theme picker. It
-reuses Starlight's site title, search, social links, and theme controls. All
-other pages render Starlight's default header.
+with Features, Docs, News, Download, GitHub, search, and the theme picker.
+Features links to the plugin and Widget directories; Guides remains in the
+footer and documentation. The header reuses Starlight's site title, search,
+social links, and theme controls. All other pages render Starlight's default
+header.
 
 The design tokens select dark values with the `html.dark` class. Starlight
 stores the theme in the `data-theme` attribute. An inline script in

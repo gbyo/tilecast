@@ -5,18 +5,18 @@ import SocialIcons from "@astrojs/starlight/components/SocialIcons.astro";
 import Search from "@astrojs/starlight/components/Search.astro";
 import ThemeSelect from "@astrojs/starlight/components/ThemeSelect.astro";
 import AnalyticsConsent from "./AnalyticsConsent.astro";
-import { isProductPath } from "../site-routes.mjs";
+import { isCatalogPath, isNewsPath, isProductPath } from "../site-routes.mjs";
 
 const isProductPage = isProductPath(Astro.url.pathname);
-const sections = ["/news/", "/plugins/", "/widgets/"];
-const current = (href: string) => Astro.url.pathname === href
-  ? "page" : sections.includes(href) && Astro.url.pathname.startsWith(href) ? "location" : undefined;
+const path = Astro.url.pathname;
+const current = (href: string) => {
+  if (path === href) return "page";
+  if (href === "/news/" && isNewsPath(path)) return "location";
+  if (href === "/features/" && isCatalogPath(path)) return "location";
+};
 const links = [
   { label: "Features", href: "/features/" },
-  { label: "Plugins", href: "/plugins/" },
-  { label: "Widgets", href: "/widgets/" },
   { label: "Docs", href: "/getting-started/" },
-  { label: "Guides", href: "/guides/" },
   { label: "News", href: "/news/" },
   { label: "Download", href: "/download/" },
 ];
