@@ -41,9 +41,9 @@ type Config struct {
 	Backup             BackupConfig
 	WebAuthn           WebAuthnConfig
 	// TrustedProxies are the reverse proxies whose X-Forwarded-For header the
-	// Server believes, for the address limits of inbound plugin webhooks and
-	// nothing else. Empty, the default, means no header is read and every
-	// request counts against the address of its own connection.
+	// Server believes for the client address of rate limits, audit entries
+	// and pairing requests. Empty, the default, means no header is read and
+	// every request counts against the address of its own connection.
 	TrustedProxies []netip.Prefix
 	Notifications  NotificationsConfig
 	Demo           DemoConfig

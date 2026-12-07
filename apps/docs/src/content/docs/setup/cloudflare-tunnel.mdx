@@ -56,6 +56,16 @@ CLOUDFLARE_TUNNEL_TOKEN=paste-the-tunnel-token-here
 
 `TILECAST_PUBLIC_URL` must match the hostname you published, including `https://`. `TILECAST_COOKIE_SECURE=true` tells the browser to send the sign-in cookie only over HTTPS.
 
+Every visitor reaches Tilecast through the tunnel container, so also set `TILECAST_TRUSTED_PROXIES` to the Compose network. Without it, all visitors share one sign-in limit, and a few wrong passwords from one person block sign-in for everyone for ten minutes. After the first start, print the network range and add it to `.env`, then start Tilecast again:
+
+```sh
+docker network inspect tilecast_default --format '{{(index .IPAM.Config 0).Subnet}}'
+```
+
+```dotenv title=".env"
+TILECAST_TRUSTED_PROXIES=172.18.0.0/16
+```
+
 ## Start Tilecast with the tunnel
 
 Change to the directory containing `compose.yml` and `.env`. Run Compose with the `tunnel` profile. This starts PostgreSQL, Tilecast Server, and the tunnel container.

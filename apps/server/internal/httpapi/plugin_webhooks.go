@@ -45,7 +45,7 @@ func (s *server) receivePluginWebhook(w http.ResponseWriter, r *http.Request) {
 	// Only a request for a declared webhook counts against the address, so
 	// junk aimed at addresses that name nothing cannot use up the quota that
 	// the real senders behind the same proxy share.
-	client := s.webhookClientAddress(r)
+	client := s.clientAddress(r)
 	if s.webhookLimiter != nil && !s.webhookLimiter.allow(pluginID+"/"+webhookID+"/"+client, time.Now()) {
 		w.Header().Set("Retry-After", strconv.Itoa(int(webhookAddressWindow/time.Second)))
 		writeError(w, http.StatusTooManyRequests, "rate_limited", "Too many webhook requests. Try again later.")
@@ -77,13 +77,13 @@ func (s *server) receivePluginWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// webhookClientAddress is the address a webhook request is counted under.
+// clientAddress is the address a rate-limited request is counted under.
 // The peer of the connection is the address unless it is a configured trusted
 // proxy; then the client is the nearest address in X-Forwarded-For that is
 // not itself a trusted proxy. A malformed or exhausted header falls back to
 // the peer, so a sender can choose its own count only if it already speaks
 // for a trusted proxy.
-func (s *server) webhookClientAddress(r *http.Request) string {
+func (s *server) clientAddress(r *http.Request) string {
 	peer := remoteIP(r.RemoteAddr)
 	if len(s.trustedProxies) == 0 {
 		return peer

@@ -116,8 +116,9 @@ CIDR ranges, for example `10.0.0.0/8`. For a connection from one of those
 proxies, the host counts the request under the nearest `X-Forwarded-For`
 address that is not itself a trusted proxy. A connection from any other peer
 is counted under its own address, and the host ignores a malformed header.
-The list is for these limits only. A range that trusts every address is
-refused when the Server starts.
+The same address is used for the sign-in, pairing and code limits, audit
+entries, and pairing requests (see [deployment.md](deployment.md)). A range
+that trusts every address is refused when the Server starts.
 
 ## Authentication
 

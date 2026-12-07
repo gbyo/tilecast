@@ -24,10 +24,10 @@ func prefixes(t *testing.T, values ...string) []netip.Prefix {
 	return out
 }
 
-// A webhook counts under the address of its own connection, unless that
+// A rate-limited request counts under the address of its own connection, unless that
 // connection is a trusted proxy; then under the nearest forwarded address that
 // is not a trusted proxy.
-func TestWebhookClientAddress(t *testing.T) {
+func TestClientAddress(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
 		trusted []netip.Prefix
@@ -53,7 +53,7 @@ func TestWebhookClientAddress(t *testing.T) {
 			for _, line := range tc.header {
 				request.Header.Add("X-Forwarded-For", line)
 			}
-			if got := s.webhookClientAddress(request); got != tc.want {
+			if got := s.clientAddress(request); got != tc.want {
 				t.Fatalf("address %q, want %q", got, tc.want)
 			}
 		})
@@ -71,7 +71,7 @@ func TestWebhookClientAddressHonoursAMappedProxyEntry(t *testing.T) {
 	request := httptest.NewRequest(http.MethodPost, "/api/v1/hooks/x/y", nil)
 	request.RemoteAddr = "10.0.0.2:5000"
 	request.Header.Set("X-Forwarded-For", "203.0.113.9")
-	if got := s.webhookClientAddress(request); got != "203.0.113.9" {
+	if got := s.clientAddress(request); got != "203.0.113.9" {
 		t.Fatalf("address %q, want the forwarded client", got)
 	}
 }

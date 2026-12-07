@@ -91,8 +91,8 @@ type Dependencies struct {
 	SecureCookies        bool
 	ReleasePublishToken  string
 	PublicURL            string
-	// TrustedProxies are the reverse proxies whose X-Forwarded-For header the
-	// webhook address limits believe.
+	// TrustedProxies are the reverse proxies whose X-Forwarded-For header
+	// clientAddress believes.
 	TrustedProxies []netip.Prefix
 	// LocalPlayerURL is the optional local Player origin of the same
 	// Server. It only selects the address installers write.

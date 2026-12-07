@@ -3,6 +3,7 @@ package httpapi
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"strings"
 	"testing"
 	"time"
@@ -79,5 +80,38 @@ func TestRateLimiter(t *testing.T) {
 	cleanup.allow("fresh", now.Add(time.Minute))
 	if len(cleanup.entries) != 1 {
 		t.Fatalf("expected expired entries to be evicted, got %d", len(cleanup.entries))
+	}
+}
+
+// Behind a trusted proxy, sign-in attempts from one visitor do not use up the
+// limit of another. Without a trusted proxy a forwarded header changes nothing.
+func TestRateLimitCountsEachClientBehindATrustedProxy(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		trusted []string
+		want    []int
+	}{
+		{"trusted proxy", []string{"10.0.0.0/8"}, []int{http.StatusNoContent, http.StatusNoContent, http.StatusTooManyRequests}},
+		{"no trusted proxy", nil, []int{http.StatusNoContent, http.StatusTooManyRequests, http.StatusTooManyRequests}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := &server{}
+			for _, value := range tc.trusted {
+				s.trustedProxies = append(s.trustedProxies, netip.MustParsePrefix(value))
+			}
+			handler := s.rateLimit(newRateLimiter(1, time.Minute), false, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusNoContent)
+			}))
+			for i, forwarded := range []string{"203.0.113.9", "198.51.100.4", "203.0.113.9"} {
+				r := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", nil)
+				r.RemoteAddr = "10.0.0.2:5000"
+				r.Header.Set("X-Forwarded-For", forwarded)
+				w := httptest.NewRecorder()
+				handler.ServeHTTP(w, r)
+				if w.Code != tc.want[i] {
+					t.Fatalf("request %d from %s = %d, want %d", i, forwarded, w.Code, tc.want[i])
+				}
+			}
+		})
 	}
 }
