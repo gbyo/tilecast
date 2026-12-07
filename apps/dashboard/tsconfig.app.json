@@ -16,6 +16,7 @@
       "@tilecast/studio/ui/*": ["./src/components/ui/*"],
       "@tilecast/studio/testing": ["./src/plugin-host/testing.tsx"],
       "lucide-react": ["./node_modules/lucide-react"],
+      "i18next": ["./node_modules/i18next"],
       "react-i18next": ["./node_modules/react-i18next"],
       "@hookform/resolvers/*": ["./node_modules/@hookform/resolvers/*"]
     },
