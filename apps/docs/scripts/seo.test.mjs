@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parsePage, reachablePages } from "./seo-pages.mjs";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { parsePage, reachablePages, readPages } from "./seo-pages.mjs";
 import { buildState, validateState } from "./seo-state.mjs";
 import {
   articleSchema,
@@ -39,6 +42,42 @@ test("fingerprints ignore scripts, styling, IDs and navigation but detect conten
     first.fingerprint,
     parsePage(sample("<h1>Changed</h1>"), "/guide/").fingerprint,
   );
+});
+
+test("fingerprints preserve code indentation and responsive image changes", () => {
+  const a = parsePage(sample("<pre>cli:\npath: example</pre>"), "/guide/");
+  const b = parsePage(sample("<pre>cli:\n  path: example</pre>"), "/guide/");
+  assert.notEqual(a.fingerprint, b.fingerprint);
+  const picture = (dark) =>
+    sample(
+      `<picture><source srcset="/${dark}.webp 2x"><img src="/light.webp" alt="Screenshot"></picture>`,
+    );
+  assert.notEqual(
+    parsePage(picture("dark"), "/guide/").fingerprint,
+    parsePage(picture("dark-new"), "/guide/").fingerprint,
+  );
+});
+
+test("local image bytes and shared social card changes invalidate affected pages", (t) => {
+  const dist = mkdtempSync(join(tmpdir(), "tilecast-seo-"));
+  t.after(() => rmSync(dist, { recursive: true, force: true }));
+  mkdirSync(join(dist, "guide"));
+  writeFileSync(
+    join(dist, "guide/index.html"),
+    sample(
+      '<picture><source srcset="/dark.webp 2x"><img src="/light.webp" alt="Screenshot"></picture>',
+      '<meta property="og:image" content="/social.png">',
+    ),
+  );
+  for (const name of ["dark.webp", "light.webp", "social.png"])
+    writeFileSync(join(dist, name), "original");
+  const fingerprint = () => readPages(dist).get("/guide/").fingerprint;
+  const before = fingerprint();
+  writeFileSync(join(dist, "dark.webp"), "different dark image");
+  const dark = fingerprint();
+  assert.notEqual(dark, before);
+  writeFileSync(join(dist, "social.png"), "different preview");
+  assert.notEqual(fingerprint(), dark);
 });
 
 test("manifest keeps dates on unchanged pages, reports additions/changes/removals", () => {

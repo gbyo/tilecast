@@ -52,9 +52,9 @@ function pageLinks(root, route) {
 
 // Hash content, metadata, and meaningful media/link changes, not CSS, scripts,
 // generated IDs, navigation chrome, or relative last-updated labels.
-function semanticContent(root, route) {
+function semanticContent(root, route, assetDigest) {
   const result = [];
-  const visit = (node) => {
+  const visit = (node, preformatted = false) => {
     if (
       [
         "script",
@@ -68,7 +68,7 @@ function semanticContent(root, route) {
     )
       return;
     if (node.nodeName === "#text") {
-      const value = normalize(node.value);
+      const value = preformatted ? node.value : normalize(node.value);
       if (value) result.push(value);
     }
     if (node.tagName === "a") {
@@ -76,15 +76,52 @@ function semanticContent(root, route) {
       if (href) result.push(["link", localUrl(href, route)?.href ?? href]);
     }
     if (node.tagName === "img" && attr(node, "alt")?.trim()) {
-      result.push(["image", attr(node, "src"), attr(node, "alt")]);
+      result.push([
+        "image",
+        imageReference(attr(node, "src"), route, assetDigest),
+        attr(node, "alt"),
+        responsiveImages(attr(node, "srcset"), route, assetDigest),
+      ]);
     }
-    for (const child of node.childNodes ?? []) visit(child);
+    if (node.tagName === "picture") {
+      for (const source of node.childNodes ?? []) {
+        if (source.tagName === "source") {
+          result.push([
+            "picture-source",
+            attr(source, "media"),
+            responsiveImages(attr(source, "srcset"), route, assetDigest),
+          ]);
+        }
+      }
+    }
+    for (const child of node.childNodes ?? [])
+      visit(child, preformatted || node.tagName === "pre");
   };
   if (root) visit(root);
   return result;
 }
 
-export function parsePage(html, route) {
+// Include responsive URLs as well as any stable-URL local asset bytes.
+function imageReference(value, route, assetDigest) {
+  const url = localUrl(value, route);
+  return [url?.href ?? value, url ? assetDigest(url.href) : undefined];
+}
+
+function responsiveImages(srcset, route, assetDigest) {
+  if (!srcset) return undefined;
+  // Astro emits comma-separated URL/descriptor candidates. Keep the complete
+  // attribute in the fingerprint even for unusual or external source URLs.
+  return [
+    srcset,
+    srcset
+      .split(",")
+      .map((candidate) =>
+        imageReference(candidate.trim().split(/\s+/)[0], route, assetDigest),
+      ),
+  ];
+}
+
+export function parsePage(html, route, assetDigest = () => undefined) {
   const document = parse(html);
   const all = [...nodes(document)];
   const head = all.find((n) => n.tagName === "head");
@@ -144,8 +181,9 @@ export function parsePage(html, route) {
         title,
         description,
         data,
-        semanticContent(main, route),
-        meta("og:image"),
+        semanticContent(main, route, assetDigest),
+        imageReference(meta("og:image"), route, assetDigest),
+        imageReference(meta("twitter:image"), route, assetDigest),
       ]),
     )
     .digest("hex");
@@ -167,6 +205,22 @@ export function parsePage(html, route) {
 }
 
 export function readPages(dist) {
+  const digests = new Map();
+  const assetDigest = (value) => {
+    if (!digests.has(value)) {
+      const url = localUrl(value, "/");
+      const digest =
+        url && imageExists(dist, value)
+          ? createHash("sha256")
+              .update(
+                readFileSync(join(dist, decodeURIComponent(url.pathname))),
+              )
+              .digest("hex")
+          : undefined;
+      digests.set(value, digest);
+    }
+    return digests.get(value);
+  };
   return new Map(
     walk(dist)
       .filter((file) => file.endsWith(".html"))
@@ -175,7 +229,10 @@ export function readPages(dist) {
           .split("\\")
           .join("/")
           .replace(/(^|\/)index\.html$/, "$1")}`;
-        return [route, parsePage(readFileSync(file, "utf8"), route)];
+        return [
+          route,
+          parsePage(readFileSync(file, "utf8"), route, assetDigest),
+        ];
       }),
   );
 }
