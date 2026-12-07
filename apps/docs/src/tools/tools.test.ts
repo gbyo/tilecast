@@ -13,6 +13,7 @@ import {
   formatData,
   formatDuration,
   formatLength,
+  isCalculationFragment,
   readValues,
   screenGeometry,
   type Result,
@@ -186,7 +187,7 @@ test("the video wall adds the gaps to the size and, with compensation, to the ca
   const compensated = calculate("video-wall");
   // 3.5 mm gap / 0.634 mm pitch = 5.5, so 6 hidden pixels per seam.
   assert.equal(headline(compensated, "Content canvas"), "3,846 × 2,166 px");
-  assert.equal(headline(compensated, "Wall width"), "2.44 m (8 ft)");
+  assert.equal(headline(compensated, "Picture span width"), "2.44 m (8 ft)");
   const plain = calculate("video-wall", { compensation: "off" });
   assert.equal(headline(plain, "Content canvas"), "3,840 × 2,160 px");
   const wide = calculate("video-wall", { columns: 4, resolution: "3840x2160" });
@@ -217,6 +218,47 @@ test("bandwidth divides the transfer by the usable connection", () => {
   const streaming = calculate("bandwidth", { streams: 10, bitrate: 6 });
   assert.equal(headline(streaming, "Bandwidth for streams"), "60 Mbit/s");
   assert.ok(streaming.notes.some((note) => note.tone === "warning"));
+});
+
+test("streaming shifts increase monthly data but not peak bandwidth", () => {
+  const first = calculate("bandwidth", { streams: 3 });
+  const shifts = calculate("bandwidth", { streams: 3, additionalStreams: 3 });
+  assert.equal(
+    headline(first, "Bandwidth for streams"),
+    headline(shifts, "Bandwidth for streams"),
+  );
+  assert.equal(
+    metric(shifts, "Update time while streams play"),
+    formatDuration(32000 / 7),
+  );
+  assert.equal(
+    metric(
+      calculate("bandwidth", { streams: 10 }),
+      "Update time while streams play",
+    ),
+    "No bandwidth left for downloads",
+  );
+  const row = (result: Result) =>
+    result.sections[0]!.table!.rows.find((row) => row[0] === "Live streams")!;
+  assert.notEqual(row(first)[1], row(shifts)[1]);
+  assert.equal(row(first)[2], row(shifts)[2]);
+});
+
+test("calculation links are distinct from heading anchors and copied inputs preserve precision", () => {
+  assert.ok(isCalculationFragment(tool("video-wall"), "#columns=4"));
+  assert.equal(
+    isCalculationFragment(tool("video-wall"), "#how-the-calculator-works"),
+    false,
+  );
+  const cost = tool("cost");
+  assert.match(
+    buildSummary(
+      cost,
+      { ...defaults(cost), price: 0.145 },
+      "https://tilecast.org/",
+    ),
+    /Electricity price per kWh: 0\.145/,
+  );
 });
 
 test("storage counts copies, growth, backups and free space", () => {

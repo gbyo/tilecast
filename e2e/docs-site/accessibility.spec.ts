@@ -130,3 +130,24 @@ test("a calculator recalculates, reports an invalid value, and keeps values in t
   const results = await axe(page).include("[data-calc]").analyze();
   expect(results.violations.map((v) => v.id)).toEqual([]);
 });
+
+test("calculator restores same-page calculation links and preserves heading anchors", async ({
+  page,
+}) => {
+  await page.goto("/tools/video-wall-calculator/#columns=3");
+  const columns = page.getByLabel("Panels across");
+  await expect(columns).toHaveValue("3");
+  await page.evaluate(() => {
+    location.hash = "columns=4";
+  });
+  await expect(columns).toHaveValue("4");
+  await page.evaluate(() => {
+    location.hash = "how-the-calculator-works";
+  });
+  await expect(columns).toHaveValue("4");
+  await expect(page).toHaveURL(/#how-the-calculator-works$/);
+  await page.goto("/tools/digital-signage-bandwidth-calculator/");
+  await expect(
+    page.getByLabel("Share available for signage"),
+  ).toHaveAccessibleDescription(/percent/);
+});

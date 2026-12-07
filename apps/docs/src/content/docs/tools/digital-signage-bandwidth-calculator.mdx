@@ -19,8 +19,8 @@ Enter the number of screens, the size of your updates, and the speed of the slow
 ## How the calculator works
 
 - **Data in each update** is the update size multiplied by the number of screens, because each Player downloads its own copy.
-- **One update reaches every screen in** divides that data by the share of the connection that signage can use. It is the shortest possible time.
-- **Data per month** multiplies each update by the updates per week and by 4.33 weeks. Live streams add their bitrate multiplied by each screen's streaming time.
+- **One update reaches every screen in** divides that data by the share of the connection that signage can use. It is the shortest possible time without streams. When streams are active, the calculator also estimates update time using the bandwidth left over.
+- **Data per month** multiplies each update by the updates per week and by 4.33 weeks. Live streams add their bitrate multiplied by each screen's streaming time, including additional screens streaming in other shifts.
 - **Bandwidth for streams** is the bitrate multiplied by the screens that stream at the same time. Streams need this bandwidth for as long as they play, while downloaded content uses the connection only when it changes.
 
 Players that store content locally keep playing when the connection is slow or offline. Streams stop.

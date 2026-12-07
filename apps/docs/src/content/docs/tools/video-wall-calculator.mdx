@@ -1,6 +1,6 @@
 ---
 title: Video wall calculator
-description: Calculate video wall resolution, content canvas with bezel compensation, physical size, and aspect ratio for any grid of display panels.
+description: Calculate video wall resolution, content canvas with bezel compensation, picture span, and aspect ratio for any grid of display panels.
 template: splash
 tableOfContents: false
 editUrl: false
@@ -12,16 +12,16 @@ next: false
 import Calculator from "../../../components/Calculator.astro";
 import ProductFooter from "../../../components/ProductFooter.astro";
 
-Enter the panel grid and each panel's size, resolution, and bezel gap. The calculator gives the canvas size to design content at and the size of the finished wall.
+Enter the panel grid and each panel's size, resolution, and bezel gap. The calculator gives the canvas size to design content at and the span between the outer picture edges.
 
 <Calculator tool="video-wall" />
 
 ## How the calculator works
 
-- **Wall width** is the panel width multiplied by the panels across, plus one gap for each seam. **Wall height** works the same way down.
+- **Picture span width** is the panel width multiplied by the panels across, plus one gap for each seam. **Picture span height** works the same way down.
 - Without bezel compensation, the **content canvas** is the panel resolution multiplied by the panels across and down.
 - With bezel compensation, the canvas also includes the pixels that would fit in each gap: the gap divided by the pixel pitch. Content in that area isn't shown, so a straight line or a moving object stays aligned across a seam.
-- The panel dimensions come from the advertised diagonal. Use the manufacturer's active-area dimensions when you build the mount.
+- The panel dimensions come from the advertised diagonal. These dimensions exclude the outer bezels and enclosures. Use the manufacturer's outside dimensions and mounting clearances to size the mount.
 
 ## Related
 

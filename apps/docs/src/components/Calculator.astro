@@ -13,6 +13,7 @@ const tool = TOOLS[Astro.props.tool];
 if (!tool) throw new Error(`Unknown calculator: ${Astro.props.tool}`);
 const initial = renderResult(tool.calculate(defaults(tool)));
 const id = (field: string) => `calc-${tool.id}-${field}`;
+const unitNames: Record<string, string> = { "%": "percent", "MB": "megabytes", "GB": "gigabytes", "Mbit/s": "megabits per second", "h": "hours", "min": "minutes", "in": "inches", "mm": "millimeters", "px": "pixels", "W": "watts" };
 ---
 
 <div class="calc not-content" data-calc={tool.id}>
@@ -25,6 +26,7 @@ const id = (field: string) => `calc-${tool.id}-${field}`;
           {group.fields.map((field) => {
             const describedBy = [
               field.help ? `${id(field.id)}-help` : "",
+              field.kind === "number" && field.unit ? `${id(field.id)}-unit` : "",
               field.kind === "number" ? `${id(field.id)}-error` : "",
             ]
               .filter(Boolean)
@@ -46,7 +48,7 @@ const id = (field: string) => `calc-${tool.id}-${field}`;
                       required
                       aria-describedby={describedBy}
                     />
-                    {field.unit && <span class="calc-unit" aria-hidden="true">{field.unit}</span>}
+                    {field.unit && <><span class="calc-unit" aria-hidden="true">{field.unit}</span><span class="sr-only" id={`${id(field.id)}-unit`}>{unitNames[field.unit] ?? field.unit}</span></>}
                   </div>
                   {field.help && <p class="calc-help" id={`${id(field.id)}-help`}>{field.help}</p>}
                   <p class="calc-error" id={`${id(field.id)}-error`} data-error hidden />
@@ -116,6 +118,7 @@ const id = (field: string) => `calc-${tool.id}-${field}`;
     defaults,
     encodeValues,
     fieldsOf,
+    isCalculationFragment,
     readValues,
     visible,
     type Values,
@@ -160,7 +163,7 @@ const id = (field: string) => `calc-${tool.id}-${field}`;
     let current: Values = defaults(tool);
 
     /** showErrors: after a committed change, not while typing. */
-    function update(showErrors: boolean, speak: boolean) {
+    function update(showErrors: boolean, speak: boolean, writeUrl = true) {
       const { values, errors } = readValues(tool, raw());
       for (const field of fields) {
         wrapper(field.id).hidden = !visible(field, values);
@@ -186,7 +189,7 @@ const id = (field: string) => `calc-${tool.id}-${field}`;
       const result = tool.calculate(values);
       output.innerHTML = renderResult(result);
       const fragment = encodeValues(tool, values);
-      history.replaceState(null, "", `${location.pathname}${location.search}${fragment ? `#${fragment}` : ""}`);
+      if (writeUrl) history.replaceState(null, "", `${location.pathname}${location.search}${fragment ? `#${fragment}` : ""}`);
       if (speak) announce.textContent = announcement(result);
     }
 
@@ -211,7 +214,9 @@ const id = (field: string) => `calc-${tool.id}-${field}`;
     });
 
     root.querySelector("[data-copy]")!.addEventListener("click", async () => {
-      const summary = buildSummary(tool, current, location.href);
+      const url = new URL(location.href);
+      url.hash = encodeValues(tool, current);
+      const summary = buildSummary(tool, current, url.href);
       try {
         await navigator.clipboard.writeText(summary);
         fallback.hidden = true;
@@ -225,10 +230,15 @@ const id = (field: string) => `calc-${tool.id}-${field}`;
     });
 
     root.querySelector<HTMLElement>("[data-actions]")!.hidden = false;
-    if (location.hash.length > 1) {
+    function restoreFragment(speak: boolean) {
+      if (location.hash && !isCalculationFragment(tool, location.hash)) return;
       fill(decodeValues(tool, location.hash));
-      update(true, false);
+      copyStatus.textContent = "";
+      fallback.hidden = true;
+      update(true, speak, false);
     }
+    restoreFragment(false);
+    addEventListener("hashchange", () => restoreFragment(true));
   }
 </script>
 

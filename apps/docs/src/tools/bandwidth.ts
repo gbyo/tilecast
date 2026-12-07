@@ -67,6 +67,18 @@ export const bandwidth: Tool = {
         },
         {
           kind: "number",
+          id: "additionalStreams",
+          label: "Additional screens streaming in other shifts",
+          help: "Count each streaming screen beyond the peak simultaneous count once. Enter 0 if the same screens stream throughout the day.",
+          default: 0,
+          min: 0,
+          max: 100000,
+          step: 1,
+          integer: true,
+          when: (values) => (values.streams as number) > 0,
+        },
+        {
+          kind: "number",
           id: "bitrate",
           label: "Stream bitrate",
           help: "1080p streams are often 4 to 8 Mbit/s. 4K streams are often 15 to 25 Mbit/s.",
@@ -80,7 +92,7 @@ export const bandwidth: Tool = {
         {
           kind: "number",
           id: "streamHours",
-          label: "Streaming hours per day",
+          label: "Streaming hours per screen per day",
           unit: "h",
           default: 8,
           min: 0,
@@ -141,6 +153,8 @@ export const bandwidth: Tool = {
     const downloadsPerMonthMb = perUpdateMb * updatesPerWeek * WEEKS_PER_MONTH;
 
     const streamMbps = streams > 0 ? streams * num(values, "bitrate") : 0;
+    const streamingScreens =
+      streams > 0 ? streams + num(values, "additionalStreams") : 0;
     const streamSecondsPerMonth =
       streams > 0
         ? num(values, "streamHours") *
@@ -148,7 +162,8 @@ export const bandwidth: Tool = {
           num(values, "streamDays") *
           WEEKS_PER_MONTH
         : 0;
-    const streamPerMonthMb = (streamMbps * streamSecondsPerMonth) / 8;
+    const streamPerMonthMb =
+      (streamingScreens * num(values, "bitrate") * streamSecondsPerMonth) / 8;
     // Downloads share the connection with any streams that are playing.
     const spareForDownloads = usableMbps - streamMbps;
 
@@ -177,7 +192,10 @@ export const bandwidth: Tool = {
 
     const headline: Metric[] = [
       {
-        label: "One update reaches every screen in",
+        label:
+          streams > 0
+            ? "Update time without streams"
+            : "One update reaches every screen in",
         value: formatDuration(updateSeconds),
         detail: `${formatData(perUpdateMb)} at ${formatRate(usableMbps)}`,
       },
@@ -201,7 +219,8 @@ export const bandwidth: Tool = {
         {
           title: "Monthly data",
           table: {
-            caption: "Data transferred in an average month of 4.33 weeks.",
+            caption:
+              "Data transferred in an average month of 4.33 weeks. Stream figures include all streaming screens, even in different shifts.",
             columns: ["Traffic", "Per month", "Per screen"],
             rows: [
               [
@@ -214,7 +233,7 @@ export const bandwidth: Tool = {
                     [
                       "Live streams",
                       formatData(streamPerMonthMb),
-                      formatData(streamPerMonthMb / streams),
+                      formatData(streamPerMonthMb / streamingScreens),
                     ],
                   ]
                 : []),
@@ -232,6 +251,25 @@ export const bandwidth: Tool = {
         {
           title: "Connection",
           metrics: [
+            ...(streams > 0
+              ? [
+                  {
+                    label: "Update time while streams play",
+                    value:
+                      perUpdateMb === 0
+                        ? formatDuration(0)
+                        : spareForDownloads > 0
+                          ? formatDuration(
+                              (perUpdateMb * 8) / spareForDownloads,
+                            )
+                          : "No bandwidth left for downloads",
+                    detail:
+                      spareForDownloads > 0
+                        ? `${formatRate(spareForDownloads)} available for downloads`
+                        : undefined,
+                  },
+                ]
+              : []),
             { label: "Available for signage", value: formatRate(usableMbps) },
             {
               label: "Data in each update, all screens",

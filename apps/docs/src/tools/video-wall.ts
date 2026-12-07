@@ -90,7 +90,12 @@ export const videoWall: Tool = {
     const shownPixels = panels * panel.pixelsWide * panel.pixelsHigh;
     const seams = columns - 1 + rows - 1;
 
-    const notes: Note[] = [];
+    const notes: Note[] = [
+      {
+        tone: "info",
+        text: "The picture span excludes outer bezels and enclosures. Use the manufacturer’s outside dimensions and mounting clearances to check whether the wall fits.",
+      },
+    ];
     if (canvasWide > 4096 || canvasHigh > 4096) {
       notes.push({
         tone: "warning",
@@ -120,8 +125,8 @@ export const videoWall: Tool = {
               ? "Including the area behind the gaps"
               : undefined,
         },
-        { label: "Wall width", value: formatLength(wallWidthMm) },
-        { label: "Wall height", value: formatLength(wallHeightMm) },
+        { label: "Picture span width", value: formatLength(wallWidthMm) },
+        { label: "Picture span height", value: formatLength(wallHeightMm) },
       ],
       sections: [
         {
@@ -132,7 +137,7 @@ export const videoWall: Tool = {
               value: `${formatNumber(panels)} (${columns} × ${rows})`,
             },
             {
-              label: "Diagonal",
+              label: "Picture span diagonal",
               value: formatLength(Math.hypot(wallWidthMm, wallHeightMm)),
             },
             {
@@ -178,7 +183,7 @@ export const videoWall: Tool = {
         gap: gapMm,
         widthLabel: formatLength(wallWidthMm),
         heightLabel: formatLength(wallHeightMm),
-        description: `A wall of ${columns} by ${rows} panels, ${formatLength(wallWidthMm)} wide and ${formatLength(wallHeightMm)} high.`,
+        description: `The picture span of ${columns} by ${rows} panels, ${formatLength(wallWidthMm)} wide and ${formatLength(wallHeightMm)} high.`,
       },
     };
   },

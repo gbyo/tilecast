@@ -187,6 +187,14 @@ export function encodeValues(tool: Tool, values: Values) {
   return params.toString();
 }
 
+/** Only field assignments belong to a calculation; heading anchors do not. */
+export function isCalculationFragment(tool: Tool, fragment: string) {
+  const params = new URLSearchParams(fragment.replace(/^#/, ""));
+  return fieldsOf(tool).some(
+    (field) => params.has(field.id) && fragment.includes("="),
+  );
+}
+
 /** Values from a URL fragment. Anything unknown or invalid is dropped. */
 export function decodeValues(tool: Tool, fragment: string): Values {
   const params = new URLSearchParams(fragment.replace(/^#/, ""));
@@ -213,7 +221,7 @@ export function buildSummary(tool: Tool, values: Values, url: string) {
       const shown =
         field.kind === "choice"
           ? field.options.find((option) => option.value === value)?.label
-          : `${formatNumber(value as number, 2)}${field.unit ? ` ${field.unit}` : ""}`;
+          : `${String(value)}${field.unit ? ` ${field.unit}` : ""}`;
       lines.push(`- ${field.label}: ${shown}`);
     }
   }
