@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "../auth/AuthProvider";
 import { i18n } from "../i18n";
 import { AuthPage } from "./AuthPage";
+import { browserTimezone } from "./setupDraft";
 
 function renderSetup() {
   const client = new QueryClient({
@@ -119,9 +120,12 @@ describe("guided first-install setup", () => {
     expect(screen.getByText("Acme Library")).toBeInTheDocument();
     // The organization timezone comes from this browser and is shown before
     // it is stored.
-    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    expect(screen.getByText("Time zone")).toBeInTheDocument();
-    expect(screen.getByText(timezone)).toBeInTheDocument();
+    const timezone = browserTimezone();
+    expect(screen.getByLabelText("Time zone")).toHaveValue(timezone);
+    await userEvent.selectOptions(
+      screen.getByLabelText("Time zone"),
+      "America/New_York",
+    );
     expect(requests).toHaveLength(0);
 
     await userEvent.click(
@@ -134,8 +138,17 @@ describe("guided first-install setup", () => {
       ownerName: "Ada Lovelace",
       username: "ada",
       password: "a very long password",
-      timezone,
+      timezone: "America/New_York",
     });
+  });
+
+  it("falls back to UTC for a numeric browser timezone offset", () => {
+    const resolved = Intl.DateTimeFormat().resolvedOptions();
+    vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({
+      ...resolved,
+      timeZone: "+00:00",
+    });
+    expect(browserTimezone()).toBe("UTC");
   });
 
   it("guides a Managed installation through the code, account, and organization", async () => {

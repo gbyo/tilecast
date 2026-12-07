@@ -4,6 +4,11 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../auth/AuthProvider";
 import { ManagedSetupFlow } from "./ManagedSetupFlow";
 import { browserTimezone } from "./setupDraft";
+import { timezoneLabel, timezoneOptions } from "../settings/settingValues";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "../components/ui/native-select";
 import { makeSetupSchema } from "../auth/schemas";
 import { apiErrorMessage } from "../i18n";
 import { Alert, AlertDescription } from "../components/ui/alert";
@@ -146,7 +151,7 @@ function QuestionnaireSetupFlow() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [review, setReview] = useState<typeof EMPTY | null>(null);
-  const [timezone] = useState(browserTimezone);
+  const [timezone, setTimezone] = useState(browserTimezone);
 
   const index = Math.max(
     0,
@@ -237,9 +242,24 @@ function QuestionnaireSetupFlow() {
           </div>
           <div className="flex items-baseline justify-between gap-4">
             <dt className="text-muted-foreground">
-              {t("setup.review.timezoneLabel")}
+              <label htmlFor="setup-review-timezone">
+                {t("setup.review.timezoneLabel")}
+              </label>
             </dt>
-            <dd className="font-medium">{timezone}</dd>
+            <dd className="min-w-0 flex-1 max-w-64">
+              <NativeSelect
+                id="setup-review-timezone"
+                value={timezone}
+                onChange={(event) => setTimezone(event.target.value)}
+                disabled={isSubmitting}
+              >
+                {timezoneOptions(timezone).map((zone) => (
+                  <NativeSelectOption key={zone} value={zone}>
+                    {timezoneLabel(zone)}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </dd>
           </div>
         </dl>
         <FieldGroup>
