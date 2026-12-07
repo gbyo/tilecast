@@ -165,10 +165,16 @@ export const bandwidth: Tool = {
     const streamPerMonthMb =
       (streamingScreens * num(values, "bitrate") * streamSecondsPerMonth) / 8;
     // Downloads share the connection with any streams that are playing.
-    const spareForDownloads = usableMbps - streamMbps;
+    // Arithmetic on decimal bitrates can leave an infinitesimal residual
+    // when streams exactly fill the connection. Treat roundoff as zero,
+    // without rounding away real remaining capacity.
+    const difference = usableMbps - streamMbps;
+    const tolerance = Math.max(usableMbps, streamMbps) * Number.EPSILON * 4;
+    const spareForDownloads =
+      Math.abs(difference) <= tolerance ? 0 : difference;
 
     const notes: Note[] = [];
-    if (streamMbps > usableMbps) {
+    if (spareForDownloads < 0) {
       notes.push({
         tone: "warning",
         text: `The streams need ${formatRate(streamMbps)}, more than the ${formatRate(usableMbps)} available for signage. Streams will stall. Reduce the number of streaming screens or the bitrate, or play downloaded copies instead.`,

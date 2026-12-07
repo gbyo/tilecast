@@ -220,6 +220,35 @@ test("bandwidth divides the transfer by the usable connection", () => {
   assert.ok(streaming.notes.some((note) => note.tone === "warning"));
 });
 
+test("decimal streams at exactly full capacity leave no bandwidth", () => {
+  const result = calculate("bandwidth", {
+    link: 0.9,
+    share: 100,
+    streams: 3,
+    bitrate: 0.3,
+  });
+  assert.equal(
+    metric(result, "Update time while streams play"),
+    "No bandwidth left for downloads",
+  );
+  assert.ok(
+    !result.notes.some((note) => note.text.includes("Streams will stall")),
+  );
+  const reverse = calculate("bandwidth", {
+    link: 0.3,
+    share: 100,
+    streams: 3,
+    bitrate: 0.1,
+  });
+  assert.equal(
+    metric(reverse, "Update time while streams play"),
+    "No bandwidth left for downloads",
+  );
+  assert.ok(
+    !reverse.notes.some((note) => note.text.includes("Streams will stall")),
+  );
+});
+
 test("streaming shifts increase monthly data but not peak bandwidth", () => {
   const first = calculate("bandwidth", { streams: 3 });
   const shifts = calculate("bandwidth", { streams: 3, additionalStreams: 3 });
