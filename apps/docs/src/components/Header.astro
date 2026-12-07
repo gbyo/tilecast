@@ -255,10 +255,64 @@ const links = [
     padding: 0.625rem;
     overscroll-behavior: contain;
     color: var(--tc-text-primary);
-    background: var(--tc-bg-surface);
-    border: 1px solid var(--tc-border-default);
-    border-radius: var(--tc-radius-card);
-    box-shadow: var(--sl-shadow-md);
+    background: var(--tc-site-surface);
+    border: 1px solid color-mix(
+      in srgb,
+      var(--tc-site-border) 85%,
+      var(--tc-site-ink)
+    );
+    border-radius: var(--tc-radius-overlay);
+    box-shadow: var(--tc-shadow-overlay);
+    opacity: 0;
+    transform: translateY(-0.375rem) scale(0.98);
+    transform-origin: top right;
+    pointer-events: none;
+  }
+
+  .home-menu:popover-open {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .home-menu::backdrop {
+    background-color: rgb(0 0 0 / 20%);
+    opacity: 0;
+    /* Keep the trigger and native light dismissal available. */
+    pointer-events: none;
+  }
+
+  .home-menu:popover-open::backdrop {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .home-menu {
+      /* Retain the top layer through the closing transition. */
+      transition:
+        opacity var(--tc-motion-standard) var(--tc-ease-standard),
+        transform var(--tc-motion-standard) var(--tc-ease-standard),
+        display var(--tc-motion-standard) allow-discrete,
+        overlay var(--tc-motion-standard) allow-discrete;
+    }
+
+    .home-menu::backdrop {
+      transition:
+        opacity var(--tc-motion-standard, 180ms) ease-out,
+        display var(--tc-motion-standard, 180ms) allow-discrete,
+        overlay var(--tc-motion-standard, 180ms) allow-discrete;
+    }
+
+    @starting-style {
+      .home-menu:popover-open {
+        opacity: 0;
+        transform: translateY(-0.375rem) scale(0.98);
+      }
+
+      .home-menu:popover-open::backdrop {
+        opacity: 0;
+      }
+    }
   }
 
   .home-nav a[aria-current] {

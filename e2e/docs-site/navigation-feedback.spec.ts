@@ -54,6 +54,77 @@ test("mobile menu has accessible states, touch targets and native dismissal", as
   await expect(page).toHaveURL(/\/getting-started\/$/);
 });
 
+for (const theme of ["light", "dark"] as const) {
+  test(`mobile menu is elevated above the page in ${theme} mode`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto("/features/");
+    const menu = page.locator("#tilecast-home-menu");
+    const button = page.getByRole("button", { name: "Navigation menu" });
+    await button.click();
+    await expect(menu).toHaveCSS("opacity", "1");
+    await expect(menu).not.toHaveCSS("box-shadow", "none");
+    await expect(menu).toHaveCSS("border-top-width", "1px");
+    await expect
+      .poll(() =>
+        menu.evaluate(
+          (element) => getComputedStyle(element, "::backdrop").opacity,
+        ),
+      )
+      .toBe("1");
+    const backdrop = await menu.evaluate((element) => {
+      const style = getComputedStyle(element, "::backdrop");
+      return {
+        background: style.backgroundColor,
+        pointer: style.pointerEvents,
+      };
+    });
+    expect(backdrop.background).toBe("rgba(0, 0, 0, 0.2)");
+    expect(backdrop.pointer).toBe("none");
+    await button.click();
+    await expect(menu).toBeHidden();
+  });
+}
+
+test("mobile menu animates on entry and exit unless reduced motion is requested", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/features/");
+  const menu = page.locator("#tilecast-home-menu");
+  const button = page.getByRole("button", { name: "Navigation menu" });
+  await menu.evaluate((element) => {
+    element.addEventListener("transitionrun", (event) => {
+      if (
+        event.target !== element ||
+        event.propertyName !== "opacity" ||
+        event.pseudoElement
+      )
+        return;
+      element.dataset.motion = element.matches(":popover-open")
+        ? "opening"
+        : "closing";
+    });
+  });
+  await button.click();
+  await expect(menu).toHaveAttribute("data-motion", "opening");
+  await expect(menu).toHaveCSS("opacity", "1");
+  await button.click();
+  await expect(menu).toHaveAttribute("data-motion", "closing");
+  await expect(menu).toBeHidden();
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await button.click();
+  await expect(menu).toHaveCSS("transition-duration", "0s");
+  await expect(menu).toHaveCSS("transform", "none");
+  await expect(menu).toHaveCSS("opacity", "1");
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+});
+
 test("navigation fits narrow screens and closes when switching to desktop", async ({
   page,
 }) => {

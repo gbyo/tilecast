@@ -393,11 +393,6 @@ header:has(> .home-header) {
   }
 }
 
-.home-header .home-menu {
-  background-color: var(--tc-site-surface);
-  border-color: var(--tc-site-border);
-}
-
 .home-header
   .home-actions
   :is(a, button[data-open-modal], .home-menu-button):is(
