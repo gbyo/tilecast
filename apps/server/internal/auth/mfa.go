@@ -494,19 +494,21 @@ func (s *Service) consumeVerifiedCode(ctx context.Context, challengeID uuid.UUID
 		return false, fmt.Errorf("begin challenge consumption: %w", err)
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	tag, err := tx.Exec(ctx, `DELETE FROM mfa_challenges WHERE id=$1 AND expires_at>now()`, challengeID)
-	if err != nil {
-		return false, fmt.Errorf("consume challenge: %w", err)
-	}
-	if tag.RowsAffected() != 1 {
-		return false, ErrInvalidChallenge
-	}
-	tag, err = tx.Exec(ctx, query, args...)
+	// ResetFactors locks factor rows before challenge rows. Keep the same
+	// order so an overlapping reset cannot deadlock with sign-in.
+	tag, err := tx.Exec(ctx, query, args...)
 	if err != nil {
 		return false, fmt.Errorf("consume verified code: %w", err)
 	}
 	if tag.RowsAffected() != 1 {
 		return false, nil
+	}
+	tag, err = tx.Exec(ctx, `DELETE FROM mfa_challenges WHERE id=$1 AND expires_at>now()`, challengeID)
+	if err != nil {
+		return false, fmt.Errorf("consume challenge: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return false, ErrInvalidChallenge
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return false, fmt.Errorf("commit challenge consumption: %w", err)

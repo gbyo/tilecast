@@ -156,4 +156,21 @@ func TestMultiFactorConcurrentSubmissions(t *testing.T) {
 	if _, err := service.CompleteChallenge(ctx, token, auth.TestingTOTPCode(t, secret, time.Now().Add(60*time.Second)), auth.MFAPolicyNone); err == nil {
 		t.Fatal("an exhausted challenge accepted a correct code")
 	}
+
+	// A reset and an overlapping valid recovery-code submission must not
+	// deadlock. Either sign-in finishes first or the reset invalidates it.
+	token = challenge()
+	results = race(2, func(i int) error {
+		if i == 0 {
+			_, err := service.CompleteChallenge(ctx, token, recovery[2], auth.MFAPolicyNone)
+			return err
+		}
+		return service.ResetFactors(ctx, owner.ID, nil)
+	})
+	if results[1] != nil {
+		t.Fatalf("factor reset failed: %v", results[1])
+	}
+	if err := results[0]; err != nil && !errors.Is(err, auth.ErrInvalidChallenge) && !errors.Is(err, auth.ErrInvalidCode) {
+		t.Fatalf("concurrent sign-in failed unexpectedly: %v", err)
+	}
 }
