@@ -151,7 +151,8 @@ function QuestionnaireSetupFlow() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [review, setReview] = useState<typeof EMPTY | null>(null);
-  const [timezone, setTimezone] = useState(browserTimezone);
+  const [detectedTimezone] = useState(browserTimezone);
+  const [timezone, setTimezone] = useState(detectedTimezone);
 
   const index = Math.max(
     0,
@@ -253,7 +254,7 @@ function QuestionnaireSetupFlow() {
                 onChange={(event) => setTimezone(event.target.value)}
                 disabled={isSubmitting}
               >
-                {timezoneOptions(timezone).map((zone) => (
+                {timezoneOptions(detectedTimezone, timezone).map((zone) => (
                   <NativeSelectOption key={zone} value={zone}>
                     {timezoneLabel(zone)}
                   </NativeSelectOption>

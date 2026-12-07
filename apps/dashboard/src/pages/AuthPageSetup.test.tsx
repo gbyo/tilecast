@@ -61,6 +61,12 @@ describe("guided first-install setup", () => {
   });
 
   it("walks Organization, Owner account, then Review before creating", async () => {
+    const resolved = Intl.DateTimeFormat().resolvedOptions();
+    vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({
+      ...resolved,
+      timeZone: "Pacific/Chatham",
+    });
+    vi.spyOn(Intl, "supportedValuesOf").mockReturnValue(["America/New_York"]);
     const requests: { url: string; body?: unknown }[] = [];
     const fetchMock = vi.fn((input: string | Request, init?: RequestInit) => {
       const url = requestUrl(input);
@@ -121,6 +127,12 @@ describe("guided first-install setup", () => {
     // The organization timezone comes from this browser and is shown before
     // it is stored.
     const timezone = browserTimezone();
+    expect(screen.getByLabelText("Time zone")).toHaveValue(timezone);
+    await userEvent.selectOptions(
+      screen.getByLabelText("Time zone"),
+      "America/New_York",
+    );
+    await userEvent.selectOptions(screen.getByLabelText("Time zone"), timezone);
     expect(screen.getByLabelText("Time zone")).toHaveValue(timezone);
     await userEvent.selectOptions(
       screen.getByLabelText("Time zone"),
