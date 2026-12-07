@@ -7,8 +7,7 @@ import readiness from "../../../../deploy/managed/readiness.json";
 import { managedStatus } from "../managed/status.mjs";
 
 const status = managedStatus(readiness);
-const managed = status.enabled;
-const earlyAccess = Boolean(status.earlyAccess);
+const managed = status.available;
 
 const base = import.meta.env.BASE_URL;
 const guides = [...Object.values(STEPS), CONTAINER_INSTALL_STEP, MANAGED_STEPS["install-server"]!];
@@ -22,7 +21,6 @@ const topologies = Object.values(TOPOLOGIES).filter(
   data-advisor
   data-base={base}
   data-managed={managed ? "true" : "false"}
-  data-managed-early-access={earlyAccess ? "true" : "false"}
 >
   <noscript>
     <p>
@@ -138,7 +136,6 @@ const topologies = Object.values(TOPOLOGIES).filter(
     const base = root.dataset.base ?? "/";
     const advisorOptions = {
       managedAvailable: root.dataset.managed === "true",
-      managedEarlyAccess: root.dataset.managedEarlyAccess === "true",
     };
     const form = app.querySelector<HTMLFormElement>("[data-form]")!;
     const result = app.querySelector<HTMLElement>("[data-result]")!;
