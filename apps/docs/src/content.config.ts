@@ -2,9 +2,21 @@ import { defineCollection } from "astro:content";
 import { glob } from "astro/loaders";
 import { z } from "astro/zod";
 import { docsSchema } from "@astrojs/starlight/schema";
+import { changelogLoader } from "../changelog.mjs";
 import { docsCollectionLoader } from "../plugin-docs.mjs";
 
 export const collections = {
+  changelog: defineCollection({
+    loader: changelogLoader(),
+    schema: z.object({
+      title: z.string(),
+      date: z.string(),
+      startDate: z.string().optional(),
+      channel: z.enum(["stable", "beta", "history"]),
+      pullRequests: z.number().int().nonnegative(),
+      search: z.string(),
+    }),
+  }),
   docs: defineCollection({
     loader: docsCollectionLoader(),
     schema: docsSchema(),

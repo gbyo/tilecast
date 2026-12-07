@@ -7,6 +7,8 @@ export function isNewsPath(pathname) {
 export function isProductPath(pathname) {
   return (
     ["/", "/features/", "/setup/", "/download/"].includes(pathname) ||
-    isNewsPath(pathname)
+    isNewsPath(pathname) ||
+    pathname === "/changelog" ||
+    pathname.startsWith("/changelog/")
   );
 }

@@ -1,0 +1,148 @@
+.changelog {
+  max-width: 62rem;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+.changelog-detail {
+  max-width: 48rem;
+}
+.changelog-intro {
+  color: var(--sl-color-gray-2);
+  font-size: var(--sl-text-lg);
+  margin-block-end: 1.25rem;
+}
+.changelog-links {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  font-size: var(--sl-text-sm);
+}
+.changelog-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  margin: 2rem 0 0;
+}
+.changelog-controls[hidden],
+.changelog-releases > li[hidden],
+#changelog-empty[hidden] {
+  display: none;
+}
+.changelog-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: var(--sl-text-sm);
+}
+.changelog-field input,
+.changelog-field select {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.375rem;
+  background: var(--sl-color-bg);
+  color: var(--sl-color-white);
+  font: inherit;
+  padding: 0.625rem;
+}
+.changelog-field input:focus-visible,
+.changelog-field select:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 2px;
+}
+#changelog-count {
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-sm);
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.changelog-releases {
+  list-style: none;
+  margin: 1.5rem 0 0;
+  padding: 0;
+}
+.changelog-releases > li {
+  display: grid;
+  grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
+  gap: 1rem;
+  padding-block: 1.75rem;
+  border-top: 1px solid var(--sl-color-gray-5);
+}
+.changelog-date {
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+}
+.changelog-releases .changelog-date {
+  padding-top: 0.375rem;
+}
+.changelog-release-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.changelog-release-heading h2 {
+  margin: 0;
+  font-size: var(--sl-text-xl);
+  line-height: 1.3;
+}
+.changelog-release-heading h2 a {
+  color: var(--sl-color-white);
+  text-decoration: none;
+}
+.changelog-release-heading h2 a:hover {
+  text-decoration: underline;
+}
+.changelog-badge {
+  display: inline-block;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  color: var(--sl-color-gray-2);
+  font-size: var(--sl-text-xs);
+}
+.changelog-release > p {
+  margin-block: 0.5rem;
+}
+.changelog-source,
+.changelog-adjacent {
+  border-top: 1px solid var(--sl-color-gray-5);
+  padding-top: 1.25rem;
+  margin-top: 1.5rem;
+}
+.changelog-sections {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--sl-color-gray-5);
+  margin-block: 1.5rem;
+}
+.changelog-sections p {
+  font-weight: 600;
+  margin: 0;
+}
+.changelog-sections ul {
+  margin-block: 0.5rem 0;
+}
+.changelog-body li + li {
+  margin-block-start: 0.5rem;
+}
+.changelog-adjacent {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.changelog-adjacent span {
+  display: block;
+  font-size: var(--sl-text-xs);
+  color: var(--sl-color-gray-3);
+}
+@media (max-width: 40rem) {
+  .changelog-controls,
+  .changelog-releases > li,
+  .changelog-adjacent {
+    grid-template-columns: 1fr;
+  }
+  .changelog-releases > li {
+    gap: 0.375rem;
+  }
+}
