@@ -20944,7 +20944,7 @@ components:
         reason:
           {
             type: string,
-            enum:
+            x-extensible-enum:
               [
                 no_selected_content,
                 selected_content_not_found,
@@ -20983,7 +20983,7 @@ components:
         reason:
           {
             type: string,
-            enum:
+            x-extensible-enum:
               [
                 reported_requirements_supported,
                 player_capabilities_not_reported,

@@ -3921,45 +3921,6 @@ func (e PlaybackPlanCandidateStatus) Valid() bool {
 	}
 }
 
-// Defines values for PlaybackPlanCapabilitiesReason.
-const (
-	PlaybackPlanCapabilitiesReasonManifestV13CapabilitiesNotReported PlaybackPlanCapabilitiesReason = "manifest_v13_capabilities_not_reported"
-	PlaybackPlanCapabilitiesReasonNoSelectedContent                  PlaybackPlanCapabilitiesReason = "no_selected_content"
-	PlaybackPlanCapabilitiesReasonNoWidgetPresentationRequirements   PlaybackPlanCapabilitiesReason = "no_widget_presentation_requirements"
-	PlaybackPlanCapabilitiesReasonPlayerCapabilitiesNotReported      PlaybackPlanCapabilitiesReason = "player_capabilities_not_reported"
-	PlaybackPlanCapabilitiesReasonPresentationRequirementsInvalid    PlaybackPlanCapabilitiesReason = "presentation_requirements_invalid"
-	PlaybackPlanCapabilitiesReasonReportedRequirementsSupported      PlaybackPlanCapabilitiesReason = "reported_requirements_supported"
-	PlaybackPlanCapabilitiesReasonSelectedContentNotFound            PlaybackPlanCapabilitiesReason = "selected_content_not_found"
-	PlaybackPlanCapabilitiesReasonSelectedContentNotPublished        PlaybackPlanCapabilitiesReason = "selected_content_not_published"
-	PlaybackPlanCapabilitiesReasonWidgetRequirementsUnsupported      PlaybackPlanCapabilitiesReason = "widget_requirements_unsupported"
-)
-
-// Valid indicates whether the value is a known member of the PlaybackPlanCapabilitiesReason enum.
-func (e PlaybackPlanCapabilitiesReason) Valid() bool {
-	switch e {
-	case PlaybackPlanCapabilitiesReasonManifestV13CapabilitiesNotReported:
-		return true
-	case PlaybackPlanCapabilitiesReasonNoSelectedContent:
-		return true
-	case PlaybackPlanCapabilitiesReasonNoWidgetPresentationRequirements:
-		return true
-	case PlaybackPlanCapabilitiesReasonPlayerCapabilitiesNotReported:
-		return true
-	case PlaybackPlanCapabilitiesReasonPresentationRequirementsInvalid:
-		return true
-	case PlaybackPlanCapabilitiesReasonReportedRequirementsSupported:
-		return true
-	case PlaybackPlanCapabilitiesReasonSelectedContentNotFound:
-		return true
-	case PlaybackPlanCapabilitiesReasonSelectedContentNotPublished:
-		return true
-	case PlaybackPlanCapabilitiesReasonWidgetRequirementsUnsupported:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for PlaybackPlanCapabilitiesStatus.
 const (
 	PlaybackPlanCapabilitiesStatusBlocked       PlaybackPlanCapabilitiesStatus = "blocked"
@@ -3981,33 +3942,6 @@ func (e PlaybackPlanCapabilitiesStatus) Valid() bool {
 	case PlaybackPlanCapabilitiesStatusUnavailable:
 		return true
 	case PlaybackPlanCapabilitiesStatusUnknown:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for PlaybackPlanCapabilityEvidenceReason.
-const (
-	PlaybackPlanCapabilityEvidenceReasonManifestV13CapabilitiesNotReported PlaybackPlanCapabilityEvidenceReason = "manifest_v13_capabilities_not_reported"
-	PlaybackPlanCapabilityEvidenceReasonNoWidgetPresentationRequirements   PlaybackPlanCapabilityEvidenceReason = "no_widget_presentation_requirements"
-	PlaybackPlanCapabilityEvidenceReasonPlayerCapabilitiesNotReported      PlaybackPlanCapabilityEvidenceReason = "player_capabilities_not_reported"
-	PlaybackPlanCapabilityEvidenceReasonReportedRequirementsSupported      PlaybackPlanCapabilityEvidenceReason = "reported_requirements_supported"
-	PlaybackPlanCapabilityEvidenceReasonWidgetRequirementsUnsupported      PlaybackPlanCapabilityEvidenceReason = "widget_requirements_unsupported"
-)
-
-// Valid indicates whether the value is a known member of the PlaybackPlanCapabilityEvidenceReason enum.
-func (e PlaybackPlanCapabilityEvidenceReason) Valid() bool {
-	switch e {
-	case PlaybackPlanCapabilityEvidenceReasonManifestV13CapabilitiesNotReported:
-		return true
-	case PlaybackPlanCapabilityEvidenceReasonNoWidgetPresentationRequirements:
-		return true
-	case PlaybackPlanCapabilityEvidenceReasonPlayerCapabilitiesNotReported:
-		return true
-	case PlaybackPlanCapabilityEvidenceReasonReportedRequirementsSupported:
-		return true
-	case PlaybackPlanCapabilityEvidenceReasonWidgetRequirementsUnsupported:
 		return true
 	default:
 		return false
@@ -4181,25 +4115,25 @@ func (e PlaybackPlanSynchronizationStatus) Valid() bool {
 
 // Defines values for PlaybackPlanWidgetCapabilitiesReason.
 const (
-	PlaybackPlanWidgetCapabilitiesReasonComponentCapabilitiesNotReported    PlaybackPlanWidgetCapabilitiesReason = "component_capabilities_not_reported"
-	PlaybackPlanWidgetCapabilitiesReasonNoPresentationRequirements          PlaybackPlanWidgetCapabilitiesReason = "no_presentation_requirements"
-	PlaybackPlanWidgetCapabilitiesReasonPlayerCapabilitiesNotReported       PlaybackPlanWidgetCapabilitiesReason = "player_capabilities_not_reported"
-	PlaybackPlanWidgetCapabilitiesReasonPresentationRequirementsUnsupported PlaybackPlanWidgetCapabilitiesReason = "presentation_requirements_unsupported"
-	PlaybackPlanWidgetCapabilitiesReasonReportedRequirementsSupported       PlaybackPlanWidgetCapabilitiesReason = "reported_requirements_supported"
+	ComponentCapabilitiesNotReported    PlaybackPlanWidgetCapabilitiesReason = "component_capabilities_not_reported"
+	NoPresentationRequirements          PlaybackPlanWidgetCapabilitiesReason = "no_presentation_requirements"
+	PlayerCapabilitiesNotReported       PlaybackPlanWidgetCapabilitiesReason = "player_capabilities_not_reported"
+	PresentationRequirementsUnsupported PlaybackPlanWidgetCapabilitiesReason = "presentation_requirements_unsupported"
+	ReportedRequirementsSupported       PlaybackPlanWidgetCapabilitiesReason = "reported_requirements_supported"
 )
 
 // Valid indicates whether the value is a known member of the PlaybackPlanWidgetCapabilitiesReason enum.
 func (e PlaybackPlanWidgetCapabilitiesReason) Valid() bool {
 	switch e {
-	case PlaybackPlanWidgetCapabilitiesReasonComponentCapabilitiesNotReported:
+	case ComponentCapabilitiesNotReported:
 		return true
-	case PlaybackPlanWidgetCapabilitiesReasonNoPresentationRequirements:
+	case NoPresentationRequirements:
 		return true
-	case PlaybackPlanWidgetCapabilitiesReasonPlayerCapabilitiesNotReported:
+	case PlayerCapabilitiesNotReported:
 		return true
-	case PlaybackPlanWidgetCapabilitiesReasonPresentationRequirementsUnsupported:
+	case PresentationRequirementsUnsupported:
 		return true
-	case PlaybackPlanWidgetCapabilitiesReasonReportedRequirementsSupported:
+	case ReportedRequirementsSupported:
 		return true
 	default:
 		return false
@@ -10373,9 +10307,10 @@ type GitHubInstallReview struct {
 	} `json:"contributions"`
 
 	// Digest Pinned artifact digest as sha256 colon hex.
-	Digest           string  `json:"digest"`
-	Installed        bool    `json:"installed"`
-	InstalledVersion *string `json:"installedVersion,omitempty"`
+	Digest           string         `json:"digest"`
+	Feeds            *[]PackageFeed `json:"feeds,omitempty"`
+	Installed        bool           `json:"installed"`
+	InstalledVersion *string        `json:"installedVersion,omitempty"`
 
 	// Manifest The human-readable face of an installed or resolved package manifest.
 	Manifest      PackageManifestSummary `json:"manifest"`
@@ -10712,6 +10647,7 @@ type InstalledPackage struct {
 
 	// Digest Pinned artifact digest as sha256 colon hex.
 	Digest      string              `json:"digest"`
+	Feeds       *[]PackageFeed      `json:"feeds,omitempty"`
 	HasRollback bool                `json:"hasRollback"`
 	InstalledAt time.Time           `json:"installedAt"`
 	InstalledBy *openapi_types.UUID `json:"installedBy"`
@@ -12506,6 +12442,24 @@ type PackageContribution struct {
 	Path string `json:"path"`
 }
 
+// PackageFeed One Data Source that a manifest version 6 package publishes.
+type PackageFeed struct {
+	Description            *string `json:"description,omitempty"`
+	ExpectedRefreshSeconds int     `json:"expectedRefreshSeconds"`
+	Fields                 []struct {
+		Key   string `json:"key"`
+		Label string `json:"label"`
+
+		// Type The Player Data Document type.
+		Type string `json:"type"`
+	} `json:"fields"`
+	Id string `json:"id"`
+
+	// Provider The Data Source provider, <package id>.<feed id>.
+	Provider string `json:"provider"`
+	Title    string `json:"title"`
+}
+
 // PackageInUseDetails The package and the contributed content that blocks the operation.
 type PackageInUseDetails struct {
 	PackageId string `json:"packageId"`
@@ -12830,12 +12784,9 @@ type PlaybackPlanCandidateStatus string
 type PlaybackPlanCapabilities struct {
 	// Evidence Widget presentation requirements and reported support. No Data Source configuration or content payload is returned. Media decoder, network, readiness, and actual rendering behavior are outside this evidence.
 	Evidence *PlaybackPlanCapabilityEvidence `json:"evidence,omitempty"`
-	Reason   PlaybackPlanCapabilitiesReason  `json:"reason"`
+	Reason   string                          `json:"reason"`
 	Status   PlaybackPlanCapabilitiesStatus  `json:"status"`
 }
-
-// PlaybackPlanCapabilitiesReason defines model for PlaybackPlanCapabilities.Reason.
-type PlaybackPlanCapabilitiesReason string
 
 // PlaybackPlanCapabilitiesStatus defines model for PlaybackPlanCapabilities.Status.
 type PlaybackPlanCapabilitiesStatus string
@@ -12843,7 +12794,7 @@ type PlaybackPlanCapabilitiesStatus string
 // PlaybackPlanCapabilityEvidence Widget presentation requirements and reported support. No Data Source configuration or content payload is returned. Media decoder, network, readiness, and actual rendering behavior are outside this evidence.
 type PlaybackPlanCapabilityEvidence struct {
 	NativeCapabilities  map[string]int                       `json:"nativeCapabilities"`
-	Reason              PlaybackPlanCapabilityEvidenceReason `json:"reason"`
+	Reason              string                               `json:"reason"`
 	Reported            bool                                 `json:"reported"`
 	RequiresManifestV13 bool                                 `json:"requiresManifestV13"`
 	SchemaVersions      []int                                `json:"schemaVersions"`
@@ -12852,9 +12803,6 @@ type PlaybackPlanCapabilityEvidence struct {
 	WebRuntimeVersion   int                                  `json:"webRuntimeVersion"`
 	Widgets             []PlaybackPlanWidgetCapabilities     `json:"widgets"`
 }
-
-// PlaybackPlanCapabilityEvidenceReason defines model for PlaybackPlanCapabilityEvidence.Reason.
-type PlaybackPlanCapabilityEvidenceReason string
 
 // PlaybackPlanCapabilityEvidenceStatus defines model for PlaybackPlanCapabilityEvidence.Status.
 type PlaybackPlanCapabilityEvidenceStatus string
@@ -13854,15 +13802,21 @@ type PluginEventReview struct {
 
 // PluginFeedDataset defines model for PluginFeedDataset.
 type PluginFeedDataset struct {
-	Feed        string `json:"feed"`
-	FeedVersion int    `json:"feedVersion"`
+	// FailedAt When Tilecast refused the latest publication.
+	FailedAt *time.Time `json:"failedAt,omitempty"`
+
+	// FailureCode The stable code of the refused publication.
+	FailureCode *string `json:"failureCode,omitempty"`
+	Feed        string  `json:"feed"`
+	FeedVersion int     `json:"feedVersion"`
 
 	// Id The dataset ID, which is also its Data Source ID.
-	Id          openapi_types.UUID  `json:"id"`
-	ImageIssues int                 `json:"imageIssues"`
-	InstanceId  *openapi_types.UUID `json:"instanceId,omitempty"`
-	Name        string              `json:"name"`
-	Overrides   int                 `json:"overrides"`
+	Id           openapi_types.UUID  `json:"id"`
+	ImageIssues  int                 `json:"imageIssues"`
+	InstanceId   *openapi_types.UUID `json:"instanceId,omitempty"`
+	LayoutsUsing int                 `json:"layoutsUsing"`
+	Name         string              `json:"name"`
+	Overrides    int                 `json:"overrides"`
 
 	// Provider <plugin id>.<feed id>
 	Provider    string     `json:"provider"`
@@ -13871,7 +13825,10 @@ type PluginFeedDataset struct {
 	Revision    int        `json:"revision"`
 
 	// Stale No publication for twice the feed's expected refresh interval.
-	Stale        bool       `json:"stale"`
+	Stale bool `json:"stale"`
+
+	// State pending before the first publication, healthy or empty after a publication with or without records, stale when the feed is late, expired after validUntil, and failed when Tilecast refused the latest publication.
+	State        string     `json:"state"`
 	Title        string     `json:"title"`
 	ValidUntil   *time.Time `json:"validUntil,omitempty"`
 	WidgetsUsing int        `json:"widgetsUsing"`
@@ -23044,7 +23001,7 @@ type ClientInterface interface {
 
 	// ListPluginFeeds performs a GET /api/v1/plugins/{pluginId}/feeds (the `ListPluginFeeds` operationId) request.
 	//
-	// Lists the feed datasets of a Plugin Manifest API 3 plugin that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
+	// Lists the feed datasets of a Plugin Manifest API 3 plugin or an installed package that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
 	ListPluginFeeds(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SetPluginFeedOverrideWithBody performs a PUT /api/v1/plugins/{pluginId}/feeds/{datasetId}/overrides (the `SetPluginFeedOverride` operationId) request,
@@ -31613,7 +31570,7 @@ func (c *Client) RetryPluginDelivery(ctx context.Context, pluginId PluginID, del
 
 // ListPluginFeeds performs a GET /api/v1/plugins/{pluginId}/feeds (the `ListPluginFeeds` operationId) request.
 //
-// Lists the feed datasets of a Plugin Manifest API 3 plugin that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
+// Lists the feed datasets of a Plugin Manifest API 3 plugin or an installed package that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
 func (c *Client) ListPluginFeeds(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListPluginFeedsRequest(c.Server, pluginId)
 	if err != nil {
@@ -64709,7 +64666,7 @@ type ClientWithResponsesInterface interface {
 
 	// ListPluginFeedsWithResponse performs a GET /api/v1/plugins/{pluginId}/feeds (the `ListPluginFeeds` operationId) request.
 	//
-	// Lists the feed datasets of a Plugin Manifest API 3 plugin that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
+	// Lists the feed datasets of a Plugin Manifest API 3 plugin or an installed package that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	ListPluginFeedsWithResponse(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*ListPluginFeedsResponse, error)
@@ -95741,7 +95698,7 @@ func (c *ClientWithResponses) RetryPluginDeliveryWithResponse(ctx context.Contex
 
 // ListPluginFeedsWithResponse performs a GET /api/v1/plugins/{pluginId}/feeds (the `ListPluginFeeds` operationId) request.
 //
-// Lists the feed datasets of a Plugin Manifest API 3 plugin that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
+// Lists the feed datasets of a Plugin Manifest API 3 plugin or an installed package that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) ListPluginFeedsWithResponse(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*ListPluginFeedsResponse, error) {

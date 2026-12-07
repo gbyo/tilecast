@@ -12683,18 +12683,7 @@ export interface components {
       /** @enum {string} */
       status:
         "supported" | "blocked" | "unknown" | "not_applicable" | "unavailable";
-      /** @enum {string} */
-      reason:
-        | "no_selected_content"
-        | "selected_content_not_found"
-        | "selected_content_not_published"
-        | "presentation_requirements_invalid"
-        | "reported_requirements_supported"
-        | "player_capabilities_not_reported"
-        | "no_widget_presentation_requirements"
-        | "manifest_v13_capabilities_not_reported"
-        | "data_expiry_unsupported"
-        | "widget_requirements_unsupported";
+      reason: string;
       evidence?: components["schemas"]["PlaybackPlanCapabilityEvidence"];
     };
     /** @description Widget presentation requirements and reported support. No Data Source configuration or content payload is returned. Media decoder, network, readiness, and actual rendering behavior are outside this evidence. */
@@ -12703,14 +12692,7 @@ export interface components {
       screenId: string;
       /** @enum {string} */
       status: "supported" | "blocked" | "unknown" | "not_applicable";
-      /** @enum {string} */
-      reason:
-        | "reported_requirements_supported"
-        | "player_capabilities_not_reported"
-        | "no_widget_presentation_requirements"
-        | "manifest_v13_capabilities_not_reported"
-        | "data_expiry_unsupported"
-        | "widget_requirements_unsupported";
+      reason: string;
       reported: boolean;
       schemaVersions: number[];
       nativeCapabilities: {
