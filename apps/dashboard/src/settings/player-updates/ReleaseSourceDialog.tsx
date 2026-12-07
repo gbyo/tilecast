@@ -260,7 +260,7 @@ function ReleaseSourceBody({
         <RadioGroup
           value={mode}
           disabled={busy}
-          onValueChange={(value) => {
+          onValueChange={(value: unknown) => {
             if (
               value === "default" ||
               value === "authenticated" ||
