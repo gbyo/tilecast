@@ -286,16 +286,24 @@ export function readSources(root: string): CatalogSources {
   };
 }
 
+const byName = (plugins: PublicPlugin[]) =>
+  plugins.sort((a, b) => a.detail.name.localeCompare(b.detail.name));
+
+/** Included plugins come before Marketplace ones, as in Studio. */
 export function buildCatalog(
   sources: CatalogSources,
   assets: CatalogAssets,
 ): PublicCatalog {
   const plugins = [
-    ...sources.plugins.flatMap((plugin) =>
-      includedPlugin(plugin, sources, assets),
+    ...byName(
+      sources.plugins.flatMap((plugin) =>
+        includedPlugin(plugin, sources, assets),
+      ),
     ),
-    ...sources.listings.map((listing) =>
-      listedPlugin(listing, verifiedPackage(listing, sources), assets),
+    ...byName(
+      sources.listings.map((listing) =>
+        listedPlugin(listing, verifiedPackage(listing, sources), assets),
+      ),
     ),
   ];
   const byId = new Map(
@@ -311,7 +319,7 @@ export function buildCatalog(
   ];
   return {
     stable: sources.released.stable,
-    plugins: plugins.sort((a, b) => a.detail.name.localeCompare(b.detail.name)),
+    plugins,
     widgets: inCatalogOrder(
       widgets.sort((a, b) =>
         a.definition.name.localeCompare(b.definition.name),

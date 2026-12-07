@@ -16,6 +16,7 @@ export function PluginDetailLayout({
   hero,
   alerts,
   screenshots,
+  lead,
   status,
   about,
   technical,
@@ -29,6 +30,8 @@ export function PluginDetailLayout({
   /** What went wrong or blocks the action. */
   alerts?: ReactNode;
   screenshots?: ReactNode;
+  /** What the content opens with; above the status card on narrow viewports. */
+  lead?: ReactNode;
   status: ReactNode;
   about: ReactNode;
   technical?: ReactNode;
@@ -52,6 +55,7 @@ export function PluginDetailLayout({
             {screenshots}
           </div>
         )}
+        {lead && <div className="min-w-0 xl:col-start-1">{lead}</div>}
         <div className="order-4 grid content-start gap-8 xl:order-none xl:col-start-1">
           {children}
         </div>
@@ -59,6 +63,7 @@ export function PluginDetailLayout({
           className={cn(
             "contents xl:sticky xl:top-6 xl:col-start-2 xl:grid xl:content-start xl:gap-4 xl:self-start",
             manage && "xl:row-span-2",
+            lead && "xl:row-span-2 xl:row-start-1",
           )}
         >
           <div className="order-1 xl:order-none">{status}</div>

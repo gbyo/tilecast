@@ -106,22 +106,20 @@ export function WidgetPage({
   return (
     <PluginDetailLayout
       back={<BackLink href="/widgets/">All Widgets</BackLink>}
-      hero={
-        <>
-          <WidgetHeader widget={widget} plugin={plugin} />
-          {widget.preview && (
-            <figure className="grid gap-2">
-              <WidgetStage
-                widget={widget}
-                lead
-                alt={`The ${definition.name} Widget with sample content`}
-              />
-              <figcaption className="text-xs text-muted-foreground">
-                Sample content
-              </figcaption>
-            </figure>
-          )}
-        </>
+      hero={<WidgetHeader widget={widget} plugin={plugin} />}
+      lead={
+        widget.preview && (
+          <figure className="grid gap-2">
+            <WidgetStage
+              widget={widget}
+              lead
+              alt={`The ${definition.name} Widget with sample content`}
+            />
+            <figcaption className="text-xs text-muted-foreground">
+              Sample content
+            </figcaption>
+          </figure>
+        )
       }
       status={
         <Card role="region" aria-labelledby="widget-get-title">
