@@ -77,7 +77,7 @@ A field has a `key`, a `label`, and a `control`. These members are optional:
 The `ui` object steers Studio. These hints are shared by Widgets and plugins:
 `section` (`data`, `content`, `appearance`, or `behavior`), `order`,
 `visibleWhen`, `hidden`, `styleCard`, `slider`, `advanced`, `semanticRole`,
-`legacyKeys`, and `typeFallback`. `inputUnit: "minutes"` shows an integer that is
+`legacyKeys`, `typeFallback`, and (on a `data_source` control) `needs`. `inputUnit: "minutes"` shows an integer that is
 stored in seconds as whole minutes. The stored value and the bounds stay in
 seconds.
 

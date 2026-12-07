@@ -295,6 +295,38 @@ origin even when opened top-level. Unknown packages and missing
 bundles share one `package_widget_unavailable` 404, mirroring the
 player endpoint.
 
+## Widget gallery images
+
+A Widget contribution may ship one gallery image at the fixed path
+`gallery/preview.webp` in its contribution directory. Studio shows it in the
+Widget Explorer. The manifest does not name it, so the manifest cannot steer the
+Server at another file.
+
+The image must pass these checks:
+
+- It is a still WebP image that decodes completely.
+- It is at most 256 KiB.
+- Each side is from 64 to 1920 pixels. Use the shape of the Widget: the
+  Explorer shows the image whole.
+- It is a regular file inside the contribution directory. A link is not
+  accepted.
+
+The checks run when the package is installed or updated, and installation fails
+for an unusable image. A package that was installed before the checks, and then
+fails them when the catalog is rebuilt, stays installed. Its Widget shows its
+icon.
+
+The Server reads the image from the verified content of the package and sets
+`galleryPreview` on the Widget definition of the catalog. The address of the
+image is `GET /api/v1/packages/{packageId}/widgets/{widgetId}/preview`, which
+needs the same capabilities as the preview frame. The address carries the hash
+of the image, so a new image has a new address. The image is tied to the package
+and version that supply it. Studio does not load an image from any other
+address, and a package manifest cannot declare `galleryPreview`.
+
+Browsing never runs package code. In the **By Data Source** view, the Explorer
+shows the image of a package Widget, not a live render.
+
 ## External runtime
 
 A version 2, 3, or 4 package runs server behavior in a capability-based

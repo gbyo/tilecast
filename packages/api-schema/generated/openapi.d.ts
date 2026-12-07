@@ -3673,6 +3673,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/packages/{packageId}/widgets/{widgetId}/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Store package identifier such as countdown_bar. */
+        packageId: components["parameters"]["PackageID"];
+        widgetId: string;
+      };
+      cookie?: never;
+    };
+    /** @description Gallery image of one installed Widget contribution, read from the package's verified content. The catalog's galleryPreview.url carries the image hash, so the response is immutable. Unknown packages and missing images share one package_widget_unavailable 404. */
+    get: operations["packageWidgetGalleryImage"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/packages/{packageId}/studio/frame": {
     parameters: {
       query?: never;
@@ -11660,6 +11681,14 @@ export interface components {
       authoring?: components["schemas"]["ContentDefinitionAuthoring"];
       component?: components["schemas"]["ContentDefinitionComponent"];
       compatibility?: components["schemas"]["ContentDefinitionCompatibility"];
+      galleryPreview?: components["schemas"]["ContentWidgetGalleryPreview"];
+    };
+    /** @description Gallery image of an installed package Widget. The Server sets it from the package's verified content. */
+    ContentWidgetGalleryPreview: {
+      /** @description Versioned path on this Server */
+      url: string;
+      width: number;
+      height: number;
     };
     ContentDataSourceDefinition: {
       id: string;
@@ -27029,6 +27058,44 @@ export interface operations {
         };
         content: {
           "text/html": string;
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description package_widget_unavailable */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  packageWidgetGalleryImage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Store package identifier such as countdown_bar. */
+        packageId: components["parameters"]["PackageID"];
+        widgetId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Gallery image */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "image/webp": string;
         };
       };
       /** @description Dashboard authentication required */

@@ -243,6 +243,7 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/packages", s.listPackages)
 			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/packages/{packageId}", s.getPackage)
 			dashboard.With(s.requireAnyCapability(auth.CapWidgetRead, auth.CapPlaylistRead, auth.CapLayoutRead), s.requireScope("read")).Get("/packages/{packageId}/widgets/{widgetId}/frame", s.previewWidgetFrame)
+			dashboard.With(s.requireAnyCapability(auth.CapWidgetRead, auth.CapPlaylistRead, auth.CapLayoutRead), s.requireScope("read")).Get("/packages/{packageId}/widgets/{widgetId}/preview", s.packageWidgetGalleryImage)
 			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/packages/{packageId}/studio/frame", s.studioFrame)
 			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/packages/{packageId}/jobs", s.packageJobs)
 			dashboard.With(s.requireCapability(auth.CapPluginsUse), s.requireScope("read")).Get("/packages/{packageId}/settings/organization", s.getPackageSettings)

@@ -369,9 +369,10 @@ The conformance fixture `widget-component` fails when the element has no shadow 
 
 Studio renders V2 Widgets with the real element through `WidgetMount`. React
 owns forms, editor chrome, source selection, resize controls, focus and
-toolbars. The Widget owns only what appears on the display. The gallery keeps
-its lightweight schematic thumbnails (`WidgetThumbnail.tsx`); they are
-navigation, not playback previews.
+toolbars. The Widget owns only what appears on the display. The Widget Explorer
+shows committed images of each Widget (see
+[Gallery previews](widget-authoring.md#gallery-previews)); they are navigation,
+not playback previews.
 
 Studio keeps one production `WidgetMount` adapter, `WidgetPreviewHost`, and
 every V2 preview surface reuses it: the Widget editor, Layout zones
@@ -480,6 +481,7 @@ Player bundle, Studio editor, and conformance. Only its source differs.
 - `npm run widgets:check` runs `widgetctl check` (manifests, identity, unique IDs, types and tags, entry points, stories, tests, fixtures, configuration bounds and generated files) and then the catalog suite, which mounts every Widget in jsdom and settles each fixture in its declared state.
 - `npm run widgets:generate` writes `schema/tilecast-widget.schema.json`, the host capability lists, and the Server-side plugin Widget ledger. `npm run widgets:new -- <name>` creates a complete Widget module; add `--plugin <plugin>` to scaffold a plugin-owned one.
 - `npm run widgets:storybook` starts the local Storybook. Stories render fixtures at fixed frames (1920×1080, 1080×1920, 960×540, a wide strip, a tall sidebar and a small zone) through the production mount. No hosted Storybook service is used.
+- `npm run widgets:gallery` writes the committed Widget Explorer images from each `fixtures/gallery.json`. `npm run widgets:visual` also compares those images with a new render.
 - `npm run widgets:visual` builds the stories and compares each one with a committed Linux Chromium baseline (`widgets/visual/__screenshots__/linux`). Regenerate the baselines in the `mcr.microsoft.com/playwright` image for the installed Playwright version.
 
 ### 14.1 Recorded performance

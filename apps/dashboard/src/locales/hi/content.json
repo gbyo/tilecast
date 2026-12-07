@@ -609,7 +609,6 @@
     "gallery": {
       "title": "Widget बनाएं",
       "subtitle": "अपने साइनेज के लिए एक ऐप या बिल्डिंग ब्लॉक चुनें।",
-      "searchPlaceholder": "ऐप्स और Widgets खोजें",
       "searchLabel": "Widget कैटलॉग खोजें",
       "categoriesLabel": "Widget श्रेणियाँ",
       "categories": {
@@ -619,14 +618,39 @@
         "dataDisplay": "डेटा प्रदर्शन",
         "integrations": "एकीकरण"
       },
-      "featured": "विशेष रुप से प्रदर्शित",
-      "featuredHint": "सामान्य साइनेज आवश्यकताओं के लिए अनुशंसित एकीकरण।",
-      "noResults": "कोई Widgets इस खोज से मेल नहीं खाता।",
       "noMatch": "कोई भी ऐप्स या Widgets \"{{search}}\" से मेल नहीं खाता।",
       "sourcePlugin": "प्लगइन · {{name}}",
       "requiresPlugin": "{{name}} की आवश्यकता है",
       "pluginChecking": "जाँच कर रहा है कि {{name}} स्थापित है या नहीं",
-      "pluginUnknown": "पुष्टि नहीं की जा सकती कि {{name}} स्थापित है"
+      "pluginUnknown": "पुष्टि नहीं की जा सकती कि {{name}} स्थापित है",
+      "clearSearch": "खोज साफ़ करें",
+      "browseLabel": "विजेट देखें",
+      "browseAll": "सभी विजेट",
+      "browseSource": "डेटा स्रोत के अनुसार",
+      "loadFailed": "विजेट लोड नहीं हो सके",
+      "noMatchTitle": "कोई विजेट नहीं मिला",
+      "searchEverywhere": "सभी श्रेणियों में खोजें",
+      "moreTitle": "और विजेट खोजें",
+      "moreBody": "प्लगइन इस इंस्टॉलेशन में विजेट जोड़ सकते हैं।",
+      "unavailable": "उपलब्ध नहीं",
+      "viewPlugin": "प्लगइन देखें",
+      "results_one": "{{count}} विजेट",
+      "results_other": "{{count}} विजेट",
+      "source": {
+        "choose": "डेटा स्रोत चुनें",
+        "search": "डेटा स्रोत खोजें",
+        "noMatch": "कोई डेटा स्रोत नहीं मिला",
+        "noneTitle": "अभी कोई डेटा स्रोत नहीं है",
+        "noneBody": "उसे दिखा सकने वाले विजेट देखने के लिए डेटा स्रोत जोड़ें।",
+        "add": "डेटा स्रोत जोड़ें",
+        "loadFailed": "यह डेटा स्रोत लोड नहीं हो सका",
+        "results": "{{name}} दिखा सकने वाले विजेट",
+        "preview": "इस डेटा के साथ पूर्वावलोकन",
+        "change": "डेटा स्रोत बदलें",
+        "noFit": "कोई विजेट इस डेटा स्रोत को नहीं दिखा सकता",
+        "noFitBody": "इसके फ़ील्ड किसी उपलब्ध विजेट द्वारा पढ़े जाने वाले फ़ील्ड से मेल नहीं खाते।",
+        "sample": "उदाहरण"
+      }
     },
     "preview": {
       "webUnavailable": "वेब प्रस्तुति URL अनुपलब्ध है।",

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"os"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/installer"
@@ -61,6 +62,39 @@ func (s *server) previewWidgetFrame(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writePreviewFrame(w, string(raw))
+}
+
+// packageWidgetGalleryImage serves one installed Widget contribution's
+// gallery image. The package's verified content supplies the bytes and the
+// Server has decoded them as a still WebP, so no package chooses a response
+// type. Unknown packages and missing images share one 404.
+func (s *server) packageWidgetGalleryImage(w http.ResponseWriter, r *http.Request) {
+	packageID := chi.URLParam(r, "packageId")
+	widgetID := chi.URLParam(r, "widgetId")
+	if !packagemanifest.ValidPackageID(packageID) || !validNestedWidgetID(widgetID) {
+		writeError(w, http.StatusNotFound, "package_widget_unavailable", "The requested Widget image is unavailable.")
+		return
+	}
+	image, err := s.packages.WidgetGalleryImage(r.Context(), packageID, widgetID)
+	if err != nil {
+		if errors.Is(err, installer.ErrNotFound) {
+			writeError(w, http.StatusNotFound, "package_widget_unavailable", "The requested Widget image is unavailable.")
+			return
+		}
+		s.writePackageError(w, r, err)
+		return
+	}
+	writePackageGalleryImage(w, image.Body)
+}
+
+func writePackageGalleryImage(w http.ResponseWriter, body []byte) {
+	w.Header().Set("Content-Type", "image/webp")
+	w.Header().Set("Content-Length", strconv.Itoa(len(body)))
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	// The catalog's address carries the image hash.
+	w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(body)
 }
 
 // writePreviewFrame assembles one verified bundle into its frame

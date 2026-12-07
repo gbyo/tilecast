@@ -81,3 +81,17 @@ export async function snapshot(
     }
   }
 }
+
+/**
+ * Loads every lazy image on the page, so the capture never waits for pictures
+ * below the fold that the screenshot does not show.
+ */
+export async function loadLazyImages(page: Page) {
+  await page.evaluate(() => {
+    for (const image of document.querySelectorAll<HTMLImageElement>(
+      "img[loading=lazy]",
+    )) {
+      image.loading = "eager";
+    }
+  });
+}

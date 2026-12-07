@@ -8,7 +8,6 @@
       "description": "Show a heading and message without connecting a Data Source.",
       "category": "Essentials",
       "icon": "text",
-      "thumbnail": "text-notice",
       "runtime": "native",
       "configurationSchema": {
         "fields": [
@@ -182,7 +181,6 @@
       "description": "Pair a scannable code with a heading and short instruction.",
       "category": "Essentials",
       "icon": "qr",
-      "thumbnail": "qr-call-to-action",
       "runtime": "native",
       "configurationSchema": {
         "fields": [

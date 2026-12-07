@@ -632,7 +632,6 @@
     "gallery": {
       "title": "Créer Widget",
       "subtitle": "Choisissez une application ou un élément de base pour votre signalisation.",
-      "searchPlaceholder": "Rechercher des applications et Widgets",
       "searchLabel": "Rechercher le catalogue Widget",
       "categoriesLabel": "Catégories de Widget",
       "categories": {
@@ -642,14 +641,40 @@
         "dataDisplay": "Affichage des données",
         "integrations": "Intégrations"
       },
-      "featured": "En vedette",
-      "featuredHint": "Intégrations recommandées pour les besoins de signalisation courants.",
-      "noResults": "Aucun Widgets ne correspond à cette recherche.",
       "noMatch": "Aucune application ou Widgets ne correspond à « {{search}} ».",
       "sourcePlugin": "Plugin · {{name}}",
       "requiresPlugin": "Nécessite {{name}}",
       "pluginChecking": "Vérifier si {{name}} est installé",
-      "pluginUnknown": "Impossible de confirmer que {{name}} est installé"
+      "pluginUnknown": "Impossible de confirmer que {{name}} est installé",
+      "clearSearch": "Effacer la recherche",
+      "browseLabel": "Parcourir les widgets",
+      "browseAll": "Tous les widgets",
+      "browseSource": "Par source de données",
+      "loadFailed": "Impossible de charger les widgets",
+      "noMatchTitle": "Aucun widget trouvé",
+      "searchEverywhere": "Rechercher dans toutes les catégories",
+      "moreTitle": "Trouver d'autres widgets",
+      "moreBody": "Les plugins peuvent ajouter des widgets à cette installation.",
+      "unavailable": "Non disponible",
+      "viewPlugin": "Voir le plugin",
+      "results_one": "{{count}} widget",
+      "results_many": "{{count}} de widgets",
+      "results_other": "{{count}} widgets",
+      "source": {
+        "choose": "Choisir une source de données",
+        "search": "Rechercher des sources de données",
+        "noMatch": "Aucune source de données trouvée",
+        "noneTitle": "Aucune source de données",
+        "noneBody": "Ajoutez une source de données pour voir les widgets qui peuvent l'afficher.",
+        "add": "Ajouter une source de données",
+        "loadFailed": "Impossible de charger cette source de données",
+        "results": "Widgets qui peuvent afficher {{name}}",
+        "preview": "Aperçu avec ces données",
+        "change": "Changer de source de données",
+        "noFit": "Aucun widget ne peut afficher cette source de données",
+        "noFitBody": "Ses champs ne correspondent à ce que lit aucun widget disponible.",
+        "sample": "Exemple"
+      }
     },
     "preview": {
       "webUnavailable": "La présentation Web URL n'est pas disponible.",
