@@ -22570,7 +22570,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Insufficient role */
+      /** @description Insufficient role, or the caller's own account */
       403: {
         headers: {
           [name: string]: unknown;

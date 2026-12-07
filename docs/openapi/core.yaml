@@ -4046,7 +4046,7 @@ paths:
           schema: { type: string }
       responses:
         "204": { description: Factors cleared }
-        "403": { description: Insufficient role, or the caller's own account }
+        "403": { description: "Insufficient role, or the caller's own account" }
         "404": { description: User not found }
   /api/v1/users/{id}/permanent:
     delete:
