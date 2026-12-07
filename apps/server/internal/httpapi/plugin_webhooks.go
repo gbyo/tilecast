@@ -87,7 +87,7 @@ func (s *server) receivePluginWebhook(w http.ResponseWriter, r *http.Request) {
 // for a trusted proxy.
 func (s *server) clientAddress(r *http.Request) string {
 	peer := remoteIP(r.RemoteAddr)
-	if r.Header.Get("X-Forwarded-For") == "" {
+	if len(r.Header.Values("X-Forwarded-For")) == 0 {
 		return peer
 	}
 	trusted := s.trustedProxies

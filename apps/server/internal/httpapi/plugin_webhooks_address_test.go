@@ -41,6 +41,8 @@ func TestClientAddress(t *testing.T) {
 		{"a client cannot prepend a forged address", prefixes(t, "10.0.0.0/8"), "10.0.0.2:5000", []string{"1.2.3.4, 203.0.113.9"}, "203.0.113.9"},
 		{"a chain of trusted proxies is skipped", prefixes(t, "10.0.0.0/8"), "10.0.0.2:5000", []string{"203.0.113.9, 10.0.0.7"}, "203.0.113.9"},
 		{"several header lines are one list", prefixes(t, "10.0.0.0/8"), "10.0.0.2:5000", []string{"1.2.3.4", "203.0.113.9"}, "203.0.113.9"},
+		{"empty first field cannot mask a client appended by a trusted proxy", prefixes(t, "10.0.0.0/8"), "10.0.0.2:5000", []string{"", "203.0.113.9"}, "203.0.113.9"},
+		{"empty final field is malformed", prefixes(t, "10.0.0.0/8"), "10.0.0.2:5000", []string{"203.0.113.9", ""}, "10.0.0.2"},
 		{"a malformed entry falls back to the peer", prefixes(t, "10.0.0.0/8"), "10.0.0.2:5000", []string{"not-an-address"}, "10.0.0.2"},
 		{"no header falls back to the peer", prefixes(t, "10.0.0.0/8"), "10.0.0.2:5000", nil, "10.0.0.2"},
 		{"IPv6 peer in a trusted range", prefixes(t, "fd00::/8"), "[fd00::2]:5000", []string{"2001:db8::1"}, "2001:db8::1"},

@@ -48,8 +48,8 @@ type Config struct {
 	// TrustedProxyService is a bundled Compose proxy's service name, resolved
 	// to its current address rather than trusting the entire Docker network.
 	TrustedProxyService string
-	Notifications      NotificationsConfig
-	Demo               DemoConfig
+	Notifications       NotificationsConfig
+	Demo                DemoConfig
 	// PresentationNetworkKey seals Wi-Fi credentials for Presentation Networks.
 	// Empty is a supported state: the server starts normally and every other
 	// feature works, but creating or provisioning a Presentation Network
