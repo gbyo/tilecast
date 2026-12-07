@@ -53,7 +53,7 @@ While a policy covers a role, the last remaining factor on such an account canno
 Tilecast has no email delivery, so there is no self-service reset link. Three paths exist, in order of preference:
 
 1. **Recovery codes.** Ten single-use codes, generated from My Account → Sign-in security and shown exactly once. Regenerating invalidates every unused code.
-2. **An Owner or Administrator resets the account.** Settings → Users → edit the account → **Reset** under Two-step verification. This clears the authenticator, every passkey, and all recovery codes, signs the account out everywhere, and writes an audit entry. The usual role rules apply: only an Owner may reset an Owner or Administrator.
+2. **An Owner or Administrator resets the account.** Settings → Users → edit the account → **Reset** under Two-step verification. This clears the authenticator, every passkey, and all recovery codes, signs the account out everywhere, and writes an audit entry. The usual role rules apply: only an Owner may reset an Owner or Administrator. Nobody can reset their own account this way, because it does not ask for the password.
 3. **Break-glass on the server.** When the only Owner is locked out, run on the server host. For Container, run from the directory with `compose.yml`:
 
    ```sh

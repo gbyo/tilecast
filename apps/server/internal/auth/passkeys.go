@@ -269,7 +269,6 @@ func (s *Service) FinishPasskeyRegistration(ctx context.Context, user User, toke
 	}
 	credential, err := s.webauthn.CreateCredential(subject, session, response)
 	if err != nil {
-		s.failChallenge(ctx, record.id)
 		return PasskeySummary{}, ErrPasskeyRejected
 	}
 	if err := s.deleteChallenge(ctx, record.id); err != nil {
@@ -401,7 +400,6 @@ func (s *Service) FinishPasskeyLogin(ctx context.Context, token string, response
 	}
 	credential, err := s.webauthn.ValidateDiscoverableLogin(handler, session, response)
 	if err != nil {
-		s.failChallenge(ctx, record.id)
 		if errors.Is(err, ErrInactive) {
 			return Session{}, ErrInactive
 		}

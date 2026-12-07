@@ -262,7 +262,7 @@ Audit rows follow the grant, never the ambient cookie. OAuth calls from the CLI 
 
 ### Administrative reset
 
-- `POST /api/v1/users/{id}/security/reset` — Owner/Administrator only, with the same role rules as editing that user. Clears the authenticator, every passkey, and all recovery codes, revokes the account's sessions, and writes an `auth.mfa.reset` audit entry.
+- `POST /api/v1/users/{id}/security/reset` — Owner/Administrator only, with the same role rules as editing that user. Clears the authenticator, every passkey, and all recovery codes, revokes the account's sessions, and writes an `auth.mfa.reset` audit entry. The caller's own account returns `403 cannot_reset_own_security`, because removing your own factors requires your password.
 - `DELETE /api/v1/users/{id}` deactivates an account and revokes its sessions. `DELETE /api/v1/users/{id}/permanent` permanently removes an already-inactive account, its account-owned preferences and credentials, and clears its attribution from retained records. Both operations use the normal user-management role hierarchy, require CSRF, forbid deleting the current account, and write audit entries.
 
 Passkeys require a secure browser context and a registrable domain. On a plain-HTTP LAN installation the ceremonies are refused with `409 passkeys_unavailable` and the reason is reported through `passkeysUnavailableReason` so Studio can hide the affordance. Authenticator apps and recovery codes work on every installation. See [multi-factor-authentication.md](multi-factor-authentication.md).
