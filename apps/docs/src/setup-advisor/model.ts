@@ -853,7 +853,7 @@ export function installationMethod(
     return {
       id: "managed",
       title: "Tilecast Managed (early access)",
-      text: "Try Tilecast Managed on a dedicated Debian or Ubuntu test host. Use Container for production.",
+      text: "The signed Tilecast Managed installer is available for dedicated Debian and Ubuntu hosts. Check the platform status before installing.",
     };
   }
   return {

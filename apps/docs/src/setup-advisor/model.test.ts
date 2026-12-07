@@ -580,6 +580,8 @@ test("the chosen method controls the guide rather than globally preferring Manag
   const preview = recommend(managedAnswers, early);
   assert.equal(preview.installation.id, "managed");
   assert.match(preview.installation.title, /early access/);
+  assert.match(preview.installation.text, /installer is available/);
+  assert.doesNotMatch(preview.installation.text, /Use Container for production/);
   assert.equal(
     preview.steps.find((step) => step.id === "install-server")?.href,
     "administration/managed/#install-tilecast-managed",
