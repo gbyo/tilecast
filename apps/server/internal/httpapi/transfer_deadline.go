@@ -47,6 +47,7 @@ type transferWriter struct {
 	owned      bool
 	done       bool
 	extendedAt time.Time
+	committed  bool
 }
 
 func (w *transferWriter) extend() {
@@ -71,14 +72,41 @@ func (w *transferWriter) finish() {
 	w.mu.Unlock()
 }
 
+// prepareBody preserves the handler's declared media type. Untyped bytes
+// must not be sniffed as active HTML by a browser: the deadline wrapper is
+// shared by both ordinary HTTP handlers and opaque file transfers. Handlers
+// serving HTML intentionally already set their own Content-Type.
+func (w *transferWriter) prepareBody() {
+	if w.committed {
+		return
+	}
+	header := w.ResponseWriter.Header()
+	contentType := header.Get("Content-Type")
+	if contentType == "" {
+		contentType = "application/octet-stream"
+	}
+	header.Set("Content-Type", contentType)
+	header.Set("X-Content-Type-Options", "nosniff")
+	w.committed = true
+}
+
+func (w *transferWriter) WriteHeader(status int) {
+	if status >= 200 && status != http.StatusNoContent && status != http.StatusNotModified {
+		w.prepareBody()
+	}
+	w.ResponseWriter.WriteHeader(status)
+}
+
 func (w *transferWriter) Write(p []byte) (int, error) {
 	w.extend()
+	w.prepareBody()
 	return w.ResponseWriter.Write(p)
 }
 
 // ReadFrom keeps the sendfile path for files and sends them in chunks, so a
 // long file transfer extends the deadline as it goes.
 func (w *transferWriter) ReadFrom(src io.Reader) (int64, error) {
+	w.prepareBody()
 	rf, ok := w.ResponseWriter.(io.ReaderFrom)
 	if !ok {
 		return io.Copy(struct{ io.Writer }{w}, src)
@@ -116,6 +144,7 @@ func (w *transferWriter) SetWriteDeadline(deadline time.Time) error {
 }
 
 func (w *transferWriter) Flush() {
+	w.prepareBody()
 	_ = w.controller.Flush()
 }
 

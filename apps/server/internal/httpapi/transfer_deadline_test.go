@@ -179,3 +179,42 @@ func TestTransferDeadlineSendsFilesInChunksAndKeepsTheFile(t *testing.T) {
 		t.Fatal("content changed")
 	}
 }
+
+func TestTransferDeadlinePreservesDeclaredContentTypeAndPreventsSniffing(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		contentType string
+		write       func(*transferWriter, []byte)
+	}{
+		{"implicit write", "", func(w *transferWriter, p []byte) { _, _ = w.Write(p) }},
+		{"explicit status", "", func(w *transferWriter, p []byte) { w.WriteHeader(http.StatusOK); _, _ = w.Write(p) }},
+		{"stream", "", func(w *transferWriter, p []byte) { _, _ = w.ReadFrom(bytes.NewReader(p)) }},
+		{"flush", "", func(w *transferWriter, p []byte) { w.Flush(); _, _ = w.Write(p) }},
+		{"declared HTML", "text/html; charset=utf-8", func(w *transferWriter, p []byte) { _, _ = w.Write(p) }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			body := []byte("<b>example</b>")
+			target := httptest.NewRecorder()
+			writer := &transferWriter{ResponseWriter: target, controller: http.NewResponseController(target), timeout: time.Minute}
+			if tc.contentType != "" {
+				writer.Header().Set("Content-Type", tc.contentType)
+			}
+			tc.write(writer, body)
+			response := target.Result()
+			defer response.Body.Close()
+			want := tc.contentType
+			if want == "" {
+				want = "application/octet-stream"
+			}
+			if got := response.Header.Get("Content-Type"); got != want {
+				t.Fatalf("Content-Type = %q, want %q", got, want)
+			}
+			if got := response.Header.Get("X-Content-Type-Options"); got != "nosniff" {
+				t.Fatalf("X-Content-Type-Options = %q, want nosniff", got)
+			}
+			if !bytes.Equal(target.Body.Bytes(), body) {
+				t.Fatalf("response bytes changed: %q", target.Body.Bytes())
+			}
+		})
+	}
+}
