@@ -14,3 +14,5 @@ This release fixes several situations where Players could lose playback or fail 
 Thanks to [TeenKode](https://github.com/TeenKode) for their first contributions to Tilecast.
 
 [Original release notes and downloads](https://github.com/gbyo/tilecast/releases/tag/v1.1.3).
+
+[Detailed changelog](/changelog/1.1.3/).

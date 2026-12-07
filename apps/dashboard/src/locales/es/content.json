@@ -382,7 +382,12 @@
       "searchPresentations": "Buscar presentaciones",
       "clearSearchPresentations": "Borrar la búsqueda de presentaciones",
       "clearSearchLayouts": "Borrar la búsqueda de diseños",
-      "clearSearchPlaylists": "Borrar la búsqueda de listas de reproducción"
+      "clearSearchPlaylists": "Borrar la búsqueda de listas de reproducción",
+      "managedBadge": "Gestionada",
+      "managedTitle": "Presentaciones gestionadas",
+      "managedDescription": "Las extensiones instaladas las crean y actualizan. Previsualízalas o úsalas sin editar su contenido.",
+      "managedPending": "Esperando a que la extensión cree su presentación. Aparecerá aquí automáticamente.",
+      "noManagedPresentations": "No se encontraron presentaciones gestionadas."
     },
     "toolbar": {
       "allCollections": "Todas las colecciones",
@@ -626,9 +631,8 @@
     },
     "gallery": {
       "title": "Crear widget",
-      "subtitle": "Elige una app o un bloque para tu señalización.",
-      "searchPlaceholder": "Buscar apps y widgets",
-      "searchLabel": "Buscar en el catálogo de widgets",
+      "subtitle": "Elige un widget para abrirlo en el editor. Las vistas previas muestran contenido de ejemplo.",
+      "searchLabel": "Buscar widgets",
       "categoriesLabel": "Categorías de widgets",
       "categories": {
         "all": "Todos",
@@ -637,14 +641,40 @@
         "dataDisplay": "Visualización de datos",
         "integrations": "Integraciones"
       },
-      "featured": "Destacados",
-      "featuredHint": "Integraciones recomendadas para necesidades comunes.",
-      "noResults": "Ningún widget coincide con esta búsqueda.",
-      "noMatch": "Ninguna app o widget coincide con “{{search}}”.",
+      "noMatch": "Ningún widget coincide con «{{search}}».",
       "sourcePlugin": "Plugin · {{name}}",
       "requiresPlugin": "Requiere {{name}}",
       "pluginChecking": "Comprobando si {{name}} está instalado",
-      "pluginUnknown": "No se puede confirmar que {{name}} esté instalado"
+      "pluginUnknown": "No se puede confirmar que {{name}} esté instalado",
+      "clearSearch": "Borrar búsqueda",
+      "browseLabel": "Explorar widgets",
+      "browseAll": "Todos los widgets",
+      "browseSource": "Por fuente de datos",
+      "results_one": "{{count}} widget",
+      "results_many": "{{count}} de widgets",
+      "results_other": "{{count}} widgets",
+      "loadFailed": "No se pudieron cargar los widgets",
+      "noMatchTitle": "No se encontraron widgets",
+      "searchEverywhere": "Buscar en todas las categorías",
+      "moreTitle": "Buscar más widgets",
+      "moreBody": "Los plugins pueden agregar widgets a esta instalación.",
+      "unavailable": "No disponible",
+      "viewPlugin": "Ver plugin",
+      "source": {
+        "choose": "Elige una fuente de datos",
+        "search": "Buscar fuentes de datos",
+        "noMatch": "No se encontraron fuentes de datos",
+        "noneTitle": "Aún no hay fuentes de datos",
+        "noneBody": "Agrega una fuente de datos para ver los widgets que pueden mostrarla.",
+        "add": "Agregar fuente de datos",
+        "loadFailed": "No se pudo cargar esta fuente de datos",
+        "results": "Widgets que pueden mostrar {{name}}",
+        "preview": "Vista previa con estos datos",
+        "change": "Cambiar fuente de datos",
+        "noFit": "Ningún widget puede mostrar esta fuente de datos",
+        "noFitBody": "Sus campos no coinciden con lo que lee ningún widget disponible.",
+        "sample": "Ejemplo"
+      }
     },
     "preview": {
       "webUnavailable": "URL de presentación web no disponible.",

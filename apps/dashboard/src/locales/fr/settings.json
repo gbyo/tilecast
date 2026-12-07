@@ -1325,6 +1325,15 @@
     "screens_many": "Écrans {{count}}"
   },
   "updates": {
+    "sourceMode": {
+      "default": "Par défaut (recommandé)",
+      "defaultDescription": "Récupérer les versions publiques sans compte GitHub.",
+      "authenticated": "Authentifié",
+      "authenticatedDescription": "Se connecter avec Tilecast Updates pour bénéficier de limites API plus élevées.",
+      "advanced": "Avancé",
+      "advancedDescription": "Utiliser une application OAuth personnalisée ou un jeton géré par le serveur.",
+      "existingClient": "Laisser vide pour utiliser le client précédemment configuré."
+    },
     "overview": {
       "selectedTitle": "Vérifier les mises à jour sélectionnées",
       "reviewScreen": "Vérifier la mise à jour de l’écran",

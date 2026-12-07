@@ -54,6 +54,8 @@ export function renderFixture(options: {
    * defaults to the module's own template.
    */
   configTemplate?: Readonly<Record<string, unknown>>;
+  /** Reports each state the mount settles in. */
+  onState?: (state: WidgetMountState) => void;
 }): RenderedFixture {
   const { definition, manifest, fixture, container } = options;
   const context = fixture.context ?? {};
@@ -91,6 +93,7 @@ export function renderFixture(options: {
     }),
     onState: (next) => {
       state = next;
+      options.onState?.(next);
     },
   });
   return {

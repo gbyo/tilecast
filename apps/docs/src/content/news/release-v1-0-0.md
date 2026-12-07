@@ -22,3 +22,5 @@ In Studio, you can see the week's playback schedule and add fonts for everyone i
 You can use a phone to give an Edge, Windows, or Android screen its server address by scanning its setup QR code. Plugin API v2 introduces versioned Player services and separates Server, Studio, and Player contributions.
 
 [Original release notes and downloads](https://github.com/gbyo/tilecast/releases/tag/v1.0.0).
+
+[Detailed changelog](/changelog/1.0.0/).

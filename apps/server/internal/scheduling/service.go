@@ -938,6 +938,14 @@ func (s *Service) write(ctx context.Context, id, user uuid.UUID, in Input, creat
 			}
 		}
 	}
+	if in.PlaylistID != uuid.Nil {
+		var live bool
+		if err = tx.QueryRow(ctx, `SELECT TRUE FROM playlists WHERE id=$1 AND deleted_at IS NULL FOR SHARE`, in.PlaylistID).Scan(&live); errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		} else if err != nil {
+			return err
+		}
+	}
 	old, err := affectedForSchedule(ctx, tx, id)
 	if err != nil {
 		return err

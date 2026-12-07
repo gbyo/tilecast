@@ -26,7 +26,7 @@ export const playlistQueries = {
       getNextPageParam: (page) =>
         hasNextPage(page) ? page.page + 1 : undefined,
     }),
-  /** Managed package playlists, for the assignment pickers only. */
+  /** Read-only managed presentations from installed packages. */
   packages: () =>
     queryOptions({
       queryKey: playlistKeys.packages(),

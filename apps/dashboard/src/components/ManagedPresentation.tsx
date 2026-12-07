@@ -1,0 +1,155 @@
+import { useQuery } from "@tanstack/react-query";
+import { CalendarPlus, Monitor, Package, Play } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+import type { PackagePlaylist } from "../api/domains/playlists";
+import { useAuth } from "../auth/AuthProvider";
+import { hasCapability } from "../auth/capabilities";
+import { playlistQueries } from "../data/playlists";
+import { useOpenPlaylistPreview } from "./playlist-editor/playlistEditorModel";
+import { Alert, AlertDescription } from "./ui/alert";
+import { Badge } from "./ui/badge";
+import { Button, buttonVariants } from "./ui/button";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "./ui/item";
+import { Skeleton } from "./ui/skeleton";
+
+export function ManagedPresentation({
+  presentation,
+}: {
+  presentation: PackagePlaylist;
+}) {
+  const { t } = useTranslation([
+    "content",
+    "playlists",
+    "screens",
+    "schedules",
+  ]);
+  const auth = useAuth();
+  const preview = useOpenPlaylistPreview();
+  const canAssign =
+    hasCapability(auth.status, "screen.manage") &&
+    hasCapability(auth.status, "screen.assign");
+  const canSchedule =
+    hasCapability(auth.status, "schedule.read") &&
+    hasCapability(auth.status, "schedule.edit");
+  const encodedId = encodeURIComponent(presentation.playlistId);
+  return (
+    <Item variant="outline" className="flex-wrap">
+      <ItemMedia variant="icon">
+        <Package aria-hidden="true" />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>
+          {presentation.name}
+          <Badge variant="secondary">{t("picker.playlist.managedBadge")}</Badge>
+        </ItemTitle>
+        <ItemDescription>
+          {t("picker.playlist.packagePlaylistSource", {
+            name: presentation.packageName,
+          })}
+        </ItemDescription>
+      </ItemContent>
+      <ItemActions className="flex-wrap">
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() =>
+            preview({ id: presentation.playlistId, name: presentation.name })
+          }
+        >
+          <Play aria-hidden="true" />
+          {t("playlists:header.preview")}
+        </Button>
+        {canAssign && (
+          <Link
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+            to={`/screens/bulk?playlist=${encodedId}`}
+          >
+            <Monitor aria-hidden="true" />
+            {t("screens:grid.assignContent")}
+          </Link>
+        )}
+        {canSchedule && (
+          <Link
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+            to={`/schedules/new?playlist=${encodedId}`}
+          >
+            <CalendarPlus aria-hidden="true" />
+            {t("schedules:page.create")}
+          </Link>
+        )}
+      </ItemActions>
+    </Item>
+  );
+}
+
+export function ManagedPresentationLoading() {
+  return <Skeleton className="h-20" />;
+}
+
+export function ManagedPresentationError({ retry }: { retry: () => void }) {
+  const { t } = useTranslation(["content", "common"]);
+  return (
+    <Alert variant="destructive">
+      <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+        {t("picker.playlist.packagePlaylistsLoadError")}
+        <Button variant="outline" size="sm" onClick={retry}>
+          {t("common:actions.retry")}
+        </Button>
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+/** The package creates its presentation asynchronously on its first job. */
+export function InstalledManagedPresentation({
+  packageId,
+}: {
+  packageId: string;
+}) {
+  const { t } = useTranslation("content");
+  const auth = useAuth();
+  const allowed = hasCapability(auth.status, "playlist.read");
+  const query = useQuery({
+    ...playlistQueries.packages(),
+    enabled: allowed,
+    refetchInterval: (query) =>
+      query.state.data?.some((item) => item.packageId === packageId)
+        ? false
+        : 5000,
+  });
+  if (!allowed) return null;
+  const presentation = query.data?.find((item) => item.packageId === packageId);
+  return (
+    <section className="grid gap-3">
+      <div className="grid gap-1">
+        <h2 className="text-lg font-semibold">
+          {t("picker.playlist.managedTitle")}
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          {t("picker.playlist.managedDescription")}
+        </p>
+      </div>
+      {query.isError ? (
+        <ManagedPresentationError retry={() => void query.refetch()} />
+      ) : presentation ? (
+        <ManagedPresentation presentation={presentation} />
+      ) : query.isLoading ? (
+        <ManagedPresentationLoading />
+      ) : (
+        <Alert>
+          <AlertDescription>
+            {t("picker.playlist.managedPending")}
+          </AlertDescription>
+        </Alert>
+      )}
+    </section>
+  );
+}

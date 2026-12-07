@@ -6332,7 +6332,7 @@ paths:
       operationId: listPackagePlaylists
       security: [{ sessionCookie: [] }, { userBearer: [] }]
       description: >-
-        Requires the screen.assign and playlist.read capabilities with the read scope. Lists the playlists that installed extension packages created through managed-presentations.manage@1, one for each package at most. The playlist list hides these playlists. Assign one with the screen or Display Group playlist-assignment routes, which apply screen access, the content review gate, and readiness. A package whose first job has not created its playlist yet, and a removed package, are not listed.
+        Requires the playlist.read capability with the read scope. Lists the playlists that installed extension packages created through managed-presentations.manage@1, one for each package at most. The editable playlist list hides these playlists. Use them for preview, screen or Display Group assignment, schedules, Layout playlist zones, and Quick Present. Composition in an editable playlist references its backing Widget under normal asset access. A package whose first job has not created its playlist yet, and a removed package, are not listed.
       responses:
         "200":
           description: Assignable package playlists
@@ -6429,6 +6429,28 @@ paths:
           content:
             text/html:
               schema: { type: string }
+        "401": { description: Dashboard authentication required }
+        "404": { description: package_widget_unavailable }
+  /api/v1/packages/{packageId}/widgets/{widgetId}/preview:
+    parameters:
+      - { $ref: "#/components/parameters/PackageID" }
+      - {
+          in: path,
+          name: widgetId,
+          required: true,
+          schema: { type: string, maxLength: 80 },
+        }
+    get:
+      operationId: packageWidgetGalleryImage
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      description: >-
+        Gallery image of one installed Widget contribution, read from the package's verified content. The catalog's galleryPreview.url carries the image hash, so the response is immutable. Unknown packages and missing images share one package_widget_unavailable 404.
+      responses:
+        "200":
+          description: Gallery image
+          content:
+            image/webp:
+              schema: { type: string, format: binary }
         "401": { description: Dashboard authentication required }
         "404": { description: package_widget_unavailable }
   /api/v1/packages/{packageId}/studio/frame:
@@ -19807,6 +19829,17 @@ components:
         component: { $ref: "#/components/schemas/ContentDefinitionComponent" }
         compatibility:
           { $ref: "#/components/schemas/ContentDefinitionCompatibility" }
+        galleryPreview:
+          { $ref: "#/components/schemas/ContentWidgetGalleryPreview" }
+    ContentWidgetGalleryPreview:
+      type: object
+      additionalProperties: false
+      description: Gallery image of an installed package Widget. The Server sets it from the package's verified content.
+      required: [url, width, height]
+      properties:
+        url: { type: string, description: Versioned path on this Server }
+        width: { type: integer, minimum: 64, maximum: 1920 }
+        height: { type: integer, minimum: 64, maximum: 1920 }
     ContentDataSourceDefinition:
       type: object
       additionalProperties: false

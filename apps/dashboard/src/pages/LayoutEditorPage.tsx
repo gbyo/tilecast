@@ -4477,6 +4477,7 @@ export function LayoutEditorPage() {
       )}
       {picker === "playlists" && (
         <PlaylistPicker
+          includeManaged
           open={pickerOpen}
           description={t("editor.pickerPlaylistDescription")}
           confirmLabel={t("editor.pickerConfirm")}

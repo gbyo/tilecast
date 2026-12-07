@@ -23,6 +23,8 @@ import {
   firstObjectValues,
   formatWidgetValue,
   TilecastWidgetElement,
+  fieldRef,
+  optionalBoolean,
   type Tone,
 } from "@tilecast/widget-kit";
 
@@ -44,16 +46,6 @@ export interface AlertBannerConfig {
 export interface AlertBannerData {
   readonly values: Readonly<Record<string, WidgetValue>>;
   readonly fields: Readonly<Record<string, WidgetField>>;
-}
-
-function fieldRef(value: unknown): string | null {
-  if (value === undefined || value === null) return "";
-  return typeof value === "string" && value.length <= 120 ? value : null;
-}
-
-function optionalBoolean(value: unknown, fallback: boolean): boolean | null {
-  if (value === undefined) return fallback;
-  return typeof value === "boolean" ? value : null;
 }
 
 export function parseAlertBannerConfig(

@@ -1,0 +1,44 @@
+---
+import { render } from "astro:content";
+import NewsLayout from "../../layouts/NewsLayout.astro";
+import { changelogDate, changelogPath, getChangelogEntries, getChangelogNews, githubRelease } from "../../changelog";
+import "../../styles/changelog.css";
+
+export async function getStaticPaths() {
+  const entries = await getChangelogEntries();
+  return entries.map((entry, index) => ({
+    params: { version: entry.id },
+    props: { entry, newer: entries[index - 1], older: entries[index + 1] },
+  }));
+}
+const { entry, newer, older } = Astro.props;
+const { Content, headings } = await render(entry);
+const post = (await getChangelogNews()).get(entry.id);
+const releaseUrl = githubRelease(entry);
+const description = post?.data.description ?? `Detailed changes: ${entry.data.title}.`;
+---
+<NewsLayout title={`${entry.data.title} changelog`} description={description} head={[
+  { tag: "meta", attrs: { property: "og:type", content: "website" } },
+  { tag: "link", attrs: { rel: "alternate", type: "application/rss+xml", title: "Tilecast Changelog", href: "/changelog/rss.xml" } },
+]}>
+  <article class="changelog changelog-detail">
+    <nav class="changelog-links not-content" aria-label="Release resources">
+      <a href="/changelog/">All changes</a>
+      {post && <a href={`/news/${post.id}/`}>Release announcement</a>}
+      {releaseUrl && <a href={releaseUrl}>GitHub release and downloads</a>}
+      <a href="/changelog/rss.xml">RSS feed</a>
+    </nav>
+    <p class="changelog-date"><time datetime={entry.data.date}>{changelogDate(entry)}</time> · {entry.data.channel === "history" ? "Development history" : entry.data.channel === "beta" ? "Beta" : "Stable"}</p>
+    {headings.length > 1 && (
+      <nav class="changelog-sections not-content" aria-label="In this release">
+        <p>In this release</p>
+        <ul>{headings.filter((heading) => heading.depth === 2).map((heading) => <li><a href={`#${heading.slug}`}>{heading.text}</a></li>)}</ul>
+      </nav>
+    )}
+    <div class="changelog-body"><Content /></div>
+    <nav class="changelog-adjacent not-content" aria-label="Adjacent changelogs">
+      {newer && <a href={changelogPath(newer.id)}><span>Newer entry</span>{newer.data.title}</a>}
+      {older && <a href={changelogPath(older.id)}><span>Older entry</span>{older.data.title}</a>}
+    </nav>
+  </article>
+</NewsLayout>

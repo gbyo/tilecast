@@ -126,6 +126,7 @@ function ContentSelection({ session }: { session: ScheduleEditorSession }) {
         </Field>
       )}
       <PlaylistPicker
+        includeManaged
         key={pickerEpoch}
         open={pickerOpen}
         includeLayouts

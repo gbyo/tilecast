@@ -229,6 +229,20 @@ test("the macOS host selects the shared Rust matrix", () => {
   assert.equal(result.player_core, true);
   assert.equal(result.dashboard, false);
 });
+test("shared Edge CI images select all container consumers", () => {
+  for (const path of [
+    "apps/edge/renderer-wpe/ci/Dockerfile",
+    "apps/edge/renderer-wpe/ci/Dockerfile.edge",
+  ]) {
+    assert.deepEqual(selected([path]), [
+      "edge_activity",
+      "edge_conformance",
+      "edge_migration",
+      "edge_server",
+      "edge_wpe",
+    ]);
+  }
+});
 test("the shared WebView host selects the Windows lane and the shared Rust matrix", () => {
   const result = affected(["crates/webview-host/src/link.rs"]);
   assert.equal(result.windows, true);

@@ -2,7 +2,9 @@ package playlists
 
 import (
 	"context"
+
 	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/layouts/layoutgraph"
 )
 
 const layoutPlaylistWidgetsCapability = "layout.playlist_widgets"
@@ -18,11 +20,11 @@ func layoutPlaylistWidgets(ctx context.Context, q presentationQuery, playlistIDs
    SELECT 'layout'::text AS kind,i.layout_id AS id FROM playlist_items i
    WHERE ref.kind='playlist' AND i.playlist_id=ref.id AND i.layout_id IS NOT NULL
    UNION SELECT 'playlist'::text,d.dependency_id FROM layouts l
-   JOIN layout_revision_dependencies d ON d.revision_id=l.published_revision_id AND d.dependency_type='playlist'
+   JOIN `+layoutgraph.VisibleDependencies+` d ON d.revision_id=l.published_revision_id AND d.dependency_type='playlist'
    WHERE ref.kind='layout' AND l.id=ref.id AND l.deleted_at IS NULL
   ) next
  ) SELECT DISTINCT w.asset_id FROM refs r JOIN layouts l ON r.kind='layout' AND l.id=r.id
- JOIN layout_revision_dependencies d ON d.revision_id=l.published_revision_id AND d.dependency_type='playlist'
+ JOIN `+layoutgraph.VisibleDependencies+` d ON d.revision_id=l.published_revision_id AND d.dependency_type='playlist'
  JOIN playlist_items i ON i.playlist_id=d.dependency_id JOIN widgets w ON w.asset_id=i.asset_id`, playlistIDs, layoutIDs)
 	if err != nil {
 		return nil, err

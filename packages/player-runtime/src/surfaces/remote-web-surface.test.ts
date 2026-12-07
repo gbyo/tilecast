@@ -29,7 +29,12 @@ it("stages a Website fallback without advertising remote web", async () => {
   const send = vi.fn();
   const stage = new Stage(a, b, {
     clock: new ManualClock({ wallMs: 0 }),
-    capabilities: { remoteWeb: null, synchronizedPlayback: true },
+    capabilities: {
+      remoteWeb: null,
+      synchronizedPlayback: true,
+      setup: false,
+      discovery: false,
+    },
     send,
     animationScale: 0,
   });

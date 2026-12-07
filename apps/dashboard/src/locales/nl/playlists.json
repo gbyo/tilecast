@@ -194,7 +194,10 @@
     },
     "loadingLabel": "Afspeellijst laden",
     "noPublishedLayoutsTitle": "Geen gepubliceerde lay-outs",
-    "leaveTitle": "Niet-opgeslagen afspeellijstwijzigingen negeren?"
+    "leaveTitle": "Niet-opgeslagen afspeellijstwijzigingen negeren?",
+    "addManagedTitle": "Beheerde presentatie toevoegen",
+    "addManagedDescription": "Gebruik een live pakketbeheerde presentatie met de eigen duur en overgangen van deze afspeellijst.",
+    "managedUnavailable": "Deze beheerde presentatie kan nog niet worden toegevoegd."
   },
   "header": {
     "back": "Afspeellijsten",
@@ -416,6 +419,7 @@
     "imagesLabel": "Afbeeldingen",
     "imageDurationDescription": "Werkt elk afbeeldingsitem met een vaste duur bij.",
     "imageDurationMixed": "Gemengd",
-    "imageDurationAuto": "Automatisch"
+    "imageDurationAuto": "Automatisch",
+    "managedPresentation": "Beheerde presentatie"
   }
 }

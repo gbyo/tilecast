@@ -49,11 +49,12 @@ type Provider interface {
 }
 
 type GitHubProvider struct {
-	client    *http.Client
-	apiBase   string
-	oauthBase string
-	mu        sync.RWMutex
-	token     string
+	client             *http.Client
+	apiBase            string
+	oauthBase          string
+	mu                 sync.RWMutex
+	token              string
+	prepareCredentials func(context.Context) error
 }
 
 type DeviceAuthorization struct {
@@ -65,9 +66,13 @@ type DeviceAuthorization struct {
 }
 
 type DeviceTokenResult struct {
-	AccessToken string
-	Status      string
-	SlowDown    bool
+	AccessToken      string
+	RefreshToken     string
+	ExpiresAt        time.Time
+	RefreshExpiresAt time.Time
+	Scope            string
+	Status           string
+	SlowDown         bool
 }
 
 func NewGitHubProvider(token string) *GitHubProvider {
@@ -99,6 +104,11 @@ const (
 // covers one page, and a new release always lands on the first. A 304 on the
 // first page therefore means nothing changed.
 func (p *GitHubProvider) Releases(ctx context.Context, etag string) (ProviderResult, error) {
+	if p.prepareCredentials != nil {
+		if err := p.prepareCredentials(ctx); err != nil {
+			return ProviderResult{}, err
+		}
+	}
 	var result ProviderResult
 	for page := 1; page <= maxReleasePages; page++ {
 		pageResult, count, err := p.releasesPage(ctx, page, etag)
@@ -185,6 +195,11 @@ func (p *GitHubProvider) Open(ctx context.Context, rawURL string) (*http.Respons
 	if err != nil || parsed.Scheme != "https" || parsed.Hostname() != "api.github.com" || !strings.HasPrefix(parsed.Path, "/repos/"+GitHubOwner+"/"+GitHubRepo+"/releases/assets/") {
 		return nil, errors.New("untrusted GitHub release asset URL")
 	}
+	if p.prepareCredentials != nil {
+		if err := p.prepareCredentials(ctx); err != nil {
+			return nil, err
+		}
+	}
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, parsed.String(), nil)
 	p.headers(req)
 	req.Header.Set("Accept", "application/octet-stream")
@@ -219,6 +234,9 @@ func (p *GitHubProvider) SetToken(token string) {
 
 func (p *GitHubProvider) BeginDeviceAuthorization(ctx context.Context, clientID string) (DeviceAuthorization, error) {
 	form := url.Values{"client_id": {clientID}}
+	if clientID == officialGitHubClientID {
+		form.Set("scope", "offline_access")
+	}
 	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, p.oauthBase+"/login/device/code", bytes.NewBufferString(form.Encode()))
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -254,21 +272,44 @@ func (p *GitHubProvider) BeginDeviceAuthorization(ctx context.Context, clientID 
 
 func (p *GitHubProvider) PollDeviceAuthorization(ctx context.Context, clientID, deviceCode string) (DeviceTokenResult, error) {
 	form := url.Values{"client_id": {clientID}, "device_code": {deviceCode}, "grant_type": {"urn:ietf:params:oauth:grant-type:device_code"}}
+	return p.exchangeDeviceToken(ctx, form)
+}
+
+func (p *GitHubProvider) RefreshDeviceToken(ctx context.Context, clientID, refreshToken string) (DeviceTokenResult, error) {
+	form := url.Values{"client_id": {clientID}, "refresh_token": {refreshToken}, "grant_type": {"refresh_token"}}
+	result, err := p.exchangeDeviceToken(ctx, form)
+	if err != nil {
+		return DeviceTokenResult{}, err
+	}
+	if result.Status != "connected" || result.RefreshToken == "" {
+		return DeviceTokenResult{}, errors.New("GitHub returned an invalid refresh response")
+	}
+	return result, nil
+}
+
+func (p *GitHubProvider) exchangeDeviceToken(ctx context.Context, form url.Values) (DeviceTokenResult, error) {
 	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, p.oauthBase+"/login/oauth/access_token", bytes.NewBufferString(form.Encode()))
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("User-Agent", "Tilecast-Server/0.9 (+https://github.com/gbyo/tilecast)")
-	response, err := p.client.Do(req)
+	// Do not forward a device or refresh token to a redirect destination.
+	client := *p.client
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	response, err := client.Do(req)
 	if err != nil {
-		return DeviceTokenResult{}, fmt.Errorf("GitHub authorization poll failed: %w", err)
+		return DeviceTokenResult{}, errors.New("GitHub token request failed")
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
-		return DeviceTokenResult{}, fmt.Errorf("GitHub authorization poll returned HTTP %d", response.StatusCode)
+		return DeviceTokenResult{}, fmt.Errorf("GitHub token request returned HTTP %d", response.StatusCode)
 	}
 	var body struct {
-		AccessToken string `json:"access_token"`
-		Error       string `json:"error"`
+		AccessToken      string `json:"access_token"`
+		RefreshToken     string `json:"refresh_token"`
+		ExpiresIn        int64  `json:"expires_in"`
+		RefreshExpiresIn int64  `json:"refresh_token_expires_in"`
+		Scope            string `json:"scope"`
+		Error            string `json:"error"`
 	}
 	if err := json.NewDecoder(io.LimitReader(response.Body, 32<<10)).Decode(&body); err != nil {
 		return DeviceTokenResult{}, errors.New("GitHub returned an invalid authorization response")
@@ -277,7 +318,17 @@ func (p *GitHubProvider) PollDeviceAuthorization(ctx context.Context, clientID, 
 		if !validGitHubAccessToken(body.AccessToken) {
 			return DeviceTokenResult{}, errors.New("GitHub returned an invalid access token")
 		}
-		return DeviceTokenResult{AccessToken: body.AccessToken, Status: "connected"}, nil
+		result := DeviceTokenResult{AccessToken: body.AccessToken, Scope: body.Scope, Status: "connected"}
+		if body.ExpiresIn != 0 || body.RefreshToken != "" || body.RefreshExpiresIn != 0 {
+			if !validGitHubAccessToken(body.RefreshToken) || body.ExpiresIn <= 0 || body.ExpiresIn > 86400 || body.RefreshExpiresIn <= 0 || body.RefreshExpiresIn > 366*86400 {
+				return DeviceTokenResult{}, errors.New("GitHub returned invalid token expiry data")
+			}
+			now := time.Now().UTC()
+			result.RefreshToken = body.RefreshToken
+			result.ExpiresAt = now.Add(time.Duration(body.ExpiresIn) * time.Second)
+			result.RefreshExpiresAt = now.Add(time.Duration(body.RefreshExpiresIn) * time.Second)
+		}
+		return result, nil
 	}
 	switch body.Error {
 	case "authorization_pending":
@@ -288,6 +339,8 @@ func (p *GitHubProvider) PollDeviceAuthorization(ctx context.Context, clientID, 
 		return DeviceTokenResult{Status: "expired"}, nil
 	case "access_denied":
 		return DeviceTokenResult{Status: "denied"}, nil
+	case "bad_refresh_token":
+		return DeviceTokenResult{}, ErrGitHubRefreshExpired
 	default:
 		return DeviceTokenResult{}, errors.New("GitHub authorization could not be completed")
 	}

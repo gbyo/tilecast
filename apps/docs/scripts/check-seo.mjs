@@ -41,6 +41,7 @@ const required = new Set([
   "/guides/",
   "/news/",
   "/news/archive/",
+  "/changelog/",
   "/download/",
 ]);
 const titles = new Map();
@@ -76,7 +77,12 @@ for (const file of walk(dist).filter(
       warnings.push(`${route}: title also used by ${titles.get(title)}`);
     else titles.set(title, route);
   }
-  if (issues.length && (required.has(route) || route.startsWith("/news/")))
+  if (
+    issues.length &&
+    (required.has(route) ||
+      route.startsWith("/news/") ||
+      route.startsWith("/changelog/"))
+  )
     assert.fail(`${route}: ${issues.join(", ")}`);
   if (issues.length) warnings.push(`${route}: ${issues.join(", ")}`);
   const data = jsonLd(html).flatMap((entry) => entry["@graph"] ?? [entry]);

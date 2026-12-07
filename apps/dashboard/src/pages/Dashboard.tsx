@@ -215,7 +215,7 @@ function StudioChrome({
           signOutDisabled={auth.isSubmitting}
         />
       )}
-      <SidebarInset className="min-h-svh min-w-0 overflow-hidden">
+      <SidebarInset className="min-h-svh min-w-0 overflow-clip">
         <EditorHeaderProvider>
           {auth.status?.demoMode && !editorRoute ? <DemoModeBanner /> : null}
           <StudioTopbar
@@ -232,7 +232,9 @@ function StudioChrome({
             className={
               editorRoute
                 ? "min-h-0 flex-1 overflow-auto"
-                : "min-h-0 flex-1 overflow-auto px-4 py-5 md:px-7 md:py-6"
+                : // A page with a sticky rail cannot sit in a scroll container that
+                  // never scrolls; the window scrolls Studio pages.
+                  "min-h-0 flex-1 overflow-auto px-4 py-5 has-data-[slot=widget-explorer]:overflow-clip md:px-7 md:py-6"
             }
           >
             <RouteErrorBoundary key={location.pathname}>

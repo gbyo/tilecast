@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestFixedGitHubReleaseSource(t *testing.T) {
@@ -100,5 +101,31 @@ func TestGitHubProviderUsesUpdatedToken(t *testing.T) {
 	provider.SetToken("new-token")
 	if _, err := provider.Releases(t.Context(), ""); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestGitHubRefreshTokenProtocol(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/login/oauth/access_token" || r.Method != http.MethodPost {
+			t.Fatal("unexpected refresh endpoint")
+		}
+		if err := r.ParseForm(); err != nil || r.Form.Get("client_id") != officialGitHubClientID ||
+			r.Form.Get("grant_type") != "refresh_token" || r.Form.Get("refresh_token") != "old-refresh" ||
+			r.Form.Get("client_secret") != "" {
+			t.Fatal("unexpected refresh form")
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"access_token": "new-access", "refresh_token": "new-refresh",
+			"expires_in": 28800, "refresh_token_expires_in": 15897600, "scope": "",
+		})
+	}))
+	defer server.Close()
+	provider := NewGitHubProvider("")
+	provider.client = server.Client()
+	provider.oauthBase = server.URL
+	token, err := provider.RefreshDeviceToken(t.Context(), officialGitHubClientID, "old-refresh")
+	if err != nil || token.AccessToken != "new-access" || token.RefreshToken != "new-refresh" ||
+		time.Until(token.ExpiresAt) < 7*time.Hour || token.RefreshExpiresAt.IsZero() {
+		t.Fatal("invalid refreshed token result")
 	}
 }
