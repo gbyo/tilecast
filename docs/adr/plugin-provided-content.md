@@ -28,8 +28,8 @@ these consumers instead of extending the managed presentation model.
 ## Decision
 
 - A package supplies functionality, Data Sources, Widgets, and optional
-  content templates. Installation alone does not create a Playlist, Layout,
-  or Widget asset for ordinary signage content.
+  Widget presets. Installation alone does not create a Playlist, Layout, or
+  Widget asset for ordinary signage content.
 - The host owns plugin feed data and its lifecycle. A plugin publishes data
   for its own declared feeds. It does not own the content that uses that data.
 - An operator creates a normal Widget asset with the existing authoring
@@ -99,7 +99,9 @@ adapter must:
   Do not expose secrets, raw internal identifiers, arbitrary asset references,
   or arbitrary network access through the feed service.
 - Enforce an explicit finite `validUntil` for the initial external feed profile.
-  Limit it to 72 hours after publication at most. Keep empty, pending, stale,
+  Limit it to 72 hours after publication at most. Bundled feeds can omit
+  `validUntil`. An installed package is third-party code, and the limit bounds
+  how long a Player that is offline shows its data. Keep empty, pending, stale,
   and failed states distinct. Report late feeds through Content Health. Do not
   extend a failed publication's validity. See the offline expiry requirements
   below.
@@ -109,12 +111,18 @@ adapter must:
   Follow the [withdrawal and moderation requirements](plugin-model-v3.md#13a-moderation)
   before enabling those paths or fields that need private asset revocation.
 
-Declare and materialize an organization feed's stable Data Source at package
+Declare and materialize an organization feed's stable Data Source at
 activation, with its schema and an empty, not-yet-published state. This is a
 host-managed Data Source, not generated signage content. It allows authoring
 before the first job and removes the first-job discovery race. Preserve its ID
 on publication, update, and compatible rollback. The generic Data Source
 editor links to the owning integration rather than editing upstream records.
+
+Apply this rule to every organization feed, bundled and installed, in the one
+feed owner. For a bundled plugin, activation is plugin enablement. Do not keep
+a separate first-publication creation path for bundled feeds. Update
+[Plugin feeds](../plugin-feeds.md), which now creates the Data Source at the
+first publication, in the same change.
 
 Use the existing revision-zero dataset creation logic with a transaction-aware
 entry point at activation. Start package jobs only after the installation and
@@ -122,12 +130,18 @@ the active contribution catalog are ready. The pending Data Source projects
 its declared fields and no records. A first publication with zero records is
 a successful publication, distinct from a pending dataset.
 
+The feeds contract now reports a dataset that was never published as
+`feed_stale`. A pending dataset is not stale until twice
+`expectedRefreshSeconds` after its activation. After that time, Content Health
+reports it with the existing `feed_stale` code. A Widget that an operator
+creates before the first publication must not cause an incident immediately.
+
 The bundled feed provider registry is built at startup. Package feeds must
 join the effective definition catalog through its existing activation path,
 including removal and rollback. A package feed must not require a Server
-restart or a parallel provider registry. A legacy declarative Data Source and
-its replacement feed can use the same provider ID only through an atomic,
-validated conversion. Never register two owners for that ID.
+restart or a parallel provider registry. Adoption of a legacy managed Data
+Source changes its provider to the feed provider in the adoption transaction.
+Never register two owners for one Data Source or provider ID.
 
 An update must validate the existing dependents of a changed feed schema or
 Widget definition before activation. Retain a Data Source ID only for a
@@ -207,25 +221,22 @@ Use one Widget asset in a Playlist item or a Layout zone. The Playlist controls
 item duration and transition; the Layout controls placement. Full-screen
 Widgets use the same aspect ratio and compatibility rules as other Widgets.
 
-### Templates
+### Presets
 
-Use Widget definitions, their configuration defaults, and existing preset
-support before adding new authoring metadata. A package can expose named
-Widget creation presets when it needs more than one starting configuration.
-For multi-resource examples, allow bounded declarative content templates only
-when a consumer needs more than a single Widget. A template describes normal
-Widget assets, Playlist items, or Layout placements and their initial values.
-It is an authoring input, not a stored playback resource.
+Use Widget definitions, their configuration defaults, and the existing
+authoring-only `presetId` metadata
+([Widgets and Layouts](../widgets-and-layouts.md)). A package can expose named
+Widget presets when it needs more than one starting configuration. A preset
+compiles to an ordinary Widget configuration. The Player never dispatches on
+it, and a new package version does not change Widgets made from an older
+preset.
 
-Creation is an explicit Studio action. The host validates the contribution,
-all references, parameters, scope, and configuration through ordinary content
-services. Do not execute template code, allow arbitrary IDs, acquire new
-grants, publish, schedule, or assign content as a side effect of creating a
-template. Create the requested draft resources atomically, or create none.
-Track optional provenance for discovery and support; a new package version
-does not modify content made from an older template. The first implementation
-needs only Fleet Monitor's Widget and Repository Status's table setup. Do not
-add a complete template language for these two cases.
+Fleet Monitor and Repository Status each need one Widget. Do not add
+multi-resource content templates in this work. A later consumer that needs a
+Playlist or Layout starting point needs its own decision. That decision must
+keep creation an explicit Studio action through ordinary content services,
+with no template code, arbitrary IDs, new grants, or publication or
+assignment as a side effect.
 
 ### Direct use
 
@@ -254,7 +265,7 @@ schedules, assignments, Takeovers, and active-hours precedence stay unchanged.
 - Package installation and update review, content authorization, and Content
   Review remain separate. Use ordinary role capabilities, scope predicates,
   assignment checks, and the canonical publication workflow for new content.
-  The template or contribution source does not exempt any operation.
+  The preset or contribution source does not exempt any operation.
 - Feed data is live content. Content Review continues to review the Playlist or
   Layout revision, not each subsequent feed record. A feed refresh alone must
   not change the editorial revision. New ordinary Widgets follow the existing
@@ -263,12 +274,16 @@ schedules, assignments, Takeovers, and active-hours precedence stay unchanged.
   Do not claim stronger snapshot semantics for these Widgets or introduce a
   second approval model just for package content.
 - A direct **Show now** action must not circumvent a required review of the
-  same content. If the review policy requires the actor to obtain approval,
-  use the existing approved Playlist or Layout path. Apply this rule to the
-  direct Widget path regardless of contribution source. Keep the legacy
-  managed dependency gate for legacy resources. Enforce the rule through
-  common Server readiness and authorization for direct calls, not a
-  Studio-only restriction.
+  same content. Content Review covers Playlists and Layouts only. The Quick
+  Present readiness check for a direct asset
+  (`ValidatePresentationNowInTx`) checks readiness and availability, not
+  approval. When the review policy requires approval for the actor, the
+  Server refuses a direct Widget asset with `content_not_approved`. Studio then
+  offers **Show now** with an approved Playlist or Layout that contains the
+  Widget. Apply this rule to every direct Widget regardless of contribution
+  source. Direct image and video assets keep their current behavior; that is
+  outside this decision. Keep the legacy managed dependency gate for legacy
+  resources.
 - A feed's Studio data, preview, and creation options must respect the
   applicable Data Source, plugin-use, asset, and content permissions. A user's
   access to a Widget never grants access to arbitrary plugin service reads.
@@ -295,66 +310,67 @@ package. A package can also choose to retain its legacy content if it cannot
 provide a compatible migration. Do not infer compatibility from the display
 name or a similar schema.
 
-Do not build a guest-executed migration language. The initial adapter adopts
-legacy manual-record Data Sources with compatible typed fields. The package
-declares the old and replacement provider IDs, the feed declaration ID, and
-any required version compatibility. The host derives the dataset UUID from
-the existing management mapping and normalizes the
-existing records and bindings. A provider or renderer replacement that changes
-the appearance or configuration contract is new content, not an identity
-migration. Preserve the old Widget definition and data contract for existing
-references when necessary. For example, Fleet Monitor's earlier table must not
-silently become its newer wallboard on an approved screen.
+Do not build a guest-executed migration language. The package declares the
+legacy managed provider ID, the replacement feed declaration ID, and any
+required version compatibility. The host derives the dataset UUID from the
+existing management mapping. A provider or renderer replacement that changes
+the appearance or configuration contract is new content, not a migration.
+Preserve the old Widget definition and data contract for existing references
+when necessary. For example, Fleet Monitor's earlier table must not silently
+become its newer wallboard on an approved screen.
 
-Keep conversion opt-in at the package update review. Show the affected
-content and the compatibility and rollback consequences. Validate assigned
-Players and groups against the new feed expiry and rendering capabilities
-before cutover. If a required target cannot display the new feed, retain the
-legacy activation until the operator can update the Player or change the
-assignment. Do not migrate a working presentation into an unavailable one.
+Migration moves data ownership only. The legacy Widget and Playlist keep
+their IDs, system-managed protection, approvals, assignments, and schedules.
+They do not become ordinary content. One old approval can cover several
+presentations that reference the same managed Widget. If that Widget became
+mutable, an edit would change all of them without a new review. Keeping it
+read-only removes the need for a review guard or a guard release step.
 
-For a compatible migration, use one transaction with the package activation
-fence and resource locks:
+Keep adoption opt-in at the package update review. Show the affected content
+and the rollback consequences. Validate assigned Players and Display Groups
+against the feed expiry and rendering capabilities before activation. If a
+required target cannot display the feed, retain the legacy activation until
+the operator updates the Player or changes the assignment. Do not migrate a
+working presentation into an unavailable one.
 
-1. Resolve the actual managed mapping and validate organization, package
-   ownership, supported source and Widget schemas, and all referenced rows.
-2. Adopt the existing Data Source ID as the feed dataset ID. Validate and
-   convert its last records and expiry. Preserve the Widget binding to that
-   ID. If the old payload cannot be converted without losing meaning, defer
-   the conversion or require a new successful publication before cutover.
-3. Preserve the Widget asset, Playlist, item IDs, names, assignments,
-   schedules, running overrides, published dependency links, and existing
-   revision history. Keep the Data Source host-managed. Prepare ordinary
-   editable Playlist draft, publication, and access metadata without changing
-   the published revision or playback eligibility.
-4. An old approval may cover several presentations that reference the same
-   managed Widget. Converting it to a mutable ordinary Widget can change all
-   those presentations without a new approval. Retain the read-only Widget
-   and legacy dependency guard while they are needed. Never synthesize an
-   approval or turn an unapproved reference into an eligible one. Preserve
-   the original published definition until its replacement becomes eligible.
-5. Separate the legacy ownership and deletion decision from the review
-   dependency. Convert only the external package-owned rows that can meet the
-   ordinary content contract. The legacy service can no longer mutate or
-   recreate an adopted resource. An installer must never delete it as
-   package-owned content even when the review guard remains. Record the
-   conversion for idempotency and audit. Notify affected screens after commit
-   through the existing manifest invalidation and dependency owners.
+Adopt the data in one transaction with the package activation fence and
+resource locks:
 
-Release any remaining review guard in a separate operator action, not during
-the activation transaction. Use the normal review and publication workflow
-for affected content when required and confirm its existing effective access.
-If that is not safe, keep the legacy resource read-only and let the operator
-create a normal Widget and replace references through ordinary editing.
+1. Resolve the managed mapping. Validate the organization, package
+   ownership, and all referenced rows. Each legacy field must map to a feed
+   field with the same key and a compatible type.
+2. Adopt the legacy Data Source ID as the feed dataset ID and change its
+   provider to the feed provider. The legacy Widget binding stays valid with
+   no edit.
+3. Normalize the last legacy records through the feed field schema. Store
+   them as the first feed revision, with a `validUntil` within the profile
+   limit. If a record does not normalize, refuse the adoption and retain the
+   legacy activation with an actionable reason.
+4. Mark the managed mapping as adopted. The legacy service refuses every
+   write to an adopted mapping and cannot recreate the triplet. Removal
+   still finds the triplet through the mapping. Record the adoption for
+   idempotency and audit.
+5. Invalidate affected manifests after commit through the existing manifest
+   and dependency owners.
 
-An update or rollback before conversion keeps legacy behavior. Once content
-is converted, compatible feed-based versions preserve resource IDs and user
-edits. A rollback to a legacy artifact that cannot consume the new ownership
-and binding contract must fail before activation, with an actionable
-compatibility blocker. Do not silently recreate the old triplet, discard
-content, or reactivate a stale publisher. Test this case explicitly. Package
-approval is necessary for changes in grants; removal and reinstallation are
-not migration steps.
+To edit the presentation, the operator uses **Create editable copy** on the
+legacy Widget. It creates an ordinary Widget asset with the same definition
+and configuration, bound to the same Data Source. Studio lists where the
+legacy Playlist and Widget are used. The operator replaces those references
+through ordinary editing, review, and publication. Do not swap references
+automatically.
+
+The legacy triplet keeps the existing removal rules. Package removal refuses
+with `package_in_use` while content uses it, and deletes it when it is unused.
+The operator can also delete an unused legacy triplet directly.
+
+An update or rollback before adoption keeps legacy behavior. After adoption,
+compatible feed-based versions keep the adopted Data Source. A rollback to a
+legacy artifact that uses `managed-presentations.manage@1` must fail before
+activation with an actionable compatibility blocker. Do not silently recreate
+the old mapping or reactivate a stale publisher. Test this case explicitly.
+Package approval is necessary for changes in grants; removal and
+reinstallation are not migration steps.
 
 Package removal must refuse when ordinary content still uses a contribution,
 including feed bindings, published and draft dependencies, and existing
@@ -364,12 +380,12 @@ It must never delete operator-owned assets, Playlists, or Layouts. Preserve
 this rule for package update and rollback that remove a provider. Preserve
 backups and restore behavior, including unknown newer package metadata.
 
-Remove the separate managed presentation section and picker after migrated
-resources are discoverable through normal Studio content flows. During
-compatibility, legacy read-only content remains selectable where it was
-previously selectable, with its source and editability shown. Do not strand an
-installed legacy package. Retire the legacy API only after the supported
-released consumers have a migration and the deprecation period ends.
+Show the managed presentation section and picker only while legacy managed
+content remains on the installation. Legacy read-only content remains
+selectable where it was previously selectable, with its source and
+editability shown. Do not strand an installed legacy package. Retire the
+legacy API only after the supported released consumers have a migration and
+the deprecation period ends.
 
 ## Emergency Alerts
 
@@ -403,9 +419,10 @@ Each step keeps the shipped behavior available until its replacement is ready.
    point and direct-use actions. Test more than one instance with the same
    dataset, composed content, review, and scoped users. Do not change the Player
    protocol for the authoring experience.
-3. **Migration.** Implement the generic conversion and test an upgrade from
-   the released legacy schema with direct assignments, group assignments,
-   schedules, Quick Present, nested and published content, and pending review.
+3. **Migration.** Implement generic data adoption and **Create editable
+   copy**. Test an upgrade from the released legacy schema with direct
+   assignments, group assignments, schedules, Quick Present, nested and
+   published content, and pending review.
    Migrate the Repository Status sample, then publish a compatible Fleet
    Monitor update from its own repository. Test an installed old Fleet Monitor
    artifact, including its table version and wallboard version. The published
@@ -437,11 +454,16 @@ Specific regression cases for the changed boundaries:
   and a manual Data Source with `staleAt` equal to its last update time.
 - A legacy approved Playlist reused by several published roots, an
   unapproved dependency, and a scoped operator. Attempt a direct asset
-  presentation and an edit before and after adoption. Keep the original
-  approval restrictions and assigned playback until the eligible replacement.
+  presentation and an edit before and after adoption. The legacy approval,
+  read-only protection, and assigned playback stay unchanged. An editable copy
+  goes through ordinary review before it replaces a reference.
 - A legacy table and the newer wallboard with a changed renderer. Test
-  explicit conversion, incompatible Player targets, interruption and retry,
-  incompatible old package rollback, and attempted removal of adopted content.
+  explicit adoption, a record that does not normalize, incompatible Player
+  targets, interruption and retry, incompatible old package rollback, and
+  removal while the legacy triplet is in use.
+- A Widget bound to a pending feed before and after twice
+  `expectedRefreshSeconds`, for a bundled and an installed feed.
+- A direct Widget **Show now** by an actor whose publication needs review.
 
 ## Alternatives
 
@@ -453,6 +475,13 @@ Specific regression cases for the changed boundaries:
   editorial mutation contract that neither consumer needs.
 - Treat every plugin output as a manually configured Data Source: makes
   users set up implementation details and does not reuse the feed lifecycle.
+- Convert the legacy Widget and Playlist to ordinary content in place: keeps
+  references without operator work, but one old approval can cover several
+  presentations. A mutable Widget would let one edit change all of them
+  without review, which needs a review guard and a separate release step.
+- Replace legacy references automatically with new ordinary content: rewrites
+  assignments, schedules, Display Groups, and Layout zones that the operator
+  did not edit, and still needs a new review for each changed root.
 
 The chosen approach reuses the existing feed and Widget contracts and keeps
 operator content independent of plugin deployment. The internal Takeover
