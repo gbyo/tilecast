@@ -6,8 +6,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/approvals"
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
 	"github.com/tilecast/tilecast/apps/server/internal/authz"
+	"github.com/tilecast/tilecast/apps/server/internal/playlists"
 	"github.com/tilecast/tilecast/apps/server/internal/presentations"
 )
 
@@ -98,7 +100,16 @@ func (s *server) createPresentationOverride(w http.ResponseWriter, r *http.Reque
 		AfterAction: body.AfterAction,
 		WakeDisplay: body.WakeDisplay,
 		CreatedBy:   user.ID,
+		Authority:   principal,
 	})
+	if errors.Is(err, approvals.ErrNotApproved) && !errors.Is(err, playlists.ErrPresentationNotReady) {
+		writeError(w, http.StatusConflict, "content_not_approved", "Content review applies to you, so a Widget cannot be shown on its own. Show an approved Playlist or Layout that contains it.")
+		return
+	}
+	if errors.Is(err, approvals.ErrNotApproved) || errors.Is(err, playlists.ErrPresentationNotReady) {
+		s.writePlaylistError(w, r, err)
+		return
+	}
 	if errors.Is(err, presentations.ErrConflict) {
 		writeError(w, http.StatusConflict, "presentation_conflict", "An AirPlay presentation or another Quick Present session is active on one or more selected displays.")
 		return

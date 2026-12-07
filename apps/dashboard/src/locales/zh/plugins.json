@@ -532,10 +532,16 @@
       "connectionsBody": "软件包可以访问的服务。Tilecast 会在每个请求中添加凭据。",
       "openConnections": "管理连接",
       "back": "返回 {{name}}",
-      "unavailable": "此软件包未声明此类配置。",
-      "feeds": "数据流",
-      "feedsBody": "软件包为小部件发布的数据。",
-      "openFeeds": "查看数据流"
+      "unavailable": "此软件包未声明此类配置。"
+    },
+    "content": {
+      "widgets": "小组件",
+      "widgetsBody": "可按需创建任意数量。每个小组件都有自己的设置，并可像其他小组件一样用于播放列表和布局。",
+      "create": "创建小组件",
+      "createNamed": "创建“{{name}}”小组件",
+      "feeds": "发布的数据",
+      "feedsBody": "插件会保持此数据为最新。任何兼容的小组件都可以显示它。",
+      "setup": "插件尚未发布数据。请检查其设置和连接。"
     }
   },
   "hosted": {

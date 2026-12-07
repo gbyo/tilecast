@@ -10031,11 +10031,13 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/PresentationOverride" }
         "401": { description: Dashboard authentication required }
+        "404": { description: The destination or content does not exist }
         "409":
-          {
-            description: Destination conflicts with AirPlay or another temporary presentation,
-          }
-        "422": { description: Destination or content validation failed }
+          description: >-
+            The destination conflicts with AirPlay or another temporary presentation, or the content is not approved (`content_not_approved`). A Widget shown directly is refused with this code when the review policy requires approval for the caller.
+        "422":
+          description: >-
+            Destination or content validation failed, or the content is not ready for the destination's Players (`presentation_not_ready`).
   /api/v1/presentation-overrides/{id}/stop:
     post:
       description: >-

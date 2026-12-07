@@ -621,7 +621,13 @@ describe("Widgets library", () => {
         within(menu)
           .getAllByRole("menuitem")
           .map((item) => item.textContent),
-      ).toEqual(["Edit Widget", "Duplicate", "Delete Widget"]);
+      ).toEqual([
+        "Edit Widget",
+        "Duplicate",
+        "Show now",
+        "Assign to screen",
+        "Delete Widget",
+      ]);
     });
 
     it("lets viewers open a Widget but not duplicate it", async () => {

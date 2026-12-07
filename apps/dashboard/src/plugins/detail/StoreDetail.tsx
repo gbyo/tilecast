@@ -54,6 +54,7 @@ import {
 } from "./detailView";
 import { OperationError } from "./OperationError";
 import { PackageConfiguration } from "./PackageConfiguration";
+import { PackageContent } from "./PackageContent";
 import { PackageDangerZone, PackageManagement } from "./PackageManagement";
 import { PackageReviewDialog } from "./PackageReviewDialog";
 import { PrimaryActionControl } from "./PrimaryActionControl";
@@ -515,6 +516,9 @@ export function StoreDetail({
         }
       >
         <AboutSection view={view} notes={attentionNotes(view)} />
+        {installedPackage && (
+          <PackageContent installedPackage={installedPackage} />
+        )}
         {view.sourceKind !== "included" && (
           <ContributionsSection
             contributions={contributions}

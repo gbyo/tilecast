@@ -1,8 +1,6 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { TFunction } from "i18next";
 import { Trans, useTranslation } from "react-i18next";
-import { api } from "../api/client";
 import { apiErrorMessage } from "../i18n";
 import type { Asset } from "../api/types";
 import {
@@ -11,7 +9,7 @@ import {
   type PlaylistPickerChoice,
 } from "./content-picker";
 import { Button } from "./ui/button";
-import { Checkbox } from "./ui/checkbox";
+import { QuickPresentOptions, useQuickPresent } from "./QuickPresentOptions";
 import {
   WorkflowDialog,
   WorkflowContent,
@@ -20,16 +18,8 @@ import {
   WorkflowHeader,
   WorkflowTitle,
 } from "@/native-presentation/WorkflowDialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "./ui/select";
 import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
 import { Alert, AlertDescription } from "./ui/alert";
-import { toast } from "./ui/toast";
 
 type QuickPresentContentType = "playlist" | "layout" | "asset";
 
@@ -84,14 +74,9 @@ export function QuickPresentDialog({
   onSuccess?: () => void;
 }) {
   const { t } = useTranslation(["alerts", "common"]);
-  const queryClient = useQueryClient();
   const [contentType, setContentType] =
     useState<QuickPresentContentType>("playlist");
   const [contentId, setContentId] = useState("");
-  const [durationMinutes, setDurationMinutes] = useState<0 | 5 | 15 | 30 | 60>(
-    15,
-  );
-  const [wakeDisplay, setWakeDisplay] = useState(false);
   const [selectedContent, setSelectedContent] =
     useState<QuickPresentSelection>();
   const [picker, setPicker] = useState<QuickPresentContentType>();
@@ -114,25 +99,9 @@ export function QuickPresentDialog({
     setContentId("");
     setSelectedContent(undefined);
   };
-  const present = useMutation({
-    mutationFn: () =>
-      api.createPresentationOverride(
-        {
-          targetType,
-          targetId,
-          contentType,
-          contentId,
-          durationMinutes,
-          afterAction: "resume",
-          wakeDisplay,
-        },
-        csrfToken,
-      ),
-    onSuccess: async () => {
-      toast.add({ title: t("quickPresent.started"), type: "success" });
-      await queryClient.invalidateQueries({
-        queryKey: ["presentation-overrides"],
-      });
+  const { present, options } = useQuickPresent({
+    csrfToken,
+    onStarted: () => {
       onSuccess?.();
       onClose();
     },
@@ -144,13 +113,6 @@ export function QuickPresentDialog({
     layout: t("quickPresent.chooseLayout"),
     asset: t("quickPresent.chooseAsset"),
   }[contentType];
-  const durationOptions = [
-    { value: "5", label: t("quickPresent.durations.fiveMinutes") },
-    { value: "15", label: t("quickPresent.durations.fifteenMinutes") },
-    { value: "30", label: t("quickPresent.durations.thirtyMinutes") },
-    { value: "60", label: t("quickPresent.durations.oneHour") },
-    { value: "0", label: t("quickPresent.durations.untilStopped") },
-  ];
   return (
     <>
       <WorkflowDialog
@@ -238,39 +200,7 @@ export function QuickPresentDialog({
                 </Button>
               )}
             </div>
-            <div className="grid gap-2 text-sm font-medium">
-              <span>{t("quickPresent.durationLabel")}</span>
-              <Select
-                items={durationOptions}
-                value={String(durationMinutes)}
-                onValueChange={(value) => {
-                  if (value) {
-                    setDurationMinutes(Number(value) as 0 | 5 | 15 | 30 | 60);
-                  }
-                }}
-              >
-                <SelectTrigger
-                  className="w-full"
-                  aria-label={t("quickPresent.durationLabel")}
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {durationOptions.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox
-                checked={wakeDisplay}
-                onCheckedChange={(checked) => setWakeDisplay(checked === true)}
-              />
-              {t("quickPresent.wakeDisplay")}
-            </label>
+            <QuickPresentOptions options={options} />
             {present.error && (
               <Alert variant="destructive">
                 <AlertDescription>
@@ -292,7 +222,9 @@ export function QuickPresentDialog({
               type="button"
               variant="default"
               disabled={present.isPending || !contentId}
-              onClick={() => present.mutate()}
+              onClick={() =>
+                present.mutate({ targetType, targetId, contentType, contentId })
+              }
             >
               {present.isPending
                 ? t("quickPresent.showing")

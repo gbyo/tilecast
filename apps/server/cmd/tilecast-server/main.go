@@ -413,6 +413,7 @@ func serve() {
 	// during downtime.
 	playlistService.SetApprovalGate(approvalService)
 	layoutService.SetApprovalGate(approvalService.GateTx)
+	presentationService.SetWidgetReviewGate(approvalService)
 	if err := approvalService.ReconcileScheduled(ctx); err != nil {
 		logger.Error("scheduled publication startup reconciliation failed", "error", err)
 	}

@@ -32775,14 +32775,21 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Destination conflicts with AirPlay or another temporary presentation */
+      /** @description The destination or content does not exist */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The destination conflicts with AirPlay or another temporary presentation, or the content is not approved (`content_not_approved`). A Widget shown directly is refused with this code when the review policy requires approval for the caller. */
       409: {
         headers: {
           [name: string]: unknown;
         };
         content?: never;
       };
-      /** @description Destination or content validation failed */
+      /** @description Destination or content validation failed, or the content is not ready for the destination's Players (`presentation_not_ready`). */
       422: {
         headers: {
           [name: string]: unknown;

@@ -1016,7 +1016,8 @@
         "custom": "Personalizado",
         "chooseSourceFirst": "Escolha os dados primeiro",
         "noFieldMatch": "Nenhum campo correspondente.",
-        "compatible_many": "Fontes compatíveis com {{count}}"
+        "compatible_many": "Fontes compatíveis com {{count}}",
+        "shared": "O plugin publica estes dados. Todos os widgets que os usam mostram os mesmos registros; as outras configurações valem só para este widget."
       },
       "media": {
         "none": "Nenhum selecionado",
@@ -1127,6 +1128,37 @@
         "typeOutdated": "{{name}} deve ser atualizado para suportar o contrato de autoria Widget atual.",
         "typeSaved": "O Widget salvo não foi alterado."
       }
+    },
+    "use": {
+      "showNow": "Mostrar agora",
+      "showNowBody": "Mostra {{name}} por um tempo definido. Depois, o conteúdo normal continua.",
+      "assign": "Atribuir a uma tela",
+      "assignBody": "As telas reproduzem playlists. {{name}} é exibido em uma que você pode editar quando quiser.",
+      "destination": "Tela ou grupo de telas",
+      "chooseDestination": "Escolha onde mostrar",
+      "destinationHint": "Uma tela em um grupo reproduz junto com o grupo.",
+      "review": {
+        "title": "Este widget precisa de uma playlist ou layout aprovado",
+        "choose": "A revisão de conteúdo se aplica a você, então um widget não pode ir sozinho para uma tela. Mostre um destes.",
+        "none": "A revisão de conteúdo se aplica a você, então um widget não pode ir sozinho para uma tela. Adicione-o a uma playlist e envie-a para revisão.",
+        "show": "Mostrar {{name}}",
+        "openPlaylists": "Abrir playlists"
+      },
+      "playlist": "Playlist",
+      "newPlaylist": "Nova playlist",
+      "playlistName": "Nome da nova playlist",
+      "playlistNameHint": "O Tilecast cria esta playlist com o widget como único item.",
+      "noPlaylist": "Nenhuma playlist publicada mostra este widget, e sua função não pode criar uma.",
+      "replaces": "{{destination}} tem {{current}} atribuído. Isso o substitui.",
+      "schedule": "Agendar em vez disso",
+      "assignAction": "Atribuir",
+      "assigning": "Atribuindo…",
+      "assigned": "{{playlist}} foi atribuída a {{destination}}.",
+      "assignFailed": "O widget não foi atribuído",
+      "created": "A playlist {{name}} está salva",
+      "openPlaylist": "Abrir playlist",
+      "inReviewTitle": "Aguardando revisão",
+      "inReview": "A playlist {{name}} foi enviada para revisão. Atribua-a depois de publicada."
     }
   },
   "dataSources": {

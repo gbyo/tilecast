@@ -170,8 +170,12 @@ export function packageQueryKey(packageId: string) {
   return [...packagesQueryKey, packageId] as const;
 }
 
-export function usePackages() {
-  return useQuery({ queryKey: packagesQueryKey, queryFn: api.listPackages });
+export function usePackages(enabled = true) {
+  return useQuery({
+    queryKey: packagesQueryKey,
+    queryFn: api.listPackages,
+    enabled,
+  });
 }
 
 export function usePackage(packageId: string, enabled = true) {

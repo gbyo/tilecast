@@ -536,10 +536,16 @@
       "connectionsBody": "De diensten die het pakket mag bereiken. Tilecast voegt de inloggegevens aan elk verzoek toe.",
       "openConnections": "Verbindingen beheren",
       "back": "Terug naar {{name}}",
-      "unavailable": "Dit pakket declareert deze configuratie niet.",
-      "feeds": "Feeds",
-      "feedsBody": "De gegevens die het pakket voor widgets publiceert.",
-      "openFeeds": "Feeds bekijken"
+      "unavailable": "Dit pakket declareert deze configuratie niet."
+    },
+    "content": {
+      "widgets": "Widgets",
+      "widgetsBody": "Maak er zoveel als u nodig hebt. Elke widget heeft eigen instellingen en past in afspeellijsten en lay-outs zoals elke andere widget.",
+      "create": "Widget maken",
+      "createNamed": "Een widget {{name}} maken",
+      "feeds": "Gepubliceerde gegevens",
+      "feedsBody": "De plug-in houdt deze gegevens actueel. Elke passende widget kan ze tonen.",
+      "setup": "De plug-in heeft nog niets gepubliceerd. Controleer de instellingen en verbindingen."
     }
   },
   "hosted": {

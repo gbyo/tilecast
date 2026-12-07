@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/tilecast/tilecast/apps/server/internal/approvals"
 	"github.com/tilecast/tilecast/apps/server/internal/playlists"
 )
 
@@ -22,6 +23,13 @@ type Service struct {
 	notifier  Notifier
 	now       func() time.Time
 	readiness playlists.PresentationReadiness
+	review    WidgetReviewGate
+}
+
+// WidgetReviewGate decides whether the actor may show a Widget that is not
+// part of a reviewed Playlist or Layout.
+type WidgetReviewGate interface {
+	GateDirectWidgetTx(context.Context, pgx.Tx, approvals.Authority) error
 }
 
 func NewService(db *pgxpool.Pool, notifier Notifier) *Service {
@@ -31,6 +39,8 @@ func NewService(db *pgxpool.Pool, notifier Notifier) *Service {
 func (s *Service) SetPresentationReadiness(readiness playlists.PresentationReadiness) {
 	s.readiness = readiness
 }
+
+func (s *Service) SetWidgetReviewGate(gate WidgetReviewGate) { s.review = gate }
 
 // ActiveForScreen is the only lookup used by manifest generation. The player
 // therefore observes the same override after a reconnect or a server restart
@@ -151,6 +161,17 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (Override, erro
 	contentName, err := validateContent(ctx, tx, org, input.ContentType, input.ContentID, s.readiness == nil)
 	if err != nil {
 		return Override{}, err
+	}
+	if input.ContentType == "asset" && s.review != nil {
+		var assetType string
+		if err = tx.QueryRow(ctx, `SELECT type FROM assets WHERE id=$1`, input.ContentID).Scan(&assetType); err != nil {
+			return Override{}, fmt.Errorf("load presented asset: %w", err)
+		}
+		if assetType == "widget" {
+			if err = s.review.GateDirectWidgetTx(ctx, tx, input.Authority); err != nil {
+				return Override{}, err
+			}
+		}
 	}
 	if s.readiness != nil {
 		if err = s.readiness.ValidatePresentationNowInTx(ctx, tx, input.ContentType, input.ContentID, s.now().UTC()); err != nil {

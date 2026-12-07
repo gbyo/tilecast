@@ -983,7 +983,8 @@
         "auto": "Auto",
         "custom": "Custom",
         "chooseSourceFirst": "Choose data first",
-        "noFieldMatch": "No matching fields."
+        "noFieldMatch": "No matching fields.",
+        "shared": "The plugin publishes this data. Every Widget that uses it shows the same records; the other settings here apply to this Widget only."
       },
       "media": {
         "none": "None selected",
@@ -1091,6 +1092,37 @@
         "typeOutdated": "{{name}} must be updated to support the current Widget authoring contract.",
         "typeSaved": "The saved Widget has not been changed."
       }
+    },
+    "use": {
+      "showNow": "Show now",
+      "showNowBody": "Shows {{name}} for a set time. Normal content resumes afterward.",
+      "assign": "Assign to screen",
+      "assignBody": "Screens play playlists. {{name}} plays in one you can edit at any time.",
+      "destination": "Screen or Display Group",
+      "chooseDestination": "Choose where to show it",
+      "destinationHint": "A screen in a Display Group plays with its group.",
+      "review": {
+        "title": "This Widget needs an approved playlist or Layout",
+        "choose": "Content review applies to you, so a Widget cannot go to a screen on its own. Show one of these instead.",
+        "none": "Content review applies to you, so a Widget cannot go to a screen on its own. Add it to a playlist and submit the playlist for review.",
+        "show": "Show {{name}}",
+        "openPlaylists": "Open playlists"
+      },
+      "playlist": "Playlist",
+      "newPlaylist": "New playlist",
+      "playlistName": "New playlist name",
+      "playlistNameHint": "Tilecast creates this playlist with the Widget as its only item.",
+      "noPlaylist": "No published playlist shows this Widget, and your role cannot create one.",
+      "replaces": "{{destination}} is assigned {{current}}. This replaces it.",
+      "schedule": "Schedule instead",
+      "assignAction": "Assign",
+      "assigning": "Assigning…",
+      "assigned": "{{playlist}} is assigned to {{destination}}.",
+      "assignFailed": "The Widget was not assigned",
+      "created": "The playlist {{name}} is saved",
+      "openPlaylist": "Open playlist",
+      "inReviewTitle": "Waiting for review",
+      "inReview": "The playlist {{name}} is submitted for review. Assign it after it is published."
     }
   },
   "dataSources": {

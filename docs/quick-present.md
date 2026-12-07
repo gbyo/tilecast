@@ -34,6 +34,18 @@ content protocol or local transcoding path.
 Supported durations are 5, 15, 30, or 60 minutes, or **Until stopped**. The
 post-session action is currently fixed to **Resume normal content**.
 
+A Widget also has a **Show now** action in the Widget library and the Widget
+editor. It starts the same session and creates no playlist.
+
+### Content Review
+
+[Content Review](content-review.md) approves playlists and Layouts. It does not
+approve a Widget. When the review policy requires approval for the caller, the
+Server refuses a Widget shown directly with `409 content_not_approved`. Studio
+then offers the published playlists and Layouts that contain the Widget. The
+rule applies to every Widget, from every source. It does not apply to images
+and videos.
+
 ## Durability and expiry
 
 `presentation_overrides` is persisted in PostgreSQL. Creating or stopping a

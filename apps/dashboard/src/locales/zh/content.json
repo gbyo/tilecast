@@ -833,7 +833,8 @@
         "auto": "自动",
         "custom": "自定义",
         "chooseSourceFirst": "请先选择数据",
-        "noFieldMatch": "没有匹配的字段。"
+        "noFieldMatch": "没有匹配的字段。",
+        "shared": "此数据由插件发布。使用该数据的所有小组件都显示相同的记录；此处的其他设置仅适用于当前小组件。"
       },
       "media": {
         "none": "未选择",
@@ -1318,6 +1319,37 @@
         "canvas": "预览画布不可用。",
         "tooLarge": "预览图片过于复杂，无法存储。"
       }
+    },
+    "use": {
+      "showNow": "立即显示",
+      "showNowBody": "在设定的时间内显示“{{name}}”，之后恢复正常内容。",
+      "assign": "分配到屏幕",
+      "assignBody": "屏幕播放的是播放列表。“{{name}}”会在一个您可以随时编辑的播放列表中播放。",
+      "destination": "屏幕或显示组",
+      "chooseDestination": "选择显示位置",
+      "destinationHint": "显示组中的屏幕与其组一起播放。",
+      "review": {
+        "title": "此小组件需要已批准的播放列表或布局",
+        "choose": "内容审核适用于您，因此小组件不能单独显示在屏幕上。请改为显示以下内容之一。",
+        "none": "内容审核适用于您，因此小组件不能单独显示在屏幕上。请将其添加到播放列表，并提交该播放列表以供审核。",
+        "show": "显示“{{name}}”",
+        "openPlaylists": "打开播放列表"
+      },
+      "playlist": "播放列表",
+      "newPlaylist": "新建播放列表",
+      "playlistName": "新播放列表名称",
+      "playlistNameHint": "Tilecast 会创建此播放列表，其中仅包含该小组件。",
+      "noPlaylist": "没有已发布的播放列表显示此小组件，且您的角色无法创建播放列表。",
+      "replaces": "“{{destination}}”当前分配的是“{{current}}”。此操作会将其替换。",
+      "schedule": "改为安排计划",
+      "assignAction": "分配",
+      "assigning": "正在分配…",
+      "assigned": "“{{playlist}}”已分配到“{{destination}}”。",
+      "assignFailed": "小组件未分配",
+      "created": "播放列表“{{name}}”已保存",
+      "openPlaylist": "打开播放列表",
+      "inReviewTitle": "等待审核",
+      "inReview": "播放列表“{{name}}”已提交审核。发布后即可分配。"
     }
   },
   "media": {

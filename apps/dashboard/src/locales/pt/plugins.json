@@ -540,10 +540,16 @@
       "connectionsBody": "Os serviços que o pacote pode acessar. O Tilecast adiciona as credenciais a cada solicitação.",
       "openConnections": "Gerenciar conexões",
       "back": "Voltar para {{name}}",
-      "unavailable": "Este pacote não declara essa configuração.",
-      "feeds": "Feeds",
-      "feedsBody": "Os dados que o pacote publica para os widgets.",
-      "openFeeds": "Ver feeds"
+      "unavailable": "Este pacote não declara essa configuração."
+    },
+    "content": {
+      "widgets": "Widgets",
+      "widgetsBody": "Crie quantos precisar. Cada um tem suas próprias configurações e entra em playlists e layouts como qualquer outro widget.",
+      "create": "Criar widget",
+      "createNamed": "Criar um widget {{name}}",
+      "feeds": "Dados publicados",
+      "feedsBody": "O plugin mantém estes dados atualizados. Qualquer widget compatível pode mostrá-los.",
+      "setup": "O plugin ainda não publicou. Verifique as configurações e conexões."
     }
   },
   "hosted": {
