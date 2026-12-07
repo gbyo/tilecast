@@ -60,6 +60,31 @@ func TestClientAddress(t *testing.T) {
 	}
 }
 
+func TestServiceProxyTrustFollowsOnlyCurrentAddress(t *testing.T) {
+	current := netip.MustParseAddr("172.18.0.3")
+	lookup := func(_ context.Context, network, host string) ([]netip.Addr, error) {
+		if network != "ip" || host != "tunnel." {
+			t.Fatalf("unexpected lookup: %s %s", network, host)
+		}
+		return []netip.Addr{current}, nil
+	}
+	trusted := appendServiceProxy(context.Background(), nil, "tunnel", lookup)
+	if !trustedAddress(trusted, current) || trustedAddress(trusted, netip.MustParseAddr("172.18.0.4")) {
+		t.Fatalf("trust is not limited to connector: %v", trusted)
+	}
+	current = netip.MustParseAddr("172.18.0.5")
+	trusted = appendServiceProxy(context.Background(), nil, "tunnel", lookup)
+	if !trustedAddress(trusted, current) || trustedAddress(trusted, netip.MustParseAddr("172.18.0.3")) {
+		t.Fatalf("trust did not follow connector recreation: %v", trusted)
+	}
+	trusted = appendServiceProxy(context.Background(), nil, "tunnel", func(context.Context, string, string) ([]netip.Addr, error) {
+		return nil, context.DeadlineExceeded
+	})
+	if len(trusted) != 0 {
+		t.Fatalf("failed lookup added trust: %v", trusted)
+	}
+}
+
 // A proxy written as an IPv4-mapped IPv6 address is the same proxy as its IPv4
 // form, so a plain IPv4 peer still matches it.
 func TestWebhookClientAddressHonoursAMappedProxyEntry(t *testing.T) {

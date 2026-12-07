@@ -153,7 +153,7 @@ var serverEnvironment = []string{
 	"TILECAST_SUPERVISOR_SOCKET", "TILECAST_SUPERVISOR_TOKEN_FILE",
 	"TILECAST_SMTP_HOST", "TILECAST_SMTP_PORT", "TILECAST_SMTP_USERNAME", "TILECAST_SMTP_TLS",
 	"TILECAST_SMTP_ALLOW_INSECURE", "TILECAST_SMTP_ALLOW_PLAINTEXT_AUTH", "TILECAST_SMTP_PASSWORD_FILE",
-	"TILECAST_LOCAL_PLAYER_URL", "TILECAST_MAINTENANCE_MODE",
+	"TILECAST_LOCAL_PLAYER_URL", "TILECAST_MAINTENANCE_MODE", "TILECAST_TRUSTED_PROXY_SERVICE",
 }
 
 // ServerManagedVariables are the Server settings that a Managed
@@ -406,6 +406,14 @@ func checkService(name string, service types.ServiceConfig, image, repository st
 		add("server maintenance fence is not the desired one")
 	} else if !ok && desired.Maintenance != "" {
 		add("server is missing its maintenance fence")
+	}
+	wantProxy := trustedProxyService(desired)
+	if value, ok := service.Environment["TILECAST_TRUSTED_PROXY_SERVICE"]; ok {
+		if value == nil || *value != wantProxy || wantProxy == "" {
+			add("server trusted proxy service does not match its network mode")
+		}
+	} else if wantProxy != "" {
+		add("server is missing its trusted proxy service")
 	}
 	if value := service.Environment["TILECAST_LOCAL_PLAYER_URL"]; value != nil {
 		if desired.Network == nil || *value != desired.Network.LocalPlayerOrigin() {
