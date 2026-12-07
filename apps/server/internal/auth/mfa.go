@@ -414,15 +414,12 @@ func (s *Service) CompleteChallenge(ctx context.Context, token, code string, pol
 		return Session{}, err
 	}
 
-	method, ok, err := s.consumeCode(ctx, user.ID, code)
+	method, ok, err := s.consumeCode(ctx, user.ID, record.id, code)
 	if err != nil {
 		return Session{}, err
 	}
 	if !ok {
 		return Session{}, ErrInvalidCode
-	}
-	if err := s.deleteChallenge(ctx, record.id); err != nil {
-		return Session{}, err
 	}
 	return s.completeLogin(ctx, user, method, policy)
 }
@@ -430,7 +427,7 @@ func (s *Service) CompleteChallenge(ctx context.Context, token, code string, pol
 // consumeCode accepts either a TOTP code or an unused recovery code. Recovery
 // codes are tried only when the code does not look like a TOTP code, so a
 // mistyped app code can never burn a recovery code.
-func (s *Service) consumeCode(ctx context.Context, userID uuid.UUID, code string) (string, bool, error) {
+func (s *Service) consumeCode(ctx context.Context, userID, challengeID uuid.UUID, code string) (string, bool, error) {
 	trimmed := strings.TrimSpace(code)
 	if len(normalizeTOTPCode(trimmed)) == totpDigits && !strings.ContainsAny(trimmed, "-abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ") {
 		var secret []byte
@@ -449,14 +446,8 @@ func (s *Service) consumeCode(ctx context.Context, userID uuid.UUID, code string
 		// Only a strictly newer step may be recorded, so two concurrent
 		// requests with the same code cannot both succeed and a slower request
 		// cannot move the step back.
-		tag, err := s.db.Exec(ctx, `UPDATE user_totp_factors SET last_used_step=$2 WHERE user_id=$1 AND confirmed_at IS NOT NULL AND (last_used_step IS NULL OR last_used_step<$2)`, userID, step)
-		if err != nil {
-			return "", false, fmt.Errorf("record authenticator step: %w", err)
-		}
-		if tag.RowsAffected() == 0 {
-			return "", false, nil
-		}
-		return "totp", true, nil
+		ok, err = s.consumeVerifiedCode(ctx, challengeID, `UPDATE user_totp_factors SET last_used_step=$2 WHERE user_id=$1 AND confirmed_at IS NOT NULL AND (last_used_step IS NULL OR last_used_step<$2)`, userID, step)
+		return "totp", ok, err
 	}
 
 	normalized := normalizeRecoveryCode(trimmed)
@@ -489,16 +480,38 @@ func (s *Service) consumeCode(ctx context.Context, userID uuid.UUID, code string
 		}
 		// The update is conditional so two concurrent submissions of the same
 		// code cannot both succeed.
-		tag, err := s.db.Exec(ctx, `UPDATE user_recovery_codes SET used_at=now() WHERE id=$1 AND used_at IS NULL`, found.id)
-		if err != nil {
-			return "", false, fmt.Errorf("consume recovery code: %w", err)
-		}
-		if tag.RowsAffected() == 0 {
-			return "", false, nil
-		}
-		return "recovery_code", true, nil
+		ok, err := s.consumeVerifiedCode(ctx, challengeID, `UPDATE user_recovery_codes SET used_at=now() WHERE id=$1 AND used_at IS NULL`, found.id)
+		return "recovery_code", ok, err
 	}
 	return "", false, nil
+}
+
+// consumeVerifiedCode commits the challenge claim and conditional factor
+// update together. Hash verification happens before opening this transaction.
+func (s *Service) consumeVerifiedCode(ctx context.Context, challengeID uuid.UUID, query string, args ...any) (bool, error) {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return false, fmt.Errorf("begin challenge consumption: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	tag, err := tx.Exec(ctx, `DELETE FROM mfa_challenges WHERE id=$1 AND expires_at>now()`, challengeID)
+	if err != nil {
+		return false, fmt.Errorf("consume challenge: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return false, ErrInvalidChallenge
+	}
+	tag, err = tx.Exec(ctx, query, args...)
+	if err != nil {
+		return false, fmt.Errorf("consume verified code: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return false, nil
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return false, fmt.Errorf("commit challenge consumption: %w", err)
+	}
+	return true, nil
 }
 
 func (s *Service) loadUser(ctx context.Context, id uuid.UUID) (User, error) {

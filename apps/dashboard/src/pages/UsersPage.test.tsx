@@ -492,6 +492,44 @@ describe("assigning a role and content access", () => {
     ]);
   });
 
+  it("keeps the signed-in owner's role and security reset read-only", async () => {
+    const request = await openEditor(undefined, roleList, [
+      {
+        ...teacherRow,
+        id: "owner-1",
+        name: "My Owner",
+        username: "owner",
+        role: "owner",
+        mfaEnrolled: true,
+      },
+    ]);
+    expect(screen.queryByRole("button", { name: "Reset" })).toBeNull();
+    expect(
+      screen.getByText(/My account.*Sign-in security/i),
+    ).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("tab", { name: "Role" }));
+    expect(screen.getByRole("combobox", { name: "Role" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => {
+      const patch = request.mock.calls.find(
+        ([input, init]) =>
+          requestUrl(input).endsWith("/api/v1/users/owner-1") &&
+          init?.method === "PATCH",
+      );
+      expect(patch).toBeDefined();
+      expect(JSON.parse(patch?.[1]?.body as string)).toMatchObject({
+        role: "owner",
+      });
+    });
+  });
+
+  it("offers security reset for another enrolled account", async () => {
+    await openEditor(undefined, roleList, [
+      { ...teacherRow, mfaEnrolled: true },
+    ]);
+    expect(screen.getByRole("button", { name: "Reset" })).toBeEnabled();
+  });
+
   it("assigns a custom role and saves it with the account", async () => {
     const request = await openEditor();
     await userEvent.click(await screen.findByRole("tab", { name: "Role" }));

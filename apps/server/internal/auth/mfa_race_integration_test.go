@@ -124,6 +124,15 @@ func TestMultiFactorConcurrentSubmissions(t *testing.T) {
 		t.Fatalf("one challenge opened %d sessions: %v", got, results)
 	}
 
+	// The losing request must not spend its recovery code.
+	for i, err := range results {
+		if err != nil {
+			if _, err := service.CompleteChallenge(ctx, challenge(), recovery[i], auth.MFAPolicyNone); err != nil {
+				t.Fatalf("losing recovery code was spent: %v", err)
+			}
+		}
+	}
+
 	// Wrong codes sent at once are still held to the attempt cap.
 	token = challenge()
 	wrong := auth.TestingTOTPCode(t, secret, time.Now().Add(time.Hour))
