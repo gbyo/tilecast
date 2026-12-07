@@ -72,22 +72,27 @@ func (w *transferWriter) finish() {
 	w.mu.Unlock()
 }
 
-// prepareBody preserves the handler's declared media type. Untyped bytes
+// bodyContentType preserves the handler's declared media type. Untyped bytes
 // must not be sniffed as active HTML by a browser: the deadline wrapper is
 // shared by both ordinary HTTP handlers and opaque file transfers. Handlers
 // serving HTML intentionally already set their own Content-Type.
-func (w *transferWriter) prepareBody() {
-	if w.committed {
-		return
+func (w *transferWriter) bodyContentType() string {
+	if contentType := w.ResponseWriter.Header().Get("Content-Type"); contentType != "" {
+		return contentType
 	}
-	header := w.ResponseWriter.Header()
-	contentType := header.Get("Content-Type")
-	if contentType == "" {
-		contentType = "application/octet-stream"
-	}
-	header.Set("Content-Type", contentType)
-	header.Set("X-Content-Type-Options", "nosniff")
+	return "application/octet-stream"
+}
+
+func (w *transferWriter) markCommitted() {
+	w.ResponseWriter.Header().Set("X-Content-Type-Options", "nosniff")
 	w.committed = true
+}
+
+func (w *transferWriter) prepareBody() {
+	if !w.committed {
+		w.ResponseWriter.Header().Set("Content-Type", w.bodyContentType())
+		w.markCommitted()
+	}
 }
 
 func (w *transferWriter) WriteHeader(status int) {
@@ -99,8 +104,14 @@ func (w *transferWriter) WriteHeader(status int) {
 
 func (w *transferWriter) Write(p []byte) (int, error) {
 	w.extend()
-	w.prepareBody()
-	return w.ResponseWriter.Write(p)
+	writer := w.ResponseWriter
+	if !w.committed {
+		// Bind the media type to the same response writer that receives the
+		// bytes: this is the final forwarding boundary, not an HTML encoder.
+		writer.Header().Set("Content-Type", w.bodyContentType())
+		w.markCommitted()
+	}
+	return writer.Write(p)
 }
 
 // ReadFrom keeps the sendfile path for files and sends them in chunks, so a
