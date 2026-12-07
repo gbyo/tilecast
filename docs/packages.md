@@ -532,6 +532,11 @@ capabilities](package-services.md).
 
 ## Managed playlist assignment
 
+This section describes the released compatibility contract. See
+[ADR: Plugin-provided content](adr/plugin-provided-content.md) for the accepted
+direction for new authoring and migration. That decision does not change the
+current service or assignment routes.
+
 A package that uses `managed-presentations.manage@1` has one managed
 playlist. Studio shows it separately from editable playlists in **Content
 → Playlists** and on the installed package detail page. Operators can preview,
