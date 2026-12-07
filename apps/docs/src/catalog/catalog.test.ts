@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { matchesPlugin } from "@tilecast/catalog/plugin-model";
+import { aboutParagraphs, matchesPlugin } from "@tilecast/catalog/plugin-model";
 import { searchWidgets } from "@tilecast/catalog/widget-model";
 import {
   firstReleases,
@@ -354,5 +354,30 @@ test("releases count from the newest unbroken run of Stable versions", () => {
       { version: "1.2.0", ids: ["a", "back", "new"] },
     ]),
     { a: "1.0.0", back: "1.2.0", new: "1.2.0" },
+  );
+});
+
+test("plugin About normalizes case, spacing and only trailing punctuation", () => {
+  assert.deepEqual(
+    aboutParagraphs({
+      description: "Current conditions.",
+      longDescription: "  CURRENT\tCONDITIONS !…。  ",
+    }),
+    [],
+  );
+  const longDescription =
+    "Current conditions!... Updated hourly.\n\nWorks offline.";
+  assert.deepEqual(
+    aboutParagraphs({ description: "Current conditions.", longDescription }),
+    ["Current conditions!... Updated hourly.", "Works offline."],
+  );
+});
+
+test("plugin About safely handles long runs of untrusted whitespace and punctuation", () => {
+  const longDescription =
+    "Current" + "\t".repeat(100_000) + "!".repeat(100_000) + " conditions.";
+  assert.deepEqual(
+    aboutParagraphs({ description: "Current conditions.", longDescription }),
+    [longDescription],
   );
 });
