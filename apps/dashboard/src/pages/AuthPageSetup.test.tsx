@@ -117,6 +117,11 @@ describe("guided first-install setup", () => {
       await screen.findByRole("heading", { name: "Review and create" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Acme Library")).toBeInTheDocument();
+    // The organization timezone comes from this browser and is shown before
+    // it is stored.
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    expect(screen.getByText("Time zone")).toBeInTheDocument();
+    expect(screen.getByText(timezone)).toBeInTheDocument();
     expect(requests).toHaveLength(0);
 
     await userEvent.click(
@@ -129,6 +134,7 @@ describe("guided first-install setup", () => {
       ownerName: "Ada Lovelace",
       username: "ada",
       password: "a very long password",
+      timezone,
     });
   });
 

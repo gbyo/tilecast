@@ -492,6 +492,9 @@ type setupRequest struct {
 	Username         string `json:"username"`
 	Password         string `json:"password"`
 	SetupCode        string `json:"setupCode,omitempty"`
+	// Timezone is the organization's default timezone. Studio sends the
+	// browser's zone; omitted, the installation starts with UTC.
+	Timezone string `json:"timezone,omitempty"`
 }
 
 func (s *server) setup(w http.ResponseWriter, r *http.Request) {
@@ -500,12 +503,19 @@ func (s *server) setup(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
 		return
 	}
+	if body.Timezone != "" {
+		if _, err := settings.Validate(map[string]any{"organization.timezone": body.Timezone}, settings.ScopeOrganization); err != nil {
+			writeError(w, http.StatusUnprocessableEntity, "validation_failed", "timezone must be a canonical IANA timezone")
+			return
+		}
+	}
 	session, err := s.auth.Setup(r.Context(), auth.SetupInput{
 		OrganizationName: body.OrganizationName,
 		OwnerName:        body.OwnerName,
 		Username:         body.Username,
 		Password:         body.Password,
 		SetupCode:        body.SetupCode,
+		Timezone:         body.Timezone,
 	})
 	switch {
 	case errors.Is(err, auth.ErrSetupCodeRequired):

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../auth/AuthProvider";
 import { ManagedSetupFlow } from "./ManagedSetupFlow";
+import { browserTimezone } from "./setupDraft";
 import { makeSetupSchema } from "../auth/schemas";
 import { apiErrorMessage } from "../i18n";
 import { Alert, AlertDescription } from "../components/ui/alert";
@@ -145,6 +146,7 @@ function QuestionnaireSetupFlow() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [review, setReview] = useState<typeof EMPTY | null>(null);
+  const [timezone] = useState(browserTimezone);
 
   const index = Math.max(
     0,
@@ -233,6 +235,12 @@ function QuestionnaireSetupFlow() {
             </dt>
             <dd className="font-medium">{review.username}</dd>
           </div>
+          <div className="flex items-baseline justify-between gap-4">
+            <dt className="text-muted-foreground">
+              {t("setup.review.timezoneLabel")}
+            </dt>
+            <dd className="font-medium">{timezone}</dd>
+          </div>
         </dl>
         <FieldGroup>
           <Field>
@@ -245,6 +253,7 @@ function QuestionnaireSetupFlow() {
                   ownerName: review.ownerName,
                   username: review.username,
                   password: review.password,
+                  timezone,
                   ...(setupCodeRequired
                     ? { setupCode: review.setupCode.trim() }
                     : {}),

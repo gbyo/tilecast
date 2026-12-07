@@ -57,3 +57,12 @@ export function clearSetupDraft() {
     // Nothing to clear.
   }
 }
+
+/** The browser's IANA timezone, used as the organization default. */
+export function browserTimezone() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
+}

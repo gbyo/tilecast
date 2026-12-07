@@ -14662,6 +14662,8 @@ export interface components {
       password: string;
       /** @description The one-time setup code that the Tilecast Managed installer printed. Required when AuthStatus.setupCodeRequired is true. */
       setupCode?: string;
+      /** @description Canonical IANA timezone for the organization default, such as America/Chicago. Studio sends the browser timezone. When omitted, the organization starts with UTC. */
+      timezone?: string;
     };
     OAuthDecision: {
       client: string;
