@@ -1,0 +1,141 @@
+package httpapi
+
+import (
+	"bufio"
+	"io"
+	"net"
+	"net/http"
+	"sync"
+	"time"
+)
+
+// transferStallTimeout ends a response when its connection accepts no bytes,
+// and a request body delivers none, for this long. A transfer that keeps
+// moving has no total duration limit, so a large backup, media file or upload
+// chunk on a slow network still completes.
+const transferStallTimeout = 30 * time.Second
+
+// transferChunk bounds one sendfile call so the deadline can move between
+// chunks. A connection slower than transferChunk per transferStallTimeout
+// (about 8.5 KiB/s) is treated as stalled.
+const transferChunk = 256 << 10
+
+// transferDeadline replaces a fixed write timeout with a stall timeout. A
+// handler that sets its own write deadline keeps full control of it.
+func transferDeadline(next http.Handler) http.Handler {
+	return transferDeadlineHandler(transferStallTimeout, next)
+}
+
+func transferDeadlineHandler(timeout time.Duration, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		tw := &transferWriter{ResponseWriter: w, controller: http.NewResponseController(w), timeout: timeout}
+		tw.extend()
+		if r.Body != nil && r.Body != http.NoBody {
+			r.Body = &transferBody{ReadCloser: r.Body, writer: tw}
+		}
+		defer tw.finish()
+		next.ServeHTTP(tw, r)
+	})
+}
+
+type transferWriter struct {
+	http.ResponseWriter
+	controller *http.ResponseController
+	timeout    time.Duration
+
+	mu         sync.Mutex
+	owned      bool
+	done       bool
+	extendedAt time.Time
+}
+
+func (w *transferWriter) extend() {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.owned || w.done {
+		return
+	}
+	now := time.Now()
+	// Moving the deadline costs a system call, so do it at most 30 times per
+	// timeout period.
+	if !w.extendedAt.IsZero() && now.Sub(w.extendedAt) < w.timeout/30 {
+		return
+	}
+	w.extendedAt = now
+	_ = w.controller.SetWriteDeadline(now.Add(w.timeout))
+}
+
+func (w *transferWriter) finish() {
+	w.mu.Lock()
+	w.done = true
+	w.mu.Unlock()
+}
+
+func (w *transferWriter) Write(p []byte) (int, error) {
+	w.extend()
+	return w.ResponseWriter.Write(p)
+}
+
+// ReadFrom keeps the sendfile path for files and sends them in chunks, so a
+// long file transfer extends the deadline as it goes.
+func (w *transferWriter) ReadFrom(src io.Reader) (int64, error) {
+	rf, ok := w.ResponseWriter.(io.ReaderFrom)
+	if !ok {
+		return io.Copy(struct{ io.Writer }{w}, src)
+	}
+	var total int64
+	for {
+		w.extend()
+		var part *io.LimitedReader
+		limited, isLimited := src.(*io.LimitedReader)
+		if isLimited {
+			if limited.N <= 0 {
+				return total, nil
+			}
+			part = &io.LimitedReader{R: limited.R, N: min(limited.N, transferChunk)}
+		} else {
+			part = &io.LimitedReader{R: src, N: transferChunk}
+		}
+		n, err := rf.ReadFrom(part)
+		total += n
+		if isLimited {
+			limited.N -= n
+		}
+		if err != nil || part.N > 0 {
+			return total, err
+		}
+	}
+}
+
+// SetWriteDeadline hands the deadline to a handler that sets its own.
+func (w *transferWriter) SetWriteDeadline(deadline time.Time) error {
+	w.mu.Lock()
+	w.owned = true
+	w.mu.Unlock()
+	return w.controller.SetWriteDeadline(deadline)
+}
+
+func (w *transferWriter) Flush() {
+	_ = w.controller.Flush()
+}
+
+func (w *transferWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	return w.controller.Hijack()
+}
+
+func (w *transferWriter) Unwrap() http.ResponseWriter {
+	return w.ResponseWriter
+}
+
+type transferBody struct {
+	io.ReadCloser
+	writer *transferWriter
+}
+
+func (b *transferBody) Read(p []byte) (int, error) {
+	n, err := b.ReadCloser.Read(p)
+	if n > 0 {
+		b.writer.extend()
+	}
+	return n, err
+}
