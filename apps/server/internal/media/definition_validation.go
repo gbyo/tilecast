@@ -212,7 +212,7 @@ func (validator *dataSourceSelectionValidator) fieldTypes(ctx context.Context, r
 	if err = validator.normalizer.service.db.QueryRow(ctx, `SELECT provider,configuration FROM data_sources WHERE id=$1 AND deleted_at IS NULL`, id).Scan(&provider, &configuration); err != nil {
 		return nil, errors.New("Data Source is unavailable")
 	}
-	if _, ok := validator.normalizer.service.definitions.DataSource(provider); !ok {
+	if _, _, ok := validator.normalizer.service.dataSourceOutput(provider, configuration); !ok {
 		return nil, errors.New("Data Source provider is unknown")
 	}
 	types := map[string]string{}
@@ -259,19 +259,16 @@ func (refs definitionReferences) Font(ctx context.Context, field contentdefs.Fie
 
 func (normalizer definitionConfigNormalizer) validateDataSource(ctx context.Context, id uuid.UUID, field contentdefs.FieldDefinition) error {
 	var provider string
-	if err := normalizer.service.db.QueryRow(ctx, `SELECT provider FROM data_sources WHERE id=$1 AND deleted_at IS NULL`, id).Scan(&provider); err != nil {
+	var configuration json.RawMessage
+	if err := normalizer.service.db.QueryRow(ctx, `SELECT provider,configuration FROM data_sources WHERE id=$1 AND deleted_at IS NULL`, id).Scan(&provider, &configuration); err != nil {
 		return fmt.Errorf("%s references an unavailable Data Source", field.Label)
 	}
-	definition, ok := normalizer.service.definitions.DataSource(provider)
+	kind, available, ok := normalizer.service.dataSourceOutput(provider, configuration)
 	if !ok {
 		return fmt.Errorf("%s references an unknown Data Source provider", field.Label)
 	}
-	if len(field.AcceptedDataSourceKinds) > 0 && !containsString(field.AcceptedDataSourceKinds, definition.OutputSchema.Kind) {
+	if len(field.AcceptedDataSourceKinds) > 0 && !containsString(field.AcceptedDataSourceKinds, kind) {
 		return fmt.Errorf("%s requires a %s Data Source", field.Label, strings.Join(field.AcceptedDataSourceKinds, " or "))
-	}
-	available := map[string]string{}
-	for _, output := range definition.OutputSchema.Fields {
-		available[output.Key] = output.Type
 	}
 	for key, requiredType := range field.RequiredFields {
 		if available[key] != requiredType {
@@ -279,6 +276,27 @@ func (normalizer definitionConfigNormalizer) validateDataSource(ctx context.Cont
 		}
 	}
 	return nil
+}
+
+// dataSourceOutput answers the dataset kind and the field types a Data Source
+// provider declares. A bundled plugin's feed is not in the content catalog
+// and always produces records.
+func (s *Service) dataSourceOutput(provider string, configuration json.RawMessage) (string, map[string]string, bool) {
+	types := map[string]string{}
+	if definition, ok := s.definitions.DataSource(provider); ok {
+		for _, output := range definition.OutputSchema.Fields {
+			types[output.Key] = output.Type
+		}
+		return definition.OutputSchema.Kind, types, true
+	}
+	feed, ok := s.pluginFeed(provider)
+	if !ok {
+		return "", nil, false
+	}
+	for _, field := range feed.FieldsFromConfig(configuration) {
+		types[field.Key] = field.Type
+	}
+	return "records", types, true
 }
 
 func containsString(values []string, wanted string) bool {

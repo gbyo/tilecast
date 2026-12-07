@@ -587,6 +587,7 @@ func (s *Service) materialize(ctx context.Context, resolution Resolution) (packa
 			!reflect.DeepEqual(verified.Manifest.Runtime, resolution.Manifest.Runtime) ||
 			!reflect.DeepEqual(verified.Manifest.Capabilities, resolution.Manifest.Capabilities) ||
 			!reflect.DeepEqual(verified.Manifest.Settings, resolution.Manifest.Settings) ||
+			!reflect.DeepEqual(verified.Manifest.Feeds, resolution.Manifest.Feeds) ||
 			!reflect.DeepEqual(verified.Manifest.Contributions, resolution.Manifest.Contributions))) {
 		return packagemanifest.Manifest{}, nil, ErrCrossCheck
 	}

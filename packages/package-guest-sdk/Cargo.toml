@@ -5,7 +5,7 @@ edition.workspace = true
 license = "Apache-2.0"
 repository.workspace = true
 publish = false
-description = "Reference guest SDK for Tilecast Package API v3-v5 services and bounded host imports"
+description = "Reference guest SDK for Tilecast Package API v3-v6 services and bounded host imports"
 
 [lib]
 crate-type = ["rlib"]
@@ -14,6 +14,7 @@ crate-type = ["rlib"]
 base64 = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+time = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }

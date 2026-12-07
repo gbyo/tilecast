@@ -629,14 +629,16 @@ func (s *Service) projectsTypedPayload(provider string) bool {
 	return feed
 }
 
-// pluginFeed returns the provider of a plugin feed ("<plugin>.<feed>") that
-// the plugin host registered. The host owns its Data Source rows.
+// pluginFeed returns the provider of a feed that a bundled plugin or an
+// installed package publishes. The plugin host owns its Data Source rows.
 func (s *Service) pluginFeed(provider string) (plugin.DataSourceProvider, bool) {
-	registered, ok := s.contributedProvider(provider)
-	if !ok || !plugin.ValidFeedProviderID(provider) {
+	if s == nil {
 		return nil, false
 	}
-	return registered, true
+	if registered, ok := s.contributed[provider]; ok {
+		return registered, plugin.ValidFeedProviderID(provider)
+	}
+	return s.packageFeed(provider)
 }
 
 // expiredFeedPayload keeps the dataset identity and fields of a feed payload

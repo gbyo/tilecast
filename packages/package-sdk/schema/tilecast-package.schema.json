@@ -9,9 +9,10 @@
         { "type": "number", "const": 2 },
         { "type": "number", "const": 3 },
         { "type": "number", "const": 4 },
-        { "type": "number", "const": 5 }
+        { "type": "number", "const": 5 },
+        { "type": "number", "const": 6 }
       ],
-      "description": "Package manifest version. Version 2 and later declare runtime and capabilities; version 3 adds service grants, version 4 a realtime job, and version 5 settings and connections."
+      "description": "Package manifest version. Version 2 and later declare runtime and capabilities; version 3 adds service grants, version 4 a realtime job, version 5 settings and connections, and version 6 feeds."
     },
     "packageId": {
       "type": "string",
@@ -348,6 +349,57 @@
       "required": ["organization"],
       "additionalProperties": false,
       "description": "Host-owned organization settings (version 5)."
+    },
+    "feeds": {
+      "description": "Datasets the package publishes with feeds.publish@1 (version 6).",
+      "minItems": 1,
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "description": "Stable feed identity within the package."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999,
+            "description": "The feed version. A change to the fields is a new version."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "The Data Source name that operators see."
+          },
+          "description": { "type": "string", "minLength": 1, "maxLength": 280 },
+          "expectedRefreshSeconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 604800,
+            "description": "How often the package publishes. Content Health reports a dataset with no publication for twice this time."
+          },
+          "fields": {
+            "minItems": 1,
+            "maxItems": 16,
+            "type": "array",
+            "items": { "$ref": "#/$defs/__schema2" },
+            "description": "The typed scalar fields of one record."
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "title",
+          "expectedRefreshSeconds",
+          "fields"
+        ],
+        "additionalProperties": false,
+        "description": "One dataset the package publishes. It is one Data Source of the organization with the provider <package id>.<feed id>."
+      }
     }
   },
   "required": [
@@ -483,6 +535,110 @@
           "additionalProperties": { "$ref": "#/$defs/__schema1" }
         }
       ]
+    },
+    "__schema2": {
+      "type": "object",
+      "properties": {
+        "key": { "type": "string" },
+        "label": { "type": "string" },
+        "labelKey": { "type": "string" },
+        "description": { "type": "string" },
+        "descriptionKey": { "type": "string" },
+        "control": {
+          "type": "string",
+          "enum": [
+            "text",
+            "multiline_text",
+            "number",
+            "integer",
+            "boolean",
+            "select",
+            "color",
+            "date",
+            "datetime",
+            "local_datetime",
+            "time",
+            "timezone",
+            "currency_code",
+            "url",
+            "string_list",
+            "weekdays",
+            "secret",
+            "connection"
+          ]
+        },
+        "required": { "type": "boolean" },
+        "default": { "$ref": "#/$defs/__schema1" },
+        "minimum": { "type": "number" },
+        "maximum": { "type": "number" },
+        "minLength": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "maxLength": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": { "type": "string" },
+              "label": { "type": "string" },
+              "labelKey": { "type": "string" }
+            },
+            "required": ["value", "label"],
+            "additionalProperties": false
+          }
+        },
+        "acceptedDataSourceKinds": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "requiredFields": {
+          "type": "object",
+          "propertyNames": { "type": "string" },
+          "additionalProperties": { "type": "string" }
+        },
+        "dataSourceFieldTypes": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "dataSourceKey": { "type": "string" },
+        "mediaTypes": { "type": "array", "items": { "type": "string" } },
+        "maximumItems": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "itemFields": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/__schema2" }
+        },
+        "ui": {
+          "type": "object",
+          "propertyNames": { "type": "string" },
+          "additionalProperties": { "$ref": "#/$defs/__schema1" }
+        },
+        "personal": {
+          "type": "object",
+          "properties": {
+            "retentionDays": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3650
+            }
+          },
+          "required": ["retentionDays"],
+          "additionalProperties": false
+        },
+        "connections": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["key", "label", "control"],
+      "additionalProperties": false
     }
   }
 }

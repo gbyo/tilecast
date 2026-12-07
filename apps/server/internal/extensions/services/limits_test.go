@@ -24,6 +24,8 @@ var packageWindowExceptions = map[string]bool{
 	// request body, so a package answer stays far below the operation's
 	// bundled transport bound.
 	"http.fetch@1/request": true,
+	// A publication of 512 KiB fits the 16 MiB guest memory.
+	"feeds.publish@1/publish": true,
 }
 
 func TestPackageOperationsKeepTheDefaultWindow(t *testing.T) {

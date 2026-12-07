@@ -7,6 +7,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/catalog"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/installer"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/packages"
@@ -65,7 +66,9 @@ type installedPackageResponse struct {
 	// Settings are the organization settings fields of a version 5
 	// package, for review and for the generated settings form.
 	Settings *packagemanifest.Settings `json:"settings,omitempty"`
-	Source   *customSourceResponse     `json:"source,omitempty"`
+	// Feeds are the Data Sources a version 6 package publishes.
+	Feeds  []reviewFeed          `json:"feeds,omitempty"`
+	Source *customSourceResponse `json:"source,omitempty"`
 }
 
 func summarizeManifest(manifest packagemanifest.Manifest) packageManifestSummary {
@@ -109,6 +112,7 @@ func (s *server) renderInstalledPackage(r *http.Request, item installer.Installe
 		Contributions:     []packageContribution{},
 		Capabilities:      capabilities,
 		Settings:          manifest.Settings,
+		Feeds:             summarizeFeeds(manifest),
 	}
 	if manifest.Runtime != nil {
 		rendered.Runtime = &reviewRuntime{Module: manifest.Runtime.Module}
@@ -190,6 +194,7 @@ type resolveReview struct {
 	Runtime          *reviewRuntime             `json:"runtime,omitempty"`
 	Capabilities     *pipeline.CapabilityReview `json:"capabilities,omitempty"`
 	Settings         *packagemanifest.Settings  `json:"settings,omitempty"`
+	Feeds            []reviewFeed               `json:"feeds,omitempty"`
 	Digest           string                     `json:"digest"`
 	Registry         string                     `json:"registry"`
 	ReleaseTag       string                     `json:"releaseTag"`
@@ -202,6 +207,36 @@ type resolveReview struct {
 	Trust            string                     `json:"trust"`
 	Installed        bool                       `json:"installed"`
 	InstalledVersion string                     `json:"installedVersion,omitempty"`
+}
+
+// reviewFeed is one Data Source that a version 6 package publishes.
+type reviewFeed struct {
+	ID                     string            `json:"id"`
+	Title                  string            `json:"title"`
+	Description            string            `json:"description,omitempty"`
+	Provider               string            `json:"provider"`
+	ExpectedRefreshSeconds int               `json:"expectedRefreshSeconds"`
+	Fields                 []reviewFeedField `json:"fields"`
+}
+
+type reviewFeedField struct {
+	Key   string `json:"key"`
+	Label string `json:"label"`
+	Type  string `json:"type"`
+}
+
+func summarizeFeeds(manifest packagemanifest.Manifest) []reviewFeed {
+	var out []reviewFeed
+	for _, feed := range manifest.Feeds {
+		definition := contentdefs.PackageFeedDefinition(manifest, feed, contentdefs.ExtensionSource{})
+		review := reviewFeed{ID: feed.ID, Title: feed.Title, Description: feed.Description,
+			Provider: definition.ID, ExpectedRefreshSeconds: int(feed.ExpectedRefreshSeconds), Fields: []reviewFeedField{}}
+		for _, field := range definition.OutputSchema.Fields {
+			review.Fields = append(review.Fields, reviewFeedField{Key: field.Key, Label: field.Label, Type: field.Type})
+		}
+		out = append(out, review)
+	}
+	return out
 }
 
 // renderReview builds the install review. nested are the contribution
@@ -248,6 +283,7 @@ func renderReview(resolution pipeline.Resolution, installed installer.InstalledP
 	}
 	review.Capabilities = capabilities
 	review.Settings = resolution.Manifest.Settings
+	review.Feeds = summarizeFeeds(resolution.Manifest)
 	if isInstalled {
 		review.InstalledVersion = installed.Version
 	}

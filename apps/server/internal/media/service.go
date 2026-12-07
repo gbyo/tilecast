@@ -97,13 +97,15 @@ func (s *Service) SetDataSourceProviders(providers ...plugin.DataSourceProvider)
 }
 
 // contributedProvider returns the plugin contribution for a provider id, if
-// one is registered.
+// a bundled plugin registered one or an installed package publishes it.
 func (s *Service) contributedProvider(id string) (plugin.DataSourceProvider, bool) {
 	if s == nil {
 		return nil, false
 	}
-	provider, ok := s.contributed[id]
-	return provider, ok
+	if provider, ok := s.contributed[id]; ok {
+		return provider, true
+	}
+	return s.packageFeed(id)
 }
 
 // externallyManaged reports whether a provider is authored through its own

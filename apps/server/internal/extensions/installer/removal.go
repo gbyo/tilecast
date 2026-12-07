@@ -30,6 +30,9 @@ type InUseError struct {
 	PackageID string
 	Name      string
 	Action    string
+	// Reason says what the operation would change, when the resources alone
+	// do not.
+	Reason    string
 	Resources []InUseResource
 }
 
@@ -42,6 +45,9 @@ func (e *InUseError) Error() string {
 		return e.Name + " cannot be " + action + " while it is in use."
 	}
 	first := e.Resources[0]
+	if e.Reason != "" {
+		return fmt.Sprintf("%s cannot be %s while %d %s remain. %s", e.Name, action, first.Count, first.Label, e.Reason)
+	}
 	return fmt.Sprintf("%s cannot be %s while %d %s remain.", e.Name, action, first.Count, first.Label)
 }
 
@@ -203,9 +209,12 @@ func storedDefinitionDigests(ctx context.Context, tx pgx.Tx, packageID string) (
 	return digests, rows.Err()
 }
 
+// currentContributionIDs lists the packaged Widget and Data Source
+// definitions of a package. A feed is not one: its Data Source is host-owned,
+// exists without any content, and goes with the package.
 func currentContributionIDs(ctx context.Context, tx pgx.Tx, packageID string) (widgets, sources []string, err error) {
 	rows, err := tx.Query(ctx, `SELECT kind,contribution_id FROM installed_package_contributions
-		WHERE package_id=$1 ORDER BY kind,contribution_id`, packageID)
+		WHERE package_id=$1 AND contribution_path NOT LIKE 'feed:%' ORDER BY kind,contribution_id`, packageID)
 	if err != nil {
 		return nil, nil, err
 	}

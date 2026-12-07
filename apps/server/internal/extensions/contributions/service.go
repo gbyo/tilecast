@@ -378,6 +378,9 @@ func (s *Service) decode(contentDir string, manifest packagemanifest.Manifest, d
 			return nil, nil, nil, fmt.Errorf("package %s: unknown contribution type %q", manifest.PackageID, contribution.Type)
 		}
 	}
+	for _, feed := range manifest.Feeds {
+		sources = append(sources, contentdefs.PackageFeedDefinition(manifest, feed, source))
+	}
 	return widgets, sources, bundles, nil
 }
 

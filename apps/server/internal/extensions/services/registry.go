@@ -460,15 +460,17 @@ var capabilities = []Capability{
 		},
 	},
 	{
-		// Bundled only. A feed is a dataset the plugin publishes; the host
-		// projects it as the Data Source provider <plugin>.<feed>.
+		// A feed is a dataset the plugin or package publishes; the host
+		// projects it as the Data Source provider <owner>.<feed>. A package
+		// publishes organization datasets only, with a validUntil at most 72
+		// hours ahead.
 		ID:          "feeds.publish",
 		Version:     1,
 		Name:        "Feed publication",
-		Description: "Publish the complete record set of one of this plugin's feed datasets.",
+		Description: "Publish the complete record set of one of this plugin's feed datasets, which Widgets show as a Data Source.",
 		Category:    CategoryManage,
 		Contexts:    []string{ContextStudio, ContextBackground, ContextSystem},
-		Callers:     []string{CallerBundled},
+		Callers:     bothCallers,
 		Operations: []Operation{
 			{Name: "feeds.publish@1/publish", CapabilityID: "feeds.publish", CapabilityVersion: 1, Title: "Publish feed", Description: "Replace the records of one dataset. The publication names the revision it replaces; a concurrent publication fails with a conflict.", Mutating: true, Contexts: []string{ContextStudio, ContextBackground, ContextSystem},
 				Limits: TransportLimits{MaxInputBytes: FeedPublishMaxInputBytes}},
