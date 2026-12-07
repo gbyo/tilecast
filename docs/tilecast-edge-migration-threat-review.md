@@ -12,7 +12,7 @@ This is the written threat-boundary review that the Edge security invariants req
 | `migrate` and `clean-install` | An operator runs it. It writes a request and starts `tilecast-edge-migrate.service`, which runs `run`.                                      |
 | `recover`                     | `ExecStopPost=` of `tilecast-edge-migrate.service`, and `tilecast-edge-migrate-recover.service` at boot while an attempt is in its cutover. |
 | `rollback`                    | An operator runs it during the rollback window.                                                                                             |
-| `repair-display-ownership`     | The direct-display renderer starts `tilecast-edge-display-ownership.service` before its own start.                                          |
+| `repair-display-ownership`    | The direct-display renderer starts `tilecast-edge-display-ownership.service` before its own start.                                          |
 
 It is not a daemon. It has no listener, it sends nothing to the network (`IPAddressDeny=any`, `RestrictAddressFamilies=AF_UNIX`), and it takes no input from the Tilecast Server. It is not a generic helper: the operations are the fixed list above, and each one has a fixed set of units and paths.
 

@@ -6,28 +6,28 @@ This directory has the system integration files for Tilecast Edge. `tilecast-edg
 
 ## Files
 
-| File                                            | Installed as                             | Enabled                                                                                          |
-| ----------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `systemd/tilecast-edge.service`                 | `/etc/systemd/system/`                   | by the migrator, at the cutover                                                                  |
-| `systemd/tilecast-renderer.service`             | `/etc/systemd/system/`                   | by the migrator, at the cutover                                                                  |
-| `systemd/tilecast-edge-display-ownership.service` | `/etc/systemd/system/`                 | never (the direct-display renderer starts this oneshot)                                          |
-| `systemd/tilecast-edge-migrate.service`         | `/etc/systemd/system/`                   | never (started by `migrate`)                                                                     |
-| `systemd/tilecast-edge-migrate-recover.service` | `/etc/systemd/system/`                   | only during a cutover                                                                            |
-| `systemd/tilecast-edge-selftest.service`        | `/etc/systemd/system/`                   | never (a migration task)                                                                         |
-| `systemd/tilecast-renderer-selftest.service`    | `/etc/systemd/system/`                   | never (a migration task)                                                                         |
-| `systemd/tilecast-renderer-probe.service`       | `/etc/systemd/system/`                   | never (a migration task)                                                                         |
-| `systemd/tilecast-edge-compat.service`          | `/etc/systemd/system/`                   | never (a migration task)                                                                         |
-| `systemd/tilecast-edge-import.service`          | `/etc/systemd/system/`                   | never (a migration task)                                                                         |
-| `systemd/tilecast-edge-update.socket`           | `/etc/systemd/system/`                   | by the migrator, at the cutover, with Edge                                                       |
-| `systemd/tilecast-edge-update.service`          | `/etc/systemd/system/`                   | never (started by its socket)                                                                    |
-| `systemd/tilecast-web-renderer.service`         | `/etc/systemd/system/`                   | by the migrator, at the cutover, with Edge                                                       |
-| `tilecast-edge-update overrides`                | (command)                                | prints the 0.2.0 field-workaround files that are present, unknown overrides and the last cleanup |
-| `sysusers.d/tilecast-edge.conf`                 | `/usr/lib/sysusers.d/tilecast-edge.conf` |                                                                                                  |
-| `tmpfiles.d/tilecast-edge.conf`                 | `/usr/lib/tmpfiles.d/tilecast-edge.conf` |                                                                                                  |
-| `udev/70-tilecast-display.rules`                | `/usr/lib/udev/rules.d/`                 |                                                                                                  |
-| `modules-load.d/tilecast-edge.conf`             | `/usr/lib/modules-load.d/`               |                                                                                                  |
-| `systemd-user/tilecast-session-bridge.service`  | `/etc/systemd/user/`                     | never (started by its path unit)                                                                 |
-| `systemd-user/tilecast-session-bridge.path`     | `/etc/systemd/user/`                     | by `install`, for every user manager; `ConditionUser=tilecast` limits it to the tilecast account |
+| File                                              | Installed as                             | Enabled                                                                                          |
+| ------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `systemd/tilecast-edge.service`                   | `/etc/systemd/system/`                   | by the migrator, at the cutover                                                                  |
+| `systemd/tilecast-renderer.service`               | `/etc/systemd/system/`                   | by the migrator, at the cutover                                                                  |
+| `systemd/tilecast-edge-display-ownership.service` | `/etc/systemd/system/`                   | never (the direct-display renderer starts this oneshot)                                          |
+| `systemd/tilecast-edge-migrate.service`           | `/etc/systemd/system/`                   | never (started by `migrate`)                                                                     |
+| `systemd/tilecast-edge-migrate-recover.service`   | `/etc/systemd/system/`                   | only during a cutover                                                                            |
+| `systemd/tilecast-edge-selftest.service`          | `/etc/systemd/system/`                   | never (a migration task)                                                                         |
+| `systemd/tilecast-renderer-selftest.service`      | `/etc/systemd/system/`                   | never (a migration task)                                                                         |
+| `systemd/tilecast-renderer-probe.service`         | `/etc/systemd/system/`                   | never (a migration task)                                                                         |
+| `systemd/tilecast-edge-compat.service`            | `/etc/systemd/system/`                   | never (a migration task)                                                                         |
+| `systemd/tilecast-edge-import.service`            | `/etc/systemd/system/`                   | never (a migration task)                                                                         |
+| `systemd/tilecast-edge-update.socket`             | `/etc/systemd/system/`                   | by the migrator, at the cutover, with Edge                                                       |
+| `systemd/tilecast-edge-update.service`            | `/etc/systemd/system/`                   | never (started by its socket)                                                                    |
+| `systemd/tilecast-web-renderer.service`           | `/etc/systemd/system/`                   | by the migrator, at the cutover, with Edge                                                       |
+| `tilecast-edge-update overrides`                  | (command)                                | prints the 0.2.0 field-workaround files that are present, unknown overrides and the last cleanup |
+| `sysusers.d/tilecast-edge.conf`                   | `/usr/lib/sysusers.d/tilecast-edge.conf` |                                                                                                  |
+| `tmpfiles.d/tilecast-edge.conf`                   | `/usr/lib/tmpfiles.d/tilecast-edge.conf` |                                                                                                  |
+| `udev/70-tilecast-display.rules`                  | `/usr/lib/udev/rules.d/`                 |                                                                                                  |
+| `modules-load.d/tilecast-edge.conf`               | `/usr/lib/modules-load.d/`               |                                                                                                  |
+| `systemd-user/tilecast-session-bridge.service`    | `/etc/systemd/user/`                     | never (started by its path unit)                                                                 |
+| `systemd-user/tilecast-session-bridge.path`       | `/etc/systemd/user/`                     | by `install`, for every user manager; `ConditionUser=tilecast` limits it to the tilecast account |
 
 A release is installed under `/opt/tilecast-edge/<version>/`, and `/opt/tilecast-edge/current` is a symbolic link to the active version. The previous version directory stays in place. `tilecastd` never replaces its own binaries.
 
