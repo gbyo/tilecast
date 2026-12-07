@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
 	"github.com/tilecast/tilecast/apps/server/internal/database"
+	"github.com/tilecast/tilecast/apps/server/internal/hostrecovery"
 )
 
 // The host recovery path replaces the password, signs the account out
@@ -63,13 +64,13 @@ func TestSetPasswordFromHost(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := service.SetPasswordFromHost(ctx, owner.ID, "too short"); err == nil {
+	if err := hostrecovery.SetPasswordFromHost(ctx, pool, owner.ID, "too short"); err == nil {
 		t.Fatal("a short password was accepted")
 	}
-	if err := service.SetPasswordFromHost(ctx, uuid.New(), replacement); !errors.Is(err, auth.ErrAccountNotFound) {
+	if err := hostrecovery.SetPasswordFromHost(ctx, pool, uuid.New(), replacement); !errors.Is(err, hostrecovery.ErrAccountNotFound) {
 		t.Fatalf("unknown account: %v", err)
 	}
-	if err := service.SetPasswordFromHost(ctx, owner.ID, replacement); err != nil {
+	if err := hostrecovery.SetPasswordFromHost(ctx, pool, owner.ID, replacement); err != nil {
 		t.Fatal(err)
 	}
 
@@ -81,7 +82,7 @@ func TestSetPasswordFromHost(t *testing.T) {
 		t.Fatalf("new password should lead to the second-factor challenge: %#v %v", result, err)
 	}
 	var sessions, audits int
-	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM sessions WHERE user_id=$1), (SELECT count(*) FROM audit_logs WHERE action='auth.password_set_from_host' AND resource_id=$2 AND user_id IS NULL)`, owner.ID, owner.ID.String()).Scan(&sessions, &audits); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM sessions WHERE user_id=$1), (SELECT count(*) FROM audit_logs WHERE action='auth.password_set_from_host' AND resource_id=$2 AND user_id IS NULL AND calling_surface='system' AND client_id='tilecast-server')`, owner.ID, owner.ID.String()).Scan(&sessions, &audits); err != nil {
 		t.Fatal(err)
 	}
 	if sessions != 0 || audits != 1 {

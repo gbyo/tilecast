@@ -19,6 +19,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/backup"
 	"github.com/tilecast/tilecast/apps/server/internal/config"
 	"github.com/tilecast/tilecast/apps/server/internal/database"
+	"github.com/tilecast/tilecast/apps/server/internal/hostrecovery"
 	"github.com/tilecast/tilecast/apps/server/internal/version"
 	"golang.org/x/term"
 )
@@ -736,8 +737,7 @@ func cliUserSetPassword(ctx context.Context, args []string) {
 	if err != nil {
 		cliFail("read password", err)
 	}
-	service := auth.NewService(db, cfg.SessionTTL)
-	if err := service.SetPasswordFromHost(ctx, id, password); err != nil {
+	if err := hostrecovery.SetPasswordFromHost(ctx, db, id, password); err != nil {
 		cliFail("set password", err)
 	}
 	fmt.Println("Password set. The account was signed out everywhere and keeps its second factors.")
