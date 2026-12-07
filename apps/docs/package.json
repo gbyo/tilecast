@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "astro dev",
     "check": "node scripts/generate-content-reference.mjs --check && node scripts/check-redirects.mjs && node --test plugin-docs.test.mjs scripts/redirect-rules.test.mjs scripts/changelog.test.mjs scripts/download-releases.test.mjs scripts/server-installer.test.mjs scripts/managed-status.test.mjs scripts/seo.test.mjs src/catalog/catalog.test.ts src/setup-advisor/model.test.ts src/components/analytics-consent.test.ts && astro check",
-    "build": "node scripts/generate-content-reference.mjs --check && node scripts/check-redirects.mjs && astro build && node scripts/check-links.mjs && node scripts/check-redirects.mjs --dist && node scripts/check-navigation.mjs && node scripts/check-news.mjs && node scripts/check-changelog.mjs && node scripts/generate-sitemap.mjs && node scripts/check-seo.mjs && node scripts/check-catalog.mjs",
+    "build": "node scripts/generate-content-reference.mjs --check && node scripts/check-redirects.mjs && astro build && node scripts/check-links.mjs && node scripts/check-redirects.mjs --dist && node scripts/check-navigation.mjs && node scripts/check-news.mjs && node scripts/check-changelog.mjs && node scripts/generate-sitemap.mjs && node scripts/check-seo.mjs && node scripts/check-catalog.mjs && node scripts/check-responsive-images.mjs",
     "preview": "astro preview",
     "astro": "astro",
     "refresh:catalog": "node scripts/refresh-catalog-releases.mjs",
