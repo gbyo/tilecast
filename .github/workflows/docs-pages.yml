@@ -10,6 +10,18 @@ on:
       - "marketplace/catalog.json"
       - "plugins/**/docs/**"
       - "plugins/**/tilecast.plugin.json"
+      # The public plugin and Widget directories.
+      - "plugins/**/tilecast.store.json"
+      - "plugins/**/store/**"
+      - "plugins/**/widgets/**"
+      - "widgets/**"
+      - "data-sources/**"
+      - "packages/catalog/**"
+      - "packages/ui/**"
+      - "packages/plugin-sdk/server-services.json"
+      - "apps/server/cmd/tilecast-public-catalog/**"
+      - "apps/server/internal/contentdefs/definitions/**"
+      - "apps/dashboard/src/locales/en/**"
       - "deploy/docker/install.sh"
       - "deploy/docker/compose.yml"
       - "packages/design-tokens/**"
@@ -56,6 +68,19 @@ jobs:
       - run: npm ci
       - name: Refresh published download catalog
         run: npm run refresh:downloads --workspace @tilecast/docs
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Refresh the released plugins and Widgets
+        run: npm run refresh:catalog --workspace @tilecast/docs
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: apps/server/go.mod
+          cache-dependency-path: apps/server/go.sum
+      # A package that cannot be verified right now keeps its committed entry,
+      # so a registry outage never blocks the site.
+      - name: Verify Marketplace packages and fetch their artwork
+        run: go run ./cmd/tilecast-public-catalog
+        working-directory: apps/server
         env:
           GH_TOKEN: ${{ github.token }}
       - run: npm run docs:check

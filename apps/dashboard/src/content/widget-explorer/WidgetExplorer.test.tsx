@@ -74,6 +74,8 @@ const names = () =>
     element.getAttribute("data-widget"),
   );
 const widget = (name: string) => screen.findByRole("link", { name });
+/** The card a Widget's link covers. */
+const cardOf = (link: HTMLElement) => link.closest("li")!;
 
 describe("browsing", () => {
   it("lists each Widget once and no superseded type", async () => {
@@ -116,7 +118,7 @@ describe("browsing", () => {
 
   it("shows the pictures without running a Widget or reading a source", async () => {
     open();
-    const clock = await widget("Clock");
+    const clock = cardOf(await widget("Clock"));
     const image = clock.querySelector("img");
     expect(image).toHaveAttribute("loading", "lazy");
     expect(image).toHaveAttribute("width");
@@ -134,7 +136,7 @@ describe("browsing", () => {
 
   it("falls back to the icon when a picture cannot load", async () => {
     open();
-    const clock = await widget("Clock");
+    const clock = cardOf(await widget("Clock"));
     fireEvent.error(clock.querySelector("img")!);
     expect(clock.querySelector("img")).toBeNull();
     expect(clock.querySelector("svg")).not.toBeNull();
@@ -242,7 +244,7 @@ describe("plugins and packages", () => {
       catalog: catalogWith(plugin),
       plugins: [{ ...alerts, installed: true }],
     });
-    const siren = await widget("Siren");
+    const siren = cardOf(await widget("Siren"));
     expect(within(siren).getByText("Plugin · Emergency Alerts")).toBeVisible();
   });
 
@@ -298,11 +300,11 @@ describe("plugins and packages", () => {
       galleryPreview: undefined,
     });
     open(undefined, { catalog });
-    const siren = await widget("Siren");
+    const siren = cardOf(await widget("Siren"));
     expect(siren.querySelector("img")).toHaveAttribute("src", url);
     expect(siren).toHaveTextContent("Plugin · acme.sirens");
     expect(document.querySelector("iframe")).toBeNull();
-    const plain = screen.getByRole("link", { name: "Plain" });
+    const plain = cardOf(screen.getByRole("link", { name: "Plain" }));
     expect(plain.querySelector("img")).toBeNull();
   });
 });

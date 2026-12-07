@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { InstalledPackage } from "../api/types";
 import { hostedSettingsKey } from "../plugin-host/hosted/api";
 import { renderPluginRoute } from "../plugin-host/testing";
-import { capabilityRows } from "./detail/detailView";
+import { capabilityRows } from "@tilecast/catalog/plugin-model";
 import { PackageHostedPage } from "./packageHost";
 import { packageHostManifest } from "./packageHostModel";
 

@@ -32,10 +32,12 @@ shallow clone shows the wrong date. Use a full clone.
 | `src/components/SetupAdvisor.astro` | The Setup Advisor wizard shown on `/setup/`                          |
 | `src/setup-advisor/model.ts`        | Advisor questions, decision rules, and the guide each step links to  |
 | `src/setup-advisor/model.test.ts`   | Tests for the rules and for every guide link the advisor can show    |
+| `src/catalog/`                      | The plugin and Widget directories. See below.                        |
 | `src/styles/tilecast.css`           | Starlight theme variables mapped to `@tilecast/design-tokens`        |
 | `scripts/check-links.mjs`           | Post-build check for internal links and heading anchors              |
 | `scripts/check-redirects.mjs`       | Checks the redirect registry and the links that point at a redirect  |
 | `scripts/check-navigation.mjs`      | Post-build check that every page is in the sidebar or linked         |
+| `scripts/check-catalog.mjs`         | Post-build check of the plugin and Widget directories                |
 | `STYLE.md`                          | Writing rules for public pages                                       |
 
 Public pages live below `src/content/docs/`. Engineering specifications and
@@ -48,6 +50,23 @@ tilecast/
 ├── wiki/                        Engineering wiki (not published to the site).
 └── README.md files              Build, test, and operator notes per area.
 ```
+
+## The plugin and Widget directories
+
+`/plugins/` and `/widgets/` show the components of `packages/catalog`, which
+Studio also uses. Do not add an Astro copy of one. `src/catalog/catalog.css`
+applies Tailwind only to these pages, below `.tc-catalog`.
+
+The content comes from the catalog, plugin manifests, and Widget manifests in
+this repository. `src/catalog/notes.ts` holds the only copy written for the
+website. The tests fail when a published Widget has no entry there.
+
+These commands refresh the committed data. Each deployment also runs them.
+
+| Command                                                | Result                                                       |
+| ------------------------------------------------------ | ------------------------------------------------------------ |
+| `npm run refresh:catalog --workspace @tilecast/docs`   | Records the plugins and Widgets that Stable releases contain |
+| `go run ./cmd/tilecast-public-catalog` (`apps/server`) | Verifies Marketplace packages and saves their artwork        |
 
 ## Add a page
 

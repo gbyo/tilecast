@@ -31,6 +31,8 @@ packages/{manifest,layout,settings}-schema/  shared versioned contracts
 packages/config-schema/      configuration field vocabulary shared by Widgets and API 3 plugins (TypeScript + Go)
 packages/{plugin,widget,data-source,package}-sdk/  extension contracts and tools
 packages/{widget-kit,design-tokens,api-schema,native-bridge-schema}/  shared UI and API contracts
+packages/ui/                 shadcn primitives and theme that Studio and the public website share
+packages/catalog/            plugin marketplace and Widget gallery presentation that Studio and the public website share
 plugins/                     bundled first-party plugin modules
 widgets/                     widget modules and fixtures
 data-sources/                data-source modules

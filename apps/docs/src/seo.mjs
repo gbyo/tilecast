@@ -110,6 +110,66 @@ export function articleSchema({
   };
 }
 
+// A directory of plugins or Widgets.
+export function directorySchema({ name, description, path, items }) {
+  return {
+    "@type": "CollectionPage",
+    name,
+    description,
+    url: site + path,
+    isPartOf: { "@id": websiteId },
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: items.length,
+      itemListElement: items.map((item, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: item.name,
+        url: site + item.path,
+      })),
+    },
+  };
+}
+
+/**
+ * A plugin that a person adds to Tilecast. States only what its listing does.
+ * @param {{ name: string, description: string, path: string, image: string,
+ *   publisher?: string, version?: string, license?: string,
+ *   tilecastRange?: string, since: string | null, documentation?: string }} plugin
+ */
+export function pluginSchema({
+  name,
+  description,
+  path,
+  image,
+  publisher: publisherName,
+  version,
+  license,
+  tilecastRange,
+  since,
+  documentation,
+}) {
+  return {
+    "@type": "SoftwareApplication",
+    name,
+    description,
+    url: site + path,
+    image: site + image,
+    applicationCategory: "BusinessApplication",
+    softwareRequirements: `Tilecast ${tilecastRange ?? `${since} or later`}`,
+    ...(version ? { softwareVersion: version } : {}),
+    ...(license
+      ? { license: `https://spdx.org/licenses/${license}.html` }
+      : {}),
+    ...(publisherName
+      ? { publisher: { "@type": "Organization", name: publisherName } }
+      : {}),
+    ...(documentation
+      ? { softwareHelp: new URL(documentation, site).href }
+      : {}),
+  };
+}
+
 // Generated OpenAPI pages have no frontmatter descriptions of their own. Use
 // the canonical specification's method and path, not a generic docs summary.
 export function endpointDescriptions(spec) {

@@ -1,0 +1,358 @@
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { matchesPlugin } from "@tilecast/catalog/plugin-model";
+import { searchWidgets } from "@tilecast/catalog/widget-model";
+import {
+  firstReleases,
+  stableVersions,
+} from "../../scripts/refresh-catalog-releases.mjs";
+import {
+  buildCatalog,
+  pluginCard,
+  readSources,
+  relatedPlugins,
+  relatedWidgets,
+  widgetListing,
+  widgetsOf,
+  type CatalogAssets,
+  type CatalogSources,
+} from "./catalog.ts";
+import { pluginGuides, widgetNotes } from "./notes.ts";
+
+const root = fileURLToPath(new URL("../../../../", import.meta.url));
+const sources = readSources(root);
+/** Answers a picture only when its file is in the repository. */
+const assets: CatalogAssets = {
+  image: (path) => (existsSync(join(root, path)) ? `/${path}` : undefined),
+  preview: () => undefined,
+};
+const catalog = buildCatalog(sources, assets);
+const digest = "sha256:" + "a".repeat(64);
+
+const widget = (id: string, extra = {}) => ({
+  id,
+  name: id,
+  description: "A Widget.",
+  category: "information",
+  icon: "clock",
+  runtime: "native" as const,
+  configurationSchema: { fields: [] },
+  ...extra,
+});
+
+const listing = (extra = {}): CatalogSources["listings"][number] => ({
+  packageId: "acme.board",
+  version: "1.2.3",
+  name: "Acme Board",
+  description: "A board.",
+  publisher: { id: "acme", name: "Acme" },
+  license: "Apache-2.0",
+  tilecastRange: ">=1.6.0",
+  digest,
+  repository: "https://github.com/acme/board",
+  ...extra,
+});
+
+const record = (extra = {}): CatalogSources["packages"][string] => ({
+  digest,
+  capabilities: null,
+  contributions: [],
+  widgets: [],
+  artwork: { screenshots: [] },
+  ...extra,
+});
+
+/** Sources with nothing in them but what a test names. */
+const only = (extra: Partial<CatalogSources>): CatalogSources => ({
+  released: { stable: "1.6.0", plugins: {}, widgets: {} },
+  services: [],
+  plugins: [],
+  widgets: [],
+  dataSources: [],
+  listings: [],
+  packages: {},
+  ...extra,
+});
+
+test("lists every released plugin and every Marketplace listing, once", () => {
+  assert.deepEqual(
+    catalog.plugins.map(({ detail }) => detail.packageId).sort(),
+    [
+      ...sources.plugins
+        .map(({ manifest }) => manifest.id)
+        .filter((id) => id in sources.released.plugins),
+      ...sources.listings.map(({ packageId }) => packageId),
+    ].sort(),
+  );
+  for (const entries of [catalog.plugins, catalog.widgets]) {
+    const paths = entries.map(({ path }) => path);
+    assert.equal(new Set(paths).size, paths.length);
+  }
+});
+
+test("addresses come from stable IDs", () => {
+  for (const { detail, path } of catalog.plugins)
+    assert.equal(path, `/plugins/${detail.packageId}/`);
+  for (const { id, path } of catalog.widgets)
+    assert.equal(path, `/widgets/${id}/`);
+  for (const { path } of [...catalog.plugins, ...catalog.widgets])
+    assert.match(path, /^\/(plugins|widgets)\/[a-z0-9][a-z0-9._-]*\/$/);
+});
+
+test("leaves out what no Stable release has", () => {
+  const plugin = { ...sources.plugins[0] };
+  const id = plugin.manifest.id;
+  const own = {
+    dir: `${plugin.dir}/widgets/sign`,
+    manifest: widget("sign"),
+    plugin: id,
+  };
+  const build = (released: CatalogSources["released"]) =>
+    buildCatalog(only({ released, plugins: [plugin], widgets: [own] }), assets);
+  const unreleased = build({
+    stable: "1.6.0",
+    plugins: {},
+    widgets: { sign: "1.6.0" },
+  });
+  assert.deepEqual([unreleased.plugins, unreleased.widgets], [[], []]);
+  const newWidget = build({
+    stable: "1.6.0",
+    plugins: { [id]: "1.0.0" },
+    widgets: {},
+  });
+  assert.equal(newWidget.plugins[0].since, "1.0.0");
+  assert.deepEqual(newWidget.widgets, []);
+});
+
+test("lists only registered Widgets a person can add", () => {
+  const released = {
+    stable: "1.6.0",
+    plugins: {},
+    widgets: { kept: "1.0.0", old: "1.0.0", off: "1.0.0" },
+  };
+  const widgets = [
+    widget("kept"),
+    widget("old", { deprecation: { deprecated: true } }),
+    widget("off", { availability: { enabled: false } }),
+  ].map((manifest) => ({ dir: null, manifest, plugin: null }));
+  assert.deepEqual(
+    buildCatalog(only({ released, widgets }), assets).widgets.map(
+      ({ id }) => id,
+    ),
+    ["kept"],
+  );
+  // A package's managed board and its Data Source are not Widgets.
+  const { widgets: fromPackage, plugins } = buildCatalog(
+    only({
+      listings: [listing()],
+      packages: {
+        "acme.board": record({
+          contributions: [
+            { kind: "widget", id: "acme.board.managed", path: "./widgets/a" },
+            { kind: "widget", id: "acme.board.clock", path: "./widgets/b" },
+            { kind: "dataSource", id: "acme.board.feed", path: "./sources/a" },
+          ],
+          widgets: [
+            {
+              id: "acme.board.managed",
+              manifest: widget("managed", {
+                deprecation: { deprecated: true },
+              }),
+            },
+            { id: "acme.board.clock", manifest: widget("clock") },
+          ],
+        }),
+      },
+    }),
+    assets,
+  );
+  assert.deepEqual(
+    fromPackage.map(({ id, pluginId }) => [id, pluginId]),
+    [["acme.board.clock", "acme.board"]],
+  );
+  assert.deepEqual(plugins[0].contributions?.map(({ id }) => id).sort(), [
+    "acme.board.clock",
+    "acme.board.feed",
+  ]);
+});
+
+test("uses a verified package only for the release the listing names", () => {
+  const packages = {
+    "acme.board": record({
+      digest: "sha256:" + "b".repeat(64),
+      contributions: [{ kind: "widget", id: "acme.board.clock", path: "./w" }],
+      widgets: [{ id: "acme.board.clock", manifest: widget("clock") }],
+    }),
+  };
+  const { plugins, widgets } = buildCatalog(
+    only({ listings: [listing()], packages }),
+    assets,
+  );
+  assert.equal(plugins[0].capabilities, null);
+  assert.equal(plugins[0].contributions, null);
+  assert.deepEqual(widgets, []);
+});
+
+test("shows only pictures this website saved for the listed address", () => {
+  const icon = "https://raw.githubusercontent.com/acme/board/v1/icon.png";
+  const shot = "https://raw.githubusercontent.com/acme/board/v1/one.png";
+  const build = (
+    artwork: CatalogSources["packages"][string]["artwork"],
+    image: CatalogAssets["image"] = (path) => `/saved/${path}`,
+  ) =>
+    buildCatalog(
+      only({
+        listings: [
+          listing({
+            icon,
+            screenshots: [
+              { src: shot, alt: "One" },
+              { src: `${shot}?2`, alt: "Two" },
+            ],
+          }),
+        ],
+        packages: { "acme.board": record({ artwork }) },
+      }),
+      { ...assets, image },
+    ).plugins[0].detail;
+  const saved = {
+    icon: { source: icon, file: "icon.png" },
+    screenshots: [{ source: shot, file: "screenshot-1.png" }],
+  };
+  const complete = build(saved);
+  assert.match(complete.iconUrl ?? "", /^\/saved\/.*acme\.board\/icon\.png$/);
+  assert.deepEqual(
+    complete.screenshots.map(({ alt }) => alt),
+    ["One"],
+  );
+  // The listing moved its artwork since the last refresh.
+  const moved = build({
+    icon: { source: `${icon}?old`, file: "icon.png" },
+    screenshots: [],
+  });
+  assert.equal(moved.iconUrl, undefined);
+  assert.deepEqual(moved.screenshots, []);
+  // The file itself is missing.
+  const missing = build(saved, () => undefined);
+  assert.equal(missing.iconUrl, undefined);
+  assert.deepEqual(missing.screenshots, []);
+  for (const { detail } of catalog.plugins)
+    for (const url of [detail.iconUrl, ...detail.screenshots.map((s) => s.url)])
+      assert.ok(!url || url.startsWith("/"), `${url} is not on this website`);
+});
+
+test("never lists a package the Marketplace does not", () => {
+  const { plugins, widgets } = buildCatalog(
+    only({
+      packages: {
+        "private.custom": record({
+          widgets: [{ id: "private.custom.clock", manifest: widget("clock") }],
+        }),
+      },
+    }),
+    assets,
+  );
+  assert.deepEqual([plugins, widgets], [[], []]);
+});
+
+test("directory cards carry no installation state", () => {
+  for (const card of catalog.plugins.map(pluginCard)) {
+    assert.deepEqual(
+      [card.installed, card.updateAvailable, card.compatible],
+      [false, false, true],
+    );
+    assert.ok(["included", "marketplace"].includes(card.source.kind));
+  }
+  assert.deepEqual(Object.keys(widgetListing(catalog.widgets[0])).sort(), [
+    "category",
+    "definition",
+    "id",
+    "owner",
+    "path",
+    "preview",
+  ]);
+});
+
+test("plugins and their Widgets name each other", () => {
+  for (const one of catalog.widgets) {
+    if (one.pluginId === null) {
+      assert.equal(one.owner, null);
+      continue;
+    }
+    const owner = catalog.plugins.find(
+      ({ detail }) => detail.packageId === one.pluginId,
+    );
+    assert.ok(owner, `${one.id} has no plugin page`);
+    assert.equal(one.owner, owner.detail.name);
+    assert.ok(widgetsOf(catalog, owner).includes(one));
+  }
+  const sign = catalog.plugins.find(
+    ({ detail }) => detail.packageId === "room_sign",
+  );
+  assert.ok(sign);
+  assert.deepEqual(
+    widgetsOf(catalog, sign).map(({ id }) => id),
+    ["room_sign_room-sign"],
+  );
+});
+
+test("related entries never include the page itself", () => {
+  for (const plugin of catalog.plugins)
+    assert.ok(!relatedPlugins(catalog, plugin).includes(plugin));
+  for (const one of catalog.widgets) {
+    const related = relatedWidgets(catalog, one);
+    assert.equal(related.length, 4);
+    assert.ok(!related.includes(one));
+  }
+});
+
+test("search and filters find plugins and Widgets", () => {
+  const entry = {
+    sourceKind: "marketplace" as const,
+    categories: ["operations", "display"],
+    text: ["Fleet Monitor", "See every screen"],
+  };
+  assert.ok(matchesPlugin(entry, "fleet"));
+  assert.ok(!matchesPlugin(entry, "square"));
+  assert.ok(matchesPlugin(entry, "", "Display"));
+  assert.ok(!matchesPlugin(entry, "", "Hardware"));
+  assert.ok(matchesPlugin(entry, "", "All", "marketplace"));
+  assert.ok(!matchesPlugin(entry, "", "All", "included"));
+  const found = searchWidgets(catalog.widgets, "price").map(({ id }) => id);
+  assert.ok(found.includes("menu"), found.join());
+});
+
+test("notes describe Widgets and Data Sources that exist", () => {
+  const published = catalog.widgets.map(({ id }) => id);
+  for (const id of Object.keys(widgetNotes))
+    assert.ok(
+      sources.widgets.some(({ manifest }) => manifest.id === id),
+      `notes for ${id}, which is not a Widget`,
+    );
+  for (const id of published.filter((id) => !id.includes(".")))
+    assert.ok(widgetNotes[id]?.uses.length, `${id} has no uses`);
+  const known = sources.dataSources.map(({ id }) => id);
+  for (const [id, { sources: names = [] }] of Object.entries(widgetNotes))
+    for (const name of names)
+      assert.ok(known.includes(name), `${id}: no Data Source ${name}`);
+  for (const id of Object.keys(pluginGuides))
+    assert.ok(sources.plugins.some(({ manifest }) => manifest.id === id));
+});
+
+test("releases count from the newest unbroken run of Stable versions", () => {
+  assert.deepEqual(
+    stableVersions(["v1.10.0", "v1.2.0", "v1.6.0-beta.1", "v0.27.0", "edge"]),
+    ["1.2.0", "1.10.0"],
+  );
+  assert.deepEqual(
+    firstReleases([
+      { version: "1.0.0", ids: ["a", "back", "gone"] },
+      { version: "1.1.0", ids: ["a"] },
+      { version: "1.2.0", ids: ["a", "back", "new"] },
+    ]),
+    { a: "1.0.0", back: "1.2.0", new: "1.2.0" },
+  );
+});

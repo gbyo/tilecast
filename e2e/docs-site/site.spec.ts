@@ -23,6 +23,10 @@ for (const theme of ["light", "dark"] as const) {
       "/news/archive/",
       "/news/signage-without-strings/",
       "/download/",
+      "/plugins/",
+      "/plugins/emergency_alerts/",
+      "/widgets/",
+      "/widgets/clock/",
     ]) {
       await page.goto(path);
       await expect(page.locator("h1").first()).toBeVisible();

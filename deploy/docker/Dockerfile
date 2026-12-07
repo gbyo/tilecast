@@ -5,6 +5,8 @@ COPY package.json package-lock.json ./
 COPY apps/dashboard/package.json apps/dashboard/package.json
 COPY apps/player-web/package.json apps/player-web/package.json
 COPY packages/player-runtime/package.json packages/player-runtime/package.json
+COPY packages/ui/package.json packages/ui/package.json
+COPY packages/catalog/package.json packages/catalog/package.json
 COPY packages/design-tokens/package.json packages/design-tokens/package.json
 COPY packages/design-tokens/*.css packages/design-tokens/
 COPY packages/design-tokens/*.ts packages/design-tokens/
@@ -26,6 +28,9 @@ RUN --mount=type=cache,id=tilecast-npm,target=/root/.npm npm ci
 
 FROM node-deps AS dashboard-build
 COPY apps/dashboard apps/dashboard
+# The primitives and catalog components Studio shares with the website.
+COPY packages/ui packages/ui
+COPY packages/catalog packages/catalog
 COPY packages/player-runtime packages/player-runtime
 COPY packages/manifest-schema/data-document-value-fixtures.json packages/manifest-schema/data-document-value-fixtures.json
 # Studio's phone setup tests type-check against the shared HPKE fixture.
