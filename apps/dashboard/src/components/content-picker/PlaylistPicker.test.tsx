@@ -66,6 +66,7 @@ function picker(
   includeLayouts = false,
   compatibilityProfile?: CompatibilityProfile,
   onConfirmPackagePlaylist?: (playlist: PackagePlaylist) => void,
+  options?: { includeManaged?: boolean; managedOnly?: boolean },
 ) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -78,6 +79,7 @@ function picker(
         compatibilityProfile={compatibilityProfile}
         onConfirm={onConfirm}
         onConfirmPackagePlaylist={onConfirmPackagePlaylist}
+        {...options}
         onClose={vi.fn()}
       />
     </QueryClientProvider>,
@@ -390,7 +392,7 @@ describe("PlaylistPicker", () => {
     expect(confirm).toHaveBeenCalledWith({ kind: "layout", layout: hero });
   });
 
-  it("offers package playlists only to a caller that assigns them", async () => {
+  it("supports package identity callbacks for assignment", async () => {
     list();
     const repository: PackagePlaylist = {
       playlistId: "managed",
@@ -424,7 +426,46 @@ describe("PlaylistPicker", () => {
     expect(packages).toHaveBeenCalled();
   });
 
-  it("does not list package playlists for Layout zones or schedules", async () => {
+  it("resolves a managed presentation to its published playlist in other pickers", async () => {
+    list();
+    const managed = playlist("managed", "Fleet Monitor", { itemCount: 1 });
+    vi.spyOn(api, "packagePlaylists").mockResolvedValue([
+      {
+        playlistId: managed.id,
+        name: managed.name,
+        packageId: "example.fleet",
+        packageName: "Fleet Monitor",
+        packageVersion: "1.0.0",
+      },
+    ]);
+    const detail = vi.spyOn(api, "playlist").mockResolvedValue(managed);
+    const confirm = vi.fn();
+    picker(confirm, false, undefined, undefined, { includeManaged: true });
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: /Fleet Monitor/ }),
+    );
+    await user.click(screen.getByRole("button", { name: "Add playlist" }));
+    await waitFor(() =>
+      expect(confirm).toHaveBeenCalledWith({
+        kind: "playlist",
+        playlist: managed,
+      }),
+    );
+    expect(detail).toHaveBeenCalledWith(managed.id, "published");
+  });
+
+  it("can restrict composition to managed presentations", async () => {
+    const ordinary = list();
+    vi.spyOn(api, "packagePlaylists").mockResolvedValue([]);
+    picker(vi.fn(), false, undefined, undefined, { managedOnly: true });
+    expect(
+      await screen.findByText("No managed presentations found."),
+    ).toBeInTheDocument();
+    expect(ordinary).not.toHaveBeenCalled();
+  });
+
+  it("does not fetch package playlists when the caller has not opted in", async () => {
     list();
     const packages = vi.spyOn(api, "packagePlaylists").mockResolvedValue([]);
     picker(vi.fn(), true);

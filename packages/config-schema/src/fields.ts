@@ -146,6 +146,12 @@ export interface ConfigFieldUi {
   legacyKeys?: string[];
   typeFallback?: boolean;
   /**
+   * On a `data_source` control: what a source must offer before Studio
+   * suggests this Widget for it. Each entry is the key of a mapping control
+   * that needs a field, or a field key or semantic role of the source.
+   */
+  needs?: string[];
+  /**
    * An integer stored in seconds that a person enters in whole minutes.
    * The stored value and its bounds stay in seconds.
    */

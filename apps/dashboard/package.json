@@ -38,6 +38,7 @@
     "cn": "^0.5.2",
     "date-fns": "^4.4.0",
     "embla-carousel-react": "^8.6.0",
+    "embla-carousel-wheel-gestures": "^8.1.0",
     "i18next": "^27.2.10",
     "input-otp": "^1.5.0",
     "lucide-react": "^1.85.0",

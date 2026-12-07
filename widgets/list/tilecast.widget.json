@@ -5,9 +5,10 @@
   "version": 1,
   "configVersion": 2,
   "name": "List",
-  "description": "Show records as flexible primary and secondary rows.",
+  "description": "Show records as rows.",
   "category": "Data display",
   "icon": "list",
+  "keywords": ["directory", "rows", "menu", "roster"],
   "runtime": "native",
   "configurationSchema": {
     "fields": [

@@ -14,3 +14,5 @@ We now recommend [Tilecast Edge](/news/edge-for-dedicated-linux-signage/) for de
 When Takeovers overlap, Tilecast uses their priorities to decide what plays. The public SDKs and integration contracts now use the Apache-2.0 license. The core keeps its AGPL-3.0 license.
 
 [Original release notes and downloads](https://github.com/gbyo/tilecast/releases/tag/v1.5.0).
+
+[Detailed changelog](/changelog/1.5.0/).

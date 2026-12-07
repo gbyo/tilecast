@@ -379,17 +379,6 @@ p {
   }
 }
 
-/* The catalog preview shows the Widget's arrangement rather than a generic icon. It is
-   decorative relative to the button's own label, so it never grows past the card. */
-.widget-thumbnail {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin-bottom: var(--tc-space-1);
-  border-radius: var(--tc-radius-control);
-  color: var(--tc-text-secondary);
-}
-
 .app-editor-route {
   width: min(1120px, 100%);
   margin: 0 auto;

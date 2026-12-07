@@ -27,7 +27,7 @@ Widget definition
   -> canonical thumbnail, captured after the save
 ```
 
-The route `/widgets/new` shows the Widget gallery. The routes
+The route `/widgets/new` shows the Widget Explorer. The routes
 `/widgets/new/:provider` and `/widgets/:id` open the editor workspace. The route
 component loads the saved Widget and the catalog, resolves the definition and
 its authoring contract, checks permission, and renders the workspace. The route
@@ -107,18 +107,19 @@ library refuses to remove one that is still chosen. See `docs/fonts.md`.
 
 A field may declare a `ui` object. The vocabulary is closed:
 
-| Hint           | Effect                                                                                  |
-| -------------- | --------------------------------------------------------------------------------------- |
-| `section`      | `data`, `content`, `appearance`, or `behavior`. A field without a section is `content`. |
-| `order`        | The order in the section. Fields without an order follow in manifest order.             |
-| `visibleWhen`  | One rule, or a list of rules that must all match, with `equals` or `notEquals`.         |
-| `hidden`       | The Server keeps and validates the value. The inspector does not show the field.        |
-| `styleCard`    | A `select` renders as a radio group of visible choices.                                 |
-| `slider`       | A bounded `number` or `integer` renders a slider beside its input.                      |
-| `advanced`     | The field shows in the section's **Advanced** group.                                    |
-| `semanticRole` | The source field role that automatic mapping prefers.                                   |
-| `legacyKeys`   | Source field keys that automatic mapping tries after the role.                          |
-| `typeFallback` | `false` stops automatic mapping from guessing the field by compatible type.             |
+| Hint           | Effect                                                                                                                                                         |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `section`      | `data`, `content`, `appearance`, or `behavior`. A field without a section is `content`.                                                                        |
+| `order`        | The order in the section. Fields without an order follow in manifest order.                                                                                    |
+| `visibleWhen`  | One rule, or a list of rules that must all match, with `equals` or `notEquals`.                                                                                |
+| `hidden`       | The Server keeps and validates the value. The inspector does not show the field.                                                                               |
+| `styleCard`    | A `select` renders as a radio group of visible choices.                                                                                                        |
+| `slider`       | A bounded `number` or `integer` renders a slider beside its input.                                                                                             |
+| `advanced`     | The field shows in the section's **Advanced** group.                                                                                                           |
+| `semanticRole` | The source field role that automatic mapping prefers.                                                                                                          |
+| `legacyKeys`   | Source field keys that automatic mapping tries after the role.                                                                                                 |
+| `typeFallback` | `false` stops automatic mapping from guessing the field by compatible type.                                                                                    |
+| `needs`        | On a `data_source` control: the slots or field roles the source must provide. See [Choosing a Widget for a Data Source](#choosing-a-widget-for-a-data-source). |
 
 The inspector shows the sections as **Data**, **Content**, **Style**, and
 **Behavior**, in that order. The `appearance` section shows as **Style**. The
@@ -220,6 +221,42 @@ compatible when its output kind is in `acceptedDataSourceKinds` and its output
 fields satisfy `requiredFields`. **Connect new data** opens the Data Source
 creation flow in a side panel. The draft stays open. Studio selects the new
 source when the flow finishes.
+
+### Choosing a Widget for a Data Source
+
+The Widget Explorer lists the Widgets that can show a saved Data Source in its
+**By Data Source** view. The view reads only the definitions. It names no
+provider. A Widget fits a source when these conditions are true:
+
+1. A `data_source` control of the Widget accepts the output kind of the source
+   (`acceptedDataSourceKinds`, `requiredFields`).
+2. Each slot named in the control's `ui.needs` can be filled from the fields of
+   the source. A slot is a `data_source_field` control that reads the source. A
+   name in `ui.needs` is a slot key. When no slot has that key, it is a field
+   key or a semantic role of the source. Without `ui.needs`, the first slot is
+   the one needed.
+3. Each required slot can be filled from the fields of the source, by role,
+   `legacyKeys`, or compatible type.
+
+`ui.needs` is a non-empty list of strings. It is valid only on a
+`data_source` control. Use it when the Widget has no value without those
+fields, for example `["titleField", "startField"]` for an agenda. A control
+without `ui.needs` is a Widget for any source of an accepted kind.
+
+The Explorer sorts the Widgets that fit by how many slots the source names by
+role or key. It never reads the source to do this. It reads the saved
+fields of the source only.
+
+An author who chooses a Widget there opens `/widgets/new/:provider?dataSource=<id>`.
+The editor connects the source and maps the fields as the inspector does when
+the author connects the source. The draft is the saved baseline, so the editor
+does not report unsaved changes. Nothing is created until the author saves.
+
+The author can also turn on **Preview with this data**. The Explorer then
+renders each fitting bundled Widget with the saved source in the editor
+preview. The Explorer does not render a Widget from a package. It also keeps
+the sample image for a Widget with a required slot that the source does not
+fill.
 
 ### Semantic field roles
 
@@ -366,6 +403,41 @@ When a capture or upload fails, Studio keeps the save and shows the warning
 "Preview thumbnail could not be updated." The Widgets library backfill tries
 again later. Web integrations show cross-origin frames, so Studio does not
 capture them.
+
+## Gallery previews
+
+The Widget Explorer shows an image of each Widget. A static image is the only
+thing shown for browsing: Studio mounts no Widget and reads no Data Source until
+the author asks for a preview with their own data.
+
+A bundled Widget module owns its images:
+
+- `fixtures/gallery.json` is the fixture that is photographed. It uses the
+  fixture format of the other Widget fixtures, expects `ready`, and uses
+  fictional sample data. It must not set `context.theme`: every Player draws the
+  Tilecast theme, so a theme in the fixture would photograph a look that no
+  configuration reaches. An optional `frame` replaces the recommended frame for
+  the photograph.
+- `gallery/preview.webp` has a longer side of 960 pixels, and
+  `gallery/preview-small.webp` has a longer side of 480 pixels. The shape is the
+  frame of the fixture, which is `authoring.preview.recommendedFrame` unless the
+  fixture sets one, or 960 × 540. Each file is at most 96 KiB.
+
+Run `npm run widgets:gallery` to write the images. The command renders each
+gallery fixture in the Linux Chromium container of `npm run widgets:visual`, so
+the result does not depend on the machine of the author. `npm run widgets:visual`
+compares the images with the fixtures in CI. `npm run widgets:check` fails for a
+missing fixture, a missing image, an image with the wrong size, an image over
+the limit, or a theme in the fixture. A deprecated Widget needs no images.
+`npm run widgets:new` scaffolds the fixture.
+
+Studio uses the manifest, the frame, and the images of the module. It does not
+use a `thumbnail` name: Studio ignores the `thumbnail` key of a definition, and
+the Server still accepts the key in a published package.
+
+A Widget from an installed package supplies the same image at the fixed path
+`gallery/preview.webp` in its contribution directory. The package manifest does
+not name it. See [Packages](packages.md#widget-gallery-images).
 
 ## Website and YouTube
 

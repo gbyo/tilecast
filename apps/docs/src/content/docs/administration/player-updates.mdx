@@ -46,7 +46,13 @@ Choose **Android**, **Linux Legacy (retired)**, **Tilecast Edge**, or **Windows*
 
 Edge and Windows versions can have both `x86_64` and `aarch64` artifacts. The library groups those variants under the GitHub version, but each deployment uses one architecture. Direct uploads remain separate entries.
 
-If GitHub reports an error, Tilecast keeps the releases it already has and shows the error across all Player Updates views. Use **Sync releases** to retry. Owners can open **More** > **Configure source** to configure GitHub's OAuth App client ID, connect with a device code, or disconnect a local connection. An environment-managed token must be changed on the server.
+If GitHub reports an error, Tilecast keeps the releases it already has and shows the error across all Player Updates views. Use **Sync releases** to retry. Owners can open **More** > **Configure source** to choose how Tilecast retrieves releases:
+
+- **Default (recommended):** Retrieve public releases without signing in.
+- **Authenticated:** Select **Connect GitHub**, open GitHub and enter the device code to authorize Tilecast Updates. This gives the server a higher API rate limit.
+- **Advanced:** Enter the Client ID of your own GitHub OAuth App with Device Flow enabled, or use a server-managed token.
+
+Disconnect a local GitHub connection to return to Default access. An environment-managed token must be changed on the server.
 
 ### Upload signed files directly
 

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { ids, resetDemo } from "../support/demo";
-import { snapshot, snapshotRegion } from "./support";
+import { loadLazyImages, snapshot, snapshotRegion } from "./support";
 import { inspectFuturePlayback } from "../support/playback-plan";
 import {
   expectWidgetRendered,
@@ -258,6 +258,37 @@ for (const [name, path, ready] of [states[5], states[10]]) {
     await snapshot(page, `${name}-dark`);
   });
 }
+
+// The Widget Explorer shows committed renders of each Widget. The page is
+// captured at the top of the grid; every picture has to be decoded first.
+for (const [name, colorScheme] of [
+  ["widget-explorer", "light"],
+  ["widget-explorer-dark", "dark"],
+] as const) {
+  test(name, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/widgets/new");
+    await expect(
+      page.getByRole("link", { name: "Clock", exact: true }),
+    ).toBeVisible();
+    if (colorScheme === "dark")
+      await expect(page.locator("html")).toHaveClass(/dark/);
+    await loadLazyImages(page);
+    await snapshot(page, name);
+  });
+}
+
+test("widget-explorer-category", async ({ page }) => {
+  await page.goto("/widgets/new?category=Data+display");
+  await expect(
+    page.getByRole("link", { name: "Table", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Clock", exact: true }),
+  ).toHaveCount(0);
+  await loadLazyImages(page);
+  await snapshot(page, "widget-explorer-category");
+});
 
 // The one Widget editor with a data Widget: Data authoring, the Widget's
 // recommended strip frame, and the compact toolbar, none of which the clock

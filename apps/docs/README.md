@@ -251,3 +251,18 @@ variants and verify the preview image before publishing a design change.
 ## Download catalog
 
 The download center uses a checked-in snapshot of published GitHub release metadata for deterministic offline builds. The Pages workflow refreshes the catalog before deployment, on release publication and every six hours (including releases published by automation that do not trigger another workflow). A refresh failure stops deployment rather than publishing stale data over the current site. To refresh locally, run `npm run refresh:downloads --workspace @tilecast/docs`. The catalog excludes drafts, legacy release tags and superseded Betas; missing packages link to release notes instead of guessing URLs. No visitor-side requests to the GitHub API are needed.
+
+## Changelog
+
+The repository’s root [CHANGELOG.md](../../CHANGELOG.md) is the source for
+`/changelog/`, each version page, and the changelog RSS feed. Add a new
+`## X.Y.Z (YYYY-MM-DD)` or `## X.Y.Z-beta.N (YYYY-MM-DD)` section when a release
+is published. Use the UTC publication date recorded by GitHub Releases and
+link changes to the merged PRs included in that version. Use `###` headings
+for groups of changes. Note breaking changes and required upgrade steps
+first. Keep unreleased changes out of published release entries.
+
+Earlier development uses a dated range heading
+(`## YYYY-MM-DD to YYYY-MM-DD - Title`), since the Server and Players did not
+share a release number. Pages and feeds are generated at build time; no
+second copy of the change notes or runtime GitHub request is required.

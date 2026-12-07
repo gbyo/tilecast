@@ -1275,6 +1275,15 @@
     }
   },
   "updates": {
+    "sourceMode": {
+      "default": "ডিফল্ট (প্রস্তাবিত)",
+      "defaultDescription": "GitHub অ্যাকাউন্ট ছাড়াই পাবলিক রিলিজ সংগ্রহ করুন।",
+      "authenticated": "প্রমাণীকৃত",
+      "authenticatedDescription": "উচ্চতর API সীমার জন্য Tilecast Updates-এর মাধ্যমে সংযোগ করুন।",
+      "advanced": "উন্নত",
+      "advancedDescription": "নিজস্ব OAuth অ্যাপ বা সার্ভার-পরিচালিত টোকেন ব্যবহার করুন।",
+      "existingClient": "আগে কনফিগার করা ক্লায়েন্ট ব্যবহার করতে এটি খালি রাখুন।"
+    },
     "overview": {
       "selectedTitle": "নির্বাচিত আপডেট পর্যালোচনা করুন",
       "reviewScreen": "স্ক্রিন আপডেট পর্যালোচনা করুন",

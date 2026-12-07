@@ -956,3 +956,24 @@ func TestRestrictedAuthorCannotReferenceOtherFolders(t *testing.T) {
 		}
 	})
 }
+
+// Full library scope does not grant permission to read Widget assets.
+func TestPlaylistAuthorWithoutWidgetReadCannotAddWidget(t *testing.T) {
+	withRBACEnvironment(t, func(env *rbacEnvironment) {
+		owner := env.owner
+		widget := env.id(env.must("clock", owner.post("/api/v1/widgets", map[string]any{
+			"name": "Clock", "provider": "clock",
+			"configuration": map[string]any{"timezone": "UTC", "format": "24", "showSeconds": false, "foregroundColor": "#ffffff", "backgroundColor": "#111111"},
+		}), http.StatusCreated))
+		role := env.must("author role", owner.post("/api/v1/roles", map[string]any{
+			"name": "Playlist only", "capabilities": []string{"playlist.read", "playlist.edit", "media.read"},
+		}), http.StatusCreated).data()["key"].(string)
+		env.must("create author", owner.post("/api/v1/users", map[string]any{
+			"name": "Playlist Author", "username": "playlist-author", "password": env.password, "role": role,
+			"contentAccess": map[string]any{"libraryMode": "all", "tagMode": "all"},
+		}), http.StatusCreated)
+		author := env.login("playlist-author")
+		playlist := env.id(env.must("playlist", author.post("/api/v1/playlists", map[string]any{"name": "Lobby loop"}), http.StatusCreated))
+		env.must("add widget without widget.read", author.post("/api/v1/playlists/"+playlist+"/items", map[string]any{"assetId": widget}), http.StatusNotFound)
+	})
+}

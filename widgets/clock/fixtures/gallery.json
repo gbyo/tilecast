@@ -1,0 +1,22 @@
+{
+  "name": "Gallery",
+  "description": "An analog face on warm paper for a reading room.",
+  "frame": {
+    "width": 480,
+    "height": 270
+  },
+  "configuration": {
+    "mode": "time",
+    "timezone": "",
+    "format": "12",
+    "style": "analog",
+    "showSeconds": true,
+    "showDate": true,
+    "foregroundColor": "#1F2933",
+    "backgroundColor": "#F3EBDD"
+  },
+  "context": {
+    "now": "2026-10-15T15:09:35Z"
+  },
+  "expect": "ready"
+}

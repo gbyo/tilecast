@@ -2263,6 +2263,12 @@ export type ContentDefinitionField = {
     semanticRole?: string;
     legacyKeys?: string[];
     typeFallback?: boolean;
+    /**
+     * On a `data_source` control: what a source must offer before Studio
+     * suggests this Widget for it. Each entry is the key of a mapping control
+     * that needs a field, or a field key or semantic role of the source.
+     */
+    needs?: string[];
     /** An integer stored in seconds that a person enters in whole minutes. */
     inputUnit?: "minutes";
   };
@@ -2312,11 +2318,8 @@ export type WidgetDefinition = {
   description: string;
   category: string;
   icon: string;
-  /**
-   * Names the catalog preview drawn for this Widget. Unknown and missing names fall back
-   * to a generic preview, so a new definition never breaks the gallery.
-   */
-  thumbnail?: string;
+  /** A package Widget's gallery image, served from the verified package. */
+  galleryPreview?: { url: string; width: number; height: number };
   kind?: "widget" | "app";
   featured?: boolean;
   keywords?: string[];

@@ -762,6 +762,10 @@ three stacked, slanted tiles. The logo has one color.
 - `.github/logos/tilecast-logo-white.svg` is the logo for dark surfaces.
 - `.github/logos/animated/` has looping logo and mark animations for loading
   and startup screens. See its [README](../.github/logos/animated/README.md) for file selection.
+- `.github/logos/tilecast-edge-mark-black.svg` and
+  `.github/logos/tilecast-edge-mark-white.svg` are the Tilecast Edge mark. The
+  mark is one slanted tile with a separate outer edge. Use it only for Tilecast
+  Edge.
 - In Studio, the logo components use the current text color.
 - Application icons show the mark only, in light color on the signal
   background. The Studio and documentation favicons show the mark in white on

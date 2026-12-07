@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/tilecast/tilecast/apps/server/internal/layouts/layoutgraph"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 )
 
@@ -198,7 +199,7 @@ func (s *Service) presentationRequirementsForRoot(ctx context.Context, q present
 				UNION
 				SELECT 'playlist'::text,dependency.dependency_id
 				FROM layouts layout
-				JOIN layout_revision_dependencies dependency
+				JOIN `+layoutgraph.VisibleDependencies+` dependency
 				  ON dependency.revision_id=layout.published_revision_id
 				 AND dependency.dependency_type='playlist'
 				WHERE ref.kind='layout' AND layout.id=ref.id
@@ -212,7 +213,7 @@ func (s *Service) presentationRequirementsForRoot(ctx context.Context, q present
 			UNION
 			SELECT dependency.dependency_id
 			FROM layouts layout
-			JOIN layout_revision_dependencies dependency
+			JOIN `+layoutgraph.VisibleDependencies+` dependency
 			  ON dependency.revision_id=layout.published_revision_id
 			 AND dependency.dependency_type='widget'
 			WHERE layout.id IN (SELECT id FROM refs WHERE kind='layout')
@@ -290,7 +291,7 @@ func (s *Service) presentationRequirementsForRoot(ctx context.Context, q present
 					UNION
 					SELECT 'playlist'::text,dependency.dependency_id
 					FROM layouts layout
-					JOIN layout_revision_dependencies dependency
+					JOIN `+layoutgraph.VisibleDependencies+` dependency
 					  ON dependency.revision_id=layout.published_revision_id
 					 AND dependency.dependency_type='playlist'
 					WHERE ref.kind='layout' AND layout.id=ref.id
@@ -298,7 +299,7 @@ func (s *Service) presentationRequirementsForRoot(ctx context.Context, q present
 			)
 			SELECT dependency.dependency_id
 			FROM layouts layout
-			JOIN layout_revision_dependencies dependency
+			JOIN `+layoutgraph.VisibleDependencies+` dependency
 			  ON dependency.revision_id=layout.published_revision_id
 			 AND dependency.dependency_type='data_source'
 			WHERE layout.id IN (SELECT id FROM refs WHERE kind='layout')`, playlistID, layoutID)

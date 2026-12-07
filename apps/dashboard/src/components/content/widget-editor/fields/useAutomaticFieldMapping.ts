@@ -131,6 +131,26 @@ function remap(
 }
 
 /**
+ * The configuration with a root source control connected and every slot that
+ * reads it mapped, as connecting the source in the inspector would leave it.
+ */
+export function connectDataSource(
+  fields: readonly ContentDefinitionField[],
+  configuration: WidgetConfiguration,
+  sourceKey: string,
+  source: { readonly id: string; readonly fields: readonly DataSourceField[] },
+): WidgetConfiguration {
+  return remapLevel(
+    fields,
+    { ...configuration, [sourceKey]: source.id },
+    sourceKey,
+    source.fields,
+    fields,
+    true,
+  );
+}
+
+/**
  * Follows a group and row path, however deep, to the item holding the
  * source. That item's own slots are mapped; sibling groups are not.
  */

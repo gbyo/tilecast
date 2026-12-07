@@ -30,6 +30,8 @@ import {
   formatWidgetValue,
   TilecastWidgetElement,
   emptyState,
+  fieldRef,
+  optionalBoolean,
 } from "@tilecast/widget-kit";
 
 export const NEWS_STYLES = ["lead", "headlines", "compact"] as const;
@@ -111,19 +113,6 @@ export function slotFieldKey(
     if (known.has(normalizeKey(key))) return key;
   }
   return "";
-}
-
-const MAX_FIELD_LENGTH = 120;
-
-function fieldRef(value: unknown): string | null {
-  if (value === undefined || value === null) return "";
-  if (typeof value !== "string" || value.length > MAX_FIELD_LENGTH) return null;
-  return value;
-}
-
-function optionalBoolean(value: unknown, fallback: boolean): boolean | null {
-  if (value === undefined) return fallback;
-  return typeof value === "boolean" ? value : null;
 }
 
 export function parseNewsConfig(value: unknown): ConfigResult<NewsConfig> {

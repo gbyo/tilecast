@@ -1,0 +1,126 @@
+{
+  "name": "Gallery",
+  "description": "Local headlines on a newspaper page.",
+  "frame": {
+    "width": 440,
+    "height": 248
+  },
+  "configuration": {
+    "dataSourceId": "11111111-1111-4111-8111-111111111111",
+    "heading": "Around town",
+    "maxStories": 3,
+    "showSummary": true,
+    "showPublicationTime": false,
+    "showSource": true,
+    "emptyText": "",
+    "displayStyle": "headlines",
+    "backgroundColor": "#FBF9F4",
+    "foregroundColor": "#1B1B1B"
+  },
+  "context": {
+    "now": "2026-10-15T15:00:00Z"
+  },
+  "documents": {
+    "11111111-1111-4111-8111-111111111111": {
+      "schemaVersion": 1,
+      "datasets": [
+        {
+          "id": "records",
+          "kind": "records",
+          "fields": [
+            {
+              "key": "title",
+              "label": "Title",
+              "type": "text",
+              "role": "headline"
+            },
+            {
+              "key": "description",
+              "label": "Summary",
+              "type": "text",
+              "role": "summary"
+            },
+            {
+              "key": "date",
+              "label": "Published",
+              "type": "datetime",
+              "role": "published_at"
+            },
+            {
+              "key": "source",
+              "label": "Source",
+              "type": "text",
+              "role": "source_name"
+            }
+          ],
+          "records": [
+            {
+              "id": "r1",
+              "values": {
+                "title": {
+                  "kind": "text",
+                  "text": "Covered bridge reopens after two-year repair"
+                },
+                "description": {
+                  "kind": "text",
+                  "text": "Cars return Saturday. Cyclists get the first crossing."
+                },
+                "date": {
+                  "kind": "datetime",
+                  "datetime": "2026-10-15T12:00:00Z"
+                },
+                "source": {
+                  "kind": "text",
+                  "text": "Harbor Point Ledger"
+                }
+              }
+            },
+            {
+              "id": "r2",
+              "values": {
+                "title": {
+                  "kind": "text",
+                  "text": "Robotics team takes first at regionals"
+                },
+                "description": {
+                  "kind": "text",
+                  "text": "Their walnut-sorting robot heads to the state final."
+                },
+                "date": {
+                  "kind": "datetime",
+                  "datetime": "2026-10-14T20:00:00Z"
+                },
+                "source": {
+                  "kind": "text",
+                  "text": "Harbor Point Ledger"
+                }
+              }
+            },
+            {
+              "id": "r3",
+              "values": {
+                "title": {
+                  "kind": "text",
+                  "text": "Night market adds a second weekend"
+                },
+                "description": {
+                  "kind": "text",
+                  "text": "Forty stalls, live music, and later ferries."
+                },
+                "date": {
+                  "kind": "datetime",
+                  "datetime": "2026-10-14T15:00:00Z"
+                },
+                "source": {
+                  "kind": "text",
+                  "text": "Harbor Point Ledger"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "expect": "ready"
+}
