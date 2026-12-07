@@ -22,7 +22,7 @@
     "@tilecast/player-runtime": "*"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@tilecast/api-schema": "*",
     "@types/node": "^26.6.11",
     "fake-indexeddb": "^6.2.8",

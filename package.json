@@ -65,12 +65,12 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@playwright/test": "^1.65.1",
-    "@redocly/cli": "2.84.0",
+    "@playwright/test": "^1.65.2",
+    "@redocly/cli": "2.87.0",
     "@rrweb/record": "^2.3.1",
     "@vitest/coverage-v8": "^5.1.2",
     "openapi-typescript": "7.13.0",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "sharp": "^0.35.5",
     "yaml": "^2.9.1"
   },
