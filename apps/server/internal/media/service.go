@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -45,6 +46,10 @@ type Service struct {
 	pluginGate  PluginSourceGate
 	packageGate PackageSourceGate
 	hooks       FinalizationHooks
+	// appends orders the chunks of one upload; finalizations bounds the uploads
+	// that finalize at the same time.
+	appends       keyedLock
+	finalizations chan struct{}
 	// uploadAuthorizer re-decides, inside the transaction that registers an
 	// uploaded asset, whether the upload's creator may still place content in
 	// its destination folder. It is nil only in tests that construct the
@@ -141,7 +146,7 @@ type finalizationDB interface {
 }
 
 func NewService(db *pgxpool.Pool, storage Storage, cfg Config) *Service {
-	return &Service{db: db, storage: storage, cfg: cfg, definitions: contentdefs.MustLoad()}
+	return &Service{db: db, storage: storage, cfg: cfg, definitions: contentdefs.MustLoad(), finalizations: make(chan struct{}, maxConcurrentFinalizations)}
 }
 func (s *Service) Storage() Storage                                   { return s.storage }
 func (s *Service) SetAssetInvalidator(invalidator AssetInvalidator)   { s.invalidator = invalidator }
@@ -237,16 +242,21 @@ func (s *Service) GetUpload(ctx context.Context, id, userID uuid.UUID) (Upload, 
 	return u, nil
 }
 
+// AppendUpload writes one chunk at expectedOffset. The client decides how long
+// the body takes to arrive, so no database connection is held while it does:
+// a few slow uploads would otherwise occupy the whole pool and stop every other
+// request, including Players. One in-process lock per upload orders the chunks,
+// and the transaction that records the new offset decides the session again.
 func (s *Service) AppendUpload(ctx context.Context, id, userID uuid.UUID, expectedOffset int64, body io.Reader) (Upload, error) {
-	tx, err := s.db.Begin(ctx)
+	unlock, err := s.appends.lock(ctx, id)
 	if err != nil {
 		return Upload{}, err
 	}
-	defer tx.Rollback(ctx) //nolint:errcheck
+	defer unlock()
 	var u Upload
 	var key string
 	u.ID = id
-	err = tx.QueryRow(ctx, `SELECT original_filename,declared_mime_type,expected_size,current_offset,status,expires_at,temporary_storage_key FROM upload_sessions WHERE id=$1 AND created_by=$2 FOR UPDATE`, id, userID).Scan(&u.OriginalFilename, &u.DeclaredMIMEType, &u.ExpectedSize, &u.CurrentOffset, &u.Status, &u.ExpiresAt, &key)
+	err = s.db.QueryRow(ctx, `SELECT original_filename,declared_mime_type,expected_size,current_offset,status,expires_at,temporary_storage_key FROM upload_sessions WHERE id=$1 AND created_by=$2`, id, userID).Scan(&u.OriginalFilename, &u.DeclaredMIMEType, &u.ExpectedSize, &u.CurrentOffset, &u.Status, &u.ExpiresAt, &key)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Upload{}, ErrNotFound
 	}
@@ -254,8 +264,7 @@ func (s *Service) AppendUpload(ctx context.Context, id, userID uuid.UUID, expect
 		return Upload{}, err
 	}
 	if time.Now().After(u.ExpiresAt) {
-		_, _ = tx.Exec(ctx, `UPDATE upload_sessions SET status='expired',failure_code='upload_expired' WHERE id=$1`, id)
-		_ = tx.Commit(ctx)
+		_, _ = s.db.Exec(ctx, `UPDATE upload_sessions SET status='expired',failure_code='upload_expired' WHERE id=$1 AND status IN ('pending','uploading')`, id)
 		return Upload{}, ErrUploadExpired
 	}
 	if u.Status != UploadPending && u.Status != UploadUploading {
@@ -263,6 +272,16 @@ func (s *Service) AppendUpload(ctx context.Context, id, userID uuid.UUID, expect
 	}
 	if expectedOffset != u.CurrentOffset {
 		return Upload{}, ErrOffsetMismatch
+	}
+	u.UploadEndpoint = "/api/v1/uploads/" + id.String()
+	u.MaximumSize = s.cfg.MaxUploadBytes
+	remaining := u.ExpectedSize - u.CurrentOffset
+	if remaining == 0 {
+		// Every byte is recorded, so a finalization may already own the file.
+		if n, _ := io.CopyN(io.Discard, body, 1); n > 0 {
+			return Upload{}, ErrUploadTooLarge
+		}
+		return u, nil
 	}
 	file, err := s.storage.CreateUpload(key)
 	if err != nil {
@@ -272,10 +291,10 @@ func (s *Service) AppendUpload(ctx context.Context, id, userID uuid.UUID, expect
 	if _, err := file.Seek(u.CurrentOffset, io.SeekStart); err != nil {
 		return Upload{}, err
 	}
-	remaining := u.ExpectedSize - u.CurrentOffset
 	written, copyErr := io.Copy(file, io.LimitReader(body, remaining+1))
 	if copyErr != nil || written > remaining {
 		_ = file.Truncate(u.CurrentOffset)
+		s.discardCancelledUpload(id, key)
 		if copyErr != nil {
 			return Upload{}, copyErr
 		}
@@ -283,19 +302,17 @@ func (s *Service) AppendUpload(ctx context.Context, id, userID uuid.UUID, expect
 	}
 	if err := file.Sync(); err != nil {
 		_ = file.Truncate(u.CurrentOffset)
+		s.discardCancelledUpload(id, key)
 		return Upload{}, err
 	}
 	u.CurrentOffset += written
 	u.Status = UploadUploading
-	if _, err := tx.Exec(ctx, `UPDATE upload_sessions SET current_offset=$1,status='uploading' WHERE id=$2`, u.CurrentOffset, id); err != nil {
-		_ = file.Truncate(expectedOffset)
-		return Upload{}, err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		// A commit error is ambiguous: PostgreSQL may have recorded the new
-		// offset. Truncate only when the old offset is confirmed. Otherwise
-		// the written bytes stay; a retry from the old offset overwrites
-		// them, and a committed offset still has its bytes on disk.
+	recorded, err := s.recordUploadOffset(ctx, id, expectedOffset, u.CurrentOffset)
+	if err != nil {
+		// An error is ambiguous: PostgreSQL may have recorded the new offset.
+		// Truncate only when the old offset is confirmed. Otherwise the written
+		// bytes stay; a retry from the old offset overwrites them, and a recorded
+		// offset still has its bytes on disk.
 		var stored int64
 		if checkErr := s.db.QueryRow(ctx, `SELECT current_offset FROM upload_sessions WHERE id=$1`, id).Scan(&stored); checkErr != nil {
 			return Upload{}, err
@@ -306,38 +323,118 @@ func (s *Service) AppendUpload(ctx context.Context, id, userID uuid.UUID, expect
 			}
 			return Upload{}, err
 		}
+		return u, nil
 	}
-	u.UploadEndpoint = "/api/v1/uploads/" + id.String()
-	u.MaximumSize = s.cfg.MaxUploadBytes
+	if !recorded {
+		// The session was cancelled, expired, or removed during the transfer.
+		s.discardCancelledUpload(id, key)
+		return Upload{}, ErrUploadUnavailable
+	}
 	return u, nil
 }
 
+// recordUploadOffset moves a session from one offset to the next and reports
+// whether it was still accepting bytes at the old one.
+func (s *Service) recordUploadOffset(ctx context.Context, id uuid.UUID, from, to int64) (bool, error) {
+	tag, err := s.db.Exec(ctx, `UPDATE upload_sessions SET current_offset=$2,status='uploading' WHERE id=$1 AND current_offset=$3 AND status IN ('pending','uploading')`, id, to, from)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
+// discardCancelledUpload removes a temporary file that a chunk recreated after
+// its session was cancelled. It outlives the request, which may be the one that
+// the client aborted.
+func (s *Service) discardCancelledUpload(id uuid.UUID, key string) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	var cancelled bool
+	err := s.db.QueryRow(ctx, `SELECT status='cancelled' FROM upload_sessions WHERE id=$1`, id).Scan(&cancelled)
+	if cancelled || errors.Is(err, pgx.ErrNoRows) {
+		_ = s.storage.Delete(key)
+	}
+}
+
+// keyedLock is a context-aware mutex per upload.
+type keyedLock struct {
+	mu   sync.Mutex
+	held map[uuid.UUID]*keyedLockEntry
+}
+
+type keyedLockEntry struct {
+	slot  chan struct{}
+	users int
+}
+
+func (l *keyedLock) lock(ctx context.Context, id uuid.UUID) (func(), error) {
+	l.mu.Lock()
+	if l.held == nil {
+		l.held = map[uuid.UUID]*keyedLockEntry{}
+	}
+	entry := l.held[id]
+	if entry == nil {
+		entry = &keyedLockEntry{slot: make(chan struct{}, 1)}
+		l.held[id] = entry
+	}
+	entry.users++
+	l.mu.Unlock()
+	leave := func() {
+		l.mu.Lock()
+		defer l.mu.Unlock()
+		if entry.users--; entry.users == 0 {
+			delete(l.held, id)
+		}
+	}
+	select {
+	case entry.slot <- struct{}{}:
+		return func() { <-entry.slot; leave() }, nil
+	case <-ctx.Done():
+		leave()
+		return nil, ctx.Err()
+	}
+}
+
+// maxConcurrentFinalizations bounds the uploads that hold a pooled connection
+// while their bytes are hashed and moved.
+const maxConcurrentFinalizations = 2
+
 func (s *Service) FinalizeUpload(ctx context.Context, id, userID uuid.UUID) (Asset, error) {
-	conn, err := s.db.Acquire(ctx)
+	assetID, err := s.finalizeUpload(ctx, id, userID)
 	if err != nil {
 		return Asset{}, err
 	}
-	released, unlocked := false, false
-	defer func() {
-		if !released {
-			conn.Release()
-		}
-	}()
+	// The finalization's connection is back in the pool before the asset is
+	// read. A caller that waits for a second connection while it keeps its first
+	// deadlocks the pool once enough uploads finish together.
+	return s.GetAsset(ctx, assetID)
+}
+
+func (s *Service) finalizeUpload(ctx context.Context, id, userID uuid.UUID) (uuid.UUID, error) {
+	select {
+	case s.finalizations <- struct{}{}:
+		defer func() { <-s.finalizations }()
+	case <-ctx.Done():
+		return uuid.Nil, ctx.Err()
+	}
+	conn, err := s.db.Acquire(ctx)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	defer conn.Release()
 	// A finalization crosses two durable systems (PostgreSQL and storage). A
 	// row lock alone ends when the status transition commits, which allowed a
 	// concurrent retry to inspect or move the same temporary object. Hold a
 	// stable per-upload advisory lock for the entire hand-off and registration.
 	if _, err = conn.Exec(ctx, `SELECT pg_advisory_lock(hashtextextended($1,0))`, id.String()); err != nil {
-		return Asset{}, err
+		return uuid.Nil, err
 	}
 	defer func() {
-		if !unlocked {
-			_, _ = conn.Exec(context.Background(), `SELECT pg_advisory_unlock(hashtextextended($1,0))`, id.String())
-		}
+		_, _ = conn.Exec(context.Background(), `SELECT pg_advisory_unlock(hashtextextended($1,0))`, id.String())
 	}()
 	tx, err := conn.Begin(ctx)
 	if err != nil {
-		return Asset{}, err
+		return uuid.Nil, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 	var status UploadStatus
@@ -351,27 +448,22 @@ func (s *Service) FinalizeUpload(ctx context.Context, id, userID uuid.UUID) (Ass
 	var preparedHash []byte
 	err = tx.QueryRow(ctx, `SELECT organization_id,original_filename,declared_mime_type,expected_size,current_offset,temporary_storage_key,status,expires_at,resulting_asset_id,final_asset_id,final_variant_id,final_storage_key,final_asset_type,final_detected_mime_type,final_sha256 FROM upload_sessions WHERE id=$1 AND created_by=$2 FOR UPDATE`, id, userID).Scan(&organizationID, &filename, &declared, &expected, &offset, &key, &status, &expires, &existing, &preparedAssetID, &preparedVariantID, &preparedKey, &preparedType, &preparedMIME, &preparedHash)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Asset{}, ErrNotFound
+		return uuid.Nil, ErrNotFound
 	}
 	if err != nil {
-		return Asset{}, err
+		return uuid.Nil, err
 	}
 	if status == UploadFinalized && existing != nil {
-		_ = tx.Commit(ctx)
-		_, _ = conn.Exec(context.Background(), `SELECT pg_advisory_unlock(hashtextextended($1,0))`, id.String())
-		unlocked = true
-		conn.Release()
-		released = true
-		return s.GetAsset(ctx, *existing)
+		return *existing, tx.Commit(ctx)
 	}
 	if status != UploadFinalizing && time.Now().After(expires) {
-		return Asset{}, ErrUploadExpired
+		return uuid.Nil, ErrUploadExpired
 	}
 	if status != UploadPending && status != UploadUploading && status != UploadFinalizing {
-		return Asset{}, ErrUploadUnavailable
+		return uuid.Nil, ErrUploadUnavailable
 	}
 	if status != UploadFinalizing && offset != expected {
-		return Asset{}, ErrUploadIncomplete
+		return uuid.Nil, ErrUploadIncomplete
 	}
 	// Refuse before any state changes when the destination is no longer
 	// allowed, so the session stays pending and its creator can cancel it. A
@@ -379,7 +471,7 @@ func (s *Service) FinalizeUpload(ctx context.Context, id, userID uuid.UUID) (Ass
 	// which fails it cleanly instead of leaving it for the reconciler.
 	if status != UploadFinalizing {
 		if err := s.authorizeUploadDestination(ctx, tx, id, userID); err != nil {
-			return Asset{}, err
+			return uuid.Nil, err
 		}
 	}
 	assetID, variantID := ids.New(ctx), uuid.New()
@@ -391,18 +483,18 @@ func (s *Service) FinalizeUpload(ctx context.Context, id, userID uuid.UUID) (Ass
 	}
 	if status != UploadFinalizing {
 		if _, err := tx.Exec(ctx, `UPDATE upload_sessions SET status='finalizing',final_asset_id=COALESCE(final_asset_id,$2),final_variant_id=COALESCE(final_variant_id,$3) WHERE id=$1`, id, assetID, variantID); err != nil {
-			return Asset{}, err
+			return uuid.Nil, err
 		}
 	} else if preparedAssetID == nil || preparedVariantID == nil {
 		// Rows created before the recovery journal was added may be finalizing
 		// without one or both generated IDs. Repair that state while the row is
 		// still locked so concurrent retries use the same identity.
 		if _, err := tx.Exec(ctx, `UPDATE upload_sessions SET final_asset_id=COALESCE(final_asset_id,$2),final_variant_id=COALESCE(final_variant_id,$3) WHERE id=$1 AND status='finalizing'`, id, assetID, variantID); err != nil {
-			return Asset{}, err
+			return uuid.Nil, err
 		}
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return Asset{}, err
+		return uuid.Nil, err
 	}
 
 	// A finalizing row is a durable hand-off record. If the process died after
@@ -434,17 +526,17 @@ func (s *Service) FinalizeUpload(ctx context.Context, id, userID uuid.UUID) (Ass
 	file, err := s.storage.Open(sourceKey)
 	if err != nil {
 		if status == UploadFinalizing && finalKey != "" {
-			return Asset{}, err
+			return uuid.Nil, err
 		}
-		return Asset{}, s.failUploadOn(ctx, conn, id, "media_inspection_failed", err)
+		return uuid.Nil, s.failUploadOn(ctx, conn, id, "media_inspection_failed", err)
 	}
 	stat, err := file.Stat()
 	if err != nil || stat.Size() != expected {
 		_ = file.Close()
 		if sourceKey == finalKey && finalKey != "" {
-			return Asset{}, s.failUploadOn(ctx, conn, id, "media_finalization_corrupt", ErrUploadIncomplete)
+			return uuid.Nil, s.failUploadOn(ctx, conn, id, "media_finalization_corrupt", ErrUploadIncomplete)
 		}
-		return Asset{}, s.failUploadOn(ctx, conn, id, "upload_incomplete", ErrUploadIncomplete)
+		return uuid.Nil, s.failUploadOn(ctx, conn, id, "upload_incomplete", ErrUploadIncomplete)
 	}
 	{
 		hasher := sha256.New()
@@ -452,29 +544,29 @@ func (s *Service) FinalizeUpload(ctx context.Context, id, userID uuid.UUID) (Ass
 		n, readErr := io.ReadFull(file, header)
 		if readErr != nil && !errors.Is(readErr, io.ErrUnexpectedEOF) {
 			_ = file.Close()
-			return Asset{}, s.failUploadOn(ctx, conn, id, "media_inspection_failed", readErr)
+			return uuid.Nil, s.failUploadOn(ctx, conn, id, "media_inspection_failed", readErr)
 		}
 		header = header[:n]
 		if _, err := file.Seek(0, io.SeekStart); err != nil {
 			_ = file.Close()
-			return Asset{}, err
+			return uuid.Nil, err
 		}
 		if _, err := io.Copy(hasher, file); err != nil {
 			_ = file.Close()
-			return Asset{}, s.failUploadOn(ctx, conn, id, "media_inspection_failed", err)
+			return uuid.Nil, s.failUploadOn(ctx, conn, id, "media_inspection_failed", err)
 		}
 		actualHash := hasher.Sum(nil)
 		if len(sum) == 0 {
 			sum = actualHash
 		} else if !bytes.Equal(sum, actualHash) {
 			_ = file.Close()
-			return Asset{}, s.failUploadOn(ctx, conn, id, "media_finalization_corrupt", errors.New("final media hash changed"))
+			return uuid.Nil, s.failUploadOn(ctx, conn, id, "media_finalization_corrupt", errors.New("final media hash changed"))
 		}
 		if detectedType == "" {
 			detected, detectErr := DetectType(header)
 			if detectErr != nil {
 				_ = file.Close()
-				return Asset{}, s.failUploadOn(ctx, conn, id, "unsupported_media_type", detectErr)
+				return uuid.Nil, s.failUploadOn(ctx, conn, id, "unsupported_media_type", detectErr)
 			}
 			detectedType, detectedMIME, extension = detected.AssetType, detected.MIMEType, detected.Extension
 		}
@@ -487,22 +579,22 @@ func (s *Service) FinalizeUpload(ctx context.Context, id, userID uuid.UUID) (Ass
 		finalKey = OriginalKey(assetID, extension)
 	}
 	if detectedType == "" || detectedMIME == "" {
-		return Asset{}, s.failUploadOn(ctx, conn, id, "media_inspection_failed", errors.New("finalization metadata is missing"))
+		return uuid.Nil, s.failUploadOn(ctx, conn, id, "media_inspection_failed", errors.New("finalization metadata is missing"))
 	}
 	// Persist the identity of the object before registering the Asset. A crash
 	// after this update and before the registration commit is recoverable.
 	if s.hooks.BeforeIdentityPersist != nil {
 		if err := s.hooks.BeforeIdentityPersist(); err != nil {
-			return Asset{}, err
+			return uuid.Nil, err
 		}
 	}
 	if _, err := conn.Exec(ctx, `UPDATE upload_sessions SET final_asset_id=$2,final_variant_id=$3,final_storage_key=$4,final_asset_type=$5,final_detected_mime_type=$6,final_sha256=$7 WHERE id=$1 AND status='finalizing'`, id, assetID, variantID, finalKey, detectedType, detectedMIME, sum); err != nil {
-		return Asset{}, err
+		return uuid.Nil, err
 	}
 	if sourceKey != finalKey {
 		if err := s.storage.Commit(key, finalKey); err != nil {
 			// Leave the finalizing row and temporary object in place for a safe retry.
-			return Asset{}, err
+			return uuid.Nil, err
 		}
 	}
 	now := time.Now().UTC()
@@ -511,11 +603,12 @@ func (s *Service) FinalizeUpload(ctx context.Context, id, userID uuid.UUID) (Ass
 		name = "Untitled media"
 	}
 	if len(name) > 180 {
-		name = name[:180]
+		// Cut on a character boundary: PostgreSQL refuses a split UTF-8 sequence.
+		name = strings.ToValidUTF8(name[:180], "")
 	}
 	finalizationTx, err := conn.Begin(ctx)
 	if err != nil {
-		return Asset{}, err
+		return uuid.Nil, err
 	}
 	defer finalizationTx.Rollback(ctx) //nolint:errcheck
 	// The destination is decided again in the transaction that creates the
@@ -523,44 +616,44 @@ func (s *Service) FinalizeUpload(ctx context.Context, id, userID uuid.UUID) (Ass
 	// and a grant revoked since the upload began refuses it here.
 	var destination *uuid.UUID
 	if err := finalizationTx.QueryRow(ctx, `SELECT destination_folder_id FROM upload_sessions WHERE id=$1 FOR UPDATE`, id).Scan(&destination); err != nil {
-		return Asset{}, err
+		return uuid.Nil, err
 	}
 	if err := s.authorizeUploadDestination(ctx, finalizationTx, id, userID); err != nil {
 		_ = finalizationTx.Rollback(ctx)
 		if errors.Is(err, ErrOutOfScope) {
-			return Asset{}, s.failUploadOn(ctx, conn, id, "upload_destination_forbidden", err)
+			return uuid.Nil, s.failUploadOn(ctx, conn, id, "upload_destination_forbidden", err)
 		}
-		return Asset{}, err
+		return uuid.Nil, err
 	}
 	_, err = finalizationTx.Exec(ctx, `INSERT INTO assets (id,organization_id,name,type,original_filename,declared_mime_type,detected_mime_type,sha256,original_size,processing_status,created_by,created_at,updated_at,folder_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'queued',$10,$11,$11,$12) ON CONFLICT(id) DO NOTHING`, assetID, organizationID, name, detectedType, filename, declared, detectedMIME, sum, expected, userID, now, destination)
 	if err != nil {
-		return Asset{}, err
+		return uuid.Nil, err
 	}
 	_, err = finalizationTx.Exec(ctx, `INSERT INTO asset_variants (id,asset_id,kind,storage_provider,storage_key,mime_type,file_size,sha256) VALUES ($1,$2,'original','local',$3,$4,$5,$6) ON CONFLICT(asset_id,kind) DO NOTHING`, variantID, assetID, finalKey, detectedMIME, expected, sum)
 	if err != nil {
-		return Asset{}, err
+		return uuid.Nil, err
 	}
 	_, err = finalizationTx.Exec(ctx, `INSERT INTO media_jobs (id,asset_id,kind,status) VALUES ($1,$2,'inspect_asset','queued') ON CONFLICT DO NOTHING`, uuid.New(), assetID)
 	if err != nil {
-		return Asset{}, err
+		return uuid.Nil, err
 	}
 	_, err = finalizationTx.Exec(ctx, `UPDATE upload_sessions SET status='finalized',completed_at=$2,resulting_asset_id=$3 WHERE id=$1`, id, now, assetID)
 	if err != nil {
-		return Asset{}, err
+		return uuid.Nil, err
 	}
 	_, err = finalizationTx.Exec(ctx, `INSERT INTO audit_logs (id,user_id,action,resource_type,resource_id,metadata) VALUES ($1,$2,'media.upload_finalized','asset',$3,jsonb_build_object('filename',$4::text,'sizeBytes',$5::bigint))`, uuid.New(), userID, assetID.String(), filename, expected)
 	if err != nil {
-		return Asset{}, err
+		return uuid.Nil, err
 	}
 	if s.hooks.BeforeRegistrationCommit != nil {
 		if err := s.hooks.BeforeRegistrationCommit(); err != nil {
-			return Asset{}, err
+			return uuid.Nil, err
 		}
 	}
 	if err := finalizationTx.Commit(ctx); err != nil {
-		return Asset{}, err
+		return uuid.Nil, err
 	}
-	return s.GetAsset(ctx, assetID)
+	return assetID, nil
 }
 
 // authorizeUploadDestination applies the installed UploadAuthorizer to the
@@ -604,58 +697,64 @@ func (s *Service) failUploadOn(ctx context.Context, db finalizationDB, id uuid.U
 }
 
 func (s *Service) CancelUpload(ctx context.Context, id, userID uuid.UUID) error {
+	key, cleanup, err := s.cancelUpload(ctx, id, userID)
+	if err != nil || !cleanup {
+		return err
+	}
+	return s.removeCancelledUpload(ctx, id, key)
+}
+
+// cancelUpload marks the session cancelled and reports the temporary file that
+// is left to remove. Every statement uses the connection that holds the lock.
+func (s *Service) cancelUpload(ctx context.Context, id, userID uuid.UUID) (key string, cleanup bool, err error) {
 	conn, err := s.db.Acquire(ctx)
 	if err != nil {
-		return err
+		return "", false, err
 	}
 	defer conn.Release()
 	// Finalization holds this advisory lock for its whole hand-off. Waiting for
 	// it means a cancellation cannot land between a finalizer's status check and
 	// its asset registration.
 	if _, err = conn.Exec(ctx, `SELECT pg_advisory_lock(hashtextextended($1,0))`, id.String()); err != nil {
-		return err
+		return "", false, err
 	}
 	defer func() {
 		_, _ = conn.Exec(context.Background(), `SELECT pg_advisory_unlock(hashtextextended($1,0))`, id.String())
 	}()
-	tx, err := s.db.Begin(ctx)
+	tx, err := conn.Begin(ctx)
 	if err != nil {
-		return err
+		return "", false, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	var key string
 	var status UploadStatus
 	var marker *string
 	err = tx.QueryRow(ctx, `SELECT temporary_storage_key,status,failure_code FROM upload_sessions WHERE id=$1 AND created_by=$2 FOR UPDATE`, id, userID).Scan(&key, &status, &marker)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return ErrNotFound
+		return "", false, ErrNotFound
 	}
 	if err != nil {
-		return err
+		return "", false, err
 	}
 	if status == UploadFinalized {
-		return ErrUploadUnavailable
+		return "", false, ErrUploadUnavailable
 	}
 	if status == UploadCancelled {
 		if err = tx.Commit(ctx); err != nil {
-			return err
+			return "", false, err
 		}
 		// A cancellation whose file delete failed stays marked until the file is gone.
-		if marker != nil && *marker == uploadCancelledCleanupPending {
-			return s.removeCancelledUpload(ctx, id, key)
-		}
-		return nil
+		return key, marker != nil && *marker == uploadCancelledCleanupPending, nil
 	}
 	if _, err = tx.Exec(ctx, `UPDATE upload_sessions SET status='cancelled',failure_code=$2 WHERE id=$1`, id, uploadCancelledCleanupPending); err != nil {
-		return err
+		return "", false, err
 	}
 	if _, err = tx.Exec(ctx, `INSERT INTO audit_logs (id,user_id,action,resource_type,resource_id) VALUES ($1,$2,'media.upload_cancelled','upload',$3)`, uuid.New(), userID, id.String()); err != nil {
-		return err
+		return "", false, err
 	}
 	if err = tx.Commit(ctx); err != nil {
-		return err
+		return "", false, err
 	}
-	return s.removeCancelledUpload(ctx, id, key)
+	return key, true, nil
 }
 
 // uploadCancelledCleanupPending marks a cancelled session whose temporary file

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -12,10 +13,21 @@ import (
 	"github.com/pressly/goose/v3"
 )
 
+// minimumPoolConns stays far below PostgreSQL's default of 100 connections.
+const minimumPoolConns = 20
+
 func Open(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 	config, err := pgxpool.ParseConfig(databaseURL)
 	if err != nil {
 		return nil, fmt.Errorf("parse pool config: %w", err)
+	}
+
+	// pgxpool sizes a pool from the CPU count, which is four connections on the
+	// small hosts Tilecast is meant for. Waiting on the database takes no CPU, so
+	// that only lets a few slow requests hold up every Player and Studio request.
+	// An operator's own pool_max_conns stays in force.
+	if !strings.Contains(databaseURL, "pool_max_conns") && config.MaxConns < minimumPoolConns {
+		config.MaxConns = minimumPoolConns
 	}
 
 	// google/uuid slices are not registered by pgx automatically. Deployment
