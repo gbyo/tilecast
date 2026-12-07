@@ -200,19 +200,36 @@ test("create", async ({ page }, info) => {
       height: area.height * scale,
     };
   };
-  // Drags the selected layer's corner until it has this size. The editor
-  // stops at the canvas edge, so a size past the edge fills to it.
-  const resize = async (width: number, height: number, duration: number) => {
+  // The editor stops a layer at the canvas edge and moves it on a 10 px
+  // grid. A target past the edge or between grid lines would leave the
+  // pointer off the layer it holds, so every target is one the layer reaches.
+  const fits = (x: number, y: number, width: number, height: number) =>
+    expect(
+      x >= 0 && y >= 0 && x + width <= 1920 && y + height <= 1080,
+      `${width}x${height} at ${x},${y} fits the canvas`,
+    ).toBe(true);
+  // Drags the selected layer's corner until it has this size.
+  const resize = async (width: number, height: number) => {
     const area = await selected();
+    fits(Math.round(area.x), Math.round(area.y), width, height);
     await director.drag(
       await at(area.x + area.width, area.y + area.height),
       await at(area.x + width, area.y + height),
-      duration,
+    );
+  };
+  // Drags the selected layer by its middle until its corner is at x, y.
+  const place = async (x: number, y: number) => {
+    const area = await selected();
+    fits(x, y, area.width, area.height);
+    expect(x % 10 === 0 && y % 10 === 0, `${x},${y} is on the grid`).toBe(true);
+    await director.drag(
+      await at(area.x + area.width / 2, area.y + area.height / 2),
+      await at(x + area.width / 2, y + area.height / 2),
     );
   };
 
   // Pinches where the pointer is and pans until the canvas is large and
-  // centered, clear of the dock and of the toast that confirms publishing.
+  // centered, clear of the dock, for the chapter's first frame.
   const reveal = async () => {
     const width = 1180;
     await page.keyboard.down("Control");
@@ -267,24 +284,17 @@ test("create", async ({ page }, info) => {
   // Back to the whole canvas, clear of the inspector.
   await page.keyboard.press("ControlOrMeta+0");
   await director.pause(700);
-  const art = await selected();
-  // Along the center guide first, then up into the corner.
-  await director.moveTo(await at(960, 540));
-  await page.mouse.down();
-  await director.pause(90);
-  await director.moveTo(await at(960 + 1020 - art.x, 540), { duration: 850 });
-  await director.pause(250);
-  await director.moveTo(await at(960 + 1020 - art.x, 540 - art.y - 12), {
-    duration: 650,
-  });
-  await page.mouse.up();
-  await director.pause(200);
-  await resize(1000, 850, 1100);
+  // Up into the top right, then grown to the bottom of the green field and
+  // the right edge of the canvas.
+  await place(1020, 0);
+  await director.pause(300);
+  await resize(900, 850);
   await director.pause(350);
 
+  // The green field grows to the right edge, under the artwork.
   await director.click(await at(940, 760));
   await director.pause(250);
-  await resize(2000, 850, 1200);
+  await resize(1920, 850);
   await director.pause(300);
   // Collapsed, the inspector leaves the QR Code's corner clear. It stays
   // collapsed for the next selection.
@@ -295,26 +305,18 @@ test("create", async ({ page }, info) => {
 
   await director.click(add);
   await director.pause(350);
-  await director.click(
-    page.getByRole("option", { name: /Take climate action/ }),
-  );
+  await director.click(page.getByRole("option", { name: /^Learn more/ }));
   await expect(page.locator(".layout-selection-outline")).toBeVisible();
   await director.pause(350);
-  await resize(190, 190, 700);
-  await director.pause(150);
-  const code = await selected();
-  await director.drag(
-    await at(code.x + code.width / 2, code.y + code.height / 2),
-    await at(1684 + code.width / 2, 874 + code.height / 2),
-    1000,
-  );
+  await resize(190, 190);
+  await director.pause(200);
+  await place(1680, 870);
   await director.pause(300);
-  // The empty workspace beside the canvas clears the selection.
-  const beside = await at(1920, 874 + code.height / 2);
+  // The empty workspace beside the canvas clears the selection, so the
+  // finished poster shows without editor chrome.
+  const beside = await at(1920, 965);
   await director.click({ x: beside.x + 60, y: beside.y });
-  await director.pause(150);
-  await reveal();
-  await director.pause(600);
+  await director.pause(700);
   const publish = page.getByRole("button", { name: "Publish", exact: true });
   await director.click(publish);
   await expect(page.getByText("9 screens across 3 locations")).toBeVisible();
