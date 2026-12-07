@@ -32,6 +32,8 @@ shallow clone shows the wrong date. Use a full clone.
 | `src/components/SetupAdvisor.astro` | The Setup Advisor wizard shown on `/setup/`                          |
 | `src/setup-advisor/model.ts`        | Advisor questions, decision rules, and the guide each step links to  |
 | `src/setup-advisor/model.test.ts`   | Tests for the rules and for every guide link the advisor can show    |
+| `src/components/Calculator.astro`   | The calculator form and results shown on each `/tools/` page         |
+| `src/tools/`                        | Calculator fields, formulas, result rendering, and their tests       |
 | `src/styles/tilecast.css`           | Starlight theme variables mapped to `@tilecast/design-tokens`        |
 | `scripts/check-links.mjs`           | Post-build check for internal links and heading anchors              |
 | `scripts/check-redirects.mjs`       | Checks the redirect registry and the links that point at a redirect  |
@@ -70,7 +72,7 @@ not a table of contents, and not every public page belongs in it.
 
 - The sidebar has eight groups: Start here, Create & publish, Screens &
   players, Manage Tilecast, Automate & extend, Troubleshooting, Developers,
-  and Reference. Home, News, Guides, and Privacy stand alone.
+  and Reference. Home, News, Guides, Calculators, and Privacy stand alone.
 - Keep each group to direct links. Do not add a subgroup. Put deeper material
   on a hub page instead.
 - A deeper page can stay out of the sidebar when its hub links to it. It stays
@@ -121,6 +123,16 @@ The page at `/setup/` is an interactive wizard that recommends a deployment and 
 - Change questions, rules, and recommendation text in `src/setup-advisor/model.ts`. The first rule in `TOPOLOGY_RULES` that applies wins; there is no scoring.
 - Each step in `STEPS` links to a public page. The wizard builds its links at run time, so the link checker cannot see them. `model.test.ts` checks that every page and heading exists, so run `npm test` after you rename or move one of those guides.
 - Keep the commands in the guides, not in the advisor. The advisor routes readers to the canonical page.
+
+## Calculators
+
+The pages below `/tools/` are calculators for any signage platform. They run only in the browser and need no account.
+
+- Each calculator is a `Tool` in `src/tools/`: groups of fields and a pure `calculate()` that returns formatted results. `src/tools/index.ts` registers it, and an `.mdx` page below `src/content/docs/tools/` shows it with `<Calculator tool="<id>" />`.
+- The build renders the results for the default values, so the page has an example without JavaScript. The browser renders the same HTML with `src/tools/render.ts` after each change.
+- The URL fragment keeps the values that differ from the defaults, so a reader can bookmark or share a calculation.
+- `src/tools/tools.test.ts` checks the formulas, the limits of every field, and that each calculator has a page. Run `npm test` after you change a formula or a field.
+- Explain each formula on its page under "How the calculator works". When a formula changes, change that section in the same commit.
 
 ## Drafts and search
 

@@ -25,5 +25,6 @@ Tilecast aligns presentation position, not the physical refresh clocks of separa
 
 An offline member leaves its portion of the wall incomplete. Arrange a way to reach each Player for maintenance.
 
+- [Calculate the wall's canvas and size](../../tools/video-wall-calculator/).
 - [Configure Span panel geometry](../../screens/span-video-walls/).
 - [Choose Player hardware](../choose-a-signage-player/).

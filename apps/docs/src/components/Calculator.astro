@@ -1,0 +1,618 @@
+---
+// One calculator from src/tools/. The fields and the results for the default
+// values are rendered at build time; the script recalculates in the browser.
+import { TOOLS } from "../tools/index.ts";
+import { defaults } from "../tools/model.ts";
+import { renderResult } from "../tools/render.ts";
+
+interface Props {
+  tool: string;
+}
+
+const tool = TOOLS[Astro.props.tool];
+if (!tool) throw new Error(`Unknown calculator: ${Astro.props.tool}`);
+const initial = renderResult(tool.calculate(defaults(tool)));
+const id = (field: string) => `calc-${tool.id}-${field}`;
+---
+
+<div class="calc not-content" data-calc={tool.id}>
+  <div class="calc-layout">
+  <form class="calc-form" data-form novalidate>
+    {
+      tool.groups.map((group) => (
+        <fieldset class="calc-group">
+          <legend>{group.title}</legend>
+          {group.fields.map((field) => {
+            const describedBy = [
+              field.help ? `${id(field.id)}-help` : "",
+              field.kind === "number" ? `${id(field.id)}-error` : "",
+            ]
+              .filter(Boolean)
+              .join(" ");
+            if (field.kind === "number") {
+              return (
+                <div class="calc-field" data-field={field.id} hidden={field.when ? !field.when(defaults(tool)) : undefined}>
+                  <label for={id(field.id)}>{field.label}</label>
+                  <div class="calc-input">
+                    <input
+                      id={id(field.id)}
+                      name={field.id}
+                      type="number"
+                      inputmode={field.integer ? "numeric" : "decimal"}
+                      min={field.min}
+                      max={field.max}
+                      step={field.step}
+                      value={field.default}
+                      required
+                      aria-describedby={describedBy}
+                    />
+                    {field.unit && <span class="calc-unit" aria-hidden="true">{field.unit}</span>}
+                  </div>
+                  {field.help && <p class="calc-help" id={`${id(field.id)}-help`}>{field.help}</p>}
+                  <p class="calc-error" id={`${id(field.id)}-error`} data-error hidden />
+                </div>
+              );
+            }
+            if (field.display === "radio") {
+              return (
+                <fieldset class="calc-field calc-radio" data-field={field.id} aria-describedby={field.help ? `${id(field.id)}-help` : undefined}>
+                  <legend>{field.label}</legend>
+                  <div class="calc-options">
+                    {field.options.map((option) => (
+                      <label>
+                        <input type="radio" name={field.id} value={option.value} checked={option.value === field.default} />
+                        <span>{option.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                  {field.help && <p class="calc-help" id={`${id(field.id)}-help`}>{field.help}</p>}
+                </fieldset>
+              );
+            }
+            return (
+              <div class="calc-field" data-field={field.id}>
+                <label for={id(field.id)}>{field.label}</label>
+                <select id={id(field.id)} name={field.id} aria-describedby={field.help ? `${id(field.id)}-help` : undefined}>
+                  {field.options.map((option) => (
+                    <option value={option.value} selected={option.value === field.default}>{option.label}</option>
+                  ))}
+                </select>
+                {field.help && <p class="calc-help" id={`${id(field.id)}-help`}>{field.help}</p>}
+              </div>
+            );
+          })}
+        </fieldset>
+      ))
+    }
+    <div class="calc-actions" data-actions hidden>
+      <button type="button" class="calc-button secondary" data-copy>Copy results</button>
+      <button type="button" class="calc-button minimal" data-reset>Reset</button>
+    </div>
+    <p class="calc-copy-status" role="status" data-copy-status></p>
+    <textarea class="calc-copy-fallback" readonly rows="10" aria-label="Results to copy" data-copy-fallback hidden></textarea>
+  </form>
+
+  <section class="calc-results" aria-labelledby={id("results")}>
+    <h2 id={id("results")}>Results</h2>
+    <noscript>
+      <p class="calc-note info">
+        These results use the example values. The calculator needs JavaScript to recalculate.
+      </p>
+    </noscript>
+    <p class="calc-note warning" data-invalid hidden>
+      <strong>Check this. </strong>Correct the highlighted field to update the results.
+    </p>
+    <div class="calc-output" data-output set:html={initial} />
+    <p class="sr-only" role="status" data-announce></p>
+  </section>
+  </div>
+</div>
+
+<script>
+  import { TOOLS } from "../tools/index.ts";
+  import {
+    buildSummary,
+    decodeValues,
+    defaults,
+    encodeValues,
+    fieldsOf,
+    readValues,
+    visible,
+    type Values,
+  } from "../tools/model.ts";
+  import { announcement, renderResult } from "../tools/render.ts";
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-calc]")) {
+    const tool = TOOLS[root.dataset.calc ?? ""];
+    if (!tool) continue;
+    const form = root.querySelector<HTMLFormElement>("[data-form]")!;
+    const output = root.querySelector<HTMLElement>("[data-output]")!;
+    const invalid = root.querySelector<HTMLElement>("[data-invalid]")!;
+    const announce = root.querySelector<HTMLElement>("[data-announce]")!;
+    const copyStatus = root.querySelector<HTMLElement>("[data-copy-status]")!;
+    const fallback = root.querySelector<HTMLTextAreaElement>("[data-copy-fallback]")!;
+    const results = root.querySelector<HTMLElement>(".calc-results")!;
+    const fields = fieldsOf(tool);
+    const wrapper = (id: string) =>
+      root.querySelector<HTMLElement>(`[data-field="${id}"]`)!;
+
+    function raw() {
+      const data = new FormData(form);
+      return Object.fromEntries(
+        fields.map((field) => [field.id, data.get(field.id)?.toString()]),
+      );
+    }
+
+    function fill(values: Values) {
+      for (const field of fields) {
+        const value = String(values[field.id]);
+        if (field.kind === "choice" && field.display === "radio") {
+          for (const input of form.querySelectorAll<HTMLInputElement>(`input[name="${field.id}"]`)) {
+            input.checked = input.value === value;
+          }
+        } else {
+          const input = form.elements.namedItem(field.id) as HTMLInputElement | HTMLSelectElement;
+          input.value = value;
+        }
+      }
+    }
+
+    let current: Values = defaults(tool);
+
+    /** showErrors: after a committed change, not while typing. */
+    function update(showErrors: boolean, speak: boolean) {
+      const { values, errors } = readValues(tool, raw());
+      for (const field of fields) {
+        wrapper(field.id).hidden = !visible(field, values);
+        if (field.kind !== "number") continue;
+        const input = form.elements.namedItem(field.id) as HTMLInputElement;
+        const message = wrapper(field.id).querySelector<HTMLElement>("[data-error]")!;
+        const error = errors[field.id];
+        if (!error) {
+          input.removeAttribute("aria-invalid");
+          message.hidden = true;
+          message.textContent = "";
+        } else if (showErrors) {
+          input.setAttribute("aria-invalid", "true");
+          message.hidden = false;
+          message.textContent = error;
+        }
+      }
+      const valid = Object.keys(errors).length === 0;
+      invalid.hidden = valid || !showErrors;
+      output.classList.toggle("stale", !valid);
+      if (!valid) return;
+      current = values;
+      const result = tool.calculate(values);
+      output.innerHTML = renderResult(result);
+      const fragment = encodeValues(tool, values);
+      history.replaceState(null, "", `${location.pathname}${location.search}${fragment ? `#${fragment}` : ""}`);
+      if (speak) announce.textContent = announcement(result);
+    }
+
+    // Keep the results in view beside a long form, but only when they fit:
+    // a sticky panel taller than the window hides its own end.
+    const fit = () => {
+      const nav = document.querySelector<HTMLElement>("header")?.offsetHeight ?? 64;
+      root.classList.toggle("fits", results.offsetHeight + nav + 32 < innerHeight);
+    };
+    new ResizeObserver(fit).observe(results);
+    addEventListener("resize", fit);
+
+    form.addEventListener("input", () => update(false, false));
+    form.addEventListener("change", () => update(true, true));
+    form.addEventListener("submit", (event) => event.preventDefault());
+
+    root.querySelector("[data-reset]")!.addEventListener("click", () => {
+      fill(defaults(tool));
+      copyStatus.textContent = "";
+      fallback.hidden = true;
+      update(true, true);
+    });
+
+    root.querySelector("[data-copy]")!.addEventListener("click", async () => {
+      const summary = buildSummary(tool, current, location.href);
+      try {
+        await navigator.clipboard.writeText(summary);
+        fallback.hidden = true;
+        copyStatus.textContent = "Copied the inputs, results, and a link to this calculation.";
+      } catch {
+        fallback.value = summary;
+        fallback.hidden = false;
+        fallback.select();
+        copyStatus.textContent = "Your browser did not allow copying. Select the text below and copy it.";
+      }
+    });
+
+    root.querySelector<HTMLElement>("[data-actions]")!.hidden = false;
+    if (location.hash.length > 1) {
+      fill(decodeValues(tool, location.hash));
+      update(true, false);
+    }
+  }
+</script>
+
+<style is:global>
+  .calc {
+    --calc-border: var(--tc-site-border, var(--tc-border-default));
+    --calc-surface: var(--tc-site-surface, var(--tc-bg-surface));
+    --calc-canvas: var(--tc-site-canvas, var(--tc-bg-canvas));
+    --calc-accent: var(--tc-site-accent, var(--tc-accent));
+    --calc-radius: var(--tc-site-radius, var(--tc-radius-card));
+    margin-block: var(--tc-space-6);
+    color: var(--sl-color-white);
+    line-height: 1.5;
+    container-type: inline-size;
+  }
+  .calc-layout {
+    display: grid;
+    gap: var(--tc-space-6);
+  }
+  .calc [hidden] {
+    display: none !important;
+  }
+  .calc :is(input, select, button, textarea) {
+    box-sizing: border-box;
+    font: inherit;
+  }
+  .calc-form {
+    display: grid;
+    gap: var(--tc-space-4);
+    margin: 0;
+  }
+  .calc-group {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+    gap: var(--tc-space-4) var(--tc-space-5);
+    align-items: start;
+    margin: 0;
+    padding: var(--tc-space-4) clamp(1rem, 3vw, 1.5rem) var(--tc-space-5);
+    border: 1px solid var(--calc-border);
+    border-radius: var(--calc-radius);
+    background: var(--calc-surface);
+    min-inline-size: 0;
+  }
+  .calc-group > legend {
+    padding: 0 var(--tc-space-1);
+    font-weight: 600;
+  }
+  .calc-field {
+    display: grid;
+    gap: var(--tc-space-1);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .calc-field > label,
+  .calc-radio > legend {
+    padding: 0;
+    font-size: var(--sl-text-sm);
+    font-weight: 500;
+  }
+  .calc-input {
+    display: flex;
+    align-items: stretch;
+    border: 1px solid var(--tc-input-border);
+    border-radius: var(--tc-radius-control);
+    background: var(--tc-input-bg);
+  }
+  .calc-input:focus-within {
+    outline: 2px solid var(--tc-focus-ring);
+    outline-offset: 2px;
+  }
+  .calc-input:has(input[aria-invalid="true"]) {
+    border-color: var(--tc-status-danger-border);
+  }
+  .calc-input input {
+    flex: 1;
+    min-inline-size: 0;
+    min-block-size: 2.75rem;
+    padding: 0 var(--tc-space-3);
+    border: 0;
+    border-radius: var(--tc-radius-control);
+    background: transparent;
+    color: var(--tc-input-text);
+    font-variant-numeric: tabular-nums;
+  }
+  .calc-input input:focus-visible {
+    outline: none;
+  }
+  .calc-unit {
+    display: grid;
+    place-items: center;
+    padding: 0 var(--tc-space-3);
+    border-inline-start: 1px solid var(--tc-input-border);
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+    white-space: nowrap;
+  }
+  .calc-field select {
+    min-block-size: 2.75rem;
+    inline-size: 100%;
+    padding: 0 var(--tc-space-3);
+    border: 1px solid var(--tc-input-border);
+    border-radius: var(--tc-radius-control);
+    background: var(--tc-input-bg);
+    color: var(--tc-input-text);
+  }
+  .calc-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--tc-space-2);
+  }
+  .calc-options label {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: var(--tc-space-2);
+    min-block-size: 2.75rem;
+    padding: 0 var(--tc-space-3);
+    border: 1px solid var(--calc-border);
+    border-radius: var(--tc-radius-control);
+    background: var(--calc-canvas);
+    cursor: pointer;
+  }
+  .calc-options label:has(input:checked) {
+    border-color: var(--calc-accent);
+    background: var(--tc-site-selected, var(--sl-color-accent-low));
+  }
+  .calc-options label:has(input:focus-visible) {
+    outline: 2px solid var(--tc-focus-ring);
+    outline-offset: 2px;
+  }
+  .calc-options input {
+    margin: 0;
+    accent-color: var(--calc-accent);
+  }
+  .calc-help {
+    margin: 0;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+  }
+  .calc-error {
+    margin: 0;
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-sm);
+    font-weight: 500;
+  }
+  .calc-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--tc-space-2);
+  }
+  .calc-button {
+    min-block-size: 2.75rem;
+    padding: 0 var(--tc-space-4);
+    border: 1px solid transparent;
+    border-radius: var(--tc-radius-control);
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .calc-button.secondary {
+    background: var(--tc-button-secondary-bg);
+    border-color: var(--tc-button-secondary-border);
+    color: var(--tc-button-secondary-text);
+  }
+  .calc-button.secondary:hover {
+    background: var(--tc-button-secondary-hover-bg);
+  }
+  .calc-button.minimal {
+    background: transparent;
+    color: var(--sl-color-text-accent);
+  }
+  .calc-button.minimal:hover {
+    text-decoration: underline;
+  }
+  .calc-copy-status {
+    margin: 0;
+  }
+  .calc-copy-status:empty {
+    display: none;
+  }
+  .calc-copy-fallback {
+    inline-size: 100%;
+    padding: var(--tc-space-3);
+    border: 1px solid var(--tc-input-border);
+    border-radius: var(--tc-radius-control);
+    background: var(--tc-input-bg);
+    color: var(--tc-input-text);
+    font-family: var(--sl-font-mono);
+    font-size: var(--sl-text-sm);
+  }
+  .calc-results {
+    min-inline-size: 0;
+  }
+  .calc-results h2 {
+    margin: 0 0 var(--tc-space-3);
+    font-size: var(--sl-text-2xl);
+    font-weight: 600;
+  }
+  .calc-output {
+    display: grid;
+    gap: var(--tc-space-5);
+  }
+  .calc-output.stale {
+    opacity: 0.45;
+  }
+  .calc-headline {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: var(--tc-space-3);
+    margin: 0;
+  }
+  /* The first result is the answer to the page's question. */
+  .calc-stat:first-child,
+  .calc-stat:first-child:nth-last-child(2) ~ .calc-stat {
+    grid-column: 1 / -1;
+  }
+  .calc-stat:first-child .calc-value {
+    font-size: var(--sl-text-3xl);
+  }
+  .calc-stat {
+    padding: var(--tc-space-4);
+    border: 1px solid var(--calc-border);
+    border-radius: var(--calc-radius);
+    background: var(--calc-surface);
+  }
+  .calc-stat dt {
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+  }
+  .calc-stat dd {
+    display: grid;
+    gap: var(--tc-space-1);
+    margin: var(--tc-space-1) 0 0;
+  }
+  .calc-stat .calc-value {
+    font-size: var(--sl-text-2xl);
+    font-weight: 600;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .calc-detail {
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+  }
+  .calc-section h3 {
+    margin: 0 0 var(--tc-space-2);
+    font-size: var(--sl-text-lg);
+    font-weight: 600;
+  }
+  .calc-metrics {
+    margin: 0;
+    border-top: 1px solid var(--calc-border);
+  }
+  .calc-metric {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: var(--tc-space-1) var(--tc-space-4);
+    padding-block: var(--tc-space-2);
+    border-bottom: 1px solid var(--calc-border);
+  }
+  .calc-metric dt {
+    color: var(--sl-color-gray-2);
+  }
+  .calc-metric dd {
+    display: grid;
+    margin: 0;
+  }
+  .calc-metric .calc-value {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .calc-table {
+    overflow-x: auto;
+  }
+  .calc-table table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  .calc-table caption {
+    padding-block-end: var(--tc-space-2);
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+    text-align: start;
+  }
+  .calc-table :is(th, td) {
+    padding: var(--tc-space-2) var(--tc-space-3);
+    border-bottom: 1px solid var(--calc-border);
+    text-align: end;
+    white-space: nowrap;
+  }
+  .calc-table :is(th, td):first-child {
+    padding-inline-start: 0;
+    text-align: start;
+    white-space: normal;
+  }
+  .calc-table thead th {
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+    font-weight: 500;
+  }
+  .calc-table tbody th {
+    font-weight: 400;
+  }
+  .calc-table tfoot :is(th, td) {
+    border-bottom: 0;
+    border-top: 2px solid var(--calc-border);
+    font-weight: 600;
+  }
+  .calc-note {
+    margin: 0;
+    padding: var(--tc-space-3) var(--tc-space-4);
+    border-inline-start: 3px solid var(--calc-border);
+    background: var(--calc-surface);
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+  }
+  .calc-note.warning {
+    border: 1px solid var(--tc-status-warning-border);
+    border-inline-start-width: 3px;
+    background: var(--tc-status-warning-bg);
+    color: var(--sl-color-white);
+  }
+  .calc-notes {
+    display: grid;
+    gap: var(--tc-space-2);
+  }
+  .calc-figure {
+    display: grid;
+    justify-items: center;
+    gap: var(--tc-space-2);
+    margin: 0;
+    padding: var(--tc-space-4);
+    border: 1px solid var(--calc-border);
+    border-radius: var(--calc-radius);
+    background: var(--calc-canvas);
+  }
+  .calc-figure svg {
+    display: block;
+    inline-size: auto;
+    block-size: auto;
+    max-inline-size: 100%;
+    max-block-size: 18rem;
+  }
+  .calc-figure figcaption {
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+    text-align: center;
+  }
+  .calc-panels rect {
+    fill: var(--tc-site-selected, var(--sl-color-accent-low));
+    stroke: var(--calc-accent);
+    stroke-width: 3;
+    vector-effect: non-scaling-stroke;
+  }
+  .calc-screen-face {
+    fill: var(--calc-surface);
+    stroke: var(--sl-color-gray-3);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+  }
+  .calc-screen text {
+    fill: var(--sl-color-white);
+    font-family: var(--sl-font);
+    font-weight: 600;
+  }
+  .calc .sr-only {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @container (min-width: 60rem) {
+    .calc-layout {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+    }
+    .calc.fits .calc-results {
+      position: sticky;
+      top: calc(var(--sl-nav-height, 4rem) + var(--tc-space-4));
+    }
+  }
+</style>
