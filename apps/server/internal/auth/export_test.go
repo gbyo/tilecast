@@ -1,10 +1,24 @@
 package auth
 
 import (
+	"context"
 	"encoding/base32"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
 )
+
+// TestingFinishPasswordLogin continues a password sign-in after verification.
+// Tests can change the password between verification and issuance, without
+// depending on goroutine scheduling or timing the password hash.
+func (s *Service) TestingFinishPasswordLogin(ctx context.Context, userID uuid.UUID, username, verifiedHash string, policy MFAPolicy) (LoginResult, error) {
+	return s.finishPasswordLogin(ctx, userID, username, verifiedHash, policy)
+}
+
+func (s *Service) TestingCompletePasswordChallengeLogin(ctx context.Context, userID uuid.UUID, verifiedHash string, policy MFAPolicy) (Session, error) {
+	return s.completePasswordChallengeLogin(ctx, userID, verifiedHash, "totp", policy)
+}
 
 // TestingTOTPCode computes the code an authenticator app would show for a
 // base32 secret, so integration tests can complete a real enrollment.

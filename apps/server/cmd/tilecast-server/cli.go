@@ -747,8 +747,7 @@ func cliUserSetPassword(ctx context.Context, args []string) {
 }
 
 // readNewPassword asks twice without echo on a terminal. Otherwise it reads
-// one line, so a script can pipe the password in without putting it in the
-// process list or shell history.
+// one line, so a script can supply the password from a protected stdin source.
 func readNewPassword(in *os.File, prompt io.Writer, name, username, role string) (string, error) {
 	if !term.IsTerminal(int(in.Fd())) {
 		line, err := bufio.NewReader(in).ReadString('\n')
@@ -757,7 +756,7 @@ func readNewPassword(in *os.File, prompt io.Writer, name, username, role string)
 		}
 		return strings.TrimRight(line, "\r\n"), nil
 	}
-	fmt.Fprintf(prompt, "Account: %s (%s, %s)\nNew password (at least 12 characters): ", name, username, role)
+	fmt.Fprintf(prompt, "Account: %s (%s, %s)\nNew password (12 to 1024 bytes): ", name, username, role)
 	first, err := term.ReadPassword(int(in.Fd()))
 	fmt.Fprintln(prompt)
 	if err != nil {

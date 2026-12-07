@@ -1,6 +1,9 @@
 package auth
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestPasswordRoundTrip(t *testing.T) {
 	hash, err := HashPassword("a strong example password")
@@ -18,6 +21,19 @@ func TestPasswordRoundTrip(t *testing.T) {
 func TestPasswordMinimumLength(t *testing.T) {
 	if _, err := HashPassword("too-short"); err == nil {
 		t.Fatal("expected a short password to fail")
+	}
+}
+
+func TestValidatePasswordLengthUsesUTF8Bytes(t *testing.T) {
+	for _, password := range []string{strings.Repeat("a", 12), strings.Repeat("é", 6), strings.Repeat("é", 512)} {
+		if err := ValidatePasswordLength(password); err != nil {
+			t.Errorf("valid byte length %d: %v", len(password), err)
+		}
+	}
+	for _, password := range []string{strings.Repeat("a", 11), strings.Repeat("é", 513)} {
+		if err := ValidatePasswordLength(password); err == nil || !strings.Contains(err.Error(), "bytes") {
+			t.Errorf("invalid byte length %d: %v", len(password), err)
+		}
 	}
 }
 

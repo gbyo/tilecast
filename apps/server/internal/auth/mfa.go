@@ -98,9 +98,18 @@ type Challenge struct {
 }
 
 func (s *Service) Factors(ctx context.Context, userID uuid.UUID) (FactorSummary, error) {
+	return readFactors(ctx, s.db, userID)
+}
+
+type factorReader interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+	Query(context.Context, string, ...any) (pgx.Rows, error)
+}
+
+func readFactors(ctx context.Context, db factorReader, userID uuid.UUID) (FactorSummary, error) {
 	summary := FactorSummary{Passkeys: []PasskeySummary{}}
 	var confirmedAt *time.Time
-	err := s.db.QueryRow(ctx, `SELECT confirmed_at FROM user_totp_factors WHERE user_id=$1 AND confirmed_at IS NOT NULL`, userID).Scan(&confirmedAt)
+	err := db.QueryRow(ctx, `SELECT confirmed_at FROM user_totp_factors WHERE user_id=$1 AND confirmed_at IS NOT NULL`, userID).Scan(&confirmedAt)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return FactorSummary{}, fmt.Errorf("read authenticator factor: %w", err)
 	}
@@ -109,7 +118,7 @@ func (s *Service) Factors(ctx context.Context, userID uuid.UUID) (FactorSummary,
 		summary.TOTPConfirmedAt = confirmedAt
 	}
 
-	rows, err := s.db.Query(ctx, `SELECT id,name,credential_id,created_at,last_used_at FROM user_passkeys WHERE user_id=$1 ORDER BY created_at`, userID)
+	rows, err := db.Query(ctx, `SELECT id,name,credential_id,created_at,last_used_at FROM user_passkeys WHERE user_id=$1 ORDER BY created_at`, userID)
 	if err != nil {
 		return FactorSummary{}, fmt.Errorf("read passkeys: %w", err)
 	}
@@ -127,7 +136,7 @@ func (s *Service) Factors(ctx context.Context, userID uuid.UUID) (FactorSummary,
 		return FactorSummary{}, fmt.Errorf("read passkeys: %w", err)
 	}
 
-	if err := s.db.QueryRow(ctx, `SELECT count(*) FROM user_recovery_codes WHERE user_id=$1 AND used_at IS NULL`, userID).Scan(&summary.RecoveryCodesRemaining); err != nil {
+	if err := db.QueryRow(ctx, `SELECT count(*) FROM user_recovery_codes WHERE user_id=$1 AND used_at IS NULL`, userID).Scan(&summary.RecoveryCodesRemaining); err != nil {
 		return FactorSummary{}, fmt.Errorf("count recovery codes: %w", err)
 	}
 	summary.Enrolled = summary.TOTPEnrolled || len(summary.Passkeys) > 0
@@ -314,12 +323,16 @@ func (s *Service) MarkEnrollmentSatisfied(ctx context.Context, userID uuid.UUID)
 }
 
 func (s *Service) createChallenge(ctx context.Context, userID *uuid.UUID, purpose string, session []byte) (string, error) {
+	return createChallenge(ctx, s.db, userID, purpose, session)
+}
+
+func createChallenge(ctx context.Context, db querier, userID *uuid.UUID, purpose string, session []byte) (string, error) {
 	token, err := randomToken(32)
 	if err != nil {
 		return "", err
 	}
 	hash := sha256.Sum256([]byte(token))
-	if _, err := s.db.Exec(ctx, `INSERT INTO mfa_challenges (id,user_id,token_hash,purpose,webauthn_session,expires_at) VALUES ($1,$2,$3,$4,$5,$6)`,
+	if _, err := db.Exec(ctx, `INSERT INTO mfa_challenges (id,user_id,token_hash,purpose,webauthn_session,expires_at) VALUES ($1,$2,$3,$4,$5,$6)`,
 		uuid.New(), userID, hash[:], purpose, session, time.Now().UTC().Add(challengeTTL)); err != nil {
 		return "", fmt.Errorf("create challenge: %w", err)
 	}
@@ -332,6 +345,21 @@ type challengeRecord struct {
 	purpose  string
 	session  []byte
 	attempts int
+}
+
+// passwordChallengeHash snapshots the hash while the password-backed
+// challenge still exists. Host recovery deletes these challenges in the same
+// transaction as changing the hash, so a later hash cannot validate an old token.
+func (s *Service) passwordChallengeHash(ctx context.Context, record challengeRecord) (string, error) {
+	var hash string
+	err := s.db.QueryRow(ctx, `SELECT u.password_hash FROM users u JOIN mfa_challenges c ON c.user_id=u.id WHERE c.id=$1 AND c.expires_at>now()`, record.id).Scan(&hash)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrInvalidChallenge
+	}
+	if err != nil {
+		return "", fmt.Errorf("read password challenge account: %w", err)
+	}
+	return hash, nil
 }
 
 func (s *Service) loadChallenge(ctx context.Context, token, purpose string) (challengeRecord, error) {
@@ -397,6 +425,10 @@ func (s *Service) CompleteChallenge(ctx context.Context, token, code string, pol
 	if record.userID == nil {
 		return Session{}, ErrInvalidChallenge
 	}
+	verifiedHash, err := s.passwordChallengeHash(ctx, record)
+	if err != nil {
+		return Session{}, err
+	}
 	user, err := s.loadUser(ctx, *record.userID)
 	if err != nil {
 		return Session{}, err
@@ -413,7 +445,7 @@ func (s *Service) CompleteChallenge(ctx context.Context, token, code string, pol
 	if err := s.deleteChallenge(ctx, record.id); err != nil {
 		return Session{}, err
 	}
-	return s.completeLogin(ctx, user, method, policy)
+	return s.completePasswordChallengeLogin(ctx, user.ID, verifiedHash, method, policy)
 }
 
 // consumeCode accepts either a TOTP code or an unused recovery code. Recovery

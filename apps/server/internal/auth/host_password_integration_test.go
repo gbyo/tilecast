@@ -56,6 +56,13 @@ func TestSetPasswordFromHost(t *testing.T) {
 		t.Fatal(err)
 	}
 	owner := setup.User
+	var oldHash string
+	if err := pool.QueryRow(ctx, `SELECT password_hash FROM users WHERE id=$1`, owner.ID).Scan(&oldHash); err != nil {
+		t.Fatal(err)
+	}
+	if !auth.VerifyPassword(oldHash, forgotten) {
+		t.Fatal("the old password must verify before recovery")
+	}
 	_, secret, err := service.BeginTOTPEnrollment(ctx, owner.ID, "Host Library", owner.Username)
 	if err != nil {
 		t.Fatal(err)
@@ -77,6 +84,13 @@ func TestSetPasswordFromHost(t *testing.T) {
 	}
 	if err := hostrecovery.SetPasswordFromHost(ctx, pool, owner.ID, replacement); err != nil {
 		t.Fatal(err)
+	}
+
+	if result, err := service.TestingFinishPasswordLogin(ctx, owner.ID, owner.Username, oldHash, auth.MFAPolicyNone); !errors.Is(err, auth.ErrInvalidCredentials) || result.Session != nil || result.Challenge != nil {
+		t.Fatalf("password verified before recovery must not issue a session or challenge: %#v %v", result, err)
+	}
+	if session, err := service.TestingCompletePasswordChallengeLogin(ctx, owner.ID, oldHash, auth.MFAPolicyNone); !errors.Is(err, auth.ErrInvalidChallenge) || session.Token != "" {
+		t.Fatalf("second factor verified before recovery must not issue a session: %v", err)
 	}
 
 	if _, err := service.CompleteChallenge(ctx, oldLogin.Challenge.Token, auth.TestingTOTPCode(t, secret, time.Now()), auth.MFAPolicyNone); !errors.Is(err, auth.ErrInvalidChallenge) {

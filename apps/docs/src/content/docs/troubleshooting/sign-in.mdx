@@ -21,15 +21,13 @@ Authenticator apps and recovery codes still work when passkeys are unavailable.
 
 ## The only Owner forgot the password
 
-If another Owner or an Administrator can sign in, they set a new password in **Settings** > **Users**.
-
-If nobody who can manage the account can sign in, set the password on the server host. In a Container installation, run this from the directory that holds `compose.yml`, with the account's username:
+An Administrator cannot change an Owner's password in **Settings** > **Users**. Set the password on the server host. In a Container installation, run this from the directory that holds `compose.yml`, with the account's username:
 
 ```sh title="On the Tilecast server"
 docker compose exec server tilecast-server user set-password owner@example.org
 ```
 
-Type the new password twice when asked. It needs at least 12 characters and isn't shown as you type. The account is signed out everywhere and keeps its second factors, so sign in with the new password and then your authenticator or passkey. If the factors are also lost, run `tilecast-server mfa reset` as described below.
+Type the new password twice when asked. It must be 12 to 1024 bytes in UTF-8 and isn't shown as you type. The account is signed out everywhere and keeps its second factors. Sign in with the new password and then your authenticator or passkey. If the factors are also lost, reset MFA as described below.
 
 ## Someone lost every factor
 
@@ -37,7 +35,11 @@ Try recovery in this order:
 
 1. Use an unused recovery code.
 2. Have an Owner or Administrator reset MFA for an account they are allowed to manage.
-3. If the only Owner is locked out, run `tilecast-server mfa reset` with the account's username on the server host. It needs shell access and the server's database settings. The remote `tilecast` CLI can't do this.
+3. If the only Owner is locked out, run the host recovery command with the account's username. For a Container installation, run it from the directory that holds `compose.yml`. It needs shell access and the server's database settings. The remote `tilecast` CLI can't do this.
+
+   ```sh title="On the Tilecast server"
+   docker compose exec server tilecast-server mfa reset owner@example.org
+   ```
 
 Resetting MFA signs the account out and removes its enrolled factors.
 

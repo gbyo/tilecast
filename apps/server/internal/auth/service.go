@@ -189,11 +189,9 @@ type LoginResult struct {
 // the second factor is presented.
 func (s *Service) Login(ctx context.Context, input LoginInput, policy MFAPolicy) (LoginResult, error) {
 	username := strings.ToLower(strings.TrimSpace(input.Username))
-	var user User
+	var userID uuid.UUID
 	var passwordHash string
-	err := s.db.QueryRow(ctx, `SELECT id,name,username,password_hash,role,active,created_at,last_login_at FROM users WHERE lower(username)=$1`, username).Scan(
-		&user.ID, &user.Name, &user.Username, &passwordHash, &user.Role, &user.Active, &user.CreatedAt, &user.LastLoginAt,
-	)
+	err := s.db.QueryRow(ctx, `SELECT id,password_hash FROM users WHERE lower(username)=$1`, username).Scan(&userID, &passwordHash)
 	if errors.Is(err, pgx.ErrNoRows) {
 		VerifyPassword(s.dummyPassword, input.Password)
 		return LoginResult{}, ErrInvalidCredentials
@@ -204,11 +202,27 @@ func (s *Service) Login(ctx context.Context, input LoginInput, policy MFAPolicy)
 	if !VerifyPassword(passwordHash, input.Password) {
 		return LoginResult{}, ErrInvalidCredentials
 	}
-	if !user.Active {
-		return LoginResult{}, ErrInactive
+	return s.finishPasswordLogin(ctx, userID, username, passwordHash, policy)
+}
+
+// finishPasswordLogin serializes session or challenge issuance with password
+// changes and host recovery. Do the expensive password verification before
+// taking the lock, then check that the verified hash is still current.
+func (s *Service) finishPasswordLogin(ctx context.Context, userID uuid.UUID, username, verifiedHash string, policy MFAPolicy) (LoginResult, error) {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return LoginResult{}, fmt.Errorf("begin password sign-in: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	user, err := lockVerifiedPasswordAccount(ctx, tx, userID, verifiedHash)
+	if err != nil {
+		return LoginResult{}, err
+	}
+	if strings.ToLower(user.Username) != username {
+		return LoginResult{}, ErrInvalidCredentials
 	}
 
-	factors, err := s.Factors(ctx, user.ID)
+	factors, err := readFactors(ctx, tx, user.ID)
 	if err != nil {
 		return LoginResult{}, err
 	}
@@ -231,16 +245,22 @@ func (s *Service) Login(ctx context.Context, input LoginInput, policy MFAPolicy)
 		if len(methods) == 0 {
 			return LoginResult{}, ErrNoUsableFactor
 		}
-		token, err := s.createChallenge(ctx, &user.ID, "login", nil)
+		token, err := createChallenge(ctx, tx, &user.ID, "login", nil)
 		if err != nil {
 			return LoginResult{}, err
+		}
+		if err := tx.Commit(ctx); err != nil {
+			return LoginResult{}, fmt.Errorf("commit password challenge: %w", err)
 		}
 		return LoginResult{Challenge: &Challenge{Token: token, Methods: methods, Expires: time.Now().UTC().Add(challengeTTL)}}, nil
 	}
 
-	session, err := s.completeLogin(ctx, user, "password", policy)
+	session, err := s.recordLogin(ctx, tx, user, "password", policy.AppliesTo(user.Role))
 	if err != nil {
 		return LoginResult{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return LoginResult{}, fmt.Errorf("commit password sign-in: %w", err)
 	}
 	return LoginResult{Session: &session}, nil
 }
@@ -257,12 +277,70 @@ func (s *Service) completeLogin(ctx context.Context, user User, method string, p
 		}
 		pending = !factors.Enrolled
 	}
+	return s.recordLogin(ctx, s.db, user, method, pending)
+}
+
+// completePasswordChallengeLogin must also check the password behind the
+// challenge: recovery may have committed while the factor was verified.
+func (s *Service) completePasswordChallengeLogin(ctx context.Context, userID uuid.UUID, verifiedHash, method string, policy MFAPolicy) (Session, error) {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return Session{}, fmt.Errorf("begin second-factor sign-in: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	user, err := lockVerifiedPasswordAccount(ctx, tx, userID, verifiedHash)
+	if errors.Is(err, ErrInvalidCredentials) || errors.Is(err, ErrInactive) {
+		return Session{}, ErrInvalidChallenge
+	}
+	if err != nil {
+		return Session{}, err
+	}
+	pending := false
+	if policy.AppliesTo(user.Role) {
+		factors, err := readFactors(ctx, tx, user.ID)
+		if err != nil {
+			return Session{}, err
+		}
+		pending = !factors.Enrolled
+	}
+	session, err := s.recordLogin(ctx, tx, user, method, pending)
+	if err != nil {
+		return Session{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Session{}, fmt.Errorf("commit second-factor sign-in: %w", err)
+	}
+	return session, nil
+}
+
+func lockVerifiedPasswordAccount(ctx context.Context, tx pgx.Tx, userID uuid.UUID, verifiedHash string) (User, error) {
+	var user User
+	var currentHash string
+	err := tx.QueryRow(ctx, `SELECT id,name,username,password_hash,role,active,created_at,last_login_at FROM users WHERE id=$1 FOR UPDATE`, userID).Scan(
+		&user.ID, &user.Name, &user.Username, &currentHash, &user.Role, &user.Active, &user.CreatedAt, &user.LastLoginAt,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return User{}, ErrInvalidCredentials
+	}
+	if err != nil {
+		return User{}, fmt.Errorf("lock sign-in account: %w", err)
+	}
+	if currentHash != verifiedHash {
+		return User{}, ErrInvalidCredentials
+	}
+	if !user.Active {
+		return User{}, ErrInactive
+	}
+	return user, nil
+}
+
+func (s *Service) recordLogin(ctx context.Context, db querier, user User, method string, pending bool) (Session, error) {
 	now := time.Now().UTC()
-	if _, err := s.db.Exec(ctx, `UPDATE users SET last_login_at=$1 WHERE id=$2`, now, user.ID); err != nil {
+	if _, err := db.Exec(ctx, `UPDATE users SET last_login_at=$1 WHERE id=$2`, now, user.ID); err != nil {
 		return Session{}, fmt.Errorf("update last login: %w", err)
 	}
 	user.LastLoginAt = &now
-	return s.createSession(ctx, s.db, user, method, pending)
+	return s.createSession(ctx, db, user, method, pending)
 }
 func (s *Service) VerifyCurrentPassword(ctx context.Context, userID uuid.UUID, password string) bool {
 	var hash string
@@ -454,10 +532,7 @@ func validateSetup(input SetupInput) error {
 	if !usernamePattern.MatchString(input.Username) {
 		return errors.New("username must be 3 to 254 characters and contain only letters, numbers, or . _ @ + -")
 	}
-	if len(input.Password) < 12 || len(input.Password) > 1024 {
-		return errors.New("password must be between 12 and 1024 characters")
-	}
-	return nil
+	return ValidatePasswordLength(input.Password)
 }
 
 func randomToken(size int) (string, error) {

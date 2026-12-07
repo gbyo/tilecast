@@ -486,9 +486,7 @@ func validateManagedUser(input managedUserInput, requirePassword bool) error {
 		return errors.New("screen access is set with the screen-scopes endpoint after creation")
 	}
 	if requirePassword || input.Password != "" {
-		if len(input.Password) < 12 || len(input.Password) > 1024 {
-			return errors.New("password must be between 12 and 1024 characters")
-		}
+		return auth.ValidatePasswordLength(input.Password)
 	}
 	return nil
 }
