@@ -118,7 +118,7 @@ RUN --mount=type=cache,id=tilecast-go-mod,target=/go/pkg/mod \
     --mount=type=cache,id=tilecast-go-build,target=/root/.cache/go-build \
     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X github.com/tilecast/tilecast/apps/server/internal/version.Version=${VERSION_NUMBER} -X github.com/tilecast/tilecast/apps/server/internal/version.Channel=${VERSION_CHANNEL} -X github.com/tilecast/tilecast/apps/server/internal/version.Commit=${VERSION_COMMIT} -X github.com/tilecast/tilecast/apps/server/internal/version.Date=${VERSION_DATE}" -o /out/tilecast-server ./cmd/tilecast-server
 
-FROM alpine:3.24
+FROM alpine:3.25
 # The tilecast account keeps uid 100 and gid 101, the values earlier images
 # received by allocation. Existing /data volumes are owned by these IDs, and
 # Tilecast Managed delivers secret files to them. If a base image update
