@@ -86,6 +86,8 @@ enum Command {
     Run,
     /// Finish or undo an interrupted attempt (boot, and after the service).
     Recover,
+    /// Restore the recorded display manager mask of an accepted DRM installation.
+    RepairDisplayOwnership,
     /// Roll back during the rollback window.
     Rollback,
     /// Print the current attempt.
@@ -329,6 +331,29 @@ mod linux_main {
                     Ok(None) => ExitCode::SUCCESS,
                     Err(error) => {
                         eprintln!("tilecast-edge-migrate: {error}");
+                        ExitCode::FAILURE
+                    }
+                }
+            }
+            Command::RepairDisplayOwnership => {
+                let result = async {
+                    // A new cutover holds this lock while starting the
+                    // renderer. Leave the display entirely to that cutover.
+                    let _lock = match MigrationLock::acquire(Path::new(RUN_DIR)) {
+                        Ok(lock) => lock,
+                        Err(tilecast_edge_migrate::state::StateError::Locked) => return Ok(()),
+                        Err(error) => return Err(anyhow::Error::from(error)),
+                    };
+                    let Some(attempt) = store.load_for_display_repair()? else { return Ok(()) };
+                    let host = LinuxHost::connect(Layout::system()).await?;
+                    tilecast_edge_migrate::migrate::repair_display_ownership(&host, &attempt).await?;
+                    Ok::<(), anyhow::Error>(())
+                }
+                .await;
+                match result {
+                    Ok(()) => ExitCode::SUCCESS,
+                    Err(error) => {
+                        eprintln!("tilecast-edge-migrate: display ownership: {error}");
                         ExitCode::FAILURE
                     }
                 }
