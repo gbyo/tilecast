@@ -3921,48 +3921,6 @@ func (e PlaybackPlanCandidateStatus) Valid() bool {
 	}
 }
 
-// Defines values for PlaybackPlanCapabilitiesReason.
-const (
-	PlaybackPlanCapabilitiesReasonDataExpiryUnsupported              PlaybackPlanCapabilitiesReason = "data_expiry_unsupported"
-	PlaybackPlanCapabilitiesReasonManifestV13CapabilitiesNotReported PlaybackPlanCapabilitiesReason = "manifest_v13_capabilities_not_reported"
-	PlaybackPlanCapabilitiesReasonNoSelectedContent                  PlaybackPlanCapabilitiesReason = "no_selected_content"
-	PlaybackPlanCapabilitiesReasonNoWidgetPresentationRequirements   PlaybackPlanCapabilitiesReason = "no_widget_presentation_requirements"
-	PlaybackPlanCapabilitiesReasonPlayerCapabilitiesNotReported      PlaybackPlanCapabilitiesReason = "player_capabilities_not_reported"
-	PlaybackPlanCapabilitiesReasonPresentationRequirementsInvalid    PlaybackPlanCapabilitiesReason = "presentation_requirements_invalid"
-	PlaybackPlanCapabilitiesReasonReportedRequirementsSupported      PlaybackPlanCapabilitiesReason = "reported_requirements_supported"
-	PlaybackPlanCapabilitiesReasonSelectedContentNotFound            PlaybackPlanCapabilitiesReason = "selected_content_not_found"
-	PlaybackPlanCapabilitiesReasonSelectedContentNotPublished        PlaybackPlanCapabilitiesReason = "selected_content_not_published"
-	PlaybackPlanCapabilitiesReasonWidgetRequirementsUnsupported      PlaybackPlanCapabilitiesReason = "widget_requirements_unsupported"
-)
-
-// Valid indicates whether the value is a known member of the PlaybackPlanCapabilitiesReason enum.
-func (e PlaybackPlanCapabilitiesReason) Valid() bool {
-	switch e {
-	case PlaybackPlanCapabilitiesReasonDataExpiryUnsupported:
-		return true
-	case PlaybackPlanCapabilitiesReasonManifestV13CapabilitiesNotReported:
-		return true
-	case PlaybackPlanCapabilitiesReasonNoSelectedContent:
-		return true
-	case PlaybackPlanCapabilitiesReasonNoWidgetPresentationRequirements:
-		return true
-	case PlaybackPlanCapabilitiesReasonPlayerCapabilitiesNotReported:
-		return true
-	case PlaybackPlanCapabilitiesReasonPresentationRequirementsInvalid:
-		return true
-	case PlaybackPlanCapabilitiesReasonReportedRequirementsSupported:
-		return true
-	case PlaybackPlanCapabilitiesReasonSelectedContentNotFound:
-		return true
-	case PlaybackPlanCapabilitiesReasonSelectedContentNotPublished:
-		return true
-	case PlaybackPlanCapabilitiesReasonWidgetRequirementsUnsupported:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for PlaybackPlanCapabilitiesStatus.
 const (
 	PlaybackPlanCapabilitiesStatusBlocked       PlaybackPlanCapabilitiesStatus = "blocked"
@@ -3984,36 +3942,6 @@ func (e PlaybackPlanCapabilitiesStatus) Valid() bool {
 	case PlaybackPlanCapabilitiesStatusUnavailable:
 		return true
 	case PlaybackPlanCapabilitiesStatusUnknown:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for PlaybackPlanCapabilityEvidenceReason.
-const (
-	PlaybackPlanCapabilityEvidenceReasonDataExpiryUnsupported              PlaybackPlanCapabilityEvidenceReason = "data_expiry_unsupported"
-	PlaybackPlanCapabilityEvidenceReasonManifestV13CapabilitiesNotReported PlaybackPlanCapabilityEvidenceReason = "manifest_v13_capabilities_not_reported"
-	PlaybackPlanCapabilityEvidenceReasonNoWidgetPresentationRequirements   PlaybackPlanCapabilityEvidenceReason = "no_widget_presentation_requirements"
-	PlaybackPlanCapabilityEvidenceReasonPlayerCapabilitiesNotReported      PlaybackPlanCapabilityEvidenceReason = "player_capabilities_not_reported"
-	PlaybackPlanCapabilityEvidenceReasonReportedRequirementsSupported      PlaybackPlanCapabilityEvidenceReason = "reported_requirements_supported"
-	PlaybackPlanCapabilityEvidenceReasonWidgetRequirementsUnsupported      PlaybackPlanCapabilityEvidenceReason = "widget_requirements_unsupported"
-)
-
-// Valid indicates whether the value is a known member of the PlaybackPlanCapabilityEvidenceReason enum.
-func (e PlaybackPlanCapabilityEvidenceReason) Valid() bool {
-	switch e {
-	case PlaybackPlanCapabilityEvidenceReasonDataExpiryUnsupported:
-		return true
-	case PlaybackPlanCapabilityEvidenceReasonManifestV13CapabilitiesNotReported:
-		return true
-	case PlaybackPlanCapabilityEvidenceReasonNoWidgetPresentationRequirements:
-		return true
-	case PlaybackPlanCapabilityEvidenceReasonPlayerCapabilitiesNotReported:
-		return true
-	case PlaybackPlanCapabilityEvidenceReasonReportedRequirementsSupported:
-		return true
-	case PlaybackPlanCapabilityEvidenceReasonWidgetRequirementsUnsupported:
 		return true
 	default:
 		return false
@@ -4187,25 +4115,25 @@ func (e PlaybackPlanSynchronizationStatus) Valid() bool {
 
 // Defines values for PlaybackPlanWidgetCapabilitiesReason.
 const (
-	PlaybackPlanWidgetCapabilitiesReasonComponentCapabilitiesNotReported    PlaybackPlanWidgetCapabilitiesReason = "component_capabilities_not_reported"
-	PlaybackPlanWidgetCapabilitiesReasonNoPresentationRequirements          PlaybackPlanWidgetCapabilitiesReason = "no_presentation_requirements"
-	PlaybackPlanWidgetCapabilitiesReasonPlayerCapabilitiesNotReported       PlaybackPlanWidgetCapabilitiesReason = "player_capabilities_not_reported"
-	PlaybackPlanWidgetCapabilitiesReasonPresentationRequirementsUnsupported PlaybackPlanWidgetCapabilitiesReason = "presentation_requirements_unsupported"
-	PlaybackPlanWidgetCapabilitiesReasonReportedRequirementsSupported       PlaybackPlanWidgetCapabilitiesReason = "reported_requirements_supported"
+	ComponentCapabilitiesNotReported    PlaybackPlanWidgetCapabilitiesReason = "component_capabilities_not_reported"
+	NoPresentationRequirements          PlaybackPlanWidgetCapabilitiesReason = "no_presentation_requirements"
+	PlayerCapabilitiesNotReported       PlaybackPlanWidgetCapabilitiesReason = "player_capabilities_not_reported"
+	PresentationRequirementsUnsupported PlaybackPlanWidgetCapabilitiesReason = "presentation_requirements_unsupported"
+	ReportedRequirementsSupported       PlaybackPlanWidgetCapabilitiesReason = "reported_requirements_supported"
 )
 
 // Valid indicates whether the value is a known member of the PlaybackPlanWidgetCapabilitiesReason enum.
 func (e PlaybackPlanWidgetCapabilitiesReason) Valid() bool {
 	switch e {
-	case PlaybackPlanWidgetCapabilitiesReasonComponentCapabilitiesNotReported:
+	case ComponentCapabilitiesNotReported:
 		return true
-	case PlaybackPlanWidgetCapabilitiesReasonNoPresentationRequirements:
+	case NoPresentationRequirements:
 		return true
-	case PlaybackPlanWidgetCapabilitiesReasonPlayerCapabilitiesNotReported:
+	case PlayerCapabilitiesNotReported:
 		return true
-	case PlaybackPlanWidgetCapabilitiesReasonPresentationRequirementsUnsupported:
+	case PresentationRequirementsUnsupported:
 		return true
-	case PlaybackPlanWidgetCapabilitiesReasonReportedRequirementsSupported:
+	case ReportedRequirementsSupported:
 		return true
 	default:
 		return false
@@ -12856,12 +12784,9 @@ type PlaybackPlanCandidateStatus string
 type PlaybackPlanCapabilities struct {
 	// Evidence Widget presentation requirements and reported support. No Data Source configuration or content payload is returned. Media decoder, network, readiness, and actual rendering behavior are outside this evidence.
 	Evidence *PlaybackPlanCapabilityEvidence `json:"evidence,omitempty"`
-	Reason   PlaybackPlanCapabilitiesReason  `json:"reason"`
+	Reason   string                          `json:"reason"`
 	Status   PlaybackPlanCapabilitiesStatus  `json:"status"`
 }
-
-// PlaybackPlanCapabilitiesReason defines model for PlaybackPlanCapabilities.Reason.
-type PlaybackPlanCapabilitiesReason string
 
 // PlaybackPlanCapabilitiesStatus defines model for PlaybackPlanCapabilities.Status.
 type PlaybackPlanCapabilitiesStatus string
@@ -12869,7 +12794,7 @@ type PlaybackPlanCapabilitiesStatus string
 // PlaybackPlanCapabilityEvidence Widget presentation requirements and reported support. No Data Source configuration or content payload is returned. Media decoder, network, readiness, and actual rendering behavior are outside this evidence.
 type PlaybackPlanCapabilityEvidence struct {
 	NativeCapabilities  map[string]int                       `json:"nativeCapabilities"`
-	Reason              PlaybackPlanCapabilityEvidenceReason `json:"reason"`
+	Reason              string                               `json:"reason"`
 	Reported            bool                                 `json:"reported"`
 	RequiresManifestV13 bool                                 `json:"requiresManifestV13"`
 	SchemaVersions      []int                                `json:"schemaVersions"`
@@ -12878,9 +12803,6 @@ type PlaybackPlanCapabilityEvidence struct {
 	WebRuntimeVersion   int                                  `json:"webRuntimeVersion"`
 	Widgets             []PlaybackPlanWidgetCapabilities     `json:"widgets"`
 }
-
-// PlaybackPlanCapabilityEvidenceReason defines model for PlaybackPlanCapabilityEvidence.Reason.
-type PlaybackPlanCapabilityEvidenceReason string
 
 // PlaybackPlanCapabilityEvidenceStatus defines model for PlaybackPlanCapabilityEvidence.Status.
 type PlaybackPlanCapabilityEvidenceStatus string
