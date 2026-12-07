@@ -118,7 +118,7 @@ func newTestServices(t *testing.T, pool *pgxpool.Pool) Services {
 	approvalService.SetProvider(approvals.TypePlaylist, playlistService)
 	approvalService.SetProvider(approvals.TypeLayout, layoutService)
 	approvalService.SetProvider(approvals.TypeCampaign, campaignService)
-	playlistService.SetApprovalGate(approvalService.GateTx)
+	playlistService.SetApprovalGate(approvalService)
 	layoutService.SetApprovalGate(approvalService.GateTx)
 
 	workers := media.NewWorkerPool(mediaService, slog.New(slog.DiscardHandler))

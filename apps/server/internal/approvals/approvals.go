@@ -172,6 +172,12 @@ func (s *Service) GateTx(ctx context.Context, tx pgx.Tx, contentType string, id 
 	return s.gate(ctx, tx, contentType, id, true, reviewPolicy(s.settings.OrganizationInTx(ctx, tx)) != PolicyOff)
 }
 
+// GateReadTx checks the same revision and policy inside a playback snapshot
+// without taking a row lock. It must not authorize a write.
+func (s *Service) GateReadTx(ctx context.Context, tx pgx.Tx, contentType string, id uuid.UUID) error {
+	return s.gate(ctx, tx, contentType, id, false, reviewPolicy(s.settings.OrganizationInTx(ctx, tx)) != PolicyOff)
+}
+
 func (s *Service) gate(ctx context.Context, q Querier, contentType string, id uuid.UUID, lock, required bool) error {
 	if !required {
 		return nil

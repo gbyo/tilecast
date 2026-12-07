@@ -430,7 +430,7 @@ func TestRepositoryStatusPackageEndToEnd(t *testing.T) {
 	// change that revision, so the approval holds across them.
 	policy := &reviewPolicySettings{policy: "off"}
 	review := approvals.NewService(pool, policy)
-	playlistService.SetApprovalGate(review.GateTx)
+	playlistService.SetApprovalGate(review)
 	// The Display Group has its own member: a grouped screen plays its
 	// group's assignment, not one of its own.
 	groupID, memberID := uuid.New(), uuid.New()

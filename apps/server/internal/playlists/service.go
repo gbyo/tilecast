@@ -16,11 +16,12 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/tilecast/tilecast/apps/server/internal/approvals"
 	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
 	"github.com/tilecast/tilecast/apps/server/internal/externalplugins"
 	"github.com/tilecast/tilecast/apps/server/internal/ids"
 	"github.com/tilecast/tilecast/apps/server/internal/keyset"
+	"github.com/tilecast/tilecast/apps/server/internal/layouts"
+	"github.com/tilecast/tilecast/apps/server/internal/layouts/layoutgraph"
 	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 	"github.com/tilecast/tilecast/apps/server/internal/scheduling"
@@ -43,7 +44,7 @@ type Service struct {
 	// approvalGate refuses assignment of content that is waiting for review.
 	// Nil means this installation does not gate assignment at all. It runs inside
 	// the assignment transaction so the answer cannot go stale before the commit.
-	approvalGate func(ctx context.Context, tx pgx.Tx, contentType string, id uuid.UUID) error
+	approvalGate ApprovalGate
 	// packagePayloads resolves external Widget player bundles. Nil fails
 	// closed: external Widgets compile no component, so capable Players
 	// fall back to the compatibility presentation.
@@ -99,11 +100,18 @@ func (s *Service) SetPresentationOverrides(projector PresentationOverrideProject
 // Widgets compile no component.
 func (s *Service) SetPackagePayloads(payloads PackagePayloads) { s.packagePayloads = payloads }
 
+// ApprovalGate provides both the locking write gate and its read-only
+// counterpart for manifest projection and playback inspection.
+type ApprovalGate interface {
+	GateTx(context.Context, pgx.Tx, string, uuid.UUID) error
+	GateReadTx(context.Context, pgx.Tx, string, uuid.UUID) error
+}
+
 // SetApprovalGate installs the content review check used by every assignment
 // path. The gate takes the assignment's own transaction: it locks the content
 // against a concurrent edit, and that lock is only worth anything if it is held
 // until the assignment commits.
-func (s *Service) SetApprovalGate(gate func(ctx context.Context, tx pgx.Tx, contentType string, id uuid.UUID) error) {
+func (s *Service) SetApprovalGate(gate ApprovalGate) {
 	s.approvalGate = gate
 }
 
@@ -118,7 +126,7 @@ func (s *Service) passApprovalGate(ctx context.Context, tx pgx.Tx, playlistID, l
 	if playlistID != nil {
 		contentType, contentID = "playlist", playlistID
 	}
-	return s.approvalGate(ctx, tx, contentType, *contentID)
+	return s.approvalGate.GateTx(ctx, tx, contentType, *contentID)
 }
 
 func (s *Service) Create(ctx context.Context, userID uuid.UUID, name, description, sourceType string) (Playlist, error) {
@@ -1859,15 +1867,6 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 	if assignment.LayoutID != nil {
 		layoutIDs = append(layoutIDs, *assignment.LayoutID)
 	}
-	takeover, takeoverErr := s.ActiveTakeoverAt(ctx, screenID, now)
-	if takeoverErr != nil {
-		return Manifest{}, "", takeoverErr
-	}
-	if takeover != nil {
-		manifest.Takeover = takeover
-		manifest.LegacyTakeover = takeover
-		playlistIDs = append([]uuid.UUID{takeover.PlaylistID}, playlistIDs...)
-	}
 	if s.scheduling != nil {
 		records, loadErr := s.scheduling.Relevant(ctx, screenID)
 		if loadErr != nil {
@@ -1903,42 +1902,59 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 	// by assignment and Quick Present. This is deliberately before projection:
 	// a deleted or unpublished Layout must not be allowed to disappear merely
 	// because its playlist item has no asset_id.
-	if len(playlistIDs) > 0 || len(layoutIDs) > 0 || (presentationOverride != nil && presentationOverride.ContentType == "asset") {
-		readinessTx, readinessErr := s.db.Begin(ctx)
+	{
+		readinessTx, readinessErr := s.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 		if readinessErr != nil {
 			return Manifest{}, "", readinessErr
+		}
+		defer readinessTx.Rollback(ctx)
+		takeover, takeoverErr := s.ActiveTakeoverAtInTx(ctx, readinessTx, screenID, now)
+		if takeoverErr != nil {
+			return Manifest{}, "", takeoverErr
+		}
+		if takeover != nil {
+			manifest.Takeover, manifest.LegacyTakeover = takeover, takeover
+			playlistIDs = append([]uuid.UUID{takeover.PlaylistID}, playlistIDs...)
 		}
 		// Existing assignments/schedules may predate an approval policy change.
 		// Omit only roots blocked by managed review; unrelated roots still play.
 		blockedPlaylists, blockedLayouts := map[uuid.UUID]bool{}, map[uuid.UUID]bool{}
 		for _, id := range uniqueUUIDs(playlistIDs) {
-			if readinessErr = s.ValidatePresentationInTx(ctx, readinessTx, "playlist", id, now); readinessErr != nil {
-				if errors.Is(readinessErr, approvals.ErrNotApproved) {
-					blockedPlaylists[id] = true
-					continue
-				}
-				readinessTx.Rollback(ctx)
+			eligible, err := s.ManagedPlaybackEligibleInTx(ctx, readinessTx, "playlist", id)
+			if err != nil {
+				return Manifest{}, "", err
+			}
+			if !eligible {
+				blockedPlaylists[id] = true
+				continue
+			}
+			if readinessErr = s.validatePresentationGraph(ctx, readinessTx, "playlist", id, now); readinessErr != nil {
 				return Manifest{}, "", readinessErr
 			}
 		}
 		for _, id := range uniqueUUIDs(layoutIDs) {
-			if readinessErr = s.ValidatePresentationInTx(ctx, readinessTx, "layout", id, now); readinessErr != nil {
-				if errors.Is(readinessErr, approvals.ErrNotApproved) {
-					blockedLayouts[id] = true
-					continue
-				}
-				readinessTx.Rollback(ctx)
+			eligible, err := s.ManagedPlaybackEligibleInTx(ctx, readinessTx, "layout", id)
+			if err != nil {
+				return Manifest{}, "", err
+			}
+			if !eligible {
+				blockedLayouts[id] = true
+				continue
+			}
+			if readinessErr = s.validatePresentationGraph(ctx, readinessTx, "layout", id, now); readinessErr != nil {
 				return Manifest{}, "", readinessErr
 			}
 		}
 		if presentationOverride != nil && presentationOverride.ContentType == "asset" {
-			if readinessErr = s.ValidatePresentationInTx(ctx, readinessTx, "asset", presentationOverride.ContentID, now); readinessErr != nil {
-				if !errors.Is(readinessErr, approvals.ErrNotApproved) {
-					readinessTx.Rollback(ctx)
-					return Manifest{}, "", readinessErr
-				}
+			eligible, err := s.ManagedPlaybackEligibleInTx(ctx, readinessTx, "asset", presentationOverride.ContentID)
+			if err != nil {
+				return Manifest{}, "", err
+			}
+			if !eligible {
 				manifest.PresentationOverride = nil
 				presentationOverride = nil
+			} else if readinessErr = s.validatePresentationGraph(ctx, readinessTx, "asset", presentationOverride.ContentID, now); readinessErr != nil {
+				return Manifest{}, "", readinessErr
 			}
 		}
 		if readinessErr = readinessTx.Commit(ctx); readinessErr != nil {
@@ -1950,9 +1966,6 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 			return (schedule.PlaylistID != nil && blockedPlaylists[*schedule.PlaylistID]) ||
 				(schedule.LayoutID != nil && blockedLayouts[*schedule.LayoutID])
 		})
-		if takeover != nil && blockedPlaylists[takeover.PlaylistID] {
-			manifest.Takeover, manifest.LegacyTakeover = nil, nil
-		}
 		if presentationOverride != nil && ((presentationOverride.ContentType == "playlist" && blockedPlaylists[presentationOverride.ContentID]) ||
 			(presentationOverride.ContentType == "layout" && blockedLayouts[presentationOverride.ContentID])) {
 			manifest.PresentationOverride = nil
@@ -1977,7 +1990,7 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 				UNION
 				SELECT 'playlist'::text,dependency.dependency_id
 				FROM layouts layout
-				JOIN layout_revision_dependencies dependency
+				JOIN `+layoutgraph.VisibleDependencies+` dependency
 				  ON dependency.revision_id=layout.published_revision_id
 				 AND dependency.dependency_type='playlist'
 				WHERE ref.kind='layout' AND layout.id=ref.id AND layout.deleted_at IS NULL
@@ -2020,6 +2033,7 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 		if err = json.Unmarshal(raw, &item.Document); err != nil {
 			return Manifest{}, "", err
 		}
+		item.Document = layouts.PlaybackDocument(item.Document)
 		if assetID := item.Document.Canvas.BackgroundAssetID; assetID != nil {
 			resolved, resolveErr := s.resolveAssetVariant(ctx, *assetID, item.Document.Canvas.BackgroundVariantID)
 			if resolveErr != nil {
@@ -2045,7 +2059,7 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 				layoutAssetVariants[*placement.AssetID] = append(layoutAssetVariants[*placement.AssetID], placement.VariantID)
 			}
 		}
-		rows, queryErr := s.db.Query(ctx, `SELECT dependency_type,dependency_id FROM layout_revision_dependencies WHERE revision_id=$1`, item.RevisionID)
+		rows, queryErr := s.db.Query(ctx, `SELECT dependency_type,dependency_id FROM `+layoutgraph.VisibleDependencies+` visible WHERE revision_id=$1`, item.RevisionID)
 		if queryErr != nil {
 			return Manifest{}, "", queryErr
 		}
@@ -2064,6 +2078,9 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 			}
 		}
 		rows.Close()
+		if err = rows.Err(); err != nil {
+			return Manifest{}, "", err
+		}
 		if err = s.projectLayoutFonts(ctx, &manifest, &item, layoutFontIDs); err != nil {
 			return Manifest{}, "", err
 		}

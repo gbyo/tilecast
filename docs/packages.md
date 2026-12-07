@@ -583,7 +583,15 @@ package exemption and no separate approval policy. When the installation
 requires review, a screen or Display Group assignment answers `409`
 `content_not_approved` until a reviewer approves the current playlist
 revision. Readiness also checks the source approval when a managed playlist
-or its Widget is reused in another presentation or schedule.
+or its Widget is reused in another presentation or schedule. Publication
+checks the visible managed dependencies of the submitted snapshot.
+Hidden Layout placements stay in the dependency index for removal checks,
+but do not reach the Player.
+
+If a policy change blocks a previously assigned presentation, the manifest
+and current Playback Plan omit that presentation. Other schedules and
+Takeovers retain their precedence. A failed scheduled publication keeps the
+last published revision.
 
 A reviewer approves a managed playlist in the current-revision review
 queue:

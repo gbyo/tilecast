@@ -15,6 +15,7 @@ import (
 type TransactionalAssignments interface {
 	ReadAssignmentStateInTx(context.Context, pgx.Tx, uuid.UUID) (playlists.Assignment, error)
 	ActiveTakeoverAtInTx(context.Context, pgx.Tx, uuid.UUID, time.Time) (*playlists.ManifestTakeover, error)
+	ManagedPlaybackEligibleInTx(context.Context, pgx.Tx, string, uuid.UUID) (bool, error)
 	PresentationCapabilityEvidenceInTx(context.Context, pgx.Tx, uuid.UUID, string, uuid.UUID) (playlists.CapabilityEvidence, error)
 	PresentationIdentityInTx(context.Context, pgx.Tx, string, uuid.UUID) (playlists.PresentationIdentity, error)
 }
@@ -99,14 +100,66 @@ func (r *snapshotReaders) ReadAssignment(ctx context.Context, screen uuid.UUID) 
 	if errors.Is(err, playlists.ErrNotFound) {
 		return playlists.Assignment{}, ErrNotFound
 	}
+	if err != nil {
+		return playlists.Assignment{}, err
+	}
+	if a.LayoutID != nil {
+		eligible, err := r.assignments.ManagedPlaybackEligibleInTx(ctx, r.tx, "layout", *a.LayoutID)
+		if err != nil {
+			return playlists.Assignment{}, err
+		}
+		if !eligible {
+			a.LayoutID = nil
+		}
+	} else if a.PlaylistID != nil {
+		eligible, err := r.assignments.ManagedPlaybackEligibleInTx(ctx, r.tx, "playlist", *a.PlaylistID)
+		if err != nil {
+			return playlists.Assignment{}, err
+		}
+		if !eligible {
+			a.PlaylistID = nil
+		}
+	}
 	return a, err
 }
 func (r snapshotReaders) ActiveTakeoverAt(ctx context.Context, screen uuid.UUID, at time.Time) (*playlists.ManifestTakeover, error) {
 	return r.assignments.ActiveTakeoverAtInTx(ctx, r.tx, screen, at)
 }
 func (r snapshotReaders) Relevant(ctx context.Context, screen uuid.UUID) ([]scheduling.Record, error) {
-	return r.schedules.RelevantForInspectionInTx(ctx, r.tx, screen)
+	records, err := r.schedules.RelevantForInspectionInTx(ctx, r.tx, screen)
+	if err != nil {
+		return nil, err
+	}
+	eligibleRecords := make([]scheduling.Record, 0, len(records))
+	for _, record := range records {
+		// Keep disabled schedules in the explanation as inactive.
+		if record.Enabled && record.DisplayAction == nil {
+			kind, id := "playlist", record.PlaylistID
+			if record.LayoutID != nil {
+				kind, id = "layout", *record.LayoutID
+			}
+			if id != uuid.Nil {
+				eligible, err := r.assignments.ManagedPlaybackEligibleInTx(ctx, r.tx, kind, id)
+				if err != nil {
+					return nil, err
+				}
+				if !eligible {
+					continue
+				}
+			}
+		}
+		eligibleRecords = append(eligibleRecords, record)
+	}
+	return eligibleRecords, nil
 }
 func (r snapshotReaders) ActiveForScreenAt(ctx context.Context, screen uuid.UUID, at time.Time) (*playlists.PresentationOverride, error) {
-	return r.overrides.ActiveForScreenAtInTx(ctx, r.tx, screen, at)
+	override, err := r.overrides.ActiveForScreenAtInTx(ctx, r.tx, screen, at)
+	if err != nil || override == nil {
+		return override, err
+	}
+	eligible, err := r.assignments.ManagedPlaybackEligibleInTx(ctx, r.tx, override.ContentType, override.ContentID)
+	if err != nil || !eligible {
+		return nil, err
+	}
+	return override, nil
 }

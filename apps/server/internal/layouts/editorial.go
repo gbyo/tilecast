@@ -58,7 +58,7 @@ func (s *Service) PublishSnapshotTx(ctx context.Context, tx pgx.Tx, id uuid.UUID
 	if err := json.Unmarshal(raw, &document); err != nil {
 		return editorial.Published{}, err
 	}
-	if err := s.gateManagedDependencies(ctx, tx, Dependencies(document)); err != nil {
+	if err := s.gateManagedDependencies(ctx, tx, Dependencies(PlaybackDocument(document))); err != nil {
 		return editorial.Published{}, err
 	}
 	var current int64

@@ -38,7 +38,7 @@ func (approvalAlwaysRequired) Organization(context.Context) (settings.Document, 
 func TestApprovalGateIsAtomicWithTheAssignment(t *testing.T) {
 	f := setupCapabilityFixture(t)
 	review := approvals.NewService(f.pool, approvalAlwaysRequired{})
-	f.service.SetApprovalGate(review.GateTx)
+	f.service.SetApprovalGate(review)
 
 	playlist, err := f.service.Create(f.ctx, f.user, "Morning Announcements", "", "static")
 	if err != nil {
@@ -94,7 +94,7 @@ func TestApprovalGateIsAtomicWithTheAssignment(t *testing.T) {
 func TestSyncGroupAssignmentPassesTheApprovalGate(t *testing.T) {
 	f := setupCapabilityFixture(t)
 	review := approvals.NewService(f.pool, approvalAlwaysRequired{})
-	f.service.SetApprovalGate(review.GateTx)
+	f.service.SetApprovalGate(review)
 
 	playlist, err := f.service.Create(f.ctx, f.user, "Gym Board", "", "static")
 	if err != nil {

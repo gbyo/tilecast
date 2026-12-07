@@ -336,7 +336,7 @@ func (s *Service) PublishSnapshotTx(ctx context.Context, tx pgx.Tx, id uuid.UUID
 				refs = append(refs, approvals.Reference{Kind: "layout", ID: *item.LayoutID})
 			}
 		}
-		if err := approvals.GateManagedReferencesTx(ctx, tx, s.approvalGate, refs); err != nil {
+		if err := approvals.GateManagedReferencesTx(ctx, tx, s.managedWriteGate(), refs); err != nil {
 			return editorial.Published{}, err
 		}
 	}

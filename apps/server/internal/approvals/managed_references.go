@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/tilecast/tilecast/apps/server/internal/layouts/layoutgraph"
 )
 
 // Reference is a content graph edge, either from a publication snapshot or
@@ -39,7 +40,7 @@ func GateManagedReferencesTx(ctx context.Context, tx pgx.Tx, gate func(context.C
 				WHERE ref.kind='playlist' AND p.id=ref.id AND p.deleted_at IS NULL AND p.source_type='static'
 				UNION
 				SELECT d.dependency_type,d.dependency_id
-				FROM layouts l JOIN layout_revision_dependencies d ON d.revision_id=l.published_revision_id
+				FROM layouts l JOIN `+layoutgraph.VisibleDependencies+` d ON d.revision_id=l.published_revision_id
 				WHERE ref.kind='layout' AND l.id=ref.id AND l.deleted_at IS NULL
 				  AND d.dependency_type IN ('playlist','widget','asset')
 			) AS next(kind,id)

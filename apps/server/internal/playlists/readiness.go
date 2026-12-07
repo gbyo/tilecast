@@ -62,12 +62,37 @@ func (s *Service) ValidatePresentationInTx(ctx context.Context, tx pgx.Tx, conte
 	if id == uuid.Nil || (contentType != "playlist" && contentType != "layout" && contentType != "asset") {
 		return fmt.Errorf("%w: content reference is invalid", ErrPresentationNotReady)
 	}
-	if err := approvals.GateManagedReferencesTx(ctx, tx, s.approvalGate, []approvals.Reference{{Kind: contentType, ID: id}}); err != nil {
+	if err := approvals.GateManagedReferencesTx(ctx, tx, s.managedWriteGate(), []approvals.Reference{{Kind: contentType, ID: id}}); err != nil {
 		if errors.Is(err, approvals.ErrNotApproved) {
 			return fmt.Errorf("%w: %w", ErrPresentationNotReady, err)
 		}
 		return err
 	}
+	return s.validatePresentationGraph(ctx, tx, contentType, id, at)
+}
+
+func (s *Service) managedWriteGate() func(context.Context, pgx.Tx, string, uuid.UUID) error {
+	if s.approvalGate == nil {
+		return nil
+	}
+	return s.approvalGate.GateTx
+}
+
+// ManagedPlaybackEligibleInTx is shared by manifest selection and current
+// playback inspection. An unapproved dependency excludes only its root.
+// Database errors still propagate; this check never acquires write locks.
+func (s *Service) ManagedPlaybackEligibleInTx(ctx context.Context, tx pgx.Tx, contentType string, id uuid.UUID) (bool, error) {
+	if s.approvalGate == nil {
+		return true, nil
+	}
+	err := approvals.GateManagedReferencesTx(ctx, tx, s.approvalGate.GateReadTx, []approvals.Reference{{Kind: contentType, ID: id}})
+	if errors.Is(err, approvals.ErrNotApproved) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+func (s *Service) validatePresentationGraph(ctx context.Context, tx pgx.Tx, contentType string, id uuid.UUID, at time.Time) error {
 	state := readinessState{tx: tx, at: at.UTC(), visited: map[string]bool{}, active: map[string]bool{}, definitions: s.definitions}
 	switch contentType {
 	case "playlist":

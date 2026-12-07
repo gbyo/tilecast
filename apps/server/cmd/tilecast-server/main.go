@@ -406,6 +406,10 @@ func serve() {
 	approvalService.SetProvider(approvals.TypePlaylist, playlistService)
 	approvalService.SetProvider(approvals.TypeLayout, layoutService)
 	approvalService.SetProvider(approvals.TypeCampaign, campaignService)
+	// Install both publication gates before processing submissions due
+	// during downtime.
+	playlistService.SetApprovalGate(approvalService)
+	layoutService.SetApprovalGate(approvalService.GateTx)
 	if err := approvalService.ReconcileScheduled(ctx); err != nil {
 		logger.Error("scheduled publication startup reconciliation failed", "error", err)
 	}
@@ -429,8 +433,6 @@ func serve() {
 	// locked against a concurrent edit until the assignment commits. The bulk
 	// preview gets the advisory one: it reports what would happen and writes
 	// nothing, and the apply that follows goes through the assignment path.
-	playlistService.SetApprovalGate(approvalService.GateTx)
-	layoutService.SetApprovalGate(approvalService.GateTx)
 	fleetService.SetApprovalGate(approvalService.Gate)
 	fleetService.SetScopeAuthorizer(authz.New(db))
 	// Core events (docs/plugin-events.md): each domain service emits in the

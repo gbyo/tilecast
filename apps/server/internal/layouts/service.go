@@ -408,7 +408,7 @@ func (s *Service) Publish(ctx context.Context, id, userID uuid.UUID, expected in
 	if err = s.validateStructuredBindingsTx(ctx, tx, document); err != nil {
 		return Revision{}, err
 	}
-	if err = s.gateManagedDependencies(ctx, tx, deps); err != nil {
+	if err = s.gateManagedDependencies(ctx, tx, Dependencies(PlaybackDocument(document))); err != nil {
 		return Revision{}, err
 	}
 	canonical, _ := json.Marshal(document)
