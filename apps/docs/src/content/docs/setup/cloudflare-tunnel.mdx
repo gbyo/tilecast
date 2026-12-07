@@ -104,6 +104,15 @@ Tilecast does its own sign-in for Studio, with optional two-step verification. S
 
 Cloudflare's other bot and security features can also affect Players. Cloudflare warns that [Bot Fight Mode](https://developers.cloudflare.com/bots/get-started/bot-fight-mode/) can challenge API and mobile app traffic. If a Player can't connect and Cloudflare's security events show challenges for it, exclude this hostname from that rule.
 
+## Preserve Widget and Plugin frame downloads
+
+Players check the exact size and SHA-256 of downloaded frames.
+Tilecast asks reverse proxies not to transform these responses.
+If Studio reports `widget_frame_digest_invalid`, check whether Cloudflare is
+injecting scripts or rewriting HTML.
+
+In Cloudflare, create a [configuration rule](https://developers.cloudflare.com/rules/configuration-rules/) matching your Tilecast hostname and paths that start with `/api/v1/player/packages/` and end with `/frame`. Turn off Rocket Loader, Web Analytics (RUM), and HTML rewriting features for those paths. Leave the settings for your other pages unchanged. The Player retries the download automatically.
+
 ## Know the limits
 
 - **Uploads.** Cloudflare caps the size of a single request to your hostname by plan. Its [documented limits](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/4xx-client-error/error-413/) are 100 MB on Free and Pro, 200 MB on Business, and higher on Enterprise. Studio uploads media in pieces of about 4 to 5 MiB, so the size of a media file isn't capped by that limit. Check Cloudflare's page for the current figures, because they vary by plan.
