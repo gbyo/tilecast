@@ -219,7 +219,7 @@ func (s *server) updateUser(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, "validation_failed", "role must be an existing role")
 		return
 	}
-	if actor.ID == target.ID && body.Role != target.Role && !principal.IsOwner() {
+	if actor.ID == target.ID && body.Role != target.Role {
 		writeError(w, http.StatusForbidden, "cannot_change_own_role", "You cannot change your own role.")
 		return
 	}

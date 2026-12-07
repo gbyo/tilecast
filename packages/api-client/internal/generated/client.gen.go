@@ -24725,7 +24725,7 @@ type ClientInterface interface {
 
 	// ResetUserSecurity performs a POST /api/v1/users/{id}/security/reset (the `ResetUserSecurity` operationId) request.
 	//
-	// Owner/Administrator recovery path. Clears every factor, revokes the account's sessions, and records an audit entry.
+	// Owner/Administrator recovery path. Clears every factor, revokes the account's sessions, and records an audit entry. An account cannot reset its own factors here (`cannot_reset_own_security`); it removes them from its own security settings, which require the password.
 	ResetUserSecurity(ctx context.Context, id openapi_types.UUID, params *ResetUserSecurityParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateWidgetWithBody performs a POST /api/v1/widgets (the `CreateWidget` operationId) request,
@@ -36054,7 +36054,7 @@ func (c *Client) PutUserScreenScopes(ctx context.Context, id openapi_types.UUID,
 
 // ResetUserSecurity performs a POST /api/v1/users/{id}/security/reset (the `ResetUserSecurity` operationId) request.
 //
-// Owner/Administrator recovery path. Clears every factor, revokes the account's sessions, and records an audit entry.
+// Owner/Administrator recovery path. Clears every factor, revokes the account's sessions, and records an audit entry. An account cannot reset its own factors here (`cannot_reset_own_security`); it removes them from its own security settings, which require the password.
 func (c *Client) ResetUserSecurity(ctx context.Context, id openapi_types.UUID, params *ResetUserSecurityParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewResetUserSecurityRequest(c.Server, id, params)
 	if err != nil {
@@ -66752,7 +66752,7 @@ type ClientWithResponsesInterface interface {
 
 	// ResetUserSecurityWithResponse performs a POST /api/v1/users/{id}/security/reset (the `ResetUserSecurity` operationId) request.
 	//
-	// Owner/Administrator recovery path. Clears every factor, revokes the account's sessions, and records an audit entry.
+	// Owner/Administrator recovery path. Clears every factor, revokes the account's sessions, and records an audit entry. An account cannot reset its own factors here (`cannot_reset_own_security`); it removes them from its own security settings, which require the password.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	ResetUserSecurityWithResponse(ctx context.Context, id openapi_types.UUID, params *ResetUserSecurityParams, reqEditors ...RequestEditorFn) (*ResetUserSecurityResponse, error)
@@ -99440,7 +99440,7 @@ func (c *ClientWithResponses) PutUserScreenScopesWithResponse(ctx context.Contex
 
 // ResetUserSecurityWithResponse performs a POST /api/v1/users/{id}/security/reset (the `ResetUserSecurity` operationId) request.
 //
-// Owner/Administrator recovery path. Clears every factor, revokes the account's sessions, and records an audit entry.
+// Owner/Administrator recovery path. Clears every factor, revokes the account's sessions, and records an audit entry. An account cannot reset its own factors here (`cannot_reset_own_security`); it removes them from its own security settings, which require the password.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) ResetUserSecurityWithResponse(ctx context.Context, id openapi_types.UUID, params *ResetUserSecurityParams, reqEditors ...RequestEditorFn) (*ResetUserSecurityResponse, error) {

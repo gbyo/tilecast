@@ -210,8 +210,15 @@ func (s *Service) ConfirmTOTPEnrollment(ctx context.Context, userID uuid.UUID, c
 	if !ok {
 		return ErrInvalidCode
 	}
-	if _, err := s.db.Exec(ctx, `UPDATE user_totp_factors SET confirmed_at=now(), last_used_step=$2 WHERE user_id=$1`, userID, step); err != nil {
+	// The secret and the unconfirmed state must be the ones the code was
+	// checked against: a concurrent confirmation or a restarted enrollment
+	// wins, and this request reports the code as invalid.
+	tag, err := s.db.Exec(ctx, `UPDATE user_totp_factors SET confirmed_at=now(), last_used_step=$2 WHERE user_id=$1 AND confirmed_at IS NULL AND secret=$3`, userID, step, secret)
+	if err != nil {
 		return fmt.Errorf("confirm authenticator factor: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrInvalidCode
 	}
 	return s.recordAudit(ctx, userID, "auth.mfa.totp_enrolled")
 }
@@ -334,39 +341,44 @@ type challengeRecord struct {
 	attempts int
 }
 
+// loadChallenge claims one attempt on a live challenge. The cap check and the
+// claim are one statement, so concurrent requests cannot all see a count
+// below the cap. A failed verification therefore needs no further write.
 func (s *Service) loadChallenge(ctx context.Context, token, purpose string) (challengeRecord, error) {
 	if token == "" {
 		return challengeRecord{}, ErrInvalidChallenge
 	}
 	hash := sha256.Sum256([]byte(token))
 	var record challengeRecord
-	err := s.db.QueryRow(ctx, `SELECT id,user_id,purpose,webauthn_session,attempts FROM mfa_challenges WHERE token_hash=$1 AND expires_at>now()`, hash[:]).
+	err := s.db.QueryRow(ctx, `UPDATE mfa_challenges SET attempts=attempts+1 WHERE token_hash=$1 AND purpose=$2 AND expires_at>now() AND attempts<$3 RETURNING id,user_id,purpose,webauthn_session,attempts`, hash[:], purpose, challengeMaxTries).
 		Scan(&record.id, &record.userID, &record.purpose, &record.session, &record.attempts)
 	if errors.Is(err, pgx.ErrNoRows) {
+		tag, err := s.db.Exec(ctx, `DELETE FROM mfa_challenges WHERE token_hash=$1 AND purpose=$2 AND expires_at>now() AND attempts>=$3`, hash[:], purpose, challengeMaxTries)
+		if err != nil {
+			return challengeRecord{}, fmt.Errorf("remove exhausted challenge: %w", err)
+		}
+		if tag.RowsAffected() > 0 {
+			return challengeRecord{}, ErrChallengeExhausted
+		}
 		return challengeRecord{}, ErrInvalidChallenge
 	}
 	if err != nil {
 		return challengeRecord{}, fmt.Errorf("read challenge: %w", err)
 	}
-	if record.purpose != purpose {
-		return challengeRecord{}, ErrInvalidChallenge
-	}
-	if record.attempts >= challengeMaxTries {
-		_ = s.deleteChallenge(ctx, record.id)
-		return challengeRecord{}, ErrChallengeExhausted
-	}
 	return record, nil
 }
 
+// deleteChallenge consumes a verified challenge. Only one request can remove
+// the row, so two correct submissions cannot both continue.
 func (s *Service) deleteChallenge(ctx context.Context, id uuid.UUID) error {
-	if _, err := s.db.Exec(ctx, `DELETE FROM mfa_challenges WHERE id=$1`, id); err != nil {
+	tag, err := s.db.Exec(ctx, `DELETE FROM mfa_challenges WHERE id=$1`, id)
+	if err != nil {
 		return fmt.Errorf("consume challenge: %w", err)
 	}
+	if tag.RowsAffected() != 1 {
+		return ErrInvalidChallenge
+	}
 	return nil
-}
-
-func (s *Service) failChallenge(ctx context.Context, id uuid.UUID) {
-	_, _ = s.db.Exec(ctx, `UPDATE mfa_challenges SET attempts=attempts+1 WHERE id=$1`, id)
 }
 
 // PurgeExpiredSessions removes dashboard sessions past their expiry.
@@ -407,7 +419,6 @@ func (s *Service) CompleteChallenge(ctx context.Context, token, code string, pol
 		return Session{}, err
 	}
 	if !ok {
-		s.failChallenge(ctx, record.id)
 		return Session{}, ErrInvalidCode
 	}
 	if err := s.deleteChallenge(ctx, record.id); err != nil {
@@ -435,8 +446,15 @@ func (s *Service) consumeCode(ctx context.Context, userID uuid.UUID, code string
 		if !ok {
 			return "", false, nil
 		}
-		if _, err := s.db.Exec(ctx, `UPDATE user_totp_factors SET last_used_step=$2 WHERE user_id=$1`, userID, step); err != nil {
+		// Only a strictly newer step may be recorded, so two concurrent
+		// requests with the same code cannot both succeed and a slower request
+		// cannot move the step back.
+		tag, err := s.db.Exec(ctx, `UPDATE user_totp_factors SET last_used_step=$2 WHERE user_id=$1 AND confirmed_at IS NOT NULL AND (last_used_step IS NULL OR last_used_step<$2)`, userID, step)
+		if err != nil {
 			return "", false, fmt.Errorf("record authenticator step: %w", err)
+		}
+		if tag.RowsAffected() == 0 {
+			return "", false, nil
 		}
 		return "totp", true, nil
 	}
