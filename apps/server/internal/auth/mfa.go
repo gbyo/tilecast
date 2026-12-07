@@ -441,54 +441,51 @@ func (s *Service) CompleteChallenge(ctx context.Context, token, code string, pol
 	if err != nil {
 		return Session{}, err
 	}
-	user, err := s.loadUser(ctx, *record.userID)
+	verified, err := s.verifyCode(ctx, *record.userID, code)
 	if err != nil {
 		return Session{}, err
 	}
-
-	method, ok, err := s.consumeCode(ctx, user.ID, record.id, code)
-	if err != nil {
-		return Session{}, err
-	}
-	if !ok {
+	if verified == nil {
 		return Session{}, ErrInvalidCode
 	}
-	return s.completePasswordChallengeLogin(ctx, user.ID, verifiedHash, method, policy)
+	return s.completeVerifiedCodeLogin(ctx, record, verifiedHash, verified, policy)
 }
 
-// consumeCode accepts either a TOTP code or an unused recovery code. Recovery
-// codes are tried only when the code does not look like a TOTP code, so a
-// mistyped app code can never burn a recovery code.
-func (s *Service) consumeCode(ctx context.Context, userID, challengeID uuid.UUID, code string) (string, bool, error) {
+type verifiedCode struct {
+	method string
+	query  string
+	args   []any
+}
+
+// verifyCode verifies a TOTP or recovery code without consuming it. Recovery
+// hashes are checked before opening the transaction.
+func (s *Service) verifyCode(ctx context.Context, userID uuid.UUID, code string) (*verifiedCode, error) {
 	trimmed := strings.TrimSpace(code)
 	if len(normalizeTOTPCode(trimmed)) == totpDigits && !strings.ContainsAny(trimmed, "-abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ") {
 		var secret []byte
 		var lastStep *int64
 		err := s.db.QueryRow(ctx, `SELECT secret,last_used_step FROM user_totp_factors WHERE user_id=$1 AND confirmed_at IS NOT NULL`, userID).Scan(&secret, &lastStep)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return "", false, nil
+			return nil, nil
 		}
 		if err != nil {
-			return "", false, fmt.Errorf("read authenticator factor: %w", err)
+			return nil, fmt.Errorf("read authenticator factor: %w", err)
 		}
 		step, ok := verifyTOTP(secret, trimmed, time.Now(), lastStep)
 		if !ok {
-			return "", false, nil
+			return nil, nil
 		}
-		// Only a strictly newer step may be recorded, so two concurrent
-		// requests with the same code cannot both succeed and a slower request
-		// cannot move the step back.
-		ok, err = s.consumeVerifiedCode(ctx, challengeID, `UPDATE user_totp_factors SET last_used_step=$2 WHERE user_id=$1 AND confirmed_at IS NOT NULL AND (last_used_step IS NULL OR last_used_step<$2)`, userID, step)
-		return "totp", ok, err
+		// Require the verified secret and a strictly newer step.
+		return &verifiedCode{method: "totp", query: `UPDATE user_totp_factors SET last_used_step=$2 WHERE user_id=$1 AND secret=$3 AND confirmed_at IS NOT NULL AND (last_used_step IS NULL OR last_used_step<$2)`, args: []any{userID, step, secret}}, nil
 	}
 
 	normalized := normalizeRecoveryCode(trimmed)
 	if normalized == "" {
-		return "", false, nil
+		return nil, nil
 	}
 	rows, err := s.db.Query(ctx, `SELECT id,code_hash FROM user_recovery_codes WHERE user_id=$1 AND used_at IS NULL`, userID)
 	if err != nil {
-		return "", false, fmt.Errorf("read recovery codes: %w", err)
+		return nil, fmt.Errorf("read recovery codes: %w", err)
 	}
 	defer rows.Close()
 	type candidate struct {
@@ -499,53 +496,44 @@ func (s *Service) consumeCode(ctx context.Context, userID, challengeID uuid.UUID
 	for rows.Next() {
 		var found candidate
 		if err := rows.Scan(&found.id, &found.hash); err != nil {
-			return "", false, fmt.Errorf("scan recovery code: %w", err)
+			return nil, fmt.Errorf("scan recovery code: %w", err)
 		}
 		candidates = append(candidates, found)
 	}
 	if err := rows.Err(); err != nil {
-		return "", false, fmt.Errorf("read recovery codes: %w", err)
+		return nil, fmt.Errorf("read recovery codes: %w", err)
 	}
 	for _, found := range candidates {
 		if !VerifyPassword(found.hash, normalized) {
 			continue
 		}
-		// The update is conditional so two concurrent submissions of the same
-		// code cannot both succeed.
-		ok, err := s.consumeVerifiedCode(ctx, challengeID, `UPDATE user_recovery_codes SET used_at=now() WHERE id=$1 AND used_at IS NULL`, found.id)
-		return "recovery_code", ok, err
+		return &verifiedCode{method: "recovery_code", query: `UPDATE user_recovery_codes SET used_at=now() WHERE id=$1 AND user_id=$2 AND used_at IS NULL`, args: []any{found.id, userID}}, nil
 	}
-	return "", false, nil
+	return nil, nil
 }
 
-// consumeVerifiedCode commits the challenge claim and conditional factor
-// update together. Hash verification happens before opening this transaction.
-func (s *Service) consumeVerifiedCode(ctx context.Context, challengeID uuid.UUID, query string, args ...any) (bool, error) {
-	tx, err := s.db.Begin(ctx)
-	if err != nil {
-		return false, fmt.Errorf("begin challenge consumption: %w", err)
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck
-	// ResetFactors locks factor rows before challenge rows. Keep the same
-	// order so an overlapping reset cannot deadlock with sign-in.
-	tag, err := tx.Exec(ctx, query, args...)
-	if err != nil {
-		return false, fmt.Errorf("consume verified code: %w", err)
-	}
-	if tag.RowsAffected() != 1 {
-		return false, nil
-	}
-	tag, err = tx.Exec(ctx, `DELETE FROM mfa_challenges WHERE id=$1 AND expires_at>now()`, challengeID)
-	if err != nil {
-		return false, fmt.Errorf("consume challenge: %w", err)
-	}
-	if tag.RowsAffected() != 1 {
-		return false, ErrInvalidChallenge
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return false, fmt.Errorf("commit challenge consumption: %w", err)
-	}
-	return true, nil
+// completeVerifiedCodeLogin spends the code and the challenge under the
+// password account lock, in the same transaction as session issuance. A
+// successful host recovery or failed session creation cannot burn the code.
+func (s *Service) completeVerifiedCodeLogin(ctx context.Context, record challengeRecord, verifiedHash string, verified *verifiedCode, policy MFAPolicy) (Session, error) {
+	return s.completePasswordChallengeLogin(ctx, *record.userID, verifiedHash, verified.method, policy, func(tx pgx.Tx) error {
+		// ResetFactors locks factor rows before challenge rows.
+		tag, err := tx.Exec(ctx, verified.query, verified.args...)
+		if err != nil {
+			return fmt.Errorf("consume verified code: %w", err)
+		}
+		if tag.RowsAffected() != 1 {
+			return ErrInvalidCode
+		}
+		tag, err = tx.Exec(ctx, `DELETE FROM mfa_challenges WHERE id=$1 AND expires_at>now()`, record.id)
+		if err != nil {
+			return fmt.Errorf("consume challenge: %w", err)
+		}
+		if tag.RowsAffected() != 1 {
+			return ErrInvalidChallenge
+		}
+		return nil
+	})
 }
 
 func (s *Service) loadUser(ctx context.Context, id uuid.UUID) (User, error) {

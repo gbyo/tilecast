@@ -282,7 +282,7 @@ func (s *Service) completeLogin(ctx context.Context, user User, method string, p
 
 // completePasswordChallengeLogin must also check the password behind the
 // challenge: recovery may have committed while the factor was verified.
-func (s *Service) completePasswordChallengeLogin(ctx context.Context, userID uuid.UUID, verifiedHash, method string, policy MFAPolicy) (Session, error) {
+func (s *Service) completePasswordChallengeLogin(ctx context.Context, userID uuid.UUID, verifiedHash, method string, policy MFAPolicy, consume func(pgx.Tx) error) (Session, error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return Session{}, fmt.Errorf("begin second-factor sign-in: %w", err)
@@ -294,6 +294,11 @@ func (s *Service) completePasswordChallengeLogin(ctx context.Context, userID uui
 	}
 	if err != nil {
 		return Session{}, err
+	}
+	if consume != nil {
+		if err := consume(tx); err != nil {
+			return Session{}, err
+		}
 	}
 	pending := false
 	if policy.AppliesTo(user.Role) {
@@ -316,7 +321,7 @@ func (s *Service) completePasswordChallengeLogin(ctx context.Context, userID uui
 func lockVerifiedPasswordAccount(ctx context.Context, tx pgx.Tx, userID uuid.UUID, verifiedHash string) (User, error) {
 	var user User
 	var currentHash string
-	err := tx.QueryRow(ctx, `SELECT id,name,username,password_hash,role,active,created_at,last_login_at FROM users WHERE id=$1 FOR UPDATE`, userID).Scan(
+	err := tx.QueryRow(ctx, `SELECT id,name,username,password_hash,role,active,created_at,last_login_at FROM users WHERE id=$1 FOR NO KEY UPDATE`, userID).Scan(
 		&user.ID, &user.Name, &user.Username, &currentHash, &user.Role, &user.Active, &user.CreatedAt, &user.LastLoginAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {

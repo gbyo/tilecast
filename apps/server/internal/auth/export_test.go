@@ -17,7 +17,7 @@ func (s *Service) TestingFinishPasswordLogin(ctx context.Context, userID uuid.UU
 }
 
 func (s *Service) TestingCompletePasswordChallengeLogin(ctx context.Context, userID uuid.UUID, verifiedHash string, policy MFAPolicy) (Session, error) {
-	return s.completePasswordChallengeLogin(ctx, userID, verifiedHash, "totp", policy)
+	return s.completePasswordChallengeLogin(ctx, userID, verifiedHash, "totp", policy, nil)
 }
 
 // TestingTOTPCode computes the code an authenticator app would show for a
@@ -29,4 +29,30 @@ func TestingTOTPCode(t testing.TB, secret string, at time.Time) string {
 		t.Fatalf("decode authenticator secret: %v", err)
 	}
 	return totpCode(raw, at.Unix()/int64(totpPeriod.Seconds()))
+}
+
+// TestingPrepareCodeLogin pauses a password-backed code sign-in after verifying
+// the factor but before atomically claiming it and creating the session.
+func (s *Service) TestingPrepareCodeLogin(ctx context.Context, token, code string, policy MFAPolicy) (func() (Session, error), error) {
+	record, err := s.loadChallenge(ctx, token, "login")
+	if err != nil {
+		return nil, err
+	}
+	if record.userID == nil {
+		return nil, ErrInvalidChallenge
+	}
+	hash, err := s.passwordChallengeHash(ctx, record)
+	if err != nil {
+		return nil, err
+	}
+	verified, err := s.verifyCode(ctx, *record.userID, code)
+	if err != nil {
+		return nil, err
+	}
+	if verified == nil {
+		return nil, ErrInvalidCode
+	}
+	return func() (Session, error) {
+		return s.completeVerifiedCodeLogin(ctx, record, hash, verified, policy)
+	}, nil
 }

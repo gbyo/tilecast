@@ -76,6 +76,14 @@ func TestSetPasswordFromHost(t *testing.T) {
 		t.Fatalf("old password should lead to a second-factor challenge: %#v %v", oldLogin, err)
 	}
 
+	codes, err := service.GenerateRecoveryCodes(ctx, owner.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	finishCodeLogin, err := service.TestingPrepareCodeLogin(ctx, oldLogin.Challenge.Token, codes[0], auth.MFAPolicyNone)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := hostrecovery.SetPasswordFromHost(ctx, pool, owner.ID, "too short"); err == nil {
 		t.Fatal("a short password was accepted")
 	}
@@ -93,6 +101,9 @@ func TestSetPasswordFromHost(t *testing.T) {
 		t.Fatalf("second factor verified before recovery must not issue a session: %v", err)
 	}
 
+	if session, err := finishCodeLogin(); !errors.Is(err, auth.ErrInvalidChallenge) || session.Token != "" {
+		t.Fatalf("verified recovery code must not be spent by a stale sign-in: %v", err)
+	}
 	if _, err := service.CompleteChallenge(ctx, oldLogin.Challenge.Token, auth.TestingTOTPCode(t, secret, time.Now()), auth.MFAPolicyNone); !errors.Is(err, auth.ErrInvalidChallenge) {
 		t.Fatalf("old sign-in challenge: %v", err)
 	}
@@ -109,5 +120,8 @@ func TestSetPasswordFromHost(t *testing.T) {
 	}
 	if sessions != 0 || audits != 1 {
 		t.Fatalf("sessions=%d audit entries=%d", sessions, audits)
+	}
+	if session, err := service.CompleteChallenge(ctx, result.Challenge.Token, codes[0], auth.MFAPolicyNone); err != nil || session.Token == "" {
+		t.Fatalf("recovery code must remain usable with the new password: %v", err)
 	}
 }

@@ -415,7 +415,7 @@ func (s *Service) FinishPasskeyLogin(ctx context.Context, token string, response
 		if matched.ID != *record.userID {
 			return Session{}, ErrInvalidChallenge
 		}
-		return s.completePasswordChallengeLogin(ctx, matched.ID, verifiedHash, "passkey", policy)
+		return s.completePasswordChallengeLogin(ctx, matched.ID, verifiedHash, "passkey", policy, nil)
 	}
 	return s.completeLogin(ctx, matched, "passkey", policy)
 }
