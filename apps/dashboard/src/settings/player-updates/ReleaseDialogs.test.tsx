@@ -146,8 +146,12 @@ describe("release dialogs", () => {
         onClose={close}
       />,
     );
-    expect(screen.getByRole("radio", { name: "Default (recommended)" })).toBeChecked();
-    expect(screen.queryByRole("button", { name: "Connect GitHub" })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("radio", { name: "Default (recommended)" }),
+    ).toBeChecked();
+    expect(
+      screen.queryByRole("button", { name: "Connect GitHub" }),
+    ).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("radio", { name: "Advanced" }));
     await userEvent.click(
       screen.getByRole("button", { name: "Connect GitHub" }),
@@ -162,14 +166,18 @@ describe("release dialogs", () => {
     expect(close).toHaveBeenCalledOnce();
   });
   it("uses the official public OAuth client without asking for a client ID", async () => {
-    const configure = vi.spyOn(system, "configureGitHubReleases").mockResolvedValue({ configured: true });
-    const start = vi.spyOn(api, "startGitHubDeviceAuthorization").mockResolvedValue({
-      flowId: "flow",
-      userCode: "CODE-TEST",
-      verificationUri: "https://github.com/login/device",
-      pollIntervalSeconds: 10,
-      expiresAt: "2026-10-11T18:10:00Z",
-    });
+    const configure = vi
+      .spyOn(system, "configureGitHubReleases")
+      .mockResolvedValue({ configured: true });
+    const start = vi
+      .spyOn(api, "startGitHubDeviceAuthorization")
+      .mockResolvedValue({
+        flowId: "flow",
+        userCode: "CODE-TEST",
+        verificationUri: "https://github.com/login/device",
+        pollIntervalSeconds: 10,
+        expiresAt: "2026-10-11T18:10:00Z",
+      });
     mount(
       <ReleaseSourceDialog
         github={{
@@ -183,14 +191,20 @@ describe("release dialogs", () => {
     );
     await userEvent.click(screen.getByRole("radio", { name: "Authenticated" }));
     expect(screen.queryByLabelText("GitHub Client ID")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Connect GitHub" }));
-    await waitFor(() => expect(configure).toHaveBeenCalledWith("Ov23liZiqb6Mw5SZQZzz", "csrf"));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Connect GitHub" }),
+    );
+    await waitFor(() =>
+      expect(configure).toHaveBeenCalledWith("Ov23liZiqb6Mw5SZQZzz", "csrf"),
+    );
     expect(start).toHaveBeenCalledWith("csrf");
     expect(await screen.findByText("CODE-TEST")).toBeVisible();
   });
 
   it("requires a valid custom client ID before starting advanced sign-in", async () => {
-    const configure = vi.spyOn(system, "configureGitHubReleases").mockResolvedValue({ configured: true });
+    const configure = vi
+      .spyOn(system, "configureGitHubReleases")
+      .mockResolvedValue({ configured: true });
     vi.spyOn(api, "startGitHubDeviceAuthorization").mockResolvedValue({
       flowId: "flow",
       userCode: "CODE-TEST",
@@ -213,9 +227,14 @@ describe("release dialogs", () => {
     await user.click(screen.getByRole("radio", { name: "Advanced" }));
     const connect = screen.getByRole("button", { name: "Connect GitHub" });
     expect(connect).toBeDisabled();
-    await user.type(screen.getByLabelText("GitHub Client ID"), "custom-client-id");
+    await user.type(
+      screen.getByLabelText("GitHub Client ID"),
+      "custom-client-id",
+    );
     expect(connect).toBeEnabled();
     await user.click(connect);
-    await waitFor(() => expect(configure).toHaveBeenCalledWith("custom-client-id", "csrf"));
+    await waitFor(() =>
+      expect(configure).toHaveBeenCalledWith("custom-client-id", "csrf"),
+    );
   });
 });

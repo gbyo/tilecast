@@ -304,9 +304,7 @@ function ReleaseSourceBody({
                 >
                   {t(label)}
                 </FieldLabel>
-                <FieldDescription
-                  id={`release-source-${option}-description`}
-                >
+                <FieldDescription id={`release-source-${option}-description`}>
                   {t(description)}
                 </FieldDescription>
               </FieldContent>
