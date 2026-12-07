@@ -36,3 +36,29 @@ func TestReadNewPasswordFromAPipe(t *testing.T) {
 		t.Fatalf("password %q err %v", password, err)
 	}
 }
+
+func TestValidateSecretsArgs(t *testing.T) {
+	for _, tc := range []struct {
+		args []string
+		help bool
+		bad  bool
+	}{
+		{args: []string{"prune-keks", "--help"}, help: true},
+		{args: []string{"rotate-kek", "-h"}, help: true},
+		{args: []string{"rotate-dek", "--help"}, help: true},
+		{args: []string{"rotate-dek", "--migrate-now"}},
+		{args: []string{"prune-keks", "--unknown"}, bad: true},
+		{args: []string{"rotate-kek", "extra"}, bad: true},
+		{args: []string{"status", "extra"}, bad: true},
+		{args: []string{"import-kek", "--unknown"}, bad: true},
+		{args: []string{"export-kek", "keys.json"}},
+		{args: []string{"import-kek", "keys.json"}},
+		{args: []string{"export-kek"}, bad: true},
+		{args: []string{"unknown"}, bad: true},
+	} {
+		help, err := validateSecretsArgs(tc.args)
+		if help != tc.help || (err != nil) != tc.bad {
+			t.Errorf("%v: help=%v err=%v", tc.args, help, err)
+		}
+	}
+}

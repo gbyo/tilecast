@@ -41,6 +41,11 @@ func SetPasswordFromHost(ctx context.Context, db *pgxpool.Pool, userID uuid.UUID
 	if err := auth.RevokeUserSessions(ctx, tx, userID); err != nil {
 		return err
 	}
+	// Challenges issued before the password reset must not be usable with
+	// the old password, including any WebAuthn ceremony tied to the user.
+	if _, err := tx.Exec(ctx, `DELETE FROM mfa_challenges WHERE user_id=$1`, userID); err != nil {
+		return fmt.Errorf("revoke sign-in challenges: %w", err)
+	}
 	// The host operator has no authenticated user principal. Attribute the
 	// event to the recovery utility rather than impersonating the account.
 	if err := audit.RecordTx(ctx, tx, audit.Event{

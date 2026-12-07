@@ -64,6 +64,11 @@ func TestSetPasswordFromHost(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	oldLogin, err := service.Login(ctx, auth.LoginInput{Username: "owner", Password: forgotten}, auth.MFAPolicyNone)
+	if err != nil || oldLogin.Challenge == nil {
+		t.Fatalf("old password should lead to a second-factor challenge: %#v %v", oldLogin, err)
+	}
+
 	if err := hostrecovery.SetPasswordFromHost(ctx, pool, owner.ID, "too short"); err == nil {
 		t.Fatal("a short password was accepted")
 	}
@@ -74,6 +79,9 @@ func TestSetPasswordFromHost(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	if _, err := service.CompleteChallenge(ctx, oldLogin.Challenge.Token, auth.TestingTOTPCode(t, secret, time.Now()), auth.MFAPolicyNone); !errors.Is(err, auth.ErrInvalidChallenge) {
+		t.Fatalf("old sign-in challenge: %v", err)
+	}
 	if _, err := service.Login(ctx, auth.LoginInput{Username: "owner", Password: forgotten}, auth.MFAPolicyNone); !errors.Is(err, auth.ErrInvalidCredentials) {
 		t.Fatalf("old password: %v", err)
 	}
