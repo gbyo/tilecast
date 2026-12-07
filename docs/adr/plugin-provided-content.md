@@ -80,10 +80,16 @@ adapter must:
 - Bind the owner, activation digest, and execution epoch from the host call.
   The guest cannot name another owner, Data Source ID, Widget ID, or Playlist ID
   to change it. Validate the feed declaration from the active package.
+  Recheck the binding under the installation row lock in the same transaction
+  as the publication. Use the existing package activation fence and lock order.
 - Use the canonical provider identity and contribution collision checks. Extend
   storage to accept validated package identities without changing existing
   bundled identities. A package cannot claim a bundled provider or another
-  installed package's provider.
+  installed package's provider. `FeedProviderPlugin` currently splits an ID at
+  its first dot, and `ValidFeedProviderID` accepts only bundled plugin IDs.
+  Resolve package feed ownership from the active contribution registry. Do not
+  infer it by splitting a string. Check the complete provider ID length at
+  manifest validation.
 - Keep the existing feed revision comparison, field validation, transport
   limits, record limits, quotas, and publication transaction. Verify that the
   guest transport and memory budget can carry the permitted request. A stale
@@ -93,11 +99,10 @@ adapter must:
   Do not expose secrets, raw internal identifiers, arbitrary asset references,
   or arbitrary network access through the feed service.
 - Enforce an explicit finite `validUntil` for the initial external feed profile.
-  Limit it to 72 hours after publication at most. A Player must not show expired
-  data from its cached manifest when offline. Verify the existing expiry path
-  on supported hosts and correct it in shared code if necessary. Keep empty,
-  pending, stale, and failed states distinct. Report late feeds through Content
-  Health. Do not extend a failed publication's validity.
+  Limit it to 72 hours after publication at most. Keep empty, pending, stale,
+  and failed states distinct. Report late feeds through Content Health. Do not
+  extend a failed publication's validity. See the offline expiry requirements
+  below.
 - Reuse bounded feed validation and retention. The first profile is scalar data
   from the installation or an operator-configured authenticated integration.
   It does not enable participant submissions or public-input moderation.
@@ -111,12 +116,66 @@ before the first job and removes the first-job discovery race. Preserve its ID
 on publication, update, and compatible rollback. The generic Data Source
 editor links to the owning integration rather than editing upstream records.
 
+Use the existing revision-zero dataset creation logic with a transaction-aware
+entry point at activation. Start package jobs only after the installation and
+the active contribution catalog are ready. The pending Data Source projects
+its declared fields and no records. A first publication with zero records is
+a successful publication, distinct from a pending dataset.
+
+The bundled feed provider registry is built at startup. Package feeds must
+join the effective definition catalog through its existing activation path,
+including removal and rollback. A package feed must not require a Server
+restart or a parallel provider registry. A legacy declarative Data Source and
+its replacement feed can use the same provider ID only through an atomic,
+validated conversion. Never register two owners for that ID.
+
+An update must validate the existing dependents of a changed feed schema or
+Widget definition before activation. Retain a Data Source ID only for a
+compatible replacement. A breaking feed contract needs a separate compatible
+provider or an explicit migration of all its references. Preserve the old
+activation when the compatibility check fails. Adding an optional compatible
+field does not require reauthoring existing Widgets.
+
 Widget bindings use the existing typed Data Source fields and mapping rules.
 Filter compatible Data Sources by semantic and schema requirements. A default
 binding can select the package's organization feed when it is the only
 compatible choice. It must not replace a binding that the operator selected.
 Generic Widgets can consume a permitted feed without importing the package's
 custom renderer.
+
+### Offline expiry
+
+The current Server strips expired records from a new feed projection. This does
+not expire a Data Document in a Player's already cached manifest. In particular,
+`projectWidgetComponent` presently selects records by date but does not apply
+an explicit feed expiration. `staleAt` is not a suitable unconditional expiry
+signal: manual Data Sources also set it to their last update time.
+
+Before installed feed data can reach a Player, add or reuse a distinct hard
+expiration claim and a negotiated capability for enforcing that claim. Extend
+the existing Data Document contract only as necessary. Do not change the
+meaning of `staleAt`, the availability of existing manual Data Sources, or the
+rendering model. Use the existing corrected clock and local availability
+reevaluation in the shared Runtime. At the expiration boundary, remove the
+values and set the dataset unavailable before delivery to a Widget, including
+one that is already mounted. A cached manifest, renderer restart, or failed
+refresh must not restore those expired values.
+
+An external frame already received the old values. Terminate that frame at
+expiry and mount the unavailable presentation without the values. Do not
+rely on extension code to clear its own state or keep an expired frame as a
+fallback. Verify the same boundary for a built-in Widget and the supported
+legacy projection path. This is a playback expiration rule, not a guarantee
+that previously delivered data is erased from offline device storage.
+
+The Server must derive the required capability from the referenced feed,
+including a feed used by a built-in generic Widget or a nested Playlist or
+Layout. The external Widget sandbox capability alone does not establish
+expiry support. An older or unqualified Player must receive a compatible
+unavailable projection without the records, or a clear compatibility refusal
+through the existing readiness path. Do not send expiring records to a host
+that cannot enforce the claim. Qualify each supported active rendering path
+before advertising the capability.
 
 ## Studio authoring
 
@@ -135,6 +194,14 @@ that selection. A filter in the renderer is not an access control. The initial
 organization-wide feed must disclose its scope and avoid raw screen IDs,
 network addresses, diagnostics, and secret data. Make its intended staff-only
 display audience clear when creating content or assigning it.
+
+The current [access control contract](../access-control.md#known-limitations)
+does not apply content or screen scope to Data Sources. The install review must
+disclose organization-wide data, including screen and Playlist names that a
+feed publishes. Until the host supports narrower data access, publish only
+fields suitable for the accounts that can inspect the Data Source or its Widget
+preview. Do not imply that a display filter protects private records. A feed
+that needs narrower authorization is outside the initial profile.
 
 Use one Widget asset in a Playlist item or a Layout zone. The Playlist controls
 item duration and transition; the Layout controls placement. Full-screen
@@ -174,7 +241,8 @@ visible, editable one-item Playlist, then publish and assign it using the
 normal workflow. Schedule and Display Group flows use the same pattern. Show
 any needed review or publication step before assignment. If assignment fails,
 show the created draft or published Playlist and the reason; do not leave
-unidentified generated content. Do not replace existing content implicitly.
+unidentified generated content. Retry assignment against that Playlist rather
+than creating a second one. Do not replace existing content implicitly.
 
 This gives Studio direct Widget assignment without a new persistent root
 content type. A new direct asset assignment wire or storage model is out of
@@ -187,14 +255,20 @@ schedules, assignments, Takeovers, and active-hours precedence stay unchanged.
   Review remain separate. Use ordinary role capabilities, scope predicates,
   assignment checks, and the canonical publication workflow for new content.
   The template or contribution source does not exempt any operation.
-- Feed data is live content. Approval of a Playlist or Layout is approval of
-  the presentation configuration and its live data binding, not approval of
-  every subsequent record. Normal publication of a new revision is subject to
-  the review policy. A feed refresh alone must not change the editorial revision.
+- Feed data is live content. Content Review continues to review the Playlist or
+  Layout revision, not each subsequent feed record. A feed refresh alone must
+  not change the editorial revision. New ordinary Widgets follow the existing
+  Widget edit contract: a published Playlist or Layout can reference the same
+  mutable Widget asset. Its review does not freeze the asset's configuration.
+  Do not claim stronger snapshot semantics for these Widgets or introduce a
+  second approval model just for package content.
 - A direct **Show now** action must not circumvent a required review of the
-  same content. If the existing asset path cannot express the required review,
-  require an approved Playlist or Layout before that action. Retain the legacy
-  managed dependency gate for legacy resources until safe conversion.
+  same content. If the review policy requires the actor to obtain approval,
+  use the existing approved Playlist or Layout path. Apply this rule to the
+  direct Widget path regardless of contribution source. Keep the legacy
+  managed dependency gate for legacy resources. Enforce the rule through
+  common Server readiness and authorization for direct calls, not a
+  Studio-only restriction.
 - A feed's Studio data, preview, and creation options must respect the
   applicable Data Source, plugin-use, asset, and content permissions. A user's
   access to a Widget never grants access to arbitrary plugin service reads.
@@ -221,6 +295,24 @@ package. A package can also choose to retain its legacy content if it cannot
 provide a compatible migration. Do not infer compatibility from the display
 name or a similar schema.
 
+Do not build a guest-executed migration language. The initial adapter adopts
+legacy manual-record Data Sources with compatible typed fields. The package
+declares the old and replacement provider IDs, the feed declaration ID, and
+any required version compatibility. The host derives the dataset UUID from
+the existing management mapping and normalizes the
+existing records and bindings. A provider or renderer replacement that changes
+the appearance or configuration contract is new content, not an identity
+migration. Preserve the old Widget definition and data contract for existing
+references when necessary. For example, Fleet Monitor's earlier table must not
+silently become its newer wallboard on an approved screen.
+
+Keep conversion opt-in at the package update review. Show the affected
+content and the compatibility and rollback consequences. Validate assigned
+Players and groups against the new feed expiry and rendering capabilities
+before cutover. If a required target cannot display the new feed, retain the
+legacy activation until the operator can update the Player or change the
+assignment. Do not migrate a working presentation into an unavailable one.
+
 For a compatible migration, use one transaction with the package activation
 fence and resource locks:
 
@@ -232,20 +324,28 @@ fence and resource locks:
    the conversion or require a new successful publication before cutover.
 3. Preserve the Widget asset, Playlist, item IDs, names, assignments,
    schedules, running overrides, published dependency links, and existing
-   revision history. Reconcile normal editable Playlist draft, publication,
-   and access metadata. Convert only these external package-owned Widget and
-   Playlist rows to ordinary content. Keep the Data Source host-managed.
-4. Preserve existing approval restrictions and effective access. When the
-   content was not approved or the semantic definition changes, retain its
-   prior eligibility restriction until normal review and publication succeed.
-   Do not create a synthetic approval or broaden the audience. Reuse the
-   existing reference guard until it can be replaced by the normal publication
-   gate without changing authorization for dependent content.
-5. Detach the legacy mutation and automatic deletion path from converted
-   content. Record the conversion for idempotency and audit. Reject an old
-   guest write that could overwrite an operator-owned resource or recreate
-   the managed triplet. Notify all affected screens after the commit through
-   the existing manifest invalidation and dependency owners.
+   revision history. Keep the Data Source host-managed. Prepare ordinary
+   editable Playlist draft, publication, and access metadata without changing
+   the published revision or playback eligibility.
+4. An old approval may cover several presentations that reference the same
+   managed Widget. Converting it to a mutable ordinary Widget can change all
+   those presentations without a new approval. Retain the read-only Widget
+   and legacy dependency guard while they are needed. Never synthesize an
+   approval or turn an unapproved reference into an eligible one. Preserve
+   the original published definition until its replacement becomes eligible.
+5. Separate the legacy ownership and deletion decision from the review
+   dependency. Convert only the external package-owned rows that can meet the
+   ordinary content contract. The legacy service can no longer mutate or
+   recreate an adopted resource. An installer must never delete it as
+   package-owned content even when the review guard remains. Record the
+   conversion for idempotency and audit. Notify affected screens after commit
+   through the existing manifest invalidation and dependency owners.
+
+Release any remaining review guard in a separate operator action, not during
+the activation transaction. Use the normal review and publication workflow
+for affected content when required and confirm its existing effective access.
+If that is not safe, keep the legacy resource read-only and let the operator
+create a normal Widget and replace references through ordinary editing.
 
 An update or rollback before conversion keeps legacy behavior. Once content
 is converted, compatible feed-based versions preserve resource IDs and user
@@ -295,8 +395,9 @@ Each step keeps the shipped behavior available until its replacement is ready.
 
 1. **Installed feed parity.** Extend the package declaration, registry,
    guest SDK, and shared host owner. Add the activation-time empty Data Source,
-   status and expiry handling. Test real installed packages through verification,
-   install, grant review, guest execution, update, rollback, and removal.
+   status and expiry handling, including Player capability negotiation. Test
+   real installed packages through verification, install, grant review, guest
+   execution, update, rollback, and removal.
 2. **Authoring.** Use existing Widget galleries, configuration defaults, binding,
    preview, authoring and content organization. Add the installed-package entry
    point and direct-use actions. Test more than one instance with the same
@@ -323,6 +424,24 @@ instances, and the same feed in a generic Widget. Verify manifest projection,
 offline expiry, sandboxed preview, fullscreen playback and Layout zones on
 qualified Player hosts, with no new renderer privilege. Run the existing
 Emergency Alerts regression and older-Player compatibility suites unchanged.
+
+Specific regression cases for the changed boundaries:
+
+- A feed owned by a dotted or hyphenated package ID, a colliding provider,
+  and a stale guest that runs when update or removal commits.
+- A package installed before its first publication, an empty first
+  publication, and a failed later publication. Create and preview a Widget in
+  all three states.
+- An active Widget at the exact expiry boundary, offline restart after
+  expiry, a mixed-version Display Group, a generic Widget using the feed,
+  and a manual Data Source with `staleAt` equal to its last update time.
+- A legacy approved Playlist reused by several published roots, an
+  unapproved dependency, and a scoped operator. Attempt a direct asset
+  presentation and an edit before and after adoption. Keep the original
+  approval restrictions and assigned playback until the eligible replacement.
+- A legacy table and the newer wallboard with a changed renderer. Test
+  explicit conversion, incompatible Player targets, interruption and retry,
+  incompatible old package rollback, and attempted removal of adopted content.
 
 ## Alternatives
 
