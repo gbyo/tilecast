@@ -3923,6 +3923,7 @@ func (e PlaybackPlanCandidateStatus) Valid() bool {
 
 // Defines values for PlaybackPlanCapabilitiesReason.
 const (
+	PlaybackPlanCapabilitiesReasonDataExpiryUnsupported              PlaybackPlanCapabilitiesReason = "data_expiry_unsupported"
 	PlaybackPlanCapabilitiesReasonManifestV13CapabilitiesNotReported PlaybackPlanCapabilitiesReason = "manifest_v13_capabilities_not_reported"
 	PlaybackPlanCapabilitiesReasonNoSelectedContent                  PlaybackPlanCapabilitiesReason = "no_selected_content"
 	PlaybackPlanCapabilitiesReasonNoWidgetPresentationRequirements   PlaybackPlanCapabilitiesReason = "no_widget_presentation_requirements"
@@ -3937,6 +3938,8 @@ const (
 // Valid indicates whether the value is a known member of the PlaybackPlanCapabilitiesReason enum.
 func (e PlaybackPlanCapabilitiesReason) Valid() bool {
 	switch e {
+	case PlaybackPlanCapabilitiesReasonDataExpiryUnsupported:
+		return true
 	case PlaybackPlanCapabilitiesReasonManifestV13CapabilitiesNotReported:
 		return true
 	case PlaybackPlanCapabilitiesReasonNoSelectedContent:
@@ -3989,6 +3992,7 @@ func (e PlaybackPlanCapabilitiesStatus) Valid() bool {
 
 // Defines values for PlaybackPlanCapabilityEvidenceReason.
 const (
+	PlaybackPlanCapabilityEvidenceReasonDataExpiryUnsupported              PlaybackPlanCapabilityEvidenceReason = "data_expiry_unsupported"
 	PlaybackPlanCapabilityEvidenceReasonManifestV13CapabilitiesNotReported PlaybackPlanCapabilityEvidenceReason = "manifest_v13_capabilities_not_reported"
 	PlaybackPlanCapabilityEvidenceReasonNoWidgetPresentationRequirements   PlaybackPlanCapabilityEvidenceReason = "no_widget_presentation_requirements"
 	PlaybackPlanCapabilityEvidenceReasonPlayerCapabilitiesNotReported      PlaybackPlanCapabilityEvidenceReason = "player_capabilities_not_reported"
@@ -3999,6 +4003,8 @@ const (
 // Valid indicates whether the value is a known member of the PlaybackPlanCapabilityEvidenceReason enum.
 func (e PlaybackPlanCapabilityEvidenceReason) Valid() bool {
 	switch e {
+	case PlaybackPlanCapabilityEvidenceReasonDataExpiryUnsupported:
+		return true
 	case PlaybackPlanCapabilityEvidenceReasonManifestV13CapabilitiesNotReported:
 		return true
 	case PlaybackPlanCapabilityEvidenceReasonNoWidgetPresentationRequirements:
@@ -10373,9 +10379,10 @@ type GitHubInstallReview struct {
 	} `json:"contributions"`
 
 	// Digest Pinned artifact digest as sha256 colon hex.
-	Digest           string  `json:"digest"`
-	Installed        bool    `json:"installed"`
-	InstalledVersion *string `json:"installedVersion,omitempty"`
+	Digest           string         `json:"digest"`
+	Feeds            *[]PackageFeed `json:"feeds,omitempty"`
+	Installed        bool           `json:"installed"`
+	InstalledVersion *string        `json:"installedVersion,omitempty"`
 
 	// Manifest The human-readable face of an installed or resolved package manifest.
 	Manifest      PackageManifestSummary `json:"manifest"`
@@ -10712,6 +10719,7 @@ type InstalledPackage struct {
 
 	// Digest Pinned artifact digest as sha256 colon hex.
 	Digest      string              `json:"digest"`
+	Feeds       *[]PackageFeed      `json:"feeds,omitempty"`
 	HasRollback bool                `json:"hasRollback"`
 	InstalledAt time.Time           `json:"installedAt"`
 	InstalledBy *openapi_types.UUID `json:"installedBy"`
@@ -12506,6 +12514,24 @@ type PackageContribution struct {
 	Path string `json:"path"`
 }
 
+// PackageFeed One Data Source that a manifest version 6 package publishes.
+type PackageFeed struct {
+	Description            *string `json:"description,omitempty"`
+	ExpectedRefreshSeconds int     `json:"expectedRefreshSeconds"`
+	Fields                 []struct {
+		Key   string `json:"key"`
+		Label string `json:"label"`
+
+		// Type The Player Data Document type.
+		Type string `json:"type"`
+	} `json:"fields"`
+	Id string `json:"id"`
+
+	// Provider The Data Source provider, <package id>.<feed id>.
+	Provider string `json:"provider"`
+	Title    string `json:"title"`
+}
+
 // PackageInUseDetails The package and the contributed content that blocks the operation.
 type PackageInUseDetails struct {
 	PackageId string `json:"packageId"`
@@ -13854,15 +13880,21 @@ type PluginEventReview struct {
 
 // PluginFeedDataset defines model for PluginFeedDataset.
 type PluginFeedDataset struct {
-	Feed        string `json:"feed"`
-	FeedVersion int    `json:"feedVersion"`
+	// FailedAt When Tilecast refused the latest publication.
+	FailedAt *time.Time `json:"failedAt,omitempty"`
+
+	// FailureCode The stable code of the refused publication.
+	FailureCode *string `json:"failureCode,omitempty"`
+	Feed        string  `json:"feed"`
+	FeedVersion int     `json:"feedVersion"`
 
 	// Id The dataset ID, which is also its Data Source ID.
-	Id          openapi_types.UUID  `json:"id"`
-	ImageIssues int                 `json:"imageIssues"`
-	InstanceId  *openapi_types.UUID `json:"instanceId,omitempty"`
-	Name        string              `json:"name"`
-	Overrides   int                 `json:"overrides"`
+	Id           openapi_types.UUID  `json:"id"`
+	ImageIssues  int                 `json:"imageIssues"`
+	InstanceId   *openapi_types.UUID `json:"instanceId,omitempty"`
+	LayoutsUsing int                 `json:"layoutsUsing"`
+	Name         string              `json:"name"`
+	Overrides    int                 `json:"overrides"`
 
 	// Provider <plugin id>.<feed id>
 	Provider    string     `json:"provider"`
@@ -13871,7 +13903,10 @@ type PluginFeedDataset struct {
 	Revision    int        `json:"revision"`
 
 	// Stale No publication for twice the feed's expected refresh interval.
-	Stale        bool       `json:"stale"`
+	Stale bool `json:"stale"`
+
+	// State pending before the first publication, healthy or empty after a publication with or without records, stale when the feed is late, expired after validUntil, and failed when Tilecast refused the latest publication.
+	State        string     `json:"state"`
 	Title        string     `json:"title"`
 	ValidUntil   *time.Time `json:"validUntil,omitempty"`
 	WidgetsUsing int        `json:"widgetsUsing"`
@@ -23044,7 +23079,7 @@ type ClientInterface interface {
 
 	// ListPluginFeeds performs a GET /api/v1/plugins/{pluginId}/feeds (the `ListPluginFeeds` operationId) request.
 	//
-	// Lists the feed datasets of a Plugin Manifest API 3 plugin that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
+	// Lists the feed datasets of a Plugin Manifest API 3 plugin or an installed package that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
 	ListPluginFeeds(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SetPluginFeedOverrideWithBody performs a PUT /api/v1/plugins/{pluginId}/feeds/{datasetId}/overrides (the `SetPluginFeedOverride` operationId) request,
@@ -31613,7 +31648,7 @@ func (c *Client) RetryPluginDelivery(ctx context.Context, pluginId PluginID, del
 
 // ListPluginFeeds performs a GET /api/v1/plugins/{pluginId}/feeds (the `ListPluginFeeds` operationId) request.
 //
-// Lists the feed datasets of a Plugin Manifest API 3 plugin that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
+// Lists the feed datasets of a Plugin Manifest API 3 plugin or an installed package that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
 func (c *Client) ListPluginFeeds(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListPluginFeedsRequest(c.Server, pluginId)
 	if err != nil {
@@ -64709,7 +64744,7 @@ type ClientWithResponsesInterface interface {
 
 	// ListPluginFeedsWithResponse performs a GET /api/v1/plugins/{pluginId}/feeds (the `ListPluginFeeds` operationId) request.
 	//
-	// Lists the feed datasets of a Plugin Manifest API 3 plugin that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
+	// Lists the feed datasets of a Plugin Manifest API 3 plugin or an installed package that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	ListPluginFeedsWithResponse(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*ListPluginFeedsResponse, error)
@@ -95741,7 +95776,7 @@ func (c *ClientWithResponses) RetryPluginDeliveryWithResponse(ctx context.Contex
 
 // ListPluginFeedsWithResponse performs a GET /api/v1/plugins/{pluginId}/feeds (the `ListPluginFeeds` operationId) request.
 //
-// Lists the feed datasets of a Plugin Manifest API 3 plugin that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
+// Lists the feed datasets of a Plugin Manifest API 3 plugin or an installed package that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) ListPluginFeedsWithResponse(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*ListPluginFeedsResponse, error) {
@@ -109790,6 +109825,9 @@ func ParseCreatePresentationOverrideResponse(rsp *http.Response) (*CreatePresent
 		response.JSON201 = &dest
 
 	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
 		break // No content-type
 
 	case rsp.StatusCode == 409:
