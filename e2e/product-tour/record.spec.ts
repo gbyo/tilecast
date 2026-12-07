@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { csrfToken, players, resetDemo } from "../support/demo";
 import { settle } from "../support/settle";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { Director } from "./director";
 import {
@@ -65,6 +65,30 @@ async function prepare(
   await page.goto(path);
   await hideDemoChrome(page);
   await settle(page);
+}
+
+// Shows Avery Brooks as the signed-in account in the sidebar. Studio accounts
+// have no pictures, so the portrait exists only in the recording. Packaging
+// stores the inline JPEG as an asset.
+async function signedInAsAvery(page: Page) {
+  const portrait = await readFile(resolve(__dirname, "avery-brooks.jpg"));
+  await page
+    .locator('[data-slot="sidebar-footer"] button')
+    .filter({ has: page.locator('[data-slot="avatar"]') })
+    .evaluate(
+      (account, src) => {
+        account.removeAttribute("aria-label");
+        account.querySelector(".font-medium")!.textContent = "Avery Brooks";
+        const image = document.createElement("img");
+        image.src = src;
+        image.alt = "";
+        image.style.cssText =
+          "width: 100%; height: 100%; border-radius: 9999px; object-fit: cover;";
+        account.querySelector('[data-slot="avatar"]')!.replaceChildren(image);
+        return image.decode();
+      },
+      `data:image/jpeg;base64,${portrait.toString("base64")}`,
+    );
 }
 
 const posters = resolve(__dirname, "../../apps/docs/src/assets/product-tour");
@@ -326,6 +350,7 @@ test("create", async ({ page }, info) => {
 
 test("schedule", async ({ page }, info) => {
   await prepare(page, "/schedules/new");
+  await signedInAsAvery(page);
   const director = new Director(page);
   await director.start({ x: 900, y: 220 });
   await begin(page, "schedule", info.project.name);
