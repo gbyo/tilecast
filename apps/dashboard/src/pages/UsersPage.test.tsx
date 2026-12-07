@@ -65,7 +65,9 @@ const roleList = builtinRoleKeys.map((key) => ({
   createdAt: "2026-01-01T00:00:00Z",
   updatedAt: "2026-01-01T00:00:00Z",
   editable: false,
-  assignable: key !== "owner",
+  // The signed-in Owner may manage every built-in role; individual tests
+  // override this to exercise restricted API responses.
+  assignable: true,
 }));
 
 const contentFolders = [
@@ -503,10 +505,10 @@ describe("assigning a role and content access", () => {
         mfaEnrolled: true,
       },
     ]);
-    expect(screen.queryByRole("button", { name: "Reset" })).toBeNull();
     expect(
-      screen.getByText(/My account.*Sign-in security/i),
+      await screen.findByText(/My account.*Sign-in security/i),
     ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reset" })).toBeNull();
     await userEvent.click(await screen.findByRole("tab", { name: "Role" }));
     expect(screen.getByRole("combobox", { name: "Role" })).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
