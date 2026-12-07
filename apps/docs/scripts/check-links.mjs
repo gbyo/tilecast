@@ -59,7 +59,7 @@ for (const file of pages) {
       problems.push(`${where} points to the retired repository`);
       continue;
     }
-    if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(value) || value === "") continue;
+    if (value === "") continue;
 
     let url;
     try {

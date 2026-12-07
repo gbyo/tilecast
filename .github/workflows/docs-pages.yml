@@ -5,6 +5,11 @@ on:
     branches: [main]
     paths:
       - "apps/docs/**"
+      - "CHANGELOG.md"
+      - "docs/openapi.yaml"
+      - "marketplace/catalog.json"
+      - "plugins/**/docs/**"
+      - "plugins/**/tilecast.plugin.json"
       - "deploy/docker/install.sh"
       - "deploy/docker/compose.yml"
       - "packages/design-tokens/**"
@@ -31,6 +36,8 @@ jobs:
   build:
     name: Build docs
     runs-on: ubuntu-latest
+    outputs:
+      changed_urls: ${{ steps.site.outputs.changed_urls }}
     permissions:
       contents: read
       pages: read
@@ -52,7 +59,24 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - run: npm run docs:check
-      - run: npm run docs:build
+      - name: Read the last published SEO manifest
+        run: |
+          set -euo pipefail
+          path="$RUNNER_TEMP/seo-state.json"
+          status=$(curl --silent --show-error --retry 3 --max-time 30 --header 'Cache-Control: no-cache' --output "$path" --write-out '%{http_code}' https://tilecast.org/seo-state.json) || status=000
+          case "$status" in
+            200) ;;
+            404) rm -f "$path" ;; # First deployment with this manifest.
+            *)
+              echo "::warning::Could not read published SEO manifest (HTTP $status); skip IndexNow for this deployment."
+              rm -f "$path"
+              echo 'SEO_SKIP_INDEXNOW=1' >> "$GITHUB_ENV"
+              ;;
+          esac
+      - id: site
+        run: npm run docs:build
+        env:
+          SEO_PREVIOUS_MANIFEST: ${{ runner.temp }}/seo-state.json
       # GitHub Pages has one deployment per repository. Include the signed
       # TUF state in every docs build; never deploy a second competing site.
       - id: tuf
@@ -108,3 +132,26 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+
+  indexnow:
+    name: Notify IndexNow
+    needs: [build, deploy]
+    if: needs.build.outputs.changed_urls != '' && needs.build.outputs.changed_urls != '[]'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Submit changed and removed canonical URLs
+        env:
+          CHANGED_URLS: ${{ needs.build.outputs.changed_urls }}
+        run: |
+          set -euo pipefail
+          # The verification key is public, not a repository secret.
+          key=$(curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 30 https://tilecast.org/indexnow.txt)
+          [[ "$key" =~ ^[a-f0-9]{32}$ ]]
+          # IndexNow accepts at most 10,000 URLs in a single request.
+          jq -ce --arg key "$key" 'range(0; length; 10000) as $offset | {host:"tilecast.org", key:$key, keyLocation:"https://tilecast.org/indexnow.txt", urlList:.[$offset:$offset+10000]}' <<< "$CHANGED_URLS" > "$RUNNER_TEMP/indexnow-batches.jsonl"
+          while IFS= read -r payload; do
+            curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 30 \
+              -H 'Content-Type: application/json; charset=utf-8' \
+              --data-binary "$payload" https://api.indexnow.org/indexnow
+          done < "$RUNNER_TEMP/indexnow-batches.jsonl"
