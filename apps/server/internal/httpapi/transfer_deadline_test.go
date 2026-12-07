@@ -85,6 +85,34 @@ func TestTransferDeadlineAllowsSlowUploadThatKeepsMoving(t *testing.T) {
 	}
 }
 
+func TestTransferDeadlineEndsStalledRequestBody(t *testing.T) {
+	result := make(chan error, 1)
+	server := newDeadlineServer(t, func(w http.ResponseWriter, r *http.Request) {
+		_, err := io.ReadAll(r.Body)
+		result <- err
+		if err != nil {
+			http.Error(w, "upload stalled", http.StatusRequestTimeout)
+		}
+	})
+	conn, err := net.Dial("tcp", server.Listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	if _, err := conn.Write([]byte("POST / HTTP/1.1\r\nHost: test\r\nContent-Length: 100\r\n\r\npart")); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case err := <-result:
+		timeout, ok := err.(net.Error)
+		if !ok || !timeout.Timeout() {
+			t.Fatalf("body read = %v, want timeout", err)
+		}
+	case <-time.After(10 * testStallTimeout):
+		t.Fatal("read from a stalled client did not time out")
+	}
+}
+
 func TestTransferDeadlineEndsResponseTheClientStopsReading(t *testing.T) {
 	result := make(chan error, 1)
 	server := newDeadlineServer(t, func(w http.ResponseWriter, _ *http.Request) {

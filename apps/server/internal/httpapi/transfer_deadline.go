@@ -31,6 +31,7 @@ func transferDeadlineHandler(timeout time.Duration, next http.Handler) http.Hand
 		tw := &transferWriter{ResponseWriter: w, controller: http.NewResponseController(w), timeout: timeout}
 		tw.extend()
 		if r.Body != nil && r.Body != http.NoBody {
+			tw.extendRead()
 			r.Body = &transferBody{ReadCloser: r.Body, writer: tw}
 		}
 		defer tw.finish()
@@ -45,6 +46,7 @@ type transferWriter struct {
 
 	mu         sync.Mutex
 	owned      bool
+	readOwned  bool
 	done       bool
 	extendedAt time.Time
 	committed  bool
@@ -64,6 +66,32 @@ func (w *transferWriter) extend() {
 	}
 	w.extendedAt = now
 	_ = w.controller.SetWriteDeadline(now.Add(w.timeout))
+}
+
+// Read deadlines are independent of the response write deadline. An expired
+// body read must release the handler even if the client stays connected.
+func (w *transferWriter) extendRead() {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if !w.readOwned && !w.done {
+		_ = w.controller.SetReadDeadline(time.Now().Add(w.timeout))
+	}
+}
+
+func (w *transferWriter) finishRead() {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if !w.readOwned {
+		_ = w.controller.SetReadDeadline(time.Time{})
+	}
+}
+
+// SetReadDeadline hands the read deadline to a handler that sets its own.
+func (w *transferWriter) SetReadDeadline(deadline time.Time) error {
+	w.mu.Lock()
+	w.readOwned = true
+	w.mu.Unlock()
+	return w.controller.SetReadDeadline(deadline)
 }
 
 func (w *transferWriter) finish() {
@@ -173,9 +201,16 @@ type transferBody struct {
 }
 
 func (b *transferBody) Read(p []byte) (int, error) {
+	b.writer.extendRead()
 	n, err := b.ReadCloser.Read(p)
-	if n > 0 {
+	if n > 0 || err != nil {
+		// Keep a response writable after a long upload, including an error
+		// response after a stalled read. Do not clear a failed read's deadline:
+		// net/http may still need to drain the incomplete body.
 		b.writer.extend()
+	}
+	if err == io.EOF {
+		b.writer.finishRead()
 	}
 	return n, err
 }
