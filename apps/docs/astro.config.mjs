@@ -1,5 +1,7 @@
 // @ts-check
+import react from "@astrojs/react";
 import starlight from "@astrojs/starlight";
+import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 import starlightLlmsTxt from "starlight-llms-txt";
 import starlightPageContextAction from "starlight-page-context-action";
@@ -53,9 +55,18 @@ export default defineConfig({
     // In this npm workspace that name resolves to the root `cookie@0` that
     // another workspace needs, not Astro's own `cookie@2`. Bundling it keeps
     // Astro's version.
-    resolve: { noExternal: ["cookie"] },
+    //
+    // The plugin and Widget directories render Studio's catalog components.
+    // They are TypeScript source in this workspace, so Vite compiles them.
+    resolve: {
+      noExternal: ["cookie", "@tilecast/catalog", "@tilecast/ui"],
+      dedupe: ["react", "react-dom", "i18next", "react-i18next"],
+    },
+    // Runs only on the stylesheet of those pages. See src/catalog/catalog.css.
+    plugins: [tailwindcss()],
   },
   integrations: [
+    react(),
     starlight({
       title: "Tilecast Docs",
       components: {
@@ -74,6 +85,17 @@ export default defineConfig({
           // Content collection IDs include the file extension.
           exclude: ["404.md"],
           optionalLinks: [
+            {
+              label: "Plugins",
+              url: "https://tilecast.org/plugins/",
+              description:
+                "Every plugin included with Tilecast or listed in the Marketplace.",
+            },
+            {
+              label: "Widgets",
+              url: "https://tilecast.org/widgets/",
+              description: "Every Widget you can put on a screen.",
+            },
             {
               label: "Tilecast repository",
               url: "https://github.com/gbyo/tilecast",

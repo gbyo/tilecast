@@ -1,5 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { TFunction } from "i18next";
+import {
+  matchesPlugin,
+  type PluginCategoryFilter,
+  type PluginSourceFilter,
+} from "@tilecast/catalog/plugin-model";
 import { api, ApiError } from "../api/client";
 import type {
   PluginInUseResource,
@@ -10,15 +14,6 @@ import type {
 } from "../api/types";
 import { toast } from "../components/ui/toast";
 import { contentKeys } from "../data/content";
-
-export type PluginsT = TFunction<"plugins", undefined>;
-
-export const pluginCategories = [
-  "Display",
-  "Automation",
-  "Workflow",
-  "Hardware",
-] as const;
 
 export type PluginStatusKey =
   | "status.attention"
@@ -108,10 +103,6 @@ export function usePluginLifecycle(csrfToken: string) {
   return { install, remove };
 }
 
-export type StoreCategoryFilter = "All" | (typeof pluginCategories)[number];
-/** "all" plus any source kind the server reports, including future ones. */
-export type StoreSourceFilter = string;
-
 /**
  * The Explore list: category and source narrow the list, while search matches
  * source-specific metadata. Marketplace and custom entries do not have a
@@ -122,31 +113,35 @@ export type StoreSourceFilter = string;
 export function filterStoreEntries(
   entries: PluginStoreEntry[],
   query: string,
-  category: StoreCategoryFilter,
-  source: StoreSourceFilter = "all",
+  category: PluginCategoryFilter,
+  source: PluginSourceFilter = "all",
 ) {
-  const needle = query.trim().toLocaleLowerCase();
   return entries.filter((entry) => {
-    if (source !== "all" && entry.source.kind !== source) return false;
-
-    const plugin = entry.plugin;
-    const listing = entry.marketplace;
-    const custom = entry.custom;
-    if (!plugin && !listing && !custom) return false;
-    if (category !== "All" && plugin?.category !== category) return false;
-    if (!needle) return true;
-
-    const haystack = plugin
+    const { plugin, marketplace, custom } = entry;
+    const external = marketplace
+      ? marketplaceHaystack(marketplace)
+      : custom && customHaystack(custom);
+    const text = plugin
       ? [
           plugin.name,
           plugin.description,
           plugin.category,
           ...plugin.capabilities,
         ]
-      : listing != null
-        ? marketplaceHaystack(listing)
-        : customHaystack(custom as PluginStoreCustom);
-    return haystack.join(" ").toLocaleLowerCase().includes(needle);
+      : external;
+    return (
+      text !== undefined &&
+      matchesPlugin(
+        {
+          sourceKind: entry.source.kind,
+          categories: plugin ? [plugin.category] : [],
+          text,
+        },
+        query,
+        category,
+        source,
+      )
+    );
   });
 }
 

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-// Installation and editorial pages. axe-core checks WCAG 2.2 A and AA
+// Installation, editorial and directory pages. axe-core checks WCAG 2.2 A and AA
 // in both appearances.
 const pages = [
   "/setup/",
@@ -19,6 +19,12 @@ const pages = [
   "/tools/screen-dimensions-calculator/",
   "/tools/video-wall-calculator/",
   "/tools/digital-signage-font-size-calculator/",
+  "/plugins/",
+  "/plugins/emergency_alerts/",
+  "/plugins/gbyo.fleet-monitor/",
+  "/widgets/",
+  "/widgets/clock/",
+  "/widgets/room_sign_room-sign/",
 ];
 
 // Starlight's search button shows its keyboard shortcut next to the
@@ -34,7 +40,9 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const theme of ["light", "dark"] as const) {
-  test(`installation and news pages pass axe (${theme})`, async ({ page }) => {
+  test(`installation, news and directory pages pass axe (${theme})`, async ({
+    page,
+  }) => {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
     for (const path of pages) {
       await page.goto(path);

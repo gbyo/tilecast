@@ -552,9 +552,8 @@ test("the chosen method controls the guide rather than globally preferring Manag
     /Installation method: Tilecast Container/,
   );
 
-  const early = { managedEarlyAccess: true };
-  const qualified = { managedAvailable: true };
-  for (const options of [early, qualified]) {
+  const available = { managedAvailable: true };
+  for (const options of [{}, available]) {
     const container = recommend(answers, options);
     assert.equal(container.installation.id, "container");
     assert.equal(
@@ -563,7 +562,7 @@ test("the chosen method controls the guide rather than globally preferring Manag
     );
   }
   const managedAnswers = { ...answers, serverMethod: "managed" };
-  const released = recommend(managedAnswers, qualified);
+  const released = recommend(managedAnswers, available);
   assert.equal(released.installation.id, "managed");
   assert.match(released.installation.text, /supported, dedicated/);
   assert.equal(
@@ -571,21 +570,15 @@ test("the chosen method controls the guide rather than globally preferring Manag
     "administration/managed/#install-tilecast-managed",
   );
   assert.match(
-    buildSummary(managedAnswers, undefined, qualified),
+    buildSummary(managedAnswers, undefined, available),
     /Installation method: Tilecast Managed/,
   );
   // Without a server yet, the follow-up plan carries the same method.
   const later = recommend({ ...answers, host: "no" });
   assert.equal((later.then ?? later).installation.id, "container");
-  const preview = recommend(managedAnswers, early);
-  assert.equal(preview.installation.id, "managed");
-  assert.match(preview.installation.title, /early access/);
-  assert.equal(
-    preview.steps.find((step) => step.id === "install-server")?.href,
-    "administration/managed/#install-tilecast-managed",
-  );
+  assert.equal(released.installation.title, "Tilecast Managed");
   assert.equal(recommend(managedAnswers).installation.id, "container");
-  const unsure = recommend({ ...answers, serverMethod: "unsure" }, early);
+  const unsure = recommend({ ...answers, serverMethod: "unsure" }, available);
   assert.equal(unsure.installation.id, "container");
   assert.equal(
     unsure.steps.find((step) => step.id === "install-server")?.href,
@@ -594,7 +587,7 @@ test("the chosen method controls the guide rather than globally preferring Manag
 });
 
 test("Managed networking, backups and updates point to Supervisor-specific guides", () => {
-  const options = { managedEarlyAccess: true };
+  const options = { managedAvailable: true };
   const managed = { ...base, serverMethod: "managed" };
   const dual = recommend(
     {
@@ -677,7 +670,7 @@ test("saved method answers round-trip and are ignored if the host is no longer a
   answers.host = "no";
   assert.equal(effectiveAnswers(answers).serverMethod, undefined);
   assert.equal(
-    recommend(answers, { managedEarlyAccess: true }).then?.installation.id,
+    recommend(answers, { managedAvailable: true }).then?.installation.id,
     "container",
   );
   assert.equal(flow(answers).complete, true);

@@ -17,8 +17,10 @@ import {
   customPackage,
   marketplaceListing,
 } from "./catalogFixtures";
-import { StorePluginCard, StorePluginCardSkeleton } from "./StorePluginCard";
-import { storeCardView, storeCategoryLabel } from "./storeCardView";
+import { pluginCategoryLabel } from "@tilecast/catalog/plugin-model";
+import { PluginCard, PluginCardSkeleton } from "@tilecast/catalog/plugins";
+import { StudioCatalogHost } from "./StudioCatalogHost";
+import { storeCardView } from "./storeCardView";
 
 // i18n-ignore: test route marker, not Studio copy
 const detailRoute = "Plugin detail";
@@ -79,7 +81,11 @@ function renderCard(entry: PluginStoreEntry, variant?: "default" | "featured") {
       <Routes>
         <Route
           path="/plugins/store"
-          element={<StorePluginCard view={view} variant={variant} />}
+          element={
+            <StudioCatalogHost>
+              <PluginCard view={view} variant={variant} />
+            </StudioCatalogHost>
+          }
         />
         <Route path="/plugins/store/:id" element={<p>{detailRoute}</p>} />
       </Routes>
@@ -322,9 +328,9 @@ describe("StorePluginCard", () => {
   });
 });
 
-describe("StorePluginCardSkeleton", () => {
+describe("PluginCardSkeleton", () => {
   it("matches the card's structure and is hidden from assistive technology", () => {
-    const { container } = render(<StorePluginCardSkeleton />);
+    const { container } = render(<PluginCardSkeleton />);
     const skeleton = container.querySelector("[data-slot='card']");
     expect(skeleton).toHaveAttribute("aria-hidden", "true");
     expect(skeleton?.querySelector("[data-slot='card-header']")).not.toBeNull();
@@ -338,15 +344,15 @@ describe("StorePluginCardSkeleton", () => {
   });
 });
 
-describe("storeCategoryLabel", () => {
+describe("pluginCategoryLabel", () => {
   it("localizes Studio categories and shows marketplace slugs as written", () => {
     const t = ((key: string) => `t:${key}`) as never;
-    expect(storeCategoryLabel("Display", t)).toBe(
+    expect(pluginCategoryLabel("Display", t)).toBe(
       "t:catalog.categories.display",
     );
-    expect(storeCategoryLabel("hardware", t)).toBe(
+    expect(pluginCategoryLabel("hardware", t)).toBe(
       "t:catalog.categories.hardware",
     );
-    expect(storeCategoryLabel("sports", t)).toBe("sports");
+    expect(pluginCategoryLabel("sports", t)).toBe("sports");
   });
 });

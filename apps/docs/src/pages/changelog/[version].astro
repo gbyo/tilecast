@@ -15,7 +15,9 @@ const { entry, newer, older } = Astro.props;
 const { Content, headings } = await render(entry);
 const post = (await getChangelogNews()).get(entry.id);
 const releaseUrl = githubRelease(entry);
-const description = post?.data.description ?? `Detailed changes: ${entry.data.title}.`;
+const description = entry.data.channel === "history"
+  ? `Tilecast development history: ${entry.data.title}. Changes and merged pull requests.`
+  : `Tilecast ${entry.id} changelog: features, improvements, fixes and links to merged pull requests.`;
 ---
 <NewsLayout title={`${entry.data.title} changelog`} description={description} head={[
   { tag: "meta", attrs: { property: "og:type", content: "website" } },

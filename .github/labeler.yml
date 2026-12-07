@@ -16,6 +16,8 @@ studio:
       - any-glob-to-any-file:
           - "apps/dashboard/**"
           - "packages/design-tokens/**"
+          - "packages/catalog/**"
+          - "packages/ui/**"
 
 "android player":
   - changed-files:

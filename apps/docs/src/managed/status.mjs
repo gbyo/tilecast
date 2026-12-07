@@ -44,11 +44,12 @@ function launchRecord(launch) {
  * @property {string} architecture
  * @property {string} name
  * @property {boolean} qualified
+ * @property {boolean} supported Whether the currently offered installer accepts this host.
  */
 
 /**
  * @param {any} model deploy/managed/readiness.json
- * @returns {{stage: string, label: string, enabled: boolean, launch: any, earlyAccess: any, platforms: ManagedPlatform[]}}
+ * @returns {{stage: string, label: string, enabled: boolean, available: boolean, launch: any, earlyAccess: any, platforms: ManagedPlatform[]}}
  */
 export function managedStatus(model) {
   if (!model || model.schemaVersion !== 1 || !(model.stage in STAGE_LABELS)) {
@@ -78,12 +79,14 @@ export function managedStatus(model) {
     stage: model.stage,
     label: STAGE_LABELS[model.stage],
     enabled,
+    available: enabled || Boolean(earlyAccess),
     launch,
     earlyAccess,
     platforms: model.platforms.map((platform) => ({
       ...platform,
       name: `${platform.os === "debian" ? "Debian" : "Ubuntu"} ${platform.version}`,
       qualified: qualified.has(platform.id),
+      supported: qualified.has(platform.id) || Boolean(earlyAccess),
     })),
   };
 }

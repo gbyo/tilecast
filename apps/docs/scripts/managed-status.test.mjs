@@ -51,6 +51,33 @@ test("the committed model matches its launch state", () => {
   );
 });
 
+test("public installer availability and host support are separate from qualification", () => {
+  const release = { ...model, stage: "release", launch: null };
+  const available = managedStatus(release);
+  assert.equal(available.available, true);
+  assert.equal(available.enabled, false);
+  assert.ok(
+    available.platforms.every(
+      (platform) => platform.supported && !platform.qualified,
+    ),
+  );
+  const qualified = managedStatus({ ...model, stage: "enabled", launch });
+  assert.equal(qualified.available, true);
+  assert.deepEqual(
+    qualified.platforms
+      .filter((platform) => platform.supported)
+      .map((platform) => platform.id),
+    launch.platforms,
+  );
+  const unavailable = managedStatus({
+    ...model,
+    stage: "qualification",
+    launch: null,
+  });
+  assert.equal(unavailable.available, false);
+  assert.ok(unavailable.platforms.every((platform) => !platform.supported));
+});
+
 test("VM results show historical testing, not release qualification", () => {
   const status = managedStatus({
     ...model,

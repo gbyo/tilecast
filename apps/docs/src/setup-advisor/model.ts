@@ -819,13 +819,8 @@ function stepIds(topology: TopologyId, facts: Facts): StepId[] {
 // Installation method
 
 export interface AdvisorOptions {
-  /**
-   * Tilecast Managed is released (deploy/managed/readiness.json is in the
-   * "enabled" stage with a launch record; see src/managed/status.mjs).
-   */
+  /** A signed Tilecast Managed installer is available on supported hosts. */
   managedAvailable?: boolean;
-  /** The pinned test-host installer is public, but production qualification is pending. */
-  managedEarlyAccess?: boolean;
 }
 
 export interface InstallationMethod {
@@ -847,13 +842,6 @@ export function installationMethod(
       id: "managed",
       title: "Tilecast Managed",
       text: "Use Tilecast Managed on a supported, dedicated Debian or Ubuntu computer. The Supervisor installs, updates, and backs up Tilecast.",
-    };
-  }
-  if (facts.serverMethod === "managed" && options.managedEarlyAccess) {
-    return {
-      id: "managed",
-      title: "Tilecast Managed (early access)",
-      text: "Try Tilecast Managed on a dedicated Debian or Ubuntu test host. Use Container for production.",
     };
   }
   return {

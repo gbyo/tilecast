@@ -7,7 +7,7 @@ import type { PluginManifestV3 } from "@tilecast/plugin-sdk/manifest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { i18n, renderPluginRoute } from "../../testing";
 import type { PluginConnection } from "./api";
-import { connectionReviewLines } from "../../../plugins/detail/connectionReview";
+import { connectionReviewLines } from "@tilecast/catalog/plugins";
 import { HostedConnectionEditor } from "./HostedConnectionEditor";
 import { ConnectionConsents } from "./ConnectionConsents";
 import { useState } from "react";

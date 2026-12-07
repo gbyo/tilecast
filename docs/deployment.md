@@ -143,6 +143,13 @@ Do not apply a Cloudflare Access login policy to the hostname that players use. 
 
 The dashboard CSP permits Cloudflare Web Analytics' beacon when a proxied deployment injects it. Automatic injection reports to the same origin. Keep `script-src` free of `unsafe-inline` when applying a custom CSP.
 
+Do not enable HTML rewriting or analytics injection on verified Player frame
+downloads under `/api/v1/player/packages/`. The Server sets
+`Cache-Control: private, no-cache, no-transform` for these frames.
+If a Player reports `widget_frame_digest_invalid`, check for proxy
+modifications. Disable Rocket Loader and Web Analytics for the frame URLs
+with a hostname-specific configuration rule.
+
 ## Presentation Networks
 
 If the installation uses Presentation Networks, set

@@ -263,6 +263,22 @@ const rules = [
   [/^(widgets|packages\/widget-sdk|packages\/widget-kit)\//, ["widgets"]],
   [/^(data-sources|packages\/data-source-sdk)\//, ["sources"]],
   [/^packages\/design-tokens\//, ["dashboard", "docs"]],
+  // The primitives, theme, marketplace and Widget gallery that Studio and the
+  // public website share.
+  [/^packages\/(ui|catalog)\//, ["dashboard", "docs"]],
+  // The public plugin and Widget directories read Studio's English copy, the
+  // curated catalog, included plugins' Store presentation and the definitions
+  // of the built-in web Widgets and Data Sources.
+  [
+    /^apps\/dashboard\/src\/locales\/en\/(common|content|plugins)\.json$/,
+    ["docs"],
+  ],
+  [/^marketplace\//, ["server", "docs"]],
+  [
+    /^plugins\/[^/]+\/(tilecast\.store\.json$|store\/)/,
+    ["plugins", "server", "docs"],
+  ],
+  [/^apps\/server\/internal\/contentdefs\/definitions\//, ["docs"]],
   [
     /^(packages\/manifest-schema\/presentation-capabilities\.json|packages\/player-contracts\/fixtures\/server-url-policy\.json|scripts\/generate-player-contracts\.mjs|packages\/player-runtime\/src\/compat\/projection\/presentation-capabilities\.gen\.ts|apps\/player-android\/app\/src\/main\/java\/org\/tilecast\/player\/network\/PresentationCapabilities\.gen\.kt|apps\/edge\/tilecastd\/src\/presentation_capabilities\.rs|apps\/server\/internal\/presentationcaps\/capabilities\.gen\.go)$/,
     ["protocol", "ci"],

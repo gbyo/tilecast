@@ -65,11 +65,6 @@ head:
     attrs:
       name: twitter:image
       content: https://tilecast.org/social-card.png
-  - tag: script
-    attrs:
-      type: application/ld+json
-    content: >-
-      {"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"Tilecast","url":"https://tilecast.org/"},{"@type":"SoftwareApplication","name":"Tilecast","url":"https://tilecast.org/","description":"Tilecast is open-source, self-hosted digital signage for Android TV, Linux and Windows. Create, publish and manage content across your screens.","applicationCategory":"BusinessApplication","operatingSystem":"Linux, Android TV, Windows","isAccessibleForFree":true,"license":"https://www.gnu.org/licenses/agpl-3.0.html","sameAs":"https://github.com/gbyo/tilecast"}]}
 hero:
   tagline: Open-source, self-hosted digital signage for creating, publishing and managing content across your screens.
   actions:
@@ -106,13 +101,13 @@ Choose how to run Tilecast on your own infrastructure. Both methods use the same
   <Card title="Tilecast Container" icon="seti:docker">
     Run Tilecast with Docker Compose and manage the deployment yourself, including on a host that runs other services.
 
-    <LinkButton href="/installation/" icon="right-arrow" variant={managed.enabled ? "secondary" : "primary"}>Install Tilecast Container</LinkButton>
+    <LinkButton href="/installation/" icon="right-arrow" variant={managed.available ? "secondary" : "primary"}>Install Tilecast Container</LinkButton>
 
   </Card>
-  <Card title={managed.enabled ? "Tilecast Managed" : "Tilecast Managed (early access)"} icon="setting">
-    On a dedicated Debian or Ubuntu computer, the Tilecast Supervisor manages installation, updates, and backups for you.{managed.enabled ? "" : " Try it on a test host. Use Tilecast Container for production installations."}
+  <Card title="Tilecast Managed" icon="setting">
+    On a dedicated Debian or Ubuntu computer, the Tilecast Supervisor manages installation, updates, and backups for you.
 
-    <LinkButton href="/administration/managed/" icon="right-arrow" variant={managed.enabled ? "primary" : "secondary"}>Install Tilecast Managed</LinkButton>
+    <LinkButton href="/administration/managed/" icon="right-arrow" variant={managed.available ? "primary" : "secondary"}>Install Tilecast Managed</LinkButton>
 
   </Card>
 </CardGrid>

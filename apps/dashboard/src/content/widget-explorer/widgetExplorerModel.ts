@@ -1,7 +1,6 @@
 /**
- * What the Widget Explorer lists: which catalog Widgets an author may add,
- * whether each one is available, and how search and categories narrow them.
- * Pure, so the page only renders it.
+ * What the Widget Explorer lists: which catalog Widgets an author may add and
+ * whether each one is available. Pure, so the page only renders it.
  */
 import type {
   PluginSummary,
@@ -10,11 +9,10 @@ import type {
 } from "@/api/types";
 import { describesAuthoring } from "@/components/content/widget-editor/widgetAuthoring";
 import {
-  widgetCategories,
   widgetCategoryOf,
-  type WidgetCategory,
-} from "../widgetCategories";
-import { galleryPreview, type GalleryPreview } from "./galleryPreviews";
+  type WidgetListing,
+} from "@tilecast/catalog/widget-model";
+import { galleryPreview } from "./galleryPreviews";
 
 /** Why a listed Widget cannot be added now. */
 export type WidgetUnavailable =
@@ -23,14 +21,10 @@ export type WidgetUnavailable =
   | { readonly kind: "pluginUnknown" }
   | { readonly kind: "pluginMissing"; readonly pluginId: string };
 
-export interface ExplorerWidget {
+export interface ExplorerWidget extends WidgetListing {
   readonly id: WidgetProvider;
   readonly definition: WidgetDefinition;
-  readonly category: WidgetCategory;
-  /** The plugin or package that owns the Widget; null for Tilecast's own. */
-  readonly owner: string | null;
   readonly unavailable: WidgetUnavailable | null;
-  readonly preview: GalleryPreview | null;
 }
 
 /** The plugin catalog as far as Studio has read it. */
@@ -90,45 +84,4 @@ export function explorerWidgets(
       },
     ];
   });
-}
-
-/** Widgets whose name, description, keywords, or owner contain every word. */
-export function searchWidgets(
-  widgets: readonly ExplorerWidget[],
-  query: string,
-): ExplorerWidget[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return widgets.filter(({ definition, category, owner }) => {
-    const text = [
-      definition.name,
-      definition.description,
-      definition.category,
-      category,
-      owner ?? "",
-      ...(definition.keywords ?? []),
-    ]
-      .join(" ")
-      .toLowerCase();
-    return words.every((word) => text.includes(word));
-  });
-}
-
-/** Widgets grouped by category, in the order categories are listed. */
-export function inCatalogOrder(
-  widgets: readonly ExplorerWidget[],
-): ExplorerWidget[] {
-  return widgetCategories.flatMap((category) =>
-    widgets.filter((widget) => widget.category === category),
-  );
-}
-
-/** Shows another service's page, so there is no sample of it to picture. */
-export function isIntegration(widget: ExplorerWidget): boolean {
-  return widget.definition.runtime === "web";
-}
-
-export function isWidgetCategory(
-  value: string | null,
-): value is WidgetCategory {
-  return widgetCategories.some((category) => category === value);
 }
