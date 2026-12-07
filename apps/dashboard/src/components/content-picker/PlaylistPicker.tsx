@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, LayoutTemplate, ListVideo, Tags } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -7,6 +7,8 @@ import {
   type CompatibilityProfile,
 } from "../../guidance/PlayerCompatibilityHelp";
 import { api } from "../../api/client";
+import { playlistQueries } from "../../data/playlists";
+import { apiErrorMessage } from "../../i18n";
 import { hasNextPage } from "../../api/pagination";
 import type { LayoutSummary, Playlist } from "../../api/types";
 import type { PackagePlaylist } from "../../api/domains/playlists";
@@ -88,11 +90,11 @@ export type PlaylistPickerProps = {
   /** Highlighted on open, so reopening the picker shows the current choice. */
   selectedId?: string;
   onConfirm: (choice: PlaylistPickerChoice) => void;
-  /**
-   * Also offer the managed playlists of installed extension packages. Only
-   * screen and Display Group assignment can use them: they are not library
-   * playlists, so a Layout zone or a schedule never receives one.
-   */
+  /** Include managed presentations as ordinary playback references. */
+  includeManaged?: boolean;
+  /** Browse managed presentations only (for composition into a Playlist). */
+  managedOnly?: boolean;
+  /** Assignment callers may consume the package identity without loading the playlist. */
   onConfirmPackagePlaylist?: (playlist: PackagePlaylist) => void;
   onClose: () => void;
   onCloseComplete?: () => void;
@@ -108,21 +110,28 @@ export function PlaylistPicker({
   description,
   compatibilityProfile,
   confirmLabel,
-  confirming = false,
+  confirming: callerConfirming = false,
   confirmError,
   includeLayouts = false,
   allowedKinds,
   selectedId = "",
   onConfirm,
   onConfirmPackagePlaylist,
+  includeManaged = false,
+  managedOnly = false,
   onClose,
   onCloseComplete,
 }: PlaylistPickerProps) {
   const { t } = useTranslation(["content", "common"]);
   const kinds: readonly PlaylistPickerKind[] =
     allowedKinds ?? (includeLayouts ? ["playlist", "layout"] : ["playlist"]);
-  const canChoosePlaylists = kinds.includes("playlist");
-  const canChooseLayouts = kinds.includes("layout");
+  const client = useQueryClient();
+  const [resolvingPackage, setResolvingPackage] = useState(false);
+  const [packageError, setPackageError] = useState("");
+  const resolvingRef = useRef(false);
+  const confirming = callerConfirming || resolvingPackage;
+  const canChoosePlaylists = !managedOnly && kinds.includes("playlist");
+  const canChooseLayouts = !managedOnly && kinds.includes("layout");
   const mixedKinds = canChoosePlaylists && canChooseLayouts;
   // One full-sentence key per kind: word order and agreement differ by language.
   const searchCopy = mixedKinds
@@ -168,6 +177,7 @@ export function PlaylistPicker({
       setSearch("");
       setChosen(selectedId);
       setChosenChoice(undefined);
+      setPackageError("");
     }
   }
   // Focus opens on the search field through the dialog, not `autoFocus`, so
@@ -188,7 +198,9 @@ export function PlaylistPicker({
     enabled: open && canChooseLayouts,
   });
   const offersPackages =
-    canChoosePlaylists && Boolean(onConfirmPackagePlaylist);
+    managedOnly ||
+    (canChoosePlaylists &&
+      (includeManaged || Boolean(onConfirmPackagePlaylist)));
   const packages = usePackagePlaylistChoices(open && offersPackages, search);
 
   const playlistItems = canChoosePlaylists
@@ -227,7 +239,23 @@ export function PlaylistPicker({
   };
   const confirm = (choice: PickerChoice) => {
     if (choice.kind === "package") {
-      onConfirmPackagePlaylist?.(choice.packagePlaylist);
+      if (onConfirmPackagePlaylist) {
+        onConfirmPackagePlaylist(choice.packagePlaylist);
+      } else if (!resolvingRef.current) {
+        resolvingRef.current = true;
+        setResolvingPackage(true);
+        setPackageError("");
+        void client
+          .fetchQuery(
+            playlistQueries.published(choice.packagePlaylist.playlistId),
+          )
+          .then((playlist) => onConfirm({ kind: "playlist", playlist }))
+          .catch((error: unknown) => setPackageError(apiErrorMessage(error)))
+          .finally(() => {
+            resolvingRef.current = false;
+            setResolvingPackage(false);
+          });
+      }
     } else {
       onConfirm(choice);
     }
@@ -235,10 +263,12 @@ export function PlaylistPicker({
 
   const loading =
     (canChoosePlaylists && playlists.isLoading) ||
-    (canChooseLayouts && layouts.isLoading);
+    (canChooseLayouts && layouts.isLoading) ||
+    packages.loading;
   const failed =
     (canChoosePlaylists && playlists.isError) ||
-    (canChooseLayouts && layouts.isError);
+    (canChooseLayouts && layouts.isError) ||
+    packages.failed;
 
   const hasMore =
     (canChoosePlaylists && playlists.hasNextPage) ||
@@ -248,7 +278,7 @@ export function PlaylistPicker({
     <Dialog
       open={open}
       onOpenChange={(nextOpen) => {
-        if (!nextOpen) onClose();
+        if (!nextOpen && !confirming) onClose();
       }}
       onOpenChangeComplete={(nextOpen) => {
         if (!nextOpen) onCloseComplete?.();
@@ -326,7 +356,11 @@ export function PlaylistPicker({
             !packageChoices.length &&
             !hasMore && (
               <p className="py-6 text-center text-sm text-muted-foreground">
-                {search ? noMatchCopy : noneCopy}
+                {managedOnly
+                  ? t("picker.playlist.noManagedPresentations")
+                  : search
+                    ? noMatchCopy
+                    : noneCopy}
               </p>
             )}
           {choices.length > 0 && (
@@ -456,9 +490,9 @@ export function PlaylistPicker({
             </ItemContent>
           </Item>
         )}
-        {confirmError && (
+        {(confirmError || packageError) && (
           <Alert variant="destructive">
-            <AlertDescription>{confirmError}</AlertDescription>
+            <AlertDescription>{confirmError || packageError}</AlertDescription>
           </Alert>
         )}
         <DialogFooter className="border-t border-border pt-3">

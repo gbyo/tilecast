@@ -633,7 +633,12 @@
       "searchPresentations": "প্রদর্শন খুঁজুন",
       "clearSearchPresentations": "প্রদর্শনের অনুসন্ধান মুছুন",
       "clearSearchLayouts": "লেআউটের অনুসন্ধান মুছুন",
-      "clearSearchPlaylists": "প্লেলিস্টের অনুসন্ধান মুছুন"
+      "clearSearchPlaylists": "প্লেলিস্টের অনুসন্ধান মুছুন",
+      "managedBadge": "পরিচালিত",
+      "managedTitle": "পরিচালিত উপস্থাপনা",
+      "managedDescription": "ইনস্টল করা এক্সটেনশন এগুলো তৈরি ও আপডেট করে। বিষয়বস্তু সম্পাদনা না করে পূর্বরূপ দেখুন বা ব্যবহার করুন।",
+      "managedPending": "এক্সটেনশন উপস্থাপনা তৈরি করার অপেক্ষায় আছে। এটি এখানে স্বয়ংক্রিয়ভাবে দেখা যাবে।",
+      "noManagedPresentations": "কোনো পরিচালিত উপস্থাপনা পাওয়া যায়নি।"
     },
     "toolbar": {
       "allCollections": "সব সংগ্রহ",

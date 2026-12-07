@@ -395,7 +395,12 @@
       "searchPresentations": "Поиск презентаций",
       "clearSearchPresentations": "Очистить поиск презентаций",
       "clearSearchLayouts": "Очистить поиск макетов",
-      "clearSearchPlaylists": "Очистить поиск плейлистов"
+      "clearSearchPlaylists": "Очистить поиск плейлистов",
+      "managedBadge": "Управляемая",
+      "managedTitle": "Управляемые презентации",
+      "managedDescription": "Создаются и обновляются установленными расширениями. Просматривайте или используйте их без изменения содержимого.",
+      "managedPending": "Ожидание создания презентации расширением. Она появится здесь автоматически.",
+      "noManagedPresentations": "Управляемые презентации не найдены."
     },
     "toolbar": {
       "allCollections": "Все коллекции",

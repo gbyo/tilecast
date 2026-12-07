@@ -217,8 +217,9 @@ func tagsAssignable(ctx context.Context, db queryRower, access Access, ids []uui
 
 // AssetRef is the authorization-relevant shape of one library asset.
 type AssetRef struct {
-	ID   uuid.UUID
-	Type string
+	ID             uuid.UUID
+	Type           string
+	PackageManaged bool
 }
 
 // AuthorizeAssets resolves every id to its type, all or nothing. It returns
@@ -249,7 +250,7 @@ func authorizeAssets(ctx context.Context, db queryer, access Access, ids []uuid.
 		where = append(where, "a.archived_at IS NULL", "(a.expires_at IS NULL OR a.expires_at>now())")
 	}
 	where = append(where, access.assetScopeClause("a", &args))
-	query := "SELECT a.id,a.type FROM assets a WHERE "
+	query := "SELECT a.id,a.type,EXISTS(SELECT 1 FROM external_package_managed_presentations m WHERE m.widget_id=a.id) FROM assets a WHERE "
 	for i, clause := range where {
 		if i > 0 {
 			query += " AND "
@@ -264,7 +265,7 @@ func authorizeAssets(ctx context.Context, db queryer, access Access, ids []uuid.
 	refs := []AssetRef{}
 	for rows.Next() {
 		var ref AssetRef
-		if err := rows.Scan(&ref.ID, &ref.Type); err != nil {
+		if err := rows.Scan(&ref.ID, &ref.Type, &ref.PackageManaged); err != nil {
 			return nil, err
 		}
 		refs = append(refs, ref)

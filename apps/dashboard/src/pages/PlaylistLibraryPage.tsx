@@ -5,6 +5,7 @@ import {
 import {
   useInfiniteQuery,
   useMutation,
+  useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import {
@@ -66,6 +67,11 @@ import { Skeleton } from "../components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "../components/ui/toggle-group";
 import { PlaylistCreateDialog } from "../components/playlist-editor/PlaylistCreateDialog";
 import { hasCapability } from "../auth/capabilities";
+import {
+  ManagedPresentation,
+  ManagedPresentationLoading,
+  ManagedPresentationError,
+} from "../components/ManagedPresentation";
 
 export type { PlaylistPreviewItem } from "../api/types";
 
@@ -230,6 +236,7 @@ export function PlaylistLibraryPage() {
   const client = useQueryClient();
   const { confirm, dialog } = useConfirm();
   const { t: tScreens } = useTranslation("screens");
+  const { t: tContent } = useTranslation("content");
   const duplicate = useMutation({
     mutationFn: (id: string) => api.duplicatePlaylist(id, csrf),
     onSuccess: (created) => {
@@ -345,6 +352,20 @@ export function PlaylistLibraryPage() {
     );
   };
   const query = useInfiniteQuery(playlistQueries.pages(search));
+  const managed = useQuery(playlistQueries.packages());
+  const showManaged = filter === "all" || filter === "standard";
+  const managedPresentations = showManaged
+    ? (managed.data ?? [])
+        .filter((item) =>
+          [item.name, item.packageName]
+            .join(" ")
+            .toLocaleLowerCase()
+            .includes(search.trim().toLocaleLowerCase()),
+        )
+        .sort((left, right) =>
+          playlistNameCollator(formatLocale).compare(left.name, right.name),
+        )
+    : [];
 
   useEffect(() => {
     if (searchParams.get("create") === "1") setCreating(true);
@@ -473,6 +494,33 @@ export function PlaylistLibraryPage() {
         </ToggleGroup>
       </FilterBar>
 
+      {showManaged &&
+        (managed.isLoading ||
+          managed.isError ||
+          managedPresentations.length > 0) && (
+          <section className="grid gap-3">
+            <div className="grid gap-1">
+              <h2 className="text-lg font-semibold">
+                {tContent("picker.playlist.managedTitle")}
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {tContent("picker.playlist.managedDescription")}
+              </p>
+            </div>
+            {managed.isLoading && <ManagedPresentationLoading />}
+            {managed.isError && (
+              <ManagedPresentationError retry={() => void managed.refetch()} />
+            )}
+            <ItemGroup>
+              {managedPresentations.map((item) => (
+                <ManagedPresentation
+                  key={item.playlistId}
+                  presentation={item}
+                />
+              ))}
+            </ItemGroup>
+          </section>
+        )}
       {query.isError && (
         <Alert variant="destructive">
           <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
@@ -504,7 +552,8 @@ export function PlaylistLibraryPage() {
           <Skeleton className="h-12" />
           <Skeleton className="h-12" />
         </div>
-      ) : query.isError && !query.data ? null : allPlaylists.length === 0 ? (
+      ) : query.isError && !query.data ? null : visiblePlaylists.length === 0 &&
+        managedPresentations.length > 0 ? null : allPlaylists.length === 0 ? (
         <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">

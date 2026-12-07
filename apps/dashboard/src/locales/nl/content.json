@@ -369,7 +369,12 @@
       "searchPresentations": "Presentaties zoeken",
       "clearSearchPresentations": "Duidelijke presentatiezoekopdracht",
       "clearSearchLayouts": "Duidelijke lay-outzoekopdracht",
-      "clearSearchPlaylists": "Zoeken naar afspeellijsten wissen"
+      "clearSearchPlaylists": "Zoeken naar afspeellijsten wissen",
+      "managedBadge": "Beheerd",
+      "managedTitle": "Beheerde presentaties",
+      "managedDescription": "Gemaakt en bijgewerkt door geïnstalleerde extensies. Bekijk of gebruik ze zonder de inhoud te wijzigen.",
+      "managedPending": "Wachten tot de extensie de presentatie maakt. Deze verschijnt hier automatisch.",
+      "noManagedPresentations": "Geen beheerde presentaties gevonden."
     },
     "toolbar": {
       "allCollections": "Alle collecties",

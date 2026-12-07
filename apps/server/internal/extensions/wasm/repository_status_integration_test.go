@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/approvals"
 	"github.com/tilecast/tilecast/apps/server/internal/audit"
 	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
@@ -429,7 +430,7 @@ func TestRepositoryStatusPackageEndToEnd(t *testing.T) {
 	// change that revision, so the approval holds across them.
 	policy := &reviewPolicySettings{policy: "off"}
 	review := approvals.NewService(pool, policy)
-	playlistService.SetApprovalGate(review.GateTx)
+	playlistService.SetApprovalGate(review)
 	// The Display Group has its own member: a grouped screen plays its
 	// group's assignment, not one of its own.
 	groupID, memberID := uuid.New(), uuid.New()
@@ -615,4 +616,8 @@ func installedIDs(t *testing.T, inst *installer.Service) []string {
 		ids = append(ids, item.PackageID)
 	}
 	return ids
+}
+
+func (s *reviewPolicySettings) OrganizationInTx(ctx context.Context, _ pgx.Tx) (settings.Document, error) {
+	return s.Organization(ctx)
 }

@@ -199,7 +199,10 @@
     },
     "loadingLabel": "Chargement de la liste de lecture",
     "noPublishedLayoutsTitle": "Aucune mise en page publiée",
-    "leaveTitle": "Supprimer les modifications de playlist non enregistrées ?"
+    "leaveTitle": "Supprimer les modifications de playlist non enregistrées ?",
+    "addManagedTitle": "Ajouter une présentation gérée",
+    "addManagedDescription": "Utilisez une présentation dynamique gérée par un paquet avec la durée et les transitions de cette liste.",
+    "managedUnavailable": "Cette présentation gérée n’est pas prête à être ajoutée."
   },
   "header": {
     "back": "Listes de lecture",
@@ -424,6 +427,7 @@
     "imagesLabel": "Images",
     "imageDurationDescription": "Met à jour chaque élément d’image à durée fixe.",
     "imageDurationMixed": "Mixte",
-    "imageDurationAuto": "Automatique"
+    "imageDurationAuto": "Automatique",
+    "managedPresentation": "Présentation gérée"
   }
 }

@@ -199,7 +199,10 @@
     },
     "loadingLabel": "Carregando lista de reprodução",
     "noPublishedLayoutsTitle": "Nenhum layout publicado",
-    "leaveTitle": "Descartar alterações não salvas na playlist?"
+    "leaveTitle": "Descartar alterações não salvas na playlist?",
+    "addManagedTitle": "Adicionar apresentação gerenciada",
+    "addManagedDescription": "Use uma apresentação dinâmica gerenciada por um pacote com a duração e as transições desta lista.",
+    "managedUnavailable": "Esta apresentação gerenciada ainda não pode ser adicionada."
   },
   "header": {
     "back": "Listas de reprodução",
@@ -424,6 +427,7 @@
     "imagesLabel": "Imagens",
     "imageDurationDescription": "Atualiza todos os itens de imagem de duração fixa.",
     "imageDurationMixed": "Misto",
-    "imageDurationAuto": "Automático"
+    "imageDurationAuto": "Automático",
+    "managedPresentation": "Apresentação gerenciada"
   }
 }

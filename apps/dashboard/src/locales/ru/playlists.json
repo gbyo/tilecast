@@ -204,7 +204,10 @@
     },
     "loadingLabel": "Загрузка плейлиста",
     "noPublishedLayoutsTitle": "Нет опубликованных макетов",
-    "leaveTitle": "Отменить несохранённые изменения плейлиста?"
+    "leaveTitle": "Отменить несохранённые изменения плейлиста?",
+    "addManagedTitle": "Добавить управляемую презентацию",
+    "addManagedDescription": "Используйте динамическую презентацию пакета с длительностью и переходами этого плейлиста.",
+    "managedUnavailable": "Эту управляемую презентацию пока нельзя добавить."
   },
   "header": {
     "back": "Плейлисты",
@@ -432,6 +435,7 @@
     "imagesLabel": "Изображения",
     "imageDurationDescription": "Обновляет все элементы изображений с фиксированной длительностью.",
     "imageDurationMixed": "Разная",
-    "imageDurationAuto": "Авто"
+    "imageDurationAuto": "Авто",
+    "managedPresentation": "Управляемая презентация"
   }
 }

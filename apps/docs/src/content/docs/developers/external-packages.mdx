@@ -58,7 +58,7 @@ Tilecast installs the latest published release and verifies its provenance again
 
 In Studio, open **Plugins** and choose **Add from GitHub**. Studio shows the review before anything installs: identity, version, compatibility, digest, provenance, contributions, service grants, and connections. **Check for updates** shows the same review for a newer release, and a changed grant or connection shows as a permission change.
 
-Rollback returns to the version that was active before the last update. Settings, secrets, connections, and package storage survive updates and rollbacks. Removal deletes them, and also deletes the package's managed presentation. Operators assign the managed playlist to screens and Display Groups from Studio, but they can't edit or delete it. Tilecast refuses the removal while a screen, Display Group, schedule, Layout, or takeover still uses that playlist.
+Rollback returns to the version that was active before the last update. Settings, secrets, connections, and package storage survive updates and rollbacks. Removal deletes them, and also deletes the package's managed presentation. Operators preview and use the managed presentation in Studio, including in playlists, schedules, Layout playlist zones, and screen assignments, but they cannot edit or delete the package-owned content. Tilecast refuses removal while that presentation or its Widget is still in use.
 
 ## Add settings and call an authenticated API
 
