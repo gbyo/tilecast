@@ -8,7 +8,14 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import {
+  DEFAULT_GALLERY_FRAME,
+  galleryFrame,
+  galleryImageSize,
+  webpSize,
+} from "../src/gallery.ts";
 import { widgetManifestSchema } from "../src/manifest.ts";
+import { galleryProblems } from "../tools/widgetctl/gallery.ts";
 import {
   authoringUiProblem,
   pluginWidgetIdentities,
@@ -318,5 +325,67 @@ describe("Android Widget capabilities", () => {
       ([name, version]) => `"${name}" to ${version}`,
     );
     for (const entry of entries) expect(android).toContain(entry);
+  });
+});
+
+describe("gallery images", () => {
+  const frame = { width: 1920, height: 270 } as const;
+
+  it("sizes an image from the frame's longer side", () => {
+    expect(galleryImageSize(frame, 960)).toEqual({ width: 960, height: 135 });
+    expect(galleryImageSize(DEFAULT_GALLERY_FRAME, 480)).toEqual({
+      width: 480,
+      height: 270,
+    });
+  });
+
+  it("prefers the fixture's frame over the recommended one", () => {
+    const manifest = {
+      authoring: { preview: { recommendedFrame: frame } },
+    } as never;
+    expect(galleryFrame(manifest, {})).toEqual(frame);
+    expect(
+      galleryFrame(manifest, { frame: { width: 64, height: 64 } }),
+    ).toEqual({ width: 64, height: 64 });
+  });
+
+  it("reads the size of a committed WebP and refuses other bytes", () => {
+    const image = readFileSync(
+      join(repoRoot(), "widgets/clock/gallery/preview.webp"),
+    );
+    expect(webpSize(image)).toEqual(
+      galleryImageSize(galleryFrame({ authoring: undefined }, {}), 960),
+    );
+    expect(
+      webpSize(new TextEncoder().encode("<svg></svg>".repeat(5))),
+    ).toBeNull();
+  });
+
+  it("reports a Widget with no fixture, no image, or a fixture theme", () => {
+    const root = tempRoot();
+    const manifest = { authoring: undefined } as never;
+    const widget = { path: root, manifest, fixtures: [] };
+    expect(galleryProblems(widget)[0]?.message).toMatch(/needs this fixture/);
+    const fixtures = [
+      {
+        file: "fixtures/gallery.json",
+        fixture: { expect: "ready", context: { theme: "dark" } },
+      },
+    ] as never;
+    const problems = galleryProblems({ ...widget, fixtures }).map(
+      (problem) => problem.message,
+    );
+    expect(problems.some((message) => /context\.theme/.test(message))).toBe(
+      true,
+    );
+    expect(problems.filter((message) => /missing/.test(message))).toHaveLength(
+      2,
+    );
+  });
+
+  it("accepts every Widget in the repository", () => {
+    for (const widget of discover(repoRoot()).widgets) {
+      expect(galleryProblems(widget), widget.manifest.id).toEqual([]);
+    }
   });
 });

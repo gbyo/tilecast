@@ -9594,11 +9594,14 @@ type ContentWidgetDefinition struct {
 	ConfigurationSchema ContentDefinitionConfigurationSchema `json:"configurationSchema"`
 
 	// DefaultConfiguration Release-owned default Widget configuration.
-	DefaultConfiguration      *map[string]interface{}      `json:"defaultConfiguration"`
-	Deprecation               ContentDefinitionDeprecation `json:"deprecation"`
-	Description               string                       `json:"description"`
-	EmptyStateBehavior        string                       `json:"emptyStateBehavior"`
-	Featured                  *bool                        `json:"featured,omitempty"`
+	DefaultConfiguration *map[string]interface{}      `json:"defaultConfiguration"`
+	Deprecation          ContentDefinitionDeprecation `json:"deprecation"`
+	Description          string                       `json:"description"`
+	EmptyStateBehavior   string                       `json:"emptyStateBehavior"`
+	Featured             *bool                        `json:"featured,omitempty"`
+
+	// GalleryPreview Gallery image of an installed package Widget. The Server sets it from the package's verified content.
+	GalleryPreview            *ContentWidgetGalleryPreview `json:"galleryPreview,omitempty"`
 	Icon                      string                       `json:"icon"`
 	Id                        string                       `json:"id"`
 	Keywords                  *[]string                    `json:"keywords,omitempty"`
@@ -9629,6 +9632,15 @@ type ContentWidgetDefinitionKind string
 
 // ContentWidgetDefinitionRuntime defines model for ContentWidgetDefinition.Runtime.
 type ContentWidgetDefinitionRuntime string
+
+// ContentWidgetGalleryPreview Gallery image of an installed package Widget. The Server sets it from the package's verified content.
+type ContentWidgetGalleryPreview struct {
+	Height int `json:"height"`
+
+	// Url Versioned path on this Server
+	Url   string `json:"url"`
+	Width int    `json:"width"`
+}
 
 // CountdownBarInstance defines model for CountdownBarInstance.
 type CountdownBarInstance struct {
@@ -22133,7 +22145,7 @@ type ClientInterface interface {
 
 	// ListPackagePlaylists performs a GET /api/v1/package-playlists (the `ListPackagePlaylists` operationId) request.
 	//
-	// Requires the screen.assign and playlist.read capabilities with the read scope. Lists the playlists that installed extension packages created through managed-presentations.manage@1, one for each package at most. The playlist list hides these playlists. Assign one with the screen or Display Group playlist-assignment routes, which apply screen access, the content review gate, and readiness. A package whose first job has not created its playlist yet, and a removed package, are not listed.
+	// Requires the playlist.read capability with the read scope. Lists the playlists that installed extension packages created through managed-presentations.manage@1, one for each package at most. The editable playlist list hides these playlists. Use them for preview, screen or Display Group assignment, schedules, Layout playlist zones, and Quick Present. Composition in an editable playlist references its backing Widget under normal asset access. A package whose first job has not created its playlist yet, and a removed package, are not listed.
 	ListPackagePlaylists(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListPackages performs a GET /api/v1/packages (the `ListPackages` operationId) request.
@@ -22216,6 +22228,11 @@ type ClientInterface interface {
 	//
 	// Sandboxed frame document for one installed Widget contribution: the generated bootstrap with the verified bundle interpolated. Studio loads it in an opaque-origin allow-scripts iframe to preview external Widgets. The response carries a sandbox Content-Security-Policy, so the document cannot access credentials even when opened top-level. Readable by any signed-in account. Unknown packages and missing bundles share one package_widget_unavailable 404.
 	PreviewPackageWidgetFrame(ctx context.Context, packageId PackageID, widgetId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PackageWidgetGalleryImage performs a GET /api/v1/packages/{packageId}/widgets/{widgetId}/preview (the `PackageWidgetGalleryImage` operationId) request.
+	//
+	// Gallery image of one installed Widget contribution, read from the package's verified content. The catalog's galleryPreview.url carries the image hash, so the response is immutable. Unknown packages and missing images share one package_widget_unavailable 404.
+	PackageWidgetGalleryImage(ctx context.Context, packageId PackageID, widgetId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListPlayerReleases List fixed-repository Tilecast Player releases and verification state
 	//
@@ -29157,7 +29174,7 @@ func (c *Client) IssueOAuthTokens(ctx context.Context, body IssueOAuthTokensJSON
 
 // ListPackagePlaylists performs a GET /api/v1/package-playlists (the `ListPackagePlaylists` operationId) request.
 //
-// Requires the screen.assign and playlist.read capabilities with the read scope. Lists the playlists that installed extension packages created through managed-presentations.manage@1, one for each package at most. The playlist list hides these playlists. Assign one with the screen or Display Group playlist-assignment routes, which apply screen access, the content review gate, and readiness. A package whose first job has not created its playlist yet, and a removed package, are not listed.
+// Requires the playlist.read capability with the read scope. Lists the playlists that installed extension packages created through managed-presentations.manage@1, one for each package at most. The editable playlist list hides these playlists. Use them for preview, screen or Display Group assignment, schedules, Layout playlist zones, and Quick Present. Composition in an editable playlist references its backing Widget under normal asset access. A package whose first job has not created its playlist yet, and a removed package, are not listed.
 func (c *Client) ListPackagePlaylists(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListPackagePlaylistsRequest(c.Server)
 	if err != nil {
@@ -29391,6 +29408,21 @@ func (c *Client) CheckPackageUpdate(ctx context.Context, packageId PackageID, pa
 // Sandboxed frame document for one installed Widget contribution: the generated bootstrap with the verified bundle interpolated. Studio loads it in an opaque-origin allow-scripts iframe to preview external Widgets. The response carries a sandbox Content-Security-Policy, so the document cannot access credentials even when opened top-level. Readable by any signed-in account. Unknown packages and missing bundles share one package_widget_unavailable 404.
 func (c *Client) PreviewPackageWidgetFrame(ctx context.Context, packageId PackageID, widgetId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPreviewPackageWidgetFrameRequest(c.Server, packageId, widgetId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PackageWidgetGalleryImage performs a GET /api/v1/packages/{packageId}/widgets/{widgetId}/preview (the `PackageWidgetGalleryImage` operationId) request.
+//
+// Gallery image of one installed Widget contribution, read from the package's verified content. The catalog's galleryPreview.url carries the image hash, so the response is immutable. Unknown packages and missing images share one package_widget_unavailable 404.
+func (c *Client) PackageWidgetGalleryImage(ctx context.Context, packageId PackageID, widgetId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPackageWidgetGalleryImageRequest(c.Server, packageId, widgetId)
 	if err != nil {
 		return nil, err
 	}
@@ -47512,6 +47544,47 @@ func NewPreviewPackageWidgetFrameRequest(server string, packageId PackageID, wid
 	return req, nil
 }
 
+// NewPackageWidgetGalleryImageRequest constructs an http.Request for the PackageWidgetGalleryImage method
+func NewPackageWidgetGalleryImageRequest(server string, packageId PackageID, widgetId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "packageId", packageId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "widgetId", widgetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/packages/%s/widgets/%s/preview", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListPlayerReleasesRequest constructs an http.Request for the ListPlayerReleases method
 func NewListPlayerReleasesRequest(server string) (*http.Request, error) {
 	var err error
@@ -63513,7 +63586,7 @@ type ClientWithResponsesInterface interface {
 
 	// ListPackagePlaylistsWithResponse performs a GET /api/v1/package-playlists (the `ListPackagePlaylists` operationId) request.
 	//
-	// Requires the screen.assign and playlist.read capabilities with the read scope. Lists the playlists that installed extension packages created through managed-presentations.manage@1, one for each package at most. The playlist list hides these playlists. Assign one with the screen or Display Group playlist-assignment routes, which apply screen access, the content review gate, and readiness. A package whose first job has not created its playlist yet, and a removed package, are not listed.
+	// Requires the playlist.read capability with the read scope. Lists the playlists that installed extension packages created through managed-presentations.manage@1, one for each package at most. The editable playlist list hides these playlists. Use them for preview, screen or Display Group assignment, schedules, Layout playlist zones, and Quick Present. Composition in an editable playlist references its backing Widget under normal asset access. A package whose first job has not created its playlist yet, and a removed package, are not listed.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	ListPackagePlaylistsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListPackagePlaylistsResponse, error)
@@ -63622,6 +63695,13 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	PreviewPackageWidgetFrameWithResponse(ctx context.Context, packageId PackageID, widgetId string, reqEditors ...RequestEditorFn) (*PreviewPackageWidgetFrameResponse, error)
+
+	// PackageWidgetGalleryImageWithResponse performs a GET /api/v1/packages/{packageId}/widgets/{widgetId}/preview (the `PackageWidgetGalleryImage` operationId) request.
+	//
+	// Gallery image of one installed Widget contribution, read from the package's verified content. The catalog's galleryPreview.url carries the image hash, so the response is immutable. Unknown packages and missing images share one package_widget_unavailable 404.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	PackageWidgetGalleryImageWithResponse(ctx context.Context, packageId PackageID, widgetId string, reqEditors ...RequestEditorFn) (*PackageWidgetGalleryImageResponse, error)
 
 	// ListPlayerReleasesWithResponse List fixed-repository Tilecast Player releases and verification state
 	//
@@ -76237,6 +76317,40 @@ func (r PreviewPackageWidgetFrameResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PreviewPackageWidgetFrameResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PackageWidgetGalleryImageResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r PackageWidgetGalleryImageResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PackageWidgetGalleryImageResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PackageWidgetGalleryImageResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PackageWidgetGalleryImageResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -93580,7 +93694,7 @@ func (c *ClientWithResponses) IssueOAuthTokensWithResponse(ctx context.Context, 
 
 // ListPackagePlaylistsWithResponse performs a GET /api/v1/package-playlists (the `ListPackagePlaylists` operationId) request.
 //
-// Requires the screen.assign and playlist.read capabilities with the read scope. Lists the playlists that installed extension packages created through managed-presentations.manage@1, one for each package at most. The playlist list hides these playlists. Assign one with the screen or Display Group playlist-assignment routes, which apply screen access, the content review gate, and readiness. A package whose first job has not created its playlist yet, and a removed package, are not listed.
+// Requires the playlist.read capability with the read scope. Lists the playlists that installed extension packages created through managed-presentations.manage@1, one for each package at most. The editable playlist list hides these playlists. Use them for preview, screen or Display Group assignment, schedules, Layout playlist zones, and Quick Present. Composition in an editable playlist references its backing Widget under normal asset access. A package whose first job has not created its playlist yet, and a removed package, are not listed.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) ListPackagePlaylistsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListPackagePlaylistsResponse, error) {
@@ -93784,6 +93898,19 @@ func (c *ClientWithResponses) PreviewPackageWidgetFrameWithResponse(ctx context.
 		return nil, err
 	}
 	return ParsePreviewPackageWidgetFrameResponse(rsp)
+}
+
+// PackageWidgetGalleryImageWithResponse performs a GET /api/v1/packages/{packageId}/widgets/{widgetId}/preview (the `PackageWidgetGalleryImage` operationId) request.
+//
+// Gallery image of one installed Widget contribution, read from the package's verified content. The catalog's galleryPreview.url carries the image hash, so the response is immutable. Unknown packages and missing images share one package_widget_unavailable 404.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) PackageWidgetGalleryImageWithResponse(ctx context.Context, packageId PackageID, widgetId string, reqEditors ...RequestEditorFn) (*PackageWidgetGalleryImageResponse, error) {
+	rsp, err := c.PackageWidgetGalleryImage(ctx, packageId, widgetId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePackageWidgetGalleryImageResponse(rsp)
 }
 
 // ListPlayerReleasesWithResponse List fixed-repository Tilecast Player releases and verification state
@@ -105828,6 +105955,22 @@ func ParsePreviewPackageWidgetFrameResponse(rsp *http.Response) (*PreviewPackage
 	}
 
 	response := &PreviewPackageWidgetFrameResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParsePackageWidgetGalleryImageResponse parses an HTTP response from a PackageWidgetGalleryImageWithResponse call
+func ParsePackageWidgetGalleryImageResponse(rsp *http.Response) (*PackageWidgetGalleryImageResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PackageWidgetGalleryImageResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}

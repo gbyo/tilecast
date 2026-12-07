@@ -1,4 +1,11 @@
-import { ChevronDown, Info, PanelsTopLeft, Plus, Tags } from "lucide-react";
+import {
+  ChevronDown,
+  Info,
+  Package,
+  PanelsTopLeft,
+  Plus,
+  Tags,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PlaylistItem } from "../../api/types";
@@ -44,10 +51,12 @@ export function PlaylistAddButton({
   disabled = false,
   onAddContent,
   onAddLayout,
+  onAddManaged,
 }: {
   disabled?: boolean;
   onAddContent: () => void;
   onAddLayout: () => void;
+  onAddManaged?: () => void;
 }) {
   const { t } = useTranslation("playlists");
   return (
@@ -79,6 +88,12 @@ export function PlaylistAddButton({
             <PanelsTopLeft aria-hidden="true" />
             {t("authoring.publishedLayout")}
           </DropdownMenuItem>
+          {onAddManaged && (
+            <DropdownMenuItem onClick={onAddManaged}>
+              <Package aria-hidden="true" />
+              {t("authoring.managedPresentation")}
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     </ButtonGroup>
@@ -97,6 +112,7 @@ export function PlaylistAuthoringBar({
   onImageDurationChange,
   onAddContent,
   onAddLayout,
+  onAddManaged,
   onEditSource,
 }: {
   items: PlaylistItem[];
@@ -110,6 +126,7 @@ export function PlaylistAuthoringBar({
   onImageDurationChange: (seconds: number) => void;
   onAddContent: () => void;
   onAddLayout: () => void;
+  onAddManaged?: () => void;
   onEditSource: () => void;
 }) {
   const { t } = useTranslation("playlists");
@@ -159,6 +176,7 @@ export function PlaylistAuthoringBar({
             disabled={addPending}
             onAddContent={onAddContent}
             onAddLayout={onAddLayout}
+            onAddManaged={onAddManaged}
           />
         )
       )}

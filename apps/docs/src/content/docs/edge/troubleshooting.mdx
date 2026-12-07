@@ -41,6 +41,14 @@ journalctl -u tilecast-renderer.service
 
 Edge is connected, but its renderer can't open the graphics device. Run `sudo journalctl -u tilecast-renderer.service -n 40` on the Player. If it reports that it can't become DRM master, run `sudo fuser -v /dev/dri/card*` to look for another process using the device.
 
+Edge 1.6.1 repairs the recorded display manager mask on already accepted
+dedicated DRM installations when the renderer starts. This can recover a
+screen whose older migration left LightDM unmasked and a system package
+update re-enabled it. Check the repair with
+`sudo journalctl -u tilecast-edge-display-ownership.service`. The repair
+leaves Wayland desktop profiles, incomplete migrations and pairing alone.
+If it can't repair the recorded manager, use the manual steps below.
+
 On a dedicated signage installation, if LightDM is the competing display manager, follow these steps. Don't disable or mask a display manager on a desktop that you use for other purposes.
 
 <Steps>

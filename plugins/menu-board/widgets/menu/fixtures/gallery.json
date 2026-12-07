@@ -1,0 +1,259 @@
+{
+  "name": "Gallery",
+  "description": "A bakery counter with pictures and a sold-out item.",
+  "frame": {
+    "width": 440,
+    "height": 248
+  },
+  "configuration": {
+    "dataSourceId": "11111111-1111-4111-8111-111111111111",
+    "nameField": "name",
+    "labelField": "",
+    "descriptionField": "",
+    "categoryField": "category",
+    "priceField": "price",
+    "currencyField": "currency",
+    "availableField": "available",
+    "visibleField": "",
+    "orderField": "",
+    "imageField": "photo",
+    "heading": "Morning Glory Bakery",
+    "unavailableLabel": "Sold out",
+    "showDescriptions": false,
+    "showImages": true,
+    "maximumItems": 12,
+    "accentColor": "#C2506A"
+  },
+  "media": {
+    "croissant/": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' fill='%23F6D9B8'/%3E%3Cpath d='M14 50Q20 24 40 24T66 50Q58 46 52 48Q40 38 28 48Q22 46 14 50Z' fill='%23C4772E'/%3E%3Cpath d='M28 48 32 27M52 48 48 27M40 42V24' stroke='%238A4B17' stroke-width='2.5' fill='none'/%3E%3C/svg%3E",
+    "latte/": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' fill='%23D7E8E1'/%3E%3Cpath d='M22 30h32l-3 28q-1 6-7 6h-12q-6 0-7-6z' fill='%23fff'/%3E%3Cellipse cx='38' cy='30' rx='16' ry='5' fill='%23A9713F'/%3E%3Cpath d='M54 36q12 0 10 10t-12 8' stroke='%23fff' stroke-width='4' fill='none'/%3E%3C/svg%3E",
+    "tart/": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' fill='%23F8CFCF'/%3E%3Cellipse cx='40' cy='48' rx='26' ry='10' fill='%23B9763A'/%3E%3Cellipse cx='40' cy='42' rx='24' ry='10' fill='%23F6E2B8'/%3E%3Ccircle cx='32' cy='40' r='5' fill='%23C9283E'/%3E%3Ccircle cx='44' cy='38' r='5' fill='%23C9283E'/%3E%3Ccircle cx='50' cy='44' r='5' fill='%23C9283E'/%3E%3Ccircle cx='38' cy='46' r='5' fill='%23C9283E'/%3E%3C/svg%3E",
+    "tea/": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' fill='%23E4E9C8'/%3E%3Cpath d='M28 22h24l-2 40h-20z' fill='%23fff' opacity='.7'/%3E%3Cpath d='M29 34h22l-1.500 28h-19z' fill='%23C5852B'/%3E%3Ccircle cx='46' cy='30' r='7' fill='%23F4D03F'/%3E%3C/svg%3E",
+    "loaf/": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' fill='%23EBDCC3'/%3E%3Crect x='14' y='32' width='52' height='28' rx='13' fill='%23B5753A'/%3E%3Cpath d='M28 36l6 18M40 36l6 18M52 36l6 18' stroke='%23F1D9AE' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E",
+    "cocoa/": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' fill='%23D9D3EC'/%3E%3Cpath d='M20 30h36l-4 30q-1 5-6 5h-16q-5 0-6-5z' fill='%235C4B8A'/%3E%3Cellipse cx='38' cy='30' rx='18' ry='6' fill='%234A2C1A'/%3E%3Ccircle cx='32' cy='28' r='5' fill='%23fff'/%3E%3Ccircle cx='42' cy='29' r='5' fill='%23fff'/%3E%3C/svg%3E"
+  },
+  "documents": {
+    "11111111-1111-4111-8111-111111111111": {
+      "schemaVersion": 1,
+      "datasets": [
+        {
+          "id": "items",
+          "kind": "records",
+          "fields": [
+            {
+              "key": "name",
+              "label": "Name",
+              "type": "text"
+            },
+            {
+              "key": "category",
+              "label": "Category",
+              "type": "text"
+            },
+            {
+              "key": "price",
+              "label": "Price",
+              "type": "number"
+            },
+            {
+              "key": "currency",
+              "label": "Currency",
+              "type": "text"
+            },
+            {
+              "key": "available",
+              "label": "Available",
+              "type": "boolean"
+            },
+            {
+              "key": "photo",
+              "label": "Photo",
+              "type": "asset"
+            }
+          ],
+          "records": [
+            {
+              "id": "r1",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "Croissant"
+                },
+                "category": {
+                  "kind": "text",
+                  "text": "Bakery"
+                },
+                "price": {
+                  "kind": "number",
+                  "number": 3.75
+                },
+                "currency": {
+                  "kind": "text",
+                  "text": "USD"
+                },
+                "available": {
+                  "kind": "boolean",
+                  "boolean": true
+                },
+                "photo": {
+                  "kind": "asset",
+                  "assetId": "croissant"
+                }
+              }
+            },
+            {
+              "id": "r2",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "Berry tart"
+                },
+                "category": {
+                  "kind": "text",
+                  "text": "Bakery"
+                },
+                "price": {
+                  "kind": "number",
+                  "number": 5.25
+                },
+                "currency": {
+                  "kind": "text",
+                  "text": "USD"
+                },
+                "available": {
+                  "kind": "boolean",
+                  "boolean": true
+                },
+                "photo": {
+                  "kind": "asset",
+                  "assetId": "tart"
+                }
+              }
+            },
+            {
+              "id": "r3",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "Rye"
+                },
+                "category": {
+                  "kind": "text",
+                  "text": "Bakery"
+                },
+                "price": {
+                  "kind": "number",
+                  "number": 7.5
+                },
+                "currency": {
+                  "kind": "text",
+                  "text": "USD"
+                },
+                "available": {
+                  "kind": "boolean",
+                  "boolean": false
+                },
+                "photo": {
+                  "kind": "asset",
+                  "assetId": "loaf"
+                }
+              }
+            },
+            {
+              "id": "r4",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "Latte"
+                },
+                "category": {
+                  "kind": "text",
+                  "text": "Drinks"
+                },
+                "price": {
+                  "kind": "number",
+                  "number": 4.5
+                },
+                "currency": {
+                  "kind": "text",
+                  "text": "USD"
+                },
+                "available": {
+                  "kind": "boolean",
+                  "boolean": true
+                },
+                "photo": {
+                  "kind": "asset",
+                  "assetId": "latte"
+                }
+              }
+            },
+            {
+              "id": "r5",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "Lemon tea"
+                },
+                "category": {
+                  "kind": "text",
+                  "text": "Drinks"
+                },
+                "price": {
+                  "kind": "number",
+                  "number": 3.5
+                },
+                "currency": {
+                  "kind": "text",
+                  "text": "USD"
+                },
+                "available": {
+                  "kind": "boolean",
+                  "boolean": true
+                },
+                "photo": {
+                  "kind": "asset",
+                  "assetId": "tea"
+                }
+              }
+            },
+            {
+              "id": "r6",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "Cocoa"
+                },
+                "category": {
+                  "kind": "text",
+                  "text": "Drinks"
+                },
+                "price": {
+                  "kind": "number",
+                  "number": 4
+                },
+                "currency": {
+                  "kind": "text",
+                  "text": "USD"
+                },
+                "available": {
+                  "kind": "boolean",
+                  "boolean": true
+                },
+                "photo": {
+                  "kind": "asset",
+                  "assetId": "cocoa"
+                }
+              }
+            }
+          ],
+          "cache": {
+            "usingCachedData": false,
+            "unavailable": false
+          }
+        }
+      ]
+    }
+  },
+  "expect": "ready"
+}

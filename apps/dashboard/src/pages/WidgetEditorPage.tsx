@@ -18,7 +18,9 @@ import {
   UnavailableWidgetType,
 } from "@/components/content/widget-editor/WidgetEditorProblems";
 import { WidgetEditorSessionHost } from "@/components/content/widget-editor/WidgetEditorSessionHost";
-import { WidgetProviderGallery } from "@/content/SourceEditors";
+import { connectedConfiguration } from "@/content/widget-explorer/widgetDataFit";
+import { useConnectedSource } from "@/content/widget-explorer/useConnectedSource";
+import { WidgetExplorer } from "@/content/widget-explorer/WidgetExplorer";
 import { contentQueries } from "@/data/content";
 import { apiErrorMessage } from "@/i18n";
 import { inAppPath } from "@/navigation/returnPaths";
@@ -44,6 +46,11 @@ export function WidgetEditorPage() {
     retry: false,
   });
   const definitions = useQuery(contentQueries.definitions());
+  // A new Widget may arrive with the Data Source it was chosen for. Without
+  // one, or when it cannot be read, the editor opens with none connected.
+  const connection = useConnectedSource(
+    providerParam ? (search.get("dataSource") ?? "") : "",
+  );
   const leave = () => void navigate(returnTo ?? "/widgets");
   const route = resolveWidgetEditorRoute({
     id,
@@ -56,24 +63,7 @@ export function WidgetEditorPage() {
 
   switch (route.kind) {
     case "gallery":
-      return (
-        <section className="app-editor-route">
-          <WidgetProviderGallery
-            page
-            onClose={leave}
-            onChoose={(choice, preset) => {
-              // Choosing a type is a step inside the create flow, so the
-              // return path has to survive it.
-              const query = new URLSearchParams();
-              if (preset) query.set("preset", preset);
-              if (returnTo) query.set("returnTo", returnTo);
-              void navigate(
-                `/widgets/new/${choice}${query.size ? `?${query.toString()}` : ""}`,
-              );
-            }}
-          />
-        </section>
-      );
+      return <WidgetExplorer returnTo={returnTo} onCancel={leave} />;
     case "loading":
       return <EditorSkeleton label={t("widgets.editor.loading")} />;
     case "assetFailed":
@@ -124,18 +114,30 @@ export function WidgetEditorPage() {
           backLabel={backLabel}
         />
       );
-    case "ready":
+    case "ready": {
+      if (!route.asset && connection.loading)
+        return <EditorSkeleton label={t("widgets.editor.loading")} />;
       return (
         <WidgetEditorSessionHost
           key={route.asset?.id ?? `new:${route.definition.id}`}
           definition={route.definition}
           authoring={route.authoring}
           asset={route.asset}
+          startingConfiguration={
+            route.asset || !connection.source
+              ? undefined
+              : connectedConfiguration(
+                  route.definition,
+                  route.authoring,
+                  connection.source,
+                )
+          }
           csrf={csrf}
           canManage={canManage}
           returnTo={returnTo}
           createdHere={createdHere}
         />
       );
+    }
   }
 }

@@ -358,6 +358,17 @@ const rules = [
   // player_core, because cargo-player.sh selects every crate below crates/.
   [/^crates\/webview-host\//, ["player_core", "windows"]],
   [/^apps\/edge\/(tilecastd|tilecastctl|crates)\//, ["edge_rust"]],
+  // These shared CI images also feed the real-server, migration and Activity jobs.
+  [
+    /^apps\/edge\/renderer-wpe\/ci\/Dockerfile(?:\.edge)?$/,
+    [
+      "edge_wpe",
+      "edge_conformance",
+      "edge_server",
+      "edge_migration",
+      "edge_activity",
+    ],
+  ],
   [
     /^apps\/edge\/(renderer-wpe|web-renderer-wpe|session-bridge|desktop-session)\//,
     ["edge_wpe", "edge_conformance", "edge_server"],

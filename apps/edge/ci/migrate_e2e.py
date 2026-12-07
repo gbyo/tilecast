@@ -554,6 +554,68 @@ def runtime_display_mask():
         run("systemctl", "daemon-reload")
 
 
+def accepted_display_ownership():
+    """Exercise the signed repair unit with real systemd and an older DRM record.
+
+    The CI renderer is headless, so a harmless service stands in for LightDM.
+    Do not claim physical DRM playback from this test.
+    """
+    name = "lightdm.service"
+    unit = "tilecast-edge-display-ownership.service"
+    vendor = f"/usr/lib/systemd/system/{name}"
+    alias = f"{DROPINS}/display-manager.service"
+    record_path = "/var/lib/tilecast-edge-migrate/state.json"
+    with open(record_path, "rb") as handle:
+        original = handle.read()
+    record = json.loads(original)
+    assert record["phase"] == "accepted" and record["backend"] == "headless", record
+    assert not os.path.lexists(alias) and not os.path.lexists(vendor)
+    with open(vendor, "x") as handle:
+        handle.write("[Service]\nExecStart=/usr/bin/sleep infinity\n"
+                     "[Install]\nWantedBy=multi-user.target\nAlias=display-manager.service\n")
+    try:
+        run("systemctl", "daemon-reload")
+        run("systemctl", "enable", "--now", name)
+        record["displayUnits"] = [{"name": name, "wasEnabled": True, "wasActive": True}]
+        for phase, backend in (("settling", "drm"), ("accepted", "wayland"), ("accepted", "headless")):
+            record.update(phase=phase, backend=backend)
+            with open(record_path, "w") as handle:
+                json.dump(record, handle)
+            run("systemctl", "start", unit)
+            assert unit_state(name) == ("enabled", "active"), (phase, backend, unit_state(name))
+        record.update(phase="accepted", backend="drm")
+        with open(record_path, "w") as handle:
+            json.dump(record, handle)
+        with open(record_path, "rb") as handle:
+            accepted = handle.read()
+        # Restart the renderer instead of invoking the repair directly:
+        # activation of the signed candidate also follows this dependency.
+        run("systemctl", "restart", "tilecast-renderer.service")
+        assert unit_state(name) == ("masked", "inactive"), unit_state(name)
+        assert output("systemctl", "show", "--property=Result", "--value", unit).strip() == "success"
+        # Recreate the package's alias and attempt another start.
+        if not os.path.lexists(alias):
+            os.symlink(vendor, alias)
+        run("systemctl", "daemon-reload")
+        assert subprocess.run(["systemctl", "start", name], capture_output=True).returncode != 0
+        run("systemctl", "start", unit)
+        assert unit_state(name) == ("masked", "inactive"), unit_state(name)
+        with open(record_path, "rb") as handle:
+            assert handle.read() == accepted, "repair changed the accepted migration record"
+        assert legacy_state() == ("disabled", "inactive")
+        assert legacy_digests() == load("legacy-digests.json")
+        print("accepted-display-ownership: persistent mask restored before renderer restart; unrelated profiles unchanged")
+    finally:
+        with open(record_path, "wb") as handle:
+            handle.write(original)
+        run("systemctl", "unmask", name)
+        run("systemctl", "disable", "--now", name)
+        if os.path.islink(alias) and os.readlink(alias) == vendor:
+            os.unlink(alias)
+        os.remove(vendor)
+        run("systemctl", "daemon-reload")
+
+
 def import_failure():
     run("systemctl", "stop", "e2e-server.service")
     result, _ = migrate(expect_code=1)
@@ -970,6 +1032,7 @@ def accepted_reboot():
 
 
 PHASES = {"preflight": preflight, "setup": setup, "runtime-display-mask": runtime_display_mask,
+          "accepted-display-ownership": accepted_display_ownership,
           "import-failure": import_failure, "crash": crash,
           "start-settling": start_settling, "after-reboot": after_reboot, "accept": accept,
           "accepted-reboot": accepted_reboot}

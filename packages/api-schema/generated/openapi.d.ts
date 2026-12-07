@@ -3607,7 +3607,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description Requires the screen.assign and playlist.read capabilities with the read scope. Lists the playlists that installed extension packages created through managed-presentations.manage@1, one for each package at most. The playlist list hides these playlists. Assign one with the screen or Display Group playlist-assignment routes, which apply screen access, the content review gate, and readiness. A package whose first job has not created its playlist yet, and a removed package, are not listed. */
+    /** @description Requires the playlist.read capability with the read scope. Lists the playlists that installed extension packages created through managed-presentations.manage@1, one for each package at most. The editable playlist list hides these playlists. Use them for preview, screen or Display Group assignment, schedules, Layout playlist zones, and Quick Present. Composition in an editable playlist references its backing Widget under normal asset access. A package whose first job has not created its playlist yet, and a removed package, are not listed. */
     get: operations["listPackagePlaylists"];
     put?: never;
     post?: never;
@@ -3665,6 +3665,27 @@ export interface paths {
     };
     /** @description Sandboxed frame document for one installed Widget contribution: the generated bootstrap with the verified bundle interpolated. Studio loads it in an opaque-origin allow-scripts iframe to preview external Widgets. The response carries a sandbox Content-Security-Policy, so the document cannot access credentials even when opened top-level. Readable by any signed-in account. Unknown packages and missing bundles share one package_widget_unavailable 404. */
     get: operations["previewPackageWidgetFrame"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/packages/{packageId}/widgets/{widgetId}/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Store package identifier such as countdown_bar. */
+        packageId: components["parameters"]["PackageID"];
+        widgetId: string;
+      };
+      cookie?: never;
+    };
+    /** @description Gallery image of one installed Widget contribution, read from the package's verified content. The catalog's galleryPreview.url carries the image hash, so the response is immutable. Unknown packages and missing images share one package_widget_unavailable 404. */
+    get: operations["packageWidgetGalleryImage"];
     put?: never;
     post?: never;
     delete?: never;
@@ -11660,6 +11681,14 @@ export interface components {
       authoring?: components["schemas"]["ContentDefinitionAuthoring"];
       component?: components["schemas"]["ContentDefinitionComponent"];
       compatibility?: components["schemas"]["ContentDefinitionCompatibility"];
+      galleryPreview?: components["schemas"]["ContentWidgetGalleryPreview"];
+    };
+    /** @description Gallery image of an installed package Widget. The Server sets it from the package's verified content. */
+    ContentWidgetGalleryPreview: {
+      /** @description Versioned path on this Server */
+      url: string;
+      width: number;
+      height: number;
     };
     ContentDataSourceDefinition: {
       id: string;
@@ -27029,6 +27058,44 @@ export interface operations {
         };
         content: {
           "text/html": string;
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description package_widget_unavailable */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  packageWidgetGalleryImage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Store package identifier such as countdown_bar. */
+        packageId: components["parameters"]["PackageID"];
+        widgetId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Gallery image */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "image/webp": string;
         };
       };
       /** @description Dashboard authentication required */

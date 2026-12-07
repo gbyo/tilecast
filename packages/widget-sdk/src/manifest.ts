@@ -350,6 +350,11 @@ export const widgetFixtureSchema = z
     documents: z.record(z.string(), jsonValue).optional(),
     /** Fixture media aliases keyed by `${assetId}/${variantId}`. */
     media: z.record(z.string(), z.string()).optional(),
+    /**
+     * The frame a gallery fixture is photographed in. Absent means the
+     * manifest's recommended frame, then the default preview frame.
+     */
+    frame: recommendedFrameSchema.optional(),
     /** The state the Widget must settle in. */
     expect: z.enum(["ready", "empty", "error"]),
   })

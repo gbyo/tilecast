@@ -12,7 +12,32 @@ import (
 )
 
 func TestPreviewWidgetFrameRejectsInvalidIDs(t *testing.T) {
-	handler := &server{}
+	testPackageWidgetRejectsInvalidIDs(t, "frame", (&server{}).previewWidgetFrame)
+}
+
+func TestPackageWidgetGalleryImageRejectsInvalidIDs(t *testing.T) {
+	testPackageWidgetRejectsInvalidIDs(t, "preview", (&server{}).packageWidgetGalleryImage)
+}
+
+func TestWritePackageGalleryImage(t *testing.T) {
+	response := httptest.NewRecorder()
+	writePackageGalleryImage(response, []byte("image"))
+	for header, want := range map[string]string{
+		"Content-Type":           "image/webp",
+		"X-Content-Type-Options": "nosniff",
+		"Cache-Control":          "private, max-age=31536000, immutable",
+	} {
+		if got := response.Header().Get(header); got != want {
+			t.Errorf("%s = %q, want %q", header, got, want)
+		}
+	}
+	if response.Body.String() != "image" {
+		t.Fatalf("body = %q", response.Body.String())
+	}
+}
+
+func testPackageWidgetRejectsInvalidIDs(t *testing.T, resource string, handle http.HandlerFunc) {
+	t.Helper()
 	for _, ref := range [][2]string{
 		{"not-a-package", "scoreboard"},
 		{"tilecast.clock", "scoreboard"},
@@ -20,13 +45,13 @@ func TestPreviewWidgetFrameRejectsInvalidIDs(t *testing.T) {
 		{"acme.athletics", "with.dot"},
 		{"acme.athletics", "../escape"},
 	} {
-		request := httptest.NewRequest(http.MethodGet, "/api/v1/packages/"+ref[0]+"/widgets/"+ref[1]+"/frame", nil)
+		request := httptest.NewRequest(http.MethodGet, "/api/v1/packages/"+ref[0]+"/widgets/"+ref[1]+"/"+resource, nil)
 		route := chi.NewRouteContext()
 		route.URLParams.Add("packageId", ref[0])
 		route.URLParams.Add("widgetId", ref[1])
 		request = request.WithContext(context.WithValue(request.Context(), chi.RouteCtxKey, route))
 		response := httptest.NewRecorder()
-		handler.previewWidgetFrame(response, request)
+		handle(response, request)
 		if response.Code != http.StatusNotFound {
 			t.Fatalf("%v: status = %d", ref, response.Code)
 		}

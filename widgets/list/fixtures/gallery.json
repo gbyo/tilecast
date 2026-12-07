@@ -1,0 +1,155 @@
+{
+  "name": "Gallery",
+  "description": "A building directory.",
+  "frame": {
+    "width": 480,
+    "height": 270
+  },
+  "configuration": {
+    "dataSourceId": "11111111-1111-4111-8111-111111111111",
+    "primaryField": "name",
+    "secondaryField": "",
+    "leadingField": "",
+    "trailingField": "suite",
+    "heading": "Directory",
+    "maximumItems": 6,
+    "emptyText": "",
+    "density": "comfortable",
+    "showDividers": true,
+    "backgroundColor": "#EFEDE8",
+    "foregroundColor": "#22303A"
+  },
+  "documents": {
+    "11111111-1111-4111-8111-111111111111": {
+      "schemaVersion": 1,
+      "datasets": [
+        {
+          "id": "records",
+          "kind": "records",
+          "fields": [
+            {
+              "key": "suite",
+              "label": "Suite",
+              "type": "text"
+            },
+            {
+              "key": "name",
+              "label": "Name",
+              "type": "text"
+            },
+            {
+              "key": "floor",
+              "label": "Floor",
+              "type": "text"
+            }
+          ],
+          "records": [
+            {
+              "id": "r1",
+              "values": {
+                "suite": {
+                  "kind": "text",
+                  "text": "Suite 410"
+                },
+                "name": {
+                  "kind": "text",
+                  "text": "Alder Dental"
+                },
+                "floor": {
+                  "kind": "text",
+                  "text": "Floor 4"
+                }
+              }
+            },
+            {
+              "id": "r2",
+              "values": {
+                "suite": {
+                  "kind": "text",
+                  "text": "Suite 320"
+                },
+                "name": {
+                  "kind": "text",
+                  "text": "Marlow & Finch Architects"
+                },
+                "floor": {
+                  "kind": "text",
+                  "text": "Floor 3"
+                }
+              }
+            },
+            {
+              "id": "r3",
+              "values": {
+                "suite": {
+                  "kind": "text",
+                  "text": "Suite 305"
+                },
+                "name": {
+                  "kind": "text",
+                  "text": "Juniper Yoga"
+                },
+                "floor": {
+                  "kind": "text",
+                  "text": "Floor 3"
+                }
+              }
+            },
+            {
+              "id": "r4",
+              "values": {
+                "suite": {
+                  "kind": "text",
+                  "text": "Suite 210"
+                },
+                "name": {
+                  "kind": "text",
+                  "text": "Tidewater Accounting"
+                },
+                "floor": {
+                  "kind": "text",
+                  "text": "Floor 2"
+                }
+              }
+            },
+            {
+              "id": "r5",
+              "values": {
+                "suite": {
+                  "kind": "text",
+                  "text": "Suite 204"
+                },
+                "name": {
+                  "kind": "text",
+                  "text": "Northside Legal Aid"
+                },
+                "floor": {
+                  "kind": "text",
+                  "text": "Floor 2"
+                }
+              }
+            },
+            {
+              "id": "r6",
+              "values": {
+                "suite": {
+                  "kind": "text",
+                  "text": "Suite 104"
+                },
+                "name": {
+                  "kind": "text",
+                  "text": "Blue Door Pediatrics"
+                },
+                "floor": {
+                  "kind": "text",
+                  "text": "Floor 1"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "expect": "ready"
+}

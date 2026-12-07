@@ -1,0 +1,68 @@
+{
+  "name": "Gallery",
+  "description": "A snow closing on a school strip.",
+  "frame": {
+    "width": 640,
+    "height": 120
+  },
+  "configuration": {
+    "dataSourceId": "11111111-1111-4111-8111-111111111111",
+    "messageField": "message",
+    "severityField": "severity",
+    "labelField": "",
+    "showSeverity": false,
+    "emptyState": "",
+    "speed": "normal",
+    "backgroundColor": "#9C1C1F",
+    "foregroundColor": "#FFFFFF"
+  },
+  "documents": {
+    "11111111-1111-4111-8111-111111111111": {
+      "schemaVersion": 1,
+      "datasets": [
+        {
+          "id": "object",
+          "kind": "object",
+          "fields": [
+            {
+              "key": "status",
+              "label": "Status",
+              "type": "text",
+              "role": "status"
+            },
+            {
+              "key": "message",
+              "label": "Message",
+              "type": "text",
+              "role": "message"
+            },
+            {
+              "key": "severity",
+              "label": "Severity",
+              "type": "text",
+              "role": "severity"
+            }
+          ],
+          "value": {
+            "kind": "object",
+            "object": {
+              "status": {
+                "kind": "text",
+                "text": "Snow day"
+              },
+              "message": {
+                "kind": "text",
+                "text": "School closes at noon"
+              },
+              "severity": {
+                "kind": "text",
+                "text": "severe"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "expect": "ready"
+}

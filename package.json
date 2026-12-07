@@ -56,6 +56,7 @@
     "packages:check": "npm run test --workspace @tilecast/package-sdk && npm run typecheck --workspace @tilecast/package-sdk",
     "packages:generate": "npm run generate --workspace @tilecast/package-sdk",
     "widgets:check": "node packages/widget-sdk/tools/widgetctl/main.ts check && npm run test:widgets --workspace @tilecast/widget-sdk",
+    "widgets:gallery": "bash scripts/ci/visual-linux.sh widgets gallery.spec.ts --update-snapshots",
     "widgets:generate": "node packages/widget-sdk/tools/widgetctl/main.ts generate",
     "widgets:new": "node packages/widget-sdk/tools/widgetctl/main.ts new",
     "widgets:storybook": "storybook dev -c widgets/.storybook -p 6006 --no-open",

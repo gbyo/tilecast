@@ -62,4 +62,4 @@ This release also fixes stalled videos, incomplete media downloads, and problems
 
 Back up your installation before updating Tilecast Server. Update your existing Players to 1.6 before installing a newer Player release that requires the new signing key. Start with a few screens and check that they resume playback. For Legacy Linux AppImage screens, use the [Edge migration guide](/edge/migrate/).
 
-[Release notes and downloads](https://github.com/gbyo/tilecast/releases/tag/v1.6.0) · [Update Tilecast Server](/administration/server-updates/) · [Update Tilecast Player](/administration/player-updates/) · [Detailed changelog](https://github.com/gbyo/tilecast/blob/main/CHANGELOG.md)
+[Release notes and downloads](https://github.com/gbyo/tilecast/releases/tag/v1.6.0) · [Update Tilecast Server](/administration/server-updates/) · [Update Tilecast Player](/administration/player-updates/) · [Detailed changelog](/changelog/1.6.0/)

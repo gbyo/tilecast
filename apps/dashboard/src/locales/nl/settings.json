@@ -1323,6 +1323,15 @@
     }
   },
   "updates": {
+    "sourceMode": {
+      "default": "Standaard (aanbevolen)",
+      "defaultDescription": "Haal openbare releases op zonder GitHub-account.",
+      "authenticated": "Geverifieerd",
+      "authenticatedDescription": "Verbind via Tilecast Updates voor hogere API-limieten.",
+      "advanced": "Geavanceerd",
+      "advancedDescription": "Gebruik een eigen OAuth-app of een door de server beheerd token.",
+      "existingClient": "Laat dit leeg om de eerder geconfigureerde client te gebruiken."
+    },
     "overview": {
       "selectedTitle": "Geselecteerde updates controleren",
       "reviewScreen": "Schermupdate controleren",

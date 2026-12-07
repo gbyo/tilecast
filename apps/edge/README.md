@@ -138,7 +138,8 @@ it does not use `default-members` as a filter. The root build directory
 is `target/`. `CARGO_TARGET_DIR` overrides it in CI.
 
 Linux is the target platform. From `apps/edge`, run the same checks in the
-development image:
+development image. It uses Debian Sid for WPE WebKit and Node 22 from the
+official Node image for Runtime builds.
 
 ```sh
 docker build -t tilecast-wpe-dev -f renderer-wpe/ci/Dockerfile renderer-wpe/ci

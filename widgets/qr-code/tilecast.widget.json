@@ -7,6 +7,7 @@
   "description": "Show a scannable code with an optional heading and instruction.",
   "category": "Essentials",
   "icon": "qr_code",
+  "keywords": ["link", "scan", "url", "barcode"],
   "runtime": "native",
   "configurationSchema": {
     "fields": [

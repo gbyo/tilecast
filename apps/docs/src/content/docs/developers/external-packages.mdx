@@ -17,6 +17,10 @@ Before you commit the template to your new repository, remove `runtime/notice_bo
 
 You don't need to build the Tilecast repository. `scripts/sdk.sh` checks out one Tilecast revision, and the manifest parser, the packing tool, the guest SDK, and the real-host test all come from it.
 
+## Give a Widget a gallery picture
+
+A package Widget appears in **Create Widget** with a picture. Put a WebP image at `gallery/preview.webp` in the Widget's contribution directory. It must be at most 256 KiB, and each side must be from 64 to 1920 pixels. Use the shape of your Widget, because Studio shows the picture whole. Tilecast Server checks the image when it installs the package and refuses the package if the image is unusable. The manifest doesn't name the file. A Widget without a picture shows its icon. Studio never runs package code to browse the gallery.
+
 ## Build, validate, and pack
 
 ```sh
@@ -58,7 +62,7 @@ Tilecast installs the latest published release and verifies its provenance again
 
 In Studio, open **Plugins** and choose **Add from GitHub**. Studio shows the review before anything installs: identity, version, compatibility, digest, provenance, contributions, service grants, and connections. **Check for updates** shows the same review for a newer release, and a changed grant or connection shows as a permission change.
 
-Rollback returns to the version that was active before the last update. Settings, secrets, connections, and package storage survive updates and rollbacks. Removal deletes them, and also deletes the package's managed presentation. Operators assign the managed playlist to screens and Display Groups from Studio, but they can't edit or delete it. Tilecast refuses the removal while a screen, Display Group, schedule, Layout, or takeover still uses that playlist.
+Rollback returns to the version that was active before the last update. Settings, secrets, connections, and package storage survive updates and rollbacks. Removal deletes them, and also deletes the package's managed presentation. Operators preview and use the managed presentation in Studio, including in playlists, schedules, Layout playlist zones, and screen assignments, but they cannot edit or delete the package-owned content. Tilecast refuses removal while that presentation or its Widget is still in use.
 
 ## Add settings and call an authenticated API
 

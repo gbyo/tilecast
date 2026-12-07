@@ -384,9 +384,10 @@ The migration `Down` section moves accounts on a custom role to Viewer.
   scope Data Sources, playlists, or Layouts. A role without the related
   capability has no access to those areas.
 - Content access does not scope the managed playlist of an extension
-  package. Its playlist and Widget are not library content. The assignment
-  list needs `screen.assign` and `playlist.read`, and the assignment applies
-  screen access. Approval of the playlist under Content Review needs
+  package itself. The managed presentation list needs `playlist.read`,
+  and screen assignment applies screen access. Reusing the backing Widget
+  in an editable playlist requires its normal asset access and Widget read
+  capability. Approval of the playlist under Content Review needs
   `content.review`, the same as for library content. See
   [Managed playlist assignment](packages.md#managed-playlist-assignment).
 - Collections are library-wide. Only an account with the whole library can

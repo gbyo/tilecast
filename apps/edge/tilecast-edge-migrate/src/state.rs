@@ -6,7 +6,8 @@
 //! The file is written as a temporary file, synced, renamed over the old
 //! file, and the directory is synced.
 
-use std::os::unix::fs::{DirBuilderExt as _, OpenOptionsExt as _};
+use std::io::Read as _;
+use std::os::unix::fs::{DirBuilderExt as _, MetadataExt as _, OpenOptionsExt as _};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -230,12 +231,42 @@ impl StateStore {
         let Some(bytes) = edge_platform::fs::read_regular(&self.path(), MAX_STATE_BYTES)? else {
             return Ok(None);
         };
-        let value: Value = serde_json::from_slice(&bytes).map_err(|_| StateError::Invalid)?;
+        Self::decode(&bytes).map(Some)
+    }
+
+    /// The automatic repair uses the record as a root authorization decision,
+    /// not merely as status. Refuse an untrusted directory or file.
+    pub fn load_for_display_repair(&self) -> Result<Option<Attempt>, StateError> {
+        let metadata = match self.dir.symlink_metadata() {
+            Ok(metadata) => metadata,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(error.into()),
+        };
+        if !metadata.is_dir() || metadata.uid() != 0 || metadata.mode() & 0o022 != 0 {
+            return Err(StateError::Invalid);
+        }
+        let Some((file, _)) = edge_platform::fs::open_regular_no_links(&self.path(), MAX_STATE_BYTES)? else {
+            return Ok(None);
+        };
+        let metadata = file.metadata()?;
+        if metadata.uid() != 0 || metadata.mode() & 0o022 != 0 {
+            return Err(StateError::Invalid);
+        }
+        let mut bytes = Vec::new();
+        file.take(MAX_STATE_BYTES + 1).read_to_end(&mut bytes)?;
+        if bytes.len() as u64 > MAX_STATE_BYTES {
+            return Err(StateError::Invalid);
+        }
+        Self::decode(&bytes).map(Some)
+    }
+
+    fn decode(bytes: &[u8]) -> Result<Attempt, StateError> {
+        let value: Value = serde_json::from_slice(bytes).map_err(|_| StateError::Invalid)?;
         let schema = value.get("schemaVersion").and_then(Value::as_u64).ok_or(StateError::Invalid)? as u32;
         if schema > SCHEMA_VERSION {
             return Err(StateError::Newer(schema));
         }
-        serde_json::from_value(value).map(Some).map_err(|_| StateError::Invalid)
+        serde_json::from_value(value).map_err(|_| StateError::Invalid)
     }
 
     pub fn save(&self, attempt: &Attempt) -> Result<(), StateError> {
@@ -347,6 +378,22 @@ mod tests {
         assert!(matches!(store.load(), Err(StateError::Newer(_))));
         std::fs::write(dir.path().join("state/state.json"), b"{").unwrap();
         assert!(matches!(store.load(), Err(StateError::Invalid)));
+    }
+
+    #[test]
+    fn automatic_repair_refuses_a_writable_or_linked_state_directory() {
+        use std::os::unix::fs::{PermissionsExt as _, symlink};
+
+        let dir = tempfile::tempdir().unwrap();
+        let store = StateStore::new(dir.path().join("state"));
+        assert!(store.load_for_display_repair().unwrap().is_none());
+        store.save(&attempt()).unwrap();
+        std::fs::set_permissions(store.dir(), std::fs::Permissions::from_mode(0o777)).unwrap();
+        assert!(matches!(store.load_for_display_repair(), Err(StateError::Invalid)));
+        std::fs::set_permissions(store.dir(), std::fs::Permissions::from_mode(0o700)).unwrap();
+        let linked = dir.path().join("linked");
+        symlink(store.dir(), &linked).unwrap();
+        assert!(matches!(StateStore::new(linked).load_for_display_repair(), Err(StateError::Invalid)));
     }
 
     #[test]

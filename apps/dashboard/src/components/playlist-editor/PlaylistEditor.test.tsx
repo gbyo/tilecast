@@ -85,13 +85,15 @@ function playlist(): Playlist {
   };
 }
 
-function mockServer(overrides: Partial<Playlist> = {}) {
+function mockServer(overrides: Partial<Playlist> = {}, canReadWidgets = true) {
   vi.spyOn(authModule, "useAuth").mockReturnValue({
     status: {
       authenticated: true,
       setupRequired: false,
       user: { id: "u1", name: "Owner", username: "owner", role: "owner" },
-      capabilities: builtinCapabilities("owner"),
+      capabilities: builtinCapabilities("owner").filter(
+        (capability) => canReadWidgets || capability !== "widget.read",
+      ),
       csrfToken: "token",
     },
     isLoading: false,
@@ -323,6 +325,21 @@ describe("PlaylistEditor panes", () => {
     reject(new Error("Offline"));
     await waitFor(() => expect(order()).toEqual(["item-a", "item-b"]));
     expect(inspect).toHaveFocus();
+  });
+
+  it("does not offer managed presentation composition without widget.read", async () => {
+    mockDesktop();
+    mockServer({}, false);
+    renderEditor();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "More ways to add" }),
+    );
+    expect(
+      await screen.findByRole("menuitem", { name: "Media or Widget" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("menuitem", { name: /managed presentation/i }),
+    ).toBeNull();
   });
 
   it("puts playback defaults in a compact authoring bar and reports bulk changes with a toast", async () => {
