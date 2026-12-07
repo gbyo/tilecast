@@ -146,7 +146,7 @@ export function WidgetPage({
                 </DetailRow>
               )}
               <DetailRow label="Data Source">
-                {data ? "Needed" : "Not needed"}
+                {data ? (data.required ? "Needed" : "Optional") : "Not needed"}
               </DetailRow>
             </DetailRows>
             <div className="grid gap-2" data-pagefind-ignore="">
@@ -265,7 +265,7 @@ export function WidgetPage({
                 </ul>
               )}
               <Note>
-                Connects to a{" "}
+                {data.required ? "Connects to a " : "Can connect to a "}
                 <TextLink href="/data-sources/">Data Source</TextLink> that
                 provides{" "}
                 {sentenceList(
@@ -275,6 +275,11 @@ export function WidgetPage({
                 .
               </Note>
             </>
+          )}
+          {!data.required && data.description && (
+            <p className="max-w-prose text-sm text-muted-foreground">
+              {data.description}
+            </p>
           )}
         </DetailSection>
       )}
@@ -320,10 +325,13 @@ export function WidgetPage({
             </li>
             {data && (
               <li>
-                Under <strong>Data</strong>,{" "}
-                {data.fromPlugin
-                  ? "choose the plugin's Data Source."
-                  : "choose a Data Source or connect a new one."}
+                Under <strong>{data.section}</strong>,{" "}
+                {data.required
+                  ? data.fromPlugin
+                    ? "choose the plugin's Data Source."
+                    : "choose a Data Source or connect a new one."
+                  : (data.optionalSetup ??
+                    "choose a Data Source only if you need it.")}
               </li>
             )}
             <li>

@@ -215,11 +215,12 @@ export type PluginFeed = {
 
 /** Case, spacing, and trailing punctuation never make a description new. */
 function comparable(text: string) {
-  return text
-    .toLocaleLowerCase()
-    .replace(/\s+/g, " ")
-    .replace(/[\s.!…。]+$/u, "")
-    .trim();
+  const normalized = text.toLocaleLowerCase().replace(/\s+/g, " ").trimStart();
+  // An unanchored regexp ending in `$` can retry at every punctuation
+  // character in a long non-trailing run. Walk only the suffix instead.
+  let end = normalized.length;
+  while (end > 0 && " .!…。".includes(normalized.charAt(end - 1))) end--;
+  return normalized.slice(0, end);
 }
 
 /**
