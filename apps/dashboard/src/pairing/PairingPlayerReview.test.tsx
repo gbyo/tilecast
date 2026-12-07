@@ -63,7 +63,9 @@ describe("PairingPlayerReview", () => {
       />,
     );
     expect(screen.getByText("Choose the right Linux Player")).toBeVisible();
-    expect(screen.getByText(/Legacy Linux is retired/)).toBeVisible();
+    expect(
+      screen.getByText(/Legacy Linux is retired\. Use Tilecast Edge/),
+    ).toBeVisible();
     rerender(
       <PairingPlayerReview
         request={{ ...req, metadata: { ...req.metadata, platform: "browser" } }}
