@@ -1,5 +1,8 @@
-//! Detached release signatures. The authenticated release code selects a single
-//! algorithm. The signature contents never select or weaken the pinned policy.
+//! Shared release versions and detached release signatures. The authenticated
+//! release code selects a single algorithm. The signature contents never
+//! select or weaken the pinned policy.
+
+pub mod version;
 
 use std::sync::LazyLock;
 

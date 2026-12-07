@@ -90,8 +90,8 @@ workflow, a version rule, or a release script.
   Linux Player is retired; historical releases remain immutable and no new
   releases are published on its former separate line.
 - The update version code is one rule, `(core code) * 100 + slot` from 0.26.0 on,
-  implemented in the Go server, Edge, `crates/webview-host` (the Windows and
-  macOS Players) and the release scripts.
+  implemented in the Go server, `crates/player-release` (shared by native Rust
+  Players), the Android build and the release scripts.
   `packages/player-contracts/fixtures/release-versions.json` is the one corpus
   each implementation runs. Change the rule everywhere and in the corpus in one
   change. A Beta and its Stable must have different codes.

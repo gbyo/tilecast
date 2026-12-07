@@ -3352,6 +3352,7 @@ dependencies = [
  "player-cas",
  "player-client",
  "player-core",
+ "player-release",
  "player-state",
  "player-types",
  "plugin-native-registry",
