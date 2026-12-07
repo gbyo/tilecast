@@ -101,6 +101,66 @@ async fn accepted_migration_survives_a_recreated_display_manager_boot_link() {
 }
 
 #[tokio::test]
+async fn accepted_drm_repair_restores_the_mask_after_legacy_migration() {
+    use crate::migrate::repair_display_ownership;
+
+    let host = FakeHost::migration();
+    let dir = tempfile::tempdir().unwrap();
+    let attempt = migrator(&host, &dir).run(&options()).await.unwrap();
+    assert_eq!(attempt.phase, Phase::Accepted);
+    // Model the old migrator's disable-only cutover and a later package update.
+    host.unmask_display_manager("gdm3.service").await.unwrap();
+    host.restore_display_manager_boot_link();
+    host.reboot();
+    host.finish_boot();
+    assert_eq!(host.unit_state("gdm3.service"), (true, true));
+    let before = host.world.lock().unwrap().legacy_file_digests();
+    assert!(repair_display_ownership(&host, &attempt).await.unwrap());
+    assert_one_stack(&host, Phase::Accepted, "repaired");
+    assert_eq!(host.world.lock().unwrap().legacy_file_digests(), before);
+    assert!(!repair_display_ownership(&host, &attempt).await.unwrap(), "second repair is a no-op");
+    host.restore_display_manager_boot_link();
+    host.reboot();
+    host.finish_boot();
+    assert_eq!(host.unit_state("gdm3.service"), (true, false), "persistent mask prevents activation");
+    assert_eq!(host.unit_state(EDGE_RENDERER), (true, true));
+}
+
+#[tokio::test]
+async fn accepted_drm_repair_respects_the_rollback_window_and_desktop_profile() {
+    use crate::migrate::repair_display_ownership;
+
+    let dir = tempfile::tempdir().unwrap();
+    let original = FakeHost::migration();
+    let mut attempt = migrator(&original, &dir).run(&options()).await.unwrap();
+    for (phase, backend) in [
+        (Phase::Settling, Backend::Drm),
+        (Phase::RolledBack, Backend::Drm),
+        (Phase::Accepted, Backend::Wayland),
+        (Phase::Accepted, Backend::Headless),
+    ] {
+        let host = FakeHost::migration();
+        attempt.phase = phase;
+        attempt.backend = backend;
+        assert!(!repair_display_ownership(&host, &attempt).await.unwrap());
+        assert_eq!(host.unit_state("gdm3.service"), (true, true));
+        assert!(!host.display_manager_masked());
+    }
+    attempt.phase = Phase::Accepted;
+    attempt.backend = Backend::Drm;
+    let desktop = FakeHost::migration().with(|world| world.desktop_selected = true);
+    assert!(!repair_display_ownership(&desktop, &attempt).await.unwrap());
+    assert_eq!(desktop.unit_state("gdm3.service"), (true, true));
+    let different = FakeHost::migration();
+    attempt.display_units[0].name = "lightdm.service".into();
+    assert!(repair_display_ownership(&different, &attempt).await.is_err());
+    assert_eq!(different.unit_state("gdm3.service"), (true, true), "unrecorded manager is unchanged");
+    attempt.display_units[0].name = EDGE_DAEMON.into();
+    assert!(repair_display_ownership(&different, &attempt).await.is_err());
+    assert_eq!(different.unit_state("gdm3.service"), (true, true));
+}
+
+#[tokio::test]
 async fn rollback_preserves_an_existing_administrator_display_mask() {
     let host = FakeHost::migration().with(|world| world.edge = Edge::NeverConnects);
     host.preexisting_display_mask();
