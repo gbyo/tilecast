@@ -82,14 +82,64 @@ test("navigation fits narrow screens and closes when switching to desktop", asyn
   await button.click();
   const menu = page.locator("#tilecast-home-menu");
   await expect(menu).toBeVisible();
-  await menu.getByRole("link", { name: "Guides" }).focus();
+  await menu.getByRole("link", { name: "News" }).focus();
   await page.setViewportSize({ width: 1024, height: 900 });
   await expect(menu).toBeHidden();
   // The mobile trigger is intentionally hidden at desktop widths.
   await expect(
     page.getByRole("button", { name: "Navigation menu", includeHidden: true }),
   ).toHaveAttribute("aria-expanded", "false");
-  await expect(desktop.getByRole("link", { name: "Guides" })).toBeFocused();
+  await expect(desktop.getByRole("link", { name: "News" })).toBeFocused();
+});
+
+test("Features groups the public directories and Guides stays in the footer", async ({
+  page,
+}) => {
+  await page.goto("/features/");
+  const links = ["Features", "Docs", "News", "Download"];
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const mobile = width < 896;
+    if (mobile)
+      await page.getByRole("button", { name: "Navigation menu" }).click();
+    const nav = page.getByRole("navigation", {
+      name: mobile ? "Mobile navigation" : "Main navigation",
+      exact: true,
+    });
+    await expect(nav.getByRole("link")).toHaveText(links);
+    if (mobile) await page.keyboard.press("Escape");
+  }
+  const footer = page.locator(".product-footer");
+  await expect(footer.getByRole("link", { name: "Guides" })).toHaveAttribute(
+    "href",
+    "/guides/",
+  );
+  for (const [name, path] of [
+    [/Browse plugins/i, "/plugins/"],
+    [/Browse Widgets/i, "/widgets/"],
+  ] as const) {
+    const card = page.locator("main").getByRole("link", { name });
+    await expect(card).toBeVisible();
+    expect(
+      await card.evaluate(
+        (link: HTMLAnchorElement) => new URL(link.href).pathname,
+      ),
+    ).toBe(path);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const path of [
+    "/plugins/",
+    "/widgets/",
+    "/plugins/emergency_alerts/",
+    "/widgets/clock/",
+  ]) {
+    await page.goto(path);
+    await expect(
+      page
+        .getByRole("navigation", { name: "Main navigation" })
+        .getByRole("link", { name: "Features" }),
+    ).toHaveAttribute("aria-current", "location");
+  }
 });
 
 test("reduced motion preserves button geometry while pressed", async ({
