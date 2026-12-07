@@ -23,7 +23,7 @@ import {
   ItemTitle,
 } from "../../components/ui/item";
 import { Spinner } from "../../components/ui/spinner";
-import { DetailSection } from "./DetailSections";
+import { DetailSection } from "@tilecast/catalog/plugins";
 import { OperationError } from "./OperationError";
 
 const actionsClass = "w-full sm:w-auto [&>button]:w-full sm:[&>button]:w-auto";

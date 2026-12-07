@@ -1,25 +1,23 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { CircleAlert, CircleCheck, Info } from "lucide-react";
-import type { PackageCapabilities } from "../../api/types";
-import { Alert, AlertDescription } from "../../components/ui/alert";
+import { CircleCheck, Info } from "lucide-react";
 import {
   ItemContent,
   ItemDescription,
   ItemGroup,
   ItemMedia,
   ItemTitle,
-} from "../../components/ui/item";
-import { Skeleton } from "../../components/ui/skeleton";
-import { CapabilityItem, ContributionItem, ItemRow } from "./CapabilityItems";
+} from "@tilecast/ui/item";
+import { Skeleton } from "@tilecast/ui/skeleton";
+import { CapabilityItem, ContributionItem, ItemRow } from "./capability-items";
 import {
   aboutParagraphs,
   capabilityRowKey,
-  capabilityRows,
   type CapabilityRow,
   type ContributionRow,
-  type PluginDetailViewModel,
-} from "./detailView";
+  type PluginDetail,
+  type PluginRequirement,
+} from "./plugin-model";
 
 /** A readable page section: an h2 and its content, no surrounding card. */
 export function DetailSection({
@@ -61,21 +59,21 @@ function Pending({ children }: { children: ReactNode }) {
  * What the plugin is, in its own words: the listing's long description,
  * shown only when it says more than the short description in the hero. Where
  * it comes from is the sidebar card's job. Plain text only, so a description
- * can never carry markup into Studio. Release notes about the installation
- * (`attention`) stay visible even without a long description.
+ * can never carry markup into the page. Notes stay visible even without a
+ * long description.
  */
-export function AboutSection({ view }: { view: PluginDetailViewModel }) {
+export function AboutSection({
+  view,
+  notes,
+}: {
+  view: Pick<PluginDetail, "description" | "longDescription">;
+  /** What the host has to say about this plugin. */
+  notes?: ReactNode;
+}) {
   const { t } = useTranslation("plugins");
-  const attention = view.plugin?.attention ?? [];
   const paragraphs = aboutParagraphs(view);
-  const notes = attention.map((note) => (
-    <Alert key={note.code}>
-      <CircleAlert aria-hidden="true" />
-      <AlertDescription>{note.message}</AlertDescription>
-    </Alert>
-  ));
   if (paragraphs.length === 0) {
-    return notes.length > 0 ? <div className="grid gap-3">{notes}</div> : null;
+    return notes ? <div className="grid gap-3">{notes}</div> : null;
   }
   return (
     <DetailSection id="detail-about" title={t("storeDetail.about.title")}>
@@ -95,22 +93,18 @@ export function AboutSection({ view }: { view: PluginDetailViewModel }) {
 }
 
 /**
- * What the package adds to Studio. A listing names no contributions, so an
- * external package that is neither installed nor previewed states them only in
- * its install review; the page says so instead of guessing.
+ * What the package adds to Studio. A host that has not read the package says
+ * so instead of guessing.
  */
 export function ContributionsSection({
-  view,
   contributions,
-  loading,
+  loading = false,
 }: {
-  view: PluginDetailViewModel;
-  /** Null when this installation has not seen the package manifest yet. */
+  /** Null when the host has not seen the package manifest yet. */
   contributions: ContributionRow[] | null;
-  loading: boolean;
+  loading?: boolean;
 }) {
   const { t } = useTranslation("plugins");
-  if (view.sourceKind === "included") return null;
   return (
     <DetailSection id="detail-adds" title={t("storeDetail.adds.title")}>
       {loading ? (
@@ -132,23 +126,16 @@ export function ContributionsSection({
   );
 }
 
-/**
- * The capabilities a package requests, as sentences. Included plugins list
- * the behaviors their release already declares; external packages list the
- * reviewed manifest capabilities once this installation has seen them.
- */
+/** The capabilities a plugin requests, as sentences. */
 export function CapabilitiesSection({
-  view,
-  capabilities,
-  loading,
+  rows,
+  loading = false,
 }: {
-  view: PluginDetailViewModel;
-  /** Null when this installation has not seen the package manifest yet. */
-  capabilities: PackageCapabilities | undefined | null;
-  loading: boolean;
+  /** Null when the host has not seen the package manifest yet. */
+  rows: CapabilityRow[] | null;
+  loading?: boolean;
 }) {
   const { t } = useTranslation("plugins");
-  const rows = capabilities ? capabilityRows(capabilities) : [];
   return (
     <DetailSection
       id="detail-permissions"
@@ -156,9 +143,7 @@ export function CapabilitiesSection({
     >
       {loading ? (
         <Skeleton className="h-16 rounded-lg" />
-      ) : view.sourceKind === "included" ? (
-        <IncludedPermissions view={view} />
-      ) : capabilities === null ? (
+      ) : rows === null ? (
         <Pending>{t("storeDetail.permissions.pending")}</Pending>
       ) : rows.length === 0 ? (
         <NoSpecialPermissions />
@@ -174,42 +159,6 @@ export function CapabilitiesSection({
         </ItemGroup>
       )}
     </DetailSection>
-  );
-}
-
-/**
- * An included plugin's behaviors, then the Server services a Plugin
- * Manifest API 3 plugin declares, rendered like a package's service grants
- * with where each runs.
- */
-function IncludedPermissions({ view }: { view: PluginDetailViewModel }) {
-  const included = view.plugin?.capabilities ?? [];
-  const services: CapabilityRow[] = (view.plugin?.services ?? []).map(
-    (grant) => ({ kind: "service", grant }),
-  );
-  if (included.length === 0 && services.length === 0) {
-    return <NoSpecialPermissions />;
-  }
-  return (
-    <ItemGroup render={<ul />} className="gap-0">
-      {included.map((capability, index) => (
-        <ItemRow key={capability} separated={index > 0}>
-          <ItemMedia variant="icon">
-            <CircleCheck aria-hidden="true" />
-          </ItemMedia>
-          <ItemContent>
-            <ItemTitle>{capability}</ItemTitle>
-          </ItemContent>
-        </ItemRow>
-      ))}
-      {services.map((row, index) => (
-        <CapabilityItem
-          key={capabilityRowKey(row)}
-          row={row}
-          separated={included.length + index > 0}
-        />
-      ))}
-    </ItemGroup>
   );
 }
 
@@ -230,13 +179,16 @@ function NoSpecialPermissions() {
 
 /**
  * What an included plugin needs from the installation. External packages
- * have one requirement, the Tilecast release, and the package status card
- * and the compatibility notice already carry it, so the section appears only
- * when there is something to say beyond that.
+ * have one requirement, the Tilecast release, and the sidebar already
+ * carries it, so the section appears only when there is something to say
+ * beyond that.
  */
-export function RequirementsSection({ view }: { view: PluginDetailViewModel }) {
+export function RequirementsSection({
+  requirements,
+}: {
+  requirements: readonly PluginRequirement[];
+}) {
   const { t } = useTranslation("plugins");
-  const requirements = view.plugin?.requirements ?? [];
   if (requirements.length === 0) return null;
   return (
     <DetailSection

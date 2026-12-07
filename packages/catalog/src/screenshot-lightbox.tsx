@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import type { PluginStoreScreenshot } from "../../api/types";
-import { Button } from "../../components/ui/button";
+import { Button } from "@tilecast/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "../../components/ui/dialog";
+} from "@tilecast/ui/dialog";
+import type { PluginScreenshot } from "./plugin-model";
 
 type Direction = "previous" | "next";
 
@@ -26,7 +26,7 @@ export function ScreenshotLightbox({
   onIndexChange,
   onClose,
 }: {
-  screenshots: PluginStoreScreenshot[];
+  screenshots: PluginScreenshot[];
   /** The open screenshot, or null while the dialog is closed. */
   index: number | null;
   onIndexChange: (index: number) => void;

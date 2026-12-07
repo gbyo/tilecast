@@ -1,29 +1,8 @@
-import type { PluginsT } from "../pluginCatalog";
+import { unitLabel } from "@tilecast/catalog/plugins";
+import type { PluginsT } from "@tilecast/catalog/plugin-model";
 
 const minutesPerHour = 60;
 const minutesPerDay = 24 * 60;
-
-function unitLabel(
-  locale: string,
-  unit: "second" | "minute" | "hour" | "day",
-  count: number,
-) {
-  return new Intl.NumberFormat(locale, {
-    style: "unit",
-    unit,
-    unitDisplay: "long",
-  }).format(count);
-}
-
-export function formatSecondsCadence(
-  seconds: number,
-  locale: string,
-  t: PluginsT,
-) {
-  return t("storeDetail.cadence.every", {
-    interval: unitLabel(locale, "second", seconds),
-  });
-}
 
 /**
  * A job interval in words: "Every 5 minutes", "Every hour", "Every 2 days".

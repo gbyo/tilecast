@@ -1,14 +1,11 @@
 import { useState } from "react";
-import { Puzzle } from "lucide-react";
 import { cn } from "cn";
-import { PluginIcon } from "../PluginIcon";
+import { useCatalogHost } from "./host";
 
 /**
- * The plugin's mark at hero size. Store artwork, whether an included
- * plugin's or a marketplace listing's, loads from the server's own path.
- * On any failure, or without artwork, an included plugin shows the glyph
- * Studio ships and every other entry shows the generic icon, so a broken
- * image never leaves a hole.
+ * The plugin's mark at hero size. Artwork loads only from the host's own
+ * address. On any failure, or without artwork, the host's glyph shows, so a
+ * broken image never leaves a hole.
  */
 export function PluginArtwork({
   pluginId,
@@ -21,6 +18,7 @@ export function PluginArtwork({
   className?: string;
   glyphClassName?: string;
 }) {
+  const { PluginGlyph } = useCatalogHost();
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const artwork = iconUrl && iconUrl !== failedUrl ? iconUrl : null;
   return (
@@ -41,10 +39,8 @@ export function PluginArtwork({
           className="size-full object-contain"
           onError={() => setFailedUrl(artwork)}
         />
-      ) : pluginId ? (
-        <PluginIcon pluginId={pluginId} className={glyphClassName} />
       ) : (
-        <Puzzle className={glyphClassName} aria-hidden="true" />
+        <PluginGlyph pluginId={pluginId} className={glyphClassName} />
       )}
     </div>
   );

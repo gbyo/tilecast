@@ -17,7 +17,7 @@ import {
   packageHasSettings,
   packageRoute,
 } from "../packageHostModel";
-import { DetailSection } from "./DetailSections";
+import { DetailSection } from "@tilecast/catalog/plugins";
 
 const actionsClass = "w-full sm:w-auto [&>a]:w-full sm:[&>a]:w-auto";
 

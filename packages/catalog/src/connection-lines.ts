@@ -1,14 +1,13 @@
-import type { useTranslation } from "react-i18next";
-import type { PluginConnectionReview } from "../../api/types";
-import { formatBytes } from "../../lib/formatBytes";
+import { formatBytes } from "@tilecast/ui/format-bytes";
+import type { PluginConnection, PluginsT } from "./plugin-model";
 
 const DEFAULT_RESPONSE = 1 << 20;
 const DEFAULT_TIMEOUT = 10;
 
 /** The security facts of one declared connection, as review lines. */
 export function connectionReviewLines(
-  connection: PluginConnectionReview,
-  t: ReturnType<typeof useTranslation<"plugins">>["t"],
+  connection: PluginConnection,
+  t: PluginsT,
   locale: string,
 ): { security: string[]; limits: string[] } {
   const security = [

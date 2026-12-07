@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronRight, Puzzle, TriangleAlert } from "lucide-react";
-import { Link } from "react-router";
+import { ChevronRight, TriangleAlert } from "lucide-react";
 import { cn } from "cn";
-import { Badge } from "../components/ui/badge";
+import { Badge } from "@tilecast/ui/badge";
 import {
   Card,
   CardAction,
@@ -12,16 +11,16 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "../components/ui/card";
-import { Skeleton } from "../components/ui/skeleton";
-import { PluginIcon } from "./PluginIcon";
-import { StoreProvenanceBadge } from "./StoreProvenance";
-import { storeCategoryLabel, type StoreCardView } from "./storeCardView";
+} from "@tilecast/ui/card";
+import { Skeleton } from "@tilecast/ui/skeleton";
+import { useCatalogHost } from "./host";
+import { pluginCategoryLabel, type PluginCard as View } from "./plugin-model";
+import { PluginSourceBadge } from "./provenance";
 
 /** Categories shown on a card; the rest collapse into a count. */
 const visibleCategories = 2;
 
-export type StorePluginCardVariant = "default" | "featured";
+export type PluginCardVariant = "default" | "featured";
 
 const sizing = {
   default: {
@@ -41,18 +40,19 @@ const sizing = {
 } as const;
 
 /**
- * One plugin in Explore, for every source. The title link stretches over
+ * One plugin in a directory, for every source. The title link stretches over
  * the whole card, so the card is a single navigation target with one
  * focus stop and an accessible name that is just the plugin name.
  */
-export function StorePluginCard({
+export function PluginCard({
   view,
   variant = "default",
 }: {
-  view: StoreCardView;
-  variant?: StorePluginCardVariant;
+  view: View;
+  variant?: PluginCardVariant;
 }) {
   const { t } = useTranslation("plugins");
+  const { Link } = useCatalogHost();
   const size = sizing[variant];
   const categories = view.categories.slice(0, visibleCategories);
   const hiddenCategories = view.categories.length - categories.length;
@@ -112,10 +112,10 @@ export function StorePluginCard({
         </p>
       </CardContent>
       <CardFooter className="flex-wrap gap-1.5">
-        <StoreProvenanceBadge source={view.source} />
+        <PluginSourceBadge source={view.source} />
         {categories.map((category) => (
           <Badge key={category} variant="secondary" className="capitalize">
-            {storeCategoryLabel(category, t)}
+            {pluginCategoryLabel(category, t)}
           </Badge>
         ))}
         {hiddenCategories > 0 && (
@@ -133,9 +133,8 @@ export function StorePluginCard({
 }
 
 /**
- * The plugin's mark. Store artwork loads from the server's own path. On any
- * failure, or without artwork, an included plugin shows the glyph Studio
- * ships and every other entry shows the generic icon, so a broken image
+ * The plugin's mark. Artwork loads only from the host's own address. On any
+ * failure, or without artwork, the host's glyph shows, so a broken image
  * never leaves a hole.
  */
 function StoreCardIcon({
@@ -143,10 +142,11 @@ function StoreCardIcon({
   className,
   glyph,
 }: {
-  view: StoreCardView;
+  view: View;
   className: string;
   glyph: string;
 }) {
+  const { PluginGlyph } = useCatalogHost();
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const artwork =
     view.iconUrl && view.iconUrl !== failedUrl ? view.iconUrl : null;
@@ -170,20 +170,18 @@ function StoreCardIcon({
           className="size-full object-contain"
           onError={() => setFailedUrl(artwork)}
         />
-      ) : view.pluginId ? (
-        <PluginIcon pluginId={view.pluginId} className={glyph} />
       ) : (
-        <Puzzle className={glyph} aria-hidden="true" />
+        <PluginGlyph pluginId={view.pluginId} className={glyph} />
       )}
     </div>
   );
 }
 
 /** A card-shaped placeholder with the real card's rhythm, to avoid layout shift. */
-export function StorePluginCardSkeleton({
+export function PluginCardSkeleton({
   variant = "default",
 }: {
-  variant?: StorePluginCardVariant;
+  variant?: PluginCardVariant;
 }) {
   const size = sizing[variant];
   return (

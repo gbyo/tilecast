@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ImageOff } from "lucide-react";
-import type { PluginStoreScreenshot } from "../../api/types";
 import {
   Carousel,
   CarouselContent,
   CarouselItem,
   CarouselNext,
   CarouselPrevious,
-} from "../../components/ui/carousel";
-import { ScreenshotLightbox } from "./ScreenshotLightbox";
+} from "@tilecast/ui/carousel";
+import type { PluginScreenshot } from "./plugin-model";
+import { ScreenshotLightbox } from "./screenshot-lightbox";
 
 /** Embla needs the document direction to page the right way in RTL. */
 function readingDirection() {
@@ -29,13 +29,13 @@ function readingDirection() {
  * wide viewports; the page leads with the plugin, not with its pictures.
  *
  * Listings without screenshots render nothing at all, not an empty frame.
- * Images load only from the server's own artwork paths, and any one may
+ * Images load only from the host's own addresses, and any one may
  * fail, so a failed slide keeps its place with a quiet placeholder.
  */
 export function PluginScreenshotCarousel({
   screenshots,
 }: {
-  screenshots: PluginStoreScreenshot[];
+  screenshots: PluginScreenshot[];
 }) {
   const { t } = useTranslation("plugins");
   const [openIndex, setOpenIndex] = useState<number | null>(null);

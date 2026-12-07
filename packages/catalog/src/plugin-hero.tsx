@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { RefreshCw } from "lucide-react";
-import { Badge } from "../../components/ui/badge";
-import { storeCategoryLabel } from "../storeCardView";
-import type { PluginDetailViewModel } from "./detailView";
-import { PluginArtwork } from "./PluginArtwork";
+import { Badge } from "@tilecast/ui/badge";
+import { PluginArtwork } from "./plugin-artwork";
+import {
+  pluginCategoryLabel,
+  publisherDestination,
+  type PluginDetail,
+} from "./plugin-model";
 
 /** More than two categories read as noise; the rest live in the listing. */
 const maxCategories = 2;
@@ -21,11 +24,11 @@ const maxCategories = 2;
  */
 export function PluginDetailHero({
   view,
-  updateAvailable,
+  updateAvailable = false,
   action,
 }: {
-  view: PluginDetailViewModel;
-  updateAvailable: boolean;
+  view: PluginDetail;
+  updateAvailable?: boolean;
   /** Rendered top-right; omitted on narrow viewports. */
   action?: ReactNode;
 }) {
@@ -37,7 +40,7 @@ export function PluginDetailHero({
       className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 xl:grid-cols-[auto_minmax(0,1fr)_auto] xl:items-start xl:gap-x-5"
     >
       <PluginArtwork
-        pluginId={view.plugin?.id}
+        pluginId={view.pluginId}
         iconUrl={view.iconUrl}
         className="size-16 sm:size-20"
         glyphClassName="size-8 sm:size-10"
@@ -65,7 +68,7 @@ export function PluginDetailHero({
           {view.categories.slice(0, maxCategories).map((category) => (
             <li key={category}>
               <Badge variant="secondary">
-                {storeCategoryLabel(category, t)}
+                {pluginCategoryLabel(category, t)}
               </Badge>
             </li>
           ))}
@@ -91,25 +94,6 @@ export function PluginDetailHero({
       )}
     </header>
   );
-}
-
-/**
- * Where a publisher name can lead. An included plugin's release may name a
- * publisher address; a marketplace listing names a repository, not a
- * publisher profile, so its publisher links to the package's own repository.
- * Either only when it is a plain https address.
- */
-function publisherDestination(view: PluginDetailViewModel) {
-  const kind: "site" | "repository" = view.publisherUrl ? "site" : "repository";
-  const destination = view.publisherUrl ?? view.repository;
-  if (!destination) return undefined;
-  try {
-    return new URL(destination).protocol === "https:"
-      ? { href: destination, kind }
-      : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 function PublisherLine({

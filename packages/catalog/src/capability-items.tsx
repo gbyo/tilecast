@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import {
   AppWindow,
   Box,
+  CircleCheck,
   Clock,
   Database,
   Globe,
@@ -20,12 +21,15 @@ import {
   ItemMedia,
   ItemSeparator,
   ItemTitle,
-} from "../../components/ui/item";
-import type { PackageServiceGrant } from "../../api/types";
-import type { CapabilityRow, ContributionRow } from "./detailView";
-import { serviceAccess } from "./detailView";
+} from "@tilecast/ui/item";
+import { formatBytes } from "@tilecast/ui/format-bytes";
 import { formatSecondsCadence } from "./format";
-import { formatBytes } from "../../lib/formatBytes";
+import {
+  serviceAccess,
+  type CapabilityRow,
+  type ContributionRow,
+  type PackageServiceGrant,
+} from "./plugin-model";
 
 const noClamp = "line-clamp-none";
 
@@ -125,6 +129,7 @@ export function ContributionItem({
 }
 
 const capabilityIcons = {
+  behavior: CircleCheck,
   network: Globe,
   storage: HardDrive,
   background: Clock,
@@ -207,7 +212,9 @@ export function CapabilityItem({
             ? row.grant.name
             : row.kind === "connection"
               ? row.connection.title
-              : t(`storeDetail.capabilities.${row.kind}.title`)}
+              : row.kind === "behavior"
+                ? row.label
+                : t(`storeDetail.capabilities.${row.kind}.title`)}
         </ItemTitle>
         {row.kind === "service" && (
           <ItemDescription className={noClamp}>

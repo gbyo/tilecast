@@ -1,6 +1,5 @@
 import { createElement, useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { cn } from "cn";
 import {
   Item,
@@ -8,12 +7,11 @@ import {
   ItemDescription,
   ItemMedia,
   ItemTitle,
-} from "@/components/ui/item";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useCapabilities } from "@/auth/capabilities";
-import type { GalleryPreview } from "./galleryPreviews";
-import { widgetIcon } from "./widgetIcons";
-import type { ExplorerWidget } from "./widgetExplorerModel";
+} from "@tilecast/ui/item";
+import { Skeleton } from "@tilecast/ui/skeleton";
+import { useCatalogHost } from "./host";
+import { widgetIcon } from "./widget-icons";
+import type { GalleryPreview, WidgetListing } from "./widget-model";
 
 const STAGE_RATIO = 16 / 9;
 
@@ -56,7 +54,15 @@ function PreviewImage({
 }
 
 /** What fills the stage: the Widget's image, or its icon when none loads. */
-function Stage({ widget, live }: { widget: ExplorerWidget; live?: ReactNode }) {
+function Stage({
+  widget,
+  live,
+  muted,
+}: {
+  widget: WidgetListing;
+  live?: ReactNode;
+  muted: boolean;
+}) {
   const [failed, setFailed] = useState(false);
   return (
     <div
@@ -64,7 +70,7 @@ function Stage({ widget, live }: { widget: ExplorerWidget; live?: ReactNode }) {
       className={cn(
         "relative grid aspect-video w-full place-items-center overflow-hidden rounded-lg bg-muted ring-1 ring-foreground/10 transition-shadow",
         "group-hover/widget:ring-2 group-hover/widget:ring-foreground/25 group-focus-visible/widget:ring-3 group-focus-visible/widget:ring-ring motion-reduce:transition-none",
-        widget.unavailable && "opacity-60 grayscale",
+        muted && "opacity-60 grayscale",
       )}
     >
       {widget.preview && !failed ? (
@@ -83,57 +89,30 @@ function Stage({ widget, live }: { widget: ExplorerWidget; live?: ReactNode }) {
   );
 }
 
-/** Why the Widget cannot be added, with the way to its plugin when there is one. */
-function Unavailable({ id, widget }: { id: string; widget: ExplorerWidget }) {
-  const { t } = useTranslation("content");
-  const { can } = useCapabilities();
-  const { unavailable } = widget;
-  if (!unavailable) return null;
-  const name = widget.owner ?? "";
-  const text =
-    unavailable.kind === "disabled"
-      ? unavailable.reason || t("widgets.gallery.unavailable")
-      : unavailable.kind === "pluginChecking"
-        ? t("widgets.gallery.pluginChecking", { name })
-        : unavailable.kind === "pluginUnknown"
-          ? t("widgets.gallery.pluginUnknown", { name })
-          : t("widgets.gallery.requiresPlugin", { name });
-  return (
-    <p id={id} className="text-xs">
-      {text}
-      {unavailable.kind === "pluginMissing" && can("plugins.use") && (
-        <>
-          {" · "}
-          <Link
-            to={`/plugins/store/${encodeURIComponent(unavailable.pluginId)}`}
-            className="font-medium text-foreground underline underline-offset-4"
-          >
-            {t("widgets.gallery.viewPlugin")}
-          </Link>
-        </>
-      )}
-    </p>
-  );
-}
+/** Why a Widget cannot be opened, as a short sentence. */
+type Unavailable = ReactNode;
 
 /**
- * A card or row an author opens. An available Widget is one link to the
- * editor; an unavailable one is plain content that says why.
+ * A card a person opens. An available Widget is one link; an unavailable one
+ * is plain content that says why.
  */
 function WidgetEntry({
   widget,
   to,
+  unavailable,
   className,
   children,
 }: {
-  widget: ExplorerWidget;
+  widget: WidgetListing;
   to: string;
+  unavailable?: Unavailable;
   className: string;
   children: ReactNode;
 }) {
+  const { Link } = useCatalogHost();
   const id = useId();
   const name = `${id}-name`;
-  if (widget.unavailable)
+  if (unavailable)
     return (
       <div
         role="group"
@@ -144,7 +123,7 @@ function WidgetEntry({
         className={className}
       >
         {children}
-        <WidgetNotes id={id} widget={widget} />
+        <WidgetNotes id={id} widget={widget} unavailable={unavailable} />
       </div>
     );
   return (
@@ -156,13 +135,21 @@ function WidgetEntry({
       className={cn("group/widget outline-none", className)}
     >
       {children}
-      <WidgetNotes id={id} widget={widget} />
+      <WidgetNotes id={id} widget={widget} unavailable={unavailable} />
     </Link>
   );
 }
 
 /** The words under a preview. */
-function WidgetNotes({ id, widget }: { id: string; widget: ExplorerWidget }) {
+function WidgetNotes({
+  id,
+  widget,
+  unavailable,
+}: {
+  id: string;
+  widget: WidgetListing;
+  unavailable?: Unavailable;
+}) {
   const { t } = useTranslation("content");
   return (
     <div className="grid min-w-0 content-start gap-0.5 text-muted-foreground">
@@ -172,23 +159,29 @@ function WidgetNotes({ id, widget }: { id: string; widget: ExplorerWidget }) {
       <p id={`${id}-about`} className="line-clamp-2 text-sm">
         {widget.definition.description}
       </p>
-      {widget.owner && !widget.unavailable && (
+      {widget.owner && !unavailable && (
         <p className="truncate text-xs">
           {t("widgets.gallery.sourcePlugin", { name: widget.owner })}
         </p>
       )}
-      <Unavailable id={`${id}-reason`} widget={widget} />
+      {unavailable && (
+        <p id={`${id}-reason`} className="text-xs">
+          {unavailable}
+        </p>
+      )}
     </div>
   );
 }
 
-export function WidgetExplorerCard({
+export function WidgetCard({
   widget,
   to,
+  unavailable,
   live,
 }: {
-  widget: ExplorerWidget;
+  widget: WidgetListing;
   to: string;
+  unavailable?: Unavailable;
   /** Drawn over the image once there is something to show. */
   live?: ReactNode;
 }) {
@@ -196,9 +189,10 @@ export function WidgetExplorerCard({
     <WidgetEntry
       widget={widget}
       to={to}
+      unavailable={unavailable}
       className="grid min-w-0 content-start gap-2.5"
     >
-      <Stage widget={widget} live={live} />
+      <Stage widget={widget} live={live} muted={Boolean(unavailable)} />
     </WidgetEntry>
   );
 }
@@ -207,13 +201,16 @@ export function WidgetExplorerCard({
  * A web integration. It shows another service's page, which has no sample to
  * photograph, so it is a row with an icon rather than a preview.
  */
-export function WidgetExplorerRow({
+export function WidgetRow({
   widget,
   to,
+  unavailable,
 }: {
-  widget: ExplorerWidget;
+  widget: WidgetListing;
   to: string;
+  unavailable?: Unavailable;
 }) {
+  const { Link } = useCatalogHost();
   const id = useId();
   const body = (
     <>
@@ -222,9 +219,11 @@ export function WidgetExplorerRow({
       </ItemMedia>
       <ItemContent>
         <ItemTitle id={`${id}-name`}>{widget.definition.name}</ItemTitle>
-        {widget.unavailable ? (
+        {unavailable ? (
           <div className="text-muted-foreground">
-            <Unavailable id={`${id}-reason`} widget={widget} />
+            <p id={`${id}-reason`} className="text-xs">
+              {unavailable}
+            </p>
           </div>
         ) : (
           <ItemDescription id={`${id}-about`}>
@@ -234,7 +233,7 @@ export function WidgetExplorerRow({
       </ItemContent>
     </>
   );
-  return widget.unavailable ? (
+  return unavailable ? (
     <Item
       variant="outline"
       role="group"
@@ -282,7 +281,7 @@ export function WidgetGrid({
   );
 }
 
-export function WidgetExplorerSkeleton() {
+export function WidgetGridSkeleton() {
   return (
     <WidgetGrid>
       {Array.from({ length: 9 }, (_, index) => (

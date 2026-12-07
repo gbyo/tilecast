@@ -25,6 +25,30 @@ const selected = (paths) =>
     .filter(([, value]) => value)
     .map(([key]) => key)
     .sort();
+test("the shared catalog packages and public catalog data select their consumers", () => {
+  for (const path of [
+    "packages/ui/src/button.tsx",
+    "packages/ui/theme.css",
+    "packages/catalog/src/plugin-card.tsx",
+  ]) {
+    const result = affected([path]);
+    assert.equal(result.dashboard, true, path);
+    assert.equal(result.docs, true, path);
+    assert.equal(result.android, false, path);
+    assert.equal(result.edge_rust, false, path);
+  }
+  for (const path of [
+    "marketplace/catalog.json",
+    "plugins/forms/tilecast.store.json",
+    "plugins/forms/store/icon.webp",
+    "plugins/forms/tilecast.plugin.json",
+    "widgets/clock/gallery/preview.webp",
+    "apps/server/internal/contentdefs/definitions/website.json",
+    "apps/dashboard/src/locales/en/plugins.json",
+  ])
+    assert.equal(affected([path]).docs, true, path);
+});
+
 test("root Rust inputs and shared crates select portable and Edge validation", () => {
   for (const path of [
     "Cargo.toml",
