@@ -6,6 +6,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -19,10 +20,14 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/config"
 	"github.com/tilecast/tilecast/apps/server/internal/database"
 	"github.com/tilecast/tilecast/apps/server/internal/version"
+	"golang.org/x/term"
 )
 
 func printUsage() {
-	fmt.Print(`Tilecast server administration
+	fmt.Print(usageText)
+}
+
+const usageText = `Tilecast server administration
 
 This is the local server and recovery utility. It runs on the server host
 with direct database access. Remote management from an operator machine is
@@ -40,6 +45,7 @@ Usage:
   tilecast-server restore verify <file>    Verify an archive and show the restore plan
   tilecast-server restore apply <file>     Restore a backup (stop the server first)
   tilecast-server mfa reset <username>     Clear a user's multi-factor enrollment
+  tilecast-server user set-password <username>  Set a new password for an account
   tilecast-server secrets status           Show plugin secret keys and migration state
   tilecast-server secrets rotate-kek       Add a key encryption key and rewrap every DEK
   tilecast-server secrets rotate-dek       Start a new data encryption key for new secrets
@@ -77,9 +83,18 @@ Use "mfa reset" only when no Owner or Administrator can perform the reset in
 Studio. It clears the account's authenticator, passkeys, and recovery codes,
 signs the account out everywhere, and records an audit entry.
 
+Use "user set-password" when nobody who can manage the account can sign in,
+for example when the only Owner forgot the password. It asks for the new
+password twice on a terminal, or reads one line from standard input in a
+script. The password is never a command-line argument. The account is signed
+out everywhere, keeps its second factors, and an audit entry is recorded.
+
 These commands read the same TILECAST_* environment variables as the server.
-`)
-}
+`
+
+// cliCommands are the first arguments that runCLI handles instead of starting
+// the server. Every command in printUsage must be listed here.
+var cliCommands = map[string]bool{"backup": true, "restore": true, "mfa": true, "maintenance": true, "secrets": true, "user": true}
 
 func runCLI(command string, args []string) {
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
@@ -107,6 +122,8 @@ func runCLI(command string, args []string) {
 		cliDatabaseStatus(ctx, logger, args[0] == "recover-restore")
 	case command == "mfa" && len(args) > 1 && args[0] == "reset":
 		cliMFAReset(ctx, args[1:])
+	case command == "user" && len(args) > 1 && args[0] == "set-password":
+		cliUserSetPassword(ctx, args[1:])
 	case command == "secrets" && len(args) > 0:
 		cliSecrets(ctx, logger, args)
 	default:
@@ -681,4 +698,79 @@ func cliMFAReset(ctx context.Context, args []string) {
 		cliFail("reset multi-factor enrollment", err)
 	}
 	fmt.Println("Multi-factor enrollment cleared. The account can sign in with its password and enroll again.")
+}
+
+// cliUserSetPassword is the recovery path for an installation where nobody who
+// could change the password in Studio can sign in. Like mfa reset, it needs
+// shell access to the server and the database credentials.
+func cliUserSetPassword(ctx context.Context, args []string) {
+	flags := flag.NewFlagSet("user set-password", flag.ExitOnError)
+	if err := flags.Parse(args); err != nil {
+		os.Exit(2)
+	}
+	if flags.NArg() != 1 {
+		fmt.Fprintln(os.Stderr, "usage: tilecast-server user set-password <username>")
+		os.Exit(2)
+	}
+	username := strings.ToLower(strings.TrimSpace(flags.Arg(0)))
+	cfg := loadCLIConfig()
+
+	db, err := database.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		cliFail("database connection failed", err)
+	}
+	defer db.Close()
+
+	var id uuid.UUID
+	var name, role string
+	var active bool
+	err = db.QueryRow(ctx, `SELECT id,name,role,active FROM users WHERE lower(username)=$1`, username).Scan(&id, &name, &role, &active)
+	if errors.Is(err, pgx.ErrNoRows) {
+		cliFail("cannot set password", fmt.Errorf("no account with username %q", username))
+	}
+	if err != nil {
+		cliFail("look up account", err)
+	}
+
+	password, err := readNewPassword(os.Stdin, os.Stderr, name, username, role)
+	if err != nil {
+		cliFail("read password", err)
+	}
+	service := auth.NewService(db, cfg.SessionTTL)
+	if err := service.SetPasswordFromHost(ctx, id, password); err != nil {
+		cliFail("set password", err)
+	}
+	fmt.Println("Password set. The account was signed out everywhere and keeps its second factors.")
+	if !active {
+		fmt.Println("This account is deactivated. An Owner or Administrator must reactivate it before it can sign in.")
+	}
+}
+
+// readNewPassword asks twice without echo on a terminal. Otherwise it reads
+// one line, so a script can pipe the password in without putting it in the
+// process list or shell history.
+func readNewPassword(in *os.File, prompt io.Writer, name, username, role string) (string, error) {
+	if !term.IsTerminal(int(in.Fd())) {
+		line, err := bufio.NewReader(in).ReadString('\n')
+		if err != nil && !errors.Is(err, io.EOF) {
+			return "", err
+		}
+		return strings.TrimRight(line, "\r\n"), nil
+	}
+	fmt.Fprintf(prompt, "Account: %s (%s, %s)\nNew password (at least 12 characters): ", name, username, role)
+	first, err := term.ReadPassword(int(in.Fd()))
+	fmt.Fprintln(prompt)
+	if err != nil {
+		return "", err
+	}
+	fmt.Fprint(prompt, "Repeat the new password: ")
+	second, err := term.ReadPassword(int(in.Fd()))
+	fmt.Fprintln(prompt)
+	if err != nil {
+		return "", err
+	}
+	if string(first) != string(second) {
+		return "", errors.New("the passwords do not match")
+	}
+	return string(first), nil
 }

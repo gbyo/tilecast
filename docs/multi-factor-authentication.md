@@ -66,6 +66,14 @@ Tilecast has no email delivery, so there is no self-service reset link. Three pa
 
 After any reset the account signs in with its password alone and is asked to enroll again if a policy covers it.
 
+A forgotten password has the same two paths. An Owner or Administrator sets a new password in Settings → Users. When nobody who can manage the account can sign in, run on the server host:
+
+```sh
+tilecast-server user set-password owner@example.org
+```
+
+On a terminal it asks for the new password twice without echo. Otherwise it reads one line from standard input. The password is never a command-line argument, so it does not appear in the process list or shell history. The command signs the account out everywhere, keeps its second factors, and records `auth.password_set_from_host` with no acting user. It does not reactivate a deactivated account.
+
 ## Passkey experience
 
 Tilecast follows the platform guidance for passkeys ([Apple](https://developer.apple.com/documentation/authenticationservices/supporting-passkeys), [passkeys.dev](https://passkeys.dev/docs/use-cases/bootstrapping/)):
