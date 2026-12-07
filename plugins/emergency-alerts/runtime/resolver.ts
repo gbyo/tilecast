@@ -51,6 +51,15 @@ export const tilecastAlertTicker: TilecastAlertTickerResolver = (() => {
   // Named speeds rather than a pixel rate in the manifest: the same alert has to
   // read at the same pace on displays of different widths and densities.
   const RATES = { slow: 60, medium: 120, fast: 200 } as const;
+  // Every bar has the same priority, so between two rules with a live
+  // alert the more severe alert wins, as it does within one rule.
+  const SEVERITY: Readonly<Record<string, number>> = {
+    Extreme: 4,
+    Severe: 3,
+    Moderate: 2,
+    Minor: 1,
+  };
+  const rank = (severity: string) => SEVERITY[severity] ?? 0;
 
   return Object.freeze({
     resolve(
@@ -85,6 +94,7 @@ export const tilecastAlertTicker: TilecastAlertTickerResolver = (() => {
       active.sort(
         (left, right) =>
           right.priority - left.priority ||
+          rank(right.severity) - rank(left.severity) ||
           Date.parse(right.expiresAt) - Date.parse(left.expiresAt) ||
           left.id.localeCompare(right.id),
       );

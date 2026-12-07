@@ -2,14 +2,12 @@ package wasm
 
 import (
 	"context"
-	"crypto/tls"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
-	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -20,7 +18,9 @@ import (
 	"github.com/tetratelabs/wazero/api"
 
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/services"
+	"github.com/tilecast/tilecast/apps/server/internal/outbound"
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
+	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
 )
 
 // Guest ABI error codes. Host functions answer a negative i32 instead of
@@ -43,7 +43,7 @@ const (
 	ErrNoOperation = -7
 )
 
-// Legacy input starts at zero. API 4 reserves a non-null input window so
+// Legacy input starts at zero. API 4 and later reserve a non-null input window so
 // Rust guests can read it without constructing a null slice. Guests stay within their declared
 // memory, which always spans at least one 64 KiB page.
 const (
@@ -165,7 +165,7 @@ func NewHost(ctx context.Context, store KVStore, logger *slog.Logger) (*Host, er
 		runtime: wazero.NewRuntimeWithConfig(ctx,
 			wazero.NewRuntimeConfig().WithCloseOnContextDone(true)),
 		store:    store,
-		fetch:    restrictedFetch,
+		fetch:    packageFetch(outbound.New(outbound.Options{})),
 		logger:   logger,
 		compiled: map[string]wazero.CompiledModule{},
 	}
@@ -261,7 +261,7 @@ func (h *Host) Invoke(ctx context.Context, call Call) (Result, error) {
 	defer instance.Close(ctx) //nolint:errcheck
 	memory := instance.Memory()
 	inputAddr := uint32(callInputAddr)
-	if call.PackageAPIVersion == 4 {
+	if call.PackageAPIVersion >= 4 {
 		inputAddr = callInputAddrV4
 	}
 	if memory == nil || memory.Size() < callOutputAddr+callOutputCap || memory.Size() < inputAddr+callInputCap {
@@ -447,7 +447,8 @@ func (h *Host) serviceCall(ctx context.Context, mod api.Module, opPtr, opLen, in
 	if !ok {
 		return ErrTooLarge
 	}
-	if uint64(inLen) > uint64(services.MaxInputBytes) {
+	limits := services.OperationLimits(operation)
+	if uint64(inLen) > uint64(limits.MaxInputBytes) {
 		return ErrTooLarge
 	}
 	input, ok := mod.Memory().Read(inPtr, inLen)
@@ -480,7 +481,7 @@ func (h *Host) serviceCall(ctx context.Context, mod api.Module, opPtr, opLen, in
 	if err != nil {
 		return ErrHostFailure
 	}
-	if len(envelope) > services.MaxOutputBytes || uint64(len(envelope)) > uint64(outCap) {
+	if len(envelope) > limits.MaxOutputBytes || uint64(len(envelope)) > uint64(outCap) {
 		return ErrTooLarge
 	}
 	if !mod.Memory().Write(outPtr, envelope) {
@@ -491,110 +492,36 @@ func (h *Host) serviceCall(ctx context.Context, mod api.Module, opPtr, opLen, in
 
 var errNotAllowlisted = errors.New("wasm: URL is not allowlisted")
 
-// restrictedFetch performs one approved outbound GET: HTTPS only, an
-// exact allowlisted hostname, the default port, no redirects, a bounded
-// body, and no private, loopback, or link-local address at dial time.
-// DNS rebinding past resolution is the known residual: the dialer
-// re-resolves and re-checks every connection, which closes the naive
-// gap but cannot make a hostile resolver honest.
-func restrictedFetch(ctx context.Context, rawURL string, allow []string) ([]byte, error) {
-	parsed, err := url.Parse(rawURL)
-	if err != nil || parsed.Scheme != "https" {
-		return nil, errNotAllowlisted
-	}
-	host := strings.ToLower(parsed.Hostname())
-	approved := false
-	for _, entry := range allow {
-		if host == entry {
-			approved = true
-			break
+// packageFetch answers the legacy http_fetch import: one GET to an exact
+// allowlisted host over HTTPS on the default port. The allowlist decides
+// first, so a refusal never resolves a name. The outbound engine then owns
+// everything else, as it does for http.fetch@1 of bundled plugins: one
+// checked resolution whose addresses are the ones dialed, the public
+// address policy, TLS, no redirects, no environment proxy, the 1 MiB body,
+// and the deadline.
+func packageFetch(engine *outbound.Engine) func(ctx context.Context, rawURL string, allow []string) ([]byte, error) {
+	return func(ctx context.Context, rawURL string, allow []string) ([]byte, error) {
+		parsed, err := url.Parse(rawURL)
+		if err != nil || parsed.Scheme != "https" || parsed.User != nil {
+			return nil, errNotAllowlisted
 		}
-	}
-	if !approved || (parsed.Port() != "" && parsed.Port() != "443") {
-		return nil, errNotAllowlisted
-	}
-	dialer := &net.Dialer{Timeout: fetchTimeout}
-	transport := &http.Transport{
-		DialContext: func(dialCtx context.Context, network, address string) (net.Conn, error) {
-			name, port, err := net.SplitHostPort(address)
-			if err != nil {
-				return nil, err
-			}
-			resolved, err := net.DefaultResolver.LookupIP(dialCtx, "ip", name)
-			if err != nil || len(resolved) == 0 {
-				return nil, errors.New("wasm: DNS resolution failed")
-			}
-			for _, ip := range resolved {
-				if !isPublicIP(ip) {
-					return nil, errors.New("wasm: private address blocked")
-				}
-			}
-			return dialer.DialContext(dialCtx, network, net.JoinHostPort(resolved[0].String(), port))
-		},
-		TLSClientConfig:   &tls.Config{MinVersion: tls.VersionTLS12},
-		ForceAttemptHTTP2: true,
-	}
-	client := &http.Client{
-		Transport: transport,
-		Timeout:   fetchTimeout,
-		CheckRedirect: func(*http.Request, []*http.Request) error {
-			return errors.New("wasm: redirects are not followed")
-		},
-	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, parsed.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-	response, err := client.Do(request)
-	if err != nil {
-		return nil, err
-	}
-	defer response.Body.Close()
-	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return nil, fmt.Errorf("wasm: upstream status %d", response.StatusCode)
-	}
-	body, err := io.ReadAll(io.LimitReader(response.Body, maxFetchBody+1))
-	if err != nil {
-		return nil, err
-	}
-	if len(body) > maxFetchBody {
-		return nil, errors.New("wasm: response body too large")
-	}
-	return body, nil
-}
-
-// isPublicIP reports whether an address is safe to dial on a plugin's
-// behalf: globally reachable, never local, private, or special.
-func isPublicIP(ip net.IP) bool {
-	if ip.IsUnspecified() || ip.IsLoopback() || ip.IsPrivate() ||
-		ip.IsLinkLocalMulticast() || ip.IsLinkLocalUnicast() || ip.IsMulticast() {
-		return false
-	}
-	for _, blocked := range blockedRanges {
-		if blocked.Contains(ip) {
-			return false
+		parsed.Host = strings.ToLower(parsed.Host)
+		host := parsed.Hostname()
+		if !slices.Contains(allow, host) || (parsed.Port() != "" && parsed.Port() != "443") {
+			return nil, errNotAllowlisted
 		}
-	}
-	return true
-}
-
-// blockedRanges are special-use ranges IsPrivate does not cover: carrier
-// NAT, IETF protocol assignments, benchmarking, and reserved space.
-var blockedRanges = mustParseCIDRs(
-	"100.64.0.0/10",
-	"192.0.0.0/24",
-	"198.18.0.0/15",
-	"240.0.0.0/4",
-)
-
-func mustParseCIDRs(raw ...string) []*net.IPNet {
-	out := make([]*net.IPNet, 0, len(raw))
-	for _, entry := range raw {
-		_, block, err := net.ParseCIDR(entry)
+		response, err := engine.Do(ctx, outbound.Policy{
+			Origins:          []plugin.Origin{{Scheme: plugin.SchemeHTTPS, Host: host, Port: 443}},
+			MaxResponseBytes: maxFetchBody,
+			Timeout:          fetchTimeout,
+			MaxRedirects:     -1,
+		}, outbound.Request{Method: http.MethodGet, URL: parsed})
 		if err != nil {
-			panic("wasm: bad blocked range " + entry)
+			return nil, err
 		}
-		out = append(out, block)
+		if response.Status < 200 || response.Status >= 300 {
+			return nil, fmt.Errorf("wasm: upstream status %d", response.Status)
+		}
+		return response.Body, nil
 	}
-	return out
 }

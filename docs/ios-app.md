@@ -282,7 +282,7 @@ The app uses one SwiftUI `TabView` with the `sidebarAdaptable` style. Studio's c
 - The first destinations that Studio marks `primary` become top-level tabs, up to four. Studio marks Overview, Fleet, and Media as `primary`.
 - In compact navigation — iPhone and horizontally compact iPad windows — the last tab is the app's More tab. It contains every other destination in Studio's groups plus server switching, Add Server, Manage Servers, Reload, and Sign Out. Opening one of those destinations keeps More selected.
 - On regular-width iPad, there is no app-owned More tab. Every non-primary destination becomes a real SwiftUI `Tab` inside a `TabSection` built from Studio's group. Those tabs use `.tabPlacement(.sidebarOnly)`, so they stay out of the content-first top tab bar but appear directly in the system sidebar.
-- iPhone and horizontally compact iPad windows use the compact bottom-tab representation. This intentionally changes the tab structure instead of letting every secondary `TabSection` item spill into the compact bar.
+- iPhone and horizontally compact iPad windows use the compact bottom-tab representation. The compact bar excludes secondary `TabSection` items.
 - Regular-width iPadOS defaults to the content-first top tab bar and can adapt it into the system sidebar as the person changes the representation or resizes the window. Tilecast does not force the sidebar open just because the horizontal size class is regular.
 - The native selection model keeps the actual Studio destination separately from the compact More slot. A secondary route therefore highlights its own sidebar row on regular-width iPad while mapping to More in compact navigation, without changing the bridge contract.
 
@@ -302,10 +302,10 @@ The one Studio web view is a sibling of the shell in `StudioShell`, and it is no
 
 - In the fallback layout, the web view is above the shell. `StudioOverlay` places it over the active slot.
 - On iPhone with native navigation, the web view is behind the adaptive tab container. The `TabView` and its navigation containers are transparent (`containerBackground(.clear, for: .navigation)`), so the page shows through them and the floating bottom tab bar is drawn above the page.
-- On iPad with native navigation, including a horizontally compact iPad window, the web view stays above the shell and is constrained to the selected tab's content slot. The system tab bar or adaptable sidebar remains outside that slot, so it stays visible and interactive without relying on UIKit sidebar internals.
+- On iPad with native navigation, including a horizontally compact iPad window, the web view stays above the shell and is constrained to the selected tab's content slot. `TiledSidebarLayout` sets the system tab controller's public `sidebar.preferredLayout` to `.tile`. When the sidebar opens, the content slot becomes narrower instead of overlapping the sidebar, in portrait and landscape. The system still controls when the sidebar opens and closes.
 - In compact navigation, the More tab shows either the More list or Studio, because the list is opaque. Regular-width iPad secondary destinations each have their own system tab content slot.
 - `StudioShell` changes only `zIndex`, so the web view is not rebuilt and no second `WebView` exists.
-- `StudioSlotView(extendsBelowTabBar: true)` measures the frame of the tab content and the bottom inset that the tab bar causes, and adds the inset to the frame. On iPhone, `StudioOverlay` applies the same inset with `safeAreaPadding(.bottom, _)`, so content scrolls under the bar and stops above it.
+- `StudioSlotView(extendsBelowTabBar: true)` measures the tab content frame and bottom inset. On iPhone, the UIKit tab bar frame and the selected content view's safe area also supply bottom obstruction measurements. `StudioOverlay` extends the web view below the bar and applies the obstruction with `safeAreaPadding(.bottom, _)`, so content scrolls under the bar and stops above it.
 - Studio's bottom and side drawers reserve the CSS bottom safe area inside the drawer content to keep controls above the system navigation area.
 
 `TransparentTabContainer` is the one UIKit adapter for the iPhone floating-tab composition. `TabView` is a `UITabBarController`, and its container views paint an opaque background that SwiftUI cannot remove. The adapter finds the controller from inside a tab and clears the background color of its container views, never the tab bar. The container views also swallow touches where they are transparent. The adapter gives the controller's view, for that one instance, a runtime subclass with a `hitTest`, and it does the same for each wrapper view that SwiftUI puts around the controller. While Studio shows, the `hitTest` keeps only hits on the tab bar and the navigation bar, so every other touch reaches the web view behind. While the More list shows, it changes nothing. iPad does not install this hit-testing adapter; its system sidebar remains entirely system-owned.
@@ -530,7 +530,7 @@ Browser Studio never depends on this capability. A host without `systemMap` keep
 
 A deep link brings a person back into a configured Tilecast installation. The URL is `tilecast-ios://open?installation=<installation-id>&path=<studio-path>`. The path is percent-encoded. `DeepLink` in `TilecastCore/DeepLinks/` builds and reads it.
 
-- The URL holds no secret. It names an installation, never an address. The app does not claim universal links or associated domains, because a Tilecast installation can use any domain.
+- The URL holds no secret. It names an installation, never an address. A Tilecast installation can use any domain. The app uses its own URL scheme.
 - The OAuth callback `tilecast-ios://oauth/callback` uses the same scheme and a different host. `DeepLink.parse` ignores it, and the sign-in session keeps handling it.
 - A link with a repeated parameter, user information, a port, a fragment, or a URL longer than 4096 characters is invalid. Unknown extra parameters are ignored.
 
@@ -546,11 +546,11 @@ The path is valid when it is an ordinary same-origin Studio path: it starts with
 
 ### File exports
 
-Studio can offer `systemFileExport`-aware download controls for settings JSON, backup archives, and Activity CSV exports. A browser keeps its normal download behavior, and older hosts retain their existing fallback. The page fetches the same-origin attachment using its existing web session (no redirects); settings JSON can be created directly within Studio. Only the explicitly requested file bytes cross the bridge.
+Studio can offer `systemFileExport`-aware download controls for settings JSON, backup archives, Activity CSV exports, and cached Android and Windows Player packages in Add screen. A browser keeps its normal download behavior. Older hosts without file export show instructions to sign in to the same Server in a browser to download Player packages. The page fetches the same-origin attachment using its existing web session (no redirects); settings JSON can be created directly within Studio. Only the explicitly requested file bytes cross the bridge. When a release manager opens Manage player downloads from Add screen, `presentation/navigate` closes the sheet and opens the release library in the main Studio page.
 
 If an imported backup name does not meet the native filename requirements, Studio uses `tilecast-backup-<archive-id>.tar` for the exported copy. The Server archive and its download URL do not change.
 
-The `system/file-export` protocol starts with an opaque request identifier and a safe filename, then appends acknowledged base64 chunks of at most 256 KiB decoded. Finish closes the staged file and opens the iOS system share sheet, including Save to Files. Cancel, an invalid transfer, an idle timeout, or document withdrawal removes incomplete staging. Native permits one export at a time with an 8 GiB maximum and never accepts a URL, directory, credential, or arbitrary path. Staged files use iOS file protection, are removed on share completion, and are swept at the next launch if interrupted. The app does not promise background downloads. Other attachments still use the existing unsupported-download notice.
+The `system/file-export` protocol starts with an opaque request identifier and a safe filename, then appends acknowledged base64 chunks of at most 256 KiB decoded. Finish closes the staged file and opens the iOS system share sheet, including Save to Files. Cancel, an invalid transfer, an idle timeout, or document withdrawal removes incomplete staging. Native permits one export at a time with an 8 GiB maximum and never accepts a URL, directory, credential, or arbitrary path. Staged files use iOS file protection, are removed on share completion, and are swept at the next launch if interrupted. Keep the app open until the export finishes. Other attachments still use the existing unsupported-download notice.
 
 ### Native media intake
 
@@ -619,7 +619,7 @@ The generated client refuses enum values that the contract does not list. A newe
 
 #### Progress
 
-While files transfer, the app shows a sheet with the file name, a progress bar, and one state for each file: preparing, uploading, processing on the server, uploaded, failed with a reason, or cancelled. **Cancel** stops the transfer; files that already arrived stay on the server. **Done** closes the sheet, and swiping the sheet away is off while files transfer. The upload runs while the app is in the foreground. The app does not promise completion after iOS suspends or ends the app. A background `URLSession` is not part of Milestone 8A.
+While files transfer, the app shows a sheet with the file name, a progress bar, and one state for each file: preparing, uploading, processing on the server, uploaded, failed with a reason, or cancelled. **Cancel** stops the transfer; files that already arrived stay on the server. **Done** closes the sheet, and swiping the sheet away is off while files transfer. Keep the app in the foreground until the upload finishes. iOS can interrupt the transfer when it suspends or closes the app.
 
 A picker or the sheet never rebuilds or moves the Studio web view. Their presentations belong to the shell root, and the same `StudioPage` shows under them.
 
@@ -772,7 +772,7 @@ Everything not listed as native stays in Studio. After Milestone 8 most of the p
 - The app has one window. iPad multiple windows will return when each scene can own a server safely.
 - Passkey sign-in uses the system authentication browser. See [Authentication](#authentication).
 - Native media intake is the only workflow that calls the native API. Milestone 3 is the foundation for later native workflows.
-- Native uploads run while the app is in the foreground. The app does not promise that an upload continues after iOS suspends or ends the app. See [Native media intake](#native-media-intake).
+- Keep the app in the foreground until native uploads finish. See [Native media intake](#native-media-intake).
 - The Keychain tests need a signed test process. They are skipped by `swift test` on macOS and in the unsigned CI build, where the in-memory store tests cover the same logic.
 - The Studio topbar stays a Studio component. This is intentional: breadcrumbs, search, notifications, and editor controls remain Studio features.
 
@@ -786,4 +786,4 @@ An iOS bridge test requires an application bundle as its process host.
 CI keeps the bridge suite in a separate step with its existing time limits and retry policy.
 The macOS `swift test` command still uses the package target.
 
-See `apps/ios/README.md` for commands. The `ios_ci` job in `.github/workflows/ci-ios.yml` runs in Extended validation on `macos-26`: nightly against `main` and on demand for a branch. Normal pull-request validation intentionally stays on deterministic checks. The affected-area graph still records which contracts belong to iOS — `apps/ios/`, `packages/native-bridge-schema/`, the OpenAPI contract, Studio's navigation icon mapping, and the shared server-address corpus — so a full validation selects the app when any of those inputs change. A change to the bridge schema also runs the dashboard checks because Studio tests run the same fixtures. An ordinary Studio or server change does not build the app because the app loads Studio from the server at runtime. Add an affected-area edge when the app starts to compile or test against another contract, such as the settings schema.
+See `apps/ios/README.md` for commands. The `ios_ci` job in `.github/workflows/ci-ios.yml` runs in Extended validation on `macos-26`: nightly against `main` and on demand for a branch. Normal pull-request validation runs deterministic checks. The affected-area graph still records which contracts belong to iOS — `apps/ios/`, `packages/native-bridge-schema/`, the OpenAPI contract, Studio's navigation icon mapping, and the shared server-address corpus — so a full validation selects the app when any of those inputs change. A change to the bridge schema also runs the dashboard checks because Studio tests run the same fixtures. An ordinary Studio or server change does not build the app because the app loads Studio from the server at runtime. Add an affected-area edge when the app starts to compile or test against another contract, such as the settings schema.

@@ -189,7 +189,10 @@
     },
     "loadingLabel": "正在加载播放列表",
     "noPublishedLayoutsTitle": "没有已发布布局",
-    "leaveTitle": "放弃未保存的播放列表更改？"
+    "leaveTitle": "放弃未保存的播放列表更改？",
+    "addManagedTitle": "添加托管演示文稿",
+    "addManagedDescription": "使用由扩展包管理的实时演示文稿，并采用此播放列表的时长和过渡效果。",
+    "managedUnavailable": "此托管演示文稿尚无法添加。"
   },
   "header": {
     "back": "播放列表",
@@ -408,6 +411,7 @@
     "imagesLabel": "图片",
     "imageDurationDescription": "更新每个固定时长的图片项目。",
     "imageDurationMixed": "混合",
-    "imageDurationAuto": "自动"
+    "imageDurationAuto": "自动",
+    "managedPresentation": "托管演示文稿"
   }
 }

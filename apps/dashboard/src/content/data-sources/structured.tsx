@@ -725,8 +725,7 @@ export function StructuredDataSourceEditor({
   const availableKey = `${connection}:${JSON.stringify(available ?? null)}`;
   const appliedAvailable = useRef("");
   useEffect(() => {
-    // A feed field that this feed does not publish would render as blank space. Turning it
-    // off keeps the stored configuration honest about what the Widget will actually show.
+    // Disable fields the feed does not publish so the Widget does not render blank space.
     if (mapped || !available || appliedAvailable.current === availableKey)
       return;
     appliedAvailable.current = availableKey;

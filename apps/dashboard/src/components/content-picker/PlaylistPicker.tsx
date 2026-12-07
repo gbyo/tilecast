@@ -1,10 +1,17 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, LayoutTemplate, ListVideo, Tags } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import {
+  PlayerCompatibilityHelp,
+  type CompatibilityProfile,
+} from "../../guidance/PlayerCompatibilityHelp";
 import { api } from "../../api/client";
+import { playlistQueries } from "../../data/playlists";
+import { apiErrorMessage } from "../../i18n";
 import { hasNextPage } from "../../api/pagination";
 import type { LayoutSummary, Playlist } from "../../api/types";
+import type { PackagePlaylist } from "../../api/domains/playlists";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button } from "../ui/button";
 import {
@@ -27,6 +34,11 @@ import {
 import { Skeleton } from "../ui/skeleton";
 import { DashboardSearch } from "../DashboardListToolbar";
 import { LayoutPreview, PlaylistPreview } from "../PresentationPreview";
+import {
+  PackagePlaylistGroup,
+  usePackagePlaylistChoices,
+  type PackagePlaylistChoice,
+} from "./PackagePlaylistGroup";
 
 export type PlaylistPickerChoice =
   | { kind: "playlist"; playlist: Playlist }
@@ -34,10 +46,37 @@ export type PlaylistPickerChoice =
 
 export type PlaylistPickerKind = PlaylistPickerChoice["kind"];
 
+type PickerChoice = PlaylistPickerChoice | PackagePlaylistChoice;
+
+function idOf(choice: PickerChoice): string {
+  if (choice.kind === "playlist") return choice.playlist.id;
+  if (choice.kind === "layout") return choice.layout.id;
+  return choice.packagePlaylist.playlistId;
+}
+
+function nameOf(choice: PickerChoice): string {
+  if (choice.kind === "playlist") return choice.playlist.name;
+  if (choice.kind === "layout") return choice.layout.name;
+  return choice.packagePlaylist.name;
+}
+
+/** Whether an earlier selection is still one this picker may confirm. */
+function stillOffered(
+  choice: PickerChoice | undefined,
+  kinds: readonly PlaylistPickerKind[],
+  offersPackages: boolean,
+): choice is PickerChoice {
+  if (!choice) return false;
+  return choice.kind === "package"
+    ? offersPackages
+    : kinds.includes(choice.kind);
+}
+
 export type PlaylistPickerProps = {
   open: boolean;
   title?: string;
   description?: string;
+  compatibilityProfile?: CompatibilityProfile;
   confirmLabel?: string;
   confirming?: boolean;
   confirmError?: string;
@@ -51,6 +90,12 @@ export type PlaylistPickerProps = {
   /** Highlighted on open, so reopening the picker shows the current choice. */
   selectedId?: string;
   onConfirm: (choice: PlaylistPickerChoice) => void;
+  /** Include managed presentations as ordinary playback references. */
+  includeManaged?: boolean;
+  /** Browse managed presentations only (for composition into a Playlist). */
+  managedOnly?: boolean;
+  /** Assignment callers may consume the package identity without loading the playlist. */
+  onConfirmPackagePlaylist?: (playlist: PackagePlaylist) => void;
   onClose: () => void;
   onCloseComplete?: () => void;
 };
@@ -63,21 +108,30 @@ export function PlaylistPicker({
   open,
   title,
   description,
+  compatibilityProfile,
   confirmLabel,
-  confirming = false,
+  confirming: callerConfirming = false,
   confirmError,
   includeLayouts = false,
   allowedKinds,
   selectedId = "",
   onConfirm,
+  onConfirmPackagePlaylist,
+  includeManaged = false,
+  managedOnly = false,
   onClose,
   onCloseComplete,
 }: PlaylistPickerProps) {
   const { t } = useTranslation(["content", "common"]);
   const kinds: readonly PlaylistPickerKind[] =
     allowedKinds ?? (includeLayouts ? ["playlist", "layout"] : ["playlist"]);
-  const canChoosePlaylists = kinds.includes("playlist");
-  const canChooseLayouts = kinds.includes("layout");
+  const client = useQueryClient();
+  const [resolvingPackage, setResolvingPackage] = useState(false);
+  const [packageError, setPackageError] = useState("");
+  const resolvingRef = useRef(false);
+  const confirming = callerConfirming || resolvingPackage;
+  const canChoosePlaylists = !managedOnly && kinds.includes("playlist");
+  const canChooseLayouts = !managedOnly && kinds.includes("layout");
   const mixedKinds = canChoosePlaylists && canChooseLayouts;
   // One full-sentence key per kind: word order and agreement differ by language.
   const searchCopy = mixedKinds
@@ -113,7 +167,7 @@ export function PlaylistPicker({
       : t("picker.playlist.clearSearchPlaylists");
   const [search, setSearch] = useState("");
   const [chosen, setChosen] = useState(selectedId);
-  const [chosenChoice, setChosenChoice] = useState<PlaylistPickerChoice>();
+  const [chosenChoice, setChosenChoice] = useState<PickerChoice>();
   const [wasOpen, setWasOpen] = useState(open);
   // Starting another dialog session restores the caller's selection, not
   // an abandoned search or selection from the previous session.
@@ -123,6 +177,7 @@ export function PlaylistPicker({
       setSearch("");
       setChosen(selectedId);
       setChosenChoice(undefined);
+      setPackageError("");
     }
   }
   // Focus opens on the search field through the dialog, not `autoFocus`, so
@@ -142,6 +197,11 @@ export function PlaylistPicker({
     getNextPageParam: (page) => (hasNextPage(page) ? page.page + 1 : undefined),
     enabled: open && canChooseLayouts,
   });
+  const offersPackages =
+    managedOnly ||
+    (canChoosePlaylists &&
+      (includeManaged || Boolean(onConfirmPackagePlaylist)));
+  const packages = usePackagePlaylistChoices(open && offersPackages, search);
 
   const playlistItems = canChoosePlaylists
     ? (playlists.data?.pages.flatMap((page) => page.items) ?? [])
@@ -159,30 +219,56 @@ export function PlaylistPicker({
     })),
     ...layoutItems.map((layout) => ({ kind: "layout" as const, layout })),
   ];
-  const idOf = (choice: PlaylistPickerChoice) =>
-    choice.kind === "playlist" ? choice.playlist.id : choice.layout.id;
-  const isChosen = (choice: PlaylistPickerChoice) =>
+  const packageChoices = packages.choices;
+  // A package playlist is a playlist to the caller's selectedId, so a kind
+  // mismatch matters only after an explicit selection.
+  const isChosen = (choice: PickerChoice) =>
     idOf(choice) === chosen &&
     (!chosenChoice || chosenChoice.kind === choice.kind);
-  const visibleSelection = choices.find(isChosen);
+  const visibleSelection = [...choices, ...packageChoices].find(isChosen);
   // A deliberate selection survives searches and pagination. Show it in the
   // footer when it is outside the result set so confirmation is never blind.
   const selected =
     visibleSelection ??
-    (chosenChoice && kinds.includes(chosenChoice.kind)
+    (stillOffered(chosenChoice, kinds, offersPackages)
       ? chosenChoice
       : undefined);
-  const select = (choice: PlaylistPickerChoice) => {
+  const select = (choice: PickerChoice) => {
     setChosen(idOf(choice));
     setChosenChoice(choice);
+  };
+  const confirm = (choice: PickerChoice) => {
+    if (choice.kind === "package") {
+      if (onConfirmPackagePlaylist) {
+        onConfirmPackagePlaylist(choice.packagePlaylist);
+      } else if (!resolvingRef.current) {
+        resolvingRef.current = true;
+        setResolvingPackage(true);
+        setPackageError("");
+        void client
+          .fetchQuery(
+            playlistQueries.published(choice.packagePlaylist.playlistId),
+          )
+          .then((playlist) => onConfirm({ kind: "playlist", playlist }))
+          .catch((error: unknown) => setPackageError(apiErrorMessage(error)))
+          .finally(() => {
+            resolvingRef.current = false;
+            setResolvingPackage(false);
+          });
+      }
+    } else {
+      onConfirm(choice);
+    }
   };
 
   const loading =
     (canChoosePlaylists && playlists.isLoading) ||
-    (canChooseLayouts && layouts.isLoading);
+    (canChooseLayouts && layouts.isLoading) ||
+    packages.loading;
   const failed =
     (canChoosePlaylists && playlists.isError) ||
-    (canChooseLayouts && layouts.isError);
+    (canChooseLayouts && layouts.isError) ||
+    packages.failed;
 
   const hasMore =
     (canChoosePlaylists && playlists.hasNextPage) ||
@@ -192,7 +278,7 @@ export function PlaylistPicker({
     <Dialog
       open={open}
       onOpenChange={(nextOpen) => {
-        if (!nextOpen) onClose();
+        if (!nextOpen && !confirming) onClose();
       }}
       onOpenChangeComplete={(nextOpen) => {
         if (!nextOpen) onCloseComplete?.();
@@ -207,6 +293,19 @@ export function PlaylistPicker({
           <DialogTitle>{title ?? defaultTitle}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
+        {compatibilityProfile && (
+          <PlayerCompatibilityHelp
+            profile={compatibilityProfile}
+            hasUnsupportedWeb={
+              selected?.kind === "playlist" &&
+              (selected.playlist.items ?? []).some(
+                (item) =>
+                  item.widgetProvider === "website" ||
+                  item.widgetProvider === "youtube",
+              )
+            }
+          />
+        )}
         <DashboardSearch
           inputRef={searchRef}
           value={search}
@@ -214,6 +313,7 @@ export function PlaylistPicker({
           label={searchCopy}
           placeholder={searchCopy}
           clearLabel={clearSearchCopy}
+          className="max-w-none"
         />
         <div className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto">
           {loading && (
@@ -250,11 +350,19 @@ export function PlaylistPicker({
                 </AlertDescription>
               </Alert>
             ))}
-          {!loading && !failed && !choices.length && !hasMore && (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              {search ? noMatchCopy : noneCopy}
-            </p>
-          )}
+          {!loading &&
+            !failed &&
+            !choices.length &&
+            !packageChoices.length &&
+            !hasMore && (
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                {managedOnly
+                  ? t("picker.playlist.noManagedPresentations")
+                  : search
+                    ? noMatchCopy
+                    : noneCopy}
+              </p>
+            )}
           {choices.length > 0 && (
             <ItemGroup role="group" className="gap-2">
               {choices.map((choice) => {
@@ -278,7 +386,7 @@ export function PlaylistPicker({
                     }
                     onClick={() => select(choice)}
                     onDoubleClick={() => {
-                      if (!confirming) onConfirm(choice);
+                      if (!confirming) confirm(choice);
                     }}
                   >
                     <ItemMedia
@@ -359,6 +467,15 @@ export function PlaylistPicker({
                 : t("common:actions.loadMore")}
             </Button>
           )}
+          <PackagePlaylistGroup
+            choices={packageChoices}
+            failed={packages.failed}
+            retry={packages.retry}
+            confirming={confirming}
+            isChosen={isChosen}
+            onSelect={select}
+            onConfirm={confirm}
+          />
         </div>
         {selected && (loading || failed || !visibleSelection) && (
           <Item size="sm" variant="muted" role="status">
@@ -368,16 +485,14 @@ export function PlaylistPicker({
             <ItemContent>
               <ItemDescription>{t("picker.playlist.selected")}</ItemDescription>
               <ItemTitle className="line-clamp-none [overflow-wrap:anywhere]">
-                {selected.kind === "playlist"
-                  ? selected.playlist.name
-                  : selected.layout.name}
+                {nameOf(selected)}
               </ItemTitle>
             </ItemContent>
           </Item>
         )}
-        {confirmError && (
+        {(confirmError || packageError) && (
           <Alert variant="destructive">
-            <AlertDescription>{confirmError}</AlertDescription>
+            <AlertDescription>{confirmError || packageError}</AlertDescription>
           </Alert>
         )}
         <DialogFooter className="border-t border-border pt-3">
@@ -388,7 +503,7 @@ export function PlaylistPicker({
             variant="default"
             disabled={!selected || confirming}
             aria-busy={confirming || undefined}
-            onClick={() => selected && onConfirm(selected)}
+            onClick={() => selected && confirm(selected)}
           >
             {confirming ? t("common:status.loading") : resolvedConfirmLabel}
           </Button>

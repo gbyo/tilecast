@@ -1,16 +1,15 @@
 ---
 title: "Introducing Tilecast Studio for iPhone and iPad"
-description: "The first development milestones of the native Studio app."
+description: "Switch between Tilecast installations from an iPhone or iPad."
 publishedAt: 2026-09-29T20:36:56Z
 historical: true
+category: announcement
 ---
 
-_From the project archive. Written retrospectively; the date above is the date of the development milestone (UTC)._
+We're building an iPhone and iPad app that opens Studio from your own Tilecast Server.
 
-We're building an iPhone and iPad app for the people who manage Tilecast installations. Rather than rebuilding every part of Studio in SwiftUI, the app connects to your Server and uses the Studio interface it already provides.
+Save multiple servers and switch between them in the app. Studio opens in tabs on iPhone and uses a sidebar on iPad.
 
-You can add server profiles and switch between them. The host uses separate web storage for each installation, and Studio supplies the navigation catalog. On iPhone, the app uses native tabs. On iPad, it uses a native sidebar.
+Before the App Store release, we [added a QR scanner](https://github.com/gbyo/tilecast/pull/1225) for pairing displays.
 
-This milestone establishes the app's host and navigation. It does not mark an App Store release. The [next pairing milestone](https://github.com/gbyo/tilecast/pull/1225) adds a native QR scanner while keeping the pairing workflow shared with browser Studio.
-
-[Original development record](https://github.com/gbyo/tilecast/pull/897).
+[See the first iPhone and iPad app changes](https://github.com/gbyo/tilecast/pull/897).

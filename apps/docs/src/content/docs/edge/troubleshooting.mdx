@@ -3,6 +3,8 @@ title: Troubleshoot Tilecast Edge
 description: Check local status and logs, and fix common pairing, playback, renderer, hardware, migration, and update problems on a Tilecast Edge Player.
 ---
 
+import { Steps } from "@astrojs/starlight/components";
+
 Start in Studio. Edge reports through the normal Screens, Activity, and Player updates pages, so check those before you open a shell on the computer.
 
 ## Local status and logs
@@ -33,8 +35,53 @@ journalctl -u tilecast-renderer.service
 - **Migration refused or rolled back:** run `sudo /opt/tilecast-edge/current/bin/tilecast-edge-migrate status` for the reason, fix it, and migrate again. See [Migrate](../migrate/#automatic-rollback). The reason starts with the layer that failed:
   - `drm_probe_failed` means the display probe couldn't run. The text after it says why, such as `error while loading shared libraries`. Check the [requirements](../requirements/).
   - `drm_output_unavailable` means the probe ran but found no connected display with a mode.
+  - `display_manager_not_masked` or `display_unit_still_enabled_or_active` means the desktop display manager or console was not safely shut down. The migration rolls back instead of leaving both display stacks competing.
   - `self_test_failed: renderer_start_failed` or `renderer_exited` means the test renderer didn't start or stopped. The text after it has the exit status or signal and the last line it printed. A message that mentions `bwrap` points to missing `bubblewrap` or blocked user namespaces.
   - `self_test_failed: fixture_import_failed` means the built-in test content couldn't be stored, for example because the disk is full.
+
+## Studio says DRM display unavailable
+
+Edge is connected, but its renderer can't open the graphics device. Run `sudo journalctl -u tilecast-renderer.service -n 40` on the Player. If it reports that it can't become DRM master, run `sudo fuser -v /dev/dri/card*` to look for another process using the device.
+
+Edge 1.6.1 repairs the recorded display manager mask on already accepted
+dedicated DRM installations when the renderer starts. This can recover a
+screen whose older migration left LightDM unmasked and a system package
+update re-enabled it. Check the repair with
+`sudo journalctl -u tilecast-edge-display-ownership.service`. The repair
+leaves Wayland desktop profiles, incomplete migrations and pairing alone.
+If it can't repair the recorded manager, use the manual steps below.
+
+On a dedicated signage installation, if LightDM is the competing display manager, follow these steps. Don't disable or mask a display manager on a desktop that you use for other purposes.
+
+<Steps>
+
+1. Stop and disable LightDM.
+
+   ```sh
+   sudo systemctl disable --now lightdm.service
+   ```
+
+2. Mask LightDM.
+
+   ```sh
+   sudo systemctl mask lightdm.service
+   ```
+
+3. Switch to virtual terminal 1.
+
+   ```sh
+   sudo chvt 1
+   ```
+
+4. Restart the renderer.
+
+   ```sh
+   sudo systemctl restart tilecast-renderer.service
+   ```
+
+</Steps>
+
+These commands don't reset pairing or cached content.
 
 ## Updates
 

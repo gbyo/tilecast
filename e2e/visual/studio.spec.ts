@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { ids, resetDemo } from "../support/demo";
-import { snapshot, snapshotRegion } from "./support";
+import { loadLazyImages, snapshot, snapshotRegion } from "./support";
 import { inspectFuturePlayback } from "../support/playback-plan";
 import {
   expectWidgetRendered,
@@ -200,8 +200,14 @@ test("fleet-bulk-review", async ({ page }) => {
     page.getByRole("heading", { name: "Bulk changes" }).first(),
   ).toBeVisible();
   await page.getByRole("button", { name: "Select all" }).click();
-  await page.getByRole("combobox", { name: "Playlist" }).click();
-  await page.getByRole("option", { name: "Morning Announcements" }).click();
+  await page.getByLabel("Playlist", { exact: true }).click();
+  const picker = page.getByRole("dialog", { name: /playlist/i });
+  await picker.getByRole("button", { name: /Morning Announcements/ }).click();
+  await picker.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(picker).toBeHidden();
+  await expect(page.getByLabel("Playlist", { exact: true })).toHaveText(
+    "Morning Announcements",
+  );
   await page.getByRole("button", { name: "Preview the change" }).click();
   await expect(
     page.getByRole("heading", { name: "What will change" }),
@@ -252,6 +258,37 @@ for (const [name, path, ready] of [states[5], states[10]]) {
     await snapshot(page, `${name}-dark`);
   });
 }
+
+// The Widget Explorer shows committed renders of each Widget. The page is
+// captured at the top of the grid; every picture has to be decoded first.
+for (const [name, colorScheme] of [
+  ["widget-explorer", "light"],
+  ["widget-explorer-dark", "dark"],
+] as const) {
+  test(name, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/widgets/new");
+    await expect(
+      page.getByRole("link", { name: "Clock", exact: true }),
+    ).toBeVisible();
+    if (colorScheme === "dark")
+      await expect(page.locator("html")).toHaveClass(/dark/);
+    await loadLazyImages(page);
+    await snapshot(page, name);
+  });
+}
+
+test("widget-explorer-category", async ({ page }) => {
+  await page.goto("/widgets/new?category=Data+display");
+  await expect(
+    page.getByRole("link", { name: "Table", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Clock", exact: true }),
+  ).toHaveCount(0);
+  await loadLazyImages(page);
+  await snapshot(page, "widget-explorer-category");
+});
 
 // The one Widget editor with a data Widget: Data authoring, the Widget's
 // recommended strip frame, and the compact toolbar, none of which the clock

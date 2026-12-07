@@ -58,9 +58,8 @@ type Event struct {
 	URL string
 	// FloorSeverity is what the minimum-severity setting is compared against,
 	// when that differs from how the message presents. A recovery presents as
-	// info -- nobody should be woken to be told a screen came back -- but it
-	// must reach whoever was told the condition started, so it is tested at
-	// the severity of the condition it closes. Empty means use Severity.
+	// info but must reach the recipients of the opening notification, so it is
+	// tested at the severity of the condition it closes. Empty means use Severity.
 	FloorSeverity string
 }
 

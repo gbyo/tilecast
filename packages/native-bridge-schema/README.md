@@ -58,7 +58,7 @@ The presentation messages (`presentation/*` and `navigation/open-path`) need the
 
 ## System messages
 
-Milestone 8A adds messages that let Studio use system features. Each one has its own capability, so a host and a Studio negotiate them one by one.
+Studio and the host negotiate a capability for each system feature.
 
 | Type                            | Direction        | Pages              | Purpose                                                   |
 | ------------------------------- | ---------------- | ------------------ | --------------------------------------------------------- |

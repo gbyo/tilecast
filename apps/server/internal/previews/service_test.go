@@ -53,6 +53,17 @@ func TestValidateUploadBounds(t *testing.T) {
 	}
 }
 
+func TestStartupFailureDoesNotExposeCachedPreview(t *testing.T) {
+	for _, reason := range []string{"drm_display_unavailable", "renderer_startup_failed"} {
+		if err := validateUpload(Upload{PlayerVersion: "0.26.0", FailureStatus: reason}); err != nil {
+			t.Fatalf("startup failure report rejected: %v", err)
+		}
+		if previewImageVisible(reason) {
+			t.Fatalf("startup failure %q exposes a previous preview", reason)
+		}
+	}
+}
+
 func TestPreviewLifecyclePostgreSQL(t *testing.T) {
 	databaseURL := os.Getenv("TEST_DATABASE_URL")
 	if databaseURL == "" {
@@ -230,6 +241,18 @@ func TestPreviewLifecyclePostgreSQL(t *testing.T) {
 	}
 	if stored, err = service.GetImage(ctx, screenID); err != nil || !bytes.Equal(stored.Data, image) {
 		t.Fatalf("a transient capture failure must retain the last successful image, got %#v %v", stored, err)
+	}
+	for _, reason := range []string{"drm_display_unavailable", "renderer_startup_failed"} {
+		if err = service.RecordUpload(ctx, screenID, Upload{PlayerVersion: "0.10.1", FailureStatus: reason}); err != nil {
+			t.Fatal(err)
+		}
+		metadata, err = service.GetMetadata(ctx, screenID)
+		if err != nil || metadata.Status != "capture_error" || metadata.ImageAvailable || metadata.CaptureFailureStatus != reason {
+			t.Fatalf("startup failure metadata = %#v, %v", metadata, err)
+		}
+		if _, err = service.GetImage(ctx, screenID); !errors.Is(err, ErrNotFound) {
+			t.Fatalf("startup failure leaked the cached image: %v", err)
+		}
 	}
 	if err = service.RecordUpload(ctx, screenID, Upload{PlayerVersion: "0.10.1", FailureStatus: "unavailable"}); err != nil {
 		t.Fatal(err)

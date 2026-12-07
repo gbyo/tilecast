@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { csrfToken, players, resetDemo } from "../support/demo";
 import { settle } from "../support/settle";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { Director } from "./director";
 import {
@@ -12,9 +12,10 @@ import {
   stopRecording,
 } from "./recorder";
 
-// Fixed identities from apps/server/internal/demo (showcase_media.go, ids.go).
-const showcase = {
-  gameNight: "de300006-0000-4000-8000-000000000102",
+// What a chapter starts from: a demo scenario and the Layouts to open once
+// before recording. The IDs are fixed in apps/server/internal/demo.
+const ninetySix = {
+  scenario: "ninety-six",
   mainHallway: "de300003-0000-4000-8000-000000000003",
   layouts: [
     "de300006-0000-4000-8000-000000000001",
@@ -22,12 +23,21 @@ const showcase = {
     "de300006-0000-4000-8000-000000000102",
   ],
 };
+const northward = {
+  scenario: "northward",
+  noSparePlanet: "de300006-0000-4000-8000-000000000201",
+  layouts: [],
+};
 
-// Every chapter starts from a fresh showcase whose players have connected and
+// Every chapter starts from a fresh scenario whose players have connected and
 // reported their history, so Studio shows an established, healthy fleet.
-async function prepare(page: Page, path: string) {
+async function prepare(
+  page: Page,
+  path: string,
+  start: { scenario: string; layouts: string[] } = ninetySix,
+) {
   await installRecorder(page);
-  await resetDemo(page.request, "ninety-six");
+  await resetDemo(page.request, start.scenario);
   await expect
     .poll(
       async () =>
@@ -40,7 +50,7 @@ async function prepare(page: Page, path: string) {
   // Studio renders a Layout's preview with the shared Player Runtime when an
   // editor opens it. Opening each showcase Layout once gives the pickers and
   // lists the previews an installation in use already has.
-  for (const layout of showcase.layouts) {
+  for (const layout of start.layouts) {
     await page.goto(`/layouts/${layout}`);
     await expect
       .poll(
@@ -55,6 +65,30 @@ async function prepare(page: Page, path: string) {
   await page.goto(path);
   await hideDemoChrome(page);
   await settle(page);
+}
+
+// Shows Avery Brooks as the signed-in account in the sidebar. Studio accounts
+// have no pictures, so the portrait exists only in the recording. Packaging
+// stores the inline JPEG as an asset.
+async function signedInAsAvery(page: Page) {
+  const portrait = await readFile(resolve(__dirname, "avery-brooks.jpg"));
+  await page
+    .locator('[data-slot="sidebar-footer"] button')
+    .filter({ has: page.locator('[data-slot="avatar"]') })
+    .evaluate(
+      (account, src) => {
+        account.removeAttribute("aria-label");
+        account.querySelector(".font-medium")!.textContent = "Avery Brooks";
+        const image = document.createElement("img");
+        image.src = src;
+        image.alt = "";
+        image.style.cssText =
+          "width: 100%; height: 100%; border-radius: 9999px; object-fit: cover;";
+        account.querySelector('[data-slot="avatar"]')!.replaceChildren(image);
+        return image.decode();
+      },
+      `data:image/jpeg;base64,${portrait.toString("base64")}`,
+    );
 }
 
 const posters = resolve(__dirname, "../../apps/docs/src/assets/product-tour");
@@ -152,65 +186,171 @@ test("overview", async ({ page }, info) => {
   await finish(page, "overview", info.project.name);
 });
 
+// Finishes the "No Spare Planet" Layout by hand: correct the headline, place
+// the artwork, flood the canvas green, add the QR Code, publish.
 test("create", async ({ page }, info) => {
-  await prepare(page, `/layouts/${showcase.gameNight}`);
-  await expect(page.getByText("FRIDAY NIGHT LIGHTS").first()).toBeVisible();
-  const director = new Director(page);
-  await director.start({ x: 760, y: 700 });
-  await begin(page, "create", info.project.name);
-  await director.pause(700);
-  await director.click(page.getByRole("button", { name: /^Add/ }).first());
-  await director.pause(500);
-  await director.click(page.getByRole("option", { name: /^Media/ }).first());
-  const picker = page.getByRole("dialog", { name: "Choose media" });
-  await expect(picker).toBeVisible();
-  await director.pause(700);
-  await director.click(picker.getByText("Bobcat", { exact: true }));
-  await director.pause(500);
-  await director.click(picker.getByRole("button", { name: "Add to canvas" }));
+  await prepare(page, `/layouts/${northward.noSparePlanet}`, northward);
+  const canvas = page.locator(".layout-canvas");
+  await expect(canvas.getByText("NO OTHER")).toBeVisible();
+  // Give the artwork the room: no sidebar, no safe-area outline.
+  await page.getByRole("button", { name: "Toggle navigation" }).first().click();
+  await page.getByRole("button", { name: /^Safe area/ }).click();
+  await page
+    .getByRole("button", { name: "Fit canvas to view" })
+    .first()
+    .click();
   const inspector = page.getByRole("complementary", {
     name: "Layer inspector",
   });
-  await expect(inspector).toBeVisible();
-  await director.pause(700);
-  for (const [label, value] of [
-    ["X", "1236"],
-    ["Y", "150"],
-    ["Width", "560"],
-    ["Height", "780"],
-  ] as const) {
-    await director.replaceText(
-      inspector.getByRole("spinbutton", { name: label, exact: true }),
-      value,
+  // A point on the 1920 by 1080 canvas, as it is on screen now.
+  const at = async (x: number, y: number) => {
+    const box = await canvas.boundingBox();
+    if (!box) throw new Error("The canvas is not visible.");
+    return {
+      x: box.x + (box.width * x) / 1920,
+      y: box.y + (box.height * y) / 1080,
+    };
+  };
+  // The selected layer's position and size in canvas pixels.
+  const selected = async () => {
+    const box = await canvas.boundingBox();
+    const area = await page.locator(".layout-selection-outline").boundingBox();
+    if (!box || !area) throw new Error("Nothing is selected.");
+    const scale = 1920 / box.width;
+    return {
+      x: (area.x - box.x) * scale,
+      y: (area.y - box.y) * scale,
+      width: area.width * scale,
+      height: area.height * scale,
+    };
+  };
+  // The editor stops a layer at the canvas edge and moves it on a 10 px
+  // grid. A target past the edge or between grid lines would leave the
+  // pointer off the layer it holds, so every target is one the layer reaches.
+  const fits = (x: number, y: number, width: number, height: number) =>
+    expect(
+      x >= 0 && y >= 0 && x + width <= 1920 && y + height <= 1080,
+      `${width}x${height} at ${x},${y} fits the canvas`,
+    ).toBe(true);
+  // Drags the selected layer's corner until it has this size.
+  const resize = async (width: number, height: number) => {
+    const area = await selected();
+    fits(Math.round(area.x), Math.round(area.y), width, height);
+    await director.drag(
+      await at(area.x + area.width, area.y + area.height),
+      await at(area.x + width, area.y + height),
     );
-    await page.keyboard.press("Tab");
-    await director.pause(110);
-  }
-  await director.click(inspector.getByRole("combobox", { name: "Fit" }));
-  await director.click(page.getByRole("option", { name: "Fill" }));
-  await director.replaceText(
-    inspector.getByRole("spinbutton", { name: "Corner radius" }),
-    "28",
-  );
-  await page.keyboard.press("Enter");
-  await director.pause(600);
+  };
+  // Drags the selected layer by its middle until its corner is at x, y.
+  const place = async (x: number, y: number) => {
+    const area = await selected();
+    fits(x, y, area.width, area.height);
+    expect(x % 10 === 0 && y % 10 === 0, `${x},${y} is on the grid`).toBe(true);
+    await director.drag(
+      await at(area.x + area.width / 2, area.y + area.height / 2),
+      await at(x + area.width / 2, y + area.height / 2),
+    );
+  };
+
+  // Pinches where the pointer is and pans until the canvas is large and
+  // centered, clear of the dock, for the chapter's first frame.
+  const reveal = async () => {
+    const width = 1180;
+    await page.keyboard.down("Control");
+    while (((await canvas.boundingBox())?.width ?? width) < width) {
+      await page.mouse.wheel(0, -4);
+      await director.pause(16);
+    }
+    await page.keyboard.up("Control");
+    const box = await canvas.boundingBox();
+    if (!box) throw new Error("The canvas is not visible.");
+    await director.pan(
+      box.x - (1440 + 44 - box.width) / 2,
+      box.y - (76 + 764 - box.height) / 2,
+    );
+  };
+
+  const director = new Director(page, 0.7);
+  await director.start({ x: 100, y: 800 });
+  await reveal();
+  // Reaching the zoom bar scrolled the page.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await director.start({ x: 1010, y: 720 });
+  await settle(page);
+  await begin(page, "create", info.project.name);
+
+  await director.pause(500);
+  await director.click(canvas.getByText("NO OTHER"));
+  await expect(inspector).toBeVisible();
+  await director.pause(250);
+  // A point, not the inspector: the panel runs below the fold, and bringing
+  // it into view would pan the canvas.
+  await director.moveTo({ x: 1280, y: 440 }, { duration: 450 });
+  const headline = inspector.locator("#text-static");
+  await director.doubleClick(headline, { x: 62, y: 18 });
+  await director.pause(250);
+  await director.type("SPARE", 110);
+  await expect(canvas.getByText("NO SPARE")).toBeVisible();
+  await director.pause(500);
+
+  const add = page.getByRole("button", { name: /^Add/ }).first();
+  await director.click(add);
+  await director.pause(300);
+  await director.click(page.getByRole("option", { name: /^Media/ }).first());
+  const picker = page.getByRole("dialog", { name: "Choose media" });
+  const artwork = picker.getByText("Spare button", { exact: true });
+  await expect(artwork).toBeVisible();
+  await director.pause(450);
+  await director.click(artwork);
+  await director.pause(200);
+  await director.click(picker.getByRole("button", { name: "Add to canvas" }));
+  await expect(picker).toBeHidden();
+  // Back to the whole canvas, clear of the inspector.
+  await page.keyboard.press("ControlOrMeta+0");
+  await director.pause(700);
+  // Up into the top right, then grown to the bottom of the green field and
+  // the right edge of the canvas.
+  await place(1020, 0);
+  await director.pause(300);
+  await resize(900, 850);
+  await director.pause(350);
+
+  // The green field grows to the right edge, under the artwork.
+  await director.click(await at(940, 760));
+  await director.pause(250);
+  await resize(1920, 850);
+  await director.pause(300);
+  // Collapsed, the inspector leaves the QR Code's corner clear. It stays
+  // collapsed for the next selection.
   await director.click(
     page.getByRole("button", { name: /Collapse inspector/ }),
   );
-  await page.keyboard.press("Escape");
-  await director.pause(1200);
-  await director.click(
-    page.getByRole("button", { name: "Publish", exact: true }),
-  );
-  await expect(
-    page.getByRole("button", { name: "Publish", exact: true }),
-  ).toBeDisabled();
-  await director.pause(1800);
+  await director.pause(150);
+
+  await director.click(add);
+  await director.pause(350);
+  await director.click(page.getByRole("option", { name: /^Learn more/ }));
+  await expect(page.locator(".layout-selection-outline")).toBeVisible();
+  await director.pause(350);
+  await resize(190, 190);
+  await director.pause(200);
+  await place(1680, 870);
+  await director.pause(300);
+  // The empty workspace beside the canvas clears the selection, so the
+  // finished poster shows without editor chrome.
+  const beside = await at(1920, 965);
+  await director.click({ x: beside.x + 60, y: beside.y });
+  await director.pause(700);
+  const publish = page.getByRole("button", { name: "Publish", exact: true });
+  await director.click(publish);
+  await expect(page.getByText("9 screens across 3 locations")).toBeVisible();
+  await director.pause(2200);
   await finish(page, "create", info.project.name);
 });
 
 test("schedule", async ({ page }, info) => {
   await prepare(page, "/schedules/new");
+  await signedInAsAvery(page);
   const director = new Director(page);
   await director.start({ x: 900, y: 220 });
   await begin(page, "schedule", info.project.name);
@@ -264,7 +404,7 @@ test("schedule", async ({ page }, info) => {
 test("manage", async ({ page }, info) => {
   // Open the screen once so its preview lease starts and a capture exists,
   // as it does for anyone who has looked at the screen recently.
-  await prepare(page, `/screens/${showcase.mainHallway}`);
+  await prepare(page, `/screens/${ninetySix.mainHallway}`);
   await expect(
     page.getByRole("complementary", { name: "Live preview" }).getByRole("img"),
   ).toBeVisible({ timeout: 30_000 });
@@ -281,7 +421,7 @@ test("manage", async ({ page }, info) => {
   await director.moveTo(row, { duration: 900 });
   await director.pause(500);
   await director.click(row);
-  await expect(page).toHaveURL(new RegExp(showcase.mainHallway));
+  await expect(page).toHaveURL(new RegExp(ninetySix.mainHallway));
   const preview = page.getByRole("complementary", { name: "Live preview" });
   await expect(preview.getByRole("img")).toBeVisible({ timeout: 20_000 });
   await director.pause(1300);

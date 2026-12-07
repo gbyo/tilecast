@@ -6,8 +6,7 @@ Windows 10 and Windows 11, x64 and ARM64.
 
 Player Core owns pairing, the server link, configuration, manifests,
 selection, scheduling, offline activation, commands, Activity, and
-telemetry policy. The Player Runtime owns presentation. This document
-covers only the behavior that must touch Windows.
+telemetry policy. The Player Runtime owns presentation. This document covers Windows-specific behavior.
 
 For physical proof, see `tilecast-windows-qualification.md`. For the
 release contract, see `player-updates.md`. For the pairing and device
@@ -213,11 +212,23 @@ upscaling, and encodes the smallest JPEG that fits the byte budget.
 The quality ladder runs first. Smaller dimensions run second. A frame
 that cannot fit fails as invalid.
 
-One capture runs at a time across preview and Watch Live. Protected
-states produce no image. Setup, pairing, safe mode, and an empty
-stage stay protected. A failed Watch Live capture drops its frame. It
+One JPEG capture runs at a time across preview and MJPEG Watch Live.
+For H.264, the host keeps a separate capture session and Media Foundation
+encoder on a blocking thread while Core holds the lease. The frame pool
+changes size when the window changes size. The encoder converts BGRA to
+NV12 and encodes at the negotiated profile.
+
+Protected states produce no image. Setup, pairing, safe mode, and an empty
+stage stay protected. The H.264 worker checks protection before and after
+capture and encoding. A failed Watch Live capture drops its frame. It
 never suspends anything. Repeated preview failures suspend previews
 under Core health policy while Studio sees `unavailable`.
+
+The Player tests each supported H.264 profile with the profile's dimensions,
+frame rate, and bitrate. Only a hardware encoder can advertise `h264-720p15`.
+The Player does not advertise `h264-720p30`.
+The Player advertises `mjpeg-360p8` before the probe completes and if no
+H.264 encoder passes. See [Watch Live](live-streaming.md) for the contract.
 
 Physical proof that host layers appear in captures is qualification
 item 15. If child views do not appear correctly, that evidence moves

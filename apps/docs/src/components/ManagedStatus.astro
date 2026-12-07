@@ -1,0 +1,97 @@
+---
+// Release status of Tilecast Managed, from deploy/managed/readiness.json.
+// Early-access downloads and qualification are separate.
+// Historical VM testing is displayed separately from release qualification.
+import { Aside, Badge } from "@astrojs/starlight/components";
+import readiness from "../../../../deploy/managed/readiness.json";
+import { managedPlatformEvidence, managedStatus } from "../managed/status.mjs";
+
+interface Props {
+  platforms?: boolean;
+}
+
+const { platforms = false } = Astro.props;
+const status = managedStatus(readiness);
+const architectures = ["amd64", "arm64"];
+const systems = [...new Map(status.platforms.map((p) => [p.name, p])).keys()];
+const vmReports = Object.values(
+  import.meta.glob("../../../../docs/qualification/managed-phase7/vm/*.json", {
+    eager: true,
+    import: "default",
+  }),
+);
+---
+
+{
+  status.enabled ? (
+    <Aside type="note" title="Tilecast Managed is released">
+      Tilecast Managed is available from Tilecast {status.launch!.version} and is
+      recommended on supported, dedicated hosts. {platforms ? (
+        "See the supported platforms below."
+      ) : (
+        <a href="/setup/installation-methods/">Check the supported platforms.</a>
+      )}
+    </Aside>
+  ) : status.earlyAccess ? (
+    <Aside type="note" title="Tilecast Managed early access">
+      Try the signed Tilecast {status.earlyAccess.version} installer on a dedicated
+      Debian or Ubuntu test host. Use Tilecast Container for production installations.
+      {!platforms && (
+        <>{" "}<a href="/administration/managed/#install-tilecast-managed">Install Tilecast Managed.</a></>
+      )}
+    </Aside>
+  ) : (
+    <Aside type="caution" title="Tilecast Managed is not released yet">
+      <a href="/installation/">Install Tilecast Container.</a>
+    </Aside>
+  )
+}
+{
+  platforms && (
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Operating system</th>
+          {architectures.map((arch) => (
+            <th scope="col">{arch}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {systems.map((system) => (
+          <tr>
+            <th scope="row">{system}</th>
+            {architectures.map((arch) => {
+              const platform = status.platforms.find(
+                (p) => p.name === system && p.architecture === arch,
+              );
+              const evidence = managedPlatformEvidence(platform, vmReports);
+              return (
+                <td>
+                  <Badge text={evidence.label} variant={evidence.variant} />
+                  {evidence.detail && (
+                    <div>
+                      <small>{evidence.detail}</small>
+                    </div>
+                  )}
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+{
+  platforms && (
+    <p>
+      <strong>VM tested</strong> means a development build was tested in a
+      virtual machine. Use platforms marked <strong>Qualified</strong> for
+      production installations. See the{" "}
+      <a href="https://github.com/gbyo/tilecast/blob/main/docs/tilecast-managed-phase7-qualification.md">
+        test results
+      </a>{" "}for the hardware and checks covered.
+    </p>
+  )
+}

@@ -9,7 +9,7 @@ A showroom display can introduce vehicle models and offers. A service waiting ar
 
 Use a [Playlist](../../playlists/) for vehicle photographs and short promotional videos. Use a Layout for information customers should see without waiting through the rotation, such as contact details and hours.
 
-If a screen shows specific vehicles, prices or availability, identify the inventory system that owns those values. Export approved images or create a dedicated read-only web view. A generic vehicle slideshow does not automatically become an inventory integration.
+For vehicle listings, prices or availability, identify the inventory system that owns those values. Export approved images or create a dedicated read-only web view. A vehicle slideshow does not update from inventory automatically.
 
 Use dated offers and a separate ordinary showroom presentation. Check the offer's end time in the [schedule editor](../../schedules/) and remove expired content from the fallback.
 

@@ -22,7 +22,7 @@ body:
       options:
         - Android TV / Google TV
         - Fire TV
-        - Linux Player
+        - Legacy Linux (retired; existing screens only)
         - Tilecast Edge
         - Web Player
         - Something else / not sure

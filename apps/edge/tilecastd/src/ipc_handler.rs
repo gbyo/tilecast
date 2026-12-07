@@ -248,6 +248,10 @@ impl IpcHandler for DaemonIpc {
                 crate::pairing::resume_phone_setup(context);
                 to_value(&serde_json::json!({}))
             }
+            Method::SetupRespondPhoneSetup(params) => {
+                let ok = crate::pairing::respond_phone_setup(context, params.code.as_str(), params.decision.as_str());
+                to_value(&serde_json::json!({"ok": ok}))
+            }
             Method::PairingReset(_) => {
                 crate::pairing::reset(context).await;
                 to_value(&serde_json::json!({}))

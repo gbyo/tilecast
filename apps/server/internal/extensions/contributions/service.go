@@ -12,6 +12,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -190,8 +191,11 @@ func SkipsOnly(err error) bool {
 // inert package. External API 2 plugins validate their descriptor and frame;
 // external API 1 plugin contributions retain their inert contract.
 func (s *Service) Validate(contentDir string, manifest packagemanifest.Manifest, digest string) error {
-	_, _, _, err := s.decode(contentDir, manifest, digest)
+	widgets, _, _, err := s.decode(contentDir, manifest, digest)
 	if err != nil {
+		return err
+	}
+	if err := s.attachGalleryPreviews(contentDir, manifest, widgets); err != nil {
 		return err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -297,6 +301,11 @@ func (s *Service) loadPackage(ctx context.Context, item installer.InstalledPacka
 	if err != nil {
 		return loadedPackage{epoch: current.ExecutionEpoch}, SkippedPackage{PackageID: item.PackageID, Err: err}
 	}
+	// Installation refuses an unusable gallery image. A package installed
+	// before that check keeps working and shows its icon instead.
+	if err := s.attachGalleryPreviews(dir, manifest, packageWidgets); err != nil {
+		s.logger.Warn("package gallery image ignored", "package", item.PackageID, "error", err)
+	}
 	pluginPayloads, err := decodePluginPayloads(dir, manifest, current.Digest, s.pluginFileReader(ctx, current.RegistryReference, current.Digest))
 	if err != nil {
 		return loadedPackage{epoch: current.ExecutionEpoch}, SkippedPackage{PackageID: item.PackageID, Err: err}
@@ -370,6 +379,40 @@ func (s *Service) decode(contentDir string, manifest packagemanifest.Manifest, d
 		}
 	}
 	return widgets, sources, bundles, nil
+}
+
+// attachGalleryPreviews names the gallery image of each decoded Widget that
+// ships a usable one. decode answers Widgets in contribution order and has
+// already checked that each contribution path stays inside the package. The
+// returned error joins the unusable images.
+func (s *Service) attachGalleryPreviews(contentDir string, manifest packagemanifest.Manifest, widgets []contentdefs.WidgetDefinition) error {
+	var unusable []error
+	next := 0
+	for _, contribution := range manifest.Contributions {
+		if contribution.Type != packagemanifest.ContributionWidget {
+			continue
+		}
+		widget := &widgets[next]
+		next++
+		image, err := packages.ReadWidgetGalleryImage(filepath.Join(contentDir, contribution.Path))
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			unusable = append(unusable, fmt.Errorf("package %s: Widget %q: %w", manifest.PackageID, widget.ID, err))
+			continue
+		}
+		nestedID := strings.TrimPrefix(widget.ID, manifest.PackageID+".")
+		sum := sha256.Sum256(image.Body)
+		widget.GalleryPreview = &contentdefs.GalleryPreview{
+			// The hash makes a new image a new address, so responses can be
+			// cached without revalidation.
+			URL:    "/api/v1/packages/" + manifest.PackageID + "/widgets/" + nestedID + "/preview?v=" + hex.EncodeToString(sum[:6]),
+			Width:  image.Width,
+			Height: image.Height,
+		}
+	}
+	return errors.Join(unusable...)
 }
 
 // hashWidgetPayload reads and hashes one Widget contribution's fixed

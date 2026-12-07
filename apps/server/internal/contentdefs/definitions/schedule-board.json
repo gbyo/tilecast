@@ -8,7 +8,6 @@
       "description": "Show the current event, a live countdown, and upcoming event cards.",
       "category": "Schedules",
       "icon": "schedule",
-      "thumbnail": "schedule-board",
       "runtime": "native",
       "configurationSchema": {
         "fields": [

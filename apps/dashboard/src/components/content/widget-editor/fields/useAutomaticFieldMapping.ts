@@ -1,7 +1,7 @@
 /**
- * Automatic semantic mapping (docs/widgets-v2-authoring-and-first-wave.md
- * §4.1). When the author connects a different Data Source, every slot that
- * reads it is filled from its declared role, legacy keys, or compatible
+ * Automatic semantic mapping (docs/widget-authoring.md, Semantic field roles).
+ * When the author connects a different Data Source, every slot that reads it
+ * is filled from its declared role, legacy keys, or compatible
  * types. A choice the new source still has stands; a key it lacks is stale
  * and remaps (or clears). Opening a saved Widget maps nothing, so looking
  * at a Widget never changes it.
@@ -127,6 +127,26 @@ function remap(
     selection,
     sourceFields,
     rootFields,
+  );
+}
+
+/**
+ * The configuration with a root source control connected and every slot that
+ * reads it mapped, as connecting the source in the inspector would leave it.
+ */
+export function connectDataSource(
+  fields: readonly ContentDefinitionField[],
+  configuration: WidgetConfiguration,
+  sourceKey: string,
+  source: { readonly id: string; readonly fields: readonly DataSourceField[] },
+): WidgetConfiguration {
+  return remapLevel(
+    fields,
+    { ...configuration, [sourceKey]: source.id },
+    sourceKey,
+    source.fields,
+    fields,
+    true,
   );
 }
 

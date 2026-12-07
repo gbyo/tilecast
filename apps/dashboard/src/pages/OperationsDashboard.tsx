@@ -15,6 +15,11 @@ import {
   deriveAttention,
   summarizeFleet,
 } from "../components/overview/attention";
+import {
+  FirstRunGuide,
+  useFirstRunGuide,
+} from "../components/overview/FirstRunGuide";
+import { useNativePairScreen } from "../pairing/useNativePairScreen";
 import { ContentHealthSection } from "../components/overview/ContentHealthSection";
 import {
   FleetStatus,
@@ -57,6 +62,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "../components/ui/empty";
+import { Recommendations } from "../guidance/Recommendations";
+import { WhatsNew } from "../guidance/WhatsNew";
 import { hasCapability } from "../auth/capabilities";
 
 function status(query: { isLoading: boolean; isError: boolean }): QueryStatus {
@@ -71,16 +78,38 @@ function lastDay() {
   };
 }
 
-/**
- * The operational home. Live state comes first (is the fleet up, what is
- * wrong, what is on air, what is next), then a short measured summary of the
- * last day, then maintenance, then the uptime chart. Every query stands on
- * its own: a failed or slow one degrades its own card and leaves the rest
- * working.
- */
-export function OperationsDashboard() {
-  const { t } = useTranslation(["activity", "common"]);
-  const auth = useAuth();
+function EmptyFleet({ canPair }: { canPair: boolean }) {
+  const { t } = useTranslation(["activity", "screens"]);
+  const openPairScreen = useNativePairScreen();
+  return (
+    <Empty className="min-h-0 rounded-xl border border-dashed bg-card px-6 py-8">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <MonitorCheck aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle>{t("operations.emptyTitle")}</EmptyTitle>
+        <EmptyDescription>{t("operations.emptyDescription")}</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        {canPair ? (
+          <Link
+            className={buttonVariants({ variant: "default" })}
+            to="/screens/add"
+            onClick={(event) =>
+              void openPairScreen(event, ["add-screen"], "/screens/add")
+            }
+          >
+            {t("screens:setup.title")}
+          </Link>
+        ) : (
+          <p className="text-muted-foreground">{t("operations.pairHint")}</p>
+        )}
+      </EmptyContent>
+    </Empty>
+  );
+}
+
+function useOperationsDashboardData() {
   const now = useNow();
   const screens = useQuery({
     queryKey: ["screens"],
@@ -171,9 +200,68 @@ export function OperationsDashboard() {
     playback: recapPlayback,
   });
 
+  return {
+    screens,
+    schedules,
+    deployments,
+    incidents,
+    overview,
+    compliance,
+    uptime,
+    contentHealth,
+    allScreens,
+    attention,
+    summary,
+    upcoming,
+    updates,
+    confirmed,
+    recap,
+  };
+}
+
+/**
+ * The operational home. Live state comes first (is the fleet up, what is
+ * wrong, what is on air, what is next), then a short measured summary of the
+ * last day, then maintenance, then the uptime chart. Every query stands on
+ * its own: a failed or slow one degrades its own card and leaves the rest
+ * working.
+ */
+export function OperationsDashboard() {
+  const { t } = useTranslation(["activity", "screens", "common"]);
+  const auth = useAuth();
+  const {
+    screens,
+    schedules,
+    deployments,
+    incidents,
+    overview,
+    compliance,
+    uptime,
+    contentHealth,
+    allScreens,
+    attention,
+    summary,
+    upcoming,
+    updates,
+    confirmed,
+    recap,
+  } = useOperationsDashboardData();
+
   const canPair = hasCapability(auth.status, "screen.pair");
   const emptyInstallation =
     !screens.isLoading && !screens.isError && allScreens.length === 0;
+
+  // Only the account created at installation has an organization-wide first
+  // run. Restricted operators still get the scoped, guided Add screen action.
+  const firstRun = useFirstRunGuide(
+    canPair && auth.status?.user?.role === "owner"
+      ? auth.status.user.id
+      : undefined,
+    emptyInstallation,
+    screens.isSuccess,
+  );
+  const playbackConfirmed =
+    !overview.isError && (overview.data?.fleet?.healthy ?? 0) > 0;
 
   return (
     <div className="mx-auto w-full max-w-[1500px] space-y-4">
@@ -204,45 +292,32 @@ export function OperationsDashboard() {
         loading={screens.isLoading}
         skeleton={<FleetStatusSkeleton />}
       >
-        {emptyInstallation ? (
-          <Empty className="min-h-0 rounded-xl border border-dashed bg-card px-6 py-8">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <MonitorCheck aria-hidden="true" />
-              </EmptyMedia>
-              <EmptyTitle>{t("operations.emptyTitle")}</EmptyTitle>
-              <EmptyDescription>
-                {t("operations.emptyDescription")}
-              </EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>
-              {canPair ? (
-                <Link
-                  className={buttonVariants({ variant: "default" })}
-                  to="/screens/pair"
-                >
-                  {t("operations.pairScreen")}
-                </Link>
-              ) : (
-                <p className="text-muted-foreground">
-                  {t("operations.pairHint")}
-                </p>
-              )}
-            </EmptyContent>
-          </Empty>
-        ) : (
-          !screens.isError && (
-            <FleetStatus
-              summary={summary}
-              attentionCount={attention.length}
-              attentionPending={incidents.isLoading}
-              confirmed={confirmed}
-              trend={uptime.data?.buckets}
+        <div className="space-y-4">
+          {firstRun.visible && (
+            <FirstRunGuide
+              screens={allScreens}
+              playbackConfirmed={playbackConfirmed}
+              onDismiss={firstRun.dismiss}
             />
-          )
-        )}
+          )}
+          {emptyInstallation
+            ? !firstRun.visible && <EmptyFleet canPair={canPair} />
+            : !screens.isError && (
+                <FleetStatus
+                  summary={summary}
+                  attentionCount={attention.length}
+                  attentionPending={incidents.isLoading}
+                  confirmed={confirmed}
+                  trend={uptime.data?.buckets}
+                />
+              )}
+        </div>
       </LoadReveal>
 
+      {!firstRun.visible && <WhatsNew />}
+      {emptyInstallation && !firstRun.visible && (
+        <Recommendations screens={allScreens} attention={[]} />
+      )}
       {!emptyInstallation && (
         <>
           {/* One DOM order at every width. Once the content area (not the
@@ -253,7 +328,7 @@ export function OperationsDashboard() {
               nothing to attend to the uptime row moves up to the top. */}
           <div className="@container/overview">
             <div className="grid items-start gap-4 @min-[40rem]/overview:grid-cols-[minmax(0,1.55fr)_minmax(19rem,0.75fr)] @min-[40rem]/overview:grid-rows-[auto_1fr]">
-              <div className="min-w-0 empty:hidden @min-[40rem]/overview:col-start-1">
+              <div className="min-w-0 space-y-4 empty:hidden @min-[40rem]/overview:col-start-1">
                 {/* Held as a placeholder while it loads so what is below does
                     not drop when the list arrives, then gone if there is
                     nothing to report. */}
@@ -269,6 +344,15 @@ export function OperationsDashboard() {
                       />
                     )}
                 </LoadReveal>
+                {screens.isSuccess && (
+                  <Recommendations
+                    screens={allScreens}
+                    contentHealth={
+                      contentHealth.isSuccess ? contentHealth.data : undefined
+                    }
+                    attention={incidents.isSuccess ? attention : []}
+                  />
+                )}
               </div>
               <Card
                 size="sm"

@@ -9,8 +9,8 @@ Documentation=https://github.com/gbyo/tilecast/blob/main/docs/tilecast-edge.md
 # after the web helper so remote surfaces exist before the runtime binds
 # them; the helper is only ordered, never required, so the renderer still
 # starts when the helper is masked or failing.
-After=tilecast-edge.service tilecast-web-renderer.service systemd-user-sessions.service
-Wants=tilecast-edge.service tilecast-web-renderer.service
+After=tilecast-edge.service tilecast-web-renderer.service systemd-user-sessions.service tilecast-edge-display-ownership.service
+Wants=tilecast-edge.service tilecast-web-renderer.service tilecast-edge-display-ownership.service
 Conflicts=getty@tty1.service
 # A latched renderer is a dark screen until a site visit, so restarts are
 # never rate-limited into the failed state (same rule as the legacy unit).
@@ -29,10 +29,16 @@ SupplementaryGroups=video render input audio tilecast-web
 ExecStart=/opt/tilecast-edge/current/bin/tilecast-renderer-wpe --platform=drm --socket=/run/tilecast-edge/edge.sock --media-socket=/run/tilecast-edge/media.sock --runtime-dir=/opt/tilecast-edge/current/share/tilecast/renderer-web --gst-plugin-dir=/opt/tilecast-edge/current/lib/gstreamer-1.0
 Restart=always
 RestartSec=2
+# systemd 254+ increases the retry interval without latching the renderer off.
+RestartSteps=5
+RestartMaxDelaySec=30s
 TimeoutStopSec=10s
 # Own the VT so DRM master is available without a desktop session.
 TTYPath=/dev/tty1
 StandardInput=tty-force
+# Keep startup errors visible over SSH even when stdin owns the VT.
+StandardOutput=journal
+StandardError=journal
 TTYReset=yes
 TTYVHangup=yes
 
@@ -80,7 +86,7 @@ CapabilityBoundingSet=
 # an ordinary account with no capability and NoNewPrivileges=yes, so it cannot
 # write /proc/sys or /sys, read the kernel log, or use a setuid file, and its
 # writable directories are private 0700 trees
-# (docs/tilecast-edge-sandbox-review.md).
+# (docs/records/edge/0.2.1-sandbox-review.md).
 ProtectKernelModules=yes
 ProtectControlGroups=yes
 LockPersonality=yes

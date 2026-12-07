@@ -29,6 +29,23 @@ Owners, Administrators, and Editors can review and publish Playlists and Layouts
 
 The **Content review** page also links to a legacy revision queue. It tracks the review state of the current Playlist or Layout revision; it does not create the immutable submission snapshot described above. Use **Open submission inbox** to review explicit submissions and their history.
 
+## Approve a package's playlist
+
+An extension package can keep its own presentation, such as a table of live data, in a playlist that only the package changes. That playlist has no draft, so you can't submit it. When the content review policy is on, approve its current revision on the **Content review** page:
+
+<Steps>
+
+1. Open **Content review**. The playlist shows as **Playlist from** and the package name.
+2. Select **Review**, read the details, and select **Approve**.
+
+</Steps>
+
+The package's regular data refreshes keep the approval, so the table can update on screens without another review. A new revision of the playlist comes back to the queue and needs approval again.
+
+If assigning the playlist to a screen or Display Group fails because it hasn't been approved, the message links to **Content review**. Without review access, ask an Owner, Administrator, or Editor to approve it.
+
+Approve the package's playlist before publishing a playlist or Layout that shows it. Hidden Layout layers don't need approval until you make them visible and publish. If a review policy change blocks existing content, other eligible schedules and Takeovers can still play.
+
 ## Approve a Form response
 
 The **Approvals** inbox is for submitted records from Forms. It appears in Studio navigation only when your account has review access to at least one Form. Open a record to review its values and choose an available action.

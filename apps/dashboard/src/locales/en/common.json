@@ -50,15 +50,104 @@
     "remove": "Remove filter {{label}}: {{value}}",
     "title": "Filters"
   },
-  "planned": {
-    "eyebrow": "MILESTONE {{milestone}}",
-    "title": "{{feature}} are not enabled yet.",
-    "body": "This installation currently includes the Milestone 1 foundation. {{feature}} will be implemented and tested in Milestone {{milestone}}.",
-    "backLink": "Return to installation status"
-  },
   "demo": {
     "title": "Demo mode",
     "description": "This installation contains sample data and may be reset automatically.",
     "badge": "Demo"
+  },
+  "guidance": {
+    "title": "Recommendations",
+    "learn": "Learn more",
+    "review": "Review",
+    "dismiss": "Dismiss {{title}}",
+    "legacy": {
+      "title": "Review legacy Linux Players",
+      "body": "Legacy Linux Players: {{count}}. Check whether Tilecast Edge is suitable before migrating."
+    },
+    "updates": {
+      "title": "Update your Players",
+      "body": "Available Player updates: {{count}}. Review compatible releases before deploying."
+    },
+    "backups": {
+      "title": "Review your backups",
+      "body": "Check your backup schedule and make sure a recent backup is available."
+    },
+    "https": {
+      "title": "Use HTTPS",
+      "body": "Studio is using an unencrypted connection. Use HTTPS before exposing your Server outside a trusted LAN."
+    },
+    "unassigned": {
+      "title": "Assign content to screens",
+      "body": "Screens without assigned content: {{count}}. Give them something to play."
+    },
+    "groups": {
+      "title": "Manage screens together",
+      "body": "Screens assigned content with the same name: {{count}}. Consider a display group if they should show the same content."
+    },
+    "playback": {
+      "title": "Investigate playback failures",
+      "body": "Affected screens: {{count}}. Review active playback incidents to find the cause."
+    },
+    "pairLinux": {
+      "title": "Choose the right Linux Player",
+      "body": "Legacy Linux is retired. Use Tilecast Edge on compatible dedicated displays. Check hardware and feature support before migrating existing Players."
+    },
+    "pairBrowser": {
+      "title": "Browser Player limitations",
+      "body": "Browser Players depend on the browser session and have fewer device controls than native Players. Consider a native Player for unattended displays."
+    },
+    "pairNext": {
+      "title": "Get content on screen",
+      "body": "Open the screen to choose a default playlist or layout."
+    },
+    "fallback": {
+      "title": "Set fallback content",
+      "body": "When no schedule is active, this screen needs a default playlist or layout to avoid a blank display."
+    },
+    "tipGroups": {
+      "title": "Manage displays together",
+      "body": "Use a display group to assign content to multiple screens at once."
+    },
+    "tipSchedules": {
+      "title": "Repeat a schedule",
+      "body": "Use a weekly schedule for content that should appear at the same time on selected days."
+    },
+    "tipData": {
+      "title": "Keep content current",
+      "body": "Connect a data source to update widgets without editing presentations manually."
+    },
+    "tipPlugins": {
+      "title": "Extend Tilecast",
+      "body": "Plugins add capabilities such as data sources and operational tools. Review permissions before installing."
+    },
+    "tipLayouts": {
+      "title": "Arrange content in zones",
+      "body": "Use layouts to display several pieces of content on one screen."
+    },
+    "tipPower": {
+      "title": "Control display power",
+      "body": "Set active hours to turn compatible displays off when they are not needed."
+    },
+    "tipRoles": {
+      "title": "Give users the right access",
+      "body": "Use roles and screen access to limit what each person can view or change."
+    },
+    "tipAlerts": {
+      "title": "Prepare emergency alerts",
+      "body": "Configure and test alerts before you need to send one to your displays."
+    },
+    "release": {
+      "title": "What's new in Tilecast 1.6",
+      "body": "Explore improvements to Player updates, Edge migration and installation management.",
+      "action": "Read the release notes"
+    },
+    "compatibility": {
+      "title": "Check Player compatibility",
+      "body": "Video decoding and some presentation features depend on the hardware. Test the exact content on Tilecast Edge before deploying."
+    },
+    "browserContent": {
+      "title": "Browser Player content limitations",
+      "body": "Browser Player does not support Websites or YouTube. Review the published presentation before assigning it."
+    }
   }
 }

@@ -303,6 +303,7 @@ export function QuickPresentDialog({
       </WorkflowDialog>
       {picker === "playlist" && (
         <PlaylistPicker
+          includeManaged
           open={open && pickerOpen}
           allowedKinds={["playlist"]}
           title={t("quickPresent.playlistPicker.title")}

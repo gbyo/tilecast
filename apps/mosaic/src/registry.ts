@@ -10,6 +10,7 @@ export type FieldSpec = {
   vocabulary?: string;
   keys?: string | string[];
   allowOther?: boolean;
+  namedVersionPolicy?: number;
   min?: number;
   max?: number;
   bounds?: number[];
@@ -244,7 +245,7 @@ function validateNode(
         "was introduced after the accepted policy version",
       );
     }
-    validateMetric(path, node.metric, value);
+    validateMetric(path, node.metric, value, policy);
     return;
   }
   if (!isObject(value)) throw new ValidationError(path, "must be an object");
@@ -260,6 +261,7 @@ function validateMetric(
   path: string,
   metric: MetricSpec,
   value: unknown,
+  policy: number,
 ): void {
   switch (metric.type) {
     case "enum":
@@ -282,11 +284,16 @@ function validateMetric(
         value,
       );
     case "rows":
-      return validateRows(path, metric, value);
+      return validateRows(path, metric, value, policy);
   }
 }
 
-function validateRows(path: string, metric: MetricSpec, value: unknown): void {
+function validateRows(
+  path: string,
+  metric: MetricSpec,
+  value: unknown,
+  policy: number,
+): void {
   if (!Array.isArray(value) || value.length > (metric.maxRows ?? 0)) {
     throw new ValidationError(path, "must be a bounded list");
   }
@@ -319,6 +326,14 @@ function validateRows(path: string, metric: MetricSpec, value: unknown): void {
         dimension,
         row[dimension.name],
       );
+      if (
+        policy < (dimension.namedVersionPolicy ?? 0) &&
+        row[dimension.name] !== OTHER
+      )
+        throw new ValidationError(
+          `${rowPath}.${dimension.name}`,
+          "named versions require newer policy consent",
+        );
       identity.push(row[dimension.name] as string);
     }
     const key = identity.join("\u0000");

@@ -15,7 +15,10 @@ import (
 	"github.com/google/uuid"
 )
 
+const officialGitHubClientID = "Ov23liZiqb6Mw5SZQZzz"
+
 var (
+	ErrGitHubRefreshExpired    = errors.New("GitHub authorization expired; connect again")
 	ErrGitHubAuthUnavailable   = errors.New("GitHub sign-in is not configured")
 	ErrGitHubAuthFlow          = errors.New("GitHub sign-in request was not found or has expired")
 	ErrGitHubAuthManaged       = errors.New("GitHub authentication is managed by TILECAST_GITHUB_TOKEN")
@@ -29,6 +32,10 @@ type githubDeviceProvider interface {
 	PollDeviceAuthorization(context.Context, string, string) (DeviceTokenResult, error)
 	Viewer(context.Context, string) (string, error)
 	SetToken(string)
+}
+
+type githubTokenRefresher interface {
+	RefreshDeviceToken(context.Context, string, string) (DeviceTokenResult, error)
 }
 
 type GitHubAuthStatus struct {
@@ -61,24 +68,32 @@ type githubAuthorization struct {
 	credential      string
 	environment     bool
 
-	mu        sync.Mutex
-	connected bool
-	login     string
-	flows     map[string]*githubDeviceFlow
+	mu                 sync.Mutex
+	connected          bool
+	login              string
+	flows              map[string]*githubDeviceFlow
+	generation         uint64
+	current            githubCredential
+	pendingPersistence bool
 }
 
 type githubDeviceFlow struct {
-	deviceCode  string
-	expiresAt   time.Time
-	interval    time.Duration
-	nextPoll    time.Time
-	polling     bool
-	accessToken string
+	deviceCode string
+	expiresAt  time.Time
+	interval   time.Duration
+	nextPoll   time.Time
+	polling    bool
+	clientID   string
+	token      DeviceTokenResult
 }
 
 type githubCredential struct {
-	AccessToken string `json:"accessToken"`
-	Login       string `json:"login"`
+	AccessToken      string     `json:"accessToken"`
+	Login            string     `json:"login"`
+	ClientID         string     `json:"clientId,omitempty"`
+	RefreshToken     string     `json:"refreshToken,omitempty"`
+	ExpiresAt        *time.Time `json:"expiresAt,omitempty"`
+	RefreshExpiresAt *time.Time `json:"refreshExpiresAt,omitempty"`
 }
 
 type githubClientConfiguration struct {
@@ -114,6 +129,9 @@ func newGitHubAuthorization(provider Provider, root, clientID string, environmen
 	if environment || !ok {
 		return auth, nil
 	}
+	if p, ok := provider.(*GitHubProvider); ok {
+		p.prepareCredentials = auth.refreshCredentials
+	}
 	credential, err := readGitHubCredential(auth.credential)
 	if errors.Is(err, os.ErrNotExist) {
 		return auth, nil
@@ -125,6 +143,7 @@ func newGitHubAuthorization(provider Provider, root, clientID string, environmen
 		deviceProvider.SetToken(credential.AccessToken)
 		auth.connected = true
 		auth.login = credential.Login
+		auth.current = credential
 	}
 	return auth, nil
 }
@@ -165,6 +184,7 @@ func (s *Service) ConfigureGitHubClientID(clientID string) error {
 		return fmt.Errorf("persist GitHub OAuth configuration: %w", err)
 	}
 	auth.clientID = clientID
+	auth.generation++
 	auth.flows = map[string]*githubDeviceFlow{}
 	return nil
 }
@@ -197,7 +217,12 @@ func (s *Service) BeginGitHubDeviceAuthorization(ctx context.Context) (GitHubDev
 	}
 	auth.mu.Lock()
 	clientID := auth.clientID
+	generation := auth.generation
+	connected := auth.connected
 	auth.mu.Unlock()
+	if connected {
+		return GitHubDeviceStart{}, ErrGitHubClientIDConnected
+	}
 	if clientID == "" {
 		return GitHubDeviceStart{}, ErrGitHubAuthUnavailable
 	}
@@ -208,6 +233,10 @@ func (s *Service) BeginGitHubDeviceAuthorization(ctx context.Context) (GitHubDev
 	now := time.Now().UTC()
 	flowID := uuid.NewString()
 	auth.mu.Lock()
+	if auth.generation != generation || auth.connected {
+		auth.mu.Unlock()
+		return GitHubDeviceStart{}, ErrGitHubAuthFlow
+	}
 	for id, flow := range auth.flows {
 		if now.After(flow.expiresAt) {
 			delete(auth.flows, id)
@@ -217,7 +246,7 @@ func (s *Service) BeginGitHubDeviceAuthorization(ctx context.Context) (GitHubDev
 		auth.mu.Unlock()
 		return GitHubDeviceStart{}, errors.New("too many GitHub sign-in requests are active")
 	}
-	auth.flows[flowID] = &githubDeviceFlow{deviceCode: device.DeviceCode, expiresAt: now.Add(device.ExpiresIn), interval: device.Interval, nextPoll: now.Add(device.Interval)}
+	auth.flows[flowID] = &githubDeviceFlow{clientID: clientID, deviceCode: device.DeviceCode, expiresAt: now.Add(device.ExpiresIn), interval: device.Interval, nextPoll: now.Add(device.Interval)}
 	auth.mu.Unlock()
 	return GitHubDeviceStart{FlowID: flowID, UserCode: device.UserCode, VerificationURI: device.VerificationURI, ExpiresAt: now.Add(device.ExpiresIn), PollIntervalSeconds: int(device.Interval / time.Second)}, nil
 }
@@ -228,90 +257,147 @@ func (s *Service) PollGitHubDeviceAuthorization(ctx context.Context, flowID stri
 		return GitHubDevicePoll{}, ErrGitHubAuthUnavailable
 	}
 	auth.mu.Lock()
-	clientID := auth.clientID
-	if clientID == "" {
-		auth.mu.Unlock()
-		return GitHubDevicePoll{}, ErrGitHubAuthUnavailable
-	}
 	flow, ok := auth.flows[flowID]
 	now := time.Now().UTC()
-	if !ok || (flow.accessToken == "" && now.After(flow.expiresAt)) {
+	if !ok || now.After(flow.expiresAt) {
 		delete(auth.flows, flowID)
 		auth.mu.Unlock()
 		return GitHubDevicePoll{}, ErrGitHubAuthFlow
 	}
-	if flow.polling {
-		retry := retrySeconds(now, flow.nextPoll)
-		auth.mu.Unlock()
-		return GitHubDevicePoll{Status: "pending", RetryAfterSeconds: retry}, nil
-	}
-	if flow.accessToken == "" && now.Before(flow.nextPoll) {
+	if flow.polling || (flow.token.AccessToken == "" && now.Before(flow.nextPoll)) {
 		retry := retrySeconds(now, flow.nextPoll)
 		auth.mu.Unlock()
 		return GitHubDevicePoll{Status: "pending", RetryAfterSeconds: retry}, nil
 	}
 	flow.polling = true
-	deviceCode := flow.deviceCode
-	accessToken := flow.accessToken
+	token := flow.token
 	auth.mu.Unlock()
 
-	if accessToken == "" {
-		result, err := auth.provider.PollDeviceAuthorization(ctx, clientID, deviceCode)
+	if token.AccessToken == "" {
+		result, err := auth.provider.PollDeviceAuthorization(ctx, flow.clientID, flow.deviceCode)
 		if err != nil {
-			auth.finishPoll(flowID, "", false)
+			auth.finishPoll(flowID, flow, token, false)
 			return GitHubDevicePoll{}, err
 		}
-		if result.Status == "denied" || result.Status == "expired" {
+		switch result.Status {
+		case "denied", "expired":
 			auth.mu.Lock()
 			delete(auth.flows, flowID)
 			auth.mu.Unlock()
 			return GitHubDevicePoll{Status: result.Status}, nil
+		case "pending":
+			retry, err := auth.finishPoll(flowID, flow, token, result.SlowDown)
+			return GitHubDevicePoll{Status: "pending", RetryAfterSeconds: retry}, err
+		case "connected":
+			token = result
+		default:
+			auth.finishPoll(flowID, flow, token, false)
+			return GitHubDevicePoll{}, errors.New("GitHub returned an invalid device status")
 		}
-		if result.Status == "pending" {
-			auth.finishPoll(flowID, "", result.SlowDown)
-			auth.mu.Lock()
-			flow = auth.flows[flowID]
-			retry := retrySeconds(time.Now().UTC(), flow.nextPoll)
-			auth.mu.Unlock()
-			return GitHubDevicePoll{Status: "pending", RetryAfterSeconds: retry}, nil
-		}
-		accessToken = result.AccessToken
-		auth.finishPoll(flowID, accessToken, false)
 	}
-
-	login, err := auth.provider.Viewer(ctx, accessToken)
+	if !validGitHubAccessToken(token.AccessToken) || !releaseScopeAllowed(flow.clientID, token.Scope) {
+		auth.mu.Lock()
+		delete(auth.flows, flowID)
+		auth.mu.Unlock()
+		return GitHubDevicePoll{}, errors.New("GitHub returned an unexpected release authorization")
+	}
+	login, err := auth.provider.Viewer(ctx, token.AccessToken)
 	if err != nil {
-		auth.finishPoll(flowID, accessToken, false)
+		auth.finishPoll(flowID, flow, token, false)
 		return GitHubDevicePoll{}, err
 	}
-	if err := writeGitHubCredential(auth.credential, githubCredential{AccessToken: accessToken, Login: login}); err != nil {
-		auth.finishPoll(flowID, accessToken, false)
+	auth.mu.Lock()
+	defer auth.mu.Unlock()
+	if auth.flows[flowID] != flow || auth.connected || time.Now().After(flow.expiresAt) {
+		return GitHubDevicePoll{}, ErrGitHubAuthFlow
+	}
+	credential := credentialFromToken(flow.clientID, login, token)
+	if err := writeGitHubCredential(auth.credential, credential); err != nil {
+		flow.token = token
+		flow.polling = false
 		return GitHubDevicePoll{}, fmt.Errorf("persist GitHub authorization: %w", err)
 	}
-	auth.provider.SetToken(accessToken)
-	auth.mu.Lock()
+	auth.provider.SetToken(token.AccessToken)
+	auth.current = credential
 	auth.connected = true
 	auth.login = login
-	delete(auth.flows, flowID)
-	auth.mu.Unlock()
+	auth.generation++
+	auth.flows = map[string]*githubDeviceFlow{}
 	return GitHubDevicePoll{Status: "connected", Login: login}, nil
 }
 
-func (a *githubAuthorization) finishPoll(flowID, accessToken string, slowDown bool) {
+func releaseScopeAllowed(clientID, scope string) bool {
+	return clientID != officialGitHubClientID || scope == "" || scope == "offline_access"
+}
+
+func credentialFromToken(clientID, login string, token DeviceTokenResult) githubCredential {
+	credential := githubCredential{ClientID: clientID, Login: login, AccessToken: token.AccessToken, RefreshToken: token.RefreshToken}
+	if !token.ExpiresAt.IsZero() {
+		credential.ExpiresAt = &token.ExpiresAt
+	}
+	if !token.RefreshExpiresAt.IsZero() {
+		credential.RefreshExpiresAt = &token.RefreshExpiresAt
+	}
+	return credential
+}
+
+func (a *githubAuthorization) finishPoll(flowID string, flow *githubDeviceFlow, token DeviceTokenResult, slowDown bool) (int, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	flow, ok := a.flows[flowID]
-	if !ok {
-		return
+	if a.flows[flowID] != flow {
+		return 0, ErrGitHubAuthFlow
 	}
 	flow.polling = false
-	if accessToken != "" {
-		flow.accessToken = accessToken
-	}
+	flow.token = token
 	if slowDown {
 		flow.interval += 5 * time.Second
 	}
 	flow.nextPoll = time.Now().UTC().Add(flow.interval)
+	return retrySeconds(time.Now().UTC(), flow.nextPoll), nil
+}
+
+// Refresh on demand before a release listing or asset request. A single lock
+// serializes rotation, persistence and disconnect for this installation.
+func (a *githubAuthorization) refreshCredentials(ctx context.Context) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.environment || !a.connected {
+		return nil
+	}
+	if a.pendingPersistence {
+		if err := writeGitHubCredential(a.credential, a.current); err != nil {
+			return errors.New("could not persist refreshed GitHub authorization")
+		}
+		a.pendingPersistence = false
+	}
+	credential := a.current
+	if credential.ExpiresAt == nil || time.Now().Add(time.Minute).Before(*credential.ExpiresAt) {
+		return nil
+	}
+	if credential.RefreshExpiresAt == nil || time.Now().After(*credential.RefreshExpiresAt) {
+		return a.disconnectLocked()
+	}
+	refresher, ok := a.provider.(githubTokenRefresher)
+	if !ok {
+		return errors.New("GitHub token refresh is unavailable")
+	}
+	token, err := refresher.RefreshDeviceToken(ctx, credential.ClientID, credential.RefreshToken)
+	if errors.Is(err, ErrGitHubRefreshExpired) {
+		return a.disconnectLocked()
+	}
+	if err != nil {
+		return err
+	}
+	if !releaseScopeAllowed(credential.ClientID, token.Scope) {
+		return a.disconnectLocked()
+	}
+	a.current = credentialFromToken(credential.ClientID, credential.Login, token)
+	a.provider.SetToken(token.AccessToken)
+	if err := writeGitHubCredential(a.credential, a.current); err != nil {
+		a.pendingPersistence = true
+		return errors.New("could not persist refreshed GitHub authorization")
+	}
+	return nil
 }
 
 func (s *Service) DisconnectGitHub() error {
@@ -322,15 +408,22 @@ func (s *Service) DisconnectGitHub() error {
 	if auth.environment {
 		return ErrGitHubAuthManaged
 	}
-	if err := os.Remove(auth.credential); err != nil && !errors.Is(err, os.ErrNotExist) {
+	auth.mu.Lock()
+	defer auth.mu.Unlock()
+	return auth.disconnectLocked()
+}
+
+func (a *githubAuthorization) disconnectLocked() error {
+	if err := os.Remove(a.credential); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return fmt.Errorf("remove GitHub authorization: %w", err)
 	}
-	auth.provider.SetToken("")
-	auth.mu.Lock()
-	auth.connected = false
-	auth.login = ""
-	auth.flows = map[string]*githubDeviceFlow{}
-	auth.mu.Unlock()
+	a.provider.SetToken("")
+	a.connected = false
+	a.login = ""
+	a.current = githubCredential{}
+	a.pendingPersistence = false
+	a.generation++
+	a.flows = map[string]*githubDeviceFlow{}
 	return nil
 }
 
@@ -385,6 +478,11 @@ func readGitHubCredential(path string) (githubCredential, error) {
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&credential); err != nil || decoder.Decode(&struct{}{}) != io.EOF || !validGitHubAccessToken(credential.AccessToken) || strings.TrimSpace(credential.Login) == "" {
 		return githubCredential{}, errors.New("credential file is invalid")
+	}
+	if credential.RefreshToken != "" || credential.ExpiresAt != nil || credential.RefreshExpiresAt != nil {
+		if !validGitHubAccessToken(credential.RefreshToken) || !validGitHubClientID(credential.ClientID) || credential.ExpiresAt == nil || credential.RefreshExpiresAt == nil {
+			return githubCredential{}, errors.New("credential token expiry data is invalid")
+		}
 	}
 	return credential, nil
 }

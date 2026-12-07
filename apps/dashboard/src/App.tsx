@@ -15,6 +15,7 @@ import {
   settingsItems,
 } from "./settings/settingsNavigation";
 import { AuthPage } from "./pages/AuthPage";
+import { OnboardingPage } from "./pages/OnboardingPage";
 import { DashboardShell, FoundationPage } from "./pages/Dashboard";
 import {
   ScreensPairRoute,
@@ -74,6 +75,7 @@ import { DataSourceEditorPage, DataSourcesPage } from "./pages/DataSourcesPage";
 import { ActivityPage } from "./pages/ActivityPage";
 import { PluginsPage } from "./pages/PluginsPage";
 import { PluginStoreDetailPage } from "./pages/PluginStoreDetailPage";
+import { PackageHostedPage } from "./plugins/packageHost";
 import { PluginStorePage } from "./pages/PluginStorePage";
 import { PluginsLayout } from "./plugins/PluginsLayout";
 import {
@@ -125,6 +127,7 @@ const settingsSearch: Partial<
  * native presentation page the root redirects to the start page.
  */
 const presentationRoutes: RouteObject[] = [
+  { path: "add-screen", element: <PairScreenPresentation guided /> },
   { path: "pair-screen", element: <PairScreenPresentation /> },
   { path: "pair-screen/:requestId", element: <PairScreenPresentation /> },
   { path: "live-stream/:screenId", element: <LiveStreamPresentation /> },
@@ -166,7 +169,7 @@ const presentationRoutes: RouteObject[] = [
   },
   { path: "role/:mode/:key?", element: <RolePresentation /> },
   {
-    path: "player-deploy/:family/:releaseId?",
+    path: "player-deploy/:family/:releaseId?/:screenId?",
     element: <DeployPlayerUpdatePresentation />,
   },
   { path: "player-release-source", element: <ReleaseSourcePresentation /> },
@@ -192,6 +195,7 @@ export const studioRoutes: RouteObject[] = [
   },
   { path: "/setup", element: <AuthPage mode="setup" /> },
   { path: "/login", element: <AuthPage mode="login" /> },
+  { path: "/welcome", element: <OnboardingPage /> },
   { path: "/playlists/:id/preview", element: <PlaylistPreviewPage /> },
   { path: "/layouts/:id/preview", element: <LayoutPreviewPage /> },
   {
@@ -259,6 +263,22 @@ export const studioRoutes: RouteObject[] = [
                     "/screens/archive",
                     ["revoked", "archived", "players", "devices"],
                   ),
+                },
+              },
+              {
+                path: "add",
+                element: <ScreensPairRoute guided />,
+                handle: {
+                  breadcrumb: "Add screen",
+                  capabilities: ["screen.pair"],
+                },
+              },
+              {
+                path: "setup",
+                element: <ScreensPairRoute phoneSetup />,
+                handle: {
+                  breadcrumb: "Pair screen",
+                  capabilities: ["screen.pair"],
                 },
               },
               {
@@ -670,6 +690,29 @@ export const studioRoutes: RouteObject[] = [
                 },
               },
             ],
+          },
+          // An installed package's host-owned settings and connections
+          // (manifest version 5), outside the tabbed layout like a plugin's
+          // own pages.
+          {
+            path: "store/:id/settings",
+            element: <PackageHostedPage page="settings" />,
+            handle: { breadcrumb: "Settings" },
+          },
+          {
+            path: "store/:id/connections",
+            element: <PackageHostedPage page="connections" />,
+            handle: { breadcrumb: "Connections" },
+          },
+          {
+            path: "store/:id/connections/new",
+            element: <PackageHostedPage page="connection" />,
+            handle: { breadcrumb: "New connection" },
+          },
+          {
+            path: "store/:id/connections/:connectionId",
+            element: <PackageHostedPage page="connection" />,
+            handle: { breadcrumb: "Connection" },
           },
           // Dependency Graph is a system tool, not a plugin. The old address
           // keeps working for bookmarks for at least one release.

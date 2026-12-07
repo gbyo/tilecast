@@ -1,6 +1,6 @@
 # External package service capabilities
 
-Version 3 and 4 external packages call versioned Tilecast services through
+Version 3, 4, and 5 external packages call versioned Tilecast services through
 one host function, `tilecast.call_v1`. This document is the service
 contract: the inventory, the operation shapes, the transport, the
 contexts, and the guest SDK. The manifest side lives in [Extension
@@ -26,10 +26,37 @@ removal, and reinstall. `@screen0`, `@screen1`, `@screen2`, `@group`, and
 relative to the current host time. JSON assertions compare requested fields;
 target assertions check all three screens.
 
+### Any package through the public install path
+
+`TestPublicInstallPathAcceptsExternalPackageFixture` in
+`internal/extensions/pipeline` runs any package layout through the custom
+package install path: repository resolution, the latest release, the
+release-tag manifest cross-check, OCI resolution, the provenance gate, the
+compatibility gate, the install review, a fresh resolution at install, and
+removal. Only the network endpoints and the Sigstore check are test
+doubles. Set `TILECAST_EXTERNAL_PACKAGE_FIXTURE` to a layout that
+`tilecast-package pack` wrote. Without the variable, the test packs and
+runs the starter template (`packages/package-template`). The template's
+`scripts/host-test.sh` runs this test from a Tilecast checkout.
+
 ## Inventory
 
 The service registry (`internal/extensions/services`) owns the supported
-service identities and versions. A grant for an unknown version fails
+service identities and versions. It is the one Server service vocabulary. A
+bundled [Plugin Manifest API 3](plugin-api-v3.md#service-client) plugin calls the
+same operations through a generated, typed Go client in the plugin SDK. Each
+capability lists its callers: `package`, `bundled`, or both.
+`secrets.read@1`, `timers.schedule@1`, `timers.cancel@1`,
+`feeds.publish@1`, and `instances.read@1` are for bundled plugins only.
+`storage.kv@1`, `settings.read@1`, and `http.fetch@1` serve packages and
+bundled plugins. See [Settings and connections](#settings-and-connections). See
+[Plugin storage and timers](plugin-storage.md),
+[Plugin feeds](plugin-feeds.md), and
+[Installed plugin parity](plugin-installed-parity.md) for the reason of each
+exception. The old
+package `http_fetch` import keeps its own contract. A package grant for a
+bundled-only service fails closed, like an unknown one. The `system` context
+now has a producer: a bundled plugin's Player projection. A grant for an unknown version fails
 closed. The install review resolves every grant against
 the registry and shows the operations it unlocks. An unknown service
 fails the review, the install, and the activation.
@@ -41,7 +68,13 @@ and answers non-secret screen facts with reported player
 capabilities; `screens.read@1/get` takes an ID. `targets.resolve@1`
 validates display targets and resolves them to screen IDs.
 `content.read@1` lists and gets playlists, layouts, data sources,
-schedules, and screen groups as JSON documents.
+schedules, and screen groups as JSON documents. It is frozen: its
+operations, its `page` and `pageSize` pagination, its answers, and its
+contexts do not change. `content.read@2` and `activity.read@1` are the
+shared read services for packages and bundled plugins, with cursor
+pagination and models that the service owns. A `content.read@1` grant does
+not reach a `content.read@2` operation. See
+[Plugin read services](plugin-read-services.md).
 `users.read-basic@1` answers the basic user directory: identifiers,
 names, roles, and activity only.
 
@@ -52,8 +85,15 @@ See [External Player plugins](external-player-plugins.md#targets).
 
 Manage services mutate through canonical domain services.
 `managed-presentations.manage@1` owns one data source, one widget, and
-one playlist per package: `ensure` creates or updates the set,
-`update-data` refreshes the payload, `get` reads the IDs. The guest
+one playlist per package: `ensure` creates the set or returns the
+existing set unchanged,
+`update-data` refreshes the payload, `get` reads the IDs. An operator
+assigns the managed playlist to screens and Display Groups and approves
+it under Content Review, but cannot change it. See [Managed playlist assignment](packages.md#managed-playlist-assignment). For a manual
+Data Source (`manual_records` or `manual_object`), the Server projects the
+written configuration into the typed payload that the Player reads. It
+replaces the `cachedPayload` of the guest. A changed `update-data` write
+gives each screen that plays the playlist a new manifest. The guest
 never names another package's rows. `takeovers.manage@1` activates and
 cancels takeovers under canonical takeover validation; it
 refuses paths a package cannot confirm, such as re-authentication. A
@@ -83,8 +123,26 @@ namespace with bounded metadata, attributed to the package.
 `tilecast.call_v1(op_ptr, op_len, in_ptr, in_len, out_ptr, out_cap)`
 carries one operation token, one JSON input, and one JSON answer. An
 operation token joins service and method: `capability@version/method`,
-for example `screens.read@1/list`. Tokens cap at 128 bytes. Inputs cap
-at 32 KiB; answers cap at 64 KiB.
+for example `screens.read@1/list`. Tokens cap at 128 bytes.
+
+Each operation has its own transport bounds in the registry
+(`Operation.Limits`). The default is 32 KiB of input and 64 KiB of answer.
+A bundled-only operation asks for more only when its domain needs it. A
+package operation uses the default, with two exceptions: `storage.kv@1` carries
+the 64 KiB value that the `kv_set` import already accepts, and
+`http.fetch@1/request` uses its own bounds. `http.fetch@1/request` holds a 1 MiB body and a 16 MiB body in
+base64; see [Plugin connections](plugin-connections.md#transport-limits). A
+package connection limits a response to 1 MiB, so a package answer is
+smaller.
+`storage.kv@1/set` and `get` hold one 64 KiB value in base64, and
+`compareAndSet` holds two; see
+[Plugin storage and timers](plugin-storage.md#transport-limits).
+`feeds.publish@1/publish` holds a 512 KiB publication plus 128 KiB. No
+operation asks for more than 24 MiB. The dispatcher resolves the operation,
+decides the caller, the grant, the context, and the actor, and then applies
+the operation's input bound. A call that is not granted is denied before its
+size matters. The generated plugin SDK catalog and client carry each
+operation's bounds.
 
 An executed call answers an envelope: `{ok: true, data}` or `{ok:
 false, error}` with a typed domain failure: `invalid_input`,
@@ -99,9 +157,12 @@ writes nothing.
 
 ## Contexts
 
-Two contexts bound every call. Background jobs run as the system with
-no user actor; writes attribute NULL like every other system write.
-Studio interface calls run as the signed-in account. Each Studio call
+Three contexts bound every call: `studio`, `background`, and `system`.
+[Plugin read services](plugin-read-services.md#one-rule-for-unattended-calls)
+owns the one rule for packages and bundled plugins. Background jobs and
+system callbacks run unattended with no user actor; writes attribute NULL
+like every other system write. Studio interface calls run as the signed-in
+account. Each Studio call
 takes the same capability check and the same `authz` decision as the
 matching dashboard route: `screens.read@1/get` and
 `players.display-control@1` decide the screen, `content.read@1` decides
@@ -112,16 +173,52 @@ access answers `not_found`, like the dashboard's `404`. A missing grant,
 a forbidden context, or an invalid actor denies the call before any
 domain code runs.
 
-The call context alone decides which rule applies. A background call
-keeps the install-time grant of the package and takes no user's screen
-access. A Studio call without an actor is refused; it never runs as a
-background call. See [Screen access](screen-scopes.md).
+The call context alone decides which rule applies. An unattended call
+runs only when the registry lists its context for the operation. It keeps
+the install-time grant of the package, sees the installation-wide view of
+the operation, and takes no user's screen access or content access. It
+never acts as the person who installed or configured the package. A Studio
+call without an actor is refused; it never runs as an unattended call. An
+unknown context is refused. See [Screen access](screen-scopes.md).
 
 Reads reuse the domain and shared-host services.
 Mutations run through the canonical domain services with
 same-transaction audit and after-commit fan-out, so package writes
 obey the same rules as dashboard writes. No operation runs its own SQL
 against domain tables except dispatcher-owned package rows.
+
+## Settings and connections
+
+A version 5 package declares organization settings and connections in its
+manifest. See [Extension packages](packages.md#settings-and-connections).
+Tilecast stores the settings, the secrets, and the connection records in
+the same host records as a [Plugin Manifest API 3](plugin-api-v3.md)
+plugin. The package ID is the owner.
+
+`settings.read@1/get` answers the package's organization settings: the
+values, the state of each secret (`set` or `not_set`), and the revision. A
+package has no screen settings; a request for another scope is refused. A
+secret value is never in the answer.
+
+`http.fetch@1/request` sends one request through a connection record of the
+package. The guest names the record by its ID, usually the value of a
+`connection` setting, and a path or an absolute URL on a declared host. A
+header can name a secret setting with a prefix, for example `Authorization`
+with the prefix `Bearer `; the host adds the value. The host refuses these
+requests before it sends them:
+
+- a record of another package
+- a method that the connection does not declare, or a request body
+- a host, a port, or a scheme that the connection does not declare
+- a forbidden request header, such as `Host` or `Cookie`
+
+The shared outbound engine then sends the request. It checks every
+address, follows no redirect to an undeclared host, and applies the
+response and time limits of the connection. See
+[Plugin connections](plugin-connections.md#package-connections).
+
+Each call also checks the package lifecycle fence. A guest of an earlier
+activation cannot send a request after an update, a rollback, or a removal.
 
 ## Guest SDK and sample
 
@@ -140,3 +237,33 @@ that reads screens and writes one audit event. The server suite runs
 its committed module through the real host: validation,
 instantiation, the `run_job` entry, and all three `tilecast.call_v1`
 round trips.
+
+The SDK's `settings` module reads the organization settings, and its `http`
+module builds and sends `http.fetch@1` requests with secret headers. The
+Repository Status sample (`packages/package-samples/repository-status`)
+uses both: it reads three GitHub REST API resources for each selected
+repository with an access token that it never reads, keeps each answer with
+its ETag in `storage.kv@1`, and publishes a table through
+`managed-presentations.manage@1`. `TestRepositoryStatusPackageEndToEnd`
+installs it through the real verifier and installer, runs its job against a
+test GitHub endpoint, and then updates, rolls back, and removes it.
+
+The starter template (`packages/package-template`) is the smallest
+complete package to copy into a new repository. See its README.
+Official external package repositories commit source, manifests, and
+lockfiles. Their CI builds the runtime files and includes them in the
+published OCI artifact. The committed modules in this repository are test
+fixtures.
+
+`scripts/package-samples/build.sh` builds every committed sample module and
+the template module on Linux x86-64, the CI build host. Use the pinned Rust
+toolchain and lockfile. The build gives identical bytes across checkout
+paths on this host. Other host triples can produce different module bytes.
+Use a Linux x86-64 VM or container on other hosts. CI fails when a committed
+module differs from its source.
+
+The Shared Storage package (`packages/package-samples/shared-storage`) is the
+installed parity fixture. The server suite installs it through the real
+installer and runs one `storage.kv@1` sequence in its guest and for a bundled
+plugin. Both callers must give the same answers. See
+[Installed plugin parity](plugin-installed-parity.md).

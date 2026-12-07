@@ -88,19 +88,16 @@ fn is_digest(value: &str) -> bool {
     value.len() == 64 && value.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
-/// Verifies the signature over the exact envelope bytes, then parses and
-/// validates them. The architecture is not compared with this machine's;
+/// Parses the bounded envelope and verifies it before trusting its fields.
+/// The architecture is not compared with this machine's;
 /// see [`VerifiedEnvelope::check_host`].
 pub fn verify_envelope(bytes: &[u8], signature: &[u8], key: &[u8; 32]) -> Result<VerifiedEnvelope, ReleaseError> {
     if bytes.len() > MAX_ENVELOPE_BYTES {
         return Err(ReleaseError::Invalid("update envelope too large"));
     }
-    if signature.len() > 1024 {
-        return Err(ReleaseError::MissingSignature);
-    }
-    verify_signature(bytes, signature, key)?;
     let envelope: UpdateEnvelope =
         serde_json::from_slice(bytes).map_err(|_| ReleaseError::Invalid("not an update envelope"))?;
+    verify_signature(bytes, signature, envelope.version_code, key)?;
     validate(&envelope)?;
     let artifact = edge_protocol::Sha256Digest::parse(&envelope.artifact_sha256)
         .map_err(|_| ReleaseError::Invalid("invalid digest"))?;

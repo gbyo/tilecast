@@ -1,0 +1,144 @@
+{
+  "shared": [
+    {
+      "name": "a missing key",
+      "operation": "storage.kv@1/get",
+      "input": { "key": "theme" },
+      "expect": {
+        "ok": false,
+        "error": { "code": "not_found", "message": "the key is not set" }
+      }
+    },
+    {
+      "name": "store a value",
+      "operation": "storage.kv@1/set",
+      "input": { "key": "theme", "value": "ZGFyaw==" },
+      "expect": { "ok": true, "data": { "stored": true } }
+    },
+    {
+      "name": "read the value",
+      "operation": "storage.kv@1/get",
+      "input": { "key": "theme" },
+      "expect": { "ok": true, "data": { "value": "ZGFyaw==" } }
+    },
+    {
+      "name": "create refuses an existing key",
+      "operation": "storage.kv@1/compareAndSet",
+      "input": { "key": "theme", "expected": null, "value": "eA==" },
+      "expect": { "ok": true, "data": { "swapped": false } }
+    },
+    {
+      "name": "a stale expected value",
+      "operation": "storage.kv@1/compareAndSet",
+      "input": { "key": "theme", "expected": "bGlnaHQ=", "value": "eA==" },
+      "expect": { "ok": true, "data": { "swapped": false } }
+    },
+    {
+      "name": "the current expected value",
+      "operation": "storage.kv@1/compareAndSet",
+      "input": { "key": "theme", "expected": "ZGFyaw==", "value": "bGlnaHQ=" },
+      "expect": { "ok": true, "data": { "swapped": true } }
+    },
+    {
+      "name": "create a missing key",
+      "operation": "storage.kv@1/compareAndSet",
+      "input": { "key": "lock", "expected": null, "value": "MQ==" },
+      "expect": { "ok": true, "data": { "swapped": true } }
+    },
+    {
+      "name": "delete a key",
+      "operation": "storage.kv@1/delete",
+      "input": { "key": "lock" },
+      "expect": { "ok": true, "data": { "deleted": true } }
+    },
+    {
+      "name": "delete a missing key",
+      "operation": "storage.kv@1/delete",
+      "input": { "key": "lock" },
+      "expect": { "ok": true, "data": { "deleted": false } }
+    },
+    {
+      "name": "store an empty value",
+      "operation": "storage.kv@1/set",
+      "input": { "key": "empty", "value": "" },
+      "expect": { "ok": true, "data": { "stored": true } }
+    },
+    {
+      "name": "an empty value is a value",
+      "operation": "storage.kv@1/get",
+      "input": { "key": "empty" },
+      "expect": { "ok": true, "data": { "value": "" } }
+    },
+    {
+      "name": "an empty key",
+      "operation": "storage.kv@1/set",
+      "input": { "key": "", "value": "eA==" },
+      "expect": {
+        "ok": false,
+        "error": {
+          "code": "invalid_input",
+          "message": "a storage key holds 1 to 128 bytes"
+        }
+      }
+    },
+    {
+      "name": "a 129-byte key",
+      "operation": "storage.kv@1/set",
+      "input": {
+        "key": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+        "value": "eA=="
+      },
+      "expect": {
+        "ok": false,
+        "error": {
+          "code": "invalid_input",
+          "message": "a storage key holds 1 to 128 bytes"
+        }
+      }
+    },
+    {
+      "name": "an input that names a namespace",
+      "operation": "storage.kv@1/get",
+      "input": { "key": "theme", "plugin": "other" },
+      "expect": {
+        "ok": false,
+        "error": {
+          "code": "invalid_input",
+          "message": "input is not valid for this operation: json: unknown field \"plugin\""
+        }
+      }
+    }
+  ],
+  "package": [
+    {
+      "name": "kv_get reads what storage.kv@1 wrote",
+      "import": "kv_get",
+      "key": "theme",
+      "text": "light"
+    },
+    {
+      "name": "kv_get of a deleted key",
+      "import": "kv_get",
+      "key": "lock",
+      "text": null
+    },
+    {
+      "name": "kv_set writes",
+      "import": "kv_set",
+      "key": "cursor",
+      "text": "42"
+    },
+    {
+      "name": "storage.kv@1 reads what kv_set wrote",
+      "operation": "storage.kv@1/get",
+      "input": { "key": "cursor" },
+      "expect": { "ok": true, "data": { "value": "NDI=" } }
+    },
+    {
+      "name": "a 64 KiB value through the typed client and kv_get",
+      "client": "roundtrip",
+      "key": "full",
+      "bytes": 65536
+    }
+  ]
+}

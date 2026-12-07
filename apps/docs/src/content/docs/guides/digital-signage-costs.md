@@ -24,7 +24,7 @@ Measure standby consumption and include a share of server power. A server alread
 
 ## Compare the deployment choices
 
-A self-hosted Tilecast deployment does not require a paid Tilecast cloud service or a per-display subscription. You still provide hosting, equipment and administration. If comparing against another service, include its actual license, support and hardware terms rather than assuming the subscription is the only cost.
+A self-hosted Tilecast deployment has no required cloud service fee or per-display subscription. Budget for hosting, equipment and administration. Include license, support and hardware costs when comparing services.
 
 Set aside time for software updates, reviewing backups and replacing failed hardware. A low-cost installation that requires daily visits to recover playback can cost more to operate than a more suitable Player.
 

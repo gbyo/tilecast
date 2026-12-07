@@ -6,27 +6,28 @@ This directory has the system integration files for Tilecast Edge. `tilecast-edg
 
 ## Files
 
-| File                                            | Installed as                             | Enabled                                                                                          |
-| ----------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `systemd/tilecast-edge.service`                 | `/etc/systemd/system/`                   | by the migrator, at the cutover                                                                  |
-| `systemd/tilecast-renderer.service`             | `/etc/systemd/system/`                   | by the migrator, at the cutover                                                                  |
-| `systemd/tilecast-edge-migrate.service`         | `/etc/systemd/system/`                   | never (started by `migrate`)                                                                     |
-| `systemd/tilecast-edge-migrate-recover.service` | `/etc/systemd/system/`                   | only during a cutover                                                                            |
-| `systemd/tilecast-edge-selftest.service`        | `/etc/systemd/system/`                   | never (a migration task)                                                                         |
-| `systemd/tilecast-renderer-selftest.service`    | `/etc/systemd/system/`                   | never (a migration task)                                                                         |
-| `systemd/tilecast-renderer-probe.service`       | `/etc/systemd/system/`                   | never (a migration task)                                                                         |
-| `systemd/tilecast-edge-compat.service`          | `/etc/systemd/system/`                   | never (a migration task)                                                                         |
-| `systemd/tilecast-edge-import.service`          | `/etc/systemd/system/`                   | never (a migration task)                                                                         |
-| `systemd/tilecast-edge-update.socket`           | `/etc/systemd/system/`                   | by the migrator, at the cutover, with Edge                                                       |
-| `systemd/tilecast-edge-update.service`          | `/etc/systemd/system/`                   | never (started by its socket)                                                                    |
-| `systemd/tilecast-web-renderer.service`         | `/etc/systemd/system/`                   | by the migrator, at the cutover, with Edge                                                       |
-| `tilecast-edge-update overrides`                | (command)                                | prints the 0.2.0 field-workaround files that are present, unknown overrides and the last cleanup |
-| `sysusers.d/tilecast-edge.conf`                 | `/usr/lib/sysusers.d/tilecast-edge.conf` |                                                                                                  |
-| `tmpfiles.d/tilecast-edge.conf`                 | `/usr/lib/tmpfiles.d/tilecast-edge.conf` |                                                                                                  |
-| `udev/70-tilecast-display.rules`                | `/usr/lib/udev/rules.d/`                 |                                                                                                  |
-| `modules-load.d/tilecast-edge.conf`             | `/usr/lib/modules-load.d/`               |                                                                                                  |
-| `systemd-user/tilecast-session-bridge.service`  | `/etc/systemd/user/`                     | never (started by its path unit)                                                                 |
-| `systemd-user/tilecast-session-bridge.path`     | `/etc/systemd/user/`                     | by `install`, for every user manager; `ConditionUser=tilecast` limits it to the tilecast account |
+| File                                              | Installed as                             | Enabled                                                                                          |
+| ------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `systemd/tilecast-edge.service`                   | `/etc/systemd/system/`                   | by the migrator, at the cutover                                                                  |
+| `systemd/tilecast-renderer.service`               | `/etc/systemd/system/`                   | by the migrator, at the cutover                                                                  |
+| `systemd/tilecast-edge-display-ownership.service` | `/etc/systemd/system/`                   | never (the direct-display renderer starts this oneshot)                                          |
+| `systemd/tilecast-edge-migrate.service`           | `/etc/systemd/system/`                   | never (started by `migrate`)                                                                     |
+| `systemd/tilecast-edge-migrate-recover.service`   | `/etc/systemd/system/`                   | only during a cutover                                                                            |
+| `systemd/tilecast-edge-selftest.service`          | `/etc/systemd/system/`                   | never (a migration task)                                                                         |
+| `systemd/tilecast-renderer-selftest.service`      | `/etc/systemd/system/`                   | never (a migration task)                                                                         |
+| `systemd/tilecast-renderer-probe.service`         | `/etc/systemd/system/`                   | never (a migration task)                                                                         |
+| `systemd/tilecast-edge-compat.service`            | `/etc/systemd/system/`                   | never (a migration task)                                                                         |
+| `systemd/tilecast-edge-import.service`            | `/etc/systemd/system/`                   | never (a migration task)                                                                         |
+| `systemd/tilecast-edge-update.socket`             | `/etc/systemd/system/`                   | by the migrator, at the cutover, with Edge                                                       |
+| `systemd/tilecast-edge-update.service`            | `/etc/systemd/system/`                   | never (started by its socket)                                                                    |
+| `systemd/tilecast-web-renderer.service`           | `/etc/systemd/system/`                   | by the migrator, at the cutover, with Edge                                                       |
+| `tilecast-edge-update overrides`                  | (command)                                | prints the 0.2.0 field-workaround files that are present, unknown overrides and the last cleanup |
+| `sysusers.d/tilecast-edge.conf`                   | `/usr/lib/sysusers.d/tilecast-edge.conf` |                                                                                                  |
+| `tmpfiles.d/tilecast-edge.conf`                   | `/usr/lib/tmpfiles.d/tilecast-edge.conf` |                                                                                                  |
+| `udev/70-tilecast-display.rules`                  | `/usr/lib/udev/rules.d/`                 |                                                                                                  |
+| `modules-load.d/tilecast-edge.conf`               | `/usr/lib/modules-load.d/`               |                                                                                                  |
+| `systemd-user/tilecast-session-bridge.service`    | `/etc/systemd/user/`                     | never (started by its path unit)                                                                 |
+| `systemd-user/tilecast-session-bridge.path`       | `/etc/systemd/user/`                     | by `install`, for every user manager; `ConditionUser=tilecast` limits it to the tilecast account |
 
 A release is installed under `/opt/tilecast-edge/<version>/`, and `/opt/tilecast-edge/current` is a symbolic link to the active version. The previous version directory stays in place. `tilecastd` never replaces its own binaries.
 
@@ -44,7 +45,7 @@ While an update is provisional, the helper also writes `tilecast-edge-update-gua
 - `tilecastd` runs as the fixed `tilecast` account (`sysusers.d`). On a machine migrated from the Electron player the account can already exist as the kiosk login; `systemd-sysusers` leaves an existing account unchanged.
 - The renderer runs as the same account in its own unit, which makes all of `/var/lib/tilecast-edge` inaccessible to it. It reads media only through daemon-granted capabilities on `/run/tilecast-edge/media.sock`.
 - The remote web helper (M11) runs remote pages as the dedicated `tilecast-web` account in `tilecast-web-renderer.service` (`sysusers.d`, `tmpfiles.d`). Only the trusted renderer joins the `tilecast-web` group, so only it can reach the helper's control and frame sockets in `/run/tilecast-web`; the helper's website profiles stay `0700 tilecast-web`. Updates stop the helper before the renderer and daemon and start the daemon, then the helper, then the renderer. The design is in [`docs/tilecast-edge-remote-web-threat-review.md`](../../../docs/tilecast-edge-remote-web-threat-review.md).
-- `tilecast-edge-migrate` runs as root only when an operator starts it or at boot to finish an interrupted attempt. It has no listener, sends nothing to the network and never reads the device credential.
+- `tilecast-edge-migrate` runs as root when an operator starts it, at boot to finish an interrupted attempt, or before the direct-display renderer starts to repair accepted display ownership. It has no listener, sends nothing to the network and never reads the device credential.
 - `tilecast-airplay` runs as the `tilecast-airplay` account (in no other group) only while `tilecastd` holds a connection to `tilecast-airplay.socket`. It refuses every peer that is not in `tilecast-edge.service`, and it starts only the release's `uxplay`. `tilecast-edge.service` pulls the socket in; nothing enables it. The design is in [`docs/tilecast-edge-airplay-threat-review.md`](../../../docs/tilecast-edge-airplay-threat-review.md).
 - `tilecast-networkd` is the existing Presentation Network helper, unchanged, carried as `bin/tilecast-networkd` in the signed release and installed with the other units. It runs as root from the root-owned release tree and offers five validated NetworkManager operations on `tilecast-presentation-<uuid>` connections. Its socket, `/run/tilecast/networkd.sock`, is `root:tilecast-network 0660`. `sysusers.d` creates the `tilecast-network` group; only `tilecast-edge.service` joins it, through `SupplementaryGroups=`, and the renderer's unit hides `/run/tilecast`. `tilecast-edge.service` wants the unit and nothing enables it. Python 3 is a host prerequisite. NetworkManager and a Wi-Fi adapter are optional host prerequisites: the release never installs or enables NetworkManager, and without it Presentation Networks report as unsupported while signage and Ethernet-only AirPlay run. A running helper keeps the code it started with until it restarts, so restart it (`systemctl restart tilecast-networkd`) after an update that changes `bin/tilecast-networkd`; the next boot also does. The Server-published `install-presentation-network.sh` is for the Electron player only; Edge never runs it.
 - `tilecast-edge-update` runs as root only when its socket starts it for a request from `tilecastd`, or as the update guard. It refuses every peer that is not in `tilecast-edge.service`, has no network, and cannot see the device credential's directory. The migration tasks (self-test, output probe, compatibility check, import) run as `tilecast` in their own units.
@@ -57,15 +58,29 @@ checks and calls the migrator. The migrator uses the same `edge-release`
 archive verifier as the update helper. The procedure below also works when
 the Server cannot provide a release.
 
-A release is a directory tree with `tilecast-edge-release.json` (every file with its size, SHA-256 and mode) and `tilecast-edge-release.json.sig` (an Ed25519 signature with the Tilecast update key, the same key that signs Linux Player updates). For a release archive, first verify the detached signature on the matching `tilecast-edge-update-<arch>.json` envelope with the command below and the independently trusted release key. Compare the archive's byte count and SHA-256 with `artifactSizeBytes` and `artifactSha256` in that signed envelope. Then unpack the verified archive as an ordinary user in an empty private directory.
+A release is a directory tree with `tilecast-edge-release.json` (every file with its size, SHA-256 and mode) and `tilecast-edge-release.json.sig` (a detached signature under the pinned Player release policy: historical Ed25519 or ML-DSA-65 after the bridge). For a release archive, first verify the detached signature on the matching `tilecast-edge-update-<arch>.json` envelope with the command below and the independently trusted release key. Compare the archive's byte count and SHA-256 with `artifactSizeBytes` and `artifactSha256` in that signed envelope. Then unpack the verified archive as an ordinary user in an empty private directory.
 
-The first installation cannot verify the migrator with itself, so verify the manifest first with OpenSSL and the published public key, [`apps/edge/release/tilecast-update-key.pem`](../release/tilecast-update-key.pem) (the same key as the server's `DefaultUpdateManifestPublicKey`):
+The first installation cannot verify the migrator with itself. For a release at or below the pinned bridge version, verify the manifest first with OpenSSL and the published public key, [`apps/edge/release/tilecast-update-key.pem`](../release/tilecast-update-key.pem) (the same key as the server's `DefaultUpdateManifestPublicKey`):
 
 ```sh
 openssl pkeyutl -verify -rawin -pubin -inkey tilecast-update-key.pem \
   -in tilecast-edge-release.json \
   -sigfile <(openssl base64 -d -A -in tilecast-edge-release.json.sig)
 ```
+
+For a release above the pinned cutoff, use `tilecast-release-verify` built
+from a separately trusted Tilecast checkout containing the official policy
+(or the independently authenticated custom policy). Do not run a verifier
+from the archive being verified:
+
+```sh
+tilecast-release-verify --manifest tilecast-edge-release.json \
+  --signature tilecast-edge-release.json.sig --public-key tilecast-update-key.pem
+```
+
+Use the same verifier with the update envelope before unpacking the archive.
+The Server's Debian 13 bootstrap verifies the envelope using system OpenSSL
+and its pinned ML-DSA-65 policy, then checks the archive hash and length.
 
 Compare the output of `sha256sum bin/tilecast-edge-migrate` with the
 `sha256` in the signed manifest's entry for that exact path. Stop if the
@@ -98,7 +113,7 @@ The migration follows the binding sequence. It stops at the first failure:
 | 3    | Self-test: read the DRM outputs as `tilecast`, and run the real daemon and renderer on the built-in fixture until each item is proven.     | refused     |
 | 4    | Check the legacy player's cached presentation against the installed capability profile, offline.                                           | refused     |
 | 5    | Hold the migration lock. Hold Edge's commands (probation). Enable the boot recovery.                                                       | rolled back |
-| 6    | Disable and stop the legacy unit, the display manager and the console on tty1. Confirm that no legacy process runs.                        | rolled back |
+| 6    | Disable and stop the legacy unit, display manager and tty1 console; mask the DRM display manager. Confirm that no legacy process runs.     | rolled back |
 | 7    | Leave the legacy AppImage, data and unit files where they are. Record their digests.                                                       |             |
 | 8    | Copy the legacy state for the `tilecast` account and run `tilecastd import-legacy --refresh`. Remove the copy.                             | rolled back |
 | 9    | Enable and start Edge.                                                                                                                     | rolled back |
@@ -107,7 +122,20 @@ The migration follows the binding sequence. It stops at the first failure:
 
 "Refused" means nothing was changed. "Rolled back" means: Edge is disabled and confirmed stopped, then the display session and the legacy unit are restored exactly as they were, and the legacy files are compared with their digests. The attempt's record, with the reason, is in `tilecast-edge-migrate status`.
 
-A refusal or rollback names the layer that failed, and keeps at most 320 characters of what the machine said. Examples: `drm_probe_failed: exit status 127: error while loading shared libraries: ...` (the probe could not start), `self_test_failed: renderer_exited: signal 5: ...` (the renderer ended while the self-test host waited; the migrator stops at once, not after 120 s) and `self_test_failed: fixture_import_failed: ...`. The full list is in [`docs/tilecast-edge-sandbox-review.md`](../../../docs/tilecast-edge-sandbox-review.md) §6. The probe, the self-test host and the self-test renderer write standard error to `.err` files in `/run/tilecast-edge-migrate`, not to the journal. After acceptance, the stopped Electron player unit shows `disabled` and `inactive` (its `failed` state is cleared).
+On DRM hosts the mask applies to the actual display-manager unit, such as
+`lightdm.service`, not its generic alias. Package configuration can restore
+the alias after a disable. The migrator verifies the mask and inactive state
+during settlement, and rolls back if the display manager returns. Rollback
+removes the migration's mask and restores the original display session.
+
+On accepted DRM installations, Edge 1.6.1 restores a missing persistent
+mask before the renderer starts, including during update activation. The
+service stops the display manager recorded at cutover. It does not change a
+different display manager or a selected desktop profile. The migration and
+Player state files remain unchanged. Inspect the result with
+`journalctl -u tilecast-edge-display-ownership.service`.
+
+A refusal or rollback names the layer that failed, and keeps at most 320 characters of what the machine said. Examples: `drm_probe_failed: exit status 127: error while loading shared libraries: ...` (the probe could not start), `self_test_failed: renderer_exited: signal 5: ...` (the renderer ended while the self-test host waited; the migrator stops at once, not after 120 s) and `self_test_failed: fixture_import_failed: ...`. The full list is in [`docs/records/edge/0.2.1-sandbox-review.md`](../../../docs/records/edge/0.2.1-sandbox-review.md) §6. The probe, the self-test host and the self-test renderer write standard error to `.err` files in `/run/tilecast-edge-migrate`, not to the journal. After acceptance, the stopped Electron player unit shows `disabled` and `inactive` (its `failed` state is cleared).
 
 The self-test keeps its state in `/run/tilecast-edge-selftest` and uses a small content store of its own (16 MiB, no reserved free space), so a small `/run` does not fail it. The renderers set `HOME` and the `XDG_*` directories to their own `/var/cache` trees; the account's home, `/var/lib/tilecast-edge`, stays hidden from them.
 

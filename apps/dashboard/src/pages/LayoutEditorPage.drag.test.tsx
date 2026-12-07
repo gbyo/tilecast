@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -644,8 +645,38 @@ describe("Layout editor layers and zoom controls", () => {
     expect(
       screen.getByRole("button", { name: "Fit canvas to view" }),
     ).toBeInTheDocument();
+    vi.useFakeTimers({
+      toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"],
+    });
     fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
-    expect(await screen.findByText("110%")).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(200));
+    expect(screen.getByText("110%")).toBeInTheDocument();
+  });
+
+  it("keeps the zoom when the Layout changes", async () => {
+    mockDesktop();
+    mockAuth();
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1400);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(900);
+    renderLayoutEditor();
+    const placement = await screen.findByText("New text");
+    const presets = screen.getByRole("button", { name: "Zoom presets" });
+    // The fit zoom for this stage and canvas.
+    await waitFor(() => expect(presets).toHaveTextContent(/^52%$/));
+    // Advance the animated zoom and its coalesced React commit together.
+    vi.useFakeTimers({
+      toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"],
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    await act(() => vi.advanceTimersByTimeAsync(200));
+    expect(presets).toHaveTextContent(/^62%$/);
+
+    dragBy(placement.closest(".layout-placement")!, 40, 20);
+
+    await screen.findByText("Unsaved");
+    // Flush any viewport updates caused by the edit.
+    await act(() => vi.advanceTimersByTimeAsync(200));
+    expect(presets).toHaveTextContent(/^62%$/);
   });
 
   it("keeps related inspector sections independently expandable", async () => {

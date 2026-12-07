@@ -1,7 +1,9 @@
 import { Outlet, type RouteObject } from "react-router";
+import { PluginCapabilityGate } from "./PluginCapabilityGate";
 import { PluginRouteGate } from "../plugins/PluginRouteGate";
 import { studioPlugins } from "./discovery";
 import { pluginNamespace } from "./translation";
+import { hostedRouteObjects } from "./hosted/routes";
 
 /**
  * A plugin names a breadcrumb translation by a key in its own namespace. The
@@ -41,10 +43,20 @@ function qualifyBreadcrumbs(
  */
 function checkStandaloneRoute(
   plugin: { id: string; route: string; additionalRoutes: string[] },
-  standalone: { path: string },
+  standalone: { path: string; capability?: string },
   owners: Map<string, string>,
 ): void {
-  const { path } = standalone;
+  const { path, capability } = standalone;
+  if (
+    capability !== undefined &&
+    (capability.startsWith("plugin.")
+      ? !capability.startsWith(`plugin.${plugin.id}.`)
+      : !/^[a-z][a-z0-9_.]{1,63}$/.test(capability))
+  ) {
+    throw new Error(
+      `plugins/${plugin.id} standalone route ${JSON.stringify(path)} names capability ${JSON.stringify(capability)}; use one of this plugin's capabilities or a core capability`,
+    );
+  }
   if (!path.startsWith("/") || path !== normalizeStandalonePath(path)) {
     throw new Error(
       `plugins/${plugin.id} standalone route ${JSON.stringify(path)} must be an absolute path without a trailing slash`,
@@ -94,7 +106,19 @@ export function pluginStandaloneRouteObjects(
     for (const standalone of plugin.definition.standaloneRoutes ?? []) {
       checkStandaloneRoute(plugin, standalone, owners);
       if (standalone.topLevel !== options.topLevel) continue;
-      const children = qualifyBreadcrumbs(standalone.children, plugin.id);
+      const qualified = qualifyBreadcrumbs(standalone.children, plugin.id);
+      const children: RouteObject[] = standalone.capability
+        ? [
+            {
+              element: (
+                <PluginCapabilityGate capability={standalone.capability}>
+                  <Outlet />
+                </PluginCapabilityGate>
+              ),
+              children: qualified,
+            },
+          ]
+        : qualified;
       // Ownership marker for the composed-tree collision check: a plugin
       // must never shadow a core Studio route, wherever it mounts.
       const handle = { pluginStandaloneRoute: plugin.id };
@@ -213,11 +237,15 @@ export function assertStudioRouteCollisions(routes: RouteObject[]): void {
  */
 export function pluginRouteObjects(plugins = studioPlugins()): RouteObject[] {
   return plugins
-    .filter(
-      (plugin) =>
-        plugin.definition.routes && plugin.definition.routes.length > 0,
-    )
-    .map((plugin) => {
+    .map((plugin) => ({
+      plugin,
+      routes: [
+        ...hostedRouteObjects(plugin),
+        ...(plugin.definition.routes ?? []),
+      ],
+    }))
+    .filter(({ routes }) => routes.length > 0)
+    .map(({ plugin, routes }) => {
       const expected = `/plugins/${plugin.dir}`;
       if (plugin.route !== expected) {
         throw new Error(
@@ -232,7 +260,7 @@ export function pluginRouteObjects(plugins = studioPlugins()): RouteObject[] {
             <Outlet />
           </PluginRouteGate>
         ),
-        children: qualifyBreadcrumbs(plugin.definition.routes!, plugin.id),
+        children: qualifyBreadcrumbs(routes, plugin.id),
       };
     });
 }

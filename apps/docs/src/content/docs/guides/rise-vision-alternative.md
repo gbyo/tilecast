@@ -38,13 +38,13 @@ Sources for the comparison: [Rise Vision's pricing and feature matrix](https://w
 | Account security      | Single sign-on on eligible plans                                   | [Authenticator codes, passkeys and MFA policy](../../administration/sign-in-security/); passkeys need a secure context                              |
 | Disconnected playback | Local content storage; connected resources still need connectivity | [Prepared downloaded content](../../players/reliability-power-accessibility/) and cached schedules; live remote resources still need network access |
 
-Rise Vision's classroom screen sharing, integrated alerting and education templates are distinct advantages for schools that need those exact workflows. Tilecast can run general announcement boards, menus and scheduled school displays without a per-screen subscription. It is not a substitute for your district's approved emergency communications system.
+Rise Vision's classroom screen sharing, integrated alerting and education templates are distinct advantages for schools that need those exact workflows. Tilecast can run general announcement boards, menus and scheduled school displays without a per-screen subscription. Use your district's approved emergency communications system for emergency notices.
 
 ## Check classroom requirements
 
 Rise Vision documents digital signage, screen sharing and classroom alert features, with availability depending on the device. Check the [media player guide](https://help.risevision.com/hc/en-us/articles/115001817143-What-type-of-device-should-I-use-as-a-media-player) for the intended hardware.
 
-Tilecast can show announcements, cafeteria menus, published Layouts and scheduled content. It offers temporary presentations and platform-dependent presentation features. These are not a promise of compatibility with every classroom casting workflow or approved emergency alert system. Keep required emergency communications in the school's established systems.
+Tilecast can show announcements, cafeteria menus, published Layouts and scheduled content. It offers temporary presentations and platform-dependent presentation features. Test classroom casting on your devices and keep required emergency communications in the school's established systems.
 
 ## Compare a school pilot
 
@@ -58,4 +58,4 @@ Rise Vision may be preferable when the district needs its integrated classroom c
 - [Create cafeteria menu displays](../school-cafeteria-menu/).
 - [Manage staff access](../digital-signage-access-management/).
 
-Official product information reviewed December 1, 2026. This is not a classroom safety or performance assessment.
+Based on official product information reviewed December 1, 2026.

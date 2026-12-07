@@ -1,7 +1,7 @@
 # Tilecast Edge
 
 Tilecast Edge is the Linux player platform that replaces the Electron Linux
-Player. It has four processes:
+Player. Its main processes are:
 
 - `tilecastd` is the unprivileged Linux composition root. It constructs the
   shared Player services and connects credentials, renderer hosting, machine
@@ -22,23 +22,28 @@ Player. It has four processes:
   capabilities are reported. See
   [`docs/tilecast-edge.md`](../../docs/tilecast-edge.md) §4.4 and
   [`session-bridge/`](session-bridge/).
+- `tilecast-wayland-connector` is the separate user-session component for
+  the experimental Wayland desktop profile. It hands off the selected
+  compositor connection without access to the daemon credential socket.
+  See [desktop profile](../../docs/tilecast-edge-desktop.md) and
+  [release gates](../../docs/tilecast-edge-desktop-release-checklist.md).
 
 Two root programs install and change releases. Neither is a long-running
 service, and neither can read the device credential:
 
 - `tilecast-edge-migrate` installs the first release and runs the one-way
-  migration from the Electron player (M7). An operator starts it.
+  migration from the Electron player. An operator starts it.
 - `tilecast-edge-update` stages, activates, confirms and rolls back signed
-  updates (M10). Its socket starts it for `tilecastd`'s requests, and the
+  updates. Its socket starts it for `tilecastd`'s requests, and the
   update guard units run the previous release's copy of it. See
   [`docs/tilecast-edge-update-threat-review.md`](../../docs/tilecast-edge-update-threat-review.md).
 
 The Tilecast Server is the only authority. `tilecastd` reconciles directly
 from it and keeps playing from local state when it is unreachable.
 
-Milestones M1 to M10 and the M11 remote-web implementation are merged, and
-Edge is included in every Tilecast release. The test status of each feature and
-hardware class is in [`docs/tilecast-edge-readiness.md`](../../docs/tilecast-edge-readiness.md).
+Edge ships through the coordinated release process. The production reference
+profile and hardware evidence are in [`docs/tilecast-edge-qualification.md`](../../docs/tilecast-edge-qualification.md).
+The test status of each feature is in [`docs/tilecast-edge-readiness.md`](../../docs/tilecast-edge-readiness.md).
 
 The design is [`docs/tilecast-edge.md`](../../docs/tilecast-edge.md). The
 current state and the next work are in
@@ -58,8 +63,8 @@ for this directory are in [`AGENTS.md`](AGENTS.md).
 | `edge-release`          | Signed releases: the update envelope, the release manifest, the verified archive reader, and the one installer (stage, verify, activate) for migration and updates.     |
 | `tilecastd`             | Linux composition, lifecycle, IPC, Runtime projection, renderer adapter, hardware providers, and `import-legacy`.                                                       |
 | `tilecastctl`           | The operator command line over IPC.                                                                                                                                     |
-| `tilecast-edge-migrate` | The root installer and the one-way migration from the Electron player (M7).                                                                                             |
-| `tilecast-edge-update`  | The root update helper: five fixed operations on its socket, the root transaction record, and the guard (M10).                                                          |
+| `tilecast-edge-migrate` | The root installer and the one-way migration from the Electron player.                                                                                                  |
+| `tilecast-edge-update`  | The root update helper: five fixed operations on its socket, the root transaction record, and the guard.                                                                |
 | `tilecast-airplay`      | The unprivileged AirPlay supervisor: one control connection from `tilecastd`, the release's `uxplay` with a fixed argument vector (`docs/tilecast-edge-airplay.md`).    |
 
 ### Dependency direction
@@ -133,7 +138,8 @@ it does not use `default-members` as a filter. The root build directory
 is `target/`. `CARGO_TARGET_DIR` overrides it in CI.
 
 Linux is the target platform. From `apps/edge`, run the same checks in the
-development image:
+development image. It uses Debian Sid for WPE WebKit and Node 22 from the
+official Node image for Runtime builds.
 
 ```sh
 docker build -t tilecast-wpe-dev -f renderer-wpe/ci/Dockerfile renderer-wpe/ci

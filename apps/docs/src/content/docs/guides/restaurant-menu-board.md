@@ -7,7 +7,7 @@ A digital menu board should show the items a customer can order right now. Decid
 
 ## Choose a menu format
 
-Use a static image if the entire menu changes as one document. If prices and headings change independently, build a [Layout](../../layouts/) with text and image regions. A single published Layout stays on screen, rather than rotating to another item while a customer reads.
+Use a static image if the entire menu changes as one document. If prices and headings change independently, build a [Layout](../../layouts/) with text and image regions. Keep one Layout on screen while customers read.
 
 For a counter with three screens, divide the menu by category, such as main dishes, drinks and sides. Create a separate presentation for each board. Group displays only when they should share the same presentation or schedule.
 

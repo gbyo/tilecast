@@ -91,6 +91,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "external_presentation",
         sql: include_str!("../migrations/0014_external_presentation.sql"),
     },
+    Migration {
+        version: 15,
+        name: "update_signature_size",
+        sql: include_str!("../migrations/0015_update_signature_size.sql"),
+    },
 ];
 
 pub fn latest_schema_version() -> u32 {

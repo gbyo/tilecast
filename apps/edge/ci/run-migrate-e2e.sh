@@ -39,6 +39,7 @@ start
 require_webkit_userns "$name"
 inside preflight
 inside setup
+inside runtime-display-mask
 inside import-failure
 inside crash
 inside start-settling
@@ -47,6 +48,7 @@ docker kill "$name" >/dev/null
 start
 inside after-reboot
 inside accept
+inside accepted-display-ownership
 echo "== power loss after acceptance"
 docker kill "$name" >/dev/null
 start

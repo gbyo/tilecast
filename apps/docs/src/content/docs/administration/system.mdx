@@ -12,3 +12,153 @@ Use the information Tilecast reports here to check server state. A browser reque
 For checks outside Studio, see the [installation readiness checks](../../installation/#check-server-readiness).
 
 For a Player problem, use [Player commands](../../operations/player-commands/) and the screen's Activity page instead of server maintenance controls.
+
+## Installation information
+
+The System section groups the overview, network, updates, storage,
+performance, backups, email, and diagnostics. In a Container installation,
+Studio reports the Server's measurements and the settings it reads from
+your container configuration. Change deployment settings, including SMTP,
+in your container configuration and restart the Server.
+
+Use **Email** to see whether a mail relay is configured and send a test
+message to your own address. Notification rules are separate from the
+mail relay. If a test fails, check the mail server address, credentials,
+and connection security.
+
+## Managed installations
+
+In a [Tilecast Managed installation](../managed/), the setup code protects
+first-run setup. An Owner can finish or resume guided setup from Studio.
+
+The System section also shows host service health and maintenance jobs.
+An Owner can request repairs, restart Tilecast services, view recent
+service logs, and configure the mail relay. Applying mail settings
+restarts Tilecast, so Studio may disconnect briefly; it follows the
+operation when the Server returns. The Supervisor restores the previous
+configuration if the Server does not become ready.
+
+### Server settings
+
+In **System → Overview**, Owners can set the log level and enable or disable
+the online Google Fonts catalog. Debug logging provides additional detail and
+can increase log volume. Disabling the catalog does not remove previously
+imported or uploaded fonts.
+
+### Storage and performance
+
+Owners can change **Media workers** in **System → Performance**. More
+workers can process more uploads at the same time, but use more CPU and memory.
+Set the maximum video width, height and frame rate to control compatibility
+processing for new videos. Lower limits can reduce playback file size and
+Player resource use. The original aspect ratio is preserved. Tilecast does
+not automatically reprocess existing playback files.
+
+The **Scheduling capacity** section sets limits for new schedules and targets
+per schedule. The deployment prefetch ceiling determines how far ahead
+Players can prepare scheduled content. The organization can choose a shorter
+window. Lowering the ceiling may reduce offline preparation; it does not
+delete existing schedules.
+
+Review both Performance sections and select **Apply and restart** to apply
+all changes together. The Server restarts briefly, and Players continue
+playing cached content.
+
+If another Owner changes the configuration while you're editing, Studio keeps
+your draft. Review the change notice and choose whether to keep your edits
+against the latest configuration or discard them before applying.
+
+In **System → Storage**, set the Server's maximum upload size, minimum free
+space to reserve for media, and retention period for cached Player releases.
+The organization upload limit can be lower than the Server's ceiling.
+Review the values and select **Apply and restart**. Tilecast applies the
+settings in a maintenance job and restores the previous configuration if
+the Server does not become ready. This does not change the storage paths.
+Container and older Supervisors display these settings without editing controls.
+
+If the Supervisor is disconnected, Studio still identifies the installation
+as Managed. Host actions are unavailable until the connection returns.
+Local administration remains available on the host.
+If the restricted Server socket is unavailable at Supervisor startup,
+the local management socket still accepts requests. Restore the Server
+socket unit and restart the Supervisor to reconnect Studio.
+
+An Owner can also change how Tilecast is reached under **Settings** >
+**System** > **Network**. See [Network setup on Tilecast Managed](#network-setup-on-tilecast-managed).
+
+The normal Container installer remains the supported way to install
+Tilecast.
+
+### Restore during setup
+
+On a fresh Managed development installation, the first setup screen can
+offer **Restore an existing installation** instead of creating an Owner.
+Enter the setup code from the host, then choose a backup archive on this
+server or an installation in an off-site backup repository. Type
+`RESTORE` to confirm. The restore replaces the fresh installation, and you
+sign in with an account from the backup.
+
+Studio cannot upload an archive. To use an archive file from another
+machine, copy it to the host and run:
+
+```sh
+sudo tilecast-admin recovery import /path/to/tilecast-backup.tar
+```
+
+The import verifies the archive and adds it to the list of local backups.
+If a restore fails, you can return to the confirmation screen or exit the
+wizard. If the final connection check fails, retry it from the progress
+screen.
+
+Moving an existing Container installation to Managed (adoption) and
+returning to Container are host commands, `tilecast-admin adopt` and
+`tilecast-admin detach`. Before returning to Managed with
+`tilecast-admin attach`, stop the Container project. Attach refuses a
+database schema that the saved Managed Server cannot support. See
+[Managed adoption and recovery](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-managed-adoption.md).
+
+## Network setup on Tilecast Managed
+
+On a Managed installation, the Network page shows the Studio
+address, the addresses screens use, discovery, and the HTTPS certificate.
+An Owner chooses one of these setups:
+
+| Setup                        | Use it when                                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------------------------------- |
+| Local network only           | Studio and screens are all at one site. Nothing is reachable from the Internet.                   |
+| Local screens, remote Studio | Staff need Studio from anywhere, and screens at the site must keep working during an outage.      |
+| Cloudflare Tunnel            | You have a domain in Cloudflare and don't want to open router ports.                              |
+| HTTPS with your domain       | You control a domain's DNS and can forward ports 80 and 443 to the Tilecast host.                 |
+| Your reverse proxy           | You already run Caddy, nginx, Traefik, Apache, or another proxy. Tilecast shows example settings. |
+
+Studio checks the addresses, ports, and DNS before anything changes. When
+the Studio address moves, open the new address within 10 minutes, sign in,
+and select **Keep this address**. If nobody confirms, Tilecast puts the
+previous settings back. Screens, accounts, and content are not changed.
+Passkeys belong to an address, so people who use them add new ones at the
+new address.
+
+If no address works after a change, run one of these on the host:
+
+```sh title="Undo a change that waits for confirmation"
+sudo tilecast-admin network cancel
+```
+
+```sh title="Go back to local access only"
+sudo tilecast-admin network reset
+```
+
+If the current local address or hostname is also broken, recover on the host
+only instead. This disables both local and remote Player connections and
+keeps Studio available through an SSH tunnel to the existing recovery port.
+
+```sh
+sudo tilecast-admin network reset --loopback-only
+```
+
+For local screens, use a private IPv4 address or a `.local` hostname that resolves to the host. Shared IPv4 and unique-local IPv6 bindings require the `.local` hostname for Player compatibility.
+
+The Network page shows the local address and a Linux
+install command that writes the local address into the Player, so you
+don't need to edit the Player service. The engineering contract is in
+[Tilecast Managed networking](https://github.com/gbyo/tilecast/blob/main/docs/tilecast-managed.md#networking).

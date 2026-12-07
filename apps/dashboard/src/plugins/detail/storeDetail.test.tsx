@@ -69,6 +69,13 @@ let check: PackageUpdateCheck | undefined;
 let removeError: unknown;
 let rollbackError: unknown;
 let calls: Call[] = [];
+let managedPlaylists: Array<{
+  playlistId: string;
+  name: string;
+  packageId: string;
+  packageName: string;
+  packageVersion: string;
+}> = [];
 /** Holds every review resolution until released, to settle it after a navigation. */
 let resolveGate: Promise<void> | undefined;
 let viewport: { compact: boolean; wide: boolean } = {
@@ -116,6 +123,7 @@ beforeEach(async () => {
   removeError = undefined;
   rollbackError = undefined;
   calls = [];
+  managedPlaylists = [];
   resolveGate = undefined;
   viewport = { compact: false, wide: false };
   stubViewport({});
@@ -137,6 +145,11 @@ beforeEach(async () => {
           json(404, { error: { code: "plugin_not_found", message: "Gone." } }),
         );
 
+      if (path === "/package-playlists" && method === "GET") {
+        return Promise.resolve(
+          json(200, { data: { items: managedPlaylists } }),
+        );
+      }
       if (path.startsWith("/plugin-store/") && method === "GET") {
         const entry = entries[id];
         return entry ? Promise.resolve(json(200, { data: entry })) : missing();
@@ -604,15 +617,54 @@ describe("Marketplace detail page", () => {
     }
   });
 
-  it("states that contributions and permissions come with the install review", async () => {
+  const resolutions = () =>
+    calls.filter((call) => call.path.endsWith("/resolve"));
+
+  it("lists what the package adds and requests before it is installed", async () => {
+    reviews["acme.weather"] = installReview({
+      packageId: "acme.weather",
+      contributions: [{ type: "widget", path: "./widgets/forecast" }],
+      capabilities: richCapabilities,
+    });
+    renderDetail("acme.weather");
+    expect(await screen.findByText("Network access")).toBeVisible();
+    expect(screen.getByText("Local storage")).toBeVisible();
+    const adds = screen.getByRole("region", { name: "What this plugin adds" });
+    expect(within(adds).getByText("Forecast")).toBeVisible();
+    expect(resolutions()).toEqual([
+      { method: "POST", path: "/plugin-store/acme.weather/resolve" },
+    ]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("refers to the install review when the package cannot be read", async () => {
+    reviews = {};
     renderDetail("acme.weather");
     expect(
-      await screen.findByRole("heading", { name: "What this plugin adds" }),
-    ).toBeVisible();
-    expect(
-      screen.getByText(/What it adds is listed in the install review/),
+      await screen.findByText(/What it adds is listed in the install review/),
     ).toBeVisible();
     expect(screen.getByText(/Requested permissions are listed/)).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("does not read the package for someone who cannot install it", async () => {
+    auth.role = "editor";
+    renderDetail("acme.weather");
+    expect(
+      await screen.findByText(/Requested permissions are listed/),
+    ).toBeVisible();
+    expect(resolutions()).toEqual([]);
+  });
+
+  it("does not read the Marketplace package once it is installed", async () => {
+    entries["acme.weather"] = marketplaceEntry({ installed: true });
+    packages["acme.weather"] = installedPackage({
+      packageId: "acme.weather",
+      capabilities: richCapabilities,
+    });
+    renderDetail("acme.weather");
+    expect(await screen.findByText("Network access")).toBeVisible();
+    expect(resolutions()).toEqual([]);
   });
 
   it("uses the Marketplace artwork and falls back to the generic icon", async () => {
@@ -981,6 +1033,38 @@ describe("Installed package", () => {
       "src",
       "/api/v1/packages/acme.weather/studio/frame",
     );
+  });
+
+  it("shows an installed managed presentation to a Viewer without package management", async () => {
+    auth.role = "viewer";
+    packages["acme.weather"] = installedPackage({
+      packageId: "acme.weather",
+      capabilities: {
+        services: [
+          {
+            id: "managed-presentations.manage",
+            version: 1,
+            name: "Managed presentations",
+            description: "Manage package presentations.",
+            category: "manage",
+            operations: [],
+          },
+        ],
+      },
+    });
+    managedPlaylists = [
+      {
+        playlistId: "managed-1",
+        name: "Lobby Weather",
+        packageId: "acme.weather",
+        packageName: "Weather",
+        packageVersion: "1.0.0",
+      },
+    ];
+    renderDetail("acme.weather");
+    expect(await screen.findByText("Lobby Weather")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Preview" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
   });
 
   it("hides the Studio UI card from someone who cannot manage packages", async () => {

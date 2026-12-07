@@ -63,6 +63,8 @@ pub enum SelfTestRenderer {
 struct Unit {
     enabled: bool,
     active: bool,
+    masked: bool,
+    runtime_masked: bool,
 }
 
 #[derive(Debug)]
@@ -94,6 +96,8 @@ pub struct World {
     pub imports: usize,
     daemon_started_ms: i64,
     pub has_display_manager: bool,
+    pub display_mask_ineffective: bool,
+    pub display_returns_during_settlement: bool,
     pub legacy_installed: bool,
     pub desktop_selected: bool,
     pub desktop_probe_passes: bool,
@@ -108,8 +112,8 @@ pub struct FakeHost {
 impl FakeHost {
     pub fn migration() -> Self {
         let mut units = HashMap::new();
-        units.insert("gdm3.service".to_owned(), Unit { enabled: true, active: true });
-        units.insert(CONSOLE_UNIT.to_owned(), Unit { enabled: true, active: false });
+        units.insert("gdm3.service".to_owned(), Unit { enabled: true, active: true, ..Unit::default() });
+        units.insert(CONSOLE_UNIT.to_owned(), Unit { enabled: true, ..Unit::default() });
         let legacy_files = [
             ("installation.json", &b"{\"playerInstallationId\":\"p\"}"[..]),
             ("credential.json", b"{\"deviceCredential\":\"secret\"}"),
@@ -142,6 +146,8 @@ impl FakeHost {
                 imports: 0,
                 daemon_started_ms: 0,
                 has_display_manager: true,
+                display_mask_ineffective: false,
+                display_returns_during_settlement: false,
                 legacy_installed: true,
                 desktop_selected: false,
                 desktop_probe_passes: true,
@@ -176,12 +182,39 @@ impl FakeHost {
         (unit.enabled, unit.active)
     }
 
+    pub fn display_manager_masked(&self) -> bool {
+        self.world().units.get("gdm3.service").is_some_and(|unit| unit.masked)
+    }
+
+    /// Simulate an administrator mask that predates the migration.
+    pub fn preexisting_display_mask(&self) {
+        let mut world = self.world();
+        let unit = world.units.get_mut("gdm3.service").unwrap();
+        unit.masked = true;
+        unit.enabled = false;
+        unit.active = false;
+    }
+
+    /// A runtime mask leaves the persistent boot link intact.
+    pub fn runtime_display_mask(&self) {
+        let mut world = self.world();
+        let unit = world.units.get_mut("gdm3.service").unwrap();
+        unit.runtime_masked = true;
+        unit.active = false;
+    }
+
+    /// A package restores its boot link after a successful migration.
+    pub fn restore_display_manager_boot_link(&self) {
+        self.world().units.get_mut("gdm3.service").unwrap().enabled = true;
+    }
+
     /// A reboot: runtime state is lost and enabled units start after the
     /// boot recovery has run (which is ordered before them).
     pub fn reboot(&self) {
         let mut world = self.world();
         for unit in world.units.values_mut() {
             unit.active = false;
+            unit.runtime_masked = false;
         }
         world.legacy.1 = false;
         world.probation = false;
@@ -192,7 +225,11 @@ impl FakeHost {
         let mut world = self.world();
         let names: Vec<String> = world.units.keys().cloned().collect();
         for name in names {
-            if world.units[&name].enabled && !name.contains("migrate") {
+            if world.units[&name].enabled
+                && !world.units[&name].masked
+                && !world.units[&name].runtime_masked
+                && !name.contains("migrate")
+            {
                 world.units.get_mut(&name).unwrap().active = true;
             }
         }
@@ -293,7 +330,14 @@ impl Host for FakeHost {
             return Ok(UnitState::default());
         }
         let unit = world.units.get(id).copied().unwrap_or_default();
-        Ok(UnitState { loaded: true, id: id.to_owned(), enabled: unit.enabled, active: unit.active })
+        Ok(UnitState {
+            loaded: !unit.masked && !unit.runtime_masked,
+            id: id.to_owned(),
+            enabled: unit.enabled && !unit.masked && !unit.runtime_masked,
+            masked: unit.masked,
+            runtime_masked: unit.runtime_masked,
+            active: unit.active,
+        })
     }
 
     async fn enable(&self, units: &[&str]) -> Result<(), HostError> {
@@ -310,6 +354,19 @@ impl Host for FakeHost {
         for unit in units {
             world.units.entry(resolve(unit).to_owned()).or_default().enabled = false;
         }
+        Ok(())
+    }
+
+    async fn mask_display_manager(&self, unit: &str) -> Result<(), HostError> {
+        let mut world = self.world();
+        if !world.display_mask_ineffective {
+            world.units.entry(resolve(unit).to_owned()).or_default().masked = true;
+        }
+        Ok(())
+    }
+
+    async fn unmask_display_manager(&self, unit: &str) -> Result<(), HostError> {
+        self.world().units.entry(resolve(unit).to_owned()).or_default().masked = false;
         Ok(())
     }
 
@@ -441,6 +498,8 @@ impl Host for FakeHost {
             loaded: world.legacy_installed,
             id: LEGACY_UNIT.into(),
             enabled: world.legacy.0,
+            masked: false,
+            runtime_masked: false,
             active: world.legacy.1,
         })
     }
@@ -549,6 +608,11 @@ impl Host for FakeHost {
         let mut world = self.world();
         if world.edge == Edge::LegacyReturns && world.now_ms - world.daemon_started_ms > 20_000 {
             world.legacy.1 = true;
+        }
+        if world.display_returns_during_settlement && world.now_ms - world.daemon_started_ms > 20_000 {
+            let manager = world.units.get_mut("gdm3.service").unwrap();
+            manager.masked = false;
+            manager.active = true;
         }
         world.status()
     }

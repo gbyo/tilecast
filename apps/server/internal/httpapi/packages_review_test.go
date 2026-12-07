@@ -2,6 +2,8 @@ package httpapi
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/installer"
@@ -160,5 +162,47 @@ func TestRenderReviewRefusesUnknownServiceGrant(t *testing.T) {
 	}
 	if _, err := renderReview(resolution, installer.InstalledPackage{}, false, nil); err == nil {
 		t.Fatal("renderReview rendered an unknown service grant")
+	}
+}
+
+func TestRenderReviewIncludesConnectionsAndSettings(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "packages", "package-sdk", "testdata", "manifests", "valid", "v5-settings-connections.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifest, err := packagemanifest.Parse(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	review, err := renderReview(pipeline.Resolution{Manifest: manifest}, installer.InstalledPackage{}, false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := json.Marshal(review)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var decoded struct {
+		Settings struct {
+			Organization []struct {
+				Key     string `json:"key"`
+				Control string `json:"control"`
+			} `json:"organization"`
+		} `json:"settings"`
+		Capabilities struct {
+			Connections []reviewConnection `json:"connections"`
+		} `json:"capabilities"`
+	}
+	if err := json.Unmarshal(encoded, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	connections := decoded.Capabilities.Connections
+	if len(connections) != 1 || connections[0].Hosts[0] != "api.github.com" || connections[0].Methods[0] != "GET" ||
+		connections[0].MaxResponseBytes != 524288 || connections[0].TimeoutSeconds != 10 {
+		t.Fatalf("connections = %+v", connections)
+	}
+	fields := decoded.Settings.Organization
+	if len(fields) != 3 || fields[1].Key != "token" || fields[1].Control != "secret" {
+		t.Fatalf("settings = %+v", fields)
 	}
 }

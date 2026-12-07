@@ -3,7 +3,7 @@ title: "Design digital signage content people can read"
 description: "Plan readable typography, contrast, durations and layouts for screens viewed at a distance."
 ---
 
-A display is not a printed page enlarged to television size. People may see it while walking, at an angle or from the other side of a room. Design the message for the time and distance available.
+People may read a display while walking, at an angle or from the other side of a room. Design the message for the time and distance available.
 
 ## Start with the message
 

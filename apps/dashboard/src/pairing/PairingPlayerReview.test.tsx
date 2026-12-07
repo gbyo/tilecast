@@ -55,6 +55,28 @@ describe("PairingPlayerReview", () => {
     expect(screen.queryByText("Previously paired")).not.toBeInTheDocument();
   });
 
+  it("shows conditional Legacy guidance for Linux and keeps other platforms clear", () => {
+    const req = pairingRequest();
+    const { rerender } = render(
+      <PairingPlayerReview
+        request={{ ...req, metadata: { ...req.metadata, platform: "linux" } }}
+      />,
+    );
+    expect(screen.getByText("Choose the right Linux Player")).toBeVisible();
+    expect(
+      screen.getByText(/Legacy Linux is retired\. Use Tilecast Edge/),
+    ).toBeVisible();
+    rerender(
+      <PairingPlayerReview
+        request={{ ...req, metadata: { ...req.metadata, platform: "browser" } }}
+      />,
+    );
+    expect(
+      screen.queryByText("Choose the right Linux Player"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("Browser Player limitations")).toBeVisible();
+  });
+
   it("marks a previously paired player", () => {
     render(
       <PairingPlayerReview

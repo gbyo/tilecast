@@ -1,8 +1,29 @@
 {
+  "phoneSetup": {
+    "title": "使用手机设置",
+    "body": "将此 Studio 地址发送到屏幕。屏幕连接后仍需批准。",
+    "send": "发送地址",
+    "sent": "地址已发送。请等待屏幕显示六字符配对码，然后在下方输入或扫描新的二维码。",
+    "expired": "此设置码已使用或已过期。如果屏幕已显示配对码，请继续。否则请扫描当前设置二维码。",
+    "failed": "无法确认发送结果。请先查看屏幕再重试，或在屏幕上输入服务器地址。",
+    "httpsRequired": "手机设置需要 HTTPS。请改为在屏幕上输入地址。",
+    "connectStep": "1 · 连接",
+    "approveStep": "2 · 批准",
+    "continueTitle": "请查看屏幕",
+    "serverAddress": "服务器地址",
+    "checking": "正在检查服务器…",
+    "identityError": "无法检查服务器。请检查网络连接后重试。",
+    "pairingDisabled": "此服务器已关闭屏幕配对。请联系管理员启用。",
+    "sending": "正在发送地址…",
+    "retry": "重试",
+    "useCode": "改用配对码",
+    "check": "如果屏幕显示六字符配对码，请在此输入。否则，请通过网络发现或手动输入地址连接屏幕。",
+    "invalid": "此设置二维码无效。请扫描屏幕上的当前二维码，或手动连接。"
+  },
   "edgeInstall": {
     "installTitle": "安装 Linux Player",
     "migrationTitle": "升级到 Tilecast Edge",
-    "requirements": "专用 Linux 标牌推荐使用 Tilecast Edge。请使用支持 DRM/KMS 输出的兼容 Debian 13 计算机。如果需要保留桌面会话或使用屏幕组 AirPlay，请继续使用 AppImage Player。",
+    "requirements": "专用 Linux 标牌推荐使用 Tilecast Edge。请使用支持 DRM/KMS 输出的兼容 Debian 13 计算机。Linux Legacy 已停止维护。迁移前请检查兼容性；Edge 桌面模式仍处于实验阶段，且不支持显示组 AirPlay。",
     "reported": "上报的 Player：{{player}} · Linux · {{hardware}} · {{architecture}}",
     "compatibilityUnknown": "硬件兼容性未知。迁移前，请在此计算机上运行安装程序的初步检查。",
     "confirmArchitecture": "未报告此计算机的架构。可用性取决于此计算机。请在其上运行 uname -m，然后选择结果以检查是否有匹配的缓存版本。",
@@ -234,17 +255,17 @@
     "selection": "选择和替代方案",
     "precedence": "优先级 {{priority}} · 目标特异性 {{specificity}}",
     "synchronization": "报告同步",
-    "synchronizationLimit": "清单同步并不能证明内容准备就绪或播放成功。",
+    "synchronizationLimit": "请另行检查下载和播放状态。",
     "capabilities": "报告Widget演示支持",
-    "capabilityLimit": "报告的支持不建立媒体准备情况、解码器行为、网络访问或实际渲染。",
-    "boundaryLimit": "下次重新评估可能会保持所选内容不变。未来的预测使用当前配置和最新报告的 Player 状态。",
-    "observationLimit": "这是预期的选择，而不是显示屏上出现的内容的证明。",
+    "capabilityLimit": "请分别检查媒体是否就绪、网络访问和播放状态。",
+    "boundaryLimit": "下次检查排程时，内容可能保持不变。预测依据当前设置和播放器的最新报告。",
+    "observationLimit": "查看播放历史：",
     "viewActivity": "查看Player确认的活动",
     "recordedPresentation": "录制的演示文稿",
     "recordedRevision": "{{type}} · 修订版 {{revision}}",
     "recordedInterval": "录制窗口",
     "openWindow": "打开录制窗口",
-    "historyGap": "没有记录的期望涵盖这一瞬间。当前的任务无法填补这一历史空白。",
+    "historyGap": "此时间没有预期播放记录。",
     "presentationId": "演示ID",
     "revision": "修订版",
     "recordedSource": "录制来源",
@@ -490,6 +511,7 @@
       "gatewayUpdated": "AirPlay 网关已更新。",
       "playlistsGroup": "播放列表",
       "layoutsGroup": "布局",
+      "packagePlaylistsGroup": "来自扩展包",
       "fallbackSearch": "搜索播放列表和布局...",
       "fallbackNoMatch": "没有匹配的演示文稿",
       "fallbackHint": "选择“无后备演示”以删除分配。",
@@ -625,7 +647,7 @@
     "browser": "浏览器 Player",
     "linux": "Linux",
     "edge": "Tilecast 边缘",
-    "legacyLinux": "Linux Player（旧版）",
+    "legacyLinux": "Linux Player（旧版，已停用）",
     "windows": "Windows Player",
     "fireTv": "消防电视",
     "googleTv": "谷歌电视",
@@ -1167,14 +1189,14 @@
     "retryRecovery": "重试恢复",
     "exitSafe": "退出安全模式",
     "autostartTitle": "Linux自动启动",
-    "autostartBody": "安装玩家自己的 systemd 用户服务，以便它以图形会话启动并在任何退出后重新启动。播放器运行时设置是安全的：Tilecast 捕获此 AppImage 的显示、数据目录和服务器地址，写入并启用服务，并且不会启动重复的进程。当前的手动进程将继续运行，直到下一次受控重新启动、会话重新启动或重新引导（此时 systemd 取得所有权）。您自己编写的服务文件永远不会被覆盖。启动时开始的图形会话（自动登录或信息亭合成器）保留操作系统设置。",
+    "autostartBody": "创建 systemd 用户服务，在登录图形会话时启动播放器，退出后自动重启。当前播放器继续运行至下次重启，自定义服务保持不变。要在开机时播放，请在 Linux 中配置自动登录或自助终端会话。",
     "setupAutostart": "设置自动启动",
     "removeAutostartTitle": "删除播放器自动启动？",
     "removeAutostartBody": "该屏幕现在将继续播放，但在重新启动或播放器更新后不会自行返回。",
     "removeAutostartAction": "删除自动启动",
     "removeAutostart": "删除自动启动",
     "displayTitle": "显示控制",
-    "displayBody": "Player 连接和显示电源是独立的状态。仅针对该玩家报告的能力显示控件；提供程序命令具有有限的超时时间，并且可能会在没有确认面板状态的情况下发送报告。",
+    "displayBody": "可用控件取决于播放器报告的功能。发送命令后，请检查显示器报告的电源状态。",
     "powerOn": "开机显示",
     "powerOff": "断电显示",
     "inputTitle": "设置显示输入",
@@ -1220,7 +1242,7 @@
     "disableBody": "播放器将保持配对和连接状态，但普通的预定播放将停止。",
     "disableAction": "禁用播放",
     "enablePlayback": "启用播放",
-    "commandQueued": "命令排队；这并不意味着它已经完成。",
+    "commandQueued": "命令已加入队列。",
     "unknownCommand": "未知命令",
     "noResult": "还没有结果",
     "recentOps": "最近的操作",
@@ -1483,6 +1505,10 @@
     }
   },
   "livePreview": {
+    "startupFailure": {
+      "drm_display_unavailable": "Edge 无法打开图形设备。在专用标牌播放器上，请检查桌面显示管理器是否正在运行。",
+      "renderer_startup_failed": "请查看播放器上的渲染器服务日志。"
+    },
     "title": "实时预览",
     "onDemand": "按需",
     "watchLive": "观看直播",
@@ -1591,6 +1617,8 @@
       "unknown": "未知"
     },
     "causes": {
+      "drm_display_unavailable": "DRM 显示不可用",
+      "renderer_startup_failed": "渲染器启动失败",
       "screen_disabled": "屏幕禁用",
       "credential_revoked": "凭证被吊销",
       "awaiting_player": "等待玩家",
@@ -1617,5 +1645,76 @@
       "incompatible": "不兼容",
       "waiting_for_progress": "等待进展"
     }
+  },
+  "setup": {
+    "title": "添加屏幕",
+    "chooseTitle": "选择播放器设备",
+    "chooseDescription": "显示屏将连接什么设备？",
+    "stage": "第 {{step}} 步，共 {{total}} 步",
+    "deviceStep": "选择设备",
+    "installStep": "安装并连接",
+    "devices": {
+      "edge": {
+        "name": "Tilecast Edge",
+        "description": "适用于专用数字标牌计算机的 Tilecast Edge。"
+      },
+      "android": {
+        "name": "Android TV / Fire TV",
+        "description": "Android TV、Google TV 和 Fire TV 设备。"
+      },
+      "windows": {
+        "name": "Windows",
+        "description": "Windows 10 或 11 电脑和迷你电脑。"
+      },
+      "browser": {
+        "name": "网页浏览器",
+        "description": "创建私密启动链接，无需安装播放器。"
+      }
+    },
+    "experimental": "实验性",
+    "install": {
+      "edge": {
+        "title": "设置 Tilecast Edge",
+        "description": "在兼容的专用 Linux 显示设备上使用 Edge。",
+        "instructions": "在 Linux 计算机上按安装指南验证签名版本，并以管理员权限运行安装程序。Edge 会在开机时启动。"
+      },
+      "android": {
+        "title": "设置 Android TV 或 Fire TV",
+        "description": "在电视上安装已签名的 Tilecast Player APK。",
+        "instructions": "将 APK 传输至电视，用常用应用安装器打开，然后启动 Tilecast Player。如果 Android 要求安装权限，请参阅指南。"
+      },
+      "windows": {
+        "title": "在 Windows 上设置 Tilecast Player",
+        "description": "为电脑选择已签名的 MSIX 软件包。",
+        "instructions": "确认已安装 WebView2 且软件包发布者受信任。使用应用安装程序打开并安装 MSIX，然后从开始菜单启动 Tilecast Player。"
+      }
+    },
+    "edgeNoticeTitle": "仅用于专用显示设备",
+    "edgeNotice": "使用带 DRM/KMS 输出的兼容 Debian 13 计算机。Edge 将接管显示器；如已有 Legacy 安装，请参阅迁移指南。",
+    "download": "下载播放器",
+    "architecture": "设备架构",
+    "loadingDownloads": "正在检查可用下载…",
+    "loadError": "无法加载安装下载和服务器地址。",
+    "stableRelease": "稳定版 · {{version}}",
+    "verifiedCached": "已验证，可从此服务器下载",
+    "downloadRelease": "下载",
+    "downloadInBrowser": "要下载此软件包，请在网页浏览器中打开 Studio 并登录此服务器。",
+    "noCachedRelease": "此设备没有已缓存的已验证稳定版软件包。",
+    "installationGuide": "安装指南",
+    "installPlayer": "在设备上安装",
+    "connect": "连接到此服务器",
+    "connectDescription": "如果 Tilecast Player 未找到此服务器，请输入下方地址。",
+    "copyServer": "复制服务器地址",
+    "codeHint": "显示屏出现配对码后继续。",
+    "migrateGuide": "迁移现有播放器",
+    "haveCode": "我有配对码",
+    "continue": "继续",
+    "back": "返回",
+    "copy": "复制",
+    "copied": "已复制到剪贴板",
+    "copyFailed": "无法复制，请手动选择并复制文本。",
+    "manageDownloads": "管理播放器下载",
+    "connectNoAddress": "打开 Tilecast Player 并发现服务器，或重试加载上方的服务器地址。",
+    "recommended": "推荐"
   }
 }

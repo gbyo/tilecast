@@ -37,7 +37,7 @@ Sources for the comparison: [TelemetryTV's plan matrix](https://www.telemetrytv.
 | Team permissions      | Team and user role controls                               | [Built-in and custom roles](../../administration/users-and-roles/) with [content and screen scopes](../../administration/roles-and-content-access/) |
 | Disconnected playback | Media caching; not every app is cacheable                 | [Prepared downloaded content](../../players/reliability-power-accessibility/) and cached schedules; live remote resources still need network access |
 
-TelemetryTV's managed provisioning, authenticated dashboard capture and ad campaign tooling may be important to an existing installation. Tilecast can present dashboards through websites or structured data but does not promise the same authenticated screenshot service. Compare the data and device workflow before choosing.
+If you use TelemetryTV to capture a dashboard that requires sign-in, test the dashboard in your Tilecast setup. Tilecast can show a website or display the dashboard's underlying data through a Data Source.
 
 ## Compare dashboard playback
 
@@ -55,4 +55,4 @@ Use a pilot with your actual dashboard, device and publishing policy. Recreate p
 - [Monitor unattended screens](../digital-signage-monitoring/).
 - [Estimate deployment costs](../digital-signage-costs/).
 
-Official documentation reviewed December 1, 2026. No comparative benchmark was performed.
+Based on official documentation reviewed December 1, 2026.

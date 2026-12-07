@@ -1,6 +1,6 @@
 ---
 title: Download Tilecast
-description: Install Tilecast Server with Docker Compose, download the Android TV, Linux or Windows Player, or get Tilecast for iPhone and iPad.
+description: Choose a Tilecast Server installation method, download the Android TV, Linux or Windows Player, or get Tilecast for iPhone and iPad.
 template: splash
 editUrl: false
 lastUpdated: false
@@ -18,21 +18,32 @@ import {
 } from "@astrojs/starlight/components";
 import ProductFooter from "../../components/ProductFooter.astro";
 import ReleaseDownloads from "../../components/ReleaseDownloads.astro";
+import ManagedDownloads from "../../components/ManagedDownloads.astro";
 import downloads from "../../downloads.json";
 
 Install Tilecast Server once, then install a Player on each display.
 
 ## Tilecast Server
 
-<Card title="Docker Compose" icon="seti:docker">
+<Card title="Tilecast Managed" icon="setting">
+  A system service that installs, updates, and backs up Tilecast Server on a
+  dedicated Debian or Ubuntu computer.
+
+<ManagedDownloads release={downloads.managed} />
+
+[Tilecast Managed guide](../administration/managed/)
+
+</Card>
+
+<Card title="Tilecast Container" icon="seti:docker">
   Run the Server and Studio on your own computer. The Compose configuration
   includes PostgreSQL and uses the published Server image.
 
 <LinkButton href="../installation/" icon="right-arrow">
-  Install Tilecast Server
+  Install Tilecast Container
 </LinkButton>
 
-[Container images](https://github.com/gbyo?tab=packages) · [Server requirements](../setup/choose-a-server/)
+[Download the Container installer](/install-container.sh) · [Container images](https://github.com/gbyo?tab=packages)
 
 </Card>
 
@@ -73,7 +84,8 @@ Install Tilecast Server once, then install a Player on each display.
 ## Other installation options
 
 - [Find your setup](../setup/) if you need to choose hardware or a network configuration.
-- [Legacy Linux desktop Player](../players/install-linux/) if the device needs a graphical session.
+- [Migrate a retired Linux Player](../edge/migrate/) if you already have one installed.
+- [Changelog](/changelog/) for features, fixes and upgrade notes.
 - [All releases and previous versions](https://github.com/gbyo/tilecast/releases) for version-specific downloads and release notes.
 - [Release channels and updates](../reference/releases/) for version selection, compatibility and verification.
 

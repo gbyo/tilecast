@@ -18,6 +18,7 @@
     "generate": "node tools/generate-schema.ts"
   },
   "dependencies": {
+    "@tilecast/config-schema": "*",
     "zod": "^4.0.5"
   },
   "devDependencies": {

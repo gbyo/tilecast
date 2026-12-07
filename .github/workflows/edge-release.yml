@@ -72,6 +72,7 @@ concurrency:
 
 jobs:
   release:
+    environment: player-release-signing
     strategy:
       fail-fast: true
       matrix:
@@ -150,15 +151,29 @@ jobs:
             fi
           done
 
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: apps/server/go.mod
+          cache-dependency-path: apps/server/go.sum
+
+      - name: Build the policy-aware release signer
+        run: |
+          set -euo pipefail
+          (cd apps/server && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/tilecast-release-verify" ./cmd/tilecast-release-verify)
+
       - name: Materialize ephemeral signing files
         env:
           UPDATE_PRIVATE_KEY: ${{ secrets.TILECAST_UPDATE_MANIFEST_PRIVATE_KEY_PEM }}
           UPDATE_PUBLIC_KEY: ${{ secrets.TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_PEM }}
+          ML_DSA_PRIVATE_KEY: ${{ secrets.TILECAST_PLAYER_RELEASE_ML_DSA_PRIVATE_KEY_PEM }}
         run: |
           set -euo pipefail
           install -d -m 700 "$RUNNER_TEMP/tilecast-signing"
           printf '%s' "$UPDATE_PRIVATE_KEY" > "$RUNNER_TEMP/tilecast-signing/update-private.pem"
           printf '%s' "$UPDATE_PUBLIC_KEY" > "$RUNNER_TEMP/tilecast-signing/update-public.pem"
+          if [[ -n $ML_DSA_PRIVATE_KEY ]]; then
+            printf '%s' "$ML_DSA_PRIVATE_KEY" > "$RUNNER_TEMP/tilecast-signing/ml-dsa-private.pem"
+          fi
           chmod 600 "$RUNNER_TEMP/tilecast-signing/"*
           # The public key the screens trust must be the one in the repository.
           test "$(openssl pkey -pubin -in "$RUNNER_TEMP/tilecast-signing/update-public.pem" -outform DER | base64 -w0)" = \
@@ -183,6 +198,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/edge-release-cache" "$RUNNER_TEMP/edge-release"
           docker run --rm -v "$PWD:/src" -v "$RUNNER_TEMP/edge-release-cache:/cache" \
             -v "$RUNNER_TEMP/edge-release:/out" -v "$RUNNER_TEMP/tilecast-signing:/keys:ro" \
+            -v "$RUNNER_TEMP/tilecast-release-verify:/tools/tilecast-release-verify:ro" \
+            -e TILECAST_RELEASE_VERIFIER=/tools/tilecast-release-verify \
+            -e TILECAST_PLAYER_RELEASE_ML_DSA_PRIVATE_KEY=/keys/ml-dsa-private.pem \
             -e TILECAST_UPDATE_MANIFEST_PRIVATE_KEY=/keys/update-private.pem \
             -e TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_FILE=/keys/update-public.pem \
             -e TILECAST_EDGE_CHANNEL="$CHANNEL" \

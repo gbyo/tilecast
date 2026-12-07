@@ -15,6 +15,7 @@
     "./sandbox-bridge": "./src/sandbox-bridge.ts",
     "./discovery": "./src/discovery.ts",
     "./fixtures": "./src/fixtures.ts",
+    "./gallery": "./src/gallery.ts",
     "./identity": "./src/identity.ts",
     "./testing": "./src/testing.ts",
     "./schema/tilecast-widget.schema.json": "./schema/tilecast-widget.schema.json",
@@ -27,6 +28,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p ../../widgets/tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@tilecast/config-schema": "*",
     "zod": "^4.0.5"
   },
   "devDependencies": {

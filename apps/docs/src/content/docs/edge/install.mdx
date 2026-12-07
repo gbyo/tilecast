@@ -9,7 +9,7 @@ A clean install puts Edge on a Linux computer that doesn't run a Tilecast Player
 
 If the computer already runs the AppImage Player, [migrate it](../migrate/) instead. Don't install Edge over it.
 
-Keep the AppImage Player on computers that need their desktop session until the intended Wayland configuration is qualified. Dedicated direct-display Edge is recommended; the desktop profile is an advanced, experimental opt-in, not the default.
+The AppImage Player is retired. Dedicated direct-display Edge is recommended. If you need a desktop session, the Wayland profile is an advanced, experimental opt-in; X11 is not supported.
 
 ## Before you start
 
@@ -19,9 +19,11 @@ Keep the AppImage Player on computers that need their desktop session until the 
 
 ## Install from your Tilecast Server
 
-In Studio, open **Screens → Pair Screen** and expand **Install a Linux
-Player**. Studio shows which Stable releases are cached and offers an
-installation command for the Server's HTTPS public URL. If no release is cached, ask an
+In Studio, open **Screens → Fleet**, select **Add screen**, then choose
+**Tilecast Edge**. The guided setup defaults to dedicated-display installation;
+the migration guide is available for existing Legacy screens. Studio shows which Stable
+releases are cached and offers an installation command for the Server's HTTPS
+public URL. If no release is cached, ask an
 administrator with Player release access to prepare one.
 
 Run the preliminary check on the display computer. Replace the example URL
@@ -114,7 +116,7 @@ Server's release cache.
 
 ## Advanced: retain a Wayland desktop (experimental)
 
-Only use this path on a test screen with a signed release whose notes explicitly include desktop installation. It is not part of Edge's production qualification. Legacy remains supported, including on X11.
+Use desktop installation on a test screen with a signed Edge release that lists desktop support. For production, use the dedicated display setup.
 
 Start an active, unlocked local Wayland session for an unprivileged account. The compositor must supply presentation feedback and a usable output. For automatic reconnection on login, the session must start its systemd user graphical-session target and import its Wayland environment.
 
@@ -160,4 +162,4 @@ Don't copy, share, or delete `/var/lib/tilecast-edge/`. It holds the screen's pa
 
 Edge includes the Presentation Network helper, `tilecast-networkd`, in its signed release. Installing or updating Edge installs the helper and its service; you run no extra installer. If this screen will join a [Presentation Network](../../administration/presentation-networks/), the computer also needs Python 3, NetworkManager, and a Wi-Fi adapter. Edge never installs or enables NetworkManager, because that can change the network setup your Ethernet connection depends on. Without NetworkManager, Studio reports Presentation Networks as unsupported for this screen with the reason, and signage plays as usual. See [Presentation Networks](../../administration/presentation-networks/).
 
-Edge releases also include the AirPlay receiver service, `tilecast-airplay.socket`. It starts only when Edge asks for an AirPlay session. Single-screen AirPlay is an opt-in Beta while hardware qualification continues: open the Edge screen in Studio, go to **Settings**, and enable **AirPlay · Beta**. Display Group AirPlay still requires the AppImage Player.
+Edge releases also include the AirPlay receiver service, `tilecast-airplay.socket`. It starts only when Edge asks for an AirPlay session. Single-screen AirPlay is an opt-in Beta while hardware qualification continues: open the Edge screen in Studio, go to **Settings**, and enable **AirPlay · Beta**. Display Group AirPlay is not supported on Edge.

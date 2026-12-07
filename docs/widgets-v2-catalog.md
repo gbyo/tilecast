@@ -6,10 +6,9 @@ provider in the release catalog. The machine-readable table is
 (`apps/server/internal/contentdefs/catalog_decisions_test.go`) compares
 that table with the release catalog.
 
-This document completes
-[Widgets V2 authoring and first-wave migration](widgets-v2-authoring-and-first-wave.md)
-§14 PR 9. It follows [Widgets V2](widgets-v2.md) and the
-[content extension model](content-extension-model.md).
+This document is the binding provider-to-component compatibility catalog. It
+follows [Widgets V2](widgets-v2.md), [Widget authoring](widget-authoring.md),
+and the [extension architecture](content-extension-model.md).
 
 ## 1. Rules
 
@@ -32,18 +31,18 @@ This document completes
 
 The inventory used these surfaces on `main` at `dd2288a8`:
 
-| Surface                       | Location                                                                                     |
-| ----------------------------- | -------------------------------------------------------------------------------------------- |
-| Release definitions           | `apps/server/internal/contentdefs/definitions/*.json`                                        |
-| Widget modules                | `widgets/*/tilecast.widget.json`                                                             |
-| Studio legacy editor          | `NativeAppEditor` in `apps/dashboard/src/content/SourceEditors.tsx`                          |
-| Studio legacy previews        | `WidgetLivePreview.tsx`, `DeclarativePresentationPreview`, `AppPlacementPreview`             |
-| Server legacy normalizers     | `apps/server/internal/media/native_widgets.go`                                               |
-| Server legacy compiler        | `compileNativeRoot` in `apps/server/internal/playlists/presentation.go`                      |
-| Server template compiler      | `compileDefinitionPresentation` (release `presentationTemplate`)                             |
-| Player Runtime compatibility  | `packages/player-runtime/src/compat/` (`widget-render.ts`, `presentation-render.ts`)         |
-| Android native renderers      | `NativeWidgetPlayback.kt`, `ExpandedWidgetPlayback.kt`, `DeclarativePresentationPlayback.kt` |
-| Studio gallery and thumbnails | `WidgetProviderGallery`, `WidgetThumbnail.tsx`                                               |
+| Surface                      | Location                                                                                     |
+| ---------------------------- | -------------------------------------------------------------------------------------------- |
+| Release definitions          | `apps/server/internal/contentdefs/definitions/*.json`                                        |
+| Widget modules               | `widgets/*/tilecast.widget.json`                                                             |
+| Studio legacy editor         | `NativeAppEditor` in `apps/dashboard/src/content/SourceEditors.tsx`                          |
+| Studio legacy previews       | `WidgetLivePreview.tsx`, `DeclarativePresentationPreview`, `AppPlacementPreview`             |
+| Server legacy normalizers    | `apps/server/internal/media/native_widgets.go`                                               |
+| Server legacy compiler       | `compileNativeRoot` in `apps/server/internal/playlists/presentation.go`                      |
+| Server template compiler     | `compileDefinitionPresentation` (release `presentationTemplate`)                             |
+| Player Runtime compatibility | `packages/player-runtime/src/compat/` (`widget-render.ts`, `presentation-render.ts`)         |
+| Android native renderers     | `NativeWidgetPlayback.kt`, `ExpandedWidgetPlayback.kt`, `DeclarativePresentationPlayback.kt` |
+| Studio Widget Explorer       | `apps/dashboard/src/content/widget-explorer/`                                                |
 
 ## 3. Decisions
 
@@ -202,9 +201,9 @@ publishes the same typed object fields with semantic roles. Saved
 `school-status` rows keep working. Both sources use the generic
 `manual_object` projection; there is no status-specific adapter.
 
-## 7. Studio gallery
+## 7. Studio Widget Explorer
 
-The gallery shows these groups:
+The Widget Explorer shows these groups:
 
 - **Essentials**: Text, Clock, Countdown, QR Code.
 - **Information**: News, Weather, Status, Agenda, Event Scroller.

@@ -217,7 +217,7 @@ func (s *Service) AuthenticateDevice(ctx context.Context, credential string) (De
 
 // Least time a player must have been up before its heartbeat settles an update.
 // Long enough that a build which comes up and immediately dies does not report
-// itself finished, short enough that nobody watches a rollout wait on it.
+// itself finished.
 // SettledUptimeSeconds is exported so the reconciler applies the identical
 // threshold; the two paths must not disagree about when a build has stayed up.
 const SettledUptimeSeconds = 120

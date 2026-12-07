@@ -23,7 +23,7 @@ Document who maintains the server and who can approve an update. An organization
 
 Set up one display and check it for a normal week of opening and closing. Test power recovery and downloaded playback during a network outage. If a donated PC cannot recover reliably, replace the Player rather than expanding a fragile setup.
 
-Store a verified server backup outside the host. Include the account and recovery process in the organization's handover notes, not just in one volunteer's personal files.
+Store a verified server backup outside the host. Include the account and recovery process in the organization's handover notes.
 
 - [Reuse a spare computer](../repurpose-a-pc/).
 - [Plan self-hosted signage](../self-hosted-digital-signage/).

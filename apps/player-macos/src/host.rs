@@ -6,7 +6,7 @@
 //! commands, Activity, and telemetry, and drives offline activation through
 //! the shared presentation engine and its `RendererPort`.
 //!
-//! What it does not do yet is truthful, not faked: no WKWebView renderer
+//! The host has no WKWebView renderer
 //! (gbyo/tilecast#1926), so it reports no presentation support and runs
 //! renderer-less; no final-output capture (#1928); no Server-managed
 //! updates (#1933).

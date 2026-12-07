@@ -1,0 +1,7 @@
+# The toolchain is part of the artifact's reproducibility: keep it pinned,
+# and match the Tilecast revision in tilecast-sdk.json.
+[toolchain]
+channel = "1.98.0"
+components = ["rustfmt", "clippy"]
+targets = ["wasm32-unknown-unknown"]
+profile = "minimal"

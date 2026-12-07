@@ -62,4 +62,4 @@ Do not assume Screenly-branded hardware can run Tilecast Edge. Check the hardwar
 - [Compare open-source software](../open-source-digital-signage-comparison/).
 - [Choose compatible Players](../choose-a-signage-player/).
 
-Official product documentation reviewed December 1, 2026. No performance benchmark was performed.
+Based on official product documentation reviewed December 1, 2026.

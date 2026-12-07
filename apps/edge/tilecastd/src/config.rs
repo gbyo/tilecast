@@ -30,7 +30,7 @@ pub struct EdgeConfig {
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct PairingConfig {
-    /// `false` shows discovery and manual entry only.
+    /// Enable phone setup. Operators can disable the early-rollout feature.
     pub phone_setup: bool,
     /// The setup relay. Default: the public Tilecast relay.
     pub setup_relay_url: Option<String>,
@@ -271,6 +271,18 @@ mod tests {
         let config = EdgeConfig::load(Path::new("/nonexistent/tilecast/edge.toml"), false).expect("defaults");
         assert_eq!(config, EdgeConfig::default());
         assert!(EdgeConfig::load(Path::new("/nonexistent/tilecast/edge.toml"), true).is_err());
+    }
+
+    #[test]
+    fn phone_setup_defaults_on_and_can_be_disabled() {
+        for text in ["", "[pairing]", "[pairing]\nsetup_relay_url = 'http://localhost:8787'"] {
+            let config: EdgeConfig = toml::from_str(text).expect("config");
+            assert!(config.pairing.phone_setup);
+            assert!(crate::pairing::setup_relay(&config.pairing).is_some());
+        }
+        let config: EdgeConfig = toml::from_str("[pairing]\nphone_setup = false").expect("explicit opt-out");
+        assert!(!config.pairing.phone_setup);
+        assert!(crate::pairing::setup_relay(&config.pairing).is_none());
     }
 
     #[test]

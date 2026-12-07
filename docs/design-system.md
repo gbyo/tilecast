@@ -44,10 +44,11 @@ Use these labels when discussing the design system:
 | **Implemented**   | Available from shared tokens, React primitives, or the Player theme and safe to use now.                                      |
 | **Normative**     | Required behavior for new or changed UI, even if enforcement is partly manual.                                                |
 | **Page-specific** | Present in the product but not yet a shared pattern. Reuse its behavior cautiously. do not describe it as a system primitive. |
-| **Planned**       | Proposed in the [Signal pattern roadmap](design-system-roadmap.md). It is not available until its status becomes Implemented. |
+| **Proposed**      | Discussed in an issue or PR but not yet available as a shared pattern.                                                        |
 
-The roadmap is planning material. This document remains authoritative for
-implemented and normative behavior. See the [Nova migration audit](studio-nova-migration.md)
+This document and the current shared components are authoritative for
+implemented and normative behavior. A proposal becomes a shared pattern only
+after its implementation and tests land here. See the [Nova migration audit](studio-nova-migration.md)
 for registry provenance, local integrations, and the validation inventory.
 
 ## Principles
@@ -208,10 +209,8 @@ uses the platform sans-serif family at TV scale.
 | Metric label  | `--tc-text-metric-label`  | 13 / 17.55 px, medium      | What that number counts                            |
 | Metric delta  | `--tc-text-metric-delta`  | 12 / 15.6 px, semibold     | Change against a stated comparison period          |
 
-Metric roles are for a tile whose whole purpose is one figure. They are not a
-license to enlarge arbitrary numbers inside body copy or tables. A delta is only
-honest next to a stated comparison period, so do not render one without saying
-what it is compared against.
+Use metric roles in single-figure summary tiles. Use body or table typography
+for other numbers. Label every delta with its comparison period.
 
 Use tabular numerals for counts, timestamps, durations, storage, versions, and
 percentages when values align or update in place. Do not reduce essential
@@ -487,17 +486,13 @@ product requirement.
 
 #### Reporting primitives
 
-These primitives exist to keep a number honest, not merely to display it. Each
-rule below is here because a plainer treatment misled.
-
 A `MetricTile` states one figure. Its delta requires a `comparisonLabel`,
 because a change with no stated period is not interpretable, and it takes a
 `direction` so a rise is toned by whether rising is good news rather than by its
 sign. A metric with no better or worse direction reports movement without a
-success or danger tone. Give a tile a `to` when the number has records behind
-it: a count a person cannot open is a dead end.
+success or danger tone. Set `to` when the metric has underlying records that users can open.
 
-The `hint` is not decoration. It carries the measurement's scope. A tile
+The `hint` states the measurement's scope. A tile
 without one invites the reader to assume the selected date range applies, so say
 "Right now, not over the range" wherever that is true.
 
@@ -524,10 +519,8 @@ filters survive, and so a filter the destination cannot apply is dropped rather
 than carried. A link that opens a differently-filtered report is worse than no
 link, because it silently contradicts the figure just read.
 
-**Excluded quantities stay visible.** Where a metric deliberately removes
-something from its denominator, such as emergency-overridden or intentionally
-stopped playback, list those amounts beside it. Silently improving a percentage
-makes it unexplainable.
+**Excluded quantities stay visible.** List quantities excluded from a metric denominator, such as emergency-overridden
+or intentionally stopped playback, beside the metric.
 
 **Severity lives on a rail, not only in color.** Timeline rows carry severity
 as a left border alongside their badge text, so a failure is findable while
@@ -750,7 +743,7 @@ including its larger coarse-pointer target. A collapsed offcanvas sidebar is
 inert, and its mobile Sheet closes after navigation commits.
 
 Use matching foreground/background tokens for controls and status text,
-including on previews. Artwork placeholders on deliberately dark canvases
+including on previews. Artwork placeholders on dark canvases
 need fixed inverse colors independent of the Studio theme. Keep editor
 selection outlines and resize targets in a separate, non-captured overlay above
 all artwork layers: canvas clipping and placement opacity must not affect them.
@@ -769,12 +762,49 @@ three stacked, slanted tiles. The logo has one color.
 - `.github/logos/tilecast-logo-white.svg` is the logo for dark surfaces.
 - `.github/logos/animated/` has looping logo and mark animations for loading
   and startup screens. See its [README](../.github/logos/animated/README.md) for file selection.
+- `.github/logos/tilecast-edge-mark-black.svg` and
+  `.github/logos/tilecast-edge-mark-white.svg` are the Tilecast Edge mark. The
+  mark is one slanted tile with a separate outer edge. Use it only for Tilecast
+  Edge.
 - In Studio, the logo components use the current text color.
 - Application icons show the mark only, in light color on the signal
   background. The Studio and documentation favicons show the mark in white on
   black.
 
 Do not redraw, distort, or recolor the logo per page.
+
+### Sign-in background
+
+The built-in sign-in background has two independent layers:
+
+1. A CSS radial gradient (`--login-backdrop` in
+   `apps/dashboard/src/styles.css`). Its center, radius, and color stops are
+   fitted to the rendered pixels of the Blender backdrop. Its geometry is the
+   16:9 render scaled to cover the viewport, so all aspect ratios show the
+   same glow. A fine inline SVG noise layer, overlay-blended, prevents
+   banding. It does not change the average color.
+2. The three glass panels, `apps/dashboard/src/assets/login-glass.webp`. This
+   is a WebP image with a transparent background. Studio places it on the
+   right of desktop layouts. Phones and short landscape windows do not show
+   it and do not download it.
+
+While the sign-in page shows, the document root also carries the gradient,
+the page sets `viewport-fit=cover`, and `theme-color` matches the gradient.
+Thus the backdrop fills the Safari safe areas and the area behind its
+toolbars. The page pads its content by the safe-area insets. When the page
+closes, Studio restores the root background, the viewport, and
+`theme-color`.
+
+`apps/server/internal/httpapi/assets/login-background.py` renders both
+images from one Blender scene. `LAYER=glass` renders the panels on a
+transparent background. The backdrop stays invisible to the camera but the
+glass reflects and refracts it. `LAYER=composite` renders the full-frame
+image that `GET /api/v1/auth/background` serves when no custom background is
+set. The commands are in the script header. If you change the scene, render
+both layers again and fit the gradient again.
+
+An administrator's custom background replaces both layers. If the custom
+image does not load, Studio shows the built-in layers.
 
 ## Player interface
 
@@ -849,6 +879,15 @@ addition:
 - avoid organization colors where they could weaken Studio or emergency
   readability, and
 - verify zoom, narrow screens, text expansion, and contained overflow.
+- move focus to the new content when a control opens content that replaces
+  it, and return focus to the control when that content closes.
+- use one `main` landmark on a page. The Studio shell supplies it.
+
+The light `muted-foreground` and `destructive` tokens keep 4.5:1 for small
+text on the muted, sidebar, and selected surfaces and on the 10% and 15%
+destructive tints. Do not put muted text on a darker surface without a new
+contrast check. The accessibility tests in [Testing](testing.md#accessibility-tests)
+find these failures.
 
 Accessibility behavior is part of a component's contract, not a final review
 step.
@@ -859,7 +898,7 @@ step.
 
 - [ ] Uses semantic or component tokens instead of raw values.
 - [ ] Uses shared React primitives where an implemented primitive exists.
-- [ ] Does not describe a Planned or Page-specific pattern as shared.
+- [ ] Does not describe a Proposed or Page-specific pattern as shared.
 - [ ] Shows loading, empty, error, disabled, and success states that can actually
       occur.
 - [ ] Keeps the primary action clear and destructive consequences explicit.
@@ -901,3 +940,14 @@ layout.
 **Incorrect:** one rounded card per field, a gradient header, amber warnings,
 organization-colored focus rings, unlabeled icon actions, fabricated metrics,
 or a subtle TV focus state that disappears at viewing distance.
+
+## Contextual Studio guidance
+
+Use a shared Alert for a pairing advisory or a contextual tip. Do not put a
+second dialog over a pairing review. Use a Card with Item rows for recommendations
+on Overview. Use the existing empty states and confirmation dialogs for the
+actions themselves. Recommendations must use a successful domain query and
+the account's capabilities. A hint cannot establish a Player's compatibility.
+Dismissals are account-scoped local preferences. A changed affected set or
+release can show the recommendation again. A dismissal never changes Server
+policy or the underlying operational state.

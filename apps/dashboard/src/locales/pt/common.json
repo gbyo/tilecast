@@ -51,15 +51,104 @@
     "remove": "Remover filtro {{label}}: {{value}}",
     "title": "Filtros"
   },
-  "planned": {
-    "eyebrow": "MARCO {{milestone}}",
-    "title": "{{feature}} ainda não estão ativados.",
-    "body": "Esta instalação inclui atualmente a base do Marco 1. {{feature}} serão implementados e testados no Marco {{milestone}}.",
-    "backLink": "Voltar ao status da instalação"
-  },
   "demo": {
     "title": "Modo de demonstração",
     "description": "Esta instalação contém dados de exemplo e pode ser redefinida automaticamente.",
     "badge": "Demonstração"
+  },
+  "guidance": {
+    "title": "Recomendações",
+    "learn": "Saiba mais",
+    "review": "Revisar",
+    "dismiss": "Dispensar {{title}}",
+    "legacy": {
+      "title": "Revisar Players Linux antigos",
+      "body": "Players Linux antigos: {{count}}. Verifique a compatibilidade com Tilecast Edge antes de migrar."
+    },
+    "updates": {
+      "title": "Atualizar Players",
+      "body": "Atualizações disponíveis: {{count}}. Confira as versões compatíveis antes de instalá-las."
+    },
+    "backups": {
+      "title": "Revisar backups",
+      "body": "Confira o agendamento e se há um backup recente."
+    },
+    "https": {
+      "title": "Usar HTTPS",
+      "body": "O Studio usa uma conexão sem criptografia. Use HTTPS antes de expor o servidor fora de uma rede local confiável."
+    },
+    "unassigned": {
+      "title": "Atribuir conteúdo às telas",
+      "body": "Telas sem conteúdo atribuído: {{count}}. Escolha o que devem reproduzir."
+    },
+    "groups": {
+      "title": "Gerenciar telas em conjunto",
+      "body": "Telas com conteúdo de mesmo nome: {{count}}. Considere um grupo se devem exibir o mesmo conteúdo."
+    },
+    "playback": {
+      "title": "Investigar falhas de reprodução",
+      "body": "Telas afetadas: {{count}}. Revise os incidentes de reprodução ativos para descobrir a causa."
+    },
+    "pairLinux": {
+      "title": "Escolher o Player Linux adequado",
+      "body": "O Legacy Linux foi descontinuado. Use o Tilecast Edge em telas dedicadas compatíveis. Verifique o hardware e os recursos antes de migrar Players existentes."
+    },
+    "pairBrowser": {
+      "title": "Limitações do Player web",
+      "body": "Depende da sessão do navegador e tem menos controles que um Player nativo. Considere um Player nativo para telas sem supervisão."
+    },
+    "pairNext": {
+      "title": "Exibir conteúdo",
+      "body": "Abra a tela para escolher uma lista de reprodução ou layout padrão."
+    },
+    "fallback": {
+      "title": "Definir conteúdo de reserva",
+      "body": "Sem agendamento ativo, escolha conteúdo padrão para evitar uma tela em branco."
+    },
+    "tipGroups": {
+      "title": "Gerenciar telas em conjunto",
+      "body": "Use um grupo para atribuir conteúdo a várias telas de uma vez."
+    },
+    "tipSchedules": {
+      "title": "Repetir um agendamento",
+      "body": "Use um agendamento semanal para exibir conteúdo no mesmo horário nos dias escolhidos."
+    },
+    "tipData": {
+      "title": "Manter o conteúdo atualizado",
+      "body": "Conecte uma fonte de dados para atualizar widgets sem editar apresentações manualmente."
+    },
+    "tipPlugins": {
+      "title": "Ampliar o Tilecast",
+      "body": "Plugins adicionam fontes de dados e ferramentas. Revise as permissões antes de instalar."
+    },
+    "tipLayouts": {
+      "title": "Organizar conteúdo em zonas",
+      "body": "Use layouts para exibir vários conteúdos em uma tela."
+    },
+    "tipPower": {
+      "title": "Controlar a energia das telas",
+      "body": "Defina horários ativos para desligar telas compatíveis quando não forem necessárias."
+    },
+    "tipRoles": {
+      "title": "Conceder o acesso adequado",
+      "body": "Use funções e acesso às telas para limitar o que cada usuário pode ver ou alterar."
+    },
+    "tipAlerts": {
+      "title": "Preparar alertas de emergência",
+      "body": "Configure e teste os alertas antes de precisar deles."
+    },
+    "release": {
+      "title": "Novidades do Tilecast 1.6",
+      "body": "Explore melhorias nas atualizações, na migração para Edge e no gerenciamento da instalação.",
+      "action": "Ler notas da versão"
+    },
+    "compatibility": {
+      "title": "Verificar compatibilidade",
+      "body": "A decodificação de vídeo e alguns recursos dependem do hardware. Teste o conteúdo no Tilecast Edge antes de implantá-lo."
+    },
+    "browserContent": {
+      "title": "Limitações de conteúdo do Player web",
+      "body": "O Player web não oferece suporte a sites nem YouTube. Revise a apresentação publicada antes de atribuí-la."
+    }
   }
 }

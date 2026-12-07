@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Copy } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -17,6 +17,7 @@ import {
   NativeSelectOption,
 } from "../components/ui/native-select";
 import { copyText } from "../lib/clipboard";
+import { edgeInstallCommand } from "../lib/edgeInstallCommand";
 import { useNativePresentation } from "../native-presentation/presentationContext";
 import { screenPlayerLabel } from "../playerPlatform";
 
@@ -157,24 +158,30 @@ function EdgeInstallCommand({
       </div>
     );
   }
-  // Disable personal curl configuration and URL globbing; authenticate HTTPS.
-  const address = url.origin.replaceAll("'", "'\\''");
-  const args = migrate ? " -s -- --migrate" : "";
-  const command = `curl --disable --globoff --proto '=https' -fsS '${address}/install-edge.sh' | sudo bash${args}`;
+  const command = edgeInstallCommand(url.origin, { migrate });
+  if (!command) return <p>{t("edgeInstall.invalidUrl")}</p>;
   return (
     <div className="space-y-2">
       <p className="text-muted-foreground">
         {t(migrate ? "edgeInstall.runMigration" : "edgeInstall.runInstall")}
       </p>
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <pre className="max-w-full min-w-0 flex-1 basis-56 overflow-auto rounded-md bg-muted px-2 py-1.5 text-xs">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-2 rounded-lg border bg-muted/40 p-2.5">
+        <pre
+          dir="ltr"
+          role="region"
+          tabIndex={0}
+          aria-label={t("edgeInstall.command")}
+          className="max-h-24 min-w-0 max-w-full overflow-auto whitespace-pre-wrap wrap-anywhere rounded-sm text-xs leading-relaxed outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <code>{command}</code>
         </pre>
         <Button
           type="button"
           size="sm"
-          variant="outline"
+          variant="ghost"
+          className="h-auto min-h-7 max-w-full justify-self-end whitespace-normal max-sm:w-8 max-sm:px-0 any-pointer-coarse:min-w-11"
           aria-label={t("edgeInstall.copyCommand")}
+          title={t("edgeInstall.copyCommand")}
           onClick={() =>
             void copyText(command, {
               success: t("common:clipboard.copied", {
@@ -186,7 +193,10 @@ function EdgeInstallCommand({
             })
           }
         >
-          {t("edgeInstall.copyCommand")}
+          <Copy aria-hidden="true" />
+          <span className="hidden sm:inline">
+            {t("edgeInstall.copyCommand")}
+          </span>
         </Button>
       </div>
       <p className="text-muted-foreground">
@@ -196,7 +206,13 @@ function EdgeInstallCommand({
   );
 }
 
-function EdgeInstallInstructions({ screen }: { screen?: ReportedPlayer }) {
+export function EdgeInstallInstructions({
+  screen,
+  standalone = false,
+}: {
+  screen?: ReportedPlayer;
+  standalone?: boolean;
+}) {
   const { t } = useTranslation(["screens", "common"]);
   const availability = useQuery({
     queryKey: ["edge-install-availability"],
@@ -215,8 +231,12 @@ function EdgeInstallInstructions({ screen }: { screen?: ReportedPlayer }) {
   );
 
   return (
-    <div className="min-w-0 space-y-3 px-3 pb-3 text-sm">
-      <p className="text-muted-foreground">{t("edgeInstall.requirements")}</p>
+    <div
+      className={`min-w-0 text-sm ${standalone ? "space-y-2" : "space-y-3 px-3 pb-3"}`}
+    >
+      {!standalone && (
+        <p className="text-muted-foreground">{t("edgeInstall.requirements")}</p>
+      )}
       {screen && (
         <div className="space-y-1">
           <p>

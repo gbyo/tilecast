@@ -63,7 +63,10 @@ type installedPackageResponse struct {
 	Contributions     []packageContribution  `json:"contributions"`
 	Runtime           *reviewRuntime         `json:"runtime,omitempty"`
 	Capabilities      *reviewCapabilities    `json:"capabilities,omitempty"`
-	Source            *customSourceResponse  `json:"source,omitempty"`
+	// Settings are the organization settings fields of a version 5
+	// package, for review and for the generated settings form.
+	Settings *packagemanifest.Settings `json:"settings,omitempty"`
+	Source   *customSourceResponse     `json:"source,omitempty"`
 }
 
 func summarizeManifest(manifest packagemanifest.Manifest) packageManifestSummary {
@@ -106,6 +109,7 @@ func (s *server) renderInstalledPackage(r *http.Request, item installer.Installe
 		HasRollback:       item.HasPrevious,
 		Contributions:     []packageContribution{},
 		Capabilities:      capabilities,
+		Settings:          manifest.Settings,
 	}
 	if manifest.Runtime != nil {
 		rendered.Runtime = &reviewRuntime{Module: manifest.Runtime.Module}
@@ -186,6 +190,9 @@ type reviewServiceOperation struct {
 	Title       string `json:"title"`
 	Description string `json:"description"`
 	Mutating    bool   `json:"mutating"`
+	// Contexts are studio, background, and system: where the operation may
+	// run. Background and system calls run without a signed-in person.
+	Contexts []string `json:"contexts"`
 }
 
 // reviewServiceGrant is one requested Tilecast service with resolved
@@ -197,6 +204,7 @@ type reviewServiceGrant struct {
 	Name        string                   `json:"name"`
 	Description string                   `json:"description"`
 	Category    string                   `json:"category"`
+	Contexts    []string                 `json:"contexts"`
 	Operations  []reviewServiceOperation `json:"operations"`
 }
 
@@ -220,6 +228,21 @@ type reviewCapabilities struct {
 		Entry string `json:"entry"`
 	} `json:"studioUI,omitempty"`
 	Services []reviewServiceGrant `json:"services,omitempty"`
+	// Connections are the hosts a version 5 package may reach through
+	// http.fetch@1, with the host-injected secrets of its settings.
+	Connections []reviewConnection `json:"connections,omitempty"`
+}
+
+// reviewConnection is one connection declaration with its effective
+// bounds.
+type reviewConnection struct {
+	ID               string   `json:"id"`
+	Title            string   `json:"title"`
+	Description      string   `json:"description,omitempty"`
+	Hosts            []string `json:"hosts"`
+	Methods          []string `json:"methods"`
+	MaxResponseBytes int      `json:"maxResponseBytes"`
+	TimeoutSeconds   int      `json:"timeoutSeconds"`
 }
 
 func summarizeCapabilities(manifest packagemanifest.Manifest) (*reviewCapabilities, error) {
@@ -259,6 +282,13 @@ func summarizeCapabilities(manifest packagemanifest.Manifest) (*reviewCapabiliti
 			Entry string `json:"entry"`
 		}{Entry: caps.StudioUI.Entry}
 	}
+	for _, connection := range caps.Connections {
+		review.Connections = append(review.Connections, reviewConnection{
+			ID: connection.ID, Title: connection.Title, Description: connection.Description,
+			Hosts: append([]string{}, connection.Hosts...), Methods: append([]string{}, connection.Methods...),
+			MaxResponseBytes: connection.ResponseLimit(), TimeoutSeconds: connection.Timeout(),
+		})
+	}
 	if len(caps.Services) > 0 {
 		details, err := services.Details(caps.Services)
 		if err != nil {
@@ -271,6 +301,7 @@ func summarizeCapabilities(manifest packagemanifest.Manifest) (*reviewCapabiliti
 				Name:        detail.Name,
 				Description: detail.Description,
 				Category:    detail.Category,
+				Contexts:    detail.Contexts,
 				Operations:  make([]reviewServiceOperation, 0, len(detail.Operations)),
 			}
 			for _, operation := range detail.Operations {
@@ -279,6 +310,7 @@ func summarizeCapabilities(manifest packagemanifest.Manifest) (*reviewCapabiliti
 					Title:       operation.Title,
 					Description: operation.Description,
 					Mutating:    operation.Mutating,
+					Contexts:    operation.Contexts,
 				})
 			}
 			review.Services = append(review.Services, grant)
@@ -288,25 +320,26 @@ func summarizeCapabilities(manifest packagemanifest.Manifest) (*reviewCapabiliti
 }
 
 type resolveReview struct {
-	PackageID        string                 `json:"packageId"`
-	Version          string                 `json:"version"`
-	Manifest         packageManifestSummary `json:"manifest"`
-	Compatible       bool                   `json:"compatible"`
-	Contributions    []reviewContribution   `json:"contributions"`
-	Runtime          *reviewRuntime         `json:"runtime,omitempty"`
-	Capabilities     *reviewCapabilities    `json:"capabilities,omitempty"`
-	Digest           string                 `json:"digest"`
-	Registry         string                 `json:"registry"`
-	ReleaseTag       string                 `json:"releaseTag"`
-	ReleaseName      string                 `json:"releaseName,omitempty"`
-	PublishedAt      *time.Time             `json:"publishedAt,omitempty"`
-	Owner            string                 `json:"owner"`
-	Repo             string                 `json:"repo"`
-	RepositoryURL    string                 `json:"repositoryUrl"`
-	Signer           string                 `json:"signer,omitempty"`
-	Trust            string                 `json:"trust"`
-	Installed        bool                   `json:"installed"`
-	InstalledVersion string                 `json:"installedVersion,omitempty"`
+	PackageID        string                    `json:"packageId"`
+	Version          string                    `json:"version"`
+	Manifest         packageManifestSummary    `json:"manifest"`
+	Compatible       bool                      `json:"compatible"`
+	Contributions    []reviewContribution      `json:"contributions"`
+	Runtime          *reviewRuntime            `json:"runtime,omitempty"`
+	Capabilities     *reviewCapabilities       `json:"capabilities,omitempty"`
+	Settings         *packagemanifest.Settings `json:"settings,omitempty"`
+	Digest           string                    `json:"digest"`
+	Registry         string                    `json:"registry"`
+	ReleaseTag       string                    `json:"releaseTag"`
+	ReleaseName      string                    `json:"releaseName,omitempty"`
+	PublishedAt      *time.Time                `json:"publishedAt,omitempty"`
+	Owner            string                    `json:"owner"`
+	Repo             string                    `json:"repo"`
+	RepositoryURL    string                    `json:"repositoryUrl"`
+	Signer           string                    `json:"signer,omitempty"`
+	Trust            string                    `json:"trust"`
+	Installed        bool                      `json:"installed"`
+	InstalledVersion string                    `json:"installedVersion,omitempty"`
 }
 
 // renderReview builds the install review. nested are the contribution
@@ -352,6 +385,7 @@ func renderReview(resolution pipeline.Resolution, installed installer.InstalledP
 		return resolveReview{}, err
 	}
 	review.Capabilities = capabilities
+	review.Settings = resolution.Manifest.Settings
 	if isInstalled {
 		review.InstalledVersion = installed.Version
 	}

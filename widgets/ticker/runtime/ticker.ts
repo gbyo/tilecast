@@ -29,6 +29,8 @@ import {
   formatWidgetValue,
   TilecastWidgetElement,
   emptyState,
+  fieldRef,
+  MAX_CONFIG_FIELD_LENGTH,
 } from "@tilecast/widget-kit";
 
 export const TICKER_DIRECTIONS = ["left", "right"] as const;
@@ -75,14 +77,6 @@ export interface TickerData {
   readonly total: number;
 }
 
-const MAX_FIELD_LENGTH = 120;
-
-function fieldRef(value: unknown): string | null {
-  if (value === undefined || value === null) return "";
-  if (typeof value !== "string" || value.length > MAX_FIELD_LENGTH) return null;
-  return value;
-}
-
 function boundedText(
   value: unknown,
   fallback: string,
@@ -114,7 +108,7 @@ export function parseTickerConfig(value: unknown): ConfigResult<TickerConfig> {
       if (typeof entry !== "string") {
         return { ok: false, problem: "legacy fields must be field names" };
       }
-      const name = entry.slice(0, MAX_FIELD_LENGTH);
+      const name = entry.slice(0, MAX_CONFIG_FIELD_LENGTH);
       if (name !== "") legacyFields.push(name);
     }
   } else if (raw["legacyFields"] !== undefined) {

@@ -23,7 +23,7 @@ export class Rendezvous extends DurableObject<Env> {
     if (envelope !== undefined) {
       server.send(envelope);
       server.close(CloseCode.delivered, "Delivered.");
-      await this.markDelivered();
+      await this.markClosed();
     }
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -41,8 +41,19 @@ export class Rendezvous extends DurableObject<Env> {
     }
     player.send(envelope);
     player.close(CloseCode.delivered, "Delivered.");
-    await this.markDelivered();
+    await this.markClosed();
     return "delivered";
+  }
+
+  // Rotation abandons the recipient keys. Retain the same terminal marker
+  // as delivery, including when no Player has connected yet, so a page that
+  // already resolved the code cannot reopen or fill the abandoned slot.
+  async revoke(): Promise<void> {
+    if (await this.isClosed()) return;
+    await this.markClosed();
+    for (const socket of this.ctx.getWebSockets()) {
+      socket.close(CloseCode.expired, "Revoked.");
+    }
   }
 
   async alarm(): Promise<void> {
@@ -69,9 +80,9 @@ export class Rendezvous extends DurableObject<Env> {
     return (await this.ctx.storage.get("delivered")) === true;
   }
 
-  // The slot stays until it expires so a second delivery is refused rather
-  // than stored where no Player will read it.
-  private async markDelivered(): Promise<void> {
+  // The slot stays until it expires so a later delivery is refused. Keep
+  // the existing storage key for slots written by older relay versions.
+  private async markClosed(): Promise<void> {
     await this.ctx.storage.delete("envelope");
     await this.ctx.storage.put("delivered", true);
   }

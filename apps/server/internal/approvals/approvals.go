@@ -55,6 +55,7 @@ const (
 // SettingsReader is the part of the settings service this package needs.
 type SettingsReader interface {
 	Organization(ctx context.Context) (settings.Document, error)
+	OrganizationInTx(ctx context.Context, tx pgx.Tx) (settings.Document, error)
 }
 
 // Querier is the part of pgx that both a pool and a transaction satisfy, so the
@@ -102,7 +103,10 @@ func (s *Service) Required(ctx context.Context) bool {
 // unreadable policy is deliberately treated as off so an outage cannot take
 // an installation's fleet offline.
 func (s *Service) Policy(ctx context.Context) ReviewPolicy {
-	document, err := s.settings.Organization(ctx)
+	return reviewPolicy(s.settings.Organization(ctx))
+}
+
+func reviewPolicy(document settings.Document, err error) ReviewPolicy {
 	if err != nil {
 		return PolicyOff
 	}
@@ -121,7 +125,10 @@ func (s *Service) Policy(ctx context.Context) ReviewPolicy {
 }
 
 func (s *Service) AllowSelfApproval(ctx context.Context) bool {
-	document, err := s.settings.Organization(ctx)
+	return allowSelfApproval(s.settings.Organization(ctx))
+}
+
+func allowSelfApproval(document settings.Document, err error) bool {
 	if err != nil {
 		return true
 	}
@@ -146,7 +153,7 @@ func (s *Service) AutoPublishOnApproval(ctx context.Context) bool {
 // the bulk preview. A caller that is about to write the assignment must use
 // GateTx instead, so the answer cannot go stale before it commits.
 func (s *Service) Gate(ctx context.Context, contentType string, id uuid.UUID) error {
-	return s.gate(ctx, s.db, contentType, id, false)
+	return s.gate(ctx, s.db, contentType, id, false, s.Required(ctx))
 }
 
 // GateTx is the gate inside the caller's assignment transaction, and it is what
@@ -162,11 +169,17 @@ func (s *Service) Gate(ctx context.Context, contentType string, id uuid.UUID) er
 // rather than exclusive, so two assignments of the same playlist still proceed
 // together — they are not what has to be serialized here.
 func (s *Service) GateTx(ctx context.Context, tx pgx.Tx, contentType string, id uuid.UUID) error {
-	return s.gate(ctx, tx, contentType, id, true)
+	return s.gate(ctx, tx, contentType, id, true, reviewPolicy(s.settings.OrganizationInTx(ctx, tx)) != PolicyOff)
 }
 
-func (s *Service) gate(ctx context.Context, q Querier, contentType string, id uuid.UUID, lock bool) error {
-	if !s.Required(ctx) {
+// GateReadTx checks the same revision and policy inside a playback snapshot
+// without taking a row lock. It must not authorize a write.
+func (s *Service) GateReadTx(ctx context.Context, tx pgx.Tx, contentType string, id uuid.UUID) error {
+	return s.gate(ctx, tx, contentType, id, false, reviewPolicy(s.settings.OrganizationInTx(ctx, tx)) != PolicyOff)
+}
+
+func (s *Service) gate(ctx context.Context, q Querier, contentType string, id uuid.UUID, lock, required bool) error {
+	if !required {
 		return nil
 	}
 	revision, err := s.currentRevision(ctx, q, contentType, id, lock)
@@ -320,6 +333,11 @@ type QueueItem struct {
 	AuthorName      string     `json:"authorName,omitempty"`
 	LastNote        string     `json:"lastNote,omitempty"`
 	LastReviewedAt  *time.Time `json:"lastReviewedAt,omitempty"`
+	// PackageID and PackageName name the installed extension package that
+	// manages a playlist. A managed playlist has no draft: the package
+	// changes it, and a reviewer decides on its current revision here.
+	PackageID   string `json:"packageId,omitempty"`
+	PackageName string `json:"packageName,omitempty"`
 }
 
 // Queue lists reviewable content with its current state.
@@ -348,11 +366,17 @@ func (s *Service) Queue(ctx context.Context, state string) ([]QueueItem, error) 
 		)
 		SELECT v.content_type, v.id, v.name, v.revision, v.updated_at,
 		       COALESCE(u.name,''), v.assigned,
-		       COALESCE(cr.decision,'pending'), COALESCE(cr.note,''), cr.reviewed_at
+		       COALESCE(cr.decision,'pending'), COALESCE(cr.note,''), cr.reviewed_at,
+		       COALESCE(mp.package_id,''),
+		       COALESCE(NULLIF(ip.manifest->>'name',''), mp.package_id, '')
 		FROM reviewable v
 		LEFT JOIN users u ON u.id=v.created_by
 		LEFT JOIN content_reviews cr
 			ON cr.content_type=v.content_type AND cr.content_id=v.id AND cr.revision=v.revision
+		LEFT JOIN external_package_managed_presentations mp
+			ON v.content_type='playlist' AND mp.playlist_id=v.id
+		LEFT JOIN installed_packages ip
+			ON ip.organization_id=mp.organization_id AND ip.package_id=mp.package_id
 		WHERE $1='' OR COALESCE(cr.decision,'pending')=$1
 		ORDER BY v.assigned DESC, v.updated_at DESC
 		LIMIT 200`, state)
@@ -365,7 +389,8 @@ func (s *Service) Queue(ctx context.Context, state string) ([]QueueItem, error) 
 		var item QueueItem
 		if err := rows.Scan(&item.ContentType, &item.ContentID, &item.Name, &item.Revision,
 			&item.UpdatedAt, &item.AuthorName, &item.AssignedScreens,
-			&item.State, &item.LastNote, &item.LastReviewedAt); err != nil {
+			&item.State, &item.LastNote, &item.LastReviewedAt,
+			&item.PackageID, &item.PackageName); err != nil {
 			return nil, err
 		}
 		out = append(out, item)
@@ -509,13 +534,13 @@ func (s *Service) Rollback(ctx context.Context, userID uuid.UUID, authority Auth
 	if sourceDigest != nil && *sourceDigest != "" {
 		digest = *sourceDigest
 	}
-	requiresReview := reviewRequiredFor(s.Policy(ctx), authority, contentType)
+	requiresReview := reviewRequiredFor(reviewPolicy(s.settings.OrganizationInTx(ctx, tx)), authority, contentType)
 	status := "approved"
 	if requiresReview {
 		status = "in_review"
 	}
 	submissionID := uuid.New()
-	allowSelf := s.AllowSelfApproval(ctx)
+	allowSelf := allowSelfApproval(s.settings.OrganizationInTx(ctx, tx))
 	if _, err = tx.Exec(ctx, `INSERT INTO content_submissions(id,content_type,content_id,working_revision,snapshot,snapshot_sha256,submitted_by,submitted_at,based_published_revision,based_published_revision_id,status,review_required,allow_self_approval,review_note) VALUES($1,$2,$3,$4,$5::jsonb,$6,$7,now(),$8,$9,$10,$11,$12,$13)`, submissionID, contentType, contentID, current.WorkingRevision, string(canonical), digest, userID, current.PublishedRevision, current.PublishedRevisionID, status, requiresReview, allowSelf, "Rollback requested from publication "+publicationID.String()); err != nil {
 		return PublicationResult{}, err
 	}
@@ -748,7 +773,7 @@ func (s *Service) submit(ctx context.Context, userID uuid.UUID, authority Author
 		status = "approved"
 	}
 	id := uuid.New()
-	allowSelf := s.AllowSelfApproval(ctx)
+	allowSelf := allowSelfApproval(s.settings.OrganizationInTx(ctx, tx))
 	_, err = tx.Exec(ctx, `INSERT INTO content_submissions(id,content_type,content_id,working_revision,snapshot,snapshot_sha256,submitted_by,submitted_at,based_published_revision,based_published_revision_id,status,review_required,allow_self_approval,requested_publication_at) VALUES($1,$2,$3,$4,$5::jsonb,$6,$7,now(),$8,$9,$10,$11,$12,$13)`, id, contentType, contentID, snapshot.WorkingRevision, string(snapshot.Document), snapshot.Digest, userID, snapshot.PublishedRevision, snapshot.PublishedRevisionID, status, requiresReview, allowSelf, requestedAt)
 	if err != nil {
 		return Submission{}, err
@@ -789,7 +814,7 @@ func (s *Service) SubmitAndPublish(ctx context.Context, userID uuid.UUID, author
 		return PublicationResult{}, fmt.Errorf("%w: %v", ErrValidation, err)
 	}
 	submissionID := uuid.New()
-	allowSelf := s.AllowSelfApproval(ctx)
+	allowSelf := allowSelfApproval(s.settings.OrganizationInTx(ctx, tx))
 	if _, err = tx.Exec(ctx, `INSERT INTO content_submissions(id,content_type,content_id,working_revision,snapshot,snapshot_sha256,submitted_by,submitted_at,based_published_revision,based_published_revision_id,status,review_required,allow_self_approval) VALUES($1,$2,$3,$4,$5::jsonb,$6,$7,now(),$8,$9,'approved',FALSE,$10)`, submissionID, contentType, contentID, snapshot.WorkingRevision, string(snapshot.Document), snapshot.Digest, userID, snapshot.PublishedRevision, snapshot.PublishedRevisionID, allowSelf); err != nil {
 		return PublicationResult{}, err
 	}
@@ -804,6 +829,9 @@ func (s *Service) SubmitAndPublish(ctx context.Context, userID uuid.UUID, author
 		return PublicationResult{}, err
 	}
 	provider.NotifyPublication(publication.Published.Changes)
+	// Studio reports how many screens the publication reaches. The content is
+	// already live, so a failed count does not fail the publication.
+	_ = s.populateImpact(ctx, &publication.Submission)
 	return publication, nil
 }
 

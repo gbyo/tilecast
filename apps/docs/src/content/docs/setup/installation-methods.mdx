@@ -1,0 +1,46 @@
+---
+title: Choose an installation method
+description: Compare Tilecast Container and Tilecast Managed, the two ways to install Tilecast Server, and find out which one to use today.
+---
+
+import ManagedStatus from "../../../components/ManagedStatus.astro";
+import { LinkButton } from "@astrojs/starlight/components";
+
+Tilecast Server installs in one of two ways. Both run the same Tilecast Server and Studio, and both keep all of your data on a computer you control.
+
+<LinkButton href="../../administration/managed/" icon="right-arrow">
+  Install Tilecast Managed
+</LinkButton>
+
+<LinkButton href="../../installation/" icon="right-arrow" variant="secondary">
+  Install Tilecast Container
+</LinkButton>
+
+<ManagedStatus platforms />
+
+|            | Tilecast Container                                                                                       | Tilecast Managed                                                                                               |
+| ---------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| What it is | Tilecast Server and PostgreSQL in Docker Compose. You run the Compose commands.                          | A system service, the Tilecast Supervisor, that installs, runs, updates, and backs up Tilecast Server for you. |
+| Host       | Any computer with Docker Engine and Docker Compose v2, including a Docker host that runs other software. | A dedicated Debian or Ubuntu computer. Check the platform status above.                                        |
+| Updates    | You pull a new image and restart the containers.                                                         | Studio checks signed release information, backs up first, and rolls back a failed update.                      |
+| Backups    | Studio backups. You copy the archives off the host.                                                      | Studio backups, plus copies to an off-site Restic repository.                                                  |
+
+## When Tilecast Managed fits
+
+Choose Managed for a dedicated Debian or Ubuntu computer if you want Studio to handle server updates, backups, and recovery. Check the availability notice above before installing.
+
+Follow [Install Tilecast Managed](../../administration/managed/#install-tilecast-managed).
+
+## Use Tilecast Container
+
+Choose Tilecast Container if Managed isn't available for your host or you want to manage Docker yourself. Follow [Install Tilecast Server with Docker Compose](../../installation/).
+
+The Container installer has a permanent address, [`https://tilecast.org/install-container.sh`](/install-container.sh). Use this address to select Container explicitly.
+
+## Shared hosts and app platforms
+
+Use a dedicated computer for Managed, with no other Compose project named `tilecast`. Managed leaves other containers and firewall rules unchanged and asks before installing Docker Engine.
+
+Use Tilecast Container when the host also runs other services, when you manage Docker yourself, or when the operating system is not on the supported list. On CasaOS, Runtipi, umbrelOS, or Portainer, see [Install on a self-hosted app platform](../app-platforms/).
+
+[Tilecast Managed](../../administration/managed/) describes the installation, updates, backups, the move from Tilecast Container, and the `tilecast-admin` command. The [Setup Advisor](../) names the method to use with your recommended setup.

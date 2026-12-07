@@ -9,6 +9,7 @@ import { api } from "../api/client";
 import type { PairingRequest } from "../api/types";
 import { NativeHostProvider } from "../native-host/NativeHostProvider";
 import { PairScreenFlow } from "./PairScreenFlow";
+import fixture from "../../../../packages/player-contracts/fixtures/phone-setup-envelope.json";
 
 vi.mock("../auth/AuthProvider", () => ({
   useAuth: () => ({
@@ -134,6 +135,26 @@ describe("PairScreenFlow scanner", () => {
         "Enter the six-character code displayed by Tilecast Player.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("opens a setup QR as a confirmation without navigating to the scanned URL", async () => {
+    const user = userEvent.setup();
+    const host = installNativeHost({ capabilities: { systemQrScanner: true } });
+    const resolve = vi.spyOn(api, "resolvePairing");
+    renderFlow();
+    await user.click(
+      await screen.findByRole("button", { name: "Scan QR code" }),
+    );
+    await waitFor(() => expect(host.ofType("system/scan-qr")).toHaveLength(1));
+    host.deliver("system/qr-scan-result", {
+      requestId: host.ofType("system/scan-qr")[0]?.requestId,
+      outcome: "scanned",
+      value: `https://setup.tilecast.org/#v=2&r=${fixture.player.setupCode}&k=${fixture.player.publicKey}`,
+    });
+    expect(
+      await screen.findByRole("heading", { name: "Set up with your phone" }),
+    ).toBeInTheDocument();
+    expect(resolve).not.toHaveBeenCalled();
   });
 
   it("resolves a scanned code against the active server", async () => {

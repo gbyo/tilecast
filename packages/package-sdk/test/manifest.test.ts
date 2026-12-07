@@ -54,6 +54,30 @@ describe("package manifest schema", () => {
     ]);
   });
 
+  it("accepts the Repository Status sample manifest", () => {
+    const sample = JSON.parse(
+      readFileSync(
+        join(
+          import.meta.dirname,
+          "..",
+          "..",
+          "package-samples",
+          "repository-status",
+          "tilecast.package.json",
+        ),
+        "utf8",
+      ),
+    );
+    const manifest = parsePackageManifest(sample);
+    expect(manifest.apiVersion).toBe(5);
+    expect(manifest.capabilities?.connections?.[0]?.hosts).toEqual([
+      "api.github.com",
+    ]);
+    expect(
+      manifest.settings?.organization.map((field) => field.control),
+    ).toEqual(["connection", "secret", "string_list"]);
+  });
+
   it("publishes a Draft 2020-12 JSON Schema that matches the checked-in file", () => {
     const generated = packageManifestJSONSchema();
     expect(generated.$schema).toBe(

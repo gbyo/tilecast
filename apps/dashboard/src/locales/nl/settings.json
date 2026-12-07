@@ -646,7 +646,8 @@
       "content": "Inhoud en afspelen",
       "players": "Player-beheer",
       "operations": "Operaties",
-      "tools": "Systeemhulpmiddelen"
+      "tools": "Systeemhulpmiddelen",
+      "system": "Systeem"
     },
     "items": {
       "general": "Algemeen",
@@ -668,14 +669,20 @@
       "retention": "Gegevensretentie",
       "backups": "Back-up en herstel",
       "notifications": "Meldingen",
-      "system": "Systeem",
+      "system": "Overzicht",
       "content-review": "Inhoud beoordeling",
       "snapshots": "Geschiedenis van momentopnamen",
       "integrations": "Integratietokens",
       "import-export": "Importeren en exporteren",
       "dependency-graph": "Afhankelijkheidsverkenner",
       "preferences": "Voorkeuren",
-      "roles": "Rollen"
+      "roles": "Rollen",
+      "system-network": "Netwerk",
+      "system-updates": "Updates",
+      "system-storage": "Opslag",
+      "system-performance": "Prestaties",
+      "system-email": "E-mail",
+      "system-diagnostics": "Diagnose en reparatie"
     },
     "sections": {
       "general": {
@@ -756,7 +763,7 @@
       },
       "system": {
         "title": "Systeem",
-        "description": "Veilige diagnose en doordachte onderhoudsacties."
+        "description": "Status, versies en onderhoud van deze installatie."
       },
       "content-review": {
         "title": "Inhoud beoordeling",
@@ -785,6 +792,30 @@
       "roles": {
         "title": "Rollen",
         "description": "Bepaal wat mensen kunnen doen. Gebruik de ingebouwde rollen of maak uw eigen rollen en wijs ze vervolgens toe op de pagina Gebruikers."
+      },
+      "system-network": {
+        "title": "Netwerk",
+        "description": "Hoe browsers en schermen deze installatie bereiken."
+      },
+      "system-updates": {
+        "title": "Updates",
+        "description": "De geïnstalleerde Tilecast-release en hoe deze wordt geverifieerd."
+      },
+      "system-storage": {
+        "title": "Opslag",
+        "description": "Vrije ruimte en opslaggebruik."
+      },
+      "system-performance": {
+        "title": "Prestaties",
+        "description": "Resourcegebruik van Tilecast en de host."
+      },
+      "system-email": {
+        "title": "E-mail",
+        "description": "De mailserver die meldingen verstuurt."
+      },
+      "system-diagnostics": {
+        "title": "Diagnose en reparatie",
+        "description": "Problemen, reparaties, logboeken en onderhoudsgeschiedenis."
       }
     }
   },
@@ -1130,7 +1161,8 @@
       "manual": "Handmatig",
       "scheduled": "Gepland",
       "preRestore": "Vóór herstel",
-      "imported": "Geïmporteerd"
+      "imported": "Geïmporteerd",
+      "preUpdate": "Vóór update"
     },
     "verification": {
       "unverified": "Niet geverifieerd",
@@ -1191,6 +1223,7 @@
     "restoreTitle": "{{fileName}} herstellen?",
     "restoreBody": "Tilecast wordt tijdelijk niet beschikbaar en de huidige database- en mediastatus wordt vervangen. Er wordt eerst een back-up vóór herstel gemaakt.",
     "restoreBodyMismatch": "Tilecast zal tijdelijk niet beschikbaar zijn en de huidige database- en mediastatus zal worden vervangen. Er wordt eerst een back-up vóór herstel gemaakt. WAARSCHUWING: Deze back-up behoort tot een andere installatie. Ingeschreven spelers moeten worden gereset en opnieuw worden gekoppeld.",
+    "restoreBodySecrets": "WARNING: {{count}} plugin secret(s) in this backup need keys this server does not have. After the restore they show “needs a new value” until someone enters them again:\n{{list}}\n(and {{more}} more)",
     "restoreAction": "Herstellen",
     "deleteTitle": "{{fileName}} verwijderen? Dit kan niet ongedaan worden gemaakt.",
     "deleteLastTitle": "Dit is de laatste volledige back-up. Toch verwijderen?",
@@ -1290,12 +1323,58 @@
     }
   },
   "updates": {
+    "sourceMode": {
+      "default": "Standaard (aanbevolen)",
+      "defaultDescription": "Haal openbare releases op zonder GitHub-account.",
+      "authenticated": "Geverifieerd",
+      "authenticatedDescription": "Verbind via Tilecast Updates voor hogere API-limieten.",
+      "advanced": "Geavanceerd",
+      "advancedDescription": "Gebruik een eigen OAuth-app of een door de server beheerd token.",
+      "existingClient": "Laat dit leeg om de eerder geconfigureerde client te gebruiken."
+    },
+    "overview": {
+      "selectedTitle": "Geselecteerde updates controleren",
+      "reviewScreen": "Schermupdate controleren",
+      "selectionChanged": "Sommige geselecteerde updates zijn niet meer beschikbaar. Controleer de resterende selectie of wis deze.",
+      "statusFilter": "Filter op updatestatus",
+      "other": "Niet beschikbaar of onbekend",
+      "selectVisible": "Zichtbare updates selecteren",
+      "buildHint": "Controleer elke build afzonderlijk. Bij wijziging van filters of zoekopdracht wordt de selectie gewist.",
+      "selectScreen": "{{name}} selecteren",
+      "installedVersion": "Geïnstalleerd: {{version}}",
+      "recommendedVersion": "Aanbevolen: {{version}}",
+      "targetVersion": "Doel: {{version}}",
+      "reviewTitle": "Player-update controleren",
+      "title": "Overzicht",
+      "allPlayers": "Alle spelers",
+      "availableBuilds": "Meerdere schermen bijwerken",
+      "reviewScreens": "Updates voor {{count}} schermen controleren",
+      "search": "Schermen zoeken",
+      "noScreens": "Geen passende schermen",
+      "noScreensHint": "Probeer een andere zoekopdracht of spelerfamilie.",
+      "updateScreen": "{{name}} bijwerken",
+      "update": "Bijwerken",
+      "ownerPrepare": "Een eigenaar moet deze release eerst voorbereiden.",
+      "reviewHint": "Controleer de geselecteerde schermen en kies wanneer je wilt installeren.",
+      "changeVersion": "Andere versie kiezen",
+      "prepareHint": "Tilecast downloadt en verifieert de ondertekende release vóór de uitrol. Houd dit venster open totdat de voorbereiding klaar is.",
+      "preparing": "Release voorbereiden…",
+      "prepareFailed": "De release kon niet worden voorbereid. Controleer de status bij Releases en probeer het opnieuw.",
+      "planChanged": "Het updateplan is gewijzigd. Controleer de schermen, versie en timing opnieuw.",
+      "status": {
+        "available": "Updates beschikbaar",
+        "current": "Geen nieuwere stabiele release",
+        "updating": "Wordt bijgewerkt / aandacht nodig",
+        "unavailable": "Geen compatibele release",
+        "unknown": "Versie onbekend"
+      }
+    },
     "console": {
       "incompatibleTargets": "Incompatibele schermen: {{count}}.",
       "playerFamily": "Player-familie",
       "families": {
         "android": "Android",
-        "linux": "Linux-erfenis",
+        "linux": "Linux Legacy (beëindigd)",
         "edge": "Tilecast Rand",
         "windows": "Ramen"
       },
@@ -1937,7 +2016,8 @@
       "categoriesHint": "Selecteer geen om elke categorie te ontvangen.",
       "adding": "Toevoegen…",
       "add": "Webhook toevoegen"
-    }
+    },
+    "smtpSetupManaged": "Stel de mailserver in via <link>Systeem → E-mail</link>."
   },
   "operations": {
     "system": {
@@ -1995,6 +2075,8 @@
       "importHint": "Tilecast valideert het document en toont een voorbeeld voordat er iets verandert.",
       "fileLabel": "Instellingenbestand",
       "validating": "Valideren…",
+      "resetTitle": "Instellingen die worden teruggezet",
+      "resetHint": "Deze bestaande overschrijvingen staan niet in het bestand en krijgen weer hun overgenomen waarden.",
       "validatePreview": "Valideer en bekijk een voorbeeld",
       "validKeys": "{{count}}-insteltoetsen zijn geldig.",
       "policiesPresent": "{{group}}-groepsbeleid en {{screen}}-schermbeleid zijn aanwezig.",
@@ -2090,13 +2172,15 @@
     "categories": {
       "legend": "Te delen informatie",
       "requiresInstallation": "Vereist installatiestatistieken.",
+      "reliabilityDisabledTitle": "Crashrapportage is uitgeschakeld",
+      "reliabilityDisabledBody": "Zonder crashrapporten kunnen problemen in Tilecast moeilijker op te lossen zijn. Lokale diagnose blijft werken.",
       "installation": {
         "title": "Installatiestatistieken",
         "description": "Softwareversies, aantallen schermen en platforms."
       },
       "reliability": {
         "title": "Betrouwbaarheid en prestaties",
-        "description": "Afspeelstabiliteit, hardwarecompatibiliteit en resultaten van updates."
+        "description": "Afspeelstabiliteit, hardwarecompatibiliteit, resultaten van updates en gecategoriseerde crash- en foutstatistieken."
       },
       "features": {
         "title": "Gebruik van functies",
@@ -2108,7 +2192,7 @@
       "nothing": "Er zijn geen categorieën geselecteerd, dus er wordt niets verstuurd.",
       "error": "Het voorbeeld kon niet worden gemaakt. {{error}}",
       "loading": "Voorbeeld maken…",
-      "summary": "{{size}}, verstuurd naar {{destination}}. Dit is het exacte rapport, gemaakt door dezelfde code die het verstuurt.",
+      "summary": "{{size}}, verzonden naar {{destination}}.",
       "label": "Voorbeeld van het Mosaic-rapport"
     },
     "dialog": {
@@ -2143,6 +2227,7 @@
     },
     "review": {
       "title": "Mosaic is gewijzigd",
+      "releaseAttribution": "Betrouwbaarheidsrapporten kunnen aantallen afspeelfouten en herstelacties per Player-versie bevatten. Ruwe fouten en afzonderlijke gebeurtenissen worden niet gedeeld.",
       "body": "Nieuwere rapporten kunnen informatie bevatten die u nog niet hebt bekeken. Die wordt pas verstuurd nadat u ze hebt bekeken.",
       "action": "Wijzigingen bekijken"
     },

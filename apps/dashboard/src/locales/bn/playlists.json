@@ -194,7 +194,10 @@
     },
     "loadingLabel": "প্লেলিস্ট লোড হচ্ছে",
     "noPublishedLayoutsTitle": "কোনো প্রকাশিত Layout নেই",
-    "leaveTitle": "সংরক্ষণ না করা প্লেলিস্টের পরিবর্তন বাতিল করবেন?"
+    "leaveTitle": "সংরক্ষণ না করা প্লেলিস্টের পরিবর্তন বাতিল করবেন?",
+    "addManagedTitle": "পরিচালিত উপস্থাপনা যোগ করুন",
+    "addManagedDescription": "এই প্লেলিস্টের নিজস্ব সময়কাল ও ট্রানজিশন দিয়ে প্যাকেজ পরিচালিত লাইভ উপস্থাপনা ব্যবহার করুন।",
+    "managedUnavailable": "এই পরিচালিত উপস্থাপনাটি এখনও যোগ করার জন্য প্রস্তুত নয়।"
   },
   "header": {
     "back": "প্লেলিস্ট",
@@ -416,6 +419,7 @@
     "imagesLabel": "ছবি",
     "imageDurationDescription": "নির্দিষ্ট সময়ের সব ছবির আইটেম আপডেট করে।",
     "imageDurationMixed": "মিশ্র",
-    "imageDurationAuto": "স্বয়ংক্রিয়"
+    "imageDurationAuto": "স্বয়ংক্রিয়",
+    "managedPresentation": "পরিচালিত উপস্থাপনা"
   }
 }

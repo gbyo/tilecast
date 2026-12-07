@@ -1,18 +1,35 @@
-# Renders login-background.webp, the built-in sign-in background.
+# Renders the built-in sign-in artwork from one scene, as one of two layers.
+#
+# LAYER=glass (the default) renders only the three glass panels on a
+# transparent background, cropped to the panels. Studio draws the backdrop
+# as a CSS gradient and places this layer over it:
+#   Blender -b --factory-startup -P login-background.py -- glass.png 256 200
+#   cwebp -q 88 -alpha_q 100 -m 6 -sharp_yuv glass.png \
+#     -o apps/dashboard/src/assets/login-glass.webp
+#
+# LAYER=composite renders the flattened full-frame image with the backdrop.
+# It is the default image of GET /api/v1/auth/background for API clients:
 #   Blender -b --factory-startup -P login-background.py -- out.png 256 100
 #   cwebp -q 86 out.png -o login-background.webp
+#
+# In the glass layer the backdrop is hidden from camera rays only, so the
+# panels still reflect and refract it exactly as in the composite.
 
 import math
 import os
 import sys
 
 import bpy
+from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 OUT = argv[0]
 SAMPLES = int(argv[1]) if len(argv) > 1 else 64
 RES_PCT = int(argv[2]) if len(argv) > 2 else 50
+LAYER = os.environ.get("LAYER", "glass")
+if LAYER not in ("glass", "composite"):
+    sys.exit(f"LAYER must be glass or composite, not {LAYER!r}")
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -159,6 +176,50 @@ for name in ("rim_blue", "rim_violet", "fill"):
     light.visible_transmission = False
 
 
+
+def crop_to_panels(margin):
+    """Crops the render to the panels' silhouette in the full 16:9 frame.
+
+    The camera framing stays the same as in the composite, so the panels keep
+    their perspective. The margin, a fraction of the frame height, leaves
+    room for the depth-of-field blur at the outline.
+    """
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    xs, ys = [], []
+    for panel in panels:
+        evaluated = panel.evaluated_get(depsgraph)
+        mesh = evaluated.to_mesh()
+        for v in mesh.vertices:
+            p = world_to_camera_view(scene, cam, evaluated.matrix_world @ v.co)
+            xs.append(p.x)
+            ys.append(p.y)
+        evaluated.to_mesh_clear()
+    aspect = scene.render.resolution_x / scene.render.resolution_y
+    scene.render.border_min_x = max(0.0, min(xs) - margin / aspect)
+    scene.render.border_max_x = min(1.0, max(xs) + margin / aspect)
+    scene.render.border_min_y = max(0.0, min(ys) - margin)
+    scene.render.border_max_y = min(1.0, max(ys) + margin)
+    scene.render.use_border = True
+    scene.render.use_crop_to_border = True
+
+
+scene.render.resolution_x = 2560
+scene.render.resolution_y = 1440
+scene.render.resolution_percentage = RES_PCT
+scene.render.image_settings.file_format = "PNG"
+scene.render.filepath = OUT
+
+if LAYER == "glass":
+    # Camera rays that miss the glass become transparent. Rays that pass
+    # through the glass still reach the backdrop, so the panels reflect and
+    # refract the same glow as in the composite and stay opaque where the
+    # composite has them.
+    backdrop.visible_camera = False
+    scene.render.film_transparent = True
+    scene.cycles.film_transparent_glass = False
+    scene.render.image_settings.color_mode = "RGBA"
+    crop_to_panels(0.02)
+
 scene.render.engine = "CYCLES"
 prefs = bpy.context.preferences.addons["cycles"].preferences
 prefs.compute_device_type = "METAL"
@@ -173,9 +234,12 @@ scene.cycles.transmission_bounces = 16
 scene.cycles.glossy_bounces = 8
 scene.view_settings.view_transform = "AgX"
 scene.view_settings.look = "AgX - Medium High Contrast"
-scene.render.resolution_x = 2560
-scene.render.resolution_y = 1440
-scene.render.resolution_percentage = RES_PCT
-scene.render.image_settings.file_format = "PNG"
-scene.render.filepath = OUT
 bpy.ops.render.render(write_still=True)
+if LAYER == "glass":
+    # Studio positions the layer from the crop, so report it.
+    r = scene.render
+    print(
+        "glass crop (fraction of the 16:9 frame): "
+        f"left={r.border_min_x:.4f} right={r.border_max_x:.4f} "
+        f"bottom={r.border_min_y:.4f} top={r.border_max_y:.4f}"
+    )

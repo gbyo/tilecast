@@ -88,6 +88,11 @@ hero:
 import ProductTour from "../../components/ProductTour.astro";
 import HomeSections from "../../components/HomeSections.astro";
 import ProductFooter from "../../components/ProductFooter.astro";
+import { Card, CardGrid, LinkButton } from "@astrojs/starlight/components";
+import readiness from "../../../../../deploy/managed/readiness.json";
+import { managedStatus } from "../../managed/status.mjs";
+
+export const managed = managedStatus(readiness);
 
 <ProductTour />
 
@@ -95,12 +100,23 @@ import ProductFooter from "../../components/ProductFooter.astro";
 
 ## Install Tilecast Server
 
-Run this on a host with local Docker Engine 28.0.0 or later, Docker Compose v2 with `up --wait --wait-timeout` support, Bash, curl, and OpenSSL:
+Choose how to run Tilecast on your own infrastructure. Both methods use the same Server and Studio.
 
-```sh
-curl -fsSL https://tilecast.org/install.sh -o tilecast-install.sh && bash tilecast-install.sh
-```
+<CardGrid>
+  <Card title="Tilecast Container" icon="seti:docker">
+    Run Tilecast with Docker Compose and manage the deployment yourself, including on a host that runs other services.
 
-[Installation guide](installation/) · [Read the installer](/install.sh)
+    <LinkButton href="/installation/" icon="right-arrow" variant={managed.enabled ? "secondary" : "primary"}>Install Tilecast Container</LinkButton>
+
+  </Card>
+  <Card title={managed.enabled ? "Tilecast Managed" : "Tilecast Managed (early access)"} icon="setting">
+    On a dedicated Debian or Ubuntu computer, the Tilecast Supervisor manages installation, updates, and backups for you.{managed.enabled ? "" : " Try it on a test host. Use Tilecast Container for production installations."}
+
+    <LinkButton href="/administration/managed/" icon="right-arrow" variant={managed.enabled ? "primary" : "secondary"}>Install Tilecast Managed</LinkButton>
+
+  </Card>
+</CardGrid>
+
+[Compare installation methods](setup/installation-methods/) · [Find your setup](setup/)
 
 <ProductFooter />

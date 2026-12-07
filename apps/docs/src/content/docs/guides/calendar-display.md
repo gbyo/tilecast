@@ -23,7 +23,7 @@ Use a test calendar with a recurring event, an all-day event, an event that cros
 
 When a live calendar or its source stops updating, old events may remain visible or the Widget may become unavailable. Check that a timestamp or date makes stale information recognizable, and keep a downloaded general directory or contact notice available.
 
-Tilecast is a display system, not a room booking service. Keep reservations and changes in the calendar system that owns them.
+Manage room reservations and changes in your calendar system.
 
 - [Connect data to Widgets](../../studio/widgets-and-data/).
 - [Set up a weekly Schedule](../../schedules/).

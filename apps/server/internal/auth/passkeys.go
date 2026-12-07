@@ -39,9 +39,8 @@ type WebAuthnConfig struct {
 //
 // WebAuthn requires a secure context and a registrable domain: an installation
 // reached over plain HTTP at an IP address — the default for a signage LAN —
-// cannot use passkeys at all, and the honest answer is to say so rather than
-// to present a button that always fails. localhost is exempt because browsers
-// treat it as a secure context.
+// cannot use passkeys, so Studio hides the enrollment button.
+// Browsers treat localhost as a secure context.
 func ResolveWebAuthnConfig(displayName, publicURL, overrideRPID, overrideOrigins string) (WebAuthnConfig, string) {
 	config := WebAuthnConfig{RPDisplayName: strings.TrimSpace(displayName)}
 	if config.RPDisplayName == "" {

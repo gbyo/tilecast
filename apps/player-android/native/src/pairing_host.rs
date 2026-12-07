@@ -207,9 +207,14 @@ pub fn status_json(status: &PairingStatus) -> String {
 
 fn phone_json(view: &PhoneSetupView) -> serde_json::Value {
     match view {
-        PhoneSetupView::Ready { url, rejected } => {
-            serde_json::json!({"state": "ready", "url": url, "rejected": rejected})
+        PhoneSetupView::Ready { url, rejected, code } => {
+            let mut value = serde_json::json!({"state": "ready", "url": url, "rejected": rejected});
+            if let Some(code) = code {
+                value["code"] = serde_json::json!(code);
+            }
+            value
         }
+        PhoneSetupView::Confirm { url, code } => serde_json::json!({"state": "confirm", "url": url, "code": code}),
         PhoneSetupView::Paused => serde_json::json!({"state": "paused"}),
         PhoneSetupView::Unavailable => serde_json::json!({"state": "unavailable"}),
     }
@@ -332,7 +337,8 @@ mod tests {
         );
         assert!(status_json(&PairingStatus::Paired).contains("paired"));
         assert_eq!(status_json(&PairingStatus::Setup { phone: None }), r#"{"state":"setup"}"#);
-        let ready = PhoneSetupView::Ready { url: "https://setup.tilecast.org/#v=1".to_owned(), rejected: false };
+        let ready =
+            PhoneSetupView::Ready { url: "https://setup.tilecast.org/#v=1".to_owned(), rejected: false, code: None };
         assert_eq!(
             serde_json::from_str::<serde_json::Value>(&status_json(&PairingStatus::Setup { phone: Some(ready) }))
                 .expect("json"),

@@ -1,0 +1,29 @@
+#!/bin/sh
+# Tilecast Supervisor package: post-installation.
+#
+# The package installs and enables the Supervisor. It never creates
+# secrets, a deployment, or a Docker resource: tilecast-supervisor init
+# does that, and the installer runs it. On upgrade, an initialized
+# Supervisor restarts on the new binary and reconciles.
+set -e
+
+case "$1" in
+configure)
+	if [ -d /run/systemd/system ]; then
+		systemd-sysusers /usr/lib/sysusers.d/tilecast.conf
+		systemd-tmpfiles --create /usr/lib/tmpfiles.d/tilecast.conf
+		systemctl daemon-reload
+		systemctl enable tilecast-supervisor.socket tilecast-supervisor-server.socket tilecast-supervisor.service >/dev/null
+		# The update executor is enabled so that a reboot resumes an
+		# interrupted Supervisor update. Without a request it does nothing.
+		systemctl enable tilecast-supervisor-update.service >/dev/null
+		if [ -f /var/lib/tilecast/supervisor.db ]; then
+			systemctl restart tilecast-supervisor.socket tilecast-supervisor-server.socket tilecast-supervisor.service
+		fi
+	else
+		echo "tilecast-supervisor: systemd is not running; enable tilecast-supervisor.socket and tilecast-supervisor.service when it is." >&2
+	fi
+	;;
+abort-upgrade | abort-remove | abort-deconfigure) ;;
+esac
+exit 0

@@ -12,18 +12,13 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Playlist revision history. Layouts have had this since layout_revisions;
-// playlists are the thing most likely to be edited in a hurry while sitting on
-// every screen, and until now the audit log could say a playlist changed but
-// could not put it back.
+// Playlist revisions store restorable snapshots independently of the audit log.
 //
 // A revision is a whole snapshot rather than a diff. A diff has to be replayed,
 // and a replay that hits a deleted asset half way through leaves the playlist in
 // a state nobody authored. A snapshot restores or fails.
 
-// RevisionsToKeep bounds the history per playlist. Deep history on a playlist
-// that is edited daily is cost without a reader; what people reach for is the
-// last few states.
+// RevisionsToKeep bounds the history per playlist.
 const RevisionsToKeep = 30
 
 // snapshotRevision records the playlist as it now stands, inside the caller's

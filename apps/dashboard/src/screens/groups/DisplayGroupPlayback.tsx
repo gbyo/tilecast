@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "../../api/client";
 import type { ScreenGroup } from "../../api/types";
 import { useAuth } from "../../auth/AuthProvider";
+import { AssignmentErrorAlert } from "../../components/AssignmentErrorAlert";
 import { Button } from "../../components/ui/button";
 import {
   Combobox,
@@ -44,25 +45,19 @@ type OptionGroup = {
 
 const NONE = "none";
 
-/** One page for what a group plays when nothing outranks it, and its gateway. */
-export function DisplayGroupPlayback({
-  group,
-  manageable,
-}: {
-  group: ScreenGroup;
-  manageable: boolean;
-}) {
+/**
+ * What a group can play when nothing outranks it: library playlists,
+ * published Layouts, and the managed playlists of installed packages, which
+ * the playlist list hides.
+ */
+function usePresentationOptions(manageable: boolean) {
   const { t } = useTranslation(["screens", "common"]);
-  const csrf = useAuth().status?.csrfToken ?? "";
-  const client = useQueryClient();
   const playlists = useQuery(playlistQueries.list());
   const layouts = useQuery(layoutQueries.list());
-  const saved = savedPresentationValue(group);
-  const [selected, setSelected] = useState(saved);
-  // null while the person is not typing, so the field shows the stored choice.
-  const [query, setQuery] = useState<string | null>(null);
-  useEffect(() => setSelected(saved), [saved]);
-
+  const packagePlaylists = useQuery({
+    ...playlistQueries.packages(),
+    enabled: manageable,
+  });
   const noneOption = useMemo<PresentationOption>(
     () => ({ value: NONE, label: t("groups.detail.noFallbackOption") }),
     [t],
@@ -78,6 +73,10 @@ export function DisplayGroupPlayback({
         value: `layout:${layout.id}`,
         label: layout.name,
       }));
+    const packageOptions = (packagePlaylists.data ?? []).map((playlist) => ({
+      value: `playlist:${playlist.playlistId}`,
+      label: playlist.name,
+    }));
     return [
       { value: NONE, label: null, items: [noneOption] },
       {
@@ -90,12 +89,38 @@ export function DisplayGroupPlayback({
         label: t("groups.detail.layoutsGroup"),
         items: layoutOptions,
       },
+      {
+        value: "packages",
+        label: t("groups.detail.packagePlaylistsGroup"),
+        items: packageOptions,
+      },
     ];
-  }, [layouts.data, noneOption, playlists.data, t]);
+  }, [layouts.data, noneOption, packagePlaylists.data, playlists.data, t]);
   const allOptions = useMemo(
     () => optionGroups.flatMap((entry) => entry.items),
     [optionGroups],
   );
+  return { noneOption, optionGroups, allOptions };
+}
+
+/** One page for what a group plays when nothing outranks it, and its gateway. */
+export function DisplayGroupPlayback({
+  group,
+  manageable,
+}: {
+  group: ScreenGroup;
+  manageable: boolean;
+}) {
+  const { t } = useTranslation(["screens", "common"]);
+  const csrf = useAuth().status?.csrfToken ?? "";
+  const client = useQueryClient();
+  const { noneOption, optionGroups, allOptions } =
+    usePresentationOptions(manageable);
+  const saved = savedPresentationValue(group);
+  const [selected, setSelected] = useState(saved);
+  // null while the person is not typing, so the field shows the stored choice.
+  const [query, setQuery] = useState<string | null>(null);
+  useEffect(() => setSelected(saved), [saved]);
   const filteredGroups = useMemo(() => {
     const needle = (query ?? "").trim().toLowerCase();
     return optionGroups
@@ -134,8 +159,8 @@ export function DisplayGroupPlayback({
       });
       return refresh();
     },
-    onError: () =>
-      toast.add({ title: t("groups.errors.assignment"), type: "error" }),
+    // The refusal stays on the page with the Server's reason, so an
+    // operator sees why and, for unreviewed content, where to approve it.
   });
   const gateway = useMutation({
     mutationFn: (next: string | null) =>
@@ -251,6 +276,12 @@ export function DisplayGroupPlayback({
                   : t("common:actions.saveChanges")}
               </Button>
             </div>
+            {assign.isError && (
+              <AssignmentErrorAlert
+                title={t("groups.errors.assignment")}
+                error={assign.error}
+              />
+            )}
           </>
         ) : (
           <p className="flex flex-wrap gap-x-2 text-sm">

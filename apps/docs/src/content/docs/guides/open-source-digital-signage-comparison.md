@@ -50,4 +50,4 @@ Include the installation and maintenance burden in the comparison. A system that
 
 Tilecast Server uses Docker Compose and PostgreSQL. Studio manages the presentation, and each paired Player downloads its assigned content. Review the [Player capability matrix](../../players/capabilities/) and [deployment pilot guide](../digital-signage-pilot/) before comparing it with another installation.
 
-This comparison uses the linked project documentation, reviewed December 1, 2026. It is not a hands-on benchmark.
+Based on the linked project documentation reviewed December 1, 2026.

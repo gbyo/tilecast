@@ -21,7 +21,7 @@ A meeting schedule visible from reception should omit private meeting titles and
 
 A [Layout](../../layouts/) can keep a heading or location name on screen while a Playlist region rotates notices. Use separate presentations for temporary events such as an all-staff meeting. A [weekly schedule](../../schedules/) can show the morning briefing on weekdays; a one-time schedule can replace it for a visiting group.
 
-For a live dashboard, use a dedicated read-only view of the information and test it on the actual Player. [Website content](../../website-content/) depends on network access and the Player's browser runtime. Keep a downloaded notice as a fallback, rather than assuming a browser session will survive a restart.
+For a live dashboard, use a dedicated read-only view of the information and test it on the actual Player. [Website content](../../website-content/) depends on network access and the Player's browser runtime. Test recovery after a restart and keep a downloaded notice as a fallback.
 
 ## Share publishing responsibilities
 

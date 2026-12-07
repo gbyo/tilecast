@@ -1,0 +1,90 @@
+{
+  "name": "Gallery",
+  "description": "A featured gallery exhibition with managed artwork.",
+  "frame": {
+    "width": 570,
+    "height": 321
+  },
+  "configuration": {
+    "dataSourceId": "11111111-1111-4111-8111-111111111111",
+    "titleField": "title",
+    "subtitleField": "artist",
+    "bodyField": "about",
+    "badgeField": "badge",
+    "metadataField": "dates",
+    "imageAssetId": "22222222-2222-4222-8222-222222222222",
+    "imageVariantId": "33333333-3333-4333-8333-333333333333",
+    "emptyText": "",
+    "backgroundColor": "#FFF5E6",
+    "foregroundColor": "#3A1D33"
+  },
+  "media": {
+    "22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Crect width='400' height='400' fill='%23F4B860'/%3E%3Ccircle cx='270' cy='130' r='70' fill='%23FBE3B0'/%3E%3Cpath d='M0 250Q100 200 200 245T400 230V400H0Z' fill='%23D96C4A'/%3E%3Cpath d='M0 300Q120 250 230 300T400 285V400H0Z' fill='%238E3B46'/%3E%3Cpath d='M0 350Q140 310 260 350T400 340V400H0Z' fill='%234A2545'/%3E%3C/svg%3E"
+  },
+  "documents": {
+    "11111111-1111-4111-8111-111111111111": {
+      "schemaVersion": 1,
+      "datasets": [
+        {
+          "id": "records",
+          "kind": "records",
+          "fields": [
+            {
+              "key": "title",
+              "label": "Title",
+              "type": "text"
+            },
+            {
+              "key": "artist",
+              "label": "Artist",
+              "type": "text"
+            },
+            {
+              "key": "about",
+              "label": "About",
+              "type": "text"
+            },
+            {
+              "key": "badge",
+              "label": "Badge",
+              "type": "text"
+            },
+            {
+              "key": "dates",
+              "label": "Dates",
+              "type": "text"
+            }
+          ],
+          "records": [
+            {
+              "id": "r1",
+              "values": {
+                "title": {
+                  "kind": "text",
+                  "text": "The Long Evening"
+                },
+                "artist": {
+                  "kind": "text",
+                  "text": "Landscapes by Ines Navarro"
+                },
+                "about": {
+                  "kind": "text",
+                  "text": "Forty paintings of the valley at dusk."
+                },
+                "badge": {
+                  "kind": "text",
+                  "text": "Now showing"
+                },
+                "dates": {
+                  "kind": "text",
+                  "text": "Through January 10"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "expect": "ready"
+}

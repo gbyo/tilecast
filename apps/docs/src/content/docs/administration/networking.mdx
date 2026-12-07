@@ -5,6 +5,12 @@ description: Set the Tilecast Server address and configure HTTPS, proxies, tunne
 
 `TILECAST_PUBLIC_URL` is the main address Studio and Players use to reach your Tilecast installation. Choose it before pairing a fleet.
 
+:::note[Tilecast Managed]
+Tilecast Managed is in development. On a Managed installation, Studio
+manages these settings under **Settings** > **System** > **Network**. See
+[Network setup on Tilecast Managed](../system/#network-setup-on-tilecast-managed).
+:::
+
 ## LAN-only installation
 
 On a trusted LAN, Tilecast can use a private HTTP address when `TILECAST_COOKIE_SECURE=false` is also set. Limit access to the Tilecast port with the host firewall. See [Set up Tilecast on a local network](../../setup/local-network/) for choosing the address.
@@ -22,9 +28,24 @@ If a reverse proxy, ingress service, or Cloudflare Tunnel provides HTTPS:
 
 The repository includes a reverse-proxy Compose example and an optional Cloudflare Tunnel profile. [Set up Tilecast with Cloudflare Tunnel](../../setup/cloudflare-tunnel/) walks through the tunnel, including why you shouldn't put a Cloudflare Access login on the Player hostname.
 
+If plugins receive webhooks through the proxy, also set `TILECAST_TRUSTED_PROXIES` to the proxy's address or network, for example `172.18.0.0/16`. Without it, every sender shares the proxy's address, and Tilecast counts their webhook requests together when it limits requests per address. Tilecast reads the sender's address from `X-Forwarded-For` only when the request comes from a listed proxy, and uses it for nothing but that limit.
+
 A tunnel hostname is not advertised through LAN mDNS, so enter it manually on the Player.
 
 Passkeys use the HTTPS hostname visible in the browser. See [Sign-in and passkeys](../../troubleshooting/sign-in/) if WebAuthn is unavailable behind a proxy.
+
+### Check hybrid TLS
+
+Native Tilecast Players prefer hybrid TLS key agreement when they connect over HTTPS. This protects recorded traffic from future quantum decryption when the HTTPS endpoint also supports it. Managed HTTPS supports it by default. Studio and Browser Player use the browser's TLS support. Older clients and proxies can still connect over classical TLS, and certificates can still use classical signatures.
+
+From a machine that can reach your HTTPS hostname, run this with OpenSSL 3.5 or later. Replace `signage.example.org` with your hostname and add `-CAfile path/to/ca.pem` if you use a private CA.
+
+```sh
+openssl s_client -brief -connect signage.example.org:443 -servername signage.example.org \
+  -verify_hostname signage.example.org -verify_return_error -tls1_3 </dev/null
+```
+
+Look for `X25519MLKEM768` on the `Negotiated TLS1.3 group` line. This checks the connection from OpenSSL to your HTTPS endpoint. A proxy or tunnel can use different protection on the connection from there to Tilecast. See the [TLS transport details](https://github.com/gbyo/tilecast/blob/main/docs/deployment.md#tls-key-agreement) for other clients, integrations, and ways to verify a specific connection.
 
 ## LAN discovery
 

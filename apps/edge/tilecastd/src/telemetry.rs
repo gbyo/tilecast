@@ -58,6 +58,7 @@ async fn gauges(context: &DaemonContext, now: edge_protocol::Timestamp) -> playe
         let expected_motion = engine.expected_motion();
         (engine.status(), engine.ready_info().and_then(|ready| ready.display.clone()), health, expected_motion)
     };
+    let startup_failure = crate::renderer_startup::failure(&status).await;
     let stall = health.stall();
     let (usage, offset) = match context.db() {
         Some(db) => (
@@ -67,13 +68,15 @@ async fn gauges(context: &DaemonContext, now: edge_protocol::Timestamp) -> playe
         None => (None, None),
     };
     player_core::TelemetryGauges {
+        player_family: Some(edge_release::envelope::PLAYER_FAMILY.to_owned()),
+        player_version: Some(crate::daemon::VERSION.to_owned()),
         current_item_id: status.current_item_id.as_ref().map(|id| id.as_str().chars().take(128).collect()),
         item_started_at: status.current_item_started_at,
         last_meaningful_progress_at: status.last_progress_at,
         playback_stall_duration_ms: stall.map(|stall| stall.duration_ms(now.unix_millis())),
         stall_reason: stall.map(|stall| stall.reason.as_str().to_owned()),
         expected_motion,
-        renderer_state: Some(status.state.as_str().to_owned()),
+        renderer_state: Some(startup_failure.map(str::to_owned).unwrap_or_else(|| status.state.as_str().to_owned())),
         cache_used_bytes: usage.as_ref().map(|u| u.used_bytes),
         cache_limit_bytes: usage.as_ref().map(|_| context.config.cas.limit_bytes),
         free_storage_bytes: context.space.available_bytes(&context.paths.state_dir).ok(),

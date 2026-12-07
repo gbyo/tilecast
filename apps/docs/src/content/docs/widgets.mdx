@@ -51,6 +51,12 @@ Studio no longer offers feed-specific Widgets, such as **Custom RSS**, **Atom Fe
 
 ## Create a Widget
 
+### Start from a Data Source
+
+If you already have the data, open **By Data Source** at the top of **Create Widget** and choose the Data Source. Studio lists only the Widgets that can show it, with the closest matches first. Select **Preview with this data** to see each Widget with your own data.
+
+The Widget you choose opens with that Data Source already connected and its fields mapped. The Widget isn't saved until you select **Save Widget**.
+
 ### Show a scrolling event board
 
 Choose **Event Scroller** for a TV showing games, meetings, services, or
@@ -94,7 +100,7 @@ secondary fields to keep the title readable. Event Scroller requires a Player
 version that supports its component. See the [Event Scroller contract](https://github.com/gbyo/tilecast/blob/main/docs/widgets-v2.md#event-scroller)
 for the exact time and movement rules.
 
-**Scroll speed** is an authored speed level, not a promise that every TV will move the same number of physical pixels on every refresh. The animation is time-based, but display refresh rate, browser engine, other playback work, and device performance can change how smooth it looks. Reduced-motion playback stops the scrolling instead of slowing it down.
+**Scroll speed** controls the speed of the time-based animation. Smoothness depends on the display refresh rate, browser engine, other playback work, and device performance. Reduced-motion playback stops the scrolling instead of slowing it down.
 
 There is no one pixel breakpoint shared by every Widget. Each Widget adapts to its own bounds and may hide secondary fields or change arrangement at different sizes. Use **Wide strip**, **Tall sidebar**, **Small zone**, or **Custom size** in the live preview at the dimensions you plan to use instead of designing around a universal breakpoint.
 
@@ -107,7 +113,7 @@ Anyone with the **Edit Widgets** capability can create and edit Widgets in the f
 <Steps>
 
 1. Open **Content** > **Widgets**, then select **Create Widget**.
-2. Search the catalog or choose a category, then select the Widget that matches what the screen should show. A disabled catalog item shows why it isn't available.
+2. Look through the Widgets, then select the one that matches what the screen should show. Each picture is an example with sample content, not your data. Type to search by name or keyword, or choose a category. A Widget that isn't available shows why.
 3. The editor opens with a live preview and the Widget's settings beside it. The new Widget starts with a name such as **New Countdown**; select the name in the header, or **⋯** > **Edit details**, to rename it.
 4. For a Widget that shows data, open **Data**. Select **Choose** to pick one of the sources this Widget can use, or select **Connect new data** to create a Data Source without leaving the editor.
 5. Check the field mapping under **Data**. Studio fills it in from the source, and you can change each field.
@@ -149,7 +155,7 @@ Some Widgets need your choices. A Table shows only the **Columns** you add. An A
 The toolbar keeps the controls you use most in one row:
 
 - **Search Widgets** finds Widgets by name as you type.
-- **All Widget types** limits the library to one type. The list is grouped like the Widget gallery, and you can type to find a type. It includes older types that existing Widgets still use.
+- **All Widget types** limits the library to one type. The list is grouped like the categories in **Create Widget**, and you can type to find a type. It includes older types that existing Widgets still use.
 - The sort button orders the library by **Recently updated**, **Newest**, **Oldest**, or **Name**. Studio sorts the whole library, not only the Widgets already loaded.
 - The grid and list buttons change how Widgets are shown. The list shows each Widget's type, where it's used, and when it was last updated.
 

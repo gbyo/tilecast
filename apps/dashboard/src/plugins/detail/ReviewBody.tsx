@@ -31,9 +31,9 @@ export function IncompatibleAlert({
 
 function Line({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+    <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-medium">{children}</dd>
+      <dd className="min-w-0 max-w-full font-medium">{children}</dd>
     </div>
   );
 }
@@ -76,7 +76,7 @@ export function ReviewBody({
   );
 
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 grid-cols-1 gap-6 wrap-anywhere">
       <div className="grid gap-1">
         <p className="flex flex-wrap items-center gap-x-2 font-medium">
           {review.manifest.name}
@@ -121,11 +121,16 @@ export function ReviewBody({
         <dl className="grid gap-1.5 text-sm">
           <Line label={t("storeDetail.review.verification")}>
             {verified ? (
-              <span className="inline-flex items-center gap-1.5">
-                <CircleCheck className="size-4" aria-hidden="true" />
-                {review.signer
-                  ? t("store.review.signedBy", { signer: review.signer })
-                  : t("store.review.verified")}
+              <span className="inline-flex min-w-0 items-start gap-1.5">
+                <CircleCheck
+                  className="mt-0.5 size-4 shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="min-w-0">
+                  {review.signer
+                    ? t("store.review.signedBy", { signer: review.signer })
+                    : t("store.review.verified")}
+                </span>
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5">

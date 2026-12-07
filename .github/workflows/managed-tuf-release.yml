@@ -1,0 +1,150 @@
+name: Managed TUF release signing
+
+# Only main can prepare or sign. The release key is released only by the
+# tuf-release environment, after the unprivileged job verifies the release.
+# The freshness job never sees the release key. GitHub's native token is
+# enough: explicit workflow_dispatch events do not need a GitHub App.
+on:
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: Published release version (blank renews targets or applies a signed root rotation)
+        type: string
+        required: false
+        default: ""
+permissions: {}
+jobs:
+  prepare:
+    if: github.repository == 'gbyo/tilecast' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+      attestations: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify production anchor and require an immutable release
+        env:
+          VERSION: ${{ inputs.release_version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 scripts/release/managed_readiness.py trust
+          mkdir "$RUNNER_TEMP/updates"
+          if [[ -n $VERSION ]]; then
+            bash deploy/managed/tuf/prepare-release.sh "$VERSION" "$RUNNER_TEMP/updates"
+          fi
+          # The marker permits uploading an empty renewal proposal.
+          printf '%s\n' "$VERSION" > "$RUNNER_TEMP/updates/.version"
+          {
+            echo '## Review proposed Managed release metadata'
+            echo 'This job has no signing key. Review the actual inventory and release before approval.'
+            find "$RUNNER_TEMP/updates" -name '*.json' -print -exec cat {} \;
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: tuf-proposal
+          path: ${{ runner.temp }}/updates
+          include-hidden-files: true
+          if-no-files-found: error
+  sign-targets:
+    needs: prepare
+    if: github.repository == 'gbyo/tilecast' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: tuf-release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: managed-tuf
+          fetch-depth: 0
+          path: tuf-state
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        with:
+          python-version: "3.12"
+          enable-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: tuf-proposal
+          path: ${{ runner.temp }}/updates
+      - name: Install locked dependencies and isolate public state
+        run: |
+          set -euo pipefail
+          uv sync --directory deploy/managed/tuf --locked --no-dev
+          mkdir "$RUNNER_TEMP/candidate"
+          bash deploy/managed/tuf/archive.sh tuf-state "$RUNNER_TEMP/candidate"
+          rm "$RUNNER_TEMP/updates/.version"
+      - name: Sign the reviewed targets (never snapshot or timestamp)
+        env:
+          TUF_RELEASE_PRIVATE_KEY: ${{ secrets.TUF_RELEASE_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          deploy/managed/tuf/.venv/bin/python deploy/managed/tuf/repository.py stage "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/updates"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: tuf-candidate
+          path: ${{ runner.temp }}/candidate
+          if-no-files-found: error
+  publish:
+    if: github.repository == 'gbyo/tilecast' && github.ref == 'refs/heads/main'
+    needs: sign-targets
+    runs-on: ubuntu-latest
+    environment: tuf-online
+    concurrency:
+      group: managed-tuf-write
+      queue: max
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: managed-tuf
+          fetch-depth: 0
+          path: tuf-state
+          # Only this writer checkout needs Git credentials for push.sh.
+          persist-credentials: true
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        with:
+          python-version: "3.12"
+          enable-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: tuf-candidate
+          path: ${{ runner.temp }}/candidate
+      - name: Merge into the current metadata state (reject stale release candidates)
+        run: |
+          set -euo pipefail
+          uv sync --directory deploy/managed/tuf --locked --no-dev
+          mkdir "$RUNNER_TEMP/state"
+          bash deploy/managed/tuf/archive.sh tuf-state "$RUNNER_TEMP/state"
+          deploy/managed/tuf/.venv/bin/python deploy/managed/tuf/repository.py merge "$RUNNER_TEMP/state" "$RUNNER_TEMP/candidate"
+      - name: Sign snapshot and timestamp
+        env:
+          TUF_ONLINE_PRIVATE_KEY: ${{ secrets.TUF_ONLINE_PRIVATE_KEY }}
+        run: deploy/managed/tuf/.venv/bin/python deploy/managed/tuf/repository.py publish "$RUNNER_TEMP/state" --candidate
+      - name: Validate with the Supervisor client
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: apps/supervisor/go.mod
+          cache: false
+      - name: Verify the entire candidate before publication
+        env:
+          VERSION: ${{ inputs.release_version }}
+        run: bash deploy/managed/tuf/check-local.sh "$RUNNER_TEMP/state" "$VERSION"
+      - name: Commit only the verified public metadata, then request the existing Pages deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash deploy/managed/tuf/push.sh "$RUNNER_TEMP/state" tuf-state

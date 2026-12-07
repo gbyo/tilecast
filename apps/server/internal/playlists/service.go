@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -18,6 +19,9 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
 	"github.com/tilecast/tilecast/apps/server/internal/externalplugins"
 	"github.com/tilecast/tilecast/apps/server/internal/ids"
+	"github.com/tilecast/tilecast/apps/server/internal/keyset"
+	"github.com/tilecast/tilecast/apps/server/internal/layouts"
+	"github.com/tilecast/tilecast/apps/server/internal/layouts/layoutgraph"
 	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 	"github.com/tilecast/tilecast/apps/server/internal/scheduling"
@@ -25,6 +29,9 @@ import (
 )
 
 type Service struct {
+	// takeoverExpirer owns the Takeover lifecycle. A manifest build asks it
+	// to expire the due Takeovers of its screen.
+	takeoverExpirer       TakeoverExpirer
 	db                    *pgxpool.Pool
 	notifier              Notifier
 	scheduling            *scheduling.Service
@@ -37,7 +44,7 @@ type Service struct {
 	// approvalGate refuses assignment of content that is waiting for review.
 	// Nil means this installation does not gate assignment at all. It runs inside
 	// the assignment transaction so the answer cannot go stale before the commit.
-	approvalGate func(ctx context.Context, tx pgx.Tx, contentType string, id uuid.UUID) error
+	approvalGate ApprovalGate
 	// packagePayloads resolves external Widget player bundles. Nil fails
 	// closed: external Widgets compile no component, so capable Players
 	// fall back to the compatibility presentation.
@@ -93,11 +100,18 @@ func (s *Service) SetPresentationOverrides(projector PresentationOverrideProject
 // Widgets compile no component.
 func (s *Service) SetPackagePayloads(payloads PackagePayloads) { s.packagePayloads = payloads }
 
+// ApprovalGate provides both the locking write gate and its read-only
+// counterpart for manifest projection and playback inspection.
+type ApprovalGate interface {
+	GateTx(context.Context, pgx.Tx, string, uuid.UUID) error
+	GateReadTx(context.Context, pgx.Tx, string, uuid.UUID) error
+}
+
 // SetApprovalGate installs the content review check used by every assignment
 // path. The gate takes the assignment's own transaction: it locks the content
 // against a concurrent edit, and that lock is only worth anything if it is held
 // until the assignment commits.
-func (s *Service) SetApprovalGate(gate func(ctx context.Context, tx pgx.Tx, contentType string, id uuid.UUID) error) {
+func (s *Service) SetApprovalGate(gate ApprovalGate) {
 	s.approvalGate = gate
 }
 
@@ -112,7 +126,7 @@ func (s *Service) passApprovalGate(ctx context.Context, tx pgx.Tx, playlistID, l
 	if playlistID != nil {
 		contentType, contentID = "playlist", playlistID
 	}
-	return s.approvalGate(ctx, tx, contentType, *contentID)
+	return s.approvalGate.GateTx(ctx, tx, contentType, *contentID)
 }
 
 func (s *Service) Create(ctx context.Context, userID uuid.UUID, name, description, sourceType string) (Playlist, error) {
@@ -187,7 +201,55 @@ func (s *Service) List(ctx context.Context, search string, page, pageSize int) (
 	if err := s.db.QueryRow(ctx, `SELECT count(*) FROM playlists p LEFT JOIN playlist_drafts d ON d.playlist_id=p.id WHERE p.deleted_at IS NULL AND p.system_managed=FALSE AND ($1='' OR COALESCE(d.name,p.name) ILIKE '%'||$1||'%')`, search).Scan(&total); err != nil {
 		return ListResult{}, err
 	}
-	rows, err := s.db.Query(ctx, `SELECT p.id,COALESCE(d.name,p.name),COALESCE(d.description,p.description),p.revision,COALESCE(d.revision,p.revision),COALESCE(d.revision,p.revision)<>COALESCE(d.published_draft_revision,p.revision),p.created_at,COALESCE(d.updated_at,p.updated_at),COALESCE(d.source_type,p.source_type),
+	rows, err := s.db.Query(ctx, playlistSummarySelect+`		WHERE p.deleted_at IS NULL AND p.system_managed=FALSE AND ($1='' OR COALESCE(d.name,p.name) ILIKE '%'||$1||'%')
+		ORDER BY COALESCE(d.updated_at,p.updated_at) DESC,p.id LIMIT $2 OFFSET $3`, search, pageSize, (page-1)*pageSize)
+	if err != nil {
+		return ListResult{}, err
+	}
+	defer rows.Close()
+	items, err := scanPlaylistSummaries(rows)
+	if err != nil {
+		return ListResult{}, err
+	}
+	return ListResult{Items: items, Total: total, Page: page, PageSize: pageSize}, nil
+}
+
+// ListAfter is the keyset form of List for callers that need stable
+// continuation: oldest first by creation, the id as the final tie-breaker,
+// at most limit rows after the position. It reads the same summary as List.
+func (s *Service) ListAfter(ctx context.Context, search string, after *keyset.After, limit int) ([]Playlist, error) {
+	args := []any{strings.TrimSpace(search)}
+	position := keyset.Ascending(after, "p.created_at", "p.id", &args)
+	args = append(args, limit)
+	rows, err := s.db.Query(ctx, playlistSummarySelect+`
+		WHERE p.deleted_at IS NULL AND p.system_managed=FALSE AND ($1='' OR COALESCE(d.name,p.name) ILIKE '%'||$1||'%') AND `+position+`
+		ORDER BY p.created_at,p.id LIMIT $`+strconv.Itoa(len(args)), args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return scanPlaylistSummaries(rows)
+}
+
+func scanPlaylistSummaries(rows pgx.Rows) ([]Playlist, error) {
+	items := []Playlist{}
+	for rows.Next() {
+		var p Playlist
+		if err := rows.Scan(&p.ID, &p.Name, &p.Description, &p.Revision, &p.DraftRevision, &p.HasUnpublishedChanges, &p.CreatedAt, &p.UpdatedAt, &p.SourceType, &p.ItemCount); err != nil {
+			return nil, err
+		}
+		p.PublishedRevision = p.Revision
+		p.Items = []Item{}
+		p.Warnings = []string{}
+		p.LayoutUsage = []LayoutUsage{}
+		items = append(items, p)
+	}
+	return items, rows.Err()
+}
+
+// playlistSummarySelect is the one summary read of the playlist library:
+// the draft name and description, the revisions, and the item count.
+const playlistSummarySelect = `SELECT p.id,COALESCE(d.name,p.name),COALESCE(d.description,p.description),p.revision,COALESCE(d.revision,p.revision),COALESCE(d.revision,p.revision)<>COALESCE(d.published_draft_revision,p.revision),p.created_at,COALESCE(d.updated_at,p.updated_at),COALESCE(d.source_type,p.source_type),
 		CASE WHEN COALESCE(d.source_type,p.source_type)='static' THEN
 			CASE WHEN d.playlist_id IS NULL
 				THEN (SELECT count(*) FROM playlist_items pi WHERE pi.playlist_id=p.id)
@@ -219,26 +281,7 @@ func (s *Service) List(ctx context.Context, search string, page, pageSize int) (
 			  )))
 		) END END
 		FROM playlists p LEFT JOIN playlist_drafts d ON d.playlist_id=p.id
-		WHERE p.deleted_at IS NULL AND p.system_managed=FALSE AND ($1='' OR COALESCE(d.name,p.name) ILIKE '%'||$1||'%')
-		ORDER BY COALESCE(d.updated_at,p.updated_at) DESC,p.id LIMIT $2 OFFSET $3`, search, pageSize, (page-1)*pageSize)
-	if err != nil {
-		return ListResult{}, err
-	}
-	defer rows.Close()
-	items := []Playlist{}
-	for rows.Next() {
-		var p Playlist
-		if err := rows.Scan(&p.ID, &p.Name, &p.Description, &p.Revision, &p.DraftRevision, &p.HasUnpublishedChanges, &p.CreatedAt, &p.UpdatedAt, &p.SourceType, &p.ItemCount); err != nil {
-			return ListResult{}, err
-		}
-		p.PublishedRevision = p.Revision
-		p.Items = []Item{}
-		p.Warnings = []string{}
-		p.LayoutUsage = []LayoutUsage{}
-		items = append(items, p)
-	}
-	return ListResult{Items: items, Total: total, Page: page, PageSize: pageSize}, rows.Err()
-}
+`
 
 func (s *Service) Get(ctx context.Context, id uuid.UUID) (Playlist, error) {
 	var p Playlist
@@ -343,8 +386,11 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (Playlist, error) {
 	if p.Usage, err = s.usage(ctx, id); err != nil {
 		return Playlist{}, err
 	}
-	if p.DataSourceIDs, err = s.reachableDataSources(ctx, id); err != nil {
-		return Playlist{}, err
+	p.DataSourceIDs = []uuid.UUID{}
+	if p.SourceType != "tag" {
+		if p.DataSourceIDs, err = s.reachableDataSources(ctx, id, "playlist_items"); err != nil {
+			return Playlist{}, err
+		}
 	}
 	return p, nil
 }
@@ -420,10 +466,12 @@ func (s *Service) SetTagRule(ctx context.Context, id, userID uuid.UUID, input Ta
 // including Data Source selectors in repeating groups and App-managed sources. A Layout
 // contributes its stored dependencies, including Sources reached through a text binding.
 //
-// Embedded Layouts contribute their draft dependencies, matching what Studio shows for a Layout
-// assigned to a screen directly; the two legs would otherwise disagree about the same Layout.
-func (s *Service) reachableDataSources(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error) {
-	widgets, err := s.db.Query(ctx, `SELECT DISTINCT w.provider,w.configuration FROM playlist_items i JOIN widgets w ON w.asset_id=i.asset_id WHERE i.playlist_id=$1`, id)
+// Embedded Layouts contribute their published dependencies for published reads
+// and their draft dependencies for authoring reads.
+// itemsTable is playlist_items for the published playlist and
+// playlist_draft_items for the draft. It is one of those two names, never input.
+func (s *Service) reachableDataSources(ctx context.Context, id uuid.UUID, itemsTable string) ([]uuid.UUID, error) {
+	widgets, err := s.db.Query(ctx, `SELECT DISTINCT w.provider,w.configuration FROM `+itemsTable+` i JOIN widgets w ON w.asset_id=i.asset_id WHERE i.playlist_id=$1`, id)
 	if err != nil {
 		return nil, err
 	}
@@ -441,11 +489,16 @@ func (s *Service) reachableDataSources(ctx context.Context, id uuid.UUID) ([]uui
 	if err = widgets.Err(); err != nil {
 		return nil, err
 	}
+	layoutDependencies := `JOIN layout_draft_dependencies d ON d.layout_id=i.layout_id AND d.dependency_type='data_source'`
+	if itemsTable == "playlist_items" {
+		layoutDependencies = `JOIN layouts l ON l.id=i.layout_id AND l.deleted_at IS NULL
+		JOIN layout_revision_dependencies d ON d.revision_id=l.published_revision_id AND d.dependency_type='data_source'`
+	}
 	rows, err := s.db.Query(ctx, `
 		SELECT ds.id FROM data_sources ds WHERE ds.id=ANY($2::uuid[]) AND ds.deleted_at IS NULL
 		UNION
-		SELECT ds.id FROM playlist_items i
-		JOIN layout_draft_dependencies d ON d.layout_id=i.layout_id AND d.dependency_type='data_source'
+		SELECT ds.id FROM `+itemsTable+` i
+		`+layoutDependencies+`
 		JOIN data_sources ds ON ds.id=d.dependency_id AND ds.deleted_at IS NULL
 		WHERE i.playlist_id=$1 ORDER BY id`, id, uniqueUUIDs(sourceIDs))
 	if err != nil {
@@ -584,6 +637,52 @@ func (s *Service) Duplicate(ctx context.Context, id, userID uuid.UUID) (Playlist
 	return s.GetDraft(ctx, created.ID)
 }
 
+// UsesInTx counts the uses that keep a playlist from being deleted. Every
+// path that projects a playlist into a manifest counts: a screen or Display
+// Group assignment, a schedule, a Layout, a takeover that can still play,
+// and a running Quick Present override. Deleting a playlist with any of
+// them would make every receiving screen's manifest unbuildable.
+func UsesInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID) (int, error) {
+	var uses int
+	err := tx.QueryRow(ctx, `SELECT
+		(SELECT count(*) FROM screen_playlist_assignments WHERE playlist_id=$1)+
+		(SELECT count(*) FROM screen_group_playlist_assignments WHERE playlist_id=$1)+
+		(SELECT count(*) FROM schedules WHERE playlist_id=$1 AND deleted_at IS NULL)+
+		(SELECT count(*) FROM takeovers WHERE playlist_id=$1 AND status IN ('draft','active','cancelling'))+
+		(SELECT count(*) FROM presentation_overrides WHERE content_type='playlist' AND content_id=$1 AND stopped_at IS NULL AND (expires_at IS NULL OR expires_at>now()))+
+		(SELECT count(*) FROM layout_draft_dependencies d JOIN layouts l ON l.id=d.layout_id AND l.deleted_at IS NULL WHERE d.dependency_type='playlist' AND d.dependency_id=$1)+
+		(SELECT count(*) FROM layout_revision_dependencies d JOIN layout_revisions r ON r.id=d.revision_id JOIN layouts l ON l.id=r.layout_id AND l.deleted_at IS NULL WHERE d.dependency_type='playlist' AND d.dependency_id=$1)`, id).Scan(&uses)
+	return uses, err
+}
+
+// lockAssignablePlaylist takes a share lock on a live playlist before an
+// assignment writes a row that names it. Playlist deletion and package
+// removal lock the same row FOR UPDATE before they count uses. If the
+// deletion commits first, this lock waits for it, reads the row again,
+// and finds it deleted, so the assignment answers ErrNotFound. If the
+// assignment holds the lock first, the deletion waits and then counts
+// the committed assignment.
+func lockAssignablePlaylist(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
+	var locked bool
+	err := tx.QueryRow(ctx, `SELECT TRUE FROM playlists WHERE id=$1 AND deleted_at IS NULL FOR SHARE`, id).Scan(&locked)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotFound
+	}
+	return err
+}
+
+// SystemManaged reports whether a live playlist belongs to the system, for
+// example the playlist an extension package created. Operators may read
+// and assign it, but only its owner changes or deletes it.
+func (s *Service) SystemManaged(ctx context.Context, id uuid.UUID) (bool, error) {
+	var managed bool
+	err := s.db.QueryRow(ctx, `SELECT system_managed FROM playlists WHERE id=$1 AND deleted_at IS NULL`, id).Scan(&managed)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	return managed, err
+}
+
 func (s *Service) Delete(ctx context.Context, id, userID uuid.UUID) error {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -594,19 +693,8 @@ func (s *Service) Delete(ctx context.Context, id, userID uuid.UUID) error {
 	if _, err = tx.Exec(ctx, `SELECT 1 FROM playlists WHERE id=$1 AND deleted_at IS NULL FOR UPDATE`, id); err != nil {
 		return err
 	}
-	// Every path that projects a playlist into a manifest counts as a use:
-	// a screen or Display Group assignment, a schedule, a Layout, a takeover
-	// that can still play, and a running Quick Present override. Deleting
-	// any of them would make every receiving screen's manifest unbuildable.
-	var assigned int
-	if err = tx.QueryRow(ctx, `SELECT
-		(SELECT count(*) FROM screen_playlist_assignments WHERE playlist_id=$1)+
-		(SELECT count(*) FROM screen_group_playlist_assignments WHERE playlist_id=$1)+
-		(SELECT count(*) FROM schedules WHERE playlist_id=$1 AND deleted_at IS NULL)+
-		(SELECT count(*) FROM takeovers WHERE playlist_id=$1 AND status IN ('draft','active','cancelling'))+
-		(SELECT count(*) FROM presentation_overrides WHERE content_type='playlist' AND content_id=$1 AND stopped_at IS NULL AND (expires_at IS NULL OR expires_at>now()))+
-		(SELECT count(*) FROM layout_draft_dependencies WHERE dependency_type='playlist' AND dependency_id=$1)+
-		(SELECT count(*) FROM layout_revision_dependencies WHERE dependency_type='playlist' AND dependency_id=$1)`, id).Scan(&assigned); err != nil {
+	assigned, err := UsesInTx(ctx, tx, id)
+	if err != nil {
 		return err
 	}
 	if assigned > 0 {
@@ -658,7 +746,7 @@ func (s *Service) validateItem(ctx context.Context, q interface {
 		return input, assetInfo{Type: "layout"}, nil
 	}
 	var a assetInfo
-	err := q.QueryRow(ctx, `SELECT a.type,COALESCE(s.provider,''),a.duration_seconds,v.id FROM assets a LEFT JOIN widgets s ON s.asset_id=a.id LEFT JOIN LATERAL(SELECT id FROM asset_variants WHERE asset_id=a.id AND deleted_at IS NULL AND player_compatible=TRUE ORDER BY CASE kind WHEN 'playback' THEN 0 ELSE 1 END,id LIMIT 1)v ON TRUE WHERE a.id=$1 AND a.deleted_at IS NULL AND a.processing_status='ready' AND (a.type='widget' OR v.id IS NOT NULL)`, input.AssetID).Scan(&a.Type, &a.Provider, &a.Duration, &a.Variant)
+	err := q.QueryRow(ctx, `SELECT a.type,COALESCE(s.provider,''),a.duration_seconds,v.id FROM assets a LEFT JOIN widgets s ON s.asset_id=a.id LEFT JOIN LATERAL(SELECT id FROM asset_variants WHERE asset_id=a.id AND deleted_at IS NULL AND player_compatible=TRUE ORDER BY CASE kind WHEN 'playback' THEN 0 ELSE 1 END,id LIMIT 1)v ON TRUE WHERE a.id=$1 AND a.deleted_at IS NULL AND a.processing_status='ready' AND (a.type='widget' OR v.id IS NOT NULL) FOR SHARE OF a`, input.AssetID).Scan(&a.Type, &a.Provider, &a.Duration, &a.Variant)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return input, a, ErrInvalidAsset
 	}
@@ -867,10 +955,10 @@ func (s *Service) AddItem(ctx context.Context, playlistID, userID uuid.UUID, inp
 	if err != nil {
 		return Playlist{}, err
 	}
+	defer tx.Rollback(ctx)
 	if err = validateLayoutItemCycle(ctx, tx, playlistID, input.LayoutID); err != nil {
 		return Playlist{}, err
 	}
-	defer tx.Rollback(ctx)
 	input, _, err = s.validateItem(ctx, tx, input)
 	if err != nil {
 		return Playlist{}, err
@@ -1207,6 +1295,11 @@ func (s *Service) AssignPresentation(ctx context.Context, screenID uuid.UUID, pl
 	if _, err = tx.Exec(ctx, `SELECT 1 FROM screens WHERE id=$1 FOR UPDATE`, screenID); err != nil {
 		return Assignment{}, err
 	}
+	if playlistID != nil {
+		if err = lockAssignablePlaylist(ctx, tx, *playlistID); err != nil {
+			return Assignment{}, err
+		}
+	}
 	// Review is checked here rather than in the HTTP layer so single
 	// assignment, bulk assignment, and anything added later all pass through
 	// it. The gate is nil unless the approval feature is wired in.
@@ -1224,17 +1317,14 @@ func (s *Service) AssignPresentation(ctx context.Context, screenID uuid.UUID, pl
 	if err = s.ValidatePresentationInTx(ctx, tx, contentType, *contentID, time.Now().UTC()); err != nil {
 		return Assignment{}, err
 	}
-	var exists bool
-	if playlistID != nil {
-		err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM playlists WHERE id=$1 AND deleted_at IS NULL)`, playlistID).Scan(&exists)
-	} else {
-		err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM layouts WHERE id=$1 AND deleted_at IS NULL AND published_revision_id IS NOT NULL)`, layoutID).Scan(&exists)
-	}
-	if err != nil {
-		return Assignment{}, err
-	}
-	if !exists {
-		return Assignment{}, ErrNotFound
+	if layoutID != nil {
+		var exists bool
+		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM layouts WHERE id=$1 AND deleted_at IS NULL AND published_revision_id IS NOT NULL)`, layoutID).Scan(&exists); err != nil {
+			return Assignment{}, err
+		}
+		if !exists {
+			return Assignment{}, ErrNotFound
+		}
 	}
 	var groupID *uuid.UUID
 	if err = tx.QueryRow(ctx, `SELECT m.screen_group_id FROM screens sc LEFT JOIN screen_group_memberships m ON m.screen_id=sc.id WHERE sc.id=$1`, screenID).Scan(&groupID); err != nil {
@@ -1365,6 +1455,11 @@ func (s *Service) AssignGroupPresentation(ctx context.Context, groupID uuid.UUID
 		return err
 	}
 	defer tx.Rollback(ctx)
+	if playlistID != nil {
+		if err = lockAssignablePlaylist(ctx, tx, *playlistID); err != nil {
+			return err
+		}
+	}
 	// A sync group assignment reaches every screen in the group, so it is an
 	// assignment path like any other and passes the same gate, in the same
 	// transaction.
@@ -1631,6 +1726,17 @@ func (s *Service) projectSpanVideo(ctx context.Context, screenID, assetID, sourc
 	return panel.ID, nil
 }
 
+// TakeoverExpirer is the owner of the Takeover lifecycle: the Takeover
+// service. A Takeover ends as a whole there, on every screen it targets,
+// with one takeover.ended@1.
+type TakeoverExpirer interface {
+	ExpireDueOnScreen(ctx context.Context, screenID uuid.UUID, now time.Time) error
+}
+
+// SetTakeoverExpirer wires the Takeover lifecycle owner. The Takeover
+// service calls it when it is constructed.
+func (s *Service) SetTakeoverExpirer(expirer TakeoverExpirer) { s.takeoverExpirer = expirer }
+
 func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manifest, string, error) {
 	if err := s.reconcilePresentationCatalog(ctx); err != nil {
 		return Manifest{}, "", err
@@ -1642,36 +1748,15 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 	}
 	now := time.Now().UTC()
 	// Expiration is persisted during reconciliation so an unchanged ETag can never
-	// hide the removal of a takeover from a player. The takeover state transition
-	// and manifest version bump share one transaction; a failed bump cannot leave
-	// an expired takeover with an old conditional-response identity.
-	tx, err := s.db.Begin(ctx)
-	if err != nil {
-		return Manifest{}, "", err
-	}
-	defer tx.Rollback(ctx)
-	var expired bool
-	if err = tx.QueryRow(ctx, `WITH changed AS (
-		UPDATE takeovers e SET status='expired',updated_at=now()
-		WHERE e.status='active' AND e.expires_at<=now() AND EXISTS(SELECT 1 FROM takeover_screen_states es WHERE es.takeover_id=e.id AND es.screen_id=$1)
-		RETURNING e.id),
-		updated AS (
-		UPDATE takeover_screen_states es SET state='expired',restored_at=now(),last_updated_at=now()
-		WHERE es.screen_id=$1 AND es.takeover_id IN(SELECT id FROM changed) RETURNING true)
-		SELECT EXISTS(SELECT 1 FROM changed) OR EXISTS(SELECT 1 FROM updated)`, screenID).Scan(&expired); err != nil {
-		return Manifest{}, "", err
-	}
-	expirationNotes := []notification{}
-	if expired {
-		expirationNotes, err = bumpScreensInTx(ctx, tx, []uuid.UUID{screenID}, "takeover.expired")
-		if err != nil {
+	// hide the removal of a takeover from a player. The Takeover service ends
+	// each due Takeover of this screen as a whole and bumps the manifest
+	// version of every screen it showed on in the same transaction; this
+	// build then reads the bumped version.
+	if s.takeoverExpirer != nil {
+		if err := s.takeoverExpirer.ExpireDueOnScreen(ctx, screenID, now); err != nil {
 			return Manifest{}, "", err
 		}
 	}
-	if err = tx.Commit(ctx); err != nil {
-		return Manifest{}, "", err
-	}
-	s.notify(expirationNotes)
 	assignment, err := s.Assignment(ctx, screenID)
 	if err != nil {
 		return Manifest{}, "", err
@@ -1782,15 +1867,6 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 	if assignment.LayoutID != nil {
 		layoutIDs = append(layoutIDs, *assignment.LayoutID)
 	}
-	takeover, takeoverErr := s.ActiveTakeoverAt(ctx, screenID, now)
-	if takeoverErr != nil {
-		return Manifest{}, "", takeoverErr
-	}
-	if takeover != nil {
-		manifest.Takeover = takeover
-		manifest.LegacyTakeover = takeover
-		playlistIDs = append([]uuid.UUID{takeover.PlaylistID}, playlistIDs...)
-	}
 	if s.scheduling != nil {
 		records, loadErr := s.scheduling.Relevant(ctx, screenID)
 		if loadErr != nil {
@@ -1826,31 +1902,74 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 	// by assignment and Quick Present. This is deliberately before projection:
 	// a deleted or unpublished Layout must not be allowed to disappear merely
 	// because its playlist item has no asset_id.
-	if len(playlistIDs) > 0 || len(layoutIDs) > 0 || (presentationOverride != nil && presentationOverride.ContentType == "asset") {
-		readinessTx, readinessErr := s.db.Begin(ctx)
+	{
+		readinessTx, readinessErr := s.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 		if readinessErr != nil {
 			return Manifest{}, "", readinessErr
 		}
+		defer readinessTx.Rollback(ctx)
+		takeover, takeoverErr := s.ActiveTakeoverAtInTx(ctx, readinessTx, screenID, now)
+		if takeoverErr != nil {
+			return Manifest{}, "", takeoverErr
+		}
+		if takeover != nil {
+			manifest.Takeover, manifest.LegacyTakeover = takeover, takeover
+			playlistIDs = append([]uuid.UUID{takeover.PlaylistID}, playlistIDs...)
+		}
+		// Existing assignments/schedules may predate an approval policy change.
+		// Omit only roots blocked by managed review; unrelated roots still play.
+		blockedPlaylists, blockedLayouts := map[uuid.UUID]bool{}, map[uuid.UUID]bool{}
 		for _, id := range uniqueUUIDs(playlistIDs) {
-			if readinessErr = s.ValidatePresentationInTx(ctx, readinessTx, "playlist", id, now); readinessErr != nil {
-				readinessTx.Rollback(ctx)
+			eligible, err := s.ManagedPlaybackEligibleInTx(ctx, readinessTx, "playlist", id)
+			if err != nil {
+				return Manifest{}, "", err
+			}
+			if !eligible {
+				blockedPlaylists[id] = true
+				continue
+			}
+			if readinessErr = s.validatePresentationGraph(ctx, readinessTx, "playlist", id, now); readinessErr != nil {
 				return Manifest{}, "", readinessErr
 			}
 		}
 		for _, id := range uniqueUUIDs(layoutIDs) {
-			if readinessErr = s.ValidatePresentationInTx(ctx, readinessTx, "layout", id, now); readinessErr != nil {
-				readinessTx.Rollback(ctx)
+			eligible, err := s.ManagedPlaybackEligibleInTx(ctx, readinessTx, "layout", id)
+			if err != nil {
+				return Manifest{}, "", err
+			}
+			if !eligible {
+				blockedLayouts[id] = true
+				continue
+			}
+			if readinessErr = s.validatePresentationGraph(ctx, readinessTx, "layout", id, now); readinessErr != nil {
 				return Manifest{}, "", readinessErr
 			}
 		}
 		if presentationOverride != nil && presentationOverride.ContentType == "asset" {
-			if readinessErr = s.ValidatePresentationInTx(ctx, readinessTx, "asset", presentationOverride.ContentID, now); readinessErr != nil {
-				readinessTx.Rollback(ctx)
+			eligible, err := s.ManagedPlaybackEligibleInTx(ctx, readinessTx, "asset", presentationOverride.ContentID)
+			if err != nil {
+				return Manifest{}, "", err
+			}
+			if !eligible {
+				manifest.PresentationOverride = nil
+				presentationOverride = nil
+			} else if readinessErr = s.validatePresentationGraph(ctx, readinessTx, "asset", presentationOverride.ContentID, now); readinessErr != nil {
 				return Manifest{}, "", readinessErr
 			}
 		}
 		if readinessErr = readinessTx.Commit(ctx); readinessErr != nil {
 			return Manifest{}, "", readinessErr
+		}
+		playlistIDs = slices.DeleteFunc(playlistIDs, func(id uuid.UUID) bool { return blockedPlaylists[id] })
+		layoutIDs = slices.DeleteFunc(layoutIDs, func(id uuid.UUID) bool { return blockedLayouts[id] })
+		manifest.Schedules = slices.DeleteFunc(manifest.Schedules, func(schedule ManifestSchedule) bool {
+			return (schedule.PlaylistID != nil && blockedPlaylists[*schedule.PlaylistID]) ||
+				(schedule.LayoutID != nil && blockedLayouts[*schedule.LayoutID])
+		})
+		if presentationOverride != nil && ((presentationOverride.ContentType == "playlist" && blockedPlaylists[presentationOverride.ContentID]) ||
+			(presentationOverride.ContentType == "layout" && blockedLayouts[presentationOverride.ContentID])) {
+			manifest.PresentationOverride = nil
+			presentationOverride = nil
 		}
 	}
 	// Expand the complete presentation graph before projecting it. Playlists may contain
@@ -1865,12 +1984,13 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 			FROM refs ref
 			CROSS JOIN LATERAL (
 				SELECT 'layout'::text AS kind,item.layout_id AS id
-				FROM playlist_items item
+				FROM playlist_items item JOIN playlists p ON p.id=item.playlist_id
 				WHERE ref.kind='playlist' AND item.playlist_id=ref.id AND item.layout_id IS NOT NULL
+				  AND p.deleted_at IS NULL AND p.source_type='static'
 				UNION
 				SELECT 'playlist'::text,dependency.dependency_id
 				FROM layouts layout
-				JOIN layout_revision_dependencies dependency
+				JOIN `+layoutgraph.VisibleDependencies+` dependency
 				  ON dependency.revision_id=layout.published_revision_id
 				 AND dependency.dependency_type='playlist'
 				WHERE ref.kind='layout' AND layout.id=ref.id AND layout.deleted_at IS NULL
@@ -1913,6 +2033,7 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 		if err = json.Unmarshal(raw, &item.Document); err != nil {
 			return Manifest{}, "", err
 		}
+		item.Document = layouts.PlaybackDocument(item.Document)
 		if assetID := item.Document.Canvas.BackgroundAssetID; assetID != nil {
 			resolved, resolveErr := s.resolveAssetVariant(ctx, *assetID, item.Document.Canvas.BackgroundVariantID)
 			if resolveErr != nil {
@@ -1938,7 +2059,7 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 				layoutAssetVariants[*placement.AssetID] = append(layoutAssetVariants[*placement.AssetID], placement.VariantID)
 			}
 		}
-		rows, queryErr := s.db.Query(ctx, `SELECT dependency_type,dependency_id FROM layout_revision_dependencies WHERE revision_id=$1`, item.RevisionID)
+		rows, queryErr := s.db.Query(ctx, `SELECT dependency_type,dependency_id FROM `+layoutgraph.VisibleDependencies+` visible WHERE revision_id=$1`, item.RevisionID)
 		if queryErr != nil {
 			return Manifest{}, "", queryErr
 		}
@@ -1957,6 +2078,9 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 			}
 		}
 		rows.Close()
+		if err = rows.Err(); err != nil {
+			return Manifest{}, "", err
+		}
 		if err = s.projectLayoutFonts(ctx, &manifest, &item, layoutFontIDs); err != nil {
 			return Manifest{}, "", err
 		}
@@ -2801,6 +2925,11 @@ func (s *Service) projectComponentDataSourceMedia(ctx context.Context, manifest 
 			}
 			asset, resolveErr := s.resolveImageVariant(ctx, assetID)
 			if resolveErr != nil {
+				// A plugin feed image is a private asset: it is granted only
+				// while a current record of this Data Source names it.
+				asset, resolveErr = s.resolveFeedImageVariant(ctx, assetID, sourceID)
+			}
+			if resolveErr != nil {
 				continue
 			}
 			presentation.Component.Media = append(presentation.Component.Media, ComponentMediaRef{AssetID: asset.AssetID.String(), VariantID: asset.VariantID.String()})
@@ -2977,6 +3106,25 @@ func (s *Service) resolveImageVariant(ctx context.Context, assetID uuid.UUID) (M
 	}
 	if !strings.HasPrefix(asset.MIMEType, "image/") {
 		return ManifestAsset{}, fmt.Errorf("asset is not an image")
+	}
+	asset.DownloadPath = "/api/v1/player/assets/" + asset.AssetID.String() + "/variants/" + asset.VariantID.String()
+	return asset, nil
+}
+
+// resolveFeedImageVariant resolves a private plugin asset that a current
+// record of the feed Data Source names (docs/plugin-feeds.md). The asset is
+// never a Media library item, and the grant ends when no current record of
+// that Data Source names it.
+func (s *Service) resolveFeedImageVariant(ctx context.Context, assetID, dataSourceID uuid.UUID) (ManifestAsset, error) {
+	var asset ManifestAsset
+	err := s.db.QueryRow(ctx, `SELECT v.asset_id,v.id,v.mime_type,encode(v.sha256,'hex'),v.file_size,v.width,v.height,v.duration_seconds,a.available_from,a.expires_at
+		FROM asset_variants v JOIN assets a ON a.id=v.asset_id AND a.deleted_at IS NULL AND a.origin='form_attachment' AND a.processing_status='ready'
+		WHERE v.asset_id=$1 AND v.deleted_at IS NULL AND v.player_compatible=TRUE AND v.mime_type LIKE 'image/%'
+		  AND EXISTS (SELECT 1 FROM plugin_feed_assets f WHERE f.asset_id=a.id AND f.dataset_id=$2)
+		ORDER BY CASE v.kind WHEN 'playback' THEN 0 WHEN 'original' THEN 1 ELSE 2 END,v.id LIMIT 1`, assetID, dataSourceID).
+		Scan(&asset.AssetID, &asset.VariantID, &asset.MIMEType, &asset.SHA256, &asset.FileSize, &asset.Width, &asset.Height, &asset.DurationSeconds, &asset.AvailableFrom, &asset.ExpiresAt)
+	if err != nil {
+		return ManifestAsset{}, err
 	}
 	asset.DownloadPath = "/api/v1/player/assets/" + asset.AssetID.String() + "/variants/" + asset.VariantID.String()
 	return asset, nil

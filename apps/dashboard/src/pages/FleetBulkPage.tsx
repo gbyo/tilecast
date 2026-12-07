@@ -399,9 +399,9 @@ function FleetBulkWorkspace({
                       variant: "secondary",
                       size: "sm",
                     })}
-                    to="/screens/pair"
+                    to="/screens/add"
                   >
-                    {t("page.pairScreen")}
+                    {t("setup.title")}
                   </Link>
                 </EmptyContent>
               </Empty>
@@ -577,6 +577,7 @@ function FleetBulkWorkspace({
 
       {picker && (
         <PlaylistPicker
+          includeManaged
           open={pickerOpen}
           allowedKinds={[picker]}
           title={

@@ -4,10 +4,10 @@
   "id": "status",
   "version": 1,
   "name": "Status",
-  "description": "Show a current status, message, and severity from an object Data Source.",
+  "description": "Show a status and a message, such as open or closed.",
   "category": "Information",
   "icon": "status",
-  "thumbnail": "status",
+  "keywords": ["open", "closed", "hours", "announcement"],
   "runtime": "native",
   "configurationSchema": {
     "fields": [

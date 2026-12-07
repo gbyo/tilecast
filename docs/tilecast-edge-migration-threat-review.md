@@ -12,8 +12,37 @@ This is the written threat-boundary review that the Edge security invariants req
 | `migrate` and `clean-install` | An operator runs it. It writes a request and starts `tilecast-edge-migrate.service`, which runs `run`.                                      |
 | `recover`                     | `ExecStopPost=` of `tilecast-edge-migrate.service`, and `tilecast-edge-migrate-recover.service` at boot while an attempt is in its cutover. |
 | `rollback`                    | An operator runs it during the rollback window.                                                                                             |
+| `repair-display-ownership`    | The direct-display renderer starts `tilecast-edge-display-ownership.service` before its own start.                                          |
 
 It is not a daemon. It has no listener, it sends nothing to the network (`IPAddressDeny=any`, `RestrictAddressFamilies=AF_UNIX`), and it takes no input from the Tilecast Server. It is not a generic helper: the operations are the fixed list above, and each one has a fixed set of units and paths.
+
+### Repair after acceptance
+
+The display ownership service repairs a persistent mask that older DRM
+migrations did not install. The service runs before the renderer starts,
+including during provisional update activation. It runs after the update
+guard and migration recovery. A busy migration lock prevents changes.
+
+- Only a root-owned migration record with schema 1, phase `accepted`, and
+  backend `drm` authorizes this operation. A selected or invalid local desktop
+  profile prevents changes. The service does not change the migration record.
+- The record must identify one canonical display manager from the fixed
+  list in the migrator. If the current alias identifies a different manager,
+  the service refuses to act. An absent manager needs no change.
+- The service uses the existing systemd D-Bus operations to disable, mask
+  and stop that manager. The mask operation does not use force. No unit
+  name comes from a Server request or an unprivileged process.
+- The mask is part of the previously accepted local display ownership
+  decision, not the update transaction. It stays in place if an Edge
+  release rolls back. Migration rollback before acceptance is unchanged.
+- This is a separate root oneshot unit with no capabilities or network
+  access. Its file system is read-only except for the migration lock
+  directory. The Edge data directory, home directories and physical
+  devices are inaccessible. The renderer's sandbox and update helper's
+  operations do not change.
+- The renderer wants the repair unit but does not require it. An error
+  is visible in the journal and does not prevent the renderer from trying
+  to start. Update confirmation still requires real playback evidence.
 
 ## 2. Assets
 
@@ -49,13 +78,13 @@ The compatibility input is copied into `/run/tilecast-edge-migrate/compat` (root
 
 ### 3.3 The release
 
-- **Signature.** Ed25519 over the exact bytes of `tilecast-edge-release.json`, with the same key and the same `openssl pkeyutl -sign -rawin` step as the Linux Player update manifest. The trusted key is compiled in. A root-owned override file (`/etc/tilecast-edge/release-signing-key`) that is not writable by group or others replaces it for custom builds.
+- **Signature.** The release policy selects Ed25519 for historical versions and ML-DSA-65 after the pinned bridge, over the exact bytes of `tilecast-edge-release.json`. Both the archive envelope and inventory use this policy. The trusted keys are compiled in. A root-owned override file (`/etc/tilecast-edge/release-signing-key`) that is not writable by group or others replaces the legacy key for custom builds; it cannot disable the official ML-DSA-65 policy.
 - **Domain separation.** The manifest must say `product: "tilecast-edge"` and `platform: "linux"` and name this machine's architecture, so a signed Linux Player manifest is never an Edge release.
 - **Paths.** Only paths in the signed manifest are installed. Each is relative with plain components, at most 12 deep. No file may also be a directory of another file. The required files and units must be present.
 - **Bytes.** Each source file is opened without following links, must be a regular file of the signed size, and is hashed while it is copied. A mismatch stops the install before `current` changes. Modes are only 0644 or 0755 and are set explicitly.
 - **Atomicity.** The tree is built in `<version>.staging`, renamed into place, and `current` is switched with one `rename(2)`. An installed version directory is never overwritten.
 - **Before each migration.** The installed tree is verified again: the signature, every file's size, digest and mode, and no extra entry or link in the tree.
-- **Bootstrap.** The first verifier cannot verify itself. The operator verifies the downloaded manifest with `openssl pkeyutl -verify` before the first `install` (the command is in the packaging README).
+- **Bootstrap.** The first verifier cannot verify itself. The Debian 13 bootstrap verifies the detached envelope with system OpenSSL and the pinned policy before executing the migrator. A manual installation verifies it with a separately trusted verifier, or OpenSSL for a historical Ed25519 release (see the packaging README).
 
 #### 3.3.1 Server-delivered bootstrap
 
@@ -96,10 +125,10 @@ the manual installation procedure.
 
 ### 3.4 systemd
 
-- **System manager.** Reached over D-Bus. The migrator starts, stops, enables and disables only units from a fixed list in the crate, plus the unit ID that systemd itself reported for `display-manager.service`. Display units are restored only from the state that the migrator recorded before the cutover.
+- **System manager.** Reached over D-Bus. The migrator starts, stops, enables and disables only units from a fixed list in the crate, plus the unit ID that systemd itself reported for `display-manager.service`. Display units are restored only from the state that the migrator recorded before the cutover. Only a loaded, previously unmasked canonical display manager recorded for a DRM attempt can be persistently masked (`MaskUnitFiles`, runtime false, force false). The mask survives recreation of the generic alias by a package. Recovery removes the mask with `UnmaskUnitFiles` before restoring the recorded enable and active state, after Edge stops. The record exists before the first mask operation. This uses the existing system-manager privilege; it neither starts another privileged process nor widens the sandbox. No server argument or renderer data controls the unit name.
 - **User manager.** Reached with `/usr/bin/systemctl --user --machine=<user>@.host`, a verb from a fixed set, and the fixed unit `tilecast-player.service`. The environment is cleared, the command has a 60 second timeout, and at most 64 KiB of its output is read. `show` output is parsed as `KEY=VALUE` lines.
 - **Recovery dependency.** While an attempt is in its cutover, the migrator adds `Requires=` links from the Edge units to `tilecast-edge-migrate-recover.service` through systemd (`AddDependencyUnitFiles`), not by writing unit files. Disabling the recovery unit removes them.
-- **Task units.** The self-test, the DRM probe, the compatibility check and the import are static unit files that are part of the signed release, not transient units. Their command lines are fixed. Each runs as `tilecast`, with no capabilities, and all but the import have no network. Their output goes to fixed files in `/run/tilecast-edge-migrate`, which root reads with a 256 KiB bound. The probe, the self-test host and the self-test renderer also write standard error to a fixed `.err` file there. Root opens it without following a link, reads at most its last 16 KiB, and keeps one printable line of at most 240 characters in the attempt record. These units handle no credential. The reasons that result are listed in [`tilecast-edge-sandbox-review.md`](tilecast-edge-sandbox-review.md) §6.
+- **Task units.** The self-test, the DRM probe, the compatibility check and the import are static unit files that are part of the signed release, not transient units. Their command lines are fixed. Each runs as `tilecast`, with no capabilities, and all but the import have no network. Their output goes to fixed files in `/run/tilecast-edge-migrate`, which root reads with a 256 KiB bound. The probe, the self-test host and the self-test renderer also write standard error to a fixed `.err` file there. Root opens it without following a link, reads at most its last 16 KiB, and keeps one printable line of at most 240 characters in the attempt record. These units handle no credential. The reasons that result are listed in [`records/edge/0.2.1-sandbox-review.md`](records/edge/0.2.1-sandbox-review.md) §6.
 
 ### 3.4.1 Hardware configuration at install (M9)
 

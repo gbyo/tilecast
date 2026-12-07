@@ -46,7 +46,7 @@ func (s *server) canManageAccount(ctx context.Context, principal auth.Principal,
 	if !principal.Can(auth.CapUsersManage) {
 		return false, nil
 	}
-	capabilities, err := s.auth.ResolveCapabilities(ctx, role)
+	capabilities, err := s.auth.RoleGrantCapabilities(ctx, role)
 	if err != nil {
 		return false, err
 	}

@@ -123,6 +123,25 @@ heartbeat field ships server-first: the strict HTTP fallback rejects a
 heartbeat with unknown fields, so the server accepts a field before any
 player sends it.
 
+Native Players capture the producing release family and version when a
+telemetry sample is queued. They send them as optional
+`Tilecast-Player-Family` and `Tilecast-Player-Version` headers on
+`POST /api/v1/player/telemetry`, leaving the JSON body compatible with
+older Servers. The Server attributes only recognized release identities;
+missing or invalid headers never prevent ingestion and leave the sample
+unattributed. A late sample is not stamped with the uploading Player's version.
+
+Edge reports `renderer_startup_failed` or `drm_display_unavailable` when
+the renderer fails before IPC startup. These are stable, bounded tokens,
+not raw system logs. They use the existing `lastRendererFailure` heartbeat
+field for diagnostic history and the telemetry `rendererState` field for
+current health. The server maps fresh startup-failure telemetry to
+`renderer_unavailable` with the specific cause. New playback progress or
+a later renderer observation supersedes that failure. A preview attempt may
+report the same codes as `failureStatus` without an image. These failure
+codes do not grant access to a cached preview or change protected capture
+checks.
+
 Edge also reports stream-backed video: the `media-streaming` presentation
 capability and the activation's `streamBackedAssetCount`, the number of
 videos playing through origin range reads without a complete local copy.
@@ -259,7 +278,7 @@ Data Document field descriptors also carry an optional semantic `role`. The
 Server preserves it from the Data Source field, and Player schemas accept a
 lowercase identifier of up to 40 letters, digits, or underscores, beginning
 with a letter. The shared Widget role vocabulary is defined in
-`docs/widgets-v2-authoring-and-first-wave.md`.
+`docs/widget-authoring.md`.
 
 Configuration v1 also carries typed `reliability`, `power`, `managedKiosk`, and `accessibility` sections. Status reports distinguish configured and effective reliability mode and include throttled foreground, boot attempts, commissioning step and completion, cached fallback, last healthy playback/sync/connection, lock-task, accessibility, active-hours, sleep/wake, recovery, safe-mode, self-test, update-readiness, and maintenance-session state. Foreground package is omitted from non-administrative diagnostics and is never retained as unbounded history.
 

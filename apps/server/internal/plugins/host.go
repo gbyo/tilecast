@@ -34,6 +34,9 @@ type hostedPlugin struct {
 	definition Definition
 	// presentation is the release-owned Store listing for this plugin.
 	presentation includedPresentation
+	// pkg is set for an installed extension package. Its settings and
+	// connection declarations come from the active installation.
+	pkg *packageHosted
 }
 
 // Option configures a Service.
@@ -135,6 +138,13 @@ func (s *Service) host() {
 			if err := initializer.Init(context.Background(), s.hostFor(hosted.manifest.ID)); err != nil {
 				panic(fmt.Errorf("plugin %s: init: %w", hosted.manifest.ID, err))
 			}
+		}
+		// Plugin Manifest API 3 features arrive through the service client,
+		// never through new Host fields.
+		if consumer, ok := hosted.plugin.(plugin.ServiceConsumer); ok && hosted.manifest.APIVersion >= 3 {
+			consumer.UseServices(plugin.NewServices(hosted.manifest, serviceTransport{
+				service: s, pluginID: hosted.manifest.ID, grants: grantsOf(hosted.manifest),
+			}))
 		}
 	}
 }
@@ -344,6 +354,37 @@ func (targetService) ResolveScreensInTx(ctx context.Context, tx pgx.Tx, targets 
 	return targeting.Resolve(ctx, tx, targeting.Definition{Mode: "selected", ScreenIDs: targets.ScreenIDs, GroupIDs: targets.GroupIDs})
 }
 
+func (targetService) ScreenTargetsInTx(ctx context.Context, tx pgx.Tx, target plugin.Target) (plugin.ScreenTargets, error) {
+	out := plugin.ScreenTargets{ScreenIDs: []uuid.UUID{}, GroupIDs: []uuid.UUID{}}
+	if err := target.Validate(); err != nil {
+		return out, err
+	}
+	switch target.Scope {
+	case plugin.TargetScreens:
+		out.ScreenIDs = append(out.ScreenIDs, target.IDs...)
+		return out, nil
+	case plugin.TargetSyncGroups:
+		out.GroupIDs = append(out.GroupIDs, target.IDs...)
+		return out, nil
+	}
+	query := `SELECT id FROM screens WHERE archived_at IS NULL ORDER BY id`
+	args := []any{}
+	if target.Scope == plugin.TargetLocations {
+		query = `SELECT id FROM screens WHERE location_id=ANY($1) AND archived_at IS NULL ORDER BY id`
+		args = append(args, target.IDs)
+	}
+	rows, err := tx.Query(ctx, query, args...)
+	if err != nil {
+		return out, err
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return out, err
+	}
+	out.ScreenIDs = append(out.ScreenIDs, ids...)
+	return out, nil
+}
+
 func (t targetService) AppliesToScreen(ctx context.Context, screenID uuid.UUID, targets plugin.ScreenTargets) (bool, error) {
 	return targeting.Applies(ctx, t.db, targeting.Definition{Mode: "selected", ScreenIDs: targets.ScreenIDs, GroupIDs: targets.GroupIDs}, screenID)
 }
@@ -439,12 +480,14 @@ func (s *Service) Shared() SharedHost {
 
 // Route is one plugin HTTP route for the API layer to mount below /api/v1.
 type Route struct {
-	PluginID  string
-	Method    string
-	Pattern   string
-	Access    plugin.Access
-	RateLimit plugin.RateLimit
-	Handler   plugin.Handler
+	PluginID string
+	Method   string
+	Pattern  string
+	Access   plugin.Access
+	// Capability is the role key an AccessCapability route requires.
+	Capability auth.Capability
+	RateLimit  plugin.RateLimit
+	Handler    plugin.Handler
 }
 
 // Routes collects every plugin's routes. Routes are mounted whether or not
@@ -454,13 +497,28 @@ type Route struct {
 func (s *Service) Routes() ([]Route, error) {
 	out := []Route{}
 	for _, hosted := range s.hosted {
-		provider, ok := hosted.plugin.(plugin.RouteProvider)
-		if !ok {
-			continue
+		routes := []Route{}
+		for _, generated := range s.generatedRoutes(hosted) {
+			routes = append(routes, generated)
 		}
-		routes, err := plugin.CollectRoutes(hosted.manifest, provider)
-		if err != nil {
-			return nil, err
+		if provider, ok := hosted.plugin.(plugin.RouteProvider); ok {
+			own, err := plugin.CollectRoutes(hosted.manifest, provider)
+			if err != nil {
+				return nil, err
+			}
+			for _, route := range own {
+				handler := route.Handler
+				if hosted.manifest.APIVersion >= 3 {
+					handler = s.invokeRoute(hosted.manifest.ID, handler)
+				}
+				next := Route{PluginID: hosted.manifest.ID, Method: route.Method, Pattern: route.Pattern, Access: route.Access, RateLimit: route.RateLimit, Handler: handler}
+				if route.Access.IsCapability() {
+					if next.Capability, err = capabilityRoute(hosted.manifest, route.Access); err != nil {
+						return nil, fmt.Errorf("plugin %s: route %s %s: %w", hosted.manifest.ID, route.Method, route.Pattern, err)
+					}
+				}
+				routes = append(routes, next)
+			}
 		}
 		for _, route := range routes {
 			// Two plugins must never answer one path: compare route shapes,
@@ -471,7 +529,7 @@ func (s *Service) Routes() ([]Route, error) {
 						hosted.manifest.ID, route.Method, route.Pattern, other.Method, other.Pattern, other.PluginID)
 				}
 			}
-			out = append(out, Route{PluginID: hosted.manifest.ID, Method: route.Method, Pattern: route.Pattern, Access: route.Access, RateLimit: route.RateLimit, Handler: route.Handler})
+			out = append(out, route)
 		}
 	}
 	return out, nil
@@ -492,6 +550,9 @@ func (s *Service) Workers() []Worker {
 	for _, hosted := range s.hosted {
 		if provider, ok := hosted.plugin.(plugin.WorkerProvider); ok {
 			for _, worker := range provider.Workers() {
+				if hosted.manifest.APIVersion >= 3 {
+					worker = s.backgroundWorker(hosted.manifest.ID, worker)
+				}
 				out = append(out, Worker{PluginID: hosted.manifest.ID, Worker: worker})
 			}
 		}
@@ -523,6 +584,11 @@ func (s *Service) RunWorkers(ctx context.Context) {
 // to seed. It is called only while a demo scenario is being built.
 func (s *Service) SeedDemo(ctx context.Context, demo plugin.Demo) error {
 	for _, hosted := range s.hosted {
+		if instanceSeeder, ok := hosted.plugin.(plugin.InstanceDemoSeeder); ok && hosted.manifest.HostOwnsInstances() {
+			if err := s.seedDemoInstances(ctx, hosted, instanceSeeder, demo); err != nil {
+				return err
+			}
+		}
 		seeder, ok := hosted.plugin.(plugin.DemoSeeder)
 		if !ok {
 			continue
@@ -530,7 +596,10 @@ func (s *Service) SeedDemo(ctx context.Context, demo plugin.Demo) error {
 		if _, _, err := s.Install(ctx, hosted.manifest.ID, demo.OwnerID); err != nil {
 			return fmt.Errorf("install plugin %s: %w", hosted.manifest.ID, err)
 		}
-		if err := seeder.SeedDemo(ctx, demo); err != nil {
+		seedCtx, done := s.backgroundInvocation(ctx, hosted.manifest.ID)
+		err := seeder.SeedDemo(seedCtx, demo)
+		done()
+		if err != nil {
 			return fmt.Errorf("plugin %s: seed demo: %w", hosted.manifest.ID, err)
 		}
 	}

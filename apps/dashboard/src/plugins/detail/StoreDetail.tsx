@@ -1,3 +1,10 @@
+import { InstalledManagedPresentation } from "../../components/ManagedPresentation";
+import { ConnectionReviewSection } from "./ConnectionReviewSection";
+import { EventReviewSection } from "./EventReviewSection";
+import { WebhookReviewSection } from "./WebhookReviewSection";
+import { CapabilityReviewSection } from "./CapabilityReviewSection";
+import { ProviderReviewSection } from "./ProviderReviewSection";
+import { FeedReviewSection } from "./FeedReviewSection";
 import {
   presentationPath,
   useOpenNativeWorkflow,
@@ -18,7 +25,11 @@ import { Skeleton } from "../../components/ui/skeleton";
 import { useWideLayout } from "../../hooks/use-wide-layout";
 import { PackageJobs } from "../PackageJobs";
 import { PackageStudioUI } from "../PackageStudioUI";
-import { usePackage, type usePackageLifecycle } from "../pluginCatalog";
+import {
+  usePackage,
+  usePackagePreview,
+  type usePackageLifecycle,
+} from "../pluginCatalog";
 import {
   AboutSection,
   CapabilitiesSection,
@@ -33,6 +44,7 @@ import {
   type PluginDetailViewModel,
 } from "./detailView";
 import { OperationError } from "./OperationError";
+import { PackageConfiguration } from "./PackageConfiguration";
 import { PackageDangerZone, PackageManagement } from "./PackageManagement";
 import { PackageReviewDialog } from "./PackageReviewDialog";
 import { PluginDetailHero } from "./PluginDetailHero";
@@ -127,7 +139,7 @@ function PackageManageBlock({
 }) {
   const { rollback, remove } = packages;
   return (
-    <div className="order-7 grid content-start gap-8 xl:order-none xl:col-start-1">
+    <div className="grid content-start gap-8">
       {showSettings && (
         <PackageStudioUI
           key={installedPackage.digest}
@@ -135,6 +147,7 @@ function PackageManageBlock({
           csrfToken={csrfToken}
         />
       )}
+      <PackageConfiguration installedPackage={installedPackage} />
       {showJobs && <PackageJobs packageId={view.packageId} />}
       {installedPackage.hasRollback && (
         <PackageManagement
@@ -209,6 +222,12 @@ export function StoreDetail({
   const view = buildDetailView(entry);
   const managed = Boolean(view?.external && view.installed);
   const installedQuery = usePackage(entry.packageId, managed);
+  const preview = usePackagePreview(
+    entry.packageId,
+    view?.digest,
+    csrfToken,
+    canInstall && view?.sourceKind === "marketplace" && !view.installed,
+  );
   const [updateOpen, setUpdateOpen] = useState(false);
   const openNative = useOpenNativeWorkflow();
   if (!view) return null;
@@ -261,13 +280,24 @@ export function StoreDetail({
     <p className="text-sm text-muted-foreground">{t("catalog.installNote")}</p>
   ) : null;
 
-  const contributions =
-    installedPackage === undefined
-      ? null
-      : contributionRows(installedPackage.contributions);
-  const capabilities =
-    installedPackage === undefined ? null : installedPackage.capabilities;
-  const loadingPackage = managed && installedQuery.isLoading;
+  // A package that cannot be read leaves both null, and the page refers to
+  // the install review, which reports why.
+  const previewed = view.installed ? undefined : preview.data;
+  const contributions = installedPackage
+    ? contributionRows(installedPackage.contributions)
+    : previewed
+      ? contributionRows(
+          previewed.contributions.map(({ type, path, id }) => ({
+            kind: type,
+            path,
+            id,
+          })),
+        )
+      : null;
+  const manifest = installedPackage ?? previewed;
+  const capabilities = manifest ? manifest.capabilities : null;
+  const loadingPackage =
+    (managed && installedQuery.isLoading) || preview.isLoading;
 
   const technical = view.external
     ? technicalRows(
@@ -295,6 +325,11 @@ export function StoreDetail({
     (installedPackage?.capabilities?.background ||
       installedPackage?.capabilities?.realtime);
   const hasManageBlock = manageable && installedPackage !== undefined;
+  const hasManagedPresentation =
+    managed &&
+    installedPackage?.capabilities?.services?.some(
+      (service) => service.id === "managed-presentations.manage",
+    );
 
   return (
     <main className="mx-auto grid w-full max-w-6xl gap-6">
@@ -332,13 +367,19 @@ export function StoreDetail({
             capabilities={capabilities}
             loading={loadingPackage}
           />
+          <ConnectionReviewSection view={view} />
+          <FeedReviewSection view={view} />
+          <EventReviewSection view={view} />
+          <WebhookReviewSection view={view} />
+          <ProviderReviewSection view={view} />
+          <CapabilityReviewSection view={view} />
           <RequirementsSection view={view} />
         </div>
 
         <div
           className={
             "contents xl:sticky xl:top-6 xl:col-start-2 xl:grid xl:content-start xl:gap-4 xl:self-start" +
-            (hasManageBlock ? " xl:row-span-2" : "")
+            (hasManageBlock || hasManagedPresentation ? " xl:row-span-2" : "")
           }
         >
           <div className="order-1 xl:order-none">
@@ -407,16 +448,23 @@ export function StoreDetail({
           )}
         </div>
 
-        {hasManageBlock && installedPackage && (
-          <PackageManageBlock
-            view={view}
-            installedPackage={installedPackage}
-            csrfToken={csrfToken}
-            showSettings={Boolean(settings)}
-            showJobs={Boolean(jobs)}
-            packages={packages}
-            onRemoved={onRemoved}
-          />
+        {(hasManagedPresentation || hasManageBlock) && (
+          <div className="order-7 grid content-start gap-8 xl:order-none xl:col-start-1">
+            {hasManagedPresentation && (
+              <InstalledManagedPresentation packageId={view.packageId} />
+            )}
+            {hasManageBlock && installedPackage && (
+              <PackageManageBlock
+                view={view}
+                installedPackage={installedPackage}
+                csrfToken={csrfToken}
+                showSettings={Boolean(settings)}
+                showJobs={Boolean(jobs)}
+                packages={packages}
+                onRemoved={onRemoved}
+              />
+            )}
+          </div>
         )}
       </div>
 

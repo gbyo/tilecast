@@ -359,7 +359,10 @@ main (int argc, char **argv)
   if (!display_connected) {
     g_printerr ("tilecast-renderer-wpe: cannot open %s display: %s\n", platform ? platform : "drm", error->message);
     tc_desktop_session_close (&desktop);
-    return 4;
+    /* tilecastd reads the systemd exit status even when IPC never starts.
+     * Keep 4 for general startup failures and reserve 20 for DRM display
+     * initialization. No diagnostic text or device path leaves the host. */
+    return host.platform == TC_PLATFORM_DRM ? 20 : 4;
   }
   if (probe_wayland) {
     const char *reason = NULL;

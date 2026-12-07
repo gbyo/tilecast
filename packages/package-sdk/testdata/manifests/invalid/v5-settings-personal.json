@@ -1,0 +1,90 @@
+{
+  "apiVersion": 5,
+  "packageId": "example.repository-status",
+  "packageVersion": "1.0.0",
+  "name": "Repository Status",
+  "description": "Build, release, and issue status of selected GitHub repositories.",
+  "publisher": {
+    "id": "example",
+    "name": "Example"
+  },
+  "repository": "https://github.com/example/tilecast-repository-status",
+  "license": "Apache-2.0",
+  "tilecast": {
+    "version": ">=1.0.0 <2.0.0"
+  },
+  "distribution": {
+    "oci": "ghcr.io/example/tilecast-repository-status"
+  },
+  "contributions": [
+    {
+      "type": "dataSource",
+      "path": "./data-sources/repositories"
+    }
+  ],
+  "runtime": {
+    "module": "./runtime/server.wasm"
+  },
+  "settings": {
+    "organization": [
+      {
+        "key": "github",
+        "label": "GitHub connection",
+        "control": "connection",
+        "required": true,
+        "connections": ["github"]
+      },
+      {
+        "key": "token",
+        "label": "Access token",
+        "control": "secret",
+        "maxLength": 512
+      },
+      {
+        "key": "repositories",
+        "label": "Repositories",
+        "control": "string_list",
+        "maximumItems": 12,
+        "required": true
+      },
+      {
+        "key": "owner",
+        "label": "Owner",
+        "control": "text",
+        "personal": {
+          "retentionDays": 30
+        }
+      }
+    ]
+  },
+  "capabilities": {
+    "background": {
+      "jobs": [
+        {
+          "id": "refresh",
+          "intervalMinutes": 5
+        }
+      ]
+    },
+    "services": [
+      {
+        "id": "settings.read",
+        "version": 1
+      },
+      {
+        "id": "http.fetch",
+        "version": 1
+      }
+    ],
+    "connections": [
+      {
+        "id": "github",
+        "title": "GitHub REST API",
+        "hosts": ["api.github.com"],
+        "methods": ["GET"],
+        "maxResponseBytes": 524288,
+        "timeoutSeconds": 10
+      }
+    ]
+  }
+}

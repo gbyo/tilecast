@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -26,6 +27,11 @@ type WorkerConfig struct {
 	ReservedFreeBytes int64
 	Limits            Limits
 	Build             version.Build
+	// SecretKEKIDs lists the plugin secret KEKs this installation holds.
+	SecretKEKIDs func() []string
+	// AfterRestore runs after a restore replaced or rolled back the
+	// database, so caches of database state can be dropped.
+	AfterRestore func()
 }
 
 // MemoryJobStatus is the in-memory view of the active job. During a restore
@@ -50,6 +56,9 @@ type Worker struct {
 
 	mu      sync.Mutex
 	current *MemoryJobStatus
+	// afterScheduled runs after a scheduled backup completes, for example
+	// to copy it off-site in a Managed installation.
+	afterScheduled func(fileName string)
 
 	cancel context.CancelFunc
 	done   chan struct{}
@@ -58,6 +67,14 @@ type Worker struct {
 // NewWorker creates a backup worker.
 func NewWorker(svc *Service, cfg WorkerConfig, logger *slog.Logger) *Worker {
 	return &Worker{svc: svc, cfg: cfg, logger: logger, id: "backup-" + uuid.NewString()[:8]}
+}
+
+// SetAfterScheduled sets the hook that runs, in the background, after a
+// scheduled backup completes. It never affects the backup.
+func (w *Worker) SetAfterScheduled(hook func(fileName string)) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.afterScheduled = hook
 }
 
 // CurrentStatus returns the in-memory active job, if any.
@@ -126,6 +143,7 @@ func (w *Worker) startup(ctx context.Context) {
 		w.logger.Error("failing interrupted backup jobs failed", "error", err)
 	}
 	clearOrphanedTemp(filepath.Join(w.svc.root, "tmp"), time.Now())
+	clearOrphanedPartialArchives(w.svc.root, time.Now())
 	if err := w.svc.ReconcileDisk(ctx); err != nil {
 		w.logger.Error("backup catalog reconciliation failed", "error", err)
 	}
@@ -194,18 +212,45 @@ func clearOrphanedTemp(tmpDir string, now time.Time) {
 	}
 }
 
+var partialArchiveName = regexp.MustCompile(`^tilecast-backup-[0-9]{8}T[0-9]{6}Z(-pre-restore|-pre-update)?\.tar\.partial$`)
+
+// The Supervisor copies archives directly into the backup root under
+// their partial names. Reclaim only abandoned regular staging files,
+// not complete archives, directories, or a copy still being written.
+func clearOrphanedPartialArchives(root string, now time.Time) {
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		return
+	}
+	for _, entry := range entries {
+		if !entry.Type().IsRegular() || !partialArchiveName.MatchString(entry.Name()) {
+			continue
+		}
+		info, err := entry.Info()
+		if err == nil && !info.ModTime().After(now.Add(-backupLease)) {
+			os.Remove(filepath.Join(root, entry.Name()))
+		}
+	}
+}
+
 func (w *Worker) claimAndRun(ctx context.Context) {
+	// A maintenance fence pauses new jobs. Queued jobs wait for an
+	// unfenced process.
+	if w.svc.guard.Maintenance() != "" {
+		return
+	}
 	row := w.svc.db.QueryRow(ctx, `UPDATE backup_jobs SET status = 'running', locked_at = now(), locked_by = $1, updated_at = now()
 		WHERE id = (SELECT id FROM backup_jobs WHERE status = 'queued' OR (status = 'running' AND locked_at < now() - interval '15 minutes' AND kind <> 'restore')
 			ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED)
-		RETURNING id, kind, trigger, archive_id, requested_by, confirm_identity_mismatch`, w.id)
+		RETURNING id, kind, trigger, archive_id, requested_by, confirm_identity_mismatch, confirm_unreadable_secrets`, w.id)
 	var (
-		jobID                   uuid.UUID
-		kind, trigger           string
-		archiveID, requestedBy  *uuid.UUID
-		confirmIdentityMismatch bool
+		jobID                    uuid.UUID
+		kind, trigger            string
+		archiveID, requestedBy   *uuid.UUID
+		confirmIdentityMismatch  bool
+		confirmUnreadableSecrets bool
 	)
-	if err := row.Scan(&jobID, &kind, &trigger, &archiveID, &requestedBy, &confirmIdentityMismatch); err != nil {
+	if err := row.Scan(&jobID, &kind, &trigger, &archiveID, &requestedBy, &confirmIdentityMismatch, &confirmUnreadableSecrets); err != nil {
 		if !errors.Is(err, pgx.ErrNoRows) {
 			w.logger.Error("claim backup job failed", "error", err)
 		}
@@ -225,7 +270,7 @@ func (w *Worker) claimAndRun(ctx context.Context) {
 	case "verify":
 		w.runVerify(ctx, jobID, archiveID, requestedBy)
 	case "restore":
-		w.runRestore(ctx, jobID, archiveID, requestedBy, confirmIdentityMismatch)
+		w.runRestore(ctx, jobID, archiveID, requestedBy, confirmIdentityMismatch, confirmUnreadableSecrets)
 	default:
 		w.finishJob(ctx, jobID, "failed", "unsupported_job", "Unsupported job kind.")
 	}
@@ -299,6 +344,12 @@ func (w *Worker) runBackup(ctx context.Context, jobID uuid.UUID, trigger string,
 
 	if trigger == "scheduled" {
 		w.applyRetention(ctx)
+		w.mu.Lock()
+		hook := w.afterScheduled
+		w.mu.Unlock()
+		if hook != nil {
+			go hook(result.FileName)
+		}
 	}
 }
 
@@ -346,7 +397,7 @@ func (w *Worker) runVerify(ctx context.Context, jobID uuid.UUID, archiveID, requ
 	w.audit(ctx, requestedBy, "backup.verified", "success", archive.FileName, nil)
 }
 
-func (w *Worker) runRestore(ctx context.Context, jobID uuid.UUID, archiveID, requestedBy *uuid.UUID, confirmIdentityMismatch bool) {
+func (w *Worker) runRestore(ctx context.Context, jobID uuid.UUID, archiveID, requestedBy *uuid.UUID, confirmIdentityMismatch, confirmUnreadableSecrets bool) {
 	if archiveID == nil {
 		w.finishJob(ctx, jobID, "failed", "archive_missing", "The archive to restore no longer exists.")
 		return
@@ -364,28 +415,34 @@ func (w *Worker) runRestore(ctx context.Context, jobID uuid.UUID, archiveID, req
 	w.audit(ctx, requestedBy, "restore.requested", "success", archive.FileName, map[string]any{"archiveInstallationId": archive.InstallationID})
 
 	result, err := Apply(ctx, ApplyOptions{
-		DB:                      w.svc.db,
-		DatabaseURL:             w.cfg.DatabaseURL,
-		MediaRoot:               w.cfg.MediaRoot,
-		UpdatesRoot:             w.cfg.UpdatesRoot,
-		BackupRoot:              w.svc.root,
-		ArchivePath:             w.svc.ArchivePath(archive),
-		Build:                   w.cfg.Build,
-		ReservedFreeBytes:       w.cfg.ReservedFreeBytes,
-		Limits:                  w.cfg.Limits,
-		ConfirmIdentityMismatch: confirmIdentityMismatch,
-		Progress:                w.progressFunc(ctx, jobID, "restore"),
-		Logger:                  w.logger,
+		DB:                       w.svc.db,
+		DatabaseURL:              w.cfg.DatabaseURL,
+		MediaRoot:                w.cfg.MediaRoot,
+		UpdatesRoot:              w.cfg.UpdatesRoot,
+		BackupRoot:               w.svc.root,
+		ArchivePath:              w.svc.ArchivePath(archive),
+		Build:                    w.cfg.Build,
+		ReservedFreeBytes:        w.cfg.ReservedFreeBytes,
+		Limits:                   w.cfg.Limits,
+		ConfirmIdentityMismatch:  confirmIdentityMismatch,
+		AvailableKEKIDs:          w.secretKEKIDs(),
+		ConfirmUnreadableSecrets: confirmUnreadableSecrets,
+		Progress:                 w.progressFunc(ctx, jobID, "restore"),
+		Logger:                   w.logger,
 	})
 	if err != nil {
 		code := "restore_failed"
 		if errors.Is(err, ErrIdentityMismatch) {
 			code = "restore_identity_mismatch"
 		}
+		if errors.Is(err, ErrUnreadableSecrets) {
+			code = "restore_unreadable_secrets"
+		}
 		w.logger.Error("restore failed", "error", err)
 		// Apply either changed nothing or rolled back; connections may still
 		// need refreshing if a partial swap happened.
 		w.svc.db.Reset()
+		w.afterRestore()
 		w.finishJob(ctx, jobID, "failed", code, err.Error())
 		action := "restore.failed"
 		if strings.Contains(err.Error(), "previous state was restored") || strings.Contains(err.Error(), "previous database was restored") {
@@ -398,6 +455,7 @@ func (w *Worker) runRestore(ctx context.Context, jobID uuid.UUID, archiveID, req
 	// The database has been replaced: reset pooled connections, then write
 	// completion records into the restored database.
 	w.svc.db.Reset()
+	w.afterRestore()
 	w.setStatus(&MemoryJobStatus{JobID: jobID, Kind: "restore", Status: "succeeded", Phase: "complete", ProgressPercent: 100})
 	if _, err := w.svc.db.Exec(ctx, `INSERT INTO backup_jobs (id, kind, trigger, status, phase, progress_percent, completed_at)
 		VALUES ($1, 'restore', 'manual', 'succeeded', 'complete', 100, now())
@@ -487,6 +545,9 @@ func auditSummary(action string) string {
 // due. Missed slots (for example while the server was off) trigger a single
 // catch-up run.
 func (w *Worker) tickSchedule(ctx context.Context) {
+	if w.svc.guard.Maintenance() != "" {
+		return
+	}
 	cfg, err := w.readScheduleSettings(ctx)
 	if err != nil {
 		w.logger.Error("read backup schedule settings failed", "error", err)
@@ -580,4 +641,17 @@ func (w *Worker) applyRetention(ctx context.Context) {
 		}
 		w.audit(ctx, nil, "backup.deleted", "success", archive.FileName, map[string]any{"reason": "retention"})
 	}
+}
+
+func (w *Worker) afterRestore() {
+	if w.cfg.AfterRestore != nil {
+		w.cfg.AfterRestore()
+	}
+}
+
+func (w *Worker) secretKEKIDs() []string {
+	if w.cfg.SecretKEKIDs == nil {
+		return nil
+	}
+	return w.cfg.SecretKEKIDs()
 }

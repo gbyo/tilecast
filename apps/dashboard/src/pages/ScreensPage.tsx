@@ -71,10 +71,7 @@ import {
   makeApprovalSchema,
 } from "../pairing/PairingDetailsForm";
 import { PairScreenDialog } from "../pairing/PairScreenDialog";
-import {
-  AddBrowserPlayer,
-  BrowserRecoveryPanel,
-} from "../screens/browser/BrowserPlayerControls";
+import { BrowserRecoveryPanel } from "../screens/browser/BrowserPlayerControls";
 import { BrowserCommandPanel } from "../screens/browser/BrowserCommandPanel";
 import { BrowserPlayerDiagnostics } from "../screens/browser/BrowserPlayerDiagnostics";
 import { screenRunsBrowserPlayer } from "../screens/commandApplicability";
@@ -86,7 +83,10 @@ import {
   useOpenNativeWorkflow,
 } from "@/native-presentation/openNativePresentation";
 import { ScreenDetailPanel } from "../screens/detail/ScreenDetailPanel";
+import { GuidanceNotice } from "../guidance/GuidanceNotice";
+import { legacyScreen } from "../guidance/model";
 import { EdgeInstallGuidance } from "../screens/EdgeInstallGuidance";
+import { ScreenUpdateAction } from "../settings/player-updates/ScreenUpdateAction";
 import { ScreenPlaybackCard } from "../screens/detail/ScreenPlaybackCard";
 import { ScreenScheduleCard } from "../screens/detail/ScreenScheduleCard";
 import { PlaybackExplanationPanel } from "../screens/detail/PlaybackExplanationPanel";
@@ -135,6 +135,7 @@ import {
   livePreviewState,
   previewAge,
   previewRailState,
+  rendererStartupFailure,
 } from "../components/livePreviewState";
 import { PreviewFreshnessRail } from "../components/PreviewFreshnessRail";
 import { useScreenPreviewSession } from "../components/useScreenPreviewSession";
@@ -582,15 +583,14 @@ export function ScreensWorkspacePage() {
             {pairable && (
               <Link
                 className={buttonVariants({ variant: "default", size: "sm" })}
-                to="/screens/pair"
+                to="/screens/add"
                 onClick={(event) =>
-                  void openPairScreen(event, ["pair-screen"], "/screens/pair")
+                  void openPairScreen(event, ["add-screen"], "/screens/add")
                 }
               >
-                <Plus aria-hidden="true" /> {t("page.pairScreen")}
+                <Plus aria-hidden="true" /> {t("setup.title")}
               </Link>
             )}
-            {pairable && !archive && <AddBrowserPlayer />}
             <ActionMenuButton
               label={t("page.moreActions")}
               actions={takeoverActions}
@@ -698,10 +698,8 @@ function useActiveTakeoverCount(enabled: boolean) {
   ).length;
 }
 
-/* A takeover is rare, high-impact, and irreversible from the player's
-   point of view, so it stays a quiet header action until one is actually running.
-   While a takeover is active the banner below becomes the loudest thing on the
-   page, which is the only time the danger treatment is truthful. */
+/* Reserve the danger treatment for the banner of an active Takeover.
+   Keep the header action visually quiet. */
 export function ActiveTakeoverBanners({ canManage }: { canManage: boolean }) {
   const { t } = useTranslation(["screens", "common"]);
   const formatLocale = useFormatLocale();
@@ -1560,6 +1558,7 @@ export function ScreenListContent({
   onRefresh?: () => Promise<unknown>;
 }) {
   const { t } = useTranslation(["screens", "common"]);
+  const { t: updateT } = useTranslation("settings");
   const formatLocale = useFormatLocale();
   const openPairScreen = useNativePairScreen();
   const [search, setSearch] = useFleetPreference<string>(
@@ -1934,12 +1933,12 @@ export function ScreenListContent({
           {canManage ? (
             <Link
               className={buttonVariants({ variant: "default", size: "sm" })}
-              to="/screens/pair"
+              to="/screens/add"
               onClick={(event) =>
-                void openPairScreen(event, ["pair-screen"], "/screens/pair")
+                void openPairScreen(event, ["add-screen"], "/screens/add")
               }
             >
-              {t("page.pairScreen")}
+              {t("setup.title")}
             </Link>
           ) : (
             <p className="text-sm text-muted-foreground">
@@ -2051,6 +2050,21 @@ export function ScreenListContent({
             onClick={() => setRestartTargets(selectedScreens)}
           >
             <RefreshCw aria-hidden="true" /> {t("list.restart")}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            nativeButton={false}
+            render={
+              <Link
+                to="/settings/player/updates"
+                state={{
+                  updateScreenIds: selectedScreens.map((screen) => screen.id),
+                }}
+              />
+            }
+          >
+            {updateT("updates.overview.availableBuilds")}
           </Button>
           <ButtonGroup>
             <FleetFilterSelect
@@ -2602,6 +2616,10 @@ export function ScreenGridCard({
       ? "error"
       : previewRailState(previewState, preview.data?.capturedAt, now);
   const captureFailed = preview.data?.status === "capture_error";
+  const startupFailure =
+    previewState === "capture-error"
+      ? rendererStartupFailure(preview.data?.captureFailureStatus)
+      : undefined;
   const portrait = screen.screenHeight > screen.screenWidth;
   const actions = selectionActive
     ? []
@@ -2673,11 +2691,13 @@ export function ScreenGridCard({
             ) : (
               <span className="grid min-h-32 place-items-center gap-1 text-center text-xs text-slate-300">
                 <Monitor className="size-6" aria-hidden="true" />
-                {captureFailed
-                  ? t("livePreview.states.captureError.label")
-                  : screen.status === "offline"
-                    ? t("grid.offline")
-                    : t("grid.unavailable")}
+                {startupFailure
+                  ? t(`playerHealth.causes.${startupFailure}`)
+                  : captureFailed
+                    ? t("livePreview.states.captureError.label")
+                    : screen.status === "offline"
+                      ? t("grid.offline")
+                      : t("grid.unavailable")}
               </span>
             )}
           </AspectRatio>
@@ -2739,11 +2759,17 @@ export function ScreenGridCard({
   );
 }
 
-export function ScreensPairRoute() {
+export function ScreensPairRoute({
+  guided = false,
+  phoneSetup = false,
+}: {
+  guided?: boolean;
+  phoneSetup?: boolean;
+}) {
   return (
     <>
       <ScreensPage />
-      <PairScreenDialog />
+      <PairScreenDialog guided={guided} phoneSetup={phoneSetup} />
     </>
   );
 }
@@ -3494,6 +3520,7 @@ export function ScreenDetailPage() {
                 ) : (
                   <LivePreviewPanel
                     screenId={id}
+                    health={reliability.data?.playerHealth}
                     onOpenHistory={() => setDetailPanel("snapshots", true)}
                   />
                 )}
@@ -3588,7 +3615,22 @@ export function ScreenDetailPage() {
                   csrfToken={auth.status?.csrfToken ?? ""}
                 />
               )}
+              {canManageScreens(auth.status) && legacyScreen(screen) && (
+                <GuidanceNotice
+                  id="legacy"
+                  count={1}
+                  href="https://tilecast.org/edge/migrate/"
+                  warning
+                />
+              )}
               <ScreenPlaybackCard
+                compatibilityProfile={
+                  isBrowserPlayer
+                    ? "browser"
+                    : screenFleetPlatform(screen) === "edge"
+                      ? "edge"
+                      : undefined
+                }
                 screenId={id}
                 screenName={screen.name}
                 screenStatus={screen.status}
@@ -4689,15 +4731,21 @@ export function ScreenDetailPage() {
                         <OverviewFact
                           label={t("detail.factPlayerVersion")}
                           value={
-                            screen.playerVersionCode
-                              ? t("detail.versionWithCode", {
-                                  version:
-                                    screen.playerVersion ??
-                                    t("shared.notReported"),
-                                  code: screen.playerVersionCode,
-                                })
-                              : (screen.playerVersion ??
-                                t("shared.notReported"))
+                            <>
+                              {screen.playerVersionCode
+                                ? t("detail.versionWithCode", {
+                                    version:
+                                      screen.playerVersion ??
+                                      t("shared.notReported"),
+                                    code: screen.playerVersionCode,
+                                  })
+                                : (screen.playerVersion ??
+                                  t("shared.notReported"))}
+                              <ScreenUpdateAction
+                                key={screen.id}
+                                screen={screen}
+                              />
+                            </>
                           }
                         />
                         {isAndroidScreen(screen.platform) && (

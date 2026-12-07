@@ -1,5 +1,5 @@
 /**
- * Build-time discovery of Plugin API v2 Player plugins. It reads the same
+ * Build-time discovery of Plugin API v2 and v3 Player plugins. It reads the same
  * Vite globs as the v1 discovery, so a v2 plugin adds only its own
  * directory. A definition that does not agree with its manifest is left out
  * with a diagnostic; the runtime tests fail on any diagnostic.
@@ -15,7 +15,7 @@ import type {
 import { parseServiceReference } from "@tilecast/plugin-sdk/services";
 import type { ManifestModules, RuntimeModules } from "./discovery";
 
-type ManifestV2Input = Extract<PluginManifestInput, { apiVersion: 2 }>;
+type PlayerManifestInput = Extract<PluginManifestInput, { apiVersion: 2 | 3 }>;
 
 /** What the host needs from a v2 manifest, normalized. */
 export interface PlayerPluginDeclaration {
@@ -63,9 +63,9 @@ const sameSet = (left: readonly string[], right: readonly string[]) =>
   new Set(left).size === left.length &&
   left.every((value) => right.includes(value));
 
-/** Normalize a v2 manifest's Shared Runtime contribution. */
+/** Normalize a v2 or v3 manifest's Shared Runtime contribution. */
 export function playerDeclaration(
-  manifest: ManifestV2Input,
+  manifest: PlayerManifestInput,
 ): PlayerPluginDeclaration | null {
   const runtime = manifest.player?.runtime;
   if (!manifest.player || !runtime) return null;
@@ -93,29 +93,26 @@ export function playerDeclaration(
 }
 
 /**
- * Pair v2 manifests with their `definePlayerPlugin` modules. `v1Types` are
+ * Pair v2 and v3 manifests with their `definePlayerPlugin` modules. `v1Types` are
  * the manifest types v1 plugins already own; state types share their
  * namespace.
  */
 export function discoverPlayerPlugins(
   manifests: ManifestModules,
   modules: RuntimeModules,
-  v1Types: readonly string[] = [],
 ): PlayerDiscovery {
   const problems: string[] = [];
   const byDir = new Map<string, PluginManifestInput>();
   for (const [path, manifest] of Object.entries(manifests)) {
     byDir.set(directoryOf(path), manifest);
   }
-  const owners = new Map<string, string>(
-    v1Types.map((type) => [type, "a Plugin API 1 plugin"]),
-  );
+  const owners = new Map<string, string>();
   const plugins: DiscoveredPlayerPlugin[] = [];
   const withModule = new Set<string>();
   for (const [path, module] of Object.entries(modules)) {
     const dir = directoryOf(path);
     const manifest = byDir.get(dir);
-    if (manifest?.apiVersion !== 2) continue;
+    if (manifest?.apiVersion !== 2 && manifest?.apiVersion !== 3) continue;
     withModule.add(dir);
     const problem = (message: string) =>
       problems.push(`plugins/${dir}: ${message}`);
@@ -160,7 +157,7 @@ export function discoverPlayerPlugins(
   }
   for (const [dir, manifest] of byDir) {
     if (
-      manifest.apiVersion === 2 &&
+      (manifest.apiVersion === 2 || manifest.apiVersion === 3) &&
       manifest.player?.runtime &&
       !withModule.has(dir)
     ) {

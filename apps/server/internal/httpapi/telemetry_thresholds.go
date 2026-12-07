@@ -182,9 +182,7 @@ var telemetryStateConditions = []telemetryStateCondition{
 		Severity: "error", Cooldown: time.Minute,
 	},
 	{
-		// A healthy player in front of a dark panel. Without this the screen
-		// looks fine in every other measurement, which is exactly the case that
-		// used to need someone to walk over and look at it.
+		// Detect a disconnected display even when the Player reports healthy playback.
 		Condition:      "display_disconnected",
 		CriticalStates: []string{"disconnected"},
 		EnterEvent:     "display.disconnected", ExitEvent: "display.reconnected",

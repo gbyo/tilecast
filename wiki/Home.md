@@ -1,6 +1,6 @@
 # Tilecast Wiki
 
-Tilecast is a self-hosted digital signage system. Tilecast Studio runs in a browser. Tilecast Player runs on each display device, either on an Android TV device (Fire TV, Google TV, Android TV) or on an Intel or AMD Linux computer.
+Tilecast is a self-hosted digital signage system. Tilecast Studio runs in a browser. Tilecast Player runs on each display device, on compatible Android TV, Linux, Windows, and browser devices.
 
 This wiki is the operator manual: install the server, enroll players, build content, schedule playback, and keep screens running. Implementation details and protocol contracts stay in the repository's [versioned technical documentation](https://github.com/Gibsonmb71/tilecast/tree/main/docs).
 
@@ -9,7 +9,7 @@ This wiki is the operator manual: install the server, enroll players, build cont
 New installation:
 
 1. [[Install the server|Server Installation]]
-2. [[Install Tilecast Player]] on an Android TV device or a Linux computer
+2. [[Install Tilecast Player]] on a compatible device
 3. [[Pair the first screen|Pair a Screen]]
 4. [[Add content|Content Library]]
 5. [[Build a playlist|Playlists]]
@@ -19,26 +19,14 @@ New installation:
 Existing installation:
 
 - [[Screens and Groups]] explains status, assignments, and grouping.
-- [[Reliability and Kiosk]] covers commissioning, active hours, recovery, and kiosk behavior on both platforms.
+- [[Reliability and Kiosk]] covers commissioning, active hours, recovery, and kiosk behavior on existing devices.
 - [[Emergency Takeover and Commands]] covers urgent overrides and remote player actions.
-- [[Player Updates]] covers signed Android APK and Linux AppImage releases and staged deployment.
+- [[Player Updates]] covers historical update behavior; see the [current Player Updates guide](https://tilecast.org/administration/player-updates/).
 - [[Backups and Upgrades]] covers the PostgreSQL and `/data` volumes.
 
 ## Player platforms
 
-Tilecast Player is one product with two builds. Both use the same server, pairing flow, screen assignments, playlists, schedules, layouts, widgets, emergency controls, offline cache, and signed updates. They differ only in how the host device is locked down, started at boot, and updated.
-
-| Capability                                                 | Android TV / Fire TV / Google TV                             | Linux (x86_64)                                  |
-| ---------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------- |
-| Core playback, scheduling, layouts, widgets, offline cache | Supported                                                    | Supported                                       |
-| Install format                                             | Signed APK (`tilecast-player.apk`)                           | AppImage (`tilecast-player.AppImage`)           |
-| Kiosk lockdown                                             | Android lock task, device owner, or accessibility assistance | Linux desktop or kiosk compositor               |
-| Start at boot and crash recovery                           | Android boot receiver and platform services                  | systemd plus a graphical session                |
-| Self-update                                                | Installs a signed APK                                        | Replaces the running AppImage                   |
-| HDMI-CEC and TV sleep/wake assistance                      | Best-effort Android platform behavior                        | Not provided                                    |
-| Live screen preview                                        | Supported                                                    | X11 is preferred. Wayland can require a portal. |
-
-The Linux build targets mini PCs, thin clients, and repurposed signage computers, down to a roughly 2012-era Intel machine with 4 GB of RAM. The Android build targets Fire TV, Google TV, and Android TV without Google Play Services.
+For current platforms and requirements, see the [Player capability matrix](https://tilecast.org/players/capabilities/). Tilecast Edge replaces the retired Legacy Linux AppImage starting with Tilecast 1.6. Existing AppImage screens retain compatibility and [can migrate](https://tilecast.org/edge/migrate/).
 
 ## Playback order
 
@@ -65,7 +53,7 @@ When multiple schedules match, Tilecast compares priority first. At equal priori
 - Persistent player commands
 - Organization, group, and screen-level player policies
 - Cached offline playback
-- Standard Reliability and capability-confirmed Managed Kiosk (Android), kiosk-session deployment (Linux)
-- Signed Tilecast Player updates for Android and Linux
+- Standard Reliability and capability-confirmed Managed Kiosk (Android), dedicated display deployment (Edge)
+- Signed Tilecast Player updates for supported native Players
 
 Read [[Known Limitations]] before planning a deployment around kiosk lockdown, TV power control, authenticated websites, multi-zone layouts, or silent installation.

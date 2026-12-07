@@ -7,7 +7,6 @@
   "description": "Show a message, with an optional heading, sized to fill its space.",
   "category": "Essentials",
   "icon": "text",
-  "thumbnail": "text-notice",
   "keywords": ["notice", "announcement", "message", "headline"],
   "runtime": "native",
   "configurationSchema": {

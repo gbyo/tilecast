@@ -133,14 +133,14 @@ fn clock(value: Option<&str>) -> Result<(i8, i8), ScheduleError> {
 
 fn local_instant(day: Date, clock: (i8, i8), zone: &TimeZone, end: bool) -> Result<i64, ScheduleError> {
     let wanted = day.at(clock.0, clock.1, 0, 0);
-    let mut ambiguous = zone.to_ambiguous_zoned(wanted);
+    let mut ambiguous = zone.to_ambiguous_zoned_datetime(wanted);
     if matches!(ambiguous.offset(), AmbiguousOffset::Gap { .. }) {
         // The existing player advances a nonexistent wall minute to the
         // first real minute after the spring-forward gap, rather than
         // preserving the minute offset inside the gap.
         for minute in 1..=180 {
             let shifted = wanted.checked_add(Span::new().minutes(minute)).map_err(|_| ScheduleError::Invalid)?;
-            ambiguous = zone.to_ambiguous_zoned(shifted);
+            ambiguous = zone.to_ambiguous_zoned_datetime(shifted);
             if !matches!(ambiguous.offset(), AmbiguousOffset::Gap { .. }) {
                 break;
             }
@@ -166,7 +166,7 @@ fn windows(schedule: &Schedule, now: Timestamp) -> Result<Vec<Window<'_>>, Sched
         return Err(ScheduleError::Invalid);
     }
     let zone = TimeZone::get(&schedule.timezone).map_err(|_| ScheduleError::Invalid)?;
-    let today = now.to_zoned(zone.clone()).date();
+    let today = now.to_zoned_datetime(zone.clone()).date();
     let start_clock = clock(schedule.daily_start.as_deref())?;
     let end_clock = clock(schedule.daily_end.as_deref())?;
     let start_bound = schedule.start_date.as_deref().map(date).transpose()?;

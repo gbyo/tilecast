@@ -165,7 +165,7 @@ describe("static sidebar groups", () => {
       screen.getByRole("link", { name: "Settings" }),
     );
     expect(footer).toContainElement(
-      screen.getByRole("button", { name: /Open account menu/ }),
+      screen.getByRole("button", { expanded: false, name: /User/ }),
     );
     expect(footer?.querySelectorAll("a[href]")).toHaveLength(0);
     expect(footer?.className).not.toContain("border-t");
@@ -173,7 +173,10 @@ describe("static sidebar groups", () => {
 
   it("keeps the account avatar and its border circular", () => {
     renderNav();
-    const account = screen.getByRole("button", { name: /Open account menu/ });
+    const account = screen.getByRole("button", {
+      expanded: false,
+      name: /User/,
+    });
     expect(account.querySelector('[data-slot="avatar"]')).toHaveClass(
       "rounded-full",
       "after:rounded-full",

@@ -10,29 +10,37 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/execution"
+	"github.com/tilecast/tilecast/apps/server/internal/extensions/kvstore"
 )
 
-// KV bounds for plugin-owned storage.
+// KV bounds for plugin-owned storage. They are the shared bounds of every
+// plugin key/value store (internal/extensions/kvstore).
 const (
 	// MaxKVKeyBytes caps one storage key. Keys are UTF-8 text; the host
 	// rejects anything longer before touching the store.
-	MaxKVKeyBytes = 128
+	MaxKVKeyBytes = kvstore.MaxKeyBytes
 	// MaxKVValueBytes caps one stored value at 64 KiB, matching the
 	// database CHECK constraint.
-	MaxKVValueBytes = 64 << 10
+	MaxKVValueBytes = kvstore.MaxValueBytes
 	// MaxKVPackageBytes caps one package's total stored values at 1 MiB.
 	// Set checks the quota inside its write transaction.
-	MaxKVPackageBytes = 1 << 20
+	MaxKVPackageBytes = kvstore.MaxNamespaceBytes
 )
 
 // ErrKVNotFound answers a read for a key the package never stored.
-var ErrKVNotFound = errors.New("wasm: storage key not found")
+var ErrKVNotFound = kvstore.ErrNotFound
 
 // KVStore is plugin-owned key/value storage: one namespace per package,
 // bounded keys and values, and a per-package quota.
 type KVStore interface {
 	Get(ctx context.Context, packageID, key string) ([]byte, error)
 	Set(ctx context.Context, packageID, key string, value []byte) error
+	// CompareAndSet writes value only when the key holds exactly expected;
+	// a nil expected value means the key must not exist. It reports
+	// whether it wrote. storage.kv@1 of packages uses it.
+	CompareAndSet(ctx context.Context, packageID, key string, expected *[]byte, value []byte) (bool, error)
+	// Delete removes one key and reports whether it existed.
+	Delete(ctx context.Context, packageID, key string) (bool, error)
 	// RemovePackage deletes every key one package stored. Package
 	// removal calls it after the activation row is gone.
 	RemovePackage(ctx context.Context, packageID string) error
@@ -52,8 +60,8 @@ func NewMemoryKV() *MemoryKV {
 
 // Get implements KVStore.
 func (s *MemoryKV) Get(_ context.Context, packageID, key string) ([]byte, error) {
-	if len(key) == 0 || len(key) > MaxKVKeyBytes {
-		return nil, errors.New("wasm: storage key must hold 1 to 128 bytes")
+	if err := kvstore.CheckKey(key); err != nil {
+		return nil, err
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -70,11 +78,8 @@ func (s *MemoryKV) Get(_ context.Context, packageID, key string) ([]byte, error)
 
 // Set implements KVStore.
 func (s *MemoryKV) Set(_ context.Context, packageID, key string, value []byte) error {
-	if len(key) == 0 || len(key) > MaxKVKeyBytes {
-		return errors.New("wasm: storage key must hold 1 to 128 bytes")
-	}
-	if len(value) > MaxKVValueBytes {
-		return errors.New("wasm: storage value exceeds 64 KiB")
+	if err := kvstore.CheckEntry(key, value); err != nil {
+		return err
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -83,17 +88,51 @@ func (s *MemoryKV) Set(_ context.Context, packageID, key string, value []byte) e
 		values = map[string][]byte{}
 		s.values[packageID] = values
 	}
-	total := len(value)
+	var others int64
 	for existingKey, existing := range values {
 		if existingKey != key {
-			total += len(existing)
+			others += int64(len(existing))
 		}
 	}
-	if total > MaxKVPackageBytes {
-		return errors.New("wasm: package storage quota exceeded")
+	if err := kvstore.CheckQuota(others, len(value)); err != nil {
+		return err
 	}
 	values[key] = append([]byte{}, value...)
 	return nil
+}
+
+// CompareAndSet implements KVStore.
+func (s *MemoryKV) CompareAndSet(ctx context.Context, packageID, key string, expected *[]byte, value []byte) (bool, error) {
+	if err := kvstore.CheckEntry(key, value); err != nil {
+		return false, err
+	}
+	if err := kvstore.CheckExpected(expected); err != nil {
+		return false, err
+	}
+	s.mu.Lock()
+	current, exists := s.values[packageID][key]
+	s.mu.Unlock()
+	if !kvstore.Matches(exists, current, expected) {
+		return false, nil
+	}
+	// The test store has one writer at a time in practice; Set rechecks
+	// the quota.
+	if err := s.Set(ctx, packageID, key, value); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// Delete implements KVStore.
+func (s *MemoryKV) Delete(_ context.Context, packageID, key string) (bool, error) {
+	if err := kvstore.CheckKey(key); err != nil {
+		return false, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_, exists := s.values[packageID][key]
+	delete(s.values[packageID], key)
+	return exists, nil
 }
 
 // RemovePackage implements KVStore.
@@ -117,8 +156,8 @@ func NewPostgresKV(pool *pgxpool.Pool) *PostgresKV {
 // Get implements KVStore. One organization per installation, so reads
 // filter by package alone, matching the installer.
 func (s *PostgresKV) Get(ctx context.Context, packageID, key string) ([]byte, error) {
-	if len(key) == 0 || len(key) > MaxKVKeyBytes {
-		return nil, errors.New("wasm: storage key must hold 1 to 128 bytes")
+	if err := kvstore.CheckKey(key); err != nil {
+		return nil, err
 	}
 	var value []byte
 	if call := invocationOf(ctx); call != nil && call.executionEpoch != uuid.Nil {
@@ -154,16 +193,12 @@ func (s *PostgresKV) Get(ctx context.Context, packageID, key string) ([]byte, er
 	return value, nil
 }
 
-// Set implements KVStore. The quota check and the upsert share one
-// transaction with a package lock, so concurrent writers cannot jointly
-// exceed the per-package cap.
-func (s *PostgresKV) Set(ctx context.Context, packageID, key string, value []byte) error {
-	if len(key) == 0 || len(key) > MaxKVKeyBytes {
-		return errors.New("wasm: storage key must hold 1 to 128 bytes")
-	}
-	if len(value) > MaxKVValueBytes {
-		return errors.New("wasm: storage value exceeds 64 KiB")
-	}
+// write runs one change of a package namespace in a transaction. It holds
+// the package lifecycle lock, checks a guest invocation's activation, and
+// takes the namespace write lock, so concurrent writers cannot together
+// pass the quota and a stale guest cannot write. storage is the storage
+// lifetime of the invocation, or nil outside one.
+func (s *PostgresKV) write(ctx context.Context, packageID string, change func(ctx context.Context, tx pgx.Tx, storage *uuid.UUID) error) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -181,33 +216,99 @@ func (s *PostgresKV) Set(ctx context.Context, packageID, key string, value []byt
 		}
 		storage = &epoch
 	}
-	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, "external_plugin_kv:"+packageID); err != nil {
+	if err := kvstore.Lock(ctx, tx, "external_plugin_kv:"+packageID); err != nil {
 		return err
 	}
+	if err := change(ctx, tx, storage); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// put checks the quota and upserts one value inside write.
+func put(ctx context.Context, tx pgx.Tx, packageID, key string, value []byte, storage *uuid.UUID) error {
 	var total int64
-	err = tx.QueryRow(ctx,
+	err := tx.QueryRow(ctx,
 		`SELECT COALESCE(SUM(octet_length(value)), 0) FROM external_plugin_kv
 		 WHERE package_id = $1 AND key <> $2 AND storage_epoch IS NOT DISTINCT FROM $3`,
 		packageID, key, storage).Scan(&total)
 	if err != nil {
 		return err
 	}
-	if total+int64(len(value)) > MaxKVPackageBytes {
-		return errors.New("wasm: package storage quota exceeded")
+	if err := kvstore.CheckQuota(total, len(value)); err != nil {
+		return err
 	}
-	tag, execErr := tx.Exec(ctx,
+	if value == nil {
+		value = []byte{}
+	}
+	tag, err := tx.Exec(ctx,
 		`INSERT INTO external_plugin_kv(organization_id, package_id, key, value, updated_at, storage_epoch)
 		 SELECT id, $1, $2, $3, now(), $4 FROM organization_settings WHERE singleton
 		 ON CONFLICT (organization_id, package_id, key)
 		 DO UPDATE SET value = EXCLUDED.value, updated_at = now(), storage_epoch = EXCLUDED.storage_epoch`,
 		packageID, key, value, storage)
-	if execErr != nil {
-		return execErr
+	if err != nil {
+		return err
 	}
 	if tag.RowsAffected() == 0 {
 		return errors.New("wasm: organization is not initialized")
 	}
-	return tx.Commit(ctx)
+	return nil
+}
+
+// Set implements KVStore.
+func (s *PostgresKV) Set(ctx context.Context, packageID, key string, value []byte) error {
+	if err := kvstore.CheckEntry(key, value); err != nil {
+		return err
+	}
+	return s.write(ctx, packageID, func(ctx context.Context, tx pgx.Tx, storage *uuid.UUID) error {
+		return put(ctx, tx, packageID, key, value, storage)
+	})
+}
+
+// CompareAndSet implements KVStore. The comparison, the quota, and the
+// write are one transaction under the namespace lock.
+func (s *PostgresKV) CompareAndSet(ctx context.Context, packageID, key string, expected *[]byte, value []byte) (bool, error) {
+	if err := kvstore.CheckEntry(key, value); err != nil {
+		return false, err
+	}
+	if err := kvstore.CheckExpected(expected); err != nil {
+		return false, err
+	}
+	swapped := false
+	err := s.write(ctx, packageID, func(ctx context.Context, tx pgx.Tx, storage *uuid.UUID) error {
+		var current []byte
+		err := tx.QueryRow(ctx, `SELECT value FROM external_plugin_kv
+			WHERE package_id=$1 AND key=$2 AND storage_epoch IS NOT DISTINCT FROM $3`, packageID, key, storage).Scan(&current)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if !kvstore.Matches(err == nil, current, expected) {
+			return nil
+		}
+		if err := put(ctx, tx, packageID, key, value, storage); err != nil {
+			return err
+		}
+		swapped = true
+		return nil
+	})
+	return swapped, err
+}
+
+// Delete implements KVStore. It takes the namespace lock, so a delete and a
+// compare-and-set are always ordered.
+func (s *PostgresKV) Delete(ctx context.Context, packageID, key string) (bool, error) {
+	if err := kvstore.CheckKey(key); err != nil {
+		return false, err
+	}
+	deleted := false
+	err := s.write(ctx, packageID, func(ctx context.Context, tx pgx.Tx, storage *uuid.UUID) error {
+		tag, err := tx.Exec(ctx, `DELETE FROM external_plugin_kv
+			WHERE package_id=$1 AND key=$2 AND storage_epoch IS NOT DISTINCT FROM $3`, packageID, key, storage)
+		deleted = tag.RowsAffected() > 0
+		return err
+	})
+	return deleted, err
 }
 
 // RemovePackage implements KVStore.

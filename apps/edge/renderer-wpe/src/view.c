@@ -353,14 +353,18 @@ on_script_request (WebKitUserContentManager *manager, JSCValue *value, WebKitScr
   /* A fixed set of requests, each with a fixed parameter shape. */
   gboolean setup = g_strcmp0 (type, "setup.submit_server_url") == 0;
   gboolean resume = g_strcmp0 (type, "setup.resume_phone_setup") == 0;
+  gboolean respond = g_strcmp0 (type, "setup.respond_phone_setup") == 0;
   gboolean discovery = g_strcmp0 (type, "discovery.list") == 0;
-  if (!setup && !resume && !discovery) {
+  if (!setup && !resume && !respond && !discovery) {
     webkit_script_message_reply_return_error_message (reply, "unsupported request");
     return TRUE;
   }
   g_autoptr (JsonBuilder) params = json_builder_new ();
   json_builder_begin_object (params);
   gboolean ok = setup ? copy_string (params, message, "url", TRUE, 512) : TRUE;
+  if (respond)
+    ok = copy_string (params, message, "code", TRUE, 8)
+         && copy_string (params, message, "decision", TRUE, 7);
   json_builder_end_object (params);
   g_autofree char *id = NULL;
   if (!ok || !tc_ipc_send_request (host, type, json_builder_get_root (params), &id)) {
@@ -430,7 +434,19 @@ on_web_process_terminated (WebKitWebView *view, WebKitWebProcessTerminationReaso
   /* The dead process's last buffer is not what the display will show. */
   tc_preview_clear_presented_buffer (host);
   tc_remote_web_reset (host);
-  tc_protocol_send_health (host, "degraded", "web_process_terminated");
+  const char *failure_code = "renderer_process_unknown";
+  switch (reason) {
+  case WEBKIT_WEB_PROCESS_CRASHED:
+    failure_code = "renderer_process_crashed";
+    break;
+  case WEBKIT_WEB_PROCESS_EXCEEDED_MEMORY_LIMIT:
+    failure_code = "renderer_process_oom";
+    break;
+  case WEBKIT_WEB_PROCESS_TERMINATED_BY_API:
+    failure_code = "renderer_process_terminated";
+    break;
+  }
+  tc_protocol_send_health (host, "degraded", failure_code);
   tc_view_reload_runtime (host);
 }
 

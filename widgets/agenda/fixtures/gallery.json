@@ -1,0 +1,171 @@
+{
+  "name": "Gallery",
+  "description": "A conference day with a session in progress.",
+  "frame": {
+    "width": 420,
+    "height": 236
+  },
+  "configuration": {
+    "dataSourceId": "11111111-1111-4111-8111-111111111111",
+    "titleField": "title",
+    "startField": "start",
+    "endField": "end",
+    "locationField": "location",
+    "descriptionField": "",
+    "categoryField": "",
+    "heading": "Design summit",
+    "style": "agenda",
+    "maximumItems": 5,
+    "groupByDay": false,
+    "hideEnded": true,
+    "emptyText": "",
+    "backgroundColor": "#0F2747",
+    "foregroundColor": "#F3F7FF",
+    "accentColor": "#FFC84A"
+  },
+  "context": {
+    "now": "2026-10-15T15:20:00Z",
+    "hourCycle": "h23"
+  },
+  "documents": {
+    "11111111-1111-4111-8111-111111111111": {
+      "schemaVersion": 1,
+      "datasets": [
+        {
+          "id": "events",
+          "kind": "records",
+          "fields": [
+            {
+              "key": "title",
+              "label": "Title",
+              "type": "text"
+            },
+            {
+              "key": "start",
+              "label": "Start",
+              "type": "datetime"
+            },
+            {
+              "key": "end",
+              "label": "End",
+              "type": "datetime"
+            },
+            {
+              "key": "location",
+              "label": "Location",
+              "type": "text"
+            }
+          ],
+          "records": [
+            {
+              "id": "r1",
+              "values": {
+                "title": {
+                  "kind": "text",
+                  "text": "Designing for small towns"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-10-15T15:00:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-10-15T15:45:00Z"
+                },
+                "location": {
+                  "kind": "text",
+                  "text": "Main Hall"
+                }
+              }
+            },
+            {
+              "id": "r2",
+              "values": {
+                "title": {
+                  "kind": "text",
+                  "text": "Type at thirty feet"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-10-15T16:15:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-10-15T16:45:00Z"
+                },
+                "location": {
+                  "kind": "text",
+                  "text": "Studio B"
+                }
+              }
+            },
+            {
+              "id": "r3",
+              "values": {
+                "title": {
+                  "kind": "text",
+                  "text": "Lunch on the terrace"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-10-15T17:30:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-10-15T18:30:00Z"
+                },
+                "location": {
+                  "kind": "text",
+                  "text": "Terrace"
+                }
+              }
+            },
+            {
+              "id": "r4",
+              "values": {
+                "title": {
+                  "kind": "text",
+                  "text": "Signs people read"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-10-15T19:00:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-10-15T20:00:00Z"
+                },
+                "location": {
+                  "kind": "text",
+                  "text": "Main Hall"
+                }
+              }
+            },
+            {
+              "id": "r5",
+              "values": {
+                "title": {
+                  "kind": "text",
+                  "text": "Closing toast"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-10-15T20:30:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-10-15T21:30:00Z"
+                },
+                "location": {
+                  "kind": "text",
+                  "text": "Courtyard"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "expect": "ready"
+}

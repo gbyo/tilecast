@@ -48,6 +48,9 @@ const (
 	ErrCodeConflict     = "conflict"
 	ErrCodeTooLarge     = "too_large"
 	ErrCodeUnavailable  = "unavailable"
+	// ErrCodeSecretUnavailable answers secrets.read@1 for a secret that is
+	// not set or that this installation cannot decrypt.
+	ErrCodeSecretUnavailable = "secret_unavailable"
 )
 
 // Actor is the authenticated Studio operator behind a studio-context
@@ -66,11 +69,18 @@ type Call struct {
 	ExecutionEpoch uuid.UUID
 	PackageDigest  string
 	PackageID      string
-	Context        string
-	Actor          *Actor
-	Grants         []packagemanifest.ServiceGrant
-	Operation      string
-	Input          []byte
+	// PluginID is set, and PackageID empty, for a bundled Plugin Manifest
+	// API 3 plugin. The host binds it; plugin code never supplies it.
+	PluginID  string
+	Context   string
+	Actor     *Actor
+	Grants    []packagemanifest.ServiceGrant
+	Operation string
+	Input     []byte
+	// DenyNetwork refuses every operation that reaches the network. The
+	// plugin host sets it for an invocation that must stay local, such as
+	// a webhook verify hook.
+	DenyNetwork bool
 }
 
 // Denial is a transport-level refusal: unknown operation, missing
@@ -175,8 +185,13 @@ type Dependencies struct {
 	Managed         *managedpresentations.Service
 	Settings        *settings.Service
 	Shared          plugins.SharedHost
-	Limits          Limits
-	Now             func() time.Time
+	// Plugins serves bundled plugins' own settings and secrets.
+	Plugins *plugins.Service
+	// PackageKV serves storage.kv@1 for packages, over the same namespace as
+	// their kv_get and kv_set imports.
+	PackageKV PackageKV
+	Limits    Limits
+	Now       func() time.Time
 }
 
 // Dispatcher routes authorized service calls to domain services.
@@ -209,9 +224,19 @@ func (d *Dispatcher) now() time.Time {
 // transport must answer a stable host error; a CallError means the
 // transport must answer a failure envelope; data means success.
 func (d *Dispatcher) Call(ctx context.Context, call Call) (any, *Denial, *CallError) {
-	operation, _, ok := LookupOperation(call.Operation)
+	operation, capability, ok := LookupOperation(call.Operation)
 	if !ok {
 		return nil, &Denial{Kind: DenialUnknownOperation, Message: "unknown service operation"}, nil
+	}
+	caller := CallerPackage
+	if call.PluginID != "" {
+		caller = CallerBundled
+		if call.PackageID != "" || call.ExecutionEpoch != uuid.Nil {
+			return nil, &Denial{Kind: DenialInvalidActor, Message: "a call names one caller"}, nil
+		}
+	}
+	if !capability.AllowsCaller(caller) {
+		return nil, &Denial{Kind: DenialMissingGrant, Message: operation.CapabilityID + " is not available to this caller"}, nil
 	}
 	if !Granted(call.Grants, operation) {
 		return nil, &Denial{Kind: DenialMissingGrant, Message: "the active manifest does not grant " + operation.CapabilityID}, nil
@@ -224,17 +249,23 @@ func (d *Dispatcher) Call(ctx context.Context, call Call) (any, *Denial, *CallEr
 		if call.Actor == nil || call.Actor.UserID == uuid.Nil || call.Actor.Role == "" {
 			return nil, &Denial{Kind: DenialInvalidActor, Message: "studio calls require an authenticated actor"}, nil
 		}
-	case ContextBackground:
+	case ContextBackground, ContextSystem:
 		if call.Actor != nil {
-			return nil, &Denial{Kind: DenialInvalidActor, Message: "background calls never carry an actor"}, nil
+			return nil, &Denial{Kind: DenialInvalidActor, Message: "background and system calls never carry an actor"}, nil
 		}
 	default:
 		return nil, &Denial{Kind: DenialForbiddenContext, Message: "unknown invocation context"}, nil
 	}
-	if len(call.Input) > MaxInputBytes {
-		return nil, nil, &CallError{Code: ErrCodeTooLarge, Message: "input exceeds 32 KiB"}
+	if call.DenyNetwork && operation.Network {
+		return nil, &Denial{Kind: DenialForbiddenContext, Message: "this invocation may not reach the network"}, nil
 	}
-	if call.ExecutionEpoch != uuid.Nil {
+	// The operation, the caller, the grant, the context, and the actor are
+	// decided; now the operation's own bound applies to the input.
+	limits := LimitsOf(operation)
+	if len(call.Input) > limits.MaxInputBytes {
+		return nil, nil, &CallError{Code: ErrCodeTooLarge, Message: fmt.Sprintf("input exceeds %d bytes", limits.MaxInputBytes)}
+	}
+	if call.ExecutionEpoch != uuid.Nil && !fencesItself(operation, call) {
 		// Production Wasm supplies this host-only identity. Direct domain
 		// tests do not carry an invocation epoch; guests cannot omit it.
 		tx, err := d.deps.DB.Begin(ctx)
@@ -290,6 +321,42 @@ func (d *Dispatcher) Call(ctx context.Context, call Call) (any, *Denial, *CallEr
 		return d.groupsList(ctx, call)
 	case "content.read@1/groups.get":
 		return d.groupsGet(ctx, call)
+	case "content.read@2/playlists.list":
+		return d.contentPlaylistsList(ctx, call)
+	case "content.read@2/playlists.get":
+		return d.contentPlaylistsGet(ctx, call)
+	case "content.read@2/layouts.list":
+		return d.contentLayoutsList(ctx, call)
+	case "content.read@2/layouts.get":
+		return d.contentLayoutsGet(ctx, call)
+	case "content.read@2/widgets.list":
+		return d.contentWidgetsList(ctx, call)
+	case "content.read@2/widgets.get":
+		return d.contentWidgetsGet(ctx, call)
+	case "content.read@2/media.list":
+		return d.contentMediaList(ctx, call)
+	case "content.read@2/media.get":
+		return d.contentMediaGet(ctx, call)
+	case "content.read@2/dataSources.list":
+		return d.contentDataSourcesList(ctx, call)
+	case "content.read@2/dataSources.get":
+		return d.contentDataSourcesGet(ctx, call)
+	case "content.read@2/schedules.list":
+		return d.contentSchedulesList(ctx, call)
+	case "content.read@2/schedules.get":
+		return d.contentSchedulesGet(ctx, call)
+	case "content.read@2/groups.list":
+		return d.contentGroupsList(ctx, call)
+	case "content.read@2/groups.get":
+		return d.contentGroupsGet(ctx, call)
+	case "activity.read@1/proof.list":
+		return d.activityProofList(ctx, call)
+	case "activity.read@1/proof.summary":
+		return d.activityProofSummary(ctx, call)
+	case "activity.read@1/compliance.summary":
+		return d.activityComplianceSummary(ctx, call)
+	case "activity.read@1/screens.current":
+		return d.activityScreensCurrent(ctx, call)
 	case "managed-presentations.manage@1/ensure":
 		return d.managedEnsure(ctx, call)
 	case "managed-presentations.manage@1/update-data":
@@ -318,6 +385,34 @@ func (d *Dispatcher) Call(ctx context.Context, call Call) (any, *Denial, *CallEr
 		return d.playerCommand(ctx, call, playercaps.DisplayMute)
 	case "players.display-control@1/display.brightness":
 		return d.playerCommand(ctx, call, playercaps.DisplayBrightness)
+	case "settings.read@1/get":
+		return d.pluginSettingsGet(ctx, call)
+	case "secrets.read@1/get":
+		return d.pluginSecretGet(ctx, call)
+	case "http.fetch@1/request":
+		return d.httpFetch(ctx, call)
+	case "storage.kv@1/get":
+		return d.kvGet(ctx, call)
+	case "storage.kv@1/set":
+		return d.kvSet(ctx, call)
+	case "storage.kv@1/compareAndSet":
+		return d.kvCompareAndSet(ctx, call)
+	case "storage.kv@1/delete":
+		return d.kvDelete(ctx, call)
+	case "timers.schedule@1/schedule":
+		return d.timerSchedule(ctx, call)
+	case "timers.cancel@1/cancel":
+		return d.timerCancel(ctx, call)
+	case "events.publish@1/publish":
+		return d.eventPublish(ctx, call)
+	case "feeds.publish@1/publish":
+		return d.feedPublish(ctx, call)
+	case "feeds.publish@1/revision":
+		return d.feedRevision(ctx, call)
+	case "instances.read@1/get":
+		return d.instanceRead(ctx, call)
+	case "instances.read@1/list":
+		return d.instanceList(ctx, call)
 	default:
 		return nil, &Denial{Kind: DenialUnknownOperation, Message: "operation has no handler"}, nil
 	}

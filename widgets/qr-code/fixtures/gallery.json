@@ -1,0 +1,18 @@
+{
+  "name": "Gallery",
+  "description": "A library card sign-up code.",
+  "frame": {
+    "width": 480,
+    "height": 270
+  },
+  "configuration": {
+    "payload": "https://example.org/card",
+    "heading": "Get a library card",
+    "instruction": "Scan to sign up. It takes two minutes.",
+    "shortLabel": "example.org/card",
+    "style": "standard",
+    "backgroundColor": "#DDF0E4",
+    "foregroundColor": "#0D4633"
+  },
+  "expect": "ready"
+}

@@ -210,8 +210,10 @@ type Service struct {
 	tilecastVersion string
 	allowUnsigned   bool
 	logger          *slog.Logger
-	retryMu         sync.Mutex
-	retry           catalogRetry
+	// pulls holds one semaphore (chan struct{}) for each digest.
+	pulls   sync.Map
+	retryMu sync.Mutex
+	retry   catalogRetry
 	// retryInitialDelay overrides the first catalog retry delay in tests.
 	retryInitialDelay time.Duration
 	// Failure-injection seams for post-commit reconciliation. A nil
@@ -398,7 +400,7 @@ func (s *Service) ResolveCustom(ctx context.Context, repoURL string) (Resolution
 		RepositoryURL: repo.URL(),
 		Signer:        signer,
 		Trust:         trustState,
-		Compatible:    packagemanifest.SatisfiesTilecastRange(manifest.Tilecast.Version, s.tilecastVersion),
+		Compatible:    packages.AllowsTilecastRange(manifest.Tilecast.Version, s.tilecastVersion),
 	}, nil
 }
 
@@ -584,6 +586,7 @@ func (s *Service) materialize(ctx context.Context, resolution Resolution) (packa
 		(!resolution.listingIdentityOnly && (verified.Manifest.APIVersion != resolution.Manifest.APIVersion ||
 			!reflect.DeepEqual(verified.Manifest.Runtime, resolution.Manifest.Runtime) ||
 			!reflect.DeepEqual(verified.Manifest.Capabilities, resolution.Manifest.Capabilities) ||
+			!reflect.DeepEqual(verified.Manifest.Settings, resolution.Manifest.Settings) ||
 			!reflect.DeepEqual(verified.Manifest.Contributions, resolution.Manifest.Contributions))) {
 		return packagemanifest.Manifest{}, nil, ErrCrossCheck
 	}
@@ -665,7 +668,9 @@ func (s *Service) resync(ctx context.Context) error {
 // ensureContent returns the verified layout and extracted content
 // directories for a digest, pulling and extracting when this server has
 // not retained them yet. Retained directories are content-addressed and
-// never rewritten: a complete marker names the digest they hold.
+// never rewritten: a complete marker names the digest they hold. One
+// caller at a time pulls a digest, so a second caller never removes a
+// directory that the first one is reading.
 func (s *Service) ensureContent(ctx context.Context, ref, digest string) (string, string, error) {
 	if s.registry == nil {
 		return "", "", fmt.Errorf("package artifacts are not configured: %w", ErrUpstream)
@@ -675,6 +680,17 @@ func (s *Service) ensureContent(ctx context.Context, ref, digest string) (string
 	}
 	encoded := strings.ReplaceAll(digest, ":", "-")
 	retained := filepath.Join(s.packagesRoot, encoded)
+	if complete(retained, digest) {
+		return filepath.Join(retained, "layout"), filepath.Join(retained, "content"), nil
+	}
+	slot, _ := s.pulls.LoadOrStore(digest, make(chan struct{}, 1))
+	pulling := slot.(chan struct{})
+	select {
+	case pulling <- struct{}{}:
+		defer func() { <-pulling }()
+	case <-ctx.Done():
+		return "", "", ctx.Err()
+	}
 	if complete(retained, digest) {
 		return filepath.Join(retained, "layout"), filepath.Join(retained, "content"), nil
 	}
@@ -740,7 +756,7 @@ func (s *Service) resolveMarketplace(ctx context.Context, packageID string) (Res
 		return Resolution{}, nil, err
 	}
 	resolution.Manifest = ociManifest
-	resolution.Compatible = packagemanifest.SatisfiesTilecastRange(ociManifest.Tilecast.Version, s.tilecastVersion)
+	resolution.Compatible = packages.AllowsTilecastRange(ociManifest.Tilecast.Version, s.tilecastVersion)
 	return resolution, contributions, nil
 }
 
@@ -958,7 +974,7 @@ func (s *Service) resolveListing(ctx context.Context, listing catalog.Listing) (
 		RepositoryURL: repo.URL(),
 		Signer:        signer,
 		Trust:         trustState,
-		Compatible:    packagemanifest.SatisfiesTilecastRange(listing.TilecastRange, s.tilecastVersion),
+		Compatible:    packages.AllowsTilecastRange(listing.TilecastRange, s.tilecastVersion),
 	}, nil
 }
 

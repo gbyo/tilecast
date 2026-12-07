@@ -1,0 +1,22 @@
+# The plan names the variables, never their values.
+exec tilecast-admin detach plan --socket $SOCKET
+stdout 'returns to Tilecast Container'
+stdout 'POSTGRES_PASSWORD'
+! exists $CONTAINER_DIR/.env
+
+! exec tilecast-admin detach apply --socket $SOCKET
+stderr 'pass --yes'
+! exists $CONTAINER_DIR/.env
+
+exec tilecast-admin detach apply --yes --socket $SOCKET
+stderr 'docker compose --project-directory'
+exists $CONTAINER_DIR/.env
+exists $CONTAINER_DIR/compose.yml
+exec tilecast-admin adopt status --socket $SOCKET
+stdout 'detach  committed'
+
+# Detached means nothing reconciles until attach.
+! exec tilecast-admin repair --yes --socket $SOCKET
+exec tilecast-admin attach --yes --socket $SOCKET
+stdout 'succeeded'
+! exists $CONTAINER_DIR/.env

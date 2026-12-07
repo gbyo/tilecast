@@ -5,7 +5,9 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { api } from "../../api/client";
+import type { CompatibilityProfile } from "../../guidance/PlayerCompatibilityHelp";
 import type { LayoutSummary, Playlist } from "../../api/types";
+import type { PackagePlaylist } from "../../api/domains/playlists";
 import { i18n } from "../../i18n";
 import { PlaylistPicker } from "./PlaylistPicker";
 
@@ -59,7 +61,13 @@ function listLayouts(found: LayoutSummary[]) {
   });
 }
 
-function picker(onConfirm = vi.fn(), includeLayouts = false) {
+function picker(
+  onConfirm = vi.fn(),
+  includeLayouts = false,
+  compatibilityProfile?: CompatibilityProfile,
+  onConfirmPackagePlaylist?: (playlist: PackagePlaylist) => void,
+  options?: { includeManaged?: boolean; managedOnly?: boolean },
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -68,7 +76,10 @@ function picker(onConfirm = vi.fn(), includeLayouts = false) {
       <PlaylistPicker
         open
         includeLayouts={includeLayouts}
+        compatibilityProfile={compatibilityProfile}
         onConfirm={onConfirm}
+        onConfirmPackagePlaylist={onConfirmPackagePlaylist}
+        {...options}
         onClose={vi.fn()}
       />
     </QueryClientProvider>,
@@ -92,6 +103,28 @@ afterEach(async () => {
 });
 
 describe("PlaylistPicker", () => {
+  it("warns about unsupported web content before assigning to Browser Player", async () => {
+    list([
+      playlist("web", "Web content", {
+        items: [{ widgetProvider: "website" } as Playlist["items"][number]],
+      }),
+    ]);
+    const confirm = vi.fn();
+    picker(confirm, false, "browser");
+    expect(
+      screen.getByRole("button", { name: "Check Player compatibility" }),
+    ).toBeVisible();
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Web content/ }),
+    );
+    expect(
+      screen.getByText("Browser Player content limitations"),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/does not support Websites or YouTube/),
+    ).toBeVisible();
+    expect(confirm).not.toHaveBeenCalled();
+  });
   it("keeps playlists selectable when layouts fail to load", async () => {
     list();
     vi.spyOn(api, "layoutPage").mockRejectedValue(new Error("offline"));
@@ -357,5 +390,91 @@ describe("PlaylistPicker", () => {
     await user.click(screen.getByRole("button", { name: /Hero wall/ }));
     await user.click(screen.getByRole("button", { name: "Add playlist" }));
     expect(confirm).toHaveBeenCalledWith({ kind: "layout", layout: hero });
+  });
+
+  it("supports package identity callbacks for assignment", async () => {
+    list();
+    const repository: PackagePlaylist = {
+      playlistId: "managed",
+      name: "Repository status",
+      packageId: "example.repository-status",
+      packageName: "Repository Status",
+      packageVersion: "1.0.0",
+    };
+    const packages = vi
+      .spyOn(api, "packagePlaylists")
+      .mockResolvedValue([repository]);
+    const confirm = vi.fn();
+    const confirmPackage = vi.fn();
+    picker(confirm, true, undefined, confirmPackage);
+    const user = userEvent.setup();
+
+    const group = await screen.findByRole("group", {
+      name: "From extension packages",
+    });
+    expect(group).toHaveTextContent("Package · Repository Status");
+    // The package name matches the search, not only the playlist name.
+    await user.type(screen.getByRole("searchbox"), "Repository Status");
+    const choice = await screen.findByRole("button", {
+      name: /Repository status/,
+    });
+    await user.click(choice);
+    expect(choice).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "Add playlist" }));
+    expect(confirmPackage).toHaveBeenCalledWith(repository);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(packages).toHaveBeenCalled();
+  });
+
+  it("resolves a managed presentation to its published playlist in other pickers", async () => {
+    list();
+    const managed = playlist("managed", "Fleet Monitor", { itemCount: 1 });
+    vi.spyOn(api, "packagePlaylists").mockResolvedValue([
+      {
+        playlistId: managed.id,
+        name: managed.name,
+        packageId: "example.fleet",
+        packageName: "Fleet Monitor",
+        packageVersion: "1.0.0",
+      },
+    ]);
+    const detail = vi.spyOn(api, "playlist").mockResolvedValue(managed);
+    const confirm = vi.fn();
+    picker(confirm, false, undefined, undefined, { includeManaged: true });
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: /Fleet Monitor/ }),
+    );
+    await user.click(screen.getByRole("button", { name: "Add playlist" }));
+    await waitFor(() =>
+      expect(confirm).toHaveBeenCalledWith({
+        kind: "playlist",
+        playlist: managed,
+      }),
+    );
+    expect(detail).toHaveBeenCalledWith(managed.id, "published");
+  });
+
+  it("can restrict composition to managed presentations", async () => {
+    const ordinary = list();
+    vi.spyOn(api, "packagePlaylists").mockResolvedValue([]);
+    picker(vi.fn(), false, undefined, undefined, { managedOnly: true });
+    expect(
+      await screen.findByText("No managed presentations found."),
+    ).toBeInTheDocument();
+    expect(ordinary).not.toHaveBeenCalled();
+  });
+
+  it("does not fetch package playlists when the caller has not opted in", async () => {
+    list();
+    const packages = vi.spyOn(api, "packagePlaylists").mockResolvedValue([]);
+    picker(vi.fn(), true);
+    expect(
+      await screen.findByRole("button", { name: /Lobby loop/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("group", { name: "From extension packages" }),
+    ).not.toBeInTheDocument();
+    expect(packages).not.toHaveBeenCalled();
   });
 });

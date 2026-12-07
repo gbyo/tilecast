@@ -257,7 +257,7 @@ describe("Screens fleet summary", () => {
     expect(
       await screen.findByText("4 players across 2 locations"),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Pair screen" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add screen" })).toBeNull();
     expect(
       screen.queryByRole("button", { name: "More screen actions" }),
     ).toBeNull();
@@ -407,7 +407,9 @@ describe("Fleet filters", () => {
       within(dialog).getByRole("combobox", { name: "Platform" }),
     );
     await user.click(
-      await screen.findByRole("option", { name: "Linux Player (Legacy)" }),
+      await screen.findByRole("option", {
+        name: "Linux Player (Legacy · retired)",
+      }),
     );
     expect(rowNames(items)).toEqual([legacy.name]);
     expect(screen.getByTestId("fleet-location")).toHaveTextContent(

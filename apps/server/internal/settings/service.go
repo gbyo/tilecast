@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"sort"
 	"strconv"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tilecast/tilecast/apps/server/internal/regional"
 )
@@ -27,8 +29,19 @@ type HardLimits struct {
 	MaxTakeoverMinutes, MaxWebsiteTimeout, MaxPrefetchDays int
 	PrivateHTTPAllowed                                     bool
 }
+
+// Both a pool and a transaction implement this interface. An import binds the
+// existing settings writers to one transaction; their nested Begin calls
+// create savepoints rather than independently committing changes.
+type settingsDB interface {
+	Begin(context.Context) (pgx.Tx, error)
+	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
+	Query(context.Context, string, ...any) (pgx.Rows, error)
+	QueryRow(context.Context, string, ...any) pgx.Row
+}
+
 type Service struct {
-	db       *pgxpool.Pool
+	db       settingsDB
 	notifier Notifier
 	limits   HardLimits
 }
@@ -98,9 +111,26 @@ func NewService(db *pgxpool.Pool, notifier Notifier, limits HardLimits) *Service
 	return &Service{db: db, notifier: notifier, limits: limits}
 }
 func (s *Service) Organization(ctx context.Context) (Document, error) {
+	return s.organization(ctx, true)
+}
+
+// OrganizationInTx reads the effective policy on the caller's connection.
+func (s *Service) OrganizationInTx(ctx context.Context, tx pgx.Tx) (Document, error) {
+	bound := *s
+	bound.db = tx
+	return bound.Organization(ctx)
+}
+
+// OrganizationOverrides returns the stored, writable settings, not the
+// default-merged read view. Exports must not turn inherited defaults into
+// explicit writes (in particular, defaults above deployment hard limits).
+func (s *Service) OrganizationOverrides(ctx context.Context) (Document, error) {
+	return s.organization(ctx, false)
+}
+
+func (s *Service) organization(ctx context.Context, effective bool) (Document, error) {
 	var values []byte
 	var d Document
-	d.Definitions = Definitions()
 	err := s.db.QueryRow(ctx, `SELECT schema_version,revision,settings,updated_at FROM organization_runtime_settings`).Scan(&d.SchemaVersion, &d.Revision, &values, &d.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		var org uuid.UUID
@@ -111,7 +141,7 @@ func (s *Service) Organization(ctx context.Context) (Document, error) {
 		if err != nil {
 			return d, err
 		}
-		return s.Organization(ctx)
+		return s.organization(ctx, effective)
 	}
 	if err != nil {
 		return d, err
@@ -119,13 +149,29 @@ func (s *Service) Organization(ctx context.Context) (Document, error) {
 	if err := json.Unmarshal(values, &d.Values); err != nil {
 		return d, err
 	}
-	d.Values = mergeOrganizationDefaults(d.Values)
+	if effective {
+		d.Definitions = Definitions()
+		d.Values = mergeOrganizationDefaults(d.Values)
+	} else {
+		d.Values = organizationOverrides(d.Values)
+	}
 	var name string
 	if err := s.db.QueryRow(ctx, `SELECT organization_name FROM organization_settings`).Scan(&name); err != nil {
 		return d, err
 	}
 	d.Values["organization.name"] = name
 	return d, nil
+}
+
+func organizationOverrides(stored map[string]any) map[string]any {
+	out := make(map[string]any)
+	for key, value := range stored {
+		definition, ok := byKey[key]
+		if ok && WritableAtScope(definition, ScopeOrganization) && key != "edge.airplay.beta_enabled" {
+			out[key] = value
+		}
+	}
+	return out
 }
 
 // OrganizationValues exposes the validated, default-merged organization
@@ -151,24 +197,69 @@ func (s *Service) OrganizationValues(ctx context.Context) (map[string]any, error
 	return document.Values, nil
 }
 func (s *Service) UpdateOrganization(ctx context.Context, user uuid.UUID, revision int64, values map[string]any) (Document, error) {
-	if _, ok := values["edge.airplay.beta_enabled"]; ok {
-		return Document{}, errors.New("setting_not_allowed_at_scope: edge.airplay.beta_enabled")
-	}
-	validated, err := Validate(values, ScopeOrganization)
+	return s.updateOrganization(ctx, user, revision, values, false)
+}
+
+// PatchOrganization preserves stored overrides for keys not present in the
+// patch. Reset and import continue to use UpdateOrganization to replace them.
+func (s *Service) PatchOrganization(ctx context.Context, user uuid.UUID, revision int64, values map[string]any) (Document, error) {
+	return s.updateOrganization(ctx, user, revision, values, true)
+}
+
+func (s *Service) updateOrganization(ctx context.Context, user uuid.UUID, revision int64, values map[string]any, patch bool) (Document, error) {
+	validated, err := s.validateOrganizationValues(values)
 	if err != nil {
 		return Document{}, err
 	}
-	if err = s.hardLimits(validated); err != nil {
+	stored := validated
+	constraints := validated
+	if patch {
+		// Read the actual overrides, not the default-merged public document.
+		// The UPDATE below checks the same revision before writing.
+		var raw []byte
+		err = s.db.QueryRow(ctx, `SELECT settings FROM organization_runtime_settings WHERE revision=$1`, revision).Scan(&raw)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Document{}, ErrRevisionConflict
+		}
+		if err != nil {
+			return Document{}, err
+		}
+		stored = map[string]any{}
+		if err = json.Unmarshal(raw, &stored); err != nil {
+			return Document{}, err
+		}
+		for key, value := range validated {
+			stored[key] = value
+		}
+		// Validate changed settings and the other half of any affected
+		// cross-field constraint. Unrelated overrides may predate a new
+		// deployment limit or refer to an asset that has since been deleted.
+		constraints = maps.Clone(validated)
+		for _, pair := range [][2]string{
+			{"takeover.default_duration_minutes", "takeover.maximum_duration_minutes"},
+			{"branding.player_background_color", "branding.player_text_color"},
+		} {
+			_, first := validated[pair[0]]
+			_, second := validated[pair[1]]
+			if first || second {
+				for _, key := range pair {
+					if value, ok := stored[key]; ok {
+						constraints[key] = value
+					} else {
+						constraints[key] = byKey[key].Default
+					}
+				}
+			}
+		}
+	}
+	if err = s.validateOrganizationConstraints(ctx, constraints); err != nil {
 		return Document{}, err
 	}
-	if err = s.validateBranding(ctx, validated); err != nil {
-		return Document{}, err
-	}
-	encoded, err := json.Marshal(validated)
+	encoded, err := json.Marshal(stored)
 	if err != nil {
 		return Document{}, err
 	}
-	tx, err := s.db.Begin(ctx)
+	tx, err := s.beginPolicyWrite(ctx)
 	if err != nil {
 		return Document{}, err
 	}
@@ -187,7 +278,14 @@ func (s *Service) UpdateOrganization(ctx context.Context, user uuid.UUID, revisi
 			return Document{}, err
 		}
 	}
-	if timezone, ok := validated["organization.timezone"].(string); ok && timezone != "" {
+	timezone, hasTimezone := validated["organization.timezone"].(string)
+	// A replacement removes omitted overrides, including timezone. Keep the
+	// scheduling default in the same transaction as the settings document.
+	// Omission in a patch explicitly leaves the current timezone unchanged.
+	if !patch && !hasTimezone {
+		timezone = byKey["organization.timezone"].Default.(string)
+	}
+	if timezone != "" {
 		if _, err = tx.Exec(ctx, `UPDATE organization_settings SET default_timezone=$1,updated_at=now() WHERE id=$2`, timezone, org); err != nil {
 			return Document{}, err
 		}
@@ -209,6 +307,37 @@ func (s *Service) UpdateOrganization(ctx context.Context, user uuid.UUID, revisi
 	s.notify(screens)
 	s.notifyManifests(manifestScreens)
 	return s.Organization(ctx)
+}
+
+// ValidateOrganizationReplacement runs the same validation as an import's
+// replacement write, without changing settings or the current revision.
+func (s *Service) ValidateOrganizationReplacement(ctx context.Context, values map[string]any) error {
+	validated, err := s.validateOrganizationValues(values)
+	if err != nil {
+		return err
+	}
+	return s.validateOrganizationConstraints(ctx, validated)
+}
+
+func (s *Service) validateOrganizationValues(values map[string]any) (map[string]any, error) {
+	if _, ok := values["edge.airplay.beta_enabled"]; ok {
+		return nil, errors.New("setting_not_allowed_at_scope: edge.airplay.beta_enabled")
+	}
+	validated, err := Validate(values, ScopeOrganization)
+	if err != nil {
+		return nil, err
+	}
+	if err = s.hardLimits(validated); err != nil {
+		return nil, err
+	}
+	return validated, nil
+}
+
+func (s *Service) validateOrganizationConstraints(ctx context.Context, values map[string]any) error {
+	if err := s.validateTakeoverDurations(values); err != nil {
+		return err
+	}
+	return s.validateBranding(ctx, values)
 }
 func (s *Service) Preferences(ctx context.Context, user uuid.UUID) (Document, error) {
 	var d Document
@@ -275,11 +404,14 @@ func (s *Service) PutGroupPolicy(ctx context.Context, user, id uuid.UUID, revisi
 	if err != nil {
 		return PolicyDocument{}, err
 	}
-	tx, err := s.db.Begin(ctx)
+	tx, err := s.beginPolicyWrite(ctx)
 	if err != nil {
 		return PolicyDocument{}, err
 	}
 	defer tx.Rollback(ctx)
+	if err := validatePolicyTarget(ctx, tx, id, true); err != nil {
+		return PolicyDocument{}, err
+	}
 	var next int64
 	if revision == 0 {
 		err = tx.QueryRow(ctx, `INSERT INTO screen_group_player_policies(screen_group_id,priority,policy,updated_by)VALUES($1,$2,$3::jsonb,$4) ON CONFLICT DO NOTHING RETURNING revision`, id, priority, string(raw), user).Scan(&next)
@@ -304,7 +436,7 @@ func (s *Service) PutGroupPolicy(ctx context.Context, user, id uuid.UUID, revisi
 	return s.GroupPolicy(ctx, id)
 }
 func (s *Service) DeleteGroupPolicy(ctx context.Context, user, id uuid.UUID) error {
-	tx, err := s.db.Begin(ctx)
+	tx, err := s.beginPolicyWrite(ctx)
 	if err != nil {
 		return err
 	}
@@ -344,11 +476,14 @@ func (s *Service) PutScreenPolicy(ctx context.Context, user, id uuid.UUID, revis
 	if err != nil {
 		return PolicyDocument{}, err
 	}
-	tx, err := s.db.Begin(ctx)
+	tx, err := s.beginPolicyWrite(ctx)
 	if err != nil {
 		return PolicyDocument{}, err
 	}
 	defer tx.Rollback(ctx)
+	if err := validatePolicyTarget(ctx, tx, id, false); err != nil {
+		return PolicyDocument{}, err
+	}
 	if revision == 0 {
 		err = tx.QueryRow(ctx, `INSERT INTO screen_player_policies(screen_id,policy,updated_by)VALUES($1,$2::jsonb,$3) ON CONFLICT DO NOTHING RETURNING revision`, id, string(raw), user).Scan(&revision)
 	} else {
@@ -372,7 +507,7 @@ func (s *Service) PutScreenPolicy(ctx context.Context, user, id uuid.UUID, revis
 	return s.ScreenPolicy(ctx, id)
 }
 func (s *Service) DeleteScreenPolicy(ctx context.Context, user, id uuid.UUID) error {
-	tx, err := s.db.Begin(ctx)
+	tx, err := s.beginPolicyWrite(ctx)
 	if err != nil {
 		return err
 	}
@@ -712,10 +847,23 @@ func (s *Service) hardLimits(v map[string]any) error {
 	if enabled, _ := v["website.private_http_enabled"].(bool); enabled && !s.limits.PrivateHTTPAllowed {
 		return errors.New("setting_exceeds_hard_limit: private HTTP is disabled at deployment")
 	}
-	if defaultDuration, ok := v["takeover.default_duration_minutes"].(float64); ok {
-		if maximum, ok := v["takeover.maximum_duration_minutes"].(float64); ok && defaultDuration > maximum {
-			return errors.New("invalid_setting_value: default takeover duration exceeds maximum")
-		}
+	return nil
+}
+
+// Only explicit overrides are checked by hardLimits. When comparing the two
+// Takeover durations, an inherited (or previously stored) maximum is bounded
+// by the deployment cap without writing that computed value to the document.
+func (s *Service) validateTakeoverDurations(v map[string]any) error {
+	defaultDuration, ok := v["takeover.default_duration_minutes"].(float64)
+	if !ok {
+		return nil
+	}
+	maximum, hasMaximum := v["takeover.maximum_duration_minutes"].(float64)
+	if cap := float64(s.limits.MaxTakeoverMinutes); cap > 0 && (!hasMaximum || cap < maximum) {
+		maximum, hasMaximum = cap, true
+	}
+	if hasMaximum && defaultDuration > maximum {
+		return errors.New("invalid_setting_value: default takeover duration exceeds maximum")
 	}
 	return nil
 }
