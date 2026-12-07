@@ -37,6 +37,11 @@ Tilecast has three extension units and one distribution unit:
 Do not add a fifth content model for Marketplace items, custom repositories, or
 package-owned contributions.
 
+The released external managed presentation service remains a compatibility
+contract. [ADR: Plugin-provided content](adr/plugin-provided-content.md)
+defines its planned replacement with shared feeds and ordinary authoring.
+Internal system-managed Takeover content remains a separate lifecycle.
+
 ## 1. Widget is the visual extension unit
 
 A Widget owns visual meaning and presentation. Widgets V2 use one component

@@ -45,6 +45,10 @@ links to superseded plans and contract editions in Git history.
 Architecture decision records are in [`adr/`](adr/). Decisions remain useful
 even when the implementation context that motivated them is historical.
 
+- [Plugin-provided content](adr/plugin-provided-content.md): the accepted
+  direction for replacing external managed presentations with feeds and
+  ordinary operator-owned content. Implementation is pending.
+
 ## Updating documentation
 
 Keep security invariants, SQL migration guarantees, release verification, and external compatibility precise. Do not change a protocol claim only because a historical date looks old. Verify it against the current implementation and corresponding tests. Mark time-sensitive assertions with the **as-of date and tested scope**. Do not silently promote preview releases, simulated tests, or plans into production compatibility claims.

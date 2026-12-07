@@ -226,6 +226,11 @@ from five seconds to five minutes, subject to the next synchronization pass.
 The committed presentation stays in place. A retry never bypasses verification
 of the exact size and SHA-256 of the frame.
 
+The Server sets `Cache-Control: private, no-cache, no-transform` on Widget
+and external Plugin frame downloads. Reverse proxies must preserve the exact
+document bytes and digest validator. HTML optimization and analytics script
+injection cause frame verification to fail.
+
 Manifest schema 20 carries executable external Plugin surfaces for Players reporting `plugin.external-runtime@1`. This capability is separate from `widget.external-runtime@2`. A Player that reports only the Widget capability receives no external Plugin entry. A capable Player receives schema 20 even when the plugin array is empty, so the first surface can use the plugin-only refresh. Each entry names its verified package, a frame claim, its surfaces, bounded state, and a deadline at most five minutes ahead. The Player fetches the frame from `GET /api/v1/player/packages/{packageId}/plugins/{pluginId}/frame`, verifies it, and serves it under a stricter response policy than a Widget frame. Plugin frame grants are independent of presentation media grants and Widget grants. A plugin-only change does not activate a presentation. See [External Player plugins](external-player-plugins.md) for the contract and the support matrix.
 
 ## Scheduled playback and offline limits

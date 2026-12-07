@@ -1,0 +1,32 @@
+{
+  "name": "@tilecast/catalog",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "The plugin marketplace and widget gallery that Tilecast Studio and the public website share.",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    "./catalog.css": "./catalog.css",
+    "./host": "./src/host.tsx",
+    "./gallery-previews": "./src/gallery-previews.ts",
+    "./plugin-model": "./src/plugin-model.ts",
+    "./plugins": "./src/plugins.ts",
+    "./widget-model": "./src/widget-model.ts",
+    "./widgets": "./src/widgets.ts"
+  },
+  "dependencies": {
+    "@tilecast/ui": "*",
+    "@tilecast/widget-sdk": "*",
+    "cn": "^0.5.2",
+    "lucide-react": "^1.87.0"
+  },
+  "peerDependencies": {
+    "i18next": "^27.2.11",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.3"
+  }
+}

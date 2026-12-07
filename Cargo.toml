@@ -127,7 +127,7 @@ windows-core = "0.62"
 # WebView2 COM bindings, for the Windows Player renderer host only.
 webview2-com = "0.39"
 # Minimal HWND/message-loop hosting, for the Windows Player UI thread only.
-windows-window = "0.100"
+windows-window = "0.101"
 # macOS Player only: sysctl reads, Foundation and CoreGraphics facts, and the
 # login Keychain item that holds the state sealing key.
 core-foundation = "0.10"

@@ -38,5 +38,10 @@
     "jsx": "react-jsx",
     "noUncheckedIndexedAccess": true
   },
-  "include": ["src", "../../plugins/*/studio"]
+  "include": [
+    "src",
+    "../../plugins/*/studio",
+    "../../packages/ui/src",
+    "../../packages/catalog/src"
+  ]
 }

@@ -348,6 +348,9 @@ describe("Included detail page", () => {
     expect(within(badges).getByText("Automation")).toBeVisible();
     expect(screen.getByText("Included with Tilecast")).toBeVisible();
     expect(screen.getByText(/No external package is downloaded/)).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "View on tilecast.org" }),
+    ).toHaveAttribute("href", "https://tilecast.org/plugins/emergency_alerts/");
     // Nothing a registry or signer would explain.
     expect(screen.queryByText("Digest")).toBeNull();
     expect(screen.queryByText("Signer")).toBeNull();
@@ -609,6 +612,7 @@ describe("Marketplace detail page", () => {
       ["Repository", "https://github.com/acme/tilecast-weather"],
       ["Documentation", "https://example.com/acme/weather/docs"],
       ["Report an issue", "https://github.com/acme/tilecast-weather/issues"],
+      ["View on tilecast.org", "https://tilecast.org/plugins/acme.weather/"],
     ] as const) {
       expect(within(about).getByRole("link", { name })).toHaveAttribute(
         "href",
@@ -877,6 +881,10 @@ describe("Custom detail page", () => {
     expect(screen.queryByText(/Official Tilecast Marketplace/)).toBeNull();
     expect(
       screen.queryByText("Listed in the official Tilecast Marketplace."),
+    ).toBeNull();
+    // A custom repository is private to this installation.
+    expect(
+      screen.queryByRole("link", { name: "View on tilecast.org" }),
     ).toBeNull();
     // Custom packages never carry screenshots.
     expect(screen.queryByRole("region", { name: "Screenshots" })).toBeNull();

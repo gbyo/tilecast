@@ -32,10 +32,12 @@ shallow clone shows the wrong date. Use a full clone.
 | `src/components/SetupAdvisor.astro` | The Setup Advisor wizard shown on `/setup/`                          |
 | `src/setup-advisor/model.ts`        | Advisor questions, decision rules, and the guide each step links to  |
 | `src/setup-advisor/model.test.ts`   | Tests for the rules and for every guide link the advisor can show    |
+| `src/catalog/`                      | The plugin and Widget directories. See below.                        |
 | `src/styles/tilecast.css`           | Starlight theme variables mapped to `@tilecast/design-tokens`        |
 | `scripts/check-links.mjs`           | Post-build check for internal links and heading anchors              |
 | `scripts/check-redirects.mjs`       | Checks the redirect registry and the links that point at a redirect  |
 | `scripts/check-navigation.mjs`      | Post-build check that every page is in the sidebar or linked         |
+| `scripts/check-catalog.mjs`         | Post-build check of the plugin and Widget directories                |
 | `STYLE.md`                          | Writing rules for public pages                                       |
 
 Public pages live below `src/content/docs/`. Engineering specifications and
@@ -48,6 +50,23 @@ tilecast/
 ├── wiki/                        Engineering wiki (not published to the site).
 └── README.md files              Build, test, and operator notes per area.
 ```
+
+## The plugin and Widget directories
+
+`/plugins/` and `/widgets/` show the components of `packages/catalog`, which
+Studio also uses. Do not add an Astro copy of one. `src/catalog/catalog.css`
+applies Tailwind only to these pages, below `.tc-catalog`.
+
+The content comes from the catalog, plugin manifests, and Widget manifests in
+this repository. `src/catalog/notes.ts` holds the only copy written for the
+website. The tests fail when a published Widget has no entry there.
+
+These commands refresh the committed data. Each deployment also runs them.
+
+| Command                                                | Result                                                       |
+| ------------------------------------------------------ | ------------------------------------------------------------ |
+| `npm run refresh:catalog --workspace @tilecast/docs`   | Records the plugins and Widgets that Stable releases contain |
+| `go run ./cmd/tilecast-public-catalog` (`apps/server`) | Verifies Marketplace packages and saves their artwork        |
 
 ## Add a page
 
@@ -234,8 +253,30 @@ change the site or its dependencies. It can also be started manually.
 
 ## Website quality checks
 
-The production build checks product-page canonicals, metadata, news JSON-LD,
-preview images and sitemap coverage. It also reports site-wide SEO warnings.
+The production build checks canonicals, metadata, structured data, preview
+images, link reachability and sitemap coverage across all indexable pages.
+Duplicate metadata and navigation-only links are reported for review.
+
+`src/seo.mjs` provides the project identity, software metadata, article
+metadata and breadcrumbs. Generated API descriptions use `docs/openapi.yaml`.
+The sitemap generator includes local content images, excludes redirects and
+`noindex` pages, and records `lastmod` only when a date is known.
+
+The Pages workflow reads the previous deployment's `seo-state.json`, a public
+manifest of canonical paths, content fingerprints and modification dates.
+Fingerprints include page content, links, images and metadata, not styles,
+scripts or navigation chrome. Unchanged pages retain their dates. New and
+changed pages receive the deployment date. The first deployment uses available
+source Git history; unknown dates are omitted, not replaced with the build date.
+If the previous manifest is unavailable or invalid, the site still builds from
+source dates, but the notification job is skipped.
+
+After a successful deployment, the IndexNow job sends new, changed and removed
+canonical URLs. `public/indexnow.txt` is the public verification key; it is not a
+secret. The job does not run for unchanged builds or pull requests. If the
+notification fails, rerun the failed job; it does not roll back the deployment.
+Submit `https://tilecast.org/sitemap-index.xml` to Google Search Console and Bing
+Webmaster Tools separately.
 
 After `npm run docs:build`, run the browser checks from the repository root:
 

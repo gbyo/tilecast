@@ -11,8 +11,22 @@ import {
 } from "@/native-presentation/openNativePresentation";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, CircleAlert } from "lucide-react";
 import { Link } from "react-router";
+import {
+  contributionRows,
+  type PluginsT,
+} from "@tilecast/catalog/plugin-model";
+import {
+  AboutSection,
+  CapabilitiesSection,
+  ContributionsSection,
+  PackageAboutCard,
+  PluginDetailHero,
+  PluginDetailLayout,
+  PluginScreenshotCarousel,
+  RequirementsSection,
+} from "@tilecast/catalog/plugins";
 import type {
   GitHubInstallReview,
   InstalledPackage,
@@ -30,16 +44,11 @@ import {
   usePackagePreview,
   type usePackageLifecycle,
 } from "../pluginCatalog";
-import {
-  AboutSection,
-  CapabilitiesSection,
-  ContributionsSection,
-  RequirementsSection,
-} from "./DetailSections";
-import { PackageAboutCard, PackageStatusCard } from "./DetailSidebar";
+import { StudioCatalogHost } from "../StudioCatalogHost";
+import { PackageStatusCard, type UpdateControls } from "./DetailSidebar";
 import {
   buildDetailView,
-  contributionRows,
+  detailCapabilityRows,
   primaryAction,
   type PluginDetailViewModel,
 } from "./detailView";
@@ -47,8 +56,6 @@ import { OperationError } from "./OperationError";
 import { PackageConfiguration } from "./PackageConfiguration";
 import { PackageDangerZone, PackageManagement } from "./PackageManagement";
 import { PackageReviewDialog } from "./PackageReviewDialog";
-import { PluginDetailHero } from "./PluginDetailHero";
-import { PluginScreenshotCarousel } from "./PluginScreenshotCarousel";
 import { PrimaryActionControl } from "./PrimaryActionControl";
 import { IncompatibleAlert } from "./ReviewBody";
 import { TechnicalDetails } from "./TechnicalDetails";
@@ -75,31 +82,32 @@ export function StoreBackLink() {
 
 /**
  * Everything that went wrong or blocks the action, in one place above the
- * content. Renders nothing, not an empty row, when there is nothing to say.
+ * content. Nothing, not an empty row, when there is nothing to say.
  */
-function DetailAlerts({
+function detailAlerts({
   view,
   installError,
   operationError,
   updateError,
   packageLoadFailed,
+  t,
 }: {
   view: PluginDetailViewModel;
   installError: unknown;
   operationError: unknown;
   updateError: unknown;
   packageLoadFailed: boolean;
+  t: PluginsT;
 }) {
-  const { t } = useTranslation("plugins");
   const any =
     !view.compatible ||
     Boolean(installError) ||
     Boolean(operationError) ||
     Boolean(updateError) ||
     packageLoadFailed;
-  if (!any) return null;
+  if (!any) return undefined;
   return (
-    <div className="order-2 grid gap-3 xl:order-none xl:-order-1 xl:col-span-2">
+    <>
       {!view.compatible && (
         <IncompatibleAlert id={incompatibleId} range={view.tilecastRange} />
       )}
@@ -111,7 +119,7 @@ function DetailAlerts({
           <AlertDescription>{t("packages.loadError")}</AlertDescription>
         </Alert>
       )}
-    </div>
+    </>
   );
 }
 
@@ -124,20 +132,19 @@ function PackageManageBlock({
   view,
   installedPackage,
   csrfToken,
-  showSettings,
-  showJobs,
   packages,
   onRemoved,
 }: {
   view: PluginDetailViewModel;
   installedPackage: InstalledPackage;
   csrfToken: string;
-  showSettings: boolean;
-  showJobs: boolean;
   packages: ReturnType<typeof usePackageLifecycle>;
   onRemoved: () => void;
 }) {
   const { rollback, remove } = packages;
+  const capabilities = installedPackage.capabilities;
+  const showSettings = Boolean(capabilities?.studioUI);
+  const showJobs = Boolean(capabilities?.background || capabilities?.realtime);
   return (
     <div className="grid content-start gap-8">
       {showSettings && (
@@ -175,32 +182,31 @@ function PackageManageBlock({
   );
 }
 
+/** The release's notes about an included plugin. */
+function attentionNotes(view: PluginDetailViewModel) {
+  const attention = view.plugin?.attention ?? [];
+  if (attention.length === 0) return undefined;
+  return attention.map((note) => (
+    <Alert key={note.code}>
+      <CircleAlert aria-hidden="true" />
+      <AlertDescription>{note.message}</AlertDescription>
+    </Alert>
+  ));
+}
+
 /**
- * One store entry as a product page: hero, optional screenshots, main
- * content, and a sticky sidebar on wide viewports; one column on narrow
- * ones, with the primary action and status directly below the hero. Every
- * source shares this shell; the view model carries what differs.
- *
- * The grid's source order is the narrow-viewport reading order, set with
- * `order`. At the wide breakpoint every `order` resets and explicit
- * columns take over, so the DOM order stays the tab order on both.
+ * The plugin's page on the public website. Custom repositories are private to
+ * the installation and have none.
  */
-export function StoreDetail({
-  entry,
-  csrfToken,
-  canInstall,
-  installingPlugin,
-  onInstallPlugin,
-  installingExternal,
-  onInstallExternal,
-  review,
-  resolvingReview,
-  onReviewMarketplace,
-  onCancelReview,
-  installError,
-  packages,
-  onRemoved,
-}: {
+function publicListing(view: PluginDetailViewModel, t: PluginsT) {
+  if (view.sourceKind === "custom") return undefined;
+  return {
+    href: `https://tilecast.org/plugins/${encodeURIComponent(view.packageId)}/`,
+    label: t("store.detail.publicListing"),
+  };
+}
+
+type StoreDetailProps = {
   entry: PluginStoreEntry;
   csrfToken: string;
   canInstall: boolean;
@@ -216,34 +222,79 @@ export function StoreDetail({
   installError: unknown;
   packages: ReturnType<typeof usePackageLifecycle>;
   onRemoved: () => void;
-}) {
+};
+
+/** The package reads are enabled only for the same surfaces as before:
+ * installed external packages, or Marketplace review previews for installers.
+ */
+function useDetailPackage(
+  view: PluginDetailViewModel,
+  { csrfToken, canInstall }: Pick<StoreDetailProps, "csrfToken" | "canInstall">,
+) {
+  const managed = view.external && view.installed;
+  const installedQuery = usePackage(view.packageId, managed);
+  const preview = usePackagePreview(
+    view.packageId,
+    view.digest,
+    csrfToken,
+    canInstall && view.sourceKind === "marketplace" && !view.installed,
+  );
+  const installedPackage = managed ? installedQuery.data : undefined;
+  const previewed = view.installed ? undefined : preview.data;
+  return {
+    installedPackage,
+    ...packageMetadata(installedPackage, previewed),
+    manageable: canInstall && managed,
+    loadingInstalled: managed && installedQuery.isLoading,
+    loadingPackage: (managed && installedQuery.isLoading) || preview.isLoading,
+    packageLoadFailed: managed && installedQuery.isError,
+  };
+}
+
+/** A failed read leaves the contribution and capability sections unknown,
+ * rather than implying that the package makes no requests.
+ */
+function packageMetadata(
+  installedPackage: InstalledPackage | undefined,
+  previewed: GitHubInstallReview | undefined,
+) {
+  const contributions = installedPackage
+    ? contributionRows(installedPackage.contributions)
+    : previewed
+      ? contributionRows(
+          previewed.contributions.map(({ type, path, id }) => ({
+            kind: type,
+            path,
+            id,
+          })),
+        )
+      : null;
+  const manifest = installedPackage ?? previewed;
+  return {
+    contributions,
+    capabilities: manifest ? manifest.capabilities : null,
+  };
+}
+
+/** Owns the install action and its native/browser fallback. The layout only
+ * decides which of the two responsive positions gets the action.
+ */
+function usePrimaryInstallControls(
+  view: PluginDetailViewModel,
+  openNative: ReturnType<typeof useOpenNativeWorkflow>,
+  {
+    canInstall,
+    installingPlugin,
+    installingExternal,
+    resolvingReview,
+    onInstallPlugin,
+    onReviewMarketplace,
+    onInstallExternal,
+  }: StoreDetailProps,
+) {
   const { t } = useTranslation("plugins");
   const wide = useWideLayout();
-  const view = buildDetailView(entry);
-  const managed = Boolean(view?.external && view.installed);
-  const installedQuery = usePackage(entry.packageId, managed);
-  const preview = usePackagePreview(
-    entry.packageId,
-    view?.digest,
-    csrfToken,
-    canInstall && view?.sourceKind === "marketplace" && !view.installed,
-  );
-  const [updateOpen, setUpdateOpen] = useState(false);
-  const openNative = useOpenNativeWorkflow();
-  if (!view) return null;
-
-  const installedPackage = managed ? installedQuery.data : undefined;
-  const { checkUpdate, applyUpdate } = packages;
-  const check =
-    checkUpdate.data?.installed.packageId === view.packageId
-      ? checkUpdate.data
-      : undefined;
-  const latest = check?.available ? check.latest : undefined;
-  const updateAvailable = latest !== undefined || view.updateAvailable;
   const action = primaryAction(view, canInstall);
-  const marketplaceReview = view.installed ? undefined : review;
-  const externalError = packages.install.error;
-
   const runPrimary = () => {
     if (view.plugin) onInstallPlugin(view.plugin);
     else if (view.sourceKind === "marketplace") {
@@ -262,8 +313,7 @@ export function StoreDetail({
     : view.sourceKind === "marketplace"
       ? resolvingReview
       : installingExternal;
-
-  const actionControl = (className?: string) => (
+  const actionControl = (className: string) => (
     <PrimaryActionControl
       action={action}
       name={view.name}
@@ -273,241 +323,275 @@ export function StoreDetail({
       className={className}
     />
   );
-  // Where the wide-viewport hero carries the action, the card keeps only the
-  // reason there is none.
   const needsNote = action.kind === "none" && !view.installed;
-  const note = needsNote ? (
-    <p className="text-sm text-muted-foreground">{t("catalog.installNote")}</p>
-  ) : null;
+  return {
+    heroAction: wide ? actionControl("min-w-36") : undefined,
+    statusAction: needsNote ? (
+      <p className="text-sm text-muted-foreground">
+        {t("catalog.installNote")}
+      </p>
+    ) : wide ? null : (
+      actionControl("w-full")
+    ),
+  };
+}
 
-  // A package that cannot be read leaves both null, and the page refers to
-  // the install review, which reports why.
-  const previewed = view.installed ? undefined : preview.data;
-  const contributions = installedPackage
-    ? contributionRows(installedPackage.contributions)
-    : previewed
-      ? contributionRows(
-          previewed.contributions.map(({ type, path, id }) => ({
-            kind: type,
-            path,
-            id,
-          })),
-        )
-      : null;
-  const manifest = installedPackage ?? previewed;
-  const capabilities = manifest ? manifest.capabilities : null;
-  const loadingPackage =
-    (managed && installedQuery.isLoading) || preview.isLoading;
-
-  const technical = view.external
-    ? technicalRows(
-        {
-          packageId: view.packageId,
-          digest: installedPackage?.digest ?? view.digest,
-          registry: installedPackage?.registryReference,
-          signer: installedPackage?.signerIdentity,
-          source: installedPackage?.sourceReference,
-          runtimeModule: installedPackage?.runtime?.module,
-          jobIds: [
-            ...(installedPackage?.capabilities?.background?.jobs ?? []),
-            ...(installedPackage?.capabilities?.realtime?.jobs ?? []),
-          ].map((job) => job.id),
-          contributions: installedPackage?.contributions,
-        },
-        t,
-      )
-    : [];
-
-  const manageable = canInstall && managed;
-  const settings = manageable && installedPackage?.capabilities?.studioUI;
-  const jobs =
-    manageable &&
-    (installedPackage?.capabilities?.background ||
-      installedPackage?.capabilities?.realtime);
-  const hasManageBlock = manageable && installedPackage !== undefined;
-  const hasManagedPresentation =
-    managed &&
-    installedPackage?.capabilities?.services?.some(
-      (service) => service.id === "managed-presentations.manage",
+/** Update checks, native review navigation, and the browser review share one
+ * state owner. A check for a different package must not appear on this page.
+ */
+function useDetailUpdate(
+  view: PluginDetailViewModel,
+  installedPackage: InstalledPackage | undefined,
+  manageable: boolean,
+  openNative: ReturnType<typeof useOpenNativeWorkflow>,
+  { packages, canInstall }: Pick<StoreDetailProps, "packages" | "canInstall">,
+) {
+  const { t } = useTranslation("plugins");
+  const [updateOpen, setUpdateOpen] = useState(false);
+  const { checkUpdate, applyUpdate } = packages;
+  const check =
+    checkUpdate.data?.installed.packageId === view.packageId
+      ? checkUpdate.data
+      : undefined;
+  const latest = check?.available ? check.latest : undefined;
+  const onCheck = () => {
+    applyUpdate.reset();
+    checkUpdate.mutate(view.packageId);
+  };
+  const onReview = () => {
+    openNative(
+      {
+        path: presentationPath("package-review", "update", view.packageId),
+        title: t("storeDetail.review.updateTitle", { name: view.name }),
+        size: "full",
+      },
+      () => {
+        if (latest && installedPackage) {
+          setUpdateOpen(true);
+          return;
+        }
+        applyUpdate.reset();
+        checkUpdate.mutate(view.packageId, {
+          onSuccess: (result) => {
+            if (result.available) setUpdateOpen(true);
+          },
+        });
+      },
     );
+  };
+  const update: UpdateControls | undefined = manageable
+    ? {
+        checking: checkUpdate.isPending,
+        onCheck,
+        upToDate: Boolean(check && !check.available),
+        resolved: Boolean(latest && installedPackage),
+        onReview,
+      }
+    : undefined;
+  const reviewDialog = latest && installedPackage && (
+    <PackageReviewDialog
+      open={updateOpen}
+      onOpenChange={setUpdateOpen}
+      review={latest}
+      installed={installedPackage}
+      canConfirm={canInstall}
+      confirming={applyUpdate.isPending}
+      error={applyUpdate.error}
+      onConfirm={() =>
+        applyUpdate.mutate(
+          { packageId: view.packageId, digest: latest.digest },
+          {
+            onSuccess: () => {
+              setUpdateOpen(false);
+              checkUpdate.reset();
+            },
+          },
+        )
+      }
+    />
+  );
+  return {
+    update,
+    reviewDialog,
+    error: checkUpdate.error,
+    updateAvailable: latest !== undefined || view.updateAvailable,
+    latestVersion:
+      latest?.version ?? (view.updateAvailable ? view.version : undefined),
+  };
+}
+
+function packageTechnicalDetails(
+  view: PluginDetailViewModel,
+  installedPackage: InstalledPackage | undefined,
+  t: PluginsT,
+) {
+  if (!view.external) return undefined;
+  const rows = technicalRows(
+    {
+      packageId: view.packageId,
+      digest: installedPackage?.digest ?? view.digest,
+      registry: installedPackage?.registryReference,
+      signer: installedPackage?.signerIdentity,
+      source: installedPackage?.sourceReference,
+      runtimeModule: installedPackage?.runtime?.module,
+      jobIds: [
+        ...(installedPackage?.capabilities?.background?.jobs ?? []),
+        ...(installedPackage?.capabilities?.realtime?.jobs ?? []),
+      ].map((job) => job.id),
+      contributions: installedPackage?.contributions,
+    },
+    t,
+  );
+  return rows.length > 0 ? <TechnicalDetails rows={rows} /> : undefined;
+}
+
+/** Managed presentations are visible even to Viewers; installation
+ * management remains restricted to people who may install packages.
+ */
+function packageManagement(
+  view: PluginDetailViewModel,
+  installedPackage: InstalledPackage | undefined,
+  { canInstall, csrfToken, packages, onRemoved }: StoreDetailProps,
+) {
+  if (!installedPackage) return undefined;
+  const hasManagedPresentation = installedPackage.capabilities?.services?.some(
+    (service) => service.id === "managed-presentations.manage",
+  );
+  if (!hasManagedPresentation && !canInstall) return undefined;
+  return (
+    <>
+      {hasManagedPresentation && (
+        <InstalledManagedPresentation packageId={view.packageId} />
+      )}
+      {canInstall && (
+        <PackageManageBlock
+          view={view}
+          installedPackage={installedPackage}
+          csrfToken={csrfToken}
+          packages={packages}
+          onRemoved={onRemoved}
+        />
+      )}
+    </>
+  );
+}
+
+/** The public catalog components own the shared rendering. This page
+ * assembles the installation-specific reads, actions and review surfaces.
+ */
+function StoreDetailContent({
+  view,
+  ...props
+}: StoreDetailProps & { view: PluginDetailViewModel }) {
+  const { t } = useTranslation("plugins");
+  const detail = useDetailPackage(view, props);
+  const { installedPackage } = detail;
+  // Both actions share the native workflow's pending-navigation guard.
+  const openNative = useOpenNativeWorkflow();
+  const primary = usePrimaryInstallControls(view, openNative, props);
+  const update = useDetailUpdate(
+    view,
+    installedPackage,
+    detail.manageable,
+    openNative,
+    props,
+  );
+  const marketplaceReview = view.installed ? undefined : props.review;
 
   return (
-    <main className="mx-auto grid w-full max-w-6xl gap-6">
-      <StoreBackLink />
-      <PluginDetailHero
-        view={view}
-        updateAvailable={updateAvailable}
-        action={wide ? actionControl("min-w-36") : undefined}
-      />
-
-      <div className="grid gap-x-10 gap-y-6 xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-y-8">
-        <DetailAlerts
-          view={view}
-          installError={installError}
-          operationError={marketplaceReview ? undefined : externalError}
-          updateError={checkUpdate.error}
-          packageLoadFailed={managed && installedQuery.isError}
-        />
-
-        {view.screenshots.length > 0 && (
-          <div className="order-3 xl:order-none xl:col-span-2">
+    <StudioCatalogHost>
+      <PluginDetailLayout
+        as="main"
+        back={<StoreBackLink />}
+        hero={
+          <PluginDetailHero
+            view={view}
+            updateAvailable={update.updateAvailable}
+            action={primary.heroAction}
+          />
+        }
+        alerts={detailAlerts({
+          view,
+          installError: props.installError,
+          operationError: marketplaceReview
+            ? undefined
+            : props.packages.install.error,
+          updateError: update.error,
+          packageLoadFailed: detail.packageLoadFailed,
+          t,
+        })}
+        screenshots={
+          view.screenshots.length > 0 && (
             <PluginScreenshotCarousel screenshots={view.screenshots} />
-          </div>
-        )}
-
-        <div className="order-4 grid content-start gap-8 xl:order-none xl:col-start-1">
-          <AboutSection view={view} />
-          <ContributionsSection
+          )
+        }
+        status={
+          <PackageStatusCard
             view={view}
-            contributions={contributions}
-            loading={loadingPackage}
+            installedPackage={installedPackage}
+            latestVersion={update.latestVersion}
+            primaryAction={primary.statusAction}
+            update={update.update}
           />
-          <CapabilitiesSection
+        }
+        about={
+          <PackageAboutCard
             view={view}
-            capabilities={capabilities}
-            loading={loadingPackage}
+            verified={installedPackage?.trust === "verified"}
+            listing={publicListing(view, t)}
           />
-          <ConnectionReviewSection view={view} />
-          <FeedReviewSection view={view} />
-          <EventReviewSection view={view} />
-          <WebhookReviewSection view={view} />
-          <ProviderReviewSection view={view} />
-          <CapabilityReviewSection view={view} />
-          <RequirementsSection view={view} />
-        </div>
-
-        <div
-          className={
-            "contents xl:sticky xl:top-6 xl:col-start-2 xl:grid xl:content-start xl:gap-4 xl:self-start" +
-            (hasManageBlock || hasManagedPresentation ? " xl:row-span-2" : "")
-          }
-        >
-          <div className="order-1 xl:order-none">
-            <PackageStatusCard
-              view={view}
-              installedPackage={installedPackage}
-              latestVersion={
-                latest?.version ??
-                (view.updateAvailable ? view.version : undefined)
-              }
-              primaryAction={
-                needsNote ? note : wide ? null : actionControl("w-full")
-              }
-              update={
-                manageable
-                  ? {
-                      checking: checkUpdate.isPending,
-                      onCheck: () => {
-                        applyUpdate.reset();
-                        checkUpdate.mutate(view.packageId);
-                      },
-                      upToDate: Boolean(check && !check.available),
-                      resolved: Boolean(latest && installedPackage),
-                      // A listing can already know there is an update. Review
-                      // then resolves it first and opens the surface as soon
-                      // as the resolved review is in hand.
-                      onReview: () => {
-                        openNative(
-                          {
-                            path: presentationPath(
-                              "package-review",
-                              "update",
-                              view.packageId,
-                            ),
-                            title: t("storeDetail.review.updateTitle", {
-                              name: view.name,
-                            }),
-                            size: "full",
-                          },
-                          () => {
-                            if (latest && installedPackage) {
-                              setUpdateOpen(true);
-                              return;
-                            }
-                            applyUpdate.reset();
-                            checkUpdate.mutate(view.packageId, {
-                              onSuccess: (result) => {
-                                if (result.available) setUpdateOpen(true);
-                              },
-                            });
-                          },
-                        );
-                      },
-                    }
-                  : undefined
-              }
-            />
-          </div>
-          <div className="order-5 xl:order-none">
-            <PackageAboutCard view={view} installedPackage={installedPackage} />
-          </div>
-          {technical.length > 0 && (
-            <div className="order-6 xl:order-none">
-              <TechnicalDetails rows={technical} />
-            </div>
-          )}
-        </div>
-
-        {(hasManagedPresentation || hasManageBlock) && (
-          <div className="order-7 grid content-start gap-8 xl:order-none xl:col-start-1">
-            {hasManagedPresentation && (
-              <InstalledManagedPresentation packageId={view.packageId} />
+        }
+        technical={packageTechnicalDetails(view, installedPackage, t)}
+        manage={packageManagement(view, installedPackage, props)}
+        footer={
+          <>
+            {detail.loadingInstalled && (
+              <Skeleton className="h-24 rounded-xl" />
             )}
-            {hasManageBlock && installedPackage && (
-              <PackageManageBlock
-                view={view}
-                installedPackage={installedPackage}
-                csrfToken={csrfToken}
-                showSettings={Boolean(settings)}
-                showJobs={Boolean(jobs)}
-                packages={packages}
-                onRemoved={onRemoved}
+            {marketplaceReview && (
+              <PackageReviewDialog
+                open
+                onOpenChange={(open) => {
+                  if (!open) props.onCancelReview();
+                }}
+                review={marketplaceReview}
+                updatePlane="catalog"
+                canConfirm={props.canInstall}
+                confirming={props.installingExternal}
+                onConfirm={props.onInstallExternal}
+                error={props.packages.install.error}
               />
             )}
-          </div>
+            {update.reviewDialog}
+          </>
+        }
+      >
+        <AboutSection view={view} notes={attentionNotes(view)} />
+        {view.sourceKind !== "included" && (
+          <ContributionsSection
+            contributions={detail.contributions}
+            loading={detail.loadingPackage}
+          />
         )}
-      </div>
-
-      {managed && installedQuery.isLoading && (
-        <Skeleton className="h-24 rounded-xl" />
-      )}
-
-      {marketplaceReview && (
-        <PackageReviewDialog
-          open
-          onOpenChange={(open) => {
-            if (!open) onCancelReview();
-          }}
-          review={marketplaceReview}
-          updatePlane="catalog"
-          canConfirm={canInstall}
-          confirming={installingExternal}
-          onConfirm={onInstallExternal}
-          error={packages.install.error}
+        <CapabilitiesSection
+          rows={detailCapabilityRows(view, detail.capabilities)}
+          loading={detail.loadingPackage}
         />
-      )}
-      {latest && installedPackage && (
-        <PackageReviewDialog
-          open={updateOpen}
-          onOpenChange={setUpdateOpen}
-          review={latest}
-          installed={installedPackage}
-          canConfirm={canInstall}
-          confirming={applyUpdate.isPending}
-          error={applyUpdate.error}
-          onConfirm={() =>
-            applyUpdate.mutate(
-              { packageId: view.packageId, digest: latest.digest },
-              {
-                onSuccess: () => {
-                  setUpdateOpen(false);
-                  checkUpdate.reset();
-                },
-              },
-            )
-          }
-        />
-      )}
-    </main>
+        <ConnectionReviewSection view={view} />
+        <FeedReviewSection view={view} />
+        <EventReviewSection view={view} />
+        <WebhookReviewSection view={view} />
+        <ProviderReviewSection view={view} />
+        <CapabilityReviewSection view={view} />
+        <RequirementsSection requirements={view.plugin?.requirements ?? []} />
+      </PluginDetailLayout>
+    </StudioCatalogHost>
   );
+}
+
+/** Every source shares the same plugin page when it has a detail block. */
+export function StoreDetail(props: StoreDetailProps) {
+  const view = buildDetailView(props.entry);
+  if (!view) return null;
+  return <StoreDetailContent {...props} view={view} />;
 }

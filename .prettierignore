@@ -40,3 +40,5 @@ apps/docs/public/product-tour/*.light.json
 apps/docs/public/product-tour/*.dark.json
 # Generated from the Server service registry; a Go test compares the bytes.
 packages/plugin-sdk/server-services.json
+# Written by apps/server/cmd/tilecast-public-catalog.
+apps/docs/src/catalog/marketplace/packages.json

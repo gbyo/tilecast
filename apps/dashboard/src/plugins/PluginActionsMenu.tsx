@@ -17,13 +17,13 @@ import {
 } from "../components/ui/alert-dialog";
 import { ActionMenuButton } from "../components/studio/ActionMenu";
 import { Spinner } from "../components/ui/spinner";
+import type { PluginsT } from "@tilecast/catalog/plugin-model";
 import type { PluginInUseResource } from "../api/types";
 import { apiErrorMessage } from "../i18n";
 import {
   inUseResources,
   usePluginCatalog,
   usePluginLifecycle,
-  type PluginsT,
 } from "./pluginCatalog";
 
 /**
