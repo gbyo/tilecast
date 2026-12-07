@@ -536,7 +536,10 @@
       "connectionsBody": "De diensten die het pakket mag bereiken. Tilecast voegt de inloggegevens aan elk verzoek toe.",
       "openConnections": "Verbindingen beheren",
       "back": "Terug naar {{name}}",
-      "unavailable": "Dit pakket declareert deze configuratie niet."
+      "unavailable": "Dit pakket declareert deze configuratie niet.",
+      "feeds": "Feeds",
+      "feedsBody": "De gegevens die het pakket voor widgets publiceert.",
+      "openFeeds": "Feeds bekijken"
     }
   },
   "hosted": {
@@ -764,8 +767,6 @@
       "loadError": "The feeds could not be loaded.",
       "emptyTitle": "Nothing published yet",
       "emptyDescription": "The plugin publishes its feeds once it is set up and connected.",
-      "stale": "Late",
-      "current": "Up-to-date",
       "open": "Records",
       "neverPublished": "Not published yet",
       "publishedAt": "Published {{date}}",
@@ -822,7 +823,13 @@
         "organization": "Publishes one Data Source ({{provider}}).",
         "images": "Downloads pictures from the provider and keeps them privately for this plugin.",
         "personal_one": "{{field}} is personal data, deleted {{count}} days after it last changes",
-        "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes"
+        "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes",
+        "fields": "Velden: {{fields}}",
+        "staff": "Iedereen die inhoud kan bewerken, kan deze waarden op een scherm tonen.",
+        "added": "Nieuw",
+        "changed": "Gewijzigd",
+        "removed": "Verwijderd",
+        "inUse": "Tilecast weigert de update zolang een widget of lay-out gegevens gebruikt die verdwijnen."
       },
       "pagination": "Pagina’s met feedrecords",
       "pageStatus": "{{from}}–{{to}} van {{total}}",
@@ -833,7 +840,25 @@
         "integer": "Voer een geheel getal in.",
         "number": "Voer een getal in.",
         "boolean": "Kies ja of nee."
-      }
+      },
+      "state": {
+        "pending": "Wacht op gegevens",
+        "healthy": "Up-to-date",
+        "empty": "Geen records",
+        "stale": "Te laat",
+        "expired": "Verlopen",
+        "failed": "Bijwerken mislukt"
+      },
+      "stateHelp": {
+        "pending": "De plugin heeft nog geen gegevens gepubliceerd. Widgets die deze feed gebruiken tonen tot dan geen records.",
+        "expired": "De plugin heeft niet op tijd nieuwe gegevens gepubliceerd. Schermen tonen de oude waarden niet meer.",
+        "failed": "Tilecast heeft de laatste publicatie van de plugin geweigerd. Schermen houden de records hieronder tot ze verlopen."
+      },
+      "expiresAt": "Geldig tot {{date}}",
+      "layoutsUsing_one": "Gebruikt door {{count}} lay-out",
+      "layoutsUsing_other": "Gebruikt door {{count}} lay-outs",
+      "packageDescription": "Gegevens die deze plugin publiceert. Elke feed is een gegevensbron die widgets kunnen tonen. De plugin houdt de records up-to-date.",
+      "packageRecordsDescription": "De records zoals schermen ze tonen. Alleen de plugin wijzigt ze."
     },
     "status": {
       "title": "Status",

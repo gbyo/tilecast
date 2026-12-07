@@ -8,18 +8,29 @@ import { PluginPageChromeContext } from "../plugin-host/pageChrome";
 import { HostedSettingsPage } from "../plugin-host/hosted/HostedSettingsPage";
 import { HostedConnectionEditor } from "../plugin-host/hosted/connections/HostedConnectionEditor";
 import { HostedConnectionsPage } from "../plugin-host/hosted/connections/HostedConnectionsPage";
+import { HostedFeedRecordsPage } from "../plugin-host/hosted/feeds/HostedFeedRecordsPage";
+import { HostedFeedsPage } from "../plugin-host/hosted/feeds/HostedFeedsPage";
 import {
   packageHasConnections,
+  packageHasFeeds,
   packageHasSettings,
   packageHostManifest,
   packageRoute,
 } from "./packageHostModel";
 import { usePackage } from "./pluginCatalog";
 
-type Page = "settings" | "connections" | "connection";
+type Page = "settings" | "connections" | "connection" | "feeds" | "feed";
+
+const availability: Record<Page, (item: InstalledPackage) => boolean> = {
+  settings: packageHasSettings,
+  connections: packageHasConnections,
+  connection: packageHasConnections,
+  feeds: packageHasFeeds,
+  feed: packageHasFeeds,
+};
 
 /**
- * An installed package's settings or connection page. It loads the
+ * An installed package's settings, connection or feed page. It loads the
  * package, then renders the hosted page with the package's name and a way
  * back to the package page.
  */
@@ -38,11 +49,7 @@ export function PackageHostedPage({ page }: { page: Page }) {
     return <p role="status">{t("common:status.loading")}</p>;
   }
   const item = installed.data;
-  const available =
-    page === "settings"
-      ? packageHasSettings(item)
-      : packageHasConnections(item);
-  if (!available) {
+  if (!availability[page](item)) {
     return (
       <Alert role="alert">
         <AlertDescription>
@@ -85,8 +92,12 @@ function PackageHostedContent({
         <HostedSettingsPage key={item.digest} {...props} />
       ) : page === "connections" ? (
         <HostedConnectionsPage {...props} />
-      ) : (
+      ) : page === "connection" ? (
         <HostedConnectionEditor {...props} />
+      ) : page === "feeds" ? (
+        <HostedFeedsPage {...props} readOnly />
+      ) : (
+        <HostedFeedRecordsPage {...props} readOnly />
       )}
     </PluginPageChromeContext.Provider>
   );

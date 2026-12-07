@@ -1,8 +1,15 @@
 # ADR: Plugin-provided content
 
-Status: accepted direction; implementation pending. The current package and
-Player contracts remain in effect until the corresponding implementation
-changes ship. This decision extends [Plugin Model V3](plugin-model-v3.md).
+Status: accepted; in implementation. This decision extends
+[Plugin Model V3](plugin-model-v3.md).
+
+| Step                                  | State                                                                   |
+| ------------------------------------- | ----------------------------------------------------------------------- |
+| 1. Installed feeds and offline expiry | Implemented. See [Plugin feeds](../plugin-feeds.md#installed-packages). |
+| 2. Widget authoring and direct use    | Not implemented                                                         |
+| 3. Migration and developer tooling    | Not implemented                                                         |
+| 4. Fleet Monitor conversion           | Not implemented                                                         |
+| 5. Studio cleanup                     | Not implemented                                                         |
 
 ## Context
 

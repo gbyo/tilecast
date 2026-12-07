@@ -540,7 +540,10 @@
       "connectionsBody": "Los servicios a los que puede acceder el paquete. Tilecast añade las credenciales a cada solicitud.",
       "openConnections": "Gestionar conexiones",
       "back": "Volver a {{name}}",
-      "unavailable": "Este paquete no declara esta configuración."
+      "unavailable": "Este paquete no declara esta configuración.",
+      "feeds": "Fuentes",
+      "feedsBody": "Los datos que el paquete publica para los widgets.",
+      "openFeeds": "Ver fuentes"
     }
   },
   "hosted": {
@@ -768,8 +771,6 @@
       "loadError": "No se pudieron cargar las fuentes.",
       "emptyTitle": "Aún no hay nada publicado",
       "emptyDescription": "El plugin publica sus fuentes cuando está configurado y conectado.",
-      "stale": "Retrasada",
-      "current": "Al día",
       "open": "Registros",
       "neverPublished": "Aún no publicada",
       "publishedAt": "Publicada el {{date}}",
@@ -830,7 +831,13 @@
         "images": "Descarga imágenes del proveedor y las guarda de forma privada para este plugin.",
         "personal_one": "{{field}} es un dato personal y se elimina {{count}} día después de su último cambio",
         "personal_many": "{{field}} es un dato personal y se elimina {{count}} días después de su último cambio",
-        "personal_other": "{{field}} es un dato personal y se elimina {{count}} días después de su último cambio"
+        "personal_other": "{{field}} es un dato personal y se elimina {{count}} días después de su último cambio",
+        "fields": "Campos: {{fields}}",
+        "staff": "Cualquier persona que pueda editar contenido puede mostrar estos valores en una pantalla.",
+        "added": "Nueva",
+        "changed": "Modificada",
+        "removed": "Eliminada",
+        "inUse": "Tilecast rechaza la actualización mientras un widget o un diseño use datos que elimina."
       },
       "pagination": "Páginas de registros del feed",
       "pageStatus": "{{from}}–{{to}} de {{total}}",
@@ -841,7 +848,26 @@
         "integer": "Introduce un número entero.",
         "number": "Introduce un número.",
         "boolean": "Elige sí o no."
-      }
+      },
+      "state": {
+        "pending": "Esperando datos",
+        "healthy": "Al día",
+        "empty": "Sin registros",
+        "stale": "Con retraso",
+        "expired": "Caducado",
+        "failed": "Error al actualizar"
+      },
+      "stateHelp": {
+        "pending": "El plugin aún no ha publicado datos. Los widgets que usan esta fuente no muestran registros hasta entonces.",
+        "expired": "El plugin no publicó datos nuevos a tiempo. Las pantallas ya no muestran los valores antiguos.",
+        "failed": "Tilecast rechazó la última publicación del plugin. Las pantallas conservan los registros siguientes hasta que caduquen."
+      },
+      "expiresAt": "Válido hasta el {{date}}",
+      "layoutsUsing_one": "Usada por {{count}} diseño",
+      "layoutsUsing_many": "Usada por {{count}} diseños",
+      "layoutsUsing_other": "Usada por {{count}} diseños",
+      "packageDescription": "Datos que publica este plugin. Cada fuente es una fuente de datos que los widgets pueden mostrar. El plugin mantiene los registros al día.",
+      "packageRecordsDescription": "Los registros tal como los muestran las pantallas. Solo el plugin los cambia."
     },
     "status": {
       "title": "Estado",

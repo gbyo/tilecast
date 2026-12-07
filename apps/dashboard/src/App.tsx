@@ -714,6 +714,16 @@ export const studioRoutes: RouteObject[] = [
             element: <PackageHostedPage page="connection" />,
             handle: { breadcrumb: "Connection" },
           },
+          {
+            path: "store/:id/feeds",
+            element: <PackageHostedPage page="feeds" />,
+            handle: { breadcrumb: "Feeds" },
+          },
+          {
+            path: "store/:id/feeds/:datasetId",
+            element: <PackageHostedPage page="feed" />,
+            handle: { breadcrumb: "Records" },
+          },
           // Dependency Graph is a system tool, not a plugin. The old address
           // keeps working for bookmarks for at least one release.
           {

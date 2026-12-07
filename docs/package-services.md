@@ -46,10 +46,10 @@ service identities and versions. It is the one Server service vocabulary. A
 bundled [Plugin Manifest API 3](plugin-api-v3.md#service-client) plugin calls the
 same operations through a generated, typed Go client in the plugin SDK. Each
 capability lists its callers: `package`, `bundled`, or both.
-`secrets.read@1`, `timers.schedule@1`, `timers.cancel@1`,
-`feeds.publish@1`, and `instances.read@1` are for bundled plugins only.
-`storage.kv@1`, `settings.read@1`, and `http.fetch@1` serve packages and
-bundled plugins. See [Settings and connections](#settings-and-connections). See
+`secrets.read@1`, `timers.schedule@1`, `timers.cancel@1`, and
+`instances.read@1` are for bundled plugins only.
+`storage.kv@1`, `settings.read@1`, `http.fetch@1`, and `feeds.publish@1`
+serve packages and bundled plugins. See [Settings and connections](#settings-and-connections). See
 [Plugin storage and timers](plugin-storage.md),
 [Plugin feeds](plugin-feeds.md), and
 [Installed plugin parity](plugin-installed-parity.md) for the reason of each
@@ -84,6 +84,10 @@ direct matching account scope. Version 1 keeps its original contract.
 See [External Player plugins](external-player-plugins.md#targets).
 
 Manage services mutate through canonical domain services.
+`feeds.publish@1` publishes the records of a feed that the package manifest
+declares. `publish` replaces every record and names the revision it replaces;
+`revision` reads the current one. Operators show the feed in their own Widgets.
+Use it for new packages. See [Plugin feeds](plugin-feeds.md#installed-packages).
 `managed-presentations.manage@1` owns one data source, one widget, and
 one playlist per package: `ensure` creates the set or returns the
 existing set unchanged,
@@ -128,9 +132,10 @@ for example `screens.read@1/list`. Tokens cap at 128 bytes.
 Each operation has its own transport bounds in the registry
 (`Operation.Limits`). The default is 32 KiB of input and 64 KiB of answer.
 A bundled-only operation asks for more only when its domain needs it. A
-package operation uses the default, with two exceptions: `storage.kv@1` carries
-the 64 KiB value that the `kv_set` import already accepts, and
-`http.fetch@1/request` uses its own bounds. `http.fetch@1/request` holds a 1 MiB body and a 16 MiB body in
+package operation uses the default, with three exceptions: `storage.kv@1` carries
+the 64 KiB value that the `kv_set` import already accepts,
+`http.fetch@1/request` uses its own bounds, and `feeds.publish@1/publish`
+carries one publication. `http.fetch@1/request` holds a 1 MiB body and a 16 MiB body in
 base64; see [Plugin connections](plugin-connections.md#transport-limits). A
 package connection limits a response to 1 MiB, so a package answer is
 smaller.

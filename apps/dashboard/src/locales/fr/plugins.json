@@ -540,7 +540,10 @@
       "connectionsBody": "Les services que le paquet peut joindre. Tilecast ajoute les identifiants à chaque requête.",
       "openConnections": "Gérer les connexions",
       "back": "Retour à {{name}}",
-      "unavailable": "Ce paquet ne déclare pas cette configuration."
+      "unavailable": "Ce paquet ne déclare pas cette configuration.",
+      "feeds": "Flux",
+      "feedsBody": "Les données que le paquet publie pour les widgets.",
+      "openFeeds": "Voir les flux"
     }
   },
   "hosted": {
@@ -768,8 +771,6 @@
       "loadError": "The feeds could not be loaded.",
       "emptyTitle": "Nothing published yet",
       "emptyDescription": "The plugin publishes its feeds once it is set up and connected.",
-      "stale": "Late",
-      "current": "À jour",
       "open": "Records",
       "neverPublished": "Not published yet",
       "publishedAt": "Published {{date}}",
@@ -830,7 +831,13 @@
         "images": "Downloads pictures from the provider and keeps them privately for this plugin.",
         "personal_one": "{{field}} is personal data, deleted {{count}} days after it last changes",
         "personal_many": "{{field}} is personal data, deleted {{count}} days after it last changes",
-        "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes"
+        "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes",
+        "fields": "Champs : {{fields}}",
+        "staff": "Toute personne autorisée à modifier le contenu peut afficher ces valeurs sur un écran.",
+        "added": "Nouveau",
+        "changed": "Modifié",
+        "removed": "Supprimé",
+        "inUse": "Tilecast refuse la mise à jour tant qu’un widget ou une mise en page utilise des données qu’elle supprime."
       },
       "pagination": "Pages d’enregistrements du flux",
       "pageStatus": "{{from}}–{{to}} sur {{total}}",
@@ -841,7 +848,26 @@
         "integer": "Saisissez un nombre entier.",
         "number": "Saisissez un nombre.",
         "boolean": "Choisissez oui ou non."
-      }
+      },
+      "state": {
+        "pending": "En attente de données",
+        "healthy": "À jour",
+        "empty": "Aucun enregistrement",
+        "stale": "En retard",
+        "expired": "Expiré",
+        "failed": "Échec de la mise à jour"
+      },
+      "stateHelp": {
+        "pending": "Le plugin n’a pas encore publié de données. Les widgets qui utilisent ce flux n’affichent rien d’ici là.",
+        "expired": "Le plugin n’a pas publié de nouvelles données à temps. Les écrans n’affichent plus les anciennes valeurs.",
+        "failed": "Tilecast a refusé la dernière publication du plugin. Les écrans conservent les enregistrements ci-dessous jusqu’à leur expiration."
+      },
+      "expiresAt": "Valable jusqu’au {{date}}",
+      "layoutsUsing_one": "Utilisé par {{count}} mise en page",
+      "layoutsUsing_many": "Utilisé par {{count}} mises en page",
+      "layoutsUsing_other": "Utilisé par {{count}} mises en page",
+      "packageDescription": "Les données que publie ce plugin. Chaque flux est une source de données que les widgets peuvent afficher. Le plugin tient les enregistrements à jour.",
+      "packageRecordsDescription": "Les enregistrements tels que les écrans les affichent. Seul le plugin les modifie."
     },
     "status": {
       "title": "Statut",

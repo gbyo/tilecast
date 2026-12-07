@@ -125,10 +125,17 @@ describe("Data Source card actions", () => {
     name: "Staff announcements",
   } as DataSource;
 
+  const feedSource = {
+    ...source,
+    id: "feed-1",
+    provider: "acme.fleet.screens",
+    name: "Screen status",
+  } as DataSource;
+
   function renderPage() {
     vi.spyOn(api, "listDataSourcesPage").mockResolvedValue({
-      items: [source, formSource],
-      total: 2,
+      items: [source, formSource, feedSource],
+      total: 3,
       page: 1,
       pageSize: 100,
     });
@@ -152,6 +159,15 @@ describe("Data Source card actions", () => {
           description: "Collect submissions.",
           capabilities: {},
           uiHints: { gallery: "hidden" },
+        },
+        {
+          id: "acme.fleet.screens",
+          role: "data_source",
+          label: "Screen status",
+          group: "Fleet",
+          description: "Screens.",
+          capabilities: {},
+          uiHints: { gallery: "hidden", library: "managed" },
         },
       ],
     });
@@ -192,6 +208,17 @@ describe("Data Source card actions", () => {
       await (await desktop()).findByText("District news"),
     ).toBeInTheDocument();
     expect(screen.queryByText("Staff announcements")).toBeNull();
+  });
+
+  it("lists a plugin feed without offering to change it", async () => {
+    renderPage();
+    const row = (await (await desktop()).findByText("Screen status")).closest(
+      "tr",
+    )!;
+    fireEvent.click(within(row).getByRole("button", { name: /Screen status/ }));
+    expect(await screen.findByRole("menuitem", { name: "Open" })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "Duplicate" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Delete" })).toBeNull();
   });
 
   it("shows only the load error when the list query fails", async () => {

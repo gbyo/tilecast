@@ -14,8 +14,12 @@ export function packageHasConnections(item: InstalledPackage): boolean {
   return (item.capabilities?.connections?.length ?? 0) > 0;
 }
 
+export function packageHasFeeds(item: InstalledPackage): boolean {
+  return (item.feeds?.length ?? 0) > 0;
+}
+
 /**
- * The installed package as the hosted settings and connection pages read a
+ * The installed package as the hosted settings, connection and feed pages read a
  * Plugin Manifest API 3 plugin. The Server maps the same declarations onto
  * the same host records, so Studio reuses those pages and adds none of its
  * own. A package connection has fixed https hosts and no operator origin.

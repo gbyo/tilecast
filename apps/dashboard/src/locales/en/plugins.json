@@ -536,7 +536,10 @@
       "connectionsBody": "The services the package may reach. Tilecast adds the credentials to each request.",
       "openConnections": "Manage connections",
       "back": "Back to {{name}}",
-      "unavailable": "This package declares no such configuration."
+      "unavailable": "This package declares no such configuration.",
+      "feeds": "Feeds",
+      "feedsBody": "The data the package publishes for Widgets.",
+      "openFeeds": "View feeds"
     }
   },
   "hosted": {
@@ -764,8 +767,6 @@
       "loadError": "The feeds could not be loaded.",
       "emptyTitle": "Nothing published yet",
       "emptyDescription": "The plugin publishes its feeds once it is set up and connected.",
-      "stale": "Late",
-      "current": "Up to date",
       "open": "Records",
       "neverPublished": "Not published yet",
       "publishedAt": "Published {{date}}",
@@ -822,7 +823,13 @@
         "organization": "Publishes one Data Source ({{provider}}).",
         "images": "Downloads pictures from the provider and keeps them privately for this plugin.",
         "personal_one": "{{field}} is personal data, deleted {{count}} day after it last changes",
-        "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes"
+        "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes",
+        "fields": "Fields: {{fields}}",
+        "staff": "Anyone who can edit content can show these values on a screen.",
+        "added": "New",
+        "changed": "Changed",
+        "removed": "Removed",
+        "inUse": "Tilecast refuses the update while a Widget or Layout uses data that it removes."
       },
       "pagination": "Feed record pages",
       "pageStatus": "{{from}}–{{to}} of {{total}}",
@@ -833,7 +840,25 @@
         "integer": "Enter a whole number.",
         "number": "Enter a number.",
         "boolean": "Choose yes or no."
-      }
+      },
+      "state": {
+        "pending": "Waiting for data",
+        "healthy": "Up to date",
+        "empty": "No records",
+        "stale": "Late",
+        "expired": "Expired",
+        "failed": "Update failed"
+      },
+      "stateHelp": {
+        "pending": "The plugin has not published data yet. Widgets that use this feed show no records until it does.",
+        "expired": "The plugin did not publish new data in time. Screens no longer show the old values.",
+        "failed": "Tilecast refused the plugin's last publication. Screens keep the records below until they expire."
+      },
+      "expiresAt": "Valid until {{date}}",
+      "layoutsUsing_one": "Used by {{count}} Layout",
+      "layoutsUsing_other": "Used by {{count}} Layouts",
+      "packageDescription": "Data this plugin publishes. Each feed is a Data Source that Widgets can show. The plugin keeps the records up to date.",
+      "packageRecordsDescription": "The records as screens show them. Only the plugin changes them."
     },
     "status": {
       "title": "Status",

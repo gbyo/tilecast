@@ -532,7 +532,10 @@
       "connectionsBody": "软件包可以访问的服务。Tilecast 会在每个请求中添加凭据。",
       "openConnections": "管理连接",
       "back": "返回 {{name}}",
-      "unavailable": "此软件包未声明此类配置。"
+      "unavailable": "此软件包未声明此类配置。",
+      "feeds": "数据流",
+      "feedsBody": "软件包为小部件发布的数据。",
+      "openFeeds": "查看数据流"
     }
   },
   "hosted": {
@@ -760,8 +763,6 @@
       "loadError": "The feeds could not be loaded.",
       "emptyTitle": "Nothing published yet",
       "emptyDescription": "The plugin publishes its feeds once it is set up and connected.",
-      "stale": "Late",
-      "current": "已是最新",
       "open": "Records",
       "neverPublished": "Not published yet",
       "publishedAt": "Published {{date}}",
@@ -814,7 +815,13 @@
         "perInstance": "Publishes a Data Source ({{provider}}) for each item you create.",
         "organization": "Publishes one Data Source ({{provider}}).",
         "images": "Downloads pictures from the provider and keeps them privately for this plugin.",
-        "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes"
+        "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes",
+        "fields": "字段：{{fields}}",
+        "staff": "任何可以编辑内容的人都可以在屏幕上显示这些值。",
+        "added": "新增",
+        "changed": "已更改",
+        "removed": "已移除",
+        "inUse": "如果小部件或布局正在使用将被移除的数据，Tilecast 会拒绝更新。"
       },
       "pagination": "源记录分页",
       "pageStatus": "第 {{from}}–{{to}} 条，共 {{total}} 条",
@@ -825,7 +832,24 @@
         "integer": "请输入整数。",
         "number": "请输入数字。",
         "boolean": "请选择是或否。"
-      }
+      },
+      "state": {
+        "pending": "等待数据",
+        "healthy": "已是最新",
+        "empty": "没有记录",
+        "stale": "已延迟",
+        "expired": "已过期",
+        "failed": "更新失败"
+      },
+      "stateHelp": {
+        "pending": "插件尚未发布数据。在发布之前，使用此数据的小部件不会显示任何记录。",
+        "expired": "插件未及时发布新数据。屏幕不再显示旧值。",
+        "failed": "Tilecast 拒绝了插件的上次发布。屏幕会保留以下记录直至其过期。"
+      },
+      "expiresAt": "有效期至 {{date}}",
+      "layoutsUsing_other": "被 {{count}} 个布局使用",
+      "packageDescription": "此插件发布的数据。每个数据流都是小部件可以显示的数据源。插件会保持记录最新。",
+      "packageRecordsDescription": "屏幕上显示的记录。只有插件会更改它们。"
     },
     "status": {
       "title": "状态",

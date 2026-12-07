@@ -540,7 +540,10 @@
       "connectionsBody": "Os serviços que o pacote pode acessar. O Tilecast adiciona as credenciais a cada solicitação.",
       "openConnections": "Gerenciar conexões",
       "back": "Voltar para {{name}}",
-      "unavailable": "Este pacote não declara essa configuração."
+      "unavailable": "Este pacote não declara essa configuração.",
+      "feeds": "Feeds",
+      "feedsBody": "Os dados que o pacote publica para os widgets.",
+      "openFeeds": "Ver feeds"
     }
   },
   "hosted": {
@@ -768,8 +771,6 @@
       "loadError": "The feeds could not be loaded.",
       "emptyTitle": "Nothing published yet",
       "emptyDescription": "The plugin publishes its feeds once it is set up and connected.",
-      "stale": "Late",
-      "current": "Atualizado",
       "open": "Records",
       "neverPublished": "Not published yet",
       "publishedAt": "Published {{date}}",
@@ -830,7 +831,13 @@
         "images": "Downloads pictures from the provider and keeps them privately for this plugin.",
         "personal_one": "{{field}} is personal data, deleted {{count}} days after it last changes",
         "personal_many": "{{field}} is personal data, deleted {{count}} days after it last changes",
-        "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes"
+        "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes",
+        "fields": "Campos: {{fields}}",
+        "staff": "Qualquer pessoa que possa editar conteúdo pode mostrar esses valores em uma tela.",
+        "added": "Novo",
+        "changed": "Alterado",
+        "removed": "Removido",
+        "inUse": "O Tilecast recusa a atualização enquanto um widget ou layout usar dados que ela remove."
       },
       "pagination": "Páginas de registros do feed",
       "pageStatus": "{{from}}–{{to}} de {{total}}",
@@ -841,7 +848,26 @@
         "integer": "Digite um número inteiro.",
         "number": "Digite um número.",
         "boolean": "Escolha sim ou não."
-      }
+      },
+      "state": {
+        "pending": "Aguardando dados",
+        "healthy": "Atualizado",
+        "empty": "Sem registros",
+        "stale": "Atrasado",
+        "expired": "Expirado",
+        "failed": "Falha na atualização"
+      },
+      "stateHelp": {
+        "pending": "O plugin ainda não publicou dados. Os widgets que usam este feed não mostram registros até lá.",
+        "expired": "O plugin não publicou novos dados a tempo. As telas não mostram mais os valores antigos.",
+        "failed": "O Tilecast recusou a última publicação do plugin. As telas mantêm os registros abaixo até expirarem."
+      },
+      "expiresAt": "Válido até {{date}}",
+      "layoutsUsing_one": "Usado por {{count}} layout",
+      "layoutsUsing_many": "Usado por {{count}} layouts",
+      "layoutsUsing_other": "Usado por {{count}} layouts",
+      "packageDescription": "Dados que este plugin publica. Cada feed é uma fonte de dados que os widgets podem mostrar. O plugin mantém os registros atualizados.",
+      "packageRecordsDescription": "Os registros como as telas os mostram. Somente o plugin os altera."
     },
     "status": {
       "title": "Estado",
