@@ -5,7 +5,6 @@ import {
   DetailRow,
   DetailRows,
   DetailSection,
-  ItemRow,
   PluginDetailLayout,
 } from "@tilecast/catalog/plugins";
 import {
@@ -21,7 +20,6 @@ import {
 } from "@tilecast/catalog/widget-model";
 import { Badge } from "@tilecast/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@tilecast/ui/card";
-import { ItemContent, ItemGroup, ItemTitle } from "@tilecast/ui/item";
 import type { PublicPlugin, PublicWidget, WidgetOption } from "./catalog.ts";
 import {
   BackLink,
@@ -108,7 +106,23 @@ export function WidgetPage({
   return (
     <PluginDetailLayout
       back={<BackLink href="/widgets/">All Widgets</BackLink>}
-      hero={<WidgetHeader widget={widget} plugin={plugin} />}
+      hero={
+        <>
+          <WidgetHeader widget={widget} plugin={plugin} />
+          {widget.preview && (
+            <figure className="grid gap-2">
+              <WidgetStage
+                widget={widget}
+                lead
+                alt={`The ${definition.name} Widget with sample content`}
+              />
+              <figcaption className="text-xs text-muted-foreground">
+                Sample content
+              </figcaption>
+            </figure>
+          )}
+        </>
+      }
       status={
         <Card role="region" aria-labelledby="widget-get-title">
           <CardHeader>
@@ -211,18 +225,6 @@ export function WidgetPage({
         </div>
       }
     >
-      {widget.preview && (
-        <figure className="grid gap-2">
-          <WidgetStage
-            widget={widget}
-            lead
-            alt={`The ${definition.name} Widget with sample content`}
-          />
-          <figcaption className="text-xs text-muted-foreground">
-            Sample content
-          </figcaption>
-        </figure>
-      )}
       {widget.styles.length > 1 && (
         <DetailSection id="widget-styles" title="Styles">
           <ul className="flex flex-wrap gap-1.5">
@@ -282,22 +284,20 @@ export function WidgetPage({
         <DetailSection id="widget-options" title="Options">
           <div className="grid gap-6">
             {widget.options.map(({ group, options }) => (
-              <div key={group} className="grid gap-1">
-                <h3 className="text-sm font-medium">{group}</h3>
-                <ItemGroup render={<ul />} className="gap-0">
-                  {options.map((option, index) => (
-                    <ItemRow key={option.label} separated={index > 0}>
-                      <ItemContent className="gap-0.5">
-                        <ItemTitle>{option.label}</ItemTitle>
-                        {optionText(option) && (
-                          <p className="text-sm text-muted-foreground">
-                            {optionText(option)}
-                          </p>
-                        )}
-                      </ItemContent>
-                    </ItemRow>
+              <div key={group} className="grid gap-3">
+                <h3 className="border-b pb-2 text-sm font-medium">{group}</h3>
+                <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
+                  {options.map((option) => (
+                    <div key={option.label} className="grid content-start">
+                      <dt>{option.label}</dt>
+                      {optionText(option) && (
+                        <dd className="text-muted-foreground">
+                          {optionText(option)}
+                        </dd>
+                      )}
+                    </div>
                   ))}
-                </ItemGroup>
+                </dl>
               </div>
             ))}
           </div>
@@ -322,8 +322,10 @@ export function WidgetPage({
             </li>
             {data && (
               <li>
-                Under <strong>Data</strong>, choose a Data Source or connect a
-                new one.
+                Under <strong>Data</strong>,{" "}
+                {data.fromPlugin
+                  ? "choose the plugin's Data Source."
+                  : "choose a Data Source or connect a new one."}
               </li>
             )}
             <li>

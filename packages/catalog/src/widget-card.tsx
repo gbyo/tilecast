@@ -86,7 +86,7 @@ export function WidgetStage({
       data-slot="widget-stage"
       className={cn(
         "relative grid aspect-video w-full place-items-center overflow-hidden rounded-lg bg-muted ring-1 ring-foreground/10 transition-shadow",
-        "group-hover/widget:ring-2 group-hover/widget:ring-foreground/25 group-focus-visible/widget:ring-3 group-focus-visible/widget:ring-ring motion-reduce:transition-none",
+        "group-hover/widget:ring-2 group-hover/widget:ring-foreground/25 group-has-focus-visible/widget:ring-3 group-has-focus-visible/widget:ring-ring motion-reduce:transition-none",
         muted && "opacity-60 grayscale",
       )}
     >
@@ -111,6 +111,9 @@ export function WidgetStage({
 /** Why a Widget cannot be opened, as a short sentence. */
 type Unavailable = ReactNode;
 
+/** A link over the whole card, named by the Widget alone. */
+const cardLink = "outline-none after:absolute after:inset-0 after:content-['']";
+
 /**
  * A card a person opens. An available Widget is one link; an unavailable one
  * is plain content that says why.
@@ -128,14 +131,12 @@ function WidgetEntry({
   className: string;
   children: ReactNode;
 }) {
-  const { Link } = useCatalogHost();
   const id = useId();
-  const name = `${id}-name`;
   if (unavailable)
     return (
       <div
         role="group"
-        aria-labelledby={name}
+        aria-labelledby={`${id}-name`}
         aria-describedby={`${id}-reason`}
         data-widget={widget.id}
         data-unavailable=""
@@ -146,16 +147,10 @@ function WidgetEntry({
       </div>
     );
   return (
-    <Link
-      to={to}
-      aria-labelledby={name}
-      aria-describedby={`${id}-about`}
-      data-widget={widget.id}
-      className={cn("group/widget outline-none", className)}
-    >
+    <div className={cn("group/widget relative", className)}>
       {children}
-      <WidgetNotes id={id} widget={widget} unavailable={unavailable} />
-    </Link>
+      <WidgetNotes id={id} widget={widget} to={to} />
+    </div>
   );
 }
 
@@ -163,17 +158,32 @@ function WidgetEntry({
 function WidgetNotes({
   id,
   widget,
+  to,
   unavailable,
 }: {
   id: string;
   widget: WidgetListing;
+  to?: string;
   unavailable?: Unavailable;
 }) {
   const { t } = useTranslation("content");
+  const { Link } = useCatalogHost();
+  const { name } = widget.definition;
   return (
     <div className="grid min-w-0 content-start gap-0.5 text-muted-foreground">
       <p id={`${id}-name`} className="text-sm font-medium text-foreground">
-        {widget.definition.name}
+        {to ? (
+          <Link
+            to={to}
+            aria-describedby={`${id}-about`}
+            data-widget={widget.id}
+            className={cardLink}
+          >
+            {name}
+          </Link>
+        ) : (
+          name
+        )}
       </p>
       <p id={`${id}-about`} className="line-clamp-2 text-sm">
         {widget.definition.description}
@@ -237,7 +247,20 @@ export function WidgetRow({
         {createElement(widgetIcon(widget.definition), { "aria-hidden": true })}
       </ItemMedia>
       <ItemContent>
-        <ItemTitle id={`${id}-name`}>{widget.definition.name}</ItemTitle>
+        <ItemTitle id={`${id}-name`}>
+          {unavailable ? (
+            widget.definition.name
+          ) : (
+            <Link
+              to={to}
+              aria-describedby={`${id}-about`}
+              data-widget={widget.id}
+              className={cardLink}
+            >
+              {widget.definition.name}
+            </Link>
+          )}
+        </ItemTitle>
         {unavailable ? (
           <div className="text-muted-foreground">
             <p id={`${id}-reason`} className="text-xs">
@@ -267,15 +290,7 @@ export function WidgetRow({
   ) : (
     <Item
       variant="outline"
-      className="h-full items-start"
-      render={
-        <Link
-          to={to}
-          aria-labelledby={`${id}-name`}
-          aria-describedby={`${id}-about`}
-          data-widget={widget.id}
-        />
-      }
+      className="relative h-full items-start hover:bg-muted has-focus-visible:border-ring has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
     >
       {body}
     </Item>

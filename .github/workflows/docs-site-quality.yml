@@ -6,6 +6,8 @@ on:
       - "apps/docs/**"
       - "e2e/docs-site/**"
       - "packages/design-tokens/**"
+      - "packages/catalog/**"
+      - "packages/ui/**"
       - ".github/logos/**"
       - ".github/workflows/docs-site-quality.yml"
       - "package.json"

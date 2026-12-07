@@ -342,20 +342,25 @@ export function relatedPlugins(
     .slice(0, 3);
 }
 
-/** Other Widgets of the same category, then of its neighbors. */
+/** Other Widgets, the ones with the most in common first. */
 export function relatedWidgets(
   catalog: PublicCatalog,
   widget: PublicWidget,
 ): PublicWidget[] {
+  const topics = (one: PublicWidget) => [
+    ...(one.definition.keywords ?? []),
+    ...(one.data?.sources ?? []),
+  ];
+  const inCommon = (other: PublicWidget) =>
+    (other.category === widget.category ? 2 : 0) +
+    topics(other).filter((topic) => topics(widget).includes(topic)).length;
   const start = catalog.widgets.indexOf(widget);
-  const after = [
+  return [
     ...catalog.widgets.slice(start + 1),
     ...catalog.widgets.slice(0, start),
-  ];
-  return [
-    ...after.filter((other) => other.category === widget.category),
-    ...after.filter((other) => other.category !== widget.category),
-  ].slice(0, 4);
+  ]
+    .sort((a, b) => inCommon(b) - inCommon(a))
+    .slice(0, 4);
 }
 
 /** A plugin as a directory card. */

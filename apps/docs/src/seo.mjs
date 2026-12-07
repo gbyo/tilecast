@@ -131,7 +131,12 @@ export function directorySchema({ name, description, path, items }) {
   };
 }
 
-// A plugin that a person adds to Tilecast. States only what its listing does.
+/**
+ * A plugin that a person adds to Tilecast. States only what its listing does.
+ * @param {{ name: string, description: string, path: string, image: string,
+ *   publisher?: string, version?: string, license?: string,
+ *   tilecastRange?: string, since: string | null, documentation?: string }} plugin
+ */
 export function pluginSchema({
   name,
   description,

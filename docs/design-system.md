@@ -336,6 +336,11 @@ New work must:
 ## Studio components
 
 Generated shadcn Base UI components live in `apps/dashboard/src/components/ui`.
+A component that the public website also uses lives in `packages/ui`, and
+Studio re-exports it from that directory. `packages/catalog` holds the plugin
+cards, plugin page sections, and Widget gallery that Studio and the public
+website share. These packages contain no requests, routes, or installation
+state. Each application supplies its data, links, and actions.
 Use them before writing equivalent markup in a page. Their current registry
 implementation and rendered semantics are the source of truth. Keep these files
 canonical; do not turn them into a Tilecast wrapper library.
