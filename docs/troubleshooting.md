@@ -100,7 +100,7 @@ For stale player policy, compare the effective configuration revision with the a
 
 Confirm the release is published rather than draft and contains the three exact asset names. Check the trusted manifest public key, GitHub rate-limit status, `/data/updates` free space, and that the version code exceeds the installed player. Releases that fail verification cannot be deployed.
 
-If GitHub reports an API rate limit, open Settings → Player Updates and connect a GitHub account. If **Connect GitHub** is disabled, configure `TILECAST_GITHUB_CLIENT_ID` with a device-flow-enabled OAuth App client ID and restart Tilecast Server. An environment-managed `TILECAST_GITHUB_TOKEN` also authenticates requests. Tilecast requests no private-repository scope for the fixed public release source.
+If GitHub reports an API rate limit, open Settings → Player Updates → More → Configure source. Select **Authenticated** and connect a GitHub account. Select **Advanced** to use your own OAuth App. An environment-managed `TILECAST_GITHUB_TOKEN` also authenticates requests. Tilecast requests no private-repository scope for the fixed public release source.
 
 `Waiting for permission` requires enabling unknown-app installation for Tilecast Player. `Waiting for user` requires approving Android or Fire OS. Takeover playback delays installation. Interrupted downloads resume from `.part`. A certificate mismatch means the installed app and release use different Android keys and cannot update in place.
 

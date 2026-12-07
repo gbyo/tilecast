@@ -1321,6 +1321,15 @@
     }
   },
   "updates": {
+    "sourceMode": {
+      "default": "默认（推荐）",
+      "defaultDescription": "无需 GitHub 账户即可获取公开发行版。",
+      "authenticated": "已认证",
+      "authenticatedDescription": "通过 Tilecast Updates 连接以提高 API 限额。",
+      "advanced": "高级",
+      "advancedDescription": "使用自定义 OAuth 应用或服务器管理的令牌。",
+      "existingClient": "留空以使用之前配置的客户端。"
+    },
     "overview": {
       "selectedTitle": "确认已选更新",
       "reviewScreen": "确认屏幕更新",

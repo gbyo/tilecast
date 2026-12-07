@@ -261,20 +261,21 @@ Cache removal requires confirmation.
 An active or paused deployment prevents cache removal.
 A purged direct upload must be uploaded again.
 
-Authenticated GitHub requests receive a higher API allowance.
-The Owner opens **More → Configure source** to configure or connect GitHub.
-To enable the device flow, create a GitHub OAuth App and enable **Device Flow**.
-Set its public client ID in Studio or with `TILECAST_GITHUB_CLIENT_ID`.
-GitHub requires a callback URL but does not use it for device flow.
-The fixed Tilecast repository URL is a valid callback.
+The Owner opens **More → Configure source** to select GitHub access.
+
+- **Default:** Retrieve public releases without a GitHub account.
+- **Authenticated:** Connect with the official Tilecast Updates OAuth App for a higher API allowance. Tilecast requests no repository or write scopes.
+- **Advanced:** Use a custom GitHub OAuth App with Device Flow enabled. Enter its public client ID in Studio or set `TILECAST_GITHUB_CLIENT_ID` on the Server. The Server setting takes precedence. The optional `TILECAST_GITHUB_TOKEN` overrides all Studio authorization.
+
+GitHub requires a callback URL for a custom OAuth App but does not use it for device flow.
 Tilecast Server does not require an OAuth client secret.
 
 The Owner starts sign-in, opens GitHub's device page, and enters the displayed code.
 The private device code stays in server memory.
 After approval, Tilecast validates the account.
-Tilecast stores the token in `/data/updates/github-oauth.json` with owner-only permissions.
-The API, audit metadata, diagnostics, and logs never contain the token.
-Disconnect removes the local credential.
+Tilecast stores the access token and any refresh token in `/data/updates/github-oauth.json` with owner-only permissions. When a token expires, the Server refreshes it before a release request. If the refresh token is no longer valid, the Server returns to public access.
+The API, audit metadata, diagnostics, and logs never contain the tokens.
+Disconnect removes the local credential and returns to Default access.
 The GitHub account can revoke the OAuth App grant separately.
 `TILECAST_GITHUB_TOKEN` is an environment-managed override.
 Studio cannot disconnect that override.

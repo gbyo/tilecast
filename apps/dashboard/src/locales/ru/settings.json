@@ -1327,6 +1327,15 @@
     }
   },
   "updates": {
+    "sourceMode": {
+      "default": "По умолчанию (рекомендуется)",
+      "defaultDescription": "Получайте общедоступные выпуски без аккаунта GitHub.",
+      "authenticated": "С авторизацией",
+      "authenticatedDescription": "Подключитесь через Tilecast Updates для более высоких лимитов API.",
+      "advanced": "Дополнительно",
+      "advancedDescription": "Используйте своё OAuth-приложение или токен, управляемый сервером.",
+      "existingClient": "Оставьте поле пустым, чтобы использовать ранее настроенный клиент."
+    },
     "overview": {
       "selectedTitle": "Проверить выбранные обновления",
       "reviewScreen": "Проверить обновление экрана",
