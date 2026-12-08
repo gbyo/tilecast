@@ -1798,6 +1798,7 @@ version = "0.1.0"
 dependencies = [
  "aws-lc-rs",
  "base64 0.23.1",
+ "serde",
  "serde_json",
 ]
 
@@ -3352,6 +3353,7 @@ dependencies = [
  "player-cas",
  "player-client",
  "player-core",
+ "player-release",
  "player-state",
  "player-types",
  "plugin-native-registry",

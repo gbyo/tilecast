@@ -397,99 +397,16 @@ fn validate(manifest: &ReleaseManifest) -> Result<(), ReleaseError> {
     Ok(())
 }
 
-/// `MAJOR.MINOR.PATCH` with an optional `-prerelease` of plain characters.
-pub fn is_version_name(value: &str) -> bool {
-    let (core, pre) = value.split_once('-').unwrap_or((value, ""));
-    let numbers: Vec<&str> = core.split('.').collect();
-    value.len() <= 64
-        && numbers.len() == 3
-        && numbers.iter().all(|n| !n.is_empty() && n.len() <= 9 && n.bytes().all(|b| b.is_ascii_digit()))
-        && pre.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.')
-        && (value.contains('-') == !pre.is_empty())
-}
+pub use player_release::version::{
+    MAXIMUM_VERSION_CODE, UNIFIED_CUTOVER_CORE_CODE, is_version_name, updater_version_allowed, version_channel,
+    version_code,
+};
 
 pub(crate) fn validate_updater_floor(minimum: Option<&str>, candidate_code: u64) -> Result<(), ReleaseError> {
-    if minimum.is_some_and(|version| !version_code(version).is_some_and(|code| code > 0 && code < candidate_code)) {
+    if !player_release::version::minimum_updater_version_valid(minimum, candidate_code) {
         return Err(ReleaseError::Invalid("minimum updater version must be a valid older Edge version"));
     }
     Ok(())
-}
-
-/// Checks the source version against an already verified updater prerequisite.
-pub fn updater_version_allowed(minimum: Option<&str>, current_code: Option<u64>) -> bool {
-    match minimum {
-        None => true,
-        Some(version) => version_code(version).zip(current_code).is_some_and(|(required, current)| current >= required),
-    }
-}
-
-/// The legacy code of the first coordinated release, 0.26.0. Every version
-/// below it keeps its legacy code, so every version that shipped before the
-/// unified release keeps working; every unified code is above every one.
-pub const UNIFIED_CUTOVER_CORE_CODE: u64 = 26_000;
-/// The largest update version code; it keeps every code inside the Android
-/// `versionCode` range.
-pub const MAXIMUM_VERSION_CODE: u64 = 2_100_000_000;
-
-/// Splits a version name into its version code and the channel the name
-/// implies, or `None` for an invalid name. Below the cutover the code is the
-/// legacy `MAJOR * 1_000_000 + MINOR * 1_000 + PATCH`, the prerelease part
-/// does not count, and no channel is implied. From the cutover on a name is
-/// `X.Y.Z` (Stable) or `X.Y.Z-beta.N` (Beta, N from 1 to 98) and the code is
-/// that core code times 100 plus a slot: N for a Beta, 99 for Stable. A Beta
-/// therefore sorts below its own Stable and above the previous release.
-fn parse_version(version_name: &str) -> Option<(u64, Option<&'static str>)> {
-    if !is_version_name(version_name) {
-        return None;
-    }
-    let (core, suffix) = match version_name.split_once('-') {
-        Some((core, suffix)) => (core, Some(suffix)),
-        None => (version_name, None),
-    };
-    let mut parts = core.split('.').map(|part| part.parse::<u64>().ok());
-    let (major, minor, patch) = (parts.next()??, parts.next()??, parts.next()??);
-    if minor >= 1_000 || patch >= 1_000 || major >= 1_000_000 {
-        return None;
-    }
-    let core_code = major * 1_000_000 + minor * 1_000 + patch;
-    if core_code < UNIFIED_CUTOVER_CORE_CODE {
-        return Some((core_code, None));
-    }
-    let (slot, channel) = match suffix {
-        None => (99, "stable"),
-        Some(suffix) => {
-            let number = suffix.strip_prefix("beta.")?;
-            // 1 to 98 with no sign and no leading zero.
-            if number.is_empty()
-                || number.len() > 2
-                || number.starts_with('0')
-                || !number.bytes().all(|b| b.is_ascii_digit())
-            {
-                return None;
-            }
-            let number: u64 = number.parse().ok()?;
-            if number > 98 {
-                return None;
-            }
-            (number, "beta")
-        }
-    };
-    let code = core_code * 100 + slot;
-    (code <= MAXIMUM_VERSION_CODE).then_some((code, Some(channel)))
-}
-
-/// The monotonic version code of a version name: the one ordering the
-/// server, Tilecast Edge, the Windows Player, the Android build, and the
-/// release scripts share. `packages/player-contracts/fixtures/
-/// release-versions.json` is the corpus each of them runs.
-pub fn version_code(version_name: &str) -> Option<u64> {
-    parse_version(version_name).map(|(code, _)| code)
-}
-
-/// The channel a version name implies: `stable` for `X.Y.Z` and `beta` for
-/// `X.Y.Z-beta.N` from the cutover on, `None` below it.
-pub fn version_channel(version_name: &str) -> Option<&'static str> {
-    parse_version(version_name).and_then(|(_, channel)| channel)
 }
 
 /// A relative path of plain components.
@@ -522,51 +439,6 @@ mod tests {
         let der = base64::engine::general_purpose::STANDARD.decode(body).unwrap();
         assert_eq!(&der[..12], &[0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00]);
         assert_eq!(der[12..], decode_key(DEFAULT_PUBLIC_KEY).unwrap());
-    }
-
-    #[derive(serde::Deserialize)]
-    struct VersionCorpus {
-        codes: Vec<CorpusCode>,
-        invalid: Vec<String>,
-        ordered: Vec<String>,
-        channels: Vec<CorpusChannel>,
-        #[serde(rename = "cutoverCoreCode")]
-        cutover_core_code: u64,
-        #[serde(rename = "maximumCode")]
-        maximum_code: u64,
-    }
-    #[derive(serde::Deserialize)]
-    struct CorpusCode {
-        name: String,
-        code: u64,
-    }
-    #[derive(serde::Deserialize)]
-    struct CorpusChannel {
-        name: String,
-        channel: Option<String>,
-    }
-
-    fn corpus() -> VersionCorpus {
-        serde_json::from_str(include_str!("../../../../../packages/player-contracts/fixtures/release-versions.json"))
-            .expect("the shared release version corpus parses")
-    }
-
-    #[test]
-    fn version_codes_match_the_shared_corpus() {
-        let corpus = corpus();
-        assert_eq!(corpus.cutover_core_code, UNIFIED_CUTOVER_CORE_CODE);
-        assert_eq!(corpus.maximum_code, MAXIMUM_VERSION_CODE);
-        for case in &corpus.codes {
-            assert_eq!(version_code(&case.name), Some(case.code), "{}", case.name);
-        }
-        for name in &corpus.invalid {
-            assert_eq!(version_code(name), None, "{name:?} must be invalid");
-        }
-        for case in &corpus.channels {
-            assert_eq!(version_channel(&case.name), case.channel.as_deref(), "{}", case.name);
-        }
-        let codes: Vec<u64> = corpus.ordered.iter().map(|name| version_code(name).expect("valid")).collect();
-        assert!(codes.windows(2).all(|pair| pair[0] < pair[1]), "codes must strictly increase: {codes:?}");
     }
 
     #[test]

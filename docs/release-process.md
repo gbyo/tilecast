@@ -68,8 +68,9 @@ to the next Beta or the next Stable release. No code is above `2100000000`,
 which is the Android `versionCode` limit. The largest major version is
 therefore `20`.
 
-The server, Tilecast Edge, the Windows Player, the Android build, and the
-release scripts each implement this rule. All of them run one corpus,
+The server, shared native Rust crate `crates/player-release` (used by Edge,
+Windows, and macOS), the Android build, and the release scripts each implement
+this rule. All of them run one corpus,
 `packages/player-contracts/fixtures/release-versions.json`. Change the rule in
 all of them and in the corpus in one change.
 

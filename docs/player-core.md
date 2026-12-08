@@ -50,13 +50,13 @@ does not make behavior a Core responsibility.
 
 ## Shared Rust crates
 
-The target has five shared crates:
+The shared native crates include:
 
 ```text
 crates/player-types       no I/O
 crates/player-state       -> player-types
 crates/player-cas         -> player-types, player-state
-crates/player-release     -> (no Tilecast dependencies)
+crates/player-release     -> (no Tilecast dependencies; release versions and signatures)
 crates/player-client      -> player-types, player-release
 crates/player-core        -> player-types, player-state, player-cas, player-client
 
