@@ -18,6 +18,7 @@ func (s *server) routes() chi.Router {
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
 	r.Use(middleware.Recoverer)
+	r.Use(transferDeadline)
 	r.Use(s.securityHeaders)
 	r.Use(s.requestLog)
 	r.Use(s.restoreGate)
