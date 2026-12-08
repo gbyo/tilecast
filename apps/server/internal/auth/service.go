@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tilecast/tilecast/apps/server/internal/ids"
+	"github.com/tilecast/tilecast/apps/server/internal/regional"
 )
 
 var (
@@ -57,6 +58,9 @@ type SetupInput struct {
 	Password         string
 	// SetupCode is required when the installation configures one.
 	SetupCode string
+	// Timezone, when set, is a validated IANA timezone that becomes the
+	// organization default for schedules and settings.
+	Timezone string
 }
 
 type LoginInput struct {
@@ -113,6 +117,12 @@ func (s *Service) Setup(ctx context.Context, input SetupInput) (Session, error) 
 			return Session{}, err
 		}
 	}
+	if input.Timezone != "" {
+		input.Timezone, err = regional.NormalizeTimezone(input.Timezone)
+		if err != nil {
+			return Session{}, err
+		}
+	}
 	input.OrganizationName = strings.TrimSpace(input.OrganizationName)
 	input.OwnerName = strings.TrimSpace(input.OwnerName)
 	input.Username = strings.ToLower(strings.TrimSpace(input.Username))
@@ -148,8 +158,20 @@ func (s *Service) Setup(ctx context.Context, input SetupInput) (Session, error) 
 	}
 
 	user := User{ID: ids.New(ctx), Name: input.OwnerName, Username: input.Username, Role: "owner", Active: true, CreatedAt: time.Now().UTC()}
-	if _, err := tx.Exec(ctx, `INSERT INTO organization_settings (organization_name) VALUES ($1)`, input.OrganizationName); err != nil {
+	timezone := input.Timezone
+	if timezone == "" {
+		timezone = "UTC"
+	}
+	var organizationID uuid.UUID
+	if err := tx.QueryRow(ctx, `INSERT INTO organization_settings (organization_name, default_timezone) VALUES ($1,$2) RETURNING id`, input.OrganizationName, timezone).Scan(&organizationID); err != nil {
 		return Session{}, fmt.Errorf("create organization: %w", err)
+	}
+	if input.Timezone != "" {
+		// Settings read organization.timezone; schedules read default_timezone.
+		// Settings updates keep the two equal, so setup writes both.
+		if _, err := tx.Exec(ctx, `INSERT INTO organization_runtime_settings (organization_id, settings) VALUES ($1, jsonb_build_object('organization.timezone', $2::text))`, organizationID, input.Timezone); err != nil {
+			return Session{}, fmt.Errorf("store organization timezone: %w", err)
+		}
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO users (id, name, username, password_hash, role, active, created_at, last_login_at) VALUES ($1,$2,$3,$4,$5,TRUE,$6,$6)`, user.ID, user.Name, user.Username, passwordHash, user.Role, user.CreatedAt); err != nil {
 		return Session{}, fmt.Errorf("create owner: %w", err)

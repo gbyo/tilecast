@@ -492,6 +492,9 @@ type setupRequest struct {
 	Username         string `json:"username"`
 	Password         string `json:"password"`
 	SetupCode        string `json:"setupCode,omitempty"`
+	// Timezone is the organization's default timezone. Studio sends the
+	// browser's zone; omitted, the installation starts with UTC.
+	Timezone string `json:"timezone,omitempty"`
 }
 
 func (s *server) setup(w http.ResponseWriter, r *http.Request) {
@@ -506,6 +509,7 @@ func (s *server) setup(w http.ResponseWriter, r *http.Request) {
 		Username:         body.Username,
 		Password:         body.Password,
 		SetupCode:        body.SetupCode,
+		Timezone:         body.Timezone,
 	})
 	switch {
 	case errors.Is(err, auth.ErrSetupCodeRequired):

@@ -15714,7 +15714,10 @@ type SetupRequest struct {
 
 	// SetupCode The one-time setup code that the Tilecast Managed installer printed. Required when AuthStatus.setupCodeRequired is true.
 	SetupCode *string `json:"setupCode,omitempty"`
-	Username  string  `json:"username"`
+
+	// Timezone Canonical IANA timezone for the organization default, such as America/Chicago. Studio sends the browser timezone. When omitted, the organization starts with UTC.
+	Timezone *string `json:"timezone,omitempty"`
+	Username string  `json:"username"`
 }
 
 // SnapshotUsage defines model for SnapshotUsage.
