@@ -550,6 +550,21 @@
       "feeds": "Données publiées",
       "feedsBody": "Le plugin tient ces données à jour. Tout widget compatible peut les afficher.",
       "setup": "Le plugin n’a encore rien publié. Vérifiez ses réglages et ses connexions."
+    },
+    "adoption": {
+      "title": "Contenu que cette mise à jour déplace",
+      "body": "Cette version publie les données de sa présentation sous la forme du flux « {{feed}} ». La playlist et le widget conservent leurs écrans, leurs programmations et leurs approbations.",
+      "playlist_one": "Playlist · utilisée à {{count}} endroit",
+      "playlist_many": "Playlist · utilisée à {{count}} endroits",
+      "playlist_other": "Playlist · utilisée à {{count}} endroits",
+      "widget": "Widget · reste tel quel et passe définitivement en lecture seule",
+      "dataSource": "Source de données · devient le flux « {{feed}} » et garde son identifiant",
+      "blockedTitle": "Mettez d’abord ces lecteurs à jour",
+      "blocked_one": "{{screens}} ne peut pas retirer les données à leur expiration. Mettez son lecteur à jour ou changez ce qu’il affiche, puis recherchez à nouveau les mises à jour.",
+      "blocked_many": "{{screens}} ne peuvent pas retirer les données à leur expiration. Mettez leurs lecteurs à jour ou changez ce qu’ils affichent, puis recherchez à nouveau les mises à jour.",
+      "blocked_other": "{{screens}} ne peuvent pas retirer les données à leur expiration. Mettez leurs lecteurs à jour ou changez ce qu’ils affichent, puis recherchez à nouveau les mises à jour.",
+      "afterwards": "Après la mise à jour, vous ne pourrez plus revenir à une version qui utilise la présentation gérée. Pour modifier la présentation plus tard, créez une copie modifiable de son widget.",
+      "confirm": "Déplacer les données vers « {{feed}} »"
     }
   },
   "hosted": {

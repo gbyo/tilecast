@@ -952,5 +952,11 @@
     "file": "00162_package_feeds.sql",
     "owner": "core",
     "sha256": "0c35b0b34642f3cc8101a3a0efa16fc86364a51494676bf9ed6cf9d1a8e57f12"
+  },
+  {
+    "version": 163,
+    "file": "00163_managed_presentation_adoption.sql",
+    "owner": "core",
+    "sha256": "dc9aec22deea48411a489b6efea1f24178068a66253f7973d71a5ff0605abe0d"
   }
 ]

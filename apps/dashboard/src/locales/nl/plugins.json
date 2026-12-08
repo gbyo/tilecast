@@ -546,6 +546,19 @@
       "feeds": "Gepubliceerde gegevens",
       "feedsBody": "De plug-in houdt deze gegevens actueel. Elke passende widget kan ze tonen.",
       "setup": "De plug-in heeft nog niets gepubliceerd. Controleer de instellingen en verbindingen."
+    },
+    "adoption": {
+      "title": "Inhoud die deze update verplaatst",
+      "body": "Deze versie publiceert de gegevens van de presentatie als de feed ‘{{feed}}’. De playlist en de widget houden hun schermen, planningen en goedkeuringen.",
+      "playlist_one": "Playlist · op {{count}} plek gebruikt",
+      "playlist_other": "Playlist · op {{count}} plekken gebruikt",
+      "widget": "Widget · blijft zoals hij is en wordt blijvend alleen-lezen",
+      "dataSource": "Gegevensbron · wordt de feed ‘{{feed}}’ en houdt zijn ID",
+      "blockedTitle": "Werk eerst deze spelers bij",
+      "blocked_one": "{{screens}} kan de gegevens niet verwijderen wanneer ze verlopen. Werk de speler bij of wijzig wat het scherm toont en controleer daarna opnieuw op updates.",
+      "blocked_other": "{{screens}} kunnen de gegevens niet verwijderen wanneer ze verlopen. Werk hun spelers bij of wijzig wat ze tonen en controleer daarna opnieuw op updates.",
+      "afterwards": "Na de update kunt u niet terug naar een versie die de beheerde presentatie gebruikt. Maak later een bewerkbare kopie van de widget om de presentatie te wijzigen.",
+      "confirm": "Gegevens verplaatsen naar ‘{{feed}}’"
     }
   },
   "hosted": {

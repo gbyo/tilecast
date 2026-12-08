@@ -1,25 +1,34 @@
-//! Repository Status: a sample Package API v5 guest.
+//! Repository Status: a sample Package API v6 guest.
 //!
 //! The `refresh` background job reads the package's organization settings,
 //! asks the GitHub REST API about each selected repository through the
-//! host-owned `github` connection, and writes one row per repository into
-//! the package's managed presentation: a Data Source, a Table widget, and
-//! a playlist that plays on every Player.
+//! host-owned `github` connection, and publishes one record per repository
+//! to the package's `repositories` feed (`feeds.publish@1`). Operators show
+//! the feed in a Table widget, or in any other Widget that reads records.
 //!
 //! The guest never holds the access token. A request names the `token`
 //! secret field and the host adds the `Authorization` header. Each answer
 //! is kept with its ETag in `storage.kv@1`, so the next refresh sends a
 //! conditional request and an unchanged repository costs no rate limit.
+//!
+//! Version 1.0.0 wrote the same rows through `managed-presentations.manage@1`.
+//! The manifest's `migrations` entry hands that Data Source to the feed when
+//! an operator updates.
 
 use std::slice;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use tilecast_package_guest::{CallError, DomainError, HostError, host_io, http, managed, settings, storage};
+use tilecast_package_guest::{CallError, DomainError, HostError, feeds, host_io, http, settings, storage};
 
 const JOB: &[u8] = b"refresh";
-/// The package's own Data Source contribution, qualified with the package ID.
-const DATA_SOURCE: &str = "example.repository-status.repositories";
+/// The feed the manifest declares.
+const FEED: &str = "repositories";
+/// How long a publication stays valid: six missed five-minute refreshes.
+/// Players stop showing the records after that, even while offline.
+const VALID_SECONDS: u32 = 30 * 60;
+/// The longest record ID the host accepts.
+const MAX_RECORD_ID: usize = 80;
 const MAX_REPOSITORIES: usize = 6;
 /// A job has 30 seconds and one request can take 10. No request starts after
 /// this budget, so the last one ends with time left to publish. Rows not
@@ -47,7 +56,7 @@ pub extern "C" fn handle_ui_request(_in_ptr: u32, _in_len: u32, _out_ptr: u32, _
     -1
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq)]
 struct Row {
     repository: String,
     build: String,
@@ -63,10 +72,9 @@ fn refresh() -> Result<(), CallError> {
         .filter(|name| valid_repository(name))
         .take(MAX_REPOSITORIES)
         .collect();
-    // An operator who clears the selection empties the table. Before any
-    // selection exists there is no presentation, and this does nothing.
+    // An operator who clears the selection empties the feed.
     if repositories.is_empty() {
-        return clear();
+        return publish(&[]);
     }
     // Until an operator chooses a connection, there is nothing to ask. The
     // job succeeds so the scheduler does not back off.
@@ -251,64 +259,37 @@ fn query_escape(text: &str) -> String {
     out
 }
 
-/// Whether a managed write found no presentation to update.
-fn no_presentation(error: &CallError) -> bool {
-    matches!(error, CallError::Domain(error) if error.code == "conflict")
-}
-
-fn update_rows(rows: &[Row]) -> Result<(), CallError> {
-    // The Server projects the configuration into the Player dataset, so the
-    // cache field repeats the configuration and is replaced there.
-    let configuration = json!({ "records": rows }).to_string();
-    managed::update_data(&managed::UpdateDataInput {
-        configuration: configuration.clone(),
-        cached_payload: configuration,
-        cache_category: "repository_status".into(),
-        cache_expires_at: String::new(),
-    })
-    .map(|_| ())
-}
-
-/// Empties an existing table. Without a presentation there is nothing to
-/// empty.
-fn clear() -> Result<(), CallError> {
-    match update_rows(&[]) {
-        Err(error) if no_presentation(&error) => Ok(()),
-        other => other,
+/// A record ID that stays the same for a repository. GitHub names fit the
+/// host's limit in practice; a longer one keeps its start and a hash.
+fn record_id(repository: &str) -> String {
+    if repository.len() <= MAX_RECORD_ID {
+        return repository.to_string();
     }
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in repository.bytes() {
+        hash = (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
+    }
+    format!("{}#{hash:016x}", &repository[..MAX_RECORD_ID - 17])
 }
 
+fn records(rows: &[Row]) -> Vec<feeds::Record> {
+    rows.iter()
+        .map(|row| {
+            feeds::Record::new(record_id(&row.repository))
+                .set("repository", row.repository.as_str())
+                .set("build", row.build.as_str())
+                .set("release", row.release.as_str())
+                .set("issues", row.issues)
+        })
+        .collect()
+}
+
+/// Publishes every row. A publication that another run preceded answers a
+/// conflict; the next refresh publishes again.
 fn publish(rows: &[Row]) -> Result<(), CallError> {
-    let configuration = json!({ "records": rows }).to_string();
-    match update_rows(rows) {
-        Ok(()) => Ok(()),
-        // The first refresh creates the presentation.
-        Err(error) if no_presentation(&error) => {
-            let widget = json!({
-                "heading": "Repository status",
-                "showHeader": true,
-                "maximumRows": MAX_REPOSITORIES,
-                "columns": [
-                    {"field": "repository", "label": "Repository", "align": "left"},
-                    {"field": "build", "label": "Build", "align": "left"},
-                    {"field": "release", "label": "Latest release", "align": "left"},
-                    {"field": "issues", "label": "Open issues", "align": "right"}
-                ]
-            });
-            managed::ensure(&managed::EnsureInput {
-                name: "Repository status".into(),
-                description: "GitHub repository status from the Repository Status package.".into(),
-                data_source_provider: DATA_SOURCE.into(),
-                data_source_configuration: configuration.clone(),
-                cached_payload: configuration,
-                cache_category: "repository_status".into(),
-                cache_expires_at: String::new(),
-                widget_provider: "table".into(),
-                widget_configuration: widget.to_string(),
-            })
-            .map(|_| ())
-        }
-        Err(error) => Err(error),
+    match feeds::publish(FEED, &records(rows), VALID_SECONDS) {
+        Err(CallError::Domain(error)) if error.code == feeds::CONFLICT => Ok(()),
+        other => other.map(|_| ()),
     }
 }
 
@@ -332,6 +313,15 @@ mod tests {
         assert_eq!(build_label(&json!({"status": "completed", "conclusion": "action_required"})), "action required");
         assert_eq!(build_label(&json!({"status": "in_progress", "conclusion": null})), "running");
         assert_eq!(build_label(&json!({"status": null})), "none");
+    }
+
+    #[test]
+    fn record_ids_fit_the_host_limit() {
+        assert_eq!(record_id("gbyo/tilecast"), "gbyo/tilecast");
+        let long = format!("owner/{}", "r".repeat(99));
+        let id = record_id(&long);
+        assert_eq!(id.len(), MAX_RECORD_ID);
+        assert_ne!(id, record_id(&format!("owner/{}x", "r".repeat(98))));
     }
 
     #[test]

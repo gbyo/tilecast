@@ -1,10 +1,16 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CircleAlert } from "lucide-react";
 import { apiErrorMessage } from "../../i18n";
-import type { GitHubInstallReview, InstalledPackage } from "../../api/types";
+import type {
+  GitHubInstallReview,
+  InstalledPackage,
+  PackageAdoptionPlan,
+} from "../../api/types";
 import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { Spinner } from "../../components/ui/spinner";
+import { PackageAdoptionReview } from "./PackageAdoptionReview";
 import { ResponsiveDialog } from "./ResponsiveDialog";
 import { ReviewBody } from "./ReviewBody";
 
@@ -20,6 +26,7 @@ export function PackageReviewDialog({
   onOpenChange,
   review,
   installed,
+  adoption,
   updatePlane,
   canConfirm,
   confirming,
@@ -32,16 +39,25 @@ export function PackageReviewDialog({
   review: GitHubInstallReview;
   /** Present for an update: the installed package being replaced. */
   installed?: InstalledPackage;
+  /**
+   * Present for an update that hands the legacy managed presentation to a
+   * feed. Confirming then needs the operator's explicit agreement.
+   */
+  adoption?: PackageAdoptionPlan;
   updatePlane?: "repository" | "catalog";
   canConfirm: boolean;
   confirming: boolean;
-  onConfirm: () => void;
+  /** adoptLegacy is true when the operator confirmed the adoption. */
+  onConfirm: (adoptLegacy: boolean) => void;
   /** A failure of the confirming operation, shown beside the action. */
   error?: unknown;
 }) {
   const { t } = useTranslation(["plugins", "common"]);
   const updating = installed !== undefined;
   const name = review.manifest.name;
+  const [adoptionConfirmed, setAdoptionConfirmed] = useState(false);
+  const adoptionReady =
+    !adoption || (adoptionConfirmed && adoption.blocked.length === 0);
   return (
     <ResponsiveDialog
       embedded={embedded}
@@ -73,8 +89,8 @@ export function PackageReviewDialog({
           </Button>
           {canConfirm && (
             <Button
-              disabled={confirming || !review.compatible}
-              onClick={onConfirm}
+              disabled={confirming || !review.compatible || !adoptionReady}
+              onClick={() => onConfirm(adoption !== undefined)}
             >
               {confirming && (
                 <Spinner data-icon="inline-start" aria-hidden="true" />
@@ -94,6 +110,14 @@ export function PackageReviewDialog({
             <AlertDescription>{apiErrorMessage(error)}</AlertDescription>
           </Alert>
         ) : null}
+        {adoption && (
+          <PackageAdoptionReview
+            plan={adoption}
+            confirmed={adoptionConfirmed}
+            onConfirmedChange={setAdoptionConfirmed}
+            disabled={confirming}
+          />
+        )}
         <ReviewBody
           review={review}
           installed={installed}

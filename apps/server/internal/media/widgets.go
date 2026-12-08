@@ -496,6 +496,38 @@ func (s *Service) widgetConfigVersion(provider string) int {
 }
 
 func (s *Service) DuplicateWidget(ctx context.Context, id, user uuid.UUID) (Asset, error) {
+	return s.copyWidget(ctx, id, user)
+}
+
+// ErrManagedNotAdopted refuses an editable copy of a legacy managed Widget
+// whose data its package still writes through managed-presentations.manage@1.
+var ErrManagedNotAdopted = errors.New("update the package so that a feed publishes this data, then make an editable copy")
+
+// EditableCopyOfManagedWidget makes an ordinary Widget from the legacy
+// managed Widget of a package whose feed took over the data
+// (docs/packages.md#legacy-managed-presentations). The copy has the same
+// definition and configuration and binds the same Data Source; the legacy
+// Widget and Playlist stay read-only and keep their approvals and
+// assignments. The operator replaces references to them through ordinary
+// editing and review.
+func (s *Service) EditableCopyOfManagedWidget(ctx context.Context, id, user uuid.UUID) (Asset, error) {
+	var adopted bool
+	err := s.db.QueryRow(ctx, `SELECT adopted_at IS NOT NULL FROM external_package_managed_presentations WHERE widget_id=$1`, id).Scan(&adopted)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Asset{}, ErrNotFound
+	}
+	if err != nil {
+		return Asset{}, err
+	}
+	if !adopted {
+		return Asset{}, ErrManagedNotAdopted
+	}
+	return s.copyWidget(ctx, id, user)
+}
+
+// copyWidget creates an ordinary Widget with the definition, configuration,
+// and preview of another.
+func (s *Service) copyWidget(ctx context.Context, id, user uuid.UUID) (Asset, error) {
 	asset, err := s.GetAsset(ctx, id)
 	if err != nil || asset.Widget == nil {
 		return Asset{}, ErrNotFound

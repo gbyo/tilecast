@@ -624,7 +624,10 @@
       "managedTitle": "托管演示文稿",
       "managedDescription": "由已安装的扩展创建和更新。无需编辑内容即可预览或使用。",
       "managedPending": "正在等待扩展创建演示文稿。创建后将自动显示在此处。",
-      "noManagedPresentations": "未找到托管演示文稿。"
+      "noManagedPresentations": "未找到托管演示文稿。",
+      "editableCopy": "创建可编辑副本",
+      "editableCopyFailed": "无法创建副本",
+      "adoptedDescription": "该扩展包现在以数据源的形式发布这些数据。此演示保持只读；如需更改，请为其小组件创建可编辑副本。"
     },
     "toolbar": {
       "allCollections": "所有集合",

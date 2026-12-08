@@ -33,6 +33,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/execution"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/packages"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/services"
+	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
 )
@@ -148,6 +149,11 @@ type Activation struct {
 	// reinstalls a package removed in the meantime. Empty means a fresh
 	// install or an unconditional activation.
 	Replaces string
+	// AdoptLegacy is the operator's confirmation, from the update review,
+	// that a feed of this version takes over the package's legacy managed
+	// presentation. An update that declares such a migration without it
+	// answers AdoptionRequiredError.
+	AdoptLegacy bool
 }
 
 // Service activates external packages.
@@ -157,6 +163,7 @@ type Service struct {
 	allowUnsigned   bool
 	reserved        func(kind, id string) (owner string, ok bool)
 	feeds           FeedHost
+	adoptionTargets AdoptionTargets
 }
 
 // Option configures a Service.
@@ -379,7 +386,14 @@ func (s *Service) Activate(ctx context.Context, activation Activation) (Installe
 	if err != nil {
 		return InstalledPackage{}, err
 	}
+	var adoptChanges []manifestchanges.Change
 	if current != nil {
+		if err := refuseLegacyAfterAdoption(ctx, tx, manifest); err != nil {
+			return InstalledPackage{}, err
+		}
+		if adoptChanges, err = s.adopt(ctx, tx, current, manifest, activation.AdoptLegacy, activation.InstalledBy); err != nil {
+			return InstalledPackage{}, err
+		}
 		resources, err := droppedInUse(ctx, tx, manifest.PackageID, activation.Contributions)
 		if err != nil {
 			return InstalledPackage{}, err
@@ -399,6 +413,7 @@ func (s *Service) Activate(ctx context.Context, activation Activation) (Installe
 	if err != nil {
 		return InstalledPackage{}, err
 	}
+	feedChanges = append(adoptChanges, feedChanges...)
 	action := "package.installed"
 	if current != nil {
 		action = "package.updated"
@@ -475,6 +490,12 @@ func (s *Service) Rollback(ctx context.Context, packageID string, userID uuid.UU
 		return InstalledPackage{}, err
 	}
 	if err := s.checkReserved(owned); err != nil {
+		return InstalledPackage{}, err
+	}
+	// A feed that took over the managed presentation stays its owner: the
+	// legacy service cannot write it, and recreating it would put a second
+	// publisher on the same screens.
+	if err := refuseLegacyAfterAdoption(ctx, tx, snapshot.Manifest); err != nil {
 		return InstalledPackage{}, err
 	}
 	installed, err := restoreRow(ctx, tx, current, snapshot)

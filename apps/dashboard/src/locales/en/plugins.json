@@ -546,6 +546,19 @@
       "feeds": "Published data",
       "feedsBody": "The plugin keeps this data up to date. Any Widget that fits it can show it.",
       "setup": "The plugin has not published yet. Check its settings and connections."
+    },
+    "adoption": {
+      "title": "Content this update moves",
+      "body": "This version publishes the data of its presentation as the feed “{{feed}}”. The Playlist and Widget keep their screens, schedules, and approvals.",
+      "playlist_one": "Playlist · used in {{count}} place",
+      "playlist_other": "Playlist · used in {{count}} places",
+      "widget": "Widget · stays as it is and becomes read-only for good",
+      "dataSource": "Data Source · becomes the feed “{{feed}}” and keeps its ID",
+      "blockedTitle": "Update these Players first",
+      "blocked_one": "{{screens}} cannot remove the data when it expires. Update its Player or change what it shows, then check for updates again.",
+      "blocked_other": "{{screens}} cannot remove the data when it expires. Update their Players or change what they show, then check for updates again.",
+      "afterwards": "After the update you cannot go back to a version that uses the managed presentation. To change the presentation later, make an editable copy of its Widget.",
+      "confirm": "Move the data to “{{feed}}”"
     }
   },
   "hosted": {

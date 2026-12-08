@@ -1693,6 +1693,23 @@ export type PackageUpdateCheck = {
   upToDate: boolean;
   lastChecked: string;
   latest?: GitHubInstallReview;
+  /** What the update hands from the legacy managed presentation to a feed. */
+  adoption?: PackageAdoptionPlan;
+};
+
+/**
+ * The legacy managed presentation that an update hands to a feed. Applying
+ * the update needs the operator's confirmation; blocked names the screens
+ * whose Player cannot remove the feed's data when it expires.
+ */
+export type PackageAdoptionPlan = {
+  feed: string;
+  feedTitle: string;
+  dataSource: { id: string; name: string };
+  widget: { id: string; name: string };
+  playlist: { id: string; name: string };
+  uses: number;
+  blocked: string[];
 };
 
 export type PackageUpdateResult = {

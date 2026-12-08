@@ -15,7 +15,7 @@ func TestValidateAndPack(t *testing.T) {
 	if err := run([]string{"validate", sample}, &out); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out.String(), "example.repository-status 1.0.0: manifest version 5") {
+	if !strings.Contains(out.String(), "example.repository-status 2.0.0: manifest version 6") {
 		t.Fatalf("validate said %q", out.String())
 	}
 	dir := t.TempDir()

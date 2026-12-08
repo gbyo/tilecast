@@ -110,9 +110,12 @@ func (d *Dispatcher) managedEnsure(ctx context.Context, call Call) (any, *Denial
 		return nil, nil, unavailable(err)
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	existing, err := d.ownedManaged(ctx, tx, call.PackageID)
+	existing, adopted, err := d.ownedManaged(ctx, tx, call.PackageID)
 	if err != nil {
 		return nil, nil, unavailable(err)
+	}
+	if adopted {
+		return nil, nil, managedAdopted()
 	}
 	provider := strings.TrimSpace(input.DataSourceProvider)
 	cachedPayload, err := d.managedPayload(provider, input.DataSourceConfiguration, input.CachedPayload)
@@ -187,9 +190,12 @@ func (d *Dispatcher) managedUpdateData(ctx context.Context, call Call) (any, *De
 		return nil, nil, unavailable(err)
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	owned, err := d.ownedManaged(ctx, tx, call.PackageID)
+	owned, adopted, err := d.ownedManaged(ctx, tx, call.PackageID)
 	if err != nil {
 		return nil, nil, unavailable(err)
+	}
+	if adopted {
+		return nil, nil, managedAdopted()
 	}
 	if owned == (plugin.ManagedPresentation{}) {
 		return nil, nil, conflict("no managed presentation exists; call ensure first")
@@ -265,15 +271,21 @@ func (d *Dispatcher) managedGet(ctx context.Context, call Call) (any, *Denial, *
 	return map[string]any{"dataSourceId": owned.DataSourceID, "widgetId": owned.WidgetID, "playlistId": owned.PlaylistID}, nil, nil
 }
 
+// managedAdopted refuses a write to a managed presentation whose data a
+// feed of the package took over. The service never recreates it.
+func managedAdopted() *CallError {
+	return conflict("a feed of this package took over its managed presentation; publish the feed instead")
+}
+
 // ownedManaged reads the package's managed row under lock. A zero value
-// means the package owns nothing yet.
-func (d *Dispatcher) ownedManaged(ctx context.Context, tx pgx.Tx, packageID string) (plugin.ManagedPresentation, error) {
-	var owned plugin.ManagedPresentation
-	err := tx.QueryRow(ctx, `SELECT data_source_id,widget_id,playlist_id FROM external_package_managed_presentations WHERE organization_id=(SELECT id FROM organization_settings WHERE singleton) AND package_id=$1 FOR UPDATE`, packageID).Scan(&owned.DataSourceID, &owned.WidgetID, &owned.PlaylistID)
+// means the package owns nothing yet. adopted reports that a feed took over
+// its data.
+func (d *Dispatcher) ownedManaged(ctx context.Context, tx pgx.Tx, packageID string) (owned plugin.ManagedPresentation, adopted bool, err error) {
+	err = tx.QueryRow(ctx, `SELECT data_source_id,widget_id,playlist_id,adopted_at IS NOT NULL FROM external_package_managed_presentations WHERE organization_id=(SELECT id FROM organization_settings WHERE singleton) AND package_id=$1 FOR UPDATE`, packageID).Scan(&owned.DataSourceID, &owned.WidgetID, &owned.PlaylistID, &adopted)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return plugin.ManagedPresentation{}, nil
+		return plugin.ManagedPresentation{}, false, nil
 	}
-	return owned, err
+	return owned, adopted, err
 }
 
 func (d *Dispatcher) rememberManaged(ctx context.Context, tx pgx.Tx, packageID string, managed plugin.ManagedPresentation) error {

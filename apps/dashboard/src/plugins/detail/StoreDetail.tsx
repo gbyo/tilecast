@@ -496,12 +496,17 @@ export function StoreDetail({
                 onOpenChange={setUpdateOpen}
                 review={latest}
                 installed={installedPackage}
+                adoption={check?.adoption}
                 canConfirm={canInstall}
                 confirming={applyUpdate.isPending}
                 error={applyUpdate.error}
-                onConfirm={() =>
+                onConfirm={(adoptLegacy) =>
                   applyUpdate.mutate(
-                    { packageId: view.packageId, digest: latest.digest },
+                    {
+                      packageId: view.packageId,
+                      digest: latest.digest,
+                      adoptLegacy,
+                    },
                     {
                       onSuccess: () => {
                         setUpdateOpen(false);

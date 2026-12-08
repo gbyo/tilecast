@@ -259,7 +259,11 @@ func countUsageExcept(ctx context.Context, tx pgx.Tx, packageID string, widgets,
 	}
 	if len(sources) > 0 {
 		var count int
-		if err := tx.QueryRow(ctx, `SELECT count(*) FROM data_sources WHERE provider=ANY($1) AND deleted_at IS NULL AND id<>$2`, sources, ownSource).Scan(&count); err != nil {
+		// A feed dataset is not contributed content, even when its provider
+		// has the name of a dropped contribution: an adopted legacy Data
+		// Source keeps its provider name when a feed of the same ID takes it.
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM data_sources source WHERE source.provider=ANY($1) AND source.deleted_at IS NULL AND source.id<>$2
+			AND NOT EXISTS(SELECT 1 FROM plugin_feed_datasets dataset WHERE dataset.id=source.id AND dataset.plugin_id=$3)`, sources, ownSource, packageID).Scan(&count); err != nil {
 			return nil, fmt.Errorf("package %s: contributed Data Source usage: %w", packageID, err)
 		}
 		if count > 0 {

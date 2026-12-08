@@ -374,7 +374,10 @@
       "managedTitle": "Beheerde presentaties",
       "managedDescription": "Gemaakt en bijgewerkt door geïnstalleerde extensies. Bekijk of gebruik ze zonder de inhoud te wijzigen.",
       "managedPending": "Wachten tot de extensie de presentatie maakt. Deze verschijnt hier automatisch.",
-      "noManagedPresentations": "Geen beheerde presentaties gevonden."
+      "noManagedPresentations": "Geen beheerde presentaties gevonden.",
+      "editableCopy": "Bewerkbare kopie maken",
+      "editableCopyFailed": "De kopie kon niet worden gemaakt",
+      "adoptedDescription": "Het pakket publiceert deze gegevens nu als feed. Deze presentatie blijft alleen-lezen; maak een bewerkbare kopie van de widget om die te wijzigen."
     },
     "toolbar": {
       "allCollections": "Alle collecties",

@@ -416,6 +416,9 @@ type updateCheckResponse struct {
 	UpToDate    bool                     `json:"upToDate"`
 	LastChecked time.Time                `json:"lastChecked"`
 	Latest      *resolveReview           `json:"latest,omitempty"`
+	// Adoption is what the update moves from the legacy managed
+	// presentation to a feed. Applying it needs adoptLegacy.
+	Adoption *installer.AdoptionPlan `json:"adoption,omitempty"`
 }
 
 // checkPackageUpdate resolves the latest artifact for an installed
@@ -445,6 +448,7 @@ func (s *server) checkPackageUpdate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		response.Latest = &latest
+		response.Adoption = check.Adoption
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"data": response})
 }
@@ -455,6 +459,8 @@ func (s *server) checkPackageUpdate(w http.ResponseWriter, r *http.Request) {
 func (s *server) applyPackageUpdate(w http.ResponseWriter, r *http.Request) {
 	var input struct {
 		Digest string `json:"digest"`
+		// AdoptLegacy confirms the adoption the update check described.
+		AdoptLegacy bool `json:"adoptLegacy"`
 	}
 	if err := decodeJSON(w, r, &input); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
@@ -469,7 +475,8 @@ func (s *server) applyPackageUpdate(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "authentication_required", "Authentication is required.")
 		return
 	}
-	result, err := s.packages.ApplyUpdate(r.Context(), chi.URLParam(r, "packageId"), input.Digest, principal.User.ID)
+	result, err := s.packages.ApplyConfirmedUpdate(r.Context(), chi.URLParam(r, "packageId"), input.Digest, principal.User.ID,
+		pipeline.UpdateConfirmation{AdoptLegacy: input.AdoptLegacy})
 	if err != nil {
 		s.writePackageError(w, r, err)
 		return
@@ -523,7 +530,24 @@ func (s *server) removePackage(w http.ResponseWriter, r *http.Request) {
 // API errors. Anything unmapped is a server bug and answers 500.
 func (s *server) writePackageError(w http.ResponseWriter, r *http.Request, err error) {
 	var inUse *installer.InUseError
+	var adoptionRequired *installer.AdoptionRequiredError
+	var adoptionRefused *installer.AdoptionError
 	switch {
+	case errors.As(err, &adoptionRequired):
+		writeJSON(w, http.StatusConflict, map[string]any{"error": map[string]any{
+			"code":    "adoption_confirmation_required",
+			"message": adoptionRequired.Error(),
+			"details": map[string]any{"packageId": adoptionRequired.PackageID, "adoption": adoptionRequired.Plan},
+		}})
+	case errors.As(err, &adoptionRefused):
+		writeJSON(w, http.StatusConflict, map[string]any{"error": map[string]any{
+			"code":    "adoption_refused",
+			"message": adoptionRefused.Error(),
+			"details": map[string]any{"packageId": adoptionRefused.PackageID, "reason": adoptionRefused.Reason},
+		}})
+	case errors.Is(err, installer.ErrLegacyAfterAdoption):
+		writeError(w, http.StatusConflict, "legacy_version_incompatible",
+			"A feed of this package took over its managed presentation. The earlier version still uses managed-presentations.manage and cannot run again. Install a version that publishes the feed.")
 	case errors.As(err, &inUse):
 		writeJSON(w, http.StatusConflict, map[string]any{"error": map[string]any{
 			"code":    "package_in_use",

@@ -165,3 +165,52 @@ func TestOrdinaryDataSourceHasNoHardExpiry(t *testing.T) {
 		}
 	}
 }
+
+// An update checks every screen that shows a Data Source before a feed takes
+// it over: a screen whose Player cannot remove expired values is named.
+func TestScreensWithoutDataExpiryNamesTheScreensThatShowASource(t *testing.T) {
+	f := setupCapabilityFixture(t)
+	source := f.packageFeedSource(t, time.Now().Add(time.Hour))
+	raw, _ := json.Marshal(map[string]any{"dataSourceId": source, "columns": []any{map[string]any{"field": "name", "label": "", "align": "auto"}}})
+	widget, err := f.media.CreateWidget(f.ctx, f.user, media.WidgetInput{Provider: "table", Name: "Status table", Configuration: raw})
+	if err != nil {
+		t.Fatal(err)
+	}
+	playlist, err := f.service.Create(f.ctx, f.user, "Status", "", "static")
+	if err != nil {
+		t.Fatal(err)
+	}
+	duration := int64(30_000)
+	if _, err := f.service.AddItem(f.ctx, playlist.ID, f.user, ItemInput{AssetID: widget.ID, DurationMS: &duration, DeliveryPolicy: "stream"}); err != nil {
+		t.Fatal(err)
+	}
+	publishDraftForTest(t, f.ctx, f.service, playlist.ID, f.user)
+
+	blocked := func() []string {
+		t.Helper()
+		tx, err := f.pool.Begin(f.ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer tx.Rollback(f.ctx) //nolint:errcheck
+		names, err := f.service.ScreensWithoutDataExpiryInTx(f.ctx, tx, source)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return names
+	}
+	if names := blocked(); len(names) != 0 {
+		t.Fatalf("no screen shows the source yet, got %v", names)
+	}
+	f.reportCapabilities(t, "{1,2,3}", map[string]int{"data.expiry": 1})
+	if _, err := f.service.Assign(f.ctx, f.screen, playlist.ID, f.user); err != nil {
+		t.Fatal(err)
+	}
+	if names := blocked(); len(names) != 0 {
+		t.Fatalf("a capable Player is blocked: %v", names)
+	}
+	f.reportCapabilities(t, "{1,2,3}", nil)
+	if names := blocked(); len(names) != 1 {
+		t.Fatalf("an older Player is not named: %v", names)
+	}
+}

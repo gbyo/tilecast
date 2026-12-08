@@ -3,13 +3,13 @@
 Status: accepted; in implementation. This decision extends
 [Plugin Model V3](plugin-model-v3.md).
 
-| Step                                  | State                                                                       |
-| ------------------------------------- | --------------------------------------------------------------------------- |
-| 1. Installed feeds and offline expiry | Implemented. See [Plugin feeds](../plugin-feeds.md#installed-packages).     |
-| 2. Widget authoring and direct use    | Implemented. See [Widget authoring](../widget-authoring.md#plugin-widgets). |
-| 3. Migration and developer tooling    | Not implemented                                                             |
-| 4. Fleet Monitor conversion           | Not implemented                                                             |
-| 5. Studio cleanup                     | Not implemented                                                             |
+| Step                                  | State                                                                                                                  |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 1. Installed feeds and offline expiry | Implemented. See [Plugin feeds](../plugin-feeds.md#installed-packages).                                                |
+| 2. Widget authoring and direct use    | Implemented. See [Widget authoring](../widget-authoring.md#plugin-widgets).                                            |
+| 3. Migration and developer tooling    | Implemented. See [Legacy managed presentations](../packages.md#legacy-managed-presentations). Fleet Monitor is step 4. |
+| 4. Fleet Monitor conversion           | Not implemented                                                                                                        |
+| 5. Studio cleanup                     | Not implemented                                                                                                        |
 
 ## Context
 

@@ -8,7 +8,8 @@ import (
 	"testing"
 )
 
-const sample = "../../../package-samples/repository-status"
+// The starter template has a runtime and a contribution directory.
+const sample = "../../../package-template"
 
 func TestPackIsReproducible(t *testing.T) {
 	first, second := t.TempDir(), t.TempDir()
@@ -23,7 +24,7 @@ func TestPackIsReproducible(t *testing.T) {
 	if digest != again || !strings.HasPrefix(digest, "sha256:") {
 		t.Fatalf("digests %s and %s", digest, again)
 	}
-	if manifest.PackageID != "example.repository-status" {
+	if manifest.PackageID != "example.notice-board" {
 		t.Fatalf("manifest %+v", manifest)
 	}
 	index, err := os.ReadFile(filepath.Join(first, "index.json"))
@@ -44,7 +45,7 @@ func TestFilesNamesTheRuntimeAndContributionFiles(t *testing.T) {
 	if _, _, err := Pack(dir, t.TempDir()); err == nil {
 		t.Fatal("packed a package whose files are missing")
 	}
-	for _, name := range []string{"runtime/repository_status.wasm", "data-sources/repositories/tilecast.datasource.json"} {
+	for _, name := range []string{"runtime/notice_board.wasm", "data-sources/notices/tilecast.datasource.json"} {
 		data, err := os.ReadFile(filepath.Join(sample, name))
 		if err != nil {
 			t.Fatal(err)
@@ -72,7 +73,7 @@ func TestFilesNamesTheRuntimeAndContributionFiles(t *testing.T) {
 	if digest != want {
 		t.Fatalf("digest %s, want %s", digest, want)
 	}
-	if err := os.Symlink("../outside", filepath.Join(dir, "data-sources", "repositories", "link")); err != nil {
+	if err := os.Symlink("../outside", filepath.Join(dir, "data-sources", "notices", "link")); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := Pack(dir, t.TempDir()); err == nil || !strings.Contains(err.Error(), "not a regular file") {
@@ -124,14 +125,14 @@ func TestPackRefusesALinkedParentDirectory(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, ManifestFile), raw, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	data, err := os.ReadFile(filepath.Join(sample, "runtime/repository_status.wasm"))
+	data, err := os.ReadFile(filepath.Join(sample, "runtime/notice_board.wasm"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := os.MkdirAll(filepath.Join(dir, "runtime"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "runtime/repository_status.wasm"), data, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "runtime/notice_board.wasm"), data, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	// The contribution directory is a real path whose parent is a link to a
@@ -139,16 +140,16 @@ func TestPackRefusesALinkedParentDirectory(t *testing.T) {
 	if err := os.Symlink(outside, filepath.Join(dir, "data-sources")); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Join(outside, "repositories"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(outside, "notices"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(outside, "repositories", "tilecast.datasource.json"), []byte("{}"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(outside, "notices", "tilecast.datasource.json"), []byte("{}"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := Pack(dir, t.TempDir()); err == nil || !strings.Contains(err.Error(), "link") {
 		t.Fatalf("packed files through a linked parent: %v", err)
 	}
-	if _, err := Content(dir, []string{"data-sources/repositories/tilecast.datasource.json"}); err == nil {
+	if _, err := Content(dir, []string{"data-sources/notices/tilecast.datasource.json"}); err == nil {
 		t.Fatal("Content read a file through a linked parent")
 	}
 }

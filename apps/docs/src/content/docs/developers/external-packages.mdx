@@ -137,6 +137,28 @@ The last argument is how many seconds the data stays valid, up to 72 hours. A sc
 
 Once a Widget uses a field, an update can't remove that field or change its type. You can add fields at any time. Publish only values that everyone who edits content may see.
 
+## Move a managed presentation to a feed
+
+If an earlier version of your package uses `managed-presentations.manage@1`, a version 6 update can hand its data to a feed. Declare the feed, drop the `managed-presentations.manage` grant, and name the legacy Data Source provider:
+
+```json
+{
+  "apiVersion": 6,
+  "migrations": {
+    "managedPresentation": {
+      "dataSource": "example.repository-status.repositories",
+      "feed": "repositories"
+    }
+  }
+}
+```
+
+Give the feed every field of the legacy Data Source, with the same key and type. During the update review, the operator sees which Playlist and Widget are affected and confirms the move. Tilecast then converts the legacy Data Source into the feed's Data Source and keeps its ID, so the existing Widget, its Playlist, assignments, and approvals keep working. The last legacy records become the feed's first publication.
+
+After the move, the package can't use `managed-presentations.manage` again, and a rollback to a version that uses it is refused. Operators make an ordinary copy of the legacy Widget with **Create editable copy** when they want to change it.
+
+Tilecast refuses the update and keeps the installed version when a legacy record doesn't fit the feed's fields, or when a screen that shows the presentation runs a Player that can't remove expired data. The message names the record or the screen.
+
 ## Request service grants
 
 List each service in `capabilities.services` with its `{id, version}`. Unknown services fail the review. Guests call `tilecast.call_v1` with an operation token such as `screens.read@1/list` and a JSON input, and get back `{ok: true, data}` or `{ok: false, error}` with a typed failure. A missing grant, a forbidden context, or an unknown operation fails closed.

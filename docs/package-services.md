@@ -93,7 +93,11 @@ one playlist per package: `ensure` creates the set or returns the
 existing set unchanged,
 `update-data` refreshes the payload, `get` reads the IDs. An operator
 assigns the managed playlist to screens and Display Groups and approves
-it under Content Review, but cannot change it. See [Managed playlist assignment](packages.md#managed-playlist-assignment). For a manual
+it under Content Review, but cannot change it. See [Managed playlist assignment](packages.md#managed-playlist-assignment).
+The service is kept for installed packages only: a new package publishes a
+feed. When a later version of the package hands the presentation to a feed,
+`ensure` and `update-data` answer a conflict and `get` still reads the IDs.
+See [Legacy managed presentations](packages.md#legacy-managed-presentations). For a manual
 Data Source (`manual_records` or `manual_object`), the Server projects the
 written configuration into the typed payload that the Player reads. It
 replaces the `cachedPayload` of the guest. A changed `update-data` write
@@ -248,10 +252,15 @@ module builds and sends `http.fetch@1` requests with secret headers. The
 Repository Status sample (`packages/package-samples/repository-status`)
 uses both: it reads three GitHub REST API resources for each selected
 repository with an access token that it never reads, keeps each answer with
-its ETag in `storage.kv@1`, and publishes a table through
-`managed-presentations.manage@1`. `TestRepositoryStatusPackageEndToEnd`
-installs it through the real verifier and installer, runs its job against a
-test GitHub endpoint, and then updates, rolls back, and removes it.
+its ETag in `storage.kv@1`, and publishes the rows to its feed through
+`feeds.publish@1`. Its version 1.0.0 wrote them through
+`managed-presentations.manage@1`; the Server suite keeps that release in
+`apps/server/internal/extensions/wasm/testdata/repository-status-1.0.0`.
+`TestRepositoryStatusPackageEndToEnd` installs 1.0.0 through the real
+verifier and installer, runs its job against a test GitHub endpoint, and
+then updates, rolls back, and removes it.
+`TestRepositoryStatusUpdateAdoptsTheManagedTable` updates 1.0.0 to the
+current sample, which takes over the managed table, and runs the feed job.
 
 The starter template (`packages/package-template`) is the smallest
 complete package to copy into a new repository. See its README.

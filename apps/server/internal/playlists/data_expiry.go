@@ -57,3 +57,33 @@ func withholdDocument(document *DataDocument) {
 		dataset.Cache.Unavailable = true
 	}
 }
+
+// ScreensWithoutDataExpiryInTx names the screens that would show a Data
+// Source and whose Player cannot remove its values at their expiry: every
+// screen its Widgets reach through assignments, Display Groups, schedules,
+// takeovers, and overrides. A package update checks it before a feed takes
+// over a legacy Data Source.
+func (s *Service) ScreensWithoutDataExpiryInTx(ctx context.Context, tx pgx.Tx, dataSourceID uuid.UUID) ([]string, error) {
+	rows, err := tx.Query(ctx, resourceGraphCTE+`,
+`+affectedScreensCTE+`
+SELECT DISTINCT a.screen_id FROM affected a JOIN screens s ON s.id=a.screen_id
+WHERE s.deleted_at IS NULL AND s.archived_at IS NULL ORDER BY a.screen_id`, "data_source", dataSourceID)
+	if err != nil {
+		return nil, err
+	}
+	screens, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return nil, err
+	}
+	var names []string
+	for _, screen := range screens {
+		player, err := readPlayerPresentationCapabilities(ctx, tx, screen)
+		if err != nil {
+			return nil, err
+		}
+		if player.Native[dataExpiryCapability] < 1 {
+			names = append(names, screenDisplayName(ctx, tx, screen))
+		}
+	}
+	return names, nil
+}
