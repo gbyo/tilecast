@@ -1,0 +1,40 @@
+---
+title: Digital signage font size calculator
+description: Find the minimum font size in pixels for headings, body text, and fine print on a digital signage screen, from the viewing distance, screen size, and resolution.
+template: splash
+tableOfContents: false
+editUrl: false
+lastUpdated: false
+prev: false
+next: false
+---
+
+import Calculator from "../../../components/Calculator.astro";
+import ProductFooter from "../../../components/ProductFooter.astro";
+
+Enter how far away your farthest viewer is and the screen they look at. The calculator gives the smallest font sizes to use, in pixels on your design canvas, and how much text fits.
+
+<Calculator tool="font-size" />
+
+## How the calculator works
+
+The calculator sizes text by the angle a capital letter makes at the viewer's eye, so the same text looks the same size to a viewer twice as far away on a screen twice as large.
+
+| Text          | Capital letter angle | About                              |
+| ------------- | -------------------- | ---------------------------------- |
+| Headings      | 60 minutes of arc    | 2 in for every 10 ft of distance   |
+| Body text     | 30 minutes of arc    | 1 in for every 10 ft of distance   |
+| Smallest text | 20 minutes of arc    | 0.7 in for every 10 ft of distance |
+
+Body text follows the common sign rule of about 1 inch of letter height for every 10 feet. The capital letter height is converted to pixels with the screen's pixel pitch. The font size assumes that capitals are 70% of the font size, which is typical of sans-serif fonts. Line counts use a line height of 1.25 and a 5% margin on each side of the screen.
+
+Test the result at the screen. Brightness, contrast, viewing angle, and how long people look all change what they can read.
+
+## Related
+
+- [Design digital signage content people can read](../../guides/digital-signage-content-design/)
+- [Screen dimensions calculator](../screen-dimensions-calculator/)
+- [Set up vertical and portrait digital signage](../../guides/portrait-digital-signage/)
+- [All calculators](../)
+
+<ProductFooter />

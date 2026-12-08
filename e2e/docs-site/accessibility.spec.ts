@@ -12,6 +12,13 @@ const pages = [
   "/download/",
   "/news/",
   "/news/signage-without-strings/",
+  "/tools/",
+  "/tools/digital-signage-cost-calculator/",
+  "/tools/digital-signage-bandwidth-calculator/",
+  "/tools/digital-signage-storage-calculator/",
+  "/tools/screen-dimensions-calculator/",
+  "/tools/video-wall-calculator/",
+  "/tools/digital-signage-font-size-calculator/",
   "/plugins/",
   "/plugins/emergency_alerts/",
   "/plugins/gbyo.fleet-monitor/",
@@ -95,4 +102,60 @@ test("the Setup Advisor works from the keyboard and names a method", async ({
   ).toBeVisible();
   const results = await axe(page).include("[data-advisor]").analyze();
   expect(results.violations.map((v) => v.id)).toEqual([]);
+});
+
+test("a calculator recalculates, reports an invalid value, and keeps values in the address", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/tools/video-wall-calculator/");
+  const calculator = page.locator("[data-calc]");
+  const canvas = calculator.locator(".calc-stat").first();
+  await expect(canvas).toContainText("3,846 × 2,166 px");
+
+  const columns = calculator.getByLabel("Panels across");
+  await columns.fill("3");
+  await columns.press("Tab");
+  await expect(canvas).toContainText("5,772 × 2,166 px");
+  await expect(page).toHaveURL(/#columns=3$/);
+
+  await columns.fill("0");
+  await columns.press("Tab");
+  await expect(columns).toHaveAttribute("aria-invalid", "true");
+  await expect(
+    calculator.getByText("Enter a whole number from 1 to 16."),
+  ).toBeVisible();
+  await expect(calculator.locator("[data-invalid]")).toBeVisible();
+
+  // A shared link opens with its values.
+  await page.goto("/tools/");
+  await page.goto("/tools/video-wall-calculator/#columns=4&compensation=off");
+  await expect(canvas).toContainText("7,680 × 2,160 px");
+  await expect(calculator.getByLabel("Off")).toBeChecked();
+
+  await calculator.getByRole("button", { name: "Reset" }).click();
+  await expect(canvas).toContainText("3,846 × 2,166 px");
+  const results = await axe(page).include("[data-calc]").analyze();
+  expect(results.violations.map((v) => v.id)).toEqual([]);
+});
+
+test("calculator restores same-page calculation links and preserves heading anchors", async ({
+  page,
+}) => {
+  await page.goto("/tools/video-wall-calculator/#columns=3");
+  const columns = page.getByLabel("Panels across");
+  await expect(columns).toHaveValue("3");
+  await page.evaluate(() => {
+    location.hash = "columns=4";
+  });
+  await expect(columns).toHaveValue("4");
+  await page.evaluate(() => {
+    location.hash = "how-the-calculator-works";
+  });
+  await expect(columns).toHaveValue("4");
+  await expect(page).toHaveURL(/#how-the-calculator-works$/);
+  await page.goto("/tools/digital-signage-bandwidth-calculator/");
+  await expect(
+    page.getByLabel("Share available for signage"),
+  ).toHaveAccessibleDescription(/percent/);
 });
