@@ -84,6 +84,18 @@ func TestExportContainerKeepsTheInstallation(t *testing.T) {
 	}
 }
 
+func TestExportContainerTrustsOnlyTheTunnelConnector(t *testing.T) {
+	export := ExportContainer(withNetwork(tunnel()), ContainerSecrets{PostgresPassword: "pw", TunnelToken: testToken})
+	env := exportEnvironment(t, export)
+	if got := env["TILECAST_TRUSTED_PROXY_SERVICE"]; got != "cloudflared" {
+		t.Fatalf("trusted proxy service = %q, want cloudflared", got)
+	}
+	project := loadContainerCompose(t, env)
+	if got := project.Services["server"].Environment["TILECAST_TRUSTED_PROXY_SERVICE"]; got == nil || *got != "cloudflared" {
+		t.Fatalf("Server trusted proxy service = %v, want cloudflared", got)
+	}
+}
+
 func TestExportContainerRefusesWhatContainerCannotRun(t *testing.T) {
 	desired := testDesired()
 	desired.Images.Postgres = "docker.io/library/postgres:18-alpine@sha256:" + strings.Repeat("a", 64)

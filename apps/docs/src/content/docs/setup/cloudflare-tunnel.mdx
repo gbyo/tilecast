@@ -56,6 +56,14 @@ CLOUDFLARE_TUNNEL_TOKEN=paste-the-tunnel-token-here
 
 `TILECAST_PUBLIC_URL` must match the hostname you published, including `https://`. `TILECAST_COOKIE_SECURE=true` tells the browser to send the sign-in cookie only over HTTPS.
 
+Every visitor reaches Tilecast through the tunnel container. Set the bundled connector's service name so Tilecast trusts only its current address, even after Docker recreates it. Without trusted proxy handling, all visitors share one sign-in limit.
+
+```dotenv title=".env"
+TILECAST_TRUSTED_PROXY_SERVICE=cloudflared
+```
+
+Leave `TILECAST_TRUSTED_PROXIES` empty unless you have additional, explicitly trusted reverse proxies. Never trust the whole shared Compose subnet. If you migrate to Tilecast Managed, its adoption plan automatically replaces this setting with trust for the Managed tunnel connector.
+
 ## Start Tilecast with the tunnel
 
 Change to the directory containing `compose.yml` and `.env`. Run Compose with the `tunnel` profile. This starts PostgreSQL, Tilecast Server, and the tunnel container.

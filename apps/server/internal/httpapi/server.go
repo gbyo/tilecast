@@ -91,9 +91,10 @@ type Dependencies struct {
 	SecureCookies        bool
 	ReleasePublishToken  string
 	PublicURL            string
-	// TrustedProxies are the reverse proxies whose X-Forwarded-For header the
-	// webhook address limits believe.
-	TrustedProxies []netip.Prefix
+	// TrustedProxies are the reverse proxies whose X-Forwarded-For header
+	// clientAddress believes.
+	TrustedProxies      []netip.Prefix
+	TrustedProxyService string
 	// LocalPlayerURL is the optional local Player origin of the same
 	// Server. It only selects the address installers write.
 	LocalPlayerURL string
@@ -157,6 +158,7 @@ type server struct {
 	operationsLimiter     *rateLimiter
 	webhookLimiter        *rateLimiter
 	trustedProxies        []netip.Prefix
+	trustedProxyService   string
 	operations            OperationsConfig
 	settings              *settings.Service
 	updates               *updates.Service
@@ -249,6 +251,7 @@ func New(deps Dependencies) *API {
 		installLimiter:       newRateLimiter(60, time.Minute),
 		publicURL:            deps.PublicURL,
 		trustedProxies:       deps.TrustedProxies,
+		trustedProxyService:  deps.TrustedProxyService,
 		localPlayerURL:       deps.LocalPlayerURL,
 		webAuthnOverride:     deps.WebAuthn,
 		operations:           deps.Operations,

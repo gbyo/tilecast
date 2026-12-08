@@ -542,6 +542,7 @@ func serve() {
 		Auth:                 authService,
 		PublicURL:            cfg.PublicURL,
 		TrustedProxies:       cfg.TrustedProxies,
+		TrustedProxyService:  cfg.TrustedProxyService,
 		LocalPlayerURL:       cfg.LocalPlayerURL,
 		WebAuthn:             cfg.WebAuthn,
 		Devices:              deviceService,
