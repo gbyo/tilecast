@@ -368,6 +368,12 @@ func (s *server) resetUserFactors(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	actor := principal.User
+	// Removing your own factors needs your password, which this
+	// administrative reset does not ask for.
+	if actor.ID == id {
+		writeError(w, http.StatusForbidden, "cannot_reset_own_security", "Remove your own sign-in methods from your account security settings.")
+		return
+	}
 	target, err := s.userRole(r, id)
 	if err != nil {
 		writeError(w, http.StatusNotFound, "user_not_found", "That user does not exist.")

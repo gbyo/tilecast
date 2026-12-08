@@ -4032,7 +4032,9 @@ paths:
       operationId: resetUserSecurity
       description: >-
         Owner/Administrator recovery path. Clears every factor, revokes the
-        account's sessions, and records an audit entry.
+        account's sessions, and records an audit entry. An account cannot reset
+        its own factors here (`cannot_reset_own_security`); it removes them
+        from its own security settings, which require the password.
       parameters:
         - in: path
           name: id
@@ -4044,7 +4046,7 @@ paths:
           schema: { type: string }
       responses:
         "204": { description: Factors cleared }
-        "403": { description: Insufficient role }
+        "403": { description: "Insufficient role, or the caller's own account" }
         "404": { description: User not found }
   /api/v1/users/{id}/permanent:
     delete:

@@ -2211,7 +2211,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Owner/Administrator recovery path. Clears every factor, revokes the account's sessions, and records an audit entry. */
+    /** @description Owner/Administrator recovery path. Clears every factor, revokes the account's sessions, and records an audit entry. An account cannot reset its own factors here (`cannot_reset_own_security`); it removes them from its own security settings, which require the password. */
     post: operations["resetUserSecurity"];
     delete?: never;
     options?: never;
@@ -22572,7 +22572,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Insufficient role */
+      /** @description Insufficient role, or the caller's own account */
       403: {
         headers: {
           [name: string]: unknown;
