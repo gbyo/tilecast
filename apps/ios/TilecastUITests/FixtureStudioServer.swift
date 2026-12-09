@@ -151,6 +151,8 @@ final class FixtureStudioServer: @unchecked Sendable {
         <p id="opened"></p>
         <p><button id="pair-screen" type="button">Pair screen</button></p>
         <p id="pair-opened"></p>
+        <p><button id="choose" type="button">Choose a fixture</button></p>
+        <p id="result"></p>
         <p id="ended">Ended 0</p>
         <p>
         <button id="haptic" type="button">Haptic</button>
@@ -253,6 +255,13 @@ final class FixtureStudioServer: @unchecked Sendable {
           }
           if (message?.type === "presentation/ended") {
             document.getElementById("ended").textContent = `Ended ${++ended}`;
+            // Studio settles the one request that opened the presentation.
+            const { presentationId, outcome, value } = message.payload;
+            if (presentationId === pendingChoice) {
+              pendingChoice = null;
+              document.getElementById("result").textContent =
+                `Result ${outcome ?? "cancelled"}${value ? ` ${value.choice}` : ""}`;
+            }
             return true;
           }
           if (message?.type === "alert/action") {
@@ -311,6 +320,23 @@ final class FixtureStudioServer: @unchecked Sendable {
           });
         });
         let presentations = 0;
+        let pendingChoice = null;
+        // A result picker: bounded input in, one typed result out. It is not
+        // dismissible, so the native Cancel asks the page instead.
+        document.getElementById("choose").addEventListener("click", async () => {
+          const presentationId = `p-${documentId}-${++presentations}`;
+          const reply = handler && await send("presentation/open", {
+            presentationId,
+            path: "/__native/modal/fixture/choose",
+            title: "Choose Fixture",
+            size: "compact",
+            dismissible: false,
+            input: { options: ["Alpha", "Beta"] },
+            result: "fixture-choice",
+          });
+          if (reply?.ok) pendingChoice = presentationId;
+          document.getElementById("result").textContent = reply?.ok ? "Choosing" : "Chose in page";
+        });
         document.getElementById("open-sheet").addEventListener("click", async () => {
           const reply = handler && await send("presentation/open", {
             presentationId: `p-${documentId}-${++presentations}`,
@@ -351,7 +377,10 @@ final class FixtureStudioServer: @unchecked Sendable {
           }
           if (config?.payload?.capabilities?.nativeNavigation !== true) return;
           await send("frontend/ready", {
-            capabilities: { nativePresentations: true, nativeAlerts: true, nativeMediaIntake: true, deepLinks: true },
+            capabilities: {
+              nativePresentations: true, presentationWorkflows: true, nativeAlerts: true,
+              nativeMediaIntake: true, deepLinks: true,
+            },
           });
           const reply = await send("navigation/catalog", catalog);
           if (reply.ok) document.getElementById("sidebar").hidden = true;
@@ -373,6 +402,7 @@ final class FixtureStudioServer: @unchecked Sendable {
         </head>
         <body>
         <p id="state">Idle</p>
+        <p id="input"></p>
         <p id="document"></p>
         <p id="action"></p>
         <p><button id="close" type="button">Close from page</button></p>
@@ -390,6 +420,7 @@ final class FixtureStudioServer: @unchecked Sendable {
         const handler = window.webkit?.messageHandlers?.tilecastNative;
         const send = (type, payload) => handler.postMessage({ version: 1, type, payload });
         let current = null;
+        let currentInput = null;
         let shown = 0;
         let scanRequests = 0;
         const pendingScans = new Set();
@@ -400,13 +431,19 @@ final class FixtureStudioServer: @unchecked Sendable {
           switch (message?.type) {
             case "presentation/show":
               current = payload.presentationId;
+              currentInput = payload.result === "fixture-choice" ? payload.input : null;
               history.replaceState(null, "", payload.path);
               text("state", `Showing ${location.pathname.slice("/__native/modal/".length)}, time ${++shown}`);
+              text("input", currentInput ? `Options ${currentInput.options.join(", ")}` : "");
               text("action", "");
               text("scan-result", "");
               void send("presentation/update", {
                 presentationId: current,
-                header: location.pathname.includes("/pair") ? {
+                header: currentInput ? {
+                  title: "Choose Fixture",
+                  navigation: "cancel",
+                  actions: [{ id: "choose", label: "Choose", icon: "select", role: "primary" }],
+                } : location.pathname.includes("/pair") ? {
                   title: "Pair Screen",
                   subtitle: "Made-up pairing",
                 } : {
@@ -427,12 +464,20 @@ final class FixtureStudioServer: @unchecked Sendable {
             case "presentation/action":
               if (payload.presentationId !== current) return false;
               text("action", `Action ${payload.actionId}`);
+              if (payload.actionId === "choose" && currentInput) {
+                void send("presentation/complete", {
+                  presentationId: current, value: { choice: currentInput.options[1] },
+                });
+              }
               return true;
             case "alert/action":
               text("chosen", `Sheet chose ${payload.actionId}`);
               return true;
             case "presentation/dismissed":
-              if (payload.presentationId === current) current = null;
+              if (payload.presentationId === current) {
+                current = null;
+                currentInput = null;
+              }
               history.replaceState(null, "", "/__native/modal");
               text("state", "Idle");
               return true;
@@ -480,7 +525,9 @@ final class FixtureStudioServer: @unchecked Sendable {
           if (config?.payload?.capabilities?.systemQrScanner !== true) {
             document.getElementById("scan").hidden = true;
           }
-          await send("frontend/ready", { capabilities: { nativePresentations: true, nativeAlerts: true } });
+          await send("frontend/ready", {
+            capabilities: { nativePresentations: true, presentationWorkflows: true, nativeAlerts: true },
+          });
           await send("presentation/ready", {});
         })();
         </script>
