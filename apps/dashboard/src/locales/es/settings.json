@@ -1217,7 +1217,7 @@
     "verify": "Verificar",
     "download": "Descargar",
     "restore": "Restaurar",
-    "deleteArchive": "Eliminar {{fileName}}",
+    "actionsFor": "Acciones para {{fileName}}",
     "recent": "Actividad reciente de copias",
     "jobInProgress": "{{kind}} en curso",
     "restoreTitle": "¿Restaurar {{fileName}}?",

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { CircleAlert, Ellipsis } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import { api } from "../../api/client";
 import type { PlaylistAssignment } from "../../api/types";
 import type { PackagePlaylist } from "../../api/domains/playlists";
@@ -32,12 +32,7 @@ import {
   CardHeader,
   CardTitle,
 } from "../../components/ui/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "../../components/ui/dropdown-menu";
+import { ActionMenuButton } from "../../components/studio/ActionMenu";
 import {
   Empty,
   EmptyContent,
@@ -396,22 +391,24 @@ function DefaultContentSection({
                     ? t("playback.changeForGroup", { name: group.name })
                     : t("playback.changeDefault")}
                 </Button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={<Button variant="ghost" size="icon-sm" />}
-                    aria-label={t("playback.moreDefaultActions")}
-                  >
-                    <Ellipsis aria-hidden="true" />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem
-                      variant="destructive"
-                      onClick={() => requestChange({ kind: "remove" })}
-                    >
-                      {t("playback.removeDefault")}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                <ActionMenuButton
+                  label={t("playback.moreDefaultActions")}
+                  variant="ghost"
+                  size="icon-sm"
+                  actions={[
+                    {
+                      actions: [
+                        {
+                          id: "remove",
+                          label: t("playback.removeDefault"),
+                          icon: "remove",
+                          role: "destructive",
+                          onSelect: () => requestChange({ kind: "remove" }),
+                        },
+                      ],
+                    },
+                  ]}
+                />
               </ItemActions>
             )}
           </Item>

@@ -27,10 +27,8 @@ import {
   FileImage,
   Folder,
   FolderPlus,
-  Library,
   Pencil,
   RotateCcw,
-  Tags,
   Trash2,
   Upload,
   X,
@@ -83,13 +81,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "../components/ui/dropdown-menu";
 import {
   Empty,
   EmptyContent,
@@ -2148,50 +2139,64 @@ export function ContentOrganizer({
         (permissions.createFolders ||
           permissions.createCollections ||
           permissions.createTags) && (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={<Button type="button" variant="outline" />}
-            >
-              <FolderPlus size={16} aria-hidden="true" />
-              {t("media.organize.organize")}
-              <ChevronDown size={14} aria-hidden="true" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              className="w-auto min-w-48"
-              aria-label={t("media.organize.sectionLabel")}
-            >
-              {permissions.createFolders && (
-                <DropdownMenuItem onClick={() => createOrganizer("folder")}>
-                  <FolderPlus size={15} aria-hidden="true" />{" "}
-                  {t("media.organizer.folderTitle")}
-                </DropdownMenuItem>
-              )}
-              {permissions.createCollections && (
-                <DropdownMenuItem onClick={() => createOrganizer("collection")}>
-                  <Library size={15} aria-hidden="true" />{" "}
-                  {t("media.organizer.collectionTitle")}
-                </DropdownMenuItem>
-              )}
-              {permissions.createTags && (
-                <DropdownMenuItem onClick={() => createOrganizer("tag")}>
-                  <Tags size={15} aria-hidden="true" />{" "}
-                  {t("media.organizer.tagTitle")}
-                </DropdownMenuItem>
-              )}
-              {(folders.length > 0 ||
-                collections.length > 0 ||
-                tags.length > 0) && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={manageOrganization}>
-                    <Pencil size={15} aria-hidden="true" />{" "}
-                    {t("media.organize.manage")}
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <ActionMenuButton
+            label={t("media.organize.sectionLabel")}
+            actions={[
+              {
+                actions: [
+                  ...(permissions.createFolders
+                    ? [
+                        {
+                          id: "folder",
+                          label: t("media.organizer.folderTitle"),
+                          icon: "folder",
+                          onSelect: () => createOrganizer("folder"),
+                        },
+                      ]
+                    : []),
+                  ...(permissions.createCollections
+                    ? [
+                        {
+                          id: "collection",
+                          label: t("media.organizer.collectionTitle"),
+                          icon: "collection",
+                          onSelect: () => createOrganizer("collection"),
+                        },
+                      ]
+                    : []),
+                  ...(permissions.createTags
+                    ? [
+                        {
+                          id: "tag",
+                          label: t("media.organizer.tagTitle"),
+                          icon: "tag",
+                          onSelect: () => createOrganizer("tag"),
+                        },
+                      ]
+                    : []),
+                ],
+              },
+              {
+                actions:
+                  folders.length > 0 ||
+                  collections.length > 0 ||
+                  tags.length > 0
+                    ? [
+                        {
+                          id: "manage",
+                          label: t("media.organize.manage"),
+                          icon: "rename",
+                          onSelect: manageOrganization,
+                        },
+                      ]
+                    : [],
+              },
+            ]}
+          >
+            <FolderPlus size={16} aria-hidden="true" />
+            {t("media.organize.organize")}
+            <ChevronDown size={14} aria-hidden="true" />
+          </ActionMenuButton>
         )}
       {assetIds.length > 0 && (
         <div
@@ -2249,24 +2254,26 @@ export function ContentOrganizer({
                 </Button>
               )}
               {archiveMode && permissions.remove && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <Button variant="outline" size="sm" disabled={busy} />
-                    }
-                  >
-                    {t("common:a11y.more")} <ChevronDown aria-hidden="true" />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem
-                      variant="destructive"
-                      onClick={() => void run(onDelete)}
-                    >
-                      <Trash2 aria-hidden="true" />
-                      {t("media.action.deletePermanently")}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                <ActionMenuButton
+                  label={t("common:a11y.more")}
+                  size="sm"
+                  disabled={busy}
+                  actions={[
+                    {
+                      actions: [
+                        {
+                          id: "delete",
+                          label: t("media.action.deletePermanently"),
+                          icon: "delete",
+                          role: "destructive",
+                          onSelect: () => void run(onDelete),
+                        },
+                      ],
+                    },
+                  ]}
+                >
+                  {t("common:a11y.more")} <ChevronDown aria-hidden="true" />
+                </ActionMenuButton>
               )}
             </span>
           </div>

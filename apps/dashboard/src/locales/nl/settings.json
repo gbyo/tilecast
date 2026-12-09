@@ -1217,7 +1217,7 @@
     "verify": "Verifieer",
     "download": "Downloaden",
     "restore": "Herstellen",
-    "deleteArchive": "{{fileName}} verwijderen",
+    "actionsFor": "Acties voor {{fileName}}",
     "recent": "Recente back-upactiviteit",
     "jobInProgress": "{{kind}} wordt uitgevoerd",
     "restoreTitle": "{{fileName}} herstellen?",

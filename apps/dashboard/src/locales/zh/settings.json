@@ -1217,7 +1217,7 @@
     "verify": "验证",
     "download": "下载",
     "restore": "恢复",
-    "deleteArchive": "删除{{fileName}}",
+    "actionsFor": "{{fileName}}的操作",
     "recent": "最近的备份活动",
     "jobInProgress": "{{kind}} 进行中",
     "restoreTitle": "恢复{{fileName}}？",

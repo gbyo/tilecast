@@ -2069,7 +2069,7 @@
     "verify": "যাচাই করুন",
     "download": "ডাউনলোড করুন",
     "restore": "পুনরুদ্ধার করুন",
-    "deleteArchive": "{{fileName}} মুছুন",
+    "actionsFor": "{{fileName}}-এর কাজ",
     "recent": "সাম্প্রতিক ব্যাকআপ অ্যাক্টিভিটি",
     "jobInProgress": "{{kind}} চলছে",
     "restoreTitle": "{{fileName}} পুনরুদ্ধার করবেন?",

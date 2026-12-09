@@ -1217,7 +1217,7 @@
     "verify": "Проверить",
     "download": "Скачать",
     "restore": "Восстановить",
-    "deleteArchive": "Удалить {{fileName}}",
+    "actionsFor": "Действия для {{fileName}}",
     "recent": "Недавняя активность копий",
     "jobInProgress": "{{kind}} выполняется",
     "restoreTitle": "Восстановить {{fileName}}?",
