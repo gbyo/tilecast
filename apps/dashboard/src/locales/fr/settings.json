@@ -1830,6 +1830,7 @@
     "overrides_other": "Remplacements {{count}}",
     "resetAll": "Réinitialiser tous les remplacements",
     "resetTitle": "Réinitialiser chaque remplacement de paramètres de lecteur ?",
+    "resetErrorTitle": "Les remplacements n'ont pas été réinitialisés.",
     "resetDescription": "Cela efface tous les remplacements de paramètres du joueur pour cette cible. Cela ne peut pas être annulé.",
     "keepOverrides": "Conserver les remplacements",
     "resetting": "Réinitialisation…",

@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import {
   groupDetailTabs,
@@ -16,18 +16,21 @@ const sectionTab: Record<DirtySection, GroupDetailTab> = {
 
 /**
  * URL-backed tab selection with one discard guard. A section reports whether
- * it holds unsaved work; leaving its tab then waits for the person to keep
- * editing or discard. Only the visible tab can be dirty, because the others
- * are not mounted.
+ * it holds unsaved work; leaving its tab then waits for confirmLeave, which
+ * resolves true when the person discards. Only the visible tab can be dirty,
+ * because the others are not mounted.
  */
-export function useDisplayGroupTabNavigation() {
+export function useDisplayGroupTabNavigation(
+  confirmLeave: (section: DirtySection) => Promise<boolean>,
+) {
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = normalizeGroupDetailTab(searchParams.get("tab"));
   const [dirty, setDirty] = useState<Record<DirtySection, boolean>>({
     display: false,
     policy: false,
   });
-  const [pending, setPending] = useState<GroupDetailTab | null>(null);
+  // A second tab change while the prompt shows does nothing.
+  const asking = useRef(false);
 
   const reportDisplayDirty = useCallback(
     (value: boolean) => setDirty((current) => ({ ...current, display: value })),
@@ -48,7 +51,6 @@ export function useDisplayGroupTabNavigation() {
     if (destination === "overview") next.delete("tab");
     else next.set("tab", destination);
     setSearchParams(next);
-    setPending(null);
     setDirty({ display: false, policy: false });
   };
 
@@ -56,7 +58,15 @@ export function useDisplayGroupTabNavigation() {
     if (!groupDetailTabs.includes(requested as GroupDetailTab)) return;
     if (requested === tab) return;
     if (dirtySection) {
-      setPending(requested as GroupDetailTab);
+      if (asking.current) return;
+      asking.current = true;
+      void confirmLeave(dirtySection)
+        .then((discard) => {
+          if (discard) commit(requested as GroupDetailTab);
+        })
+        .finally(() => {
+          asking.current = false;
+        });
       return;
     }
     commit(requested as GroupDetailTab);
@@ -69,11 +79,5 @@ export function useDisplayGroupTabNavigation() {
     reportPolicyDirty,
     /** For the "Unsaved" badge on the Player policy tab. */
     policyUnsaved: dirty.policy,
-    /** The section whose discard prompt is showing, if any. */
-    promptSection: pending ? dirtySection : null,
-    keepEditing: () => setPending(null),
-    discard: () => {
-      if (pending) commit(pending);
-    },
   };
 }

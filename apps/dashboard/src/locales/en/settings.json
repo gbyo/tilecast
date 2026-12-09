@@ -1820,6 +1820,7 @@
     "overrides_other": "{{count}} overrides",
     "resetAll": "Reset all overrides",
     "resetTitle": "Reset every player-setting override?",
+    "resetErrorTitle": "The overrides were not reset.",
     "resetDescription": "This clears every player-setting override for this target. This cannot be undone.",
     "keepOverrides": "Keep overrides",
     "resetting": "Resetting…",

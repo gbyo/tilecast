@@ -191,7 +191,9 @@ describe("unsaved Span wall protection", () => {
     await user.click(
       await screen.findByRole("button", { name: "Discard changes" }),
     );
-    expect(screen.getByTestId("url")).toHaveTextContent("tab=members");
+    await waitFor(() =>
+      expect(screen.getByTestId("url")).toHaveTextContent("tab=members"),
+    );
     expect(api.updateSpanGeometry).not.toHaveBeenCalled();
 
     // The draft is gone: coming back shows the saved wall.
@@ -360,7 +362,9 @@ describe("Display and Player policy guards", () => {
     await user.click(
       await screen.findByRole("button", { name: "Discard changes" }),
     );
-    expect(screen.getByTestId("url")).toHaveTextContent("tab=display");
+    await waitFor(() =>
+      expect(screen.getByTestId("url")).toHaveTextContent("tab=display"),
+    );
 
     // Display is clean, so leaving it is free.
     await waitFor(() =>
@@ -380,7 +384,9 @@ describe("Display and Player policy guards", () => {
     await user.click(
       await screen.findByRole("button", { name: "Discard changes" }),
     );
-    expect(screen.getByTestId("url")).toHaveTextContent("tab=policy");
+    await waitFor(() =>
+      expect(screen.getByTestId("url")).toHaveTextContent("tab=policy"),
+    );
 
     // The wall's flag did not leak onto the policy tab.
     await user.click(tab("Overview"));
