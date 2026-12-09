@@ -156,7 +156,7 @@ export function PlaylistPicker({
     openForResult,
     onConfirm,
     onClose,
-    unavailable: t("picker.playlist.selectionUnavailable"),
+    unavailable: t("picker.errors.selectionUnavailable"),
   });
   useEffect(() => {
     session.current = {
@@ -166,7 +166,7 @@ export function PlaylistPicker({
       openForResult,
       onConfirm,
       onClose,
-      unavailable: t("picker.playlist.selectionUnavailable"),
+      unavailable: t("picker.errors.selectionUnavailable"),
     };
   });
   const nativeRequest = open && frame === "native";

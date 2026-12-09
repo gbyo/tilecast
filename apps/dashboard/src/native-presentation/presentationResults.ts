@@ -14,6 +14,9 @@ import { z } from "zod";
  */
 const resourceId = z.string().min(1).max(128);
 
+/** The most assets one content selection names. */
+export const CONTENT_SELECTION_MAX_IDS = 500;
+
 export const presentationResultSchemas = {
   "playlist-selection": z
     .object({
@@ -23,6 +26,22 @@ export const presentationResultSchemas = {
       published: z.boolean().optional(),
     })
     .strict(),
+  /** Assets the caller reloads, or a request to create a Widget instead. */
+  "content-selection": z.discriminatedUnion("kind", [
+    z
+      .object({
+        kind: z.literal("assets"),
+        ids: z.array(resourceId).min(1).max(CONTENT_SELECTION_MAX_IDS),
+      })
+      .strict(),
+    z.object({ kind: z.literal("create-widget") }).strict(),
+  ]),
+  /** A data source the caller finds in its own list, no source, or Connect. */
+  "data-source-selection": z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("source"), id: resourceId }).strict(),
+    z.object({ kind: z.literal("none") }).strict(),
+    z.object({ kind: z.literal("connect") }).strict(),
+  ]),
 } as const;
 
 export type PresentationResultType = keyof typeof presentationResultSchemas;
@@ -44,5 +63,7 @@ export function parsePresentationResult<Type extends PresentationResultType>(
   value: unknown,
 ): PresentationResultValue<Type> | null {
   const parsed = presentationResultSchemas[type].safeParse(value);
-  return parsed.success ? parsed.data : null;
+  // Each schema parses to its own result type; TypeScript cannot narrow the
+  // indexed union by the generic key.
+  return parsed.success ? (parsed.data as PresentationResultValue<Type>) : null;
 }

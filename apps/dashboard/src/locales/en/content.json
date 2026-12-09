@@ -312,7 +312,10 @@
       "addError": "Content could not be added.",
       "addFailed": "Some content could not be added.",
       "selectionName": "Content selection",
-      "tryAgain": "Try again"
+      "tryAgain": "Try again",
+      "selectionUnavailable": "That choice is no longer available. Choose again.",
+      "pickerUnavailable": "This picker could not open. Close it and try again.",
+      "selectionNotReturned": "Your choice could not be returned. Try again, or cancel."
     },
     "footer": {
       "adding": "Adding…",
@@ -374,10 +377,7 @@
       "managedTitle": "Managed presentations",
       "managedDescription": "Created and updated by installed extensions. Preview or use them without editing their contents.",
       "managedPending": "Waiting for the extension to create its presentation. It will appear here automatically.",
-      "noManagedPresentations": "No managed presentations found.",
-      "selectionUnavailable": "That choice is no longer available. Choose again.",
-      "pickerUnavailable": "This picker could not open. Close it and try again.",
-      "selectionNotReturned": "Your choice could not be returned. Try again, or cancel."
+      "noManagedPresentations": "No managed presentations found."
     },
     "toolbar": {
       "allCollections": "All collections",

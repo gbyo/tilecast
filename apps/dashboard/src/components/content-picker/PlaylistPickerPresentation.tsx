@@ -43,7 +43,7 @@ export function PlaylistPickerPresentation() {
   const parsed = playlistPickerInput.safeParse(presentation?.input ?? null);
   // Input is untrusted: the route also opens without one, from a link.
   if (presentation?.resultType !== "playlist-selection" || !parsed.success) {
-    return <Unavailable message={t("picker.playlist.pickerUnavailable")} />;
+    return <Unavailable message={t("picker.errors.pickerUnavailable")} />;
   }
   return <Picker input={parsed.data} />;
 }
@@ -123,7 +123,7 @@ function Picker({ input }: { input: PlaylistPickerInput }) {
       {failed && (
         <Alert variant="destructive">
           <AlertDescription>
-            {t("picker.playlist.selectionNotReturned")}
+            {t("picker.errors.selectionNotReturned")}
           </AlertDescription>
         </Alert>
       )}

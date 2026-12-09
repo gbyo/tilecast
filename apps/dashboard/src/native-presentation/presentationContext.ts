@@ -92,12 +92,18 @@ export function usePresentationChrome(
           ...(header?.actions ?? []),
           ...(header?.menu ?? []),
         ].find((item) => item.id === actionId);
-        // Older hosts may not render the optional state, and an action
-        // already in flight can arrive after Studio disabled it.
-        if (actionId === "back" && header?.navigation === "back") {
+        // Navigation actions are not in the action list. The app reports
+        // cancel only for a presentation that is not dismissible, so Studio
+        // decides, for example by asking before it discards changes.
+        if (
+          (actionId === "back" || actionId === "cancel") &&
+          header?.navigation === actionId
+        ) {
           onAction?.(actionId);
           return;
         }
+        // Older hosts may not render the optional state, and an action
+        // already in flight can arrive after Studio disabled it.
         if (action && !action.disabled && !action.busy) {
           onAction?.(actionId);
         }
