@@ -387,7 +387,10 @@
       "managedTitle": "Présentations gérées",
       "managedDescription": "Créées et mises à jour par les extensions installées. Prévisualisez-les ou utilisez-les sans modifier leur contenu.",
       "managedPending": "En attente de la création de la présentation par l’extension. Elle apparaîtra ici automatiquement.",
-      "noManagedPresentations": "Aucune présentation gérée trouvée."
+      "noManagedPresentations": "Aucune présentation gérée trouvée.",
+      "selectionUnavailable": "Ce choix n'est plus disponible. Choisissez à nouveau.",
+      "pickerUnavailable": "Ce sélecteur n'a pas pu s'ouvrir. Fermez-le et réessayez.",
+      "selectionNotReturned": "Votre choix n'a pas pu être transmis. Réessayez ou annulez."
     },
     "toolbar": {
       "allCollections": "Toutes les collections",

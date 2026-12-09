@@ -1,0 +1,145 @@
+# iOS presentation inventory
+
+This inventory lists the Studio popup surfaces and the presentation that each
+one uses in the iOS app. It supports [Native presentations](ios-app.md#native-presentations).
+Paths are relative to `apps/dashboard/src` unless they start with `plugins/`.
+
+Update this file when you add, move, or remove a Studio dialog, drawer, sheet,
+popover, or menu. A browser always keeps the web surface. The categories below
+apply to the iOS app only.
+
+## Categories
+
+| Category             | iOS behavior                                                                                       |
+| -------------------- | -------------------------------------------------------------------------------------------------- |
+| Native sheet         | A route below `/__native/modal`. The main page opens it by identifier. The sheet saves on its own. |
+| Result picker        | A route that returns a typed result to the main page with `presentation/complete`.                 |
+| Native alert         | `useConfirm` with a plain-text body. The app shows a native alert.                                 |
+| Confirmation to move | A local `AlertDialog` or `Dialog` that only confirms. It must move to `useConfirm`.                |
+| Action menu          | `ActionMenu`. A coarse pointer on a phone gets a Drawer.                                           |
+| Contextual           | A popover, filter panel, or menu attached to a control. It stays in the page.                      |
+| Page draft           | The surface edits unsaved state of the page beneath. It stays in the page.                         |
+| Secret               | The surface shows or accepts a password, a recovery code, or a one-time link. It stays local.      |
+| Frame to consolidate | A second adaptive Dialog and Drawer frame. It must move to `WorkflowDialog`.                       |
+
+A secret surface must never use presentation input or results. The bridge does
+not carry credentials, and a second page must not show a secret that the first
+page asked for.
+
+## Native sheets
+
+| Surface                                               | Route                                                                                                    |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Live Stream                                           | `live-stream/:screenId`                                                                                  |
+| Layout and playlist previews                          | `layout-preview/:id`, `playlist-preview/:id`                                                             |
+| Media asset details                                   | `asset/:id`                                                                                              |
+| Activity incident details                             | `activity-incident/:id`                                                                                  |
+| Update deployment status                              | `update-deployment/:id`                                                                                  |
+| Pair Screen and Add Screen                            | `pair-screen`, `pair-screen/:requestId`, `add-screen`                                                    |
+| Playlist create, details, history, and item inspector | `playlist-create`, `playlist-details/:id/:tab?`, `playlist-history/:id`, `playlist-item/:id/:itemId`     |
+| Display Group create, edit, and Add Screens           | `display-group-create`, `display-group-edit/:id`, `display-group-add-screens/:id`                        |
+| Quick Present and AirPlay                             | `quick-present/:targetType/:id`, `airplay/:targetType/:id`                                               |
+| Media folders, collections, and tags                  | `media-organizer-create/:kind`, `media-organizer-manage`                                                 |
+| Plugin repository and package review                  | `plugin-repository-add`, `package-review/:mode/:id`                                                      |
+| Fonts                                                 | `font-google`, `font-upload`                                                                             |
+| Roles                                                 | `role/:mode/:key?`                                                                                       |
+| Player release and deployment workflows               | `player-deploy/:family/:releaseId?/:screenId?`, `player-release-source`, `player-release-upload/:family` |
+
+Playlist details, history, and the item inspector open natively only when the
+playlist editor has no unsaved changes or pending writes.
+
+## Result pickers
+
+| Surface          | Route             | Result               | Callers that use it                                                                    |
+| ---------------- | ----------------- | -------------------- | -------------------------------------------------------------------------------------- |
+| `PlaylistPicker` | `playlist-picker` | `playlist-selection` | Layout editor, Campaigns, Fleet bulk, Quick Present, Schedules, hosted playlist fields |
+
+`PlaylistPicker` uses the native sheet only for a caller that needs the
+selection alone. These callers keep the web dialog:
+
+- `PlaylistEditor`, which keeps the picker open with `confirming` and `confirmError` while it adds the Layout.
+- `ScreenPlaybackCard`, which shows Player compatibility guidance and takes package playlists by identity.
+- A picker that opens inside a native sheet. The presentation page does not open a second sheet.
+
+Not yet result pickers: `ContentPicker` (asset selection and upload),
+`DataSourcePicker`, and the selection steps of Organize selection in the media
+library.
+
+## Native alerts and confirmations to move
+
+`useConfirm` already gives a native alert in media library actions, Mosaic,
+Pair Screen repair and replace, Display Group delete, notification webhooks,
+settings operations and diagnostics, integration tokens, plugin connections,
+consents, webhook tokens, parked deliveries, hosted instances, Browser Player
+recovery links, and the unsaved-change guards of Settings, Schedules,
+`PlaylistEditor`, and Forms.
+
+These confirmations are local dialogs. Each one must move to `useConfirm`:
+
+- `PlaylistEditor`: remove item, delete playlist.
+- `PlaylistItemInspector`: remove item.
+- `pages/ContentPage.tsx`: `ManageOrganizerRow` delete.
+- `pages/CampaignsPage.tsx`: archive campaign.
+- `pages/DataSourcesPage.tsx`: delete data source.
+- `pages/LayoutsPage.tsx`: delete Layout.
+- `schedules/ScheduleDeleteDialog.tsx`.
+- `settings/PlayerPolicyEditor.tsx`: reset overrides.
+- `plugins/detail/PackageManagement.tsx`: roll back, remove.
+- `settings/player-updates/`: purge, cancel deployment.
+- `screens/groups/DiscardChangesDialog.tsx` and the policy discard dialog in `pages/ScreensPage.tsx`.
+
+`DeleteWidgetDialog`, `PluginActionsMenu` removal blockers, and the backup
+restore plan show structured content. They stay dialogs or become sheets.
+
+## Action menus
+
+`components/studio/ActionMenu.tsx` gives row and header menus a Drawer on a
+phone with a coarse pointer. Context menus open on a pointer only, so each one
+also has an `ActionMenu` button. Users: screen fleet rows, Display Group
+headers and lists, widget cards and lists, playlist timeline items, schedule
+rows, Layout library, playlist library, data sources, the media library, the
+schedule editor header, and Forms field menus.
+
+## Contextual surfaces
+
+These stay in the page: `DateInput`, `PlayerCompatibilityHelp`, playback
+calendar blocks, widget preview controls, notifications, the command palette,
+sort and view menus, `NavUser`, the editor header slot, and the filter panels
+(`FilterBar`, `MediaFilters`, `ScheduleFilters`, `FleetFilters`, the Activity
+proof filters, and the `ContentPicker` toolbar).
+
+## Page drafts
+
+These edit state of the page beneath, so they stay in the page:
+
+- Layout editor menus, popovers, inspector, layers, rename, and history.
+- Schedule outcome review.
+- Widget editor details, usage, and diagnostics panels.
+- Forms field inspector, response review, and record transition notes.
+- Content Review and Content Submission review sheets.
+- Screen detail panel and Dependency Explorer inspector.
+- `ContentPicker` in the playlist editor, which stays open when an add fails.
+
+## Secrets
+
+These stay local in the page that asked:
+
+- `pages/SecurityPage.tsx`: password dialogs and recovery codes.
+- `pages/ScreensPage.tsx`: the takeover password step.
+- `settings/system/SystemUpdates.tsx`: the install password.
+- `screens/browser/BrowserPlayerControls.tsx`: the one-time recovery link.
+- `pages/UsersPage.tsx`: the initial password of a new user.
+- `settings/PresentationNetworksPanel.tsx`: write-only network secrets.
+
+## Frames to consolidate
+
+- `plugins/detail/ResponsiveDialog.tsx`, used by `PackageReviewDialog` and `AddCustomRepositoryDialog`.
+- `settings/player-updates/` `UpdateSurface`.
+- The panel mode of `content/DataSourceCreateFlow.tsx`.
+
+## Device verification
+
+Simulator and browser tests do not qualify a presentation. Each new native
+sheet and result picker needs a check on a physical iPhone and iPad. Check
+dismissal, the keyboard, VoiceOver, Dynamic Type, and the result on the main
+page. Record the check in the pull request.

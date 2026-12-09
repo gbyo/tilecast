@@ -624,7 +624,10 @@
       "managedTitle": "托管演示文稿",
       "managedDescription": "由已安装的扩展创建和更新。无需编辑内容即可预览或使用。",
       "managedPending": "正在等待扩展创建演示文稿。创建后将自动显示在此处。",
-      "noManagedPresentations": "未找到托管演示文稿。"
+      "noManagedPresentations": "未找到托管演示文稿。",
+      "selectionUnavailable": "该选项已不可用。请重新选择。",
+      "pickerUnavailable": "无法打开此选择器。请关闭后重试。",
+      "selectionNotReturned": "无法返回您的选择。请重试或取消。"
     },
     "toolbar": {
       "allCollections": "所有集合",

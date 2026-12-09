@@ -374,7 +374,10 @@
       "managedTitle": "Beheerde presentaties",
       "managedDescription": "Gemaakt en bijgewerkt door geïnstalleerde extensies. Bekijk of gebruik ze zonder de inhoud te wijzigen.",
       "managedPending": "Wachten tot de extensie de presentatie maakt. Deze verschijnt hier automatisch.",
-      "noManagedPresentations": "Geen beheerde presentaties gevonden."
+      "noManagedPresentations": "Geen beheerde presentaties gevonden.",
+      "selectionUnavailable": "Die keuze is niet meer beschikbaar. Kies opnieuw.",
+      "pickerUnavailable": "Deze kiezer kon niet worden geopend. Sluit hem en probeer het opnieuw.",
+      "selectionNotReturned": "Je keuze kon niet worden doorgegeven. Probeer het opnieuw of annuleer."
     },
     "toolbar": {
       "allCollections": "Alle collecties",
