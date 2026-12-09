@@ -50,19 +50,25 @@ playlist editor has no unsaved changes or pending writes.
 
 ## Result pickers
 
-| Surface          | Route             | Result               | Callers that use it                                                                    |
-| ---------------- | ----------------- | -------------------- | -------------------------------------------------------------------------------------- |
-| `PlaylistPicker` | `playlist-picker` | `playlist-selection` | Layout editor, Campaigns, Fleet bulk, Quick Present, Schedules, hosted playlist fields |
+| Surface            | Route                | Result                  | Callers that use it                                                                    |
+| ------------------ | -------------------- | ----------------------- | -------------------------------------------------------------------------------------- |
+| `PlaylistPicker`   | `playlist-picker`    | `playlist-selection`    | Layout editor, Campaigns, Fleet bulk, Quick Present, Schedules, hosted playlist fields |
+| `ContentPicker`    | `content-picker`     | `content-selection`     | Layout editor, Quick Present, Widget media fields, definition media fields             |
+| `DataSourcePicker` | `data-source-picker` | `data-source-selection` | Layout bindings, definition data fields                                                |
 
-`PlaylistPicker` uses the native sheet only for a caller that needs the
+A result picker uses the native sheet only for a caller that needs the
 selection alone. These callers keep the web dialog:
 
 - `PlaylistEditor`, which keeps the picker open with `confirming` and `confirmError` while it adds the Layout.
 - `ScreenPlaybackCard`, which shows Player compatibility guidance and takes package playlists by identity.
+- A `DataSourcePicker` whose field offers more than 300 sources, because the ids do not fit the input.
 - A picker that opens inside a native sheet. The presentation page does not open a second sheet.
 
-Not yet result pickers: `ContentPicker` (asset selection and upload),
-`DataSourcePicker`, and the selection steps of Organize selection in the media
+`ContentPicker` sets `selectionOnly` for a native sheet. The sheet can upload
+media, so it is not read-only and the main page refetches when it ends. Create
+Widget and Connect data return to the main page, which runs them.
+
+Not yet result pickers: the selection steps of Organize selection in the media
 library.
 
 ## Native alerts and confirmations to move
