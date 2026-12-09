@@ -14,6 +14,7 @@ a current contract or source comment references them.
 ## Records
 
 - [Native Player Core readiness](player-core-readiness.md)
+- [iOS adaptive presentations qualification](ios-adaptive-presentations.md)
 - [External Widget sandbox spike](widget-sandbox-spike.md)
 - [Tilecast Edge records](edge/)
 
