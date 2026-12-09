@@ -33,16 +33,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { PageHeader } from "../components/PageHeader";
 import { DateInput, DateTimeInput } from "../components/date-picker";
 import { Alert, AlertDescription } from "../components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "../components/ui/alert-dialog";
+import { useConfirm } from "../components/ConfirmDialog";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Checkbox } from "../components/ui/checkbox";
@@ -404,7 +395,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
   const [destinationType, setDestinationType] =
     useState<CampaignDestination["type"]>("screen");
   const [destination, setDestination] = useState("");
-  const [confirmingArchive, setConfirmingArchive] = useState(false);
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const [expandedBlockId, setExpandedBlockId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -719,7 +710,18 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                   <DropdownMenuItem
                     variant="destructive"
                     disabled={dirty || authoringBusy || save.isPending}
-                    onClick={() => setConfirmingArchive(true)}
+                    onClick={() => {
+                      void confirm({
+                        title: t("campaigns.editor.archiveTitle", {
+                          name: campaign.name,
+                        }),
+                        body: t("campaigns.editor.archiveBody"),
+                        action: t("campaigns.editor.archiveConfirm"),
+                        destructive: true,
+                      }).then((confirmed) => {
+                        if (confirmed) archive.mutate();
+                      });
+                    }}
                   >
                     <Archive aria-hidden="true" />
                     {t("campaigns.editor.archiveButton")}
@@ -751,35 +753,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
           </AlertDescription>
         </Alert>
       )}
-      <AlertDialog
-        open={confirmingArchive}
-        onOpenChange={(open) => {
-          if (!open) setConfirmingArchive(false);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("campaigns.editor.archiveTitle", { name: campaign.name })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("campaigns.editor.archiveBody")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common:actions.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={archive.isPending}
-              onClick={() => {
-                setConfirmingArchive(false);
-                archive.mutate();
-              }}
-            >
-              {t("campaigns.editor.archiveConfirm")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {confirmDialog}
       {(save.error ||
         publish.error ||
         restore.error ||

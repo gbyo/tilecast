@@ -482,23 +482,27 @@ describe("DisplayGroupDetailPage sections", () => {
       await screen.findByRole("tab", { name: /Player policy.*Unsaved/ }),
     ).toBeInTheDocument();
 
+    mocks.confirm.mockResolvedValueOnce(false);
     await user.click(screen.getByRole("tab", { name: "Overview" }));
-    expect(
-      await screen.findByRole("heading", {
-        name: "Discard unsaved group settings?",
-      }),
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Keep editing" }));
+    await waitFor(() =>
+      expect(mocks.confirm).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: "Discard unsaved group settings?",
+          action: "Discard changes",
+          cancel: "Keep editing",
+          destructive: true,
+        }),
+      ),
+    );
     expect(screen.getByRole("tab", { selected: true })).toHaveTextContent(
       "Player policy",
     );
 
     await user.click(screen.getByRole("tab", { name: "Overview" }));
-    await user.click(
-      await screen.findByRole("button", { name: "Discard changes" }),
-    );
-    expect(screen.getByRole("tab", { selected: true })).toHaveTextContent(
-      "Overview",
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { selected: true })).toHaveTextContent(
+        "Overview",
+      ),
     );
     expect(
       screen.queryByRole("button", { name: "Make policy dirty" }),

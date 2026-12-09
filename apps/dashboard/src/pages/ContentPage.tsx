@@ -62,16 +62,6 @@ import type {
   MediaFacetValues,
 } from "../components/content/mediaToolbarModel";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "../components/ui/alert-dialog";
 import { AttachmentAction } from "../components/ui/attachment";
 import { UploadAttachment } from "../components/content-picker/UploadAttachment";
 import { Badge } from "../components/ui/badge";
@@ -1803,7 +1793,7 @@ function ManageOrganizerRow({
       setBusy(false);
     }
   };
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const { confirm, dialog: confirmDialog } = useConfirm();
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2">
       {editing ? (
@@ -1858,36 +1848,23 @@ function ManageOrganizerRow({
               variant="destructive"
               size="sm"
               disabled={busy}
-              onClick={() => setConfirmDelete(true)}
+              onClick={() => {
+                void confirm({
+                  title: t("media.manage.deleteTitle", { name }),
+                  body: confirmDescription,
+                  action: t("common:actions.delete"),
+                  cancel: t("media.manage.keep"),
+                  destructive: true,
+                }).then((confirmed) => {
+                  if (confirmed) void run(onDelete);
+                });
+              }}
             >
               <Trash2 size={13} aria-hidden="true" />{" "}
               {t("common:actions.delete")}
             </Button>
           </span>
-          <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>
-                  {t("media.manage.deleteTitle", { name })}
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                  {confirmDescription}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{t("media.manage.keep")}</AlertDialogCancel>
-                <AlertDialogAction
-                  disabled={busy}
-                  onClick={() => {
-                    setConfirmDelete(false);
-                    void run(onDelete);
-                  }}
-                >
-                  {t("common:actions.delete")}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          {confirmDialog}
         </>
       )}
       {error && <FieldError>{error}</FieldError>}

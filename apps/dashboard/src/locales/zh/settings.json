@@ -1809,6 +1809,7 @@
     "overrides_other": "{{count}} 覆盖",
     "resetAll": "重置所有覆盖",
     "resetTitle": "重置每个玩家设置覆盖？",
+    "resetErrorTitle": "未能重置覆盖设置。",
     "resetDescription": "这会清除该目标的每个玩家设置覆盖。此操作无法撤消。",
     "keepOverrides": "保留覆盖",
     "resetting": "正在重置...",

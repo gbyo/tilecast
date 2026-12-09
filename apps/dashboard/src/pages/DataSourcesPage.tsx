@@ -24,16 +24,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { FilterBar, type FilterDefinition } from "../components/FilterBar";
 import { PageHeader } from "../components/PageHeader";
 import { Alert, AlertDescription } from "../components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "../components/ui/alert-dialog";
+import { useConfirm } from "../components/ConfirmDialog";
 import { Button, buttonVariants } from "../components/ui/button";
 import {
   ActionContextMenu,
@@ -79,7 +70,7 @@ export function DataSourcesPage() {
   const [search, setSearch] = useState("");
   const [provider, setProvider] = useState("");
   const [sortAscending, setSortAscending] = useState(false);
-  const [pendingDelete, setPendingDelete] = useState<DataSource | null>(null);
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const params = new URLSearchParams();
   if (search) params.set("search", search);
   if (provider) params.set("provider", provider);
@@ -140,6 +131,17 @@ export function DataSourcesPage() {
       void queryClient.invalidateQueries({ queryKey: ["data-sources"] });
     },
   });
+  const requestDelete = async (source: DataSource) => {
+    const confirmed = await confirm({
+      title: t("dataSources.list.deleteTitle", {
+        name: source.name || t("dataSources.providerNames.dataSource"),
+      }),
+      body: t("dataSources.list.deleteDescription"),
+      action: t("common:actions.delete"),
+      destructive: true,
+    });
+    if (confirmed) remove.mutate(source.id);
+  };
   const actionsFor = (source: DataSource): StudioActionGroup[] => {
     const primary: StudioAction[] = [
       {
@@ -167,7 +169,7 @@ export function DataSourcesPage() {
             icon: "trash",
             role: "destructive",
             disabled: remove.isPending,
-            onSelect: () => setPendingDelete(source),
+            onSelect: () => void requestDelete(source),
           },
         ]
       : [];
@@ -356,42 +358,7 @@ export function DataSourcesPage() {
           </Button>
         </div>
       )}
-      <AlertDialog
-        open={pendingDelete !== null}
-        onOpenChange={(open) => {
-          if (!open) setPendingDelete(null);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("dataSources.list.deleteTitle", {
-                name:
-                  pendingDelete?.name ??
-                  t("dataSources.providerNames.dataSource"),
-              })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("dataSources.list.deleteDescription")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common:actions.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={remove.isPending}
-              onClick={() => {
-                if (pendingDelete) {
-                  remove.mutate(pendingDelete.id);
-                  setPendingDelete(null);
-                }
-              }}
-            >
-              {t("common:actions.delete")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {confirmDialog}
     </section>
   );
 }

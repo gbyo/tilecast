@@ -74,19 +74,18 @@ consents, webhook tokens, parked deliveries, hosted instances, Browser Player
 recovery links, and the unsaved-change guards of Settings, Schedules,
 `PlaylistEditor`, and Forms.
 
-These confirmations are local dialogs. Each one must move to `useConfirm`:
+These confirmations moved to `useConfirm`: Layout delete, data source delete,
+schedule delete, campaign archive, Player policy reset, package roll back and
+removal, playlist delete and item removal in `PlaylistEditor` and
+`PlaylistItemInspector`, media folder, collection, and tag delete, and the
+Display Group discard prompts (`screens/groups/useDiscardChanges.tsx`).
 
-- `PlaylistEditor`: remove item, delete playlist.
-- `PlaylistItemInspector`: remove item.
-- `pages/ContentPage.tsx`: `ManageOrganizerRow` delete.
-- `pages/CampaignsPage.tsx`: archive campaign.
-- `pages/DataSourcesPage.tsx`: delete data source.
-- `pages/LayoutsPage.tsx`: delete Layout.
-- `schedules/ScheduleDeleteDialog.tsx`.
-- `settings/PlayerPolicyEditor.tsx`: reset overrides.
-- `plugins/detail/PackageManagement.tsx`: roll back, remove.
-- `settings/player-updates/`: purge, cancel deployment.
-- `screens/groups/DiscardChangesDialog.tsx` and the policy discard dialog in `pages/ScreensPage.tsx`.
+These stay local dialogs, because they stay open while the action runs and show
+its error:
+
+- `settings/player-updates/UpdateDeploymentDetail.tsx`: cancel deployment.
+- `settings/player-updates/ReleaseLibraryParts.tsx`: purge release.
+- `pages/ScreensPage.tsx`: screen archive, restart, screen commands, and the takeover confirmation.
 
 `DeleteWidgetDialog`, `PluginActionsMenu` removal blockers, and the backup
 restore plan show structured content. They stay dialogs or become sheets.
