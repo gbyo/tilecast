@@ -112,8 +112,16 @@ test("mobile menu animates on entry and exit unless reduced motion is requested"
   await button.click();
   await expect(menu).toHaveAttribute("data-motion", "opening");
   await expect(menu).toHaveCSS("opacity", "1");
+  // The exit transition keeps the menu in the top layer through the CSS
+  // overlay property. A browser without it, such as WebKit, closes the menu
+  // at once.
+  const animatesExit = await page.evaluate(() =>
+    CSS.supports("overlay", "auto"),
+  );
   await button.click();
-  await expect(menu).toHaveAttribute("data-motion", "closing");
+  if (animatesExit) {
+    await expect(menu).toHaveAttribute("data-motion", "closing");
+  }
   await expect(menu).toBeHidden();
 
   await page.emulateMedia({ reducedMotion: "reduce" });
