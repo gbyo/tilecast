@@ -167,3 +167,7 @@ Simulator and browser tests do not qualify a presentation. Each new native
 sheet and result picker needs a check on a physical iPhone and iPad. Check
 dismissal, the keyboard, VoiceOver, Dynamic Type, and the result on the main
 page. Record the check in the pull request.
+
+[iOS adaptive presentations qualification](records/ios-adaptive-presentations.md)
+holds the checklist for the current presentations and the status of each
+check.
