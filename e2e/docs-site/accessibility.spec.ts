@@ -39,12 +39,12 @@ test.beforeEach(async ({ page }) => {
   await page.route("https://www.clarity.ms/**", (route) => route.abort());
 });
 
+// One test per page keeps each scan within the default timeout on slower
+// WebKit runners and names the page that fails.
 for (const theme of ["light", "dark"] as const) {
-  test(`installation, news and directory pages pass axe (${theme})`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
-    for (const path of pages) {
+  for (const path of pages) {
+    test(`${path} passes axe (${theme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
       await page.goto(path);
       await expect(page.locator("h1").first()).toBeVisible();
       // Expressive Code makes a scrolling code block focusable from a
@@ -61,10 +61,9 @@ for (const theme of ["light", "dark"] as const) {
           (v) =>
             `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`,
         ),
-        path,
       ).toEqual([]);
-    }
-  });
+    });
+  }
 }
 
 test("the Setup Advisor works from the keyboard and names a method", async ({
