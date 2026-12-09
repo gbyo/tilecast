@@ -5,7 +5,7 @@ import type { GitHubInstallReview, InstalledPackage } from "../../api/types";
 import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { Spinner } from "../../components/ui/spinner";
-import { ResponsiveDialog } from "./ResponsiveDialog";
+import { AdaptiveWorkflow } from "@/native-presentation/AdaptiveWorkflow";
 import { ReviewBody } from "./ReviewBody";
 
 /**
@@ -43,7 +43,8 @@ export function PackageReviewDialog({
   const updating = installed !== undefined;
   const name = review.manifest.name;
   return (
-    <ResponsiveDialog
+    <AdaptiveWorkflow
+      focusBody
       embedded={embedded}
       busy={confirming}
       open={open}
@@ -100,6 +101,6 @@ export function PackageReviewDialog({
           updatePlane={updatePlane}
         />
       </div>
-    </ResponsiveDialog>
+    </AdaptiveWorkflow>
   );
 }

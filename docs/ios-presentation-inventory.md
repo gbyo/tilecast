@@ -130,11 +130,17 @@ These stay local in the page that asked:
 - `pages/UsersPage.tsx`: the initial password of a new user.
 - `settings/PresentationNetworksPanel.tsx`: write-only network secrets.
 
-## Frames to consolidate
+## Adaptive frames
 
-- `plugins/detail/ResponsiveDialog.tsx`, used by `PackageReviewDialog` and `AddCustomRepositoryDialog`.
-- `settings/player-updates/` `UpdateSurface`.
-- The panel mode of `content/DataSourceCreateFlow.tsx`.
+`native-presentation/AdaptiveWorkflow.tsx` is the one adaptive frame. It shows
+a workflow embedded in a native presentation, as a bottom drawer at phone
+width, and otherwise as a dialog, a wide dialog, or a side sheet. The package
+review, Add custom repository, the Player update deployment, the release
+details, and the deployment details use it.
+
+`content/DataSourceCreateFlow.tsx` keeps its own frames. Each step draws its
+own heading, Back, and Close controls, so the shared header would show them
+twice.
 
 ## Device verification
 
