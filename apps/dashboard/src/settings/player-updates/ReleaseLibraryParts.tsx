@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { MoreHorizontal } from "lucide-react";
 import type { PlayerRelease, PlayerReleaseList } from "../../api/types";
 import { apiErrorMessage, useFormatLocale } from "../../i18n";
 import { formatBytes } from "../../lib/formatBytes";
@@ -20,12 +19,7 @@ import {
   CollapsibleTrigger,
   CollapsibleContent,
 } from "../../components/ui/collapsible";
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from "../../components/ui/dropdown-menu";
+import { ActionMenuButton } from "../../components/studio/ActionMenu";
 import {
   Empty,
   EmptyHeader,
@@ -318,43 +312,39 @@ function ReleaseCommands({
         </Button>
       )}
       {owner && (
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t("updates.console.releaseCommands", {
-                  version: release.versionName,
-                  architecture: release.architecture,
-                })}
-              />
-            }
-          >
-            <MoreHorizontal aria-hidden="true" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem
-              disabled={
-                !readiness.cacheable ||
-                cachePending ||
-                release.source === "upload"
-              }
-              onClick={() => onCache(release.id)}
-            >
-              {t("updates.console.prepareArtifact")}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              disabled={!action || purgePending}
-              variant="destructive"
-              onClick={() => onRequestPurge(release)}
-            >
-              {action === "delete"
-                ? t("updates.panel.confirmDelete")
-                : t("updates.panel.confirmFree")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ActionMenuButton
+          label={t("updates.console.releaseCommands", {
+            version: release.versionName,
+            architecture: release.architecture,
+          })}
+          variant="ghost"
+          size="icon-sm"
+          actions={[
+            {
+              actions: [
+                {
+                  id: "prepare",
+                  label: t("updates.console.prepareArtifact"),
+                  disabled:
+                    !readiness.cacheable ||
+                    cachePending ||
+                    release.source === "upload",
+                  onSelect: () => onCache(release.id),
+                },
+                {
+                  id: "purge",
+                  label:
+                    action === "delete"
+                      ? t("updates.panel.confirmDelete")
+                      : t("updates.panel.confirmFree"),
+                  role: "destructive",
+                  disabled: !action || purgePending,
+                  onSelect: () => onRequestPurge(release),
+                },
+              ],
+            },
+          ]}
+        />
       )}
     </div>
   );

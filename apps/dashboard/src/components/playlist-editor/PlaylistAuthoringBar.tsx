@@ -1,22 +1,10 @@
-import {
-  ChevronDown,
-  Info,
-  Package,
-  PanelsTopLeft,
-  Plus,
-  Tags,
-} from "lucide-react";
+import { ChevronDown, Info, Plus, Tags } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PlaylistItem } from "../../api/types";
+import { ActionMenuButton } from "../studio/ActionMenu";
 import { Button } from "../ui/button";
 import { ButtonGroup, ButtonGroupSeparator } from "../ui/button-group";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "../ui/dropdown-menu";
 import { Field, FieldLabel } from "../ui/field";
 import {
   InputGroup,
@@ -66,36 +54,41 @@ export function PlaylistAddButton({
         {t("timeline.addContent")}
       </Button>
       <ButtonGroupSeparator />
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              type="button"
-              size="icon"
-              disabled={disabled}
-              aria-label={t("authoring.moreWaysToAdd")}
-            />
-          }
-        >
-          <ChevronDown aria-hidden="true" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="min-w-44">
-          <DropdownMenuItem onClick={onAddContent}>
-            <Plus aria-hidden="true" />
-            {t("authoring.mediaOrWidget")}
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={onAddLayout}>
-            <PanelsTopLeft aria-hidden="true" />
-            {t("authoring.publishedLayout")}
-          </DropdownMenuItem>
-          {onAddManaged && (
-            <DropdownMenuItem onClick={onAddManaged}>
-              <Package aria-hidden="true" />
-              {t("authoring.managedPresentation")}
-            </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <ActionMenuButton
+        label={t("authoring.moreWaysToAdd")}
+        variant="default"
+        align="start"
+        disabled={disabled}
+        triggerIcon={<ChevronDown aria-hidden="true" />}
+        actions={[
+          {
+            actions: [
+              {
+                id: "content",
+                label: t("authoring.mediaOrWidget"),
+                icon: "add",
+                onSelect: onAddContent,
+              },
+              {
+                id: "layout",
+                label: t("authoring.publishedLayout"),
+                icon: "layouts",
+                onSelect: onAddLayout,
+              },
+              ...(onAddManaged
+                ? [
+                    {
+                      id: "managed",
+                      label: t("authoring.managedPresentation"),
+                      icon: "package",
+                      onSelect: onAddManaged,
+                    },
+                  ]
+                : []),
+            ],
+          },
+        ]}
+      />
     </ButtonGroup>
   );
 }

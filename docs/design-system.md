@@ -636,6 +636,12 @@ wider hybrid devices with a precise hovering pointer use an anchored menu
 with coarse-pointer-sized targets. Menu labels wrap instead of clipping, and
 menus respect the available collision width.
 
+The trigger is a three-dot icon by default. For a labeled trigger, such as
+"Organize" or the arrow half of a split button, put the visible content in
+`children`. The visible text is then the accessible name, and `label` names
+the menu and the drawer. Do not write a new `DropdownMenu` for commands. Keep
+`DropdownMenu` for radio and checkbox choices, such as sort and view menus.
+
 Context menus hide disabled and unavailable commands. Visible menus can keep
 meaningful disabled commands for discoverability. Shortcut hints appear only in
 visible dropdowns. A `StudioSubmenu` contains commands, never another submenu.

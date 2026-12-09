@@ -105,6 +105,19 @@ headers and lists, widget cards and lists, playlist timeline items, schedule
 rows, Layout library, playlist library, data sources, the media library, the
 schedule editor header, and Forms field menus.
 
+These command menus also use `ActionMenuButton`:
+
+- Playlist editor: the header menu and the arrow of the Add split button.
+- Campaign editor: the archive menu.
+- Media library: Organize, and the More menu of the archive selection bar.
+- Screen detail: the maintenance More menu.
+- Screen playback: the default content menu.
+- Settings: backup rows, the Player updates toolbar, and release rows.
+
+The Layout editor shape and arrange menus stay `DropdownMenu`. They are page
+drafts (see below). Sort and view menus hold radio choices, not commands, so
+they also stay `DropdownMenu`.
+
 ## Contextual surfaces
 
 These stay in the page: `DateInput`, `PlayerCompatibilityHelp`, playback
