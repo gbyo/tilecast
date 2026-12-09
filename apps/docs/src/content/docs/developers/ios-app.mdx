@@ -49,6 +49,8 @@ The sheet is a second, prewarmed copy of Studio that uses the same sign-in as th
 
 To put another screen in a sheet, add a route to `presentationRoutes` in `apps/dashboard/src/App.tsx`, and open it with `useOpenNativePresentation()`. Show your normal dialog when that returns `false`. Describe the title and buttons with `usePresentationChrome()`. Don't touch `apps/ios`. The [iOS app architecture](https://github.com/gbyo/tilecast/blob/main/docs/ios-app.md#native-presentations) lists which screens fit a sheet and which should stay in Studio.
 
+A sheet can also hand a choice back to the page that opened it, which is how the playlist picker works. Open it with `useOpenNativePresentationForResult()`, pass identifiers and options as `input`, and call `complete()` from the sheet with a value that matches a schema in `native-presentation/presentationResults.ts`. The page that opened the sheet reloads whatever the value points to before using it. Never pass a password, a recovery code, or any other secret this way. The [presentation inventory](https://github.com/gbyo/tilecast/blob/main/docs/ios-presentation-inventory.md) lists every Studio dialog and how it behaves in the app.
+
 ## System features
 
 The app connects Studio to a few things only the phone can do. Studio decides when to use each one, and none of them moves a Tilecast screen into Swift. Each is its own bridge capability, so an older app or an older Studio keeps working, and a browser ignores them.

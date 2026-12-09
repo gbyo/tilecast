@@ -353,16 +353,22 @@ The app has two privileged pages for the active server. Both use the server's pe
 
 Each bridge has a context, which the `config/get` reply reports as `context`:
 
-| Context        | Accepts                                                                                                                                                                            |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `main`         | Navigation catalog and state, the auth lifecycle, `presentation/open`, media intake, and the shared `system/haptic`, `system/share`, and `system/file-export`                      |
-| `presentation` | `presentation/ready`, `presentation/update`, `presentation/close`, `presentation/navigate`, media intake, and the shared `system/haptic`, `system/share`, and `system/file-export` |
+| Context        | Accepts                                                                                                                                                                                                     |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `main`         | Navigation catalog and state, the auth lifecycle, `presentation/open`, media intake, and the shared `system/haptic`, `system/share`, and `system/file-export`                                               |
+| `presentation` | `presentation/ready`, `presentation/update`, `presentation/close`, `presentation/navigate`, `presentation/complete`, media intake, and the shared `system/haptic`, `system/share`, and `system/file-export` |
 
 A message from the other context gets a `forbidden` reply. The presentation page cannot publish the navigation catalog, the app never asks it to sign out, and it never receives an OAuth token. The auxiliary page has no bridge. It shows any same-origin page that Studio opens in a new window, so it must not get a privileged bridge.
 
 ### Capability negotiation
 
 The app reports `capabilities.nativePresentations: true`. Studio reports the same capability in `frontend/ready`. Studio sends `presentation/open` only to a main page whose host offers the capability. The app prewarms, shows, and relays only for a Studio that reported it. An older app does not offer the capability, so Studio shows its own dialogs. An older Studio does not report it, so the app makes no presentation page.
+
+Result-bearing presentations need `capabilities.presentationWorkflows` on both sides. The app offers it in the `config/get` reply of both pages, and Studio reports it in `frontend/ready`. Without it on both sides:
+
+- Studio sends no `input` or `result`, no `role: "primary"` action, and no `cancel` navigation.
+- The app refuses `input` and `result` from Studio, and it sends no result value to the main page.
+- A caller that needs a result shows its web dialog.
 
 ### The reserved route
 
@@ -375,19 +381,37 @@ Both sides validate paths. `presentation/open` and `presentation/show` accept on
 ### Lifecycle
 
 1. After signed-in Studio in the main page negotiates presentations and sends its catalog, the app prewarms the presentation page at `/__native/modal`. App launch and the main page do not wait for it.
-2. Studio sends `presentation/open` with a new opaque presentation id, the route, a localized title, and a size. The app accepts one presentation at a time. When the app refuses, Studio shows its web dialog.
-3. The sheet opens immediately with the title and a native loader. When the page is ready, the app sends `presentation/show`. Studio routes to the child with React Router and keys it with the presentation id. The app never loads a presentation route.
+2. Studio sends `presentation/open` with a new opaque presentation id, the route, a localized title, and a size. The app accepts one presentation at a time. When the app refuses, Studio shows its web dialog. When another presentation shows or is leaving, the reply has `reason: "busy"`, and Studio shows nothing, because a sheet is in front of the page. When the last sheet is still animating away, the app keeps the new presentation until that sheet is gone. If the app does not see the end of the animation in 2 seconds, it continues.
+3. The sheet opens immediately with the title and a native loader. When the page is ready, the app sends `presentation/show`. Studio routes to the child with React Router and keys it with the presentation id. The app never loads a presentation route. If the content is not ready in 20 seconds, the sheet shows the error state with Try Again.
 4. The page sends `presentation/update` with complete header snapshots. The app ignores messages for an id that is not active.
 5. When the sheet goes away for any reason, the app sends `presentation/dismissed`. Studio goes back to the empty root. This removes the content and stops transient work, for example a live stream lease.
-6. The presentation page has its own query cache, so a change that a presentation saved is stale in the main page. When any presentation ends, the app sends `presentation/ended` to the main page, if that page negotiated presentations. Studio refetches its active queries. This is generic: the app does not know what the presentation changed.
+6. The presentation page has its own query cache, so a change that a presentation saved is stale in the main page. When any presentation ends, the app sends `presentation/ended` to the main page, if that page negotiated presentations. Studio refetches its active queries. This is generic: the app does not know what the presentation changed. A caller that opened a read-only presentation, such as a picker, tells Studio to skip the refetch for that presentation.
 
 Studio permits only one pending `presentation/open` request per host. It consumes repeated open actions until the first reply arrives. Only the initiating action uses its browser fallback if the host refuses the request. 7. `presentation/navigate` dismisses the sheet. The app then relays the path with `navigation/open-path`, and the React Router of the main page navigates, so unsaved-change blockers apply. The app never loads a URL in the main page for it.
 
 The app keeps the page for the next presentation. On a memory warning, the app discards the page when no sheet shows it. These also discard it: a server switch or removal, a changed installation, sign-out, and a new main document that did not negotiate. If its content process stops while the page is hidden, the app discards it. If the page is visible, the sheet shows an error with Try Again, which rebuilds only the presentation page.
 
+### Results
+
+A presentation can return a result to the main page that opened it. Use this for a choice that the main page applies, such as a picker. Do not use it to move a draft between the pages.
+
+1. The main page calls `useOpenNativePresentationForResult()` with the route, a result type, and optional `input`. The input holds identifiers and options only, at most 16384 bytes of JSON.
+2. The presentation page reads `input` and `resultType` from `useNativePresentation()`. It validates the input before use. A route that opens without the expected result type or valid input shows an error.
+3. The presentation calls `complete(type, value)`. Studio validates the value against the schema for its type in `native-presentation/presentationResults.ts`, and sends `presentation/complete`. The value is at most 32768 bytes of JSON.
+4. The app accepts one result, only for the active presentation that asked for one, and only after its content is ready. It then dismisses the sheet and sends `presentation/ended` with `outcome: "completed"`, `resultType`, and `value` to the main page. A refused result leaves the sheet open, and `complete` resolves `false`.
+5. The main page resolves its request once. `completed` gives the validated value. `cancelled` and `failed` give no value. `unavailable` means the caller shows its web dialog. `busy` means another sheet is in front, and the caller shows nothing. A result for another presentation id, a result of another type, or a value that does not validate does not complete the request.
+6. The main page loads what the result identifies from the Server again before it applies it. The result is a selection, not an authorization.
+
+A result never reaches a main document other than the one that opened the presentation. When the caller unmounts, or the host changes, its request resolves as `cancelled`.
+
+Never use input or results for a password, a recovery code, a one-time link, a token, or any other secret. Keep those surfaces in the page that asked. See [iOS presentation inventory](ios-presentation-inventory.md#secrets).
+
 ### The sheet
 
-`PresentationSheet` is a SwiftUI `.sheet` with a `NavigationStack`, a `WebView` of the presentation page, and a native toolbar: close or back, the title and subtitle, icon actions, and an overflow menu. All of it comes from the Studio descriptor. Action ids are opaque, and an unknown icon token shows the generic icon. Toolbar actions and menu items can declare optional `disabled` or `busy` flags; busy toolbar actions show a system progress indicator and both states refuse action dispatch on the host and in Studio. Omitted flags retain the original enabled state.
+`PresentationSheet` is a SwiftUI `.sheet` with a `NavigationStack`, a `WebView` of the presentation page, and a native toolbar: close, back, or cancel, the title and subtitle, a primary action, icon actions, and an overflow menu. All of it comes from the Studio descriptor. Action ids are opaque, and an unknown icon token shows the generic icon. Toolbar actions and menu items can declare optional `disabled` or `busy` flags; busy toolbar actions show a system progress indicator and both states refuse action dispatch on the host and in Studio. Omitted flags retain the original enabled state.
+
+- An action with `role: "primary"` shows as a text button in the confirmation position, for example Save, Add, or Done. While it is busy, it shows a progress indicator. An action without a role, or with an unknown role, is an icon action.
+- `navigation: "cancel"` shows a text Cancel button, or `navigationLabel`, in the leading position. It is never disabled. For a dismissible presentation it dismisses the sheet. Otherwise the app reports the action id `cancel`, and Studio decides. A workflow with unsaved changes sets `dismissible: false` and asks with `useConfirm` before it closes.
 
 - `compact` uses the medium and large detents with a drag indicator, and `.form` sizing on iPad.
 - `full` uses the large detent, and `.page` sizing on iPad. Any other size is `full`.
@@ -397,9 +421,9 @@ A dialog, sheet, or modal drawer that Studio opens in a presentation shows in th
 
 ### Adding a presentation
 
-Add a child route to `presentationRoutes` in `apps/dashboard/src/App.tsx`. Open it with `useOpenNativePresentation()` from `apps/dashboard/src/native-presentation/`, and show the web dialog when it returns `false`. Describe the chrome with `usePresentationChrome()`. Use `useNativePresentation()` to close or to navigate. Do not change `apps/ios`.
+Add a child route to `presentationRoutes` in `apps/dashboard/src/App.tsx`. Open it with `useOpenNativePresentation()` from `apps/dashboard/src/native-presentation/`, and show the web dialog when it returns `false`. Describe the chrome with `usePresentationChrome()`. Use `useNativePresentation()` to close, to navigate, or to return a result. Do not change `apps/ios`. A new picker adds a result type to `presentationResults.ts` and a route. It needs no SwiftUI change.
 
-For a shared form, use `WorkflowDialog` and its content, header, and footer components. Only the registered presentation route opts into embedded rendering. The browser uses its regular Shadcn dialog. Use `useOpenNativeWorkflow()` for a native-first action with a browser fallback, and set the presentation's `busy` state during a save. Prefer compact sheets for short forms and full sheets for multi-step workflows. A presentation must load and authorize its own data; the two WebViews do not share React state. Keep editor-local drafts and selection dialogs in the owning page until a typed result contract can preserve their state. Playlist details can open a native sheet when the editor has no unsaved changes or pending writes. The sheet owns its own draft and saves it through the same model as the web editor. It uses the native back action and a discard confirmation when dirty. Usage links navigate the main Studio page after dismissal. Playlist revision history and compact item inspection use the same clean-editor handoff. The native item inspector serializes autosaves and does not close during a queued write. Add Screens shares its batch picker with the web drawer; AirPlay shares the session controls and reads the current capabilities for its target.
+For a shared form, use `WorkflowDialog` and its content, header, and footer components. Only the registered presentation route opts into embedded rendering. The browser uses its regular Shadcn dialog. Use `useOpenNativeWorkflow()` for a native-first action with a browser fallback, and set the presentation's `busy` state during a save. Prefer compact sheets for short forms and full sheets for multi-step workflows. A presentation must load and authorize its own data; the two WebViews do not share React state. Keep editor-local drafts in the owning page. A selection dialog can return a typed result, see [Results](#results). Playlist details can open a native sheet when the editor has no unsaved changes or pending writes. The sheet owns its own draft and saves it through the same model as the web editor. It uses the native back action and a discard confirmation when dirty. Usage links navigate the main Studio page after dismissal. Playlist revision history and compact item inspection use the same clean-editor handoff. The native item inspector serializes autosaves and does not close during a queued write. Add Screens shares its batch picker with the web drawer; AirPlay shares the session controls and reads the current capabilities for its target.
 
 ### Alerts
 
@@ -416,22 +440,9 @@ Each `useConfirm` instance queues requests in arrival order across native alerts
 
 ### Which surfaces move to a sheet
 
-A surface is a good fit when Studio can open it by an identifier, and when the page under it does not hold unsaved state that the surface must edit. The port is mostly on the app side: the sheet, the sizing, the lifecycle, and the refetch when a sheet ends are all generic. Each surface adds only a Studio route and one call where it opens.
+A surface is a good fit when Studio can open it by an identifier, and when the page under it does not hold unsaved state that the surface must edit. A picker is a good fit when it returns a typed result that the main page applies. The sheet, the sizing, the lifecycle, the results, and the refetch when a sheet ends are all generic. Each surface adds only a Studio route and one call where it opens.
 
-| Surface                                             | Status | Notes                                                                                               |
-| --------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------- |
-| Live Stream                                         | Done   | `/__native/modal/live-stream/:screenId`                                                             |
-| Layout preview                                      | Done   | Saves the draft first. Replaces a popup, which the app cannot open                                  |
-| Playlist preview                                    | Done   | Replaces a popup, which the app cannot open                                                         |
-| Media asset details                                 | Done   | `/__native/modal/asset/:id`. Widgets, websites, and archived assets stay in Studio                  |
-| Activity incident details                           | Done   | `/__native/modal/activity-incident/:id`. Actions close the sheet, as they close the Drawer          |
-| Activity proof-of-play record details               | Stay   | The API has no read by identifier, and the bridge must not carry the record. Add the read first     |
-| Update deployment status                            | Done   | `/__native/modal/update-deployment/:id`. Polls, retries, and cancels as the Drawer does             |
-| Confirmations (`useConfirm`, 13 call sites)         | Done   | Not a presentation. Native alerts, through `alert/present`                                          |
-| Playlist item inspector and Playlist details drawer | Stay   | They edit unsaved editor state in the page beneath. A separate document cannot share that state     |
-| Create and edit forms                               | Stay   | Low value, and most save into page state                                                            |
-| Pair Screen                                         | Done   | `/__native/modal/pair-screen`. React owns the workflow. The app owns only scanning and sheet chrome |
-| Security, plugin pages, content pickers, settings   | Stay   | Secrets are shown once, plugins are not known to the app, and pickers and settings hold page state  |
+The [iOS presentation inventory](ios-presentation-inventory.md) lists every Studio popup surface and its iOS behavior. Update it with each change.
 
 A surface that saves data needs no code for the main page. When any sheet ends, the app sends `presentation/ended`, and Studio refetches its active queries.
 

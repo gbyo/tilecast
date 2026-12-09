@@ -387,7 +387,10 @@
       "managedTitle": "Apresentações gerenciadas",
       "managedDescription": "Criadas e atualizadas por extensões instaladas. Visualize ou use sem editar seu conteúdo.",
       "managedPending": "Aguardando a extensão criar sua apresentação. Ela aparecerá aqui automaticamente.",
-      "noManagedPresentations": "Nenhuma apresentação gerenciada encontrada."
+      "noManagedPresentations": "Nenhuma apresentação gerenciada encontrada.",
+      "selectionUnavailable": "Essa opção não está mais disponível. Escolha novamente.",
+      "pickerUnavailable": "Não foi possível abrir este seletor. Feche-o e tente novamente.",
+      "selectionNotReturned": "Não foi possível enviar sua escolha. Tente novamente ou cancele."
     },
     "toolbar": {
       "allCollections": "Todas as coleções",
