@@ -42,7 +42,7 @@ import {
 } from "../../components/ui/card";
 import { Progress } from "../../components/ui/progress";
 import { Spinner } from "../../components/ui/spinner";
-import { UpdateSurface } from "./UpdateSurface";
+import { AdaptiveWorkflow } from "@/native-presentation/AdaptiveWorkflow";
 import {
   artifactIdentity,
   plannable,
@@ -469,7 +469,9 @@ export function ReleaseDetailSurface({
   const release = releases[0];
   if (!release) return null;
   return (
-    <UpdateSurface
+    <AdaptiveWorkflow
+      frame="side"
+      bodyClassName="grid content-start gap-5"
       open
       onOpenChange={(open) => !open && onClose()}
       title={release.versionName}
@@ -512,7 +514,7 @@ export function ReleaseDetailSurface({
           {release.releaseNotes || t("updates.console.noNotes")}
         </p>
       </section>
-    </UpdateSurface>
+    </AdaptiveWorkflow>
   );
 }
 

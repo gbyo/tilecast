@@ -386,6 +386,10 @@ Choose the component that matches the content and task:
   inside the Tilecast native host.
 - A bottom or side `Drawer` reserves the bottom safe area inside its content.
   Keep actions above the system navigation area.
+- For a form or review that is a dialog or side sheet on a wide screen and a
+  drawer on a phone, use `AdaptiveWorkflow` from `native-presentation`. Do not
+  write a new switch between `Dialog`, `Sheet`, and `Drawer`. The same frame
+  shows the workflow in a native iOS presentation.
 
 Use the generated Base UI components for portal, focus, dismissal, and motion
 behavior. Do not recreate those contracts with page CSS or a custom overlay
