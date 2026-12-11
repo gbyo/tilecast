@@ -1,4 +1,7 @@
-import { InstalledManagedPresentation } from "../../components/ManagedPresentation";
+import {
+  InstalledManagedPresentation,
+  useHasManagedPresentationOf,
+} from "../../components/ManagedPresentation";
 import { ConnectionReviewSection } from "./ConnectionReviewSection";
 import { EventReviewSection } from "./EventReviewSection";
 import { WebhookReviewSection } from "./WebhookReviewSection";
@@ -258,6 +261,10 @@ export function StoreDetail({
   );
   const [updateOpen, setUpdateOpen] = useState(false);
   const openNative = useOpenNativeWorkflow();
+  const hasLegacyPresentation = useHasManagedPresentationOf(
+    entry.packageId,
+    managed,
+  );
   if (!view) return null;
 
   const installedPackage = managed ? installedQuery.data : undefined;
@@ -353,11 +360,17 @@ export function StoreDetail({
     (installedPackage?.capabilities?.background ||
       installedPackage?.capabilities?.realtime);
   const hasManageBlock = manageable && installedPackage !== undefined;
-  const hasManagedPresentation =
-    managed &&
+  const requestsManagedPresentation = Boolean(
     installedPackage?.capabilities?.services?.some(
       (service) => service.id === "managed-presentations.manage",
-    );
+    ),
+  );
+  // A feed may have taken over the legacy presentation. The section stays
+  // while the presentation exists, for Create editable copy.
+  const hasManagedPresentation =
+    managed &&
+    installedPackage !== undefined &&
+    (requestsManagedPresentation || hasLegacyPresentation);
 
   return (
     <StudioCatalogHost>
@@ -454,7 +467,10 @@ export function StoreDetail({
           (hasManagedPresentation || hasManageBlock) && (
             <>
               {hasManagedPresentation && (
-                <InstalledManagedPresentation packageId={view.packageId} />
+                <InstalledManagedPresentation
+                  packageId={view.packageId}
+                  requested={requestsManagedPresentation}
+                />
               )}
               {hasManageBlock && installedPackage && (
                 <PackageManageBlock

@@ -9,9 +9,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
 import type { PackagePlaylist } from "../api/domains/playlists";
 import "../i18n";
-import { ManagedPresentation } from "./ManagedPresentation";
+import {
+  InstalledManagedPresentation,
+  ManagedPresentation,
+  useHasManagedPresentations,
+} from "./ManagedPresentation";
 
-const capabilities = vi.hoisted(() => ({ list: ["widget.edit"] }));
+const capabilities = vi.hoisted(() => ({
+  list: ["widget.edit", "playlist.read"],
+}));
 const libraryMode = vi.hoisted(() => ({ value: "all" }));
 
 vi.mock("../auth/AuthProvider", () => ({
@@ -31,7 +37,7 @@ vi.mock("./playlist-editor/playlistEditorModel", () => ({
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
-  capabilities.list = ["widget.edit"];
+  capabilities.list = ["widget.edit", "playlist.read"];
   libraryMode.value = "all";
 });
 
@@ -45,7 +51,10 @@ const presentation = (adopted: boolean): PackagePlaylist => ({
   adopted,
 });
 
-function renderPresentation(item: PackagePlaylist) {
+function renderPresentation(
+  item: PackagePlaylist,
+  element = <ManagedPresentation presentation={item} />,
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -53,10 +62,7 @@ function renderPresentation(item: PackagePlaylist) {
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={["/content"]}>
         <Routes>
-          <Route
-            path="/content"
-            element={<ManagedPresentation presentation={item} />}
-          />
+          <Route path="/content" element={element} />
           <Route path="/widgets/:id" element={<p>Widget editor</p>} />
         </Routes>
       </MemoryRouter>
@@ -106,5 +112,50 @@ describe("ManagedPresentation", () => {
     expect(
       screen.queryByRole("button", { name: "Create editable copy" }),
     ).not.toBeInTheDocument();
+  });
+});
+
+function AddManaged() {
+  return useHasManagedPresentations() ? <p>Add managed</p> : <p>No managed</p>;
+}
+
+describe("legacy managed presentations in Studio", () => {
+  it("stays on the package page after a feed took it over", async () => {
+    vi.spyOn(api, "packagePlaylists").mockResolvedValue([presentation(true)]);
+    renderPresentation(
+      presentation(true),
+      <InstalledManagedPresentation
+        packageId="example.repository-status"
+        requested={false}
+      />,
+    );
+    expect(
+      await screen.findByRole("button", { name: "Create editable copy" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows nothing for a package that neither requests nor has one", async () => {
+    const list = vi.spyOn(api, "packagePlaylists").mockResolvedValue([]);
+    const { container } = renderPresentation(
+      presentation(true),
+      <InstalledManagedPresentation
+        packageId="example.repository-status"
+        requested={false}
+      />,
+    );
+    await vi.waitFor(() => expect(list).toHaveBeenCalled());
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("offers managed composition only while one remains", async () => {
+    vi.spyOn(api, "packagePlaylists").mockResolvedValueOnce([]);
+    renderPresentation(presentation(true), <AddManaged />);
+    expect(await screen.findByText("No managed")).toBeInTheDocument();
+    cleanup();
+    vi.spyOn(api, "packagePlaylists").mockResolvedValueOnce([
+      presentation(false),
+    ]);
+    renderPresentation(presentation(false), <AddManaged />);
+    expect(await screen.findByText("Add managed")).toBeInTheDocument();
   });
 });

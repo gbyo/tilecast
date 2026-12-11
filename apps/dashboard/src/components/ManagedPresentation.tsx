@@ -158,10 +158,41 @@ export function ManagedPresentationError({ retry }: { retry: () => void }) {
 }
 
 /** The package creates its presentation asynchronously on its first job. */
+/**
+ * Whether the installation still has a legacy managed presentation. Studio
+ * offers the managed presentation actions only while one remains.
+ */
+export function useHasManagedPresentations(enabled = true): boolean {
+  const query = useQuery({ ...playlistQueries.packages(), enabled });
+  return enabled && (query.data?.length ?? 0) > 0;
+}
+
+/** Whether one installed package still has a legacy managed presentation. */
+export function useHasManagedPresentationOf(
+  packageId: string,
+  enabled = true,
+): boolean {
+  const auth = useAuth();
+  const allowed = enabled && hasCapability(auth.status, "playlist.read");
+  const query = useQuery({ ...playlistQueries.packages(), enabled: allowed });
+  return (
+    allowed && (query.data ?? []).some((item) => item.packageId === packageId)
+  );
+}
+
+/**
+ * The legacy managed presentation of one installed package. A version that
+ * still requests managed-presentations.manage creates it on its first job,
+ * so the section waits for it. After a feed took over the data, the section
+ * stays while the presentation exists, for Create editable copy.
+ */
 export function InstalledManagedPresentation({
   packageId,
+  requested,
 }: {
   packageId: string;
+  /** The installed version requests managed-presentations.manage. */
+  requested: boolean;
 }) {
   const { t } = useTranslation("content");
   const auth = useAuth();
@@ -170,12 +201,14 @@ export function InstalledManagedPresentation({
     ...playlistQueries.packages(),
     enabled: allowed,
     refetchInterval: (query) =>
+      !requested ||
       query.state.data?.some((item) => item.packageId === packageId)
         ? false
         : 5000,
   });
   if (!allowed) return null;
   const presentation = query.data?.find((item) => item.packageId === packageId);
+  if (!requested && !presentation) return null;
   return (
     <section className="grid gap-3">
       <div className="grid gap-1">
