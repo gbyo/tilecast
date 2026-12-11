@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DocumentCache, ManifestDataSource } from "./content-types";
-import { expireDataSources } from "./expiry";
+import { ExpiredPublications, expireDataSources } from "./expiry";
 
 const T0 = Date.UTC(2026, 8, 1, 12);
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -76,5 +76,41 @@ describe("data expiry", () => {
     expect(expire(cache, 0).dataset.records).toBeUndefined();
     // Ordinary clock skew is not a reset.
     expect(expire(cache, T0 - 3_600_000).dataset.records).toHaveLength(1);
+  });
+
+  it("keeps an expired publication expired when the clock goes back", () => {
+    const expired = new ExpiredPublications();
+    const sources = new Map([["feed", source(cache)]]);
+    const records = (at: number) =>
+      expireDataSources(sources, at, expired).dataSources.get("feed")!
+        .dataDocument!.datasets[0]!.records;
+    expect(records(T0 + 60_000)).toBeUndefined();
+    expect(records(T0 + 58_000)).toBeUndefined();
+    expect(expireDataSources(sources, T0 + 58_000, expired).next).toBeNull();
+    const newer = new Map([
+      [
+        "feed",
+        source({
+          cachedAt: iso(T0 + 1_000),
+          upstreamExpiry: iso(T0 + 120_000),
+        }),
+      ],
+    ]);
+    expect(
+      expireDataSources(newer, T0 + 58_000, expired).dataSources.get("feed")!
+        .dataDocument!.datasets[0]!.records,
+    ).toHaveLength(1);
+  });
+
+  it("forgets the oldest publications past its limit", () => {
+    const expired = new ExpiredPublications(2);
+    expired.add("a");
+    expired.add("b");
+    expired.add("c");
+    expect([expired.has("a"), expired.has("b"), expired.has("c")]).toEqual([
+      false,
+      true,
+      true,
+    ]);
   });
 });

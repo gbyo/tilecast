@@ -1,10 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Database } from "lucide-react";
-import type {
-  GitHubInstallReview,
-  InstalledPackage,
-  PackageFeed,
-} from "../../api/types";
+import type { GitHubInstallReview, InstalledPackage } from "../../api/types";
 import { Badge } from "../../components/ui/badge";
 import {
   ItemContent,
@@ -14,40 +10,8 @@ import {
   ItemTitle,
 } from "../../components/ui/item";
 import { ItemRow } from "@tilecast/catalog/plugins";
+import { feedChanges } from "./feedChanges";
 import { ReviewSection } from "./ReviewSection";
-
-type Change = "added" | "changed" | "removed";
-
-function fieldsChanged(before: PackageFeed, after: PackageFeed): boolean {
-  const signature = (feed: PackageFeed) =>
-    feed.fields
-      .map((field) => `${field.key}:${field.type}`)
-      .sort()
-      .join();
-  return signature(before) !== signature(after);
-}
-
-/** The feeds of a review, with how an update changes each of them. */
-export function feedChanges(
-  incoming: PackageFeed[],
-  installed?: PackageFeed[],
-): { feed: PackageFeed; change?: Change }[] {
-  if (!installed) return incoming.map((feed) => ({ feed }));
-  const before = new Map(installed.map((feed) => [feed.id, feed]));
-  const kept = new Set(incoming.map((feed) => feed.id));
-  return [
-    ...incoming.map((feed) => {
-      const previous = before.get(feed.id);
-      if (!previous) return { feed, change: "added" as const };
-      return fieldsChanged(previous, feed)
-        ? { feed, change: "changed" as const }
-        : { feed };
-    }),
-    ...installed
-      .filter((feed) => !kept.has(feed.id))
-      .map((feed) => ({ feed, change: "removed" as const })),
-  ];
-}
 
 /**
  * The Data Sources a package publishes and the fields each one carries,

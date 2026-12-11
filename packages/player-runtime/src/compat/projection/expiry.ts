@@ -25,6 +25,40 @@ function expiresAt(dataset: DocumentDataset, at: number): number | null {
   return when;
 }
 
+/**
+ * The publications that expired. A wall clock corrected backward after an
+ * expiry does not show their values again; only a newer publication does.
+ */
+export class ExpiredPublications {
+  private readonly keys = new Set<string>();
+
+  constructor(private readonly limit = 4_096) {}
+
+  has(key: string): boolean {
+    return this.keys.has(key);
+  }
+
+  add(key: string): void {
+    if (this.keys.has(key)) return;
+    this.keys.add(key);
+    // The oldest publications are the first to go; they were replaced long ago.
+    if (this.keys.size > this.limit) {
+      const oldest = this.keys.values().next().value;
+      if (oldest !== undefined) this.keys.delete(oldest);
+    }
+  }
+}
+
+/** One publication of a dataset: its source, dataset, and cache times. */
+function publicationKey(sourceId: string, dataset: DocumentDataset): string {
+  return JSON.stringify([
+    sourceId,
+    dataset.id,
+    dataset.cache?.cachedAt ?? null,
+    dataset.cache?.upstreamExpiry ?? null,
+  ]);
+}
+
 export interface ExpiredSources {
   dataSources: Map<string, ManifestDataSource>;
   /** The next corrected time at which another dataset expires. */
@@ -35,6 +69,7 @@ export interface ExpiredSources {
 export function expireDataSources(
   sources: Map<string, ManifestDataSource>,
   at: number,
+  expired?: ExpiredPublications,
 ): ExpiredSources {
   let next: number | null = null;
   const dataSources = new Map<string, ManifestDataSource>();
@@ -47,10 +82,12 @@ export function expireDataSources(
     const kept = datasets.map((dataset) => {
       const when = expiresAt(dataset, at);
       if (when === null) return dataset;
-      if (when > at) {
+      const key = publicationKey(id, dataset);
+      if (when > at && !expired?.has(key)) {
         next = next === null ? when : Math.min(next, when);
         return dataset;
       }
+      expired?.add(key);
       const {
         scalar: _scalar,
         records: _records,

@@ -596,8 +596,11 @@ export function DataSourceEditorPage() {
         aria-label={t("dataSources.detail.loadingSource")}
       />
     );
-  const editor = provider ? canonical(provider)?.canonicalEditor : undefined;
-  if (editor && id) {
+  const hints = provider ? canonical(provider) : undefined;
+  const editor = hints?.canonicalEditor;
+  // A plugin's page needs plugins.use. A reader without it stays on the
+  // read-only Data Source details.
+  if (editor && id && hasCapability(auth.status, "plugins.use")) {
     return (
       <Navigate to={`${editor.replace(":id", id)}${location.search}`} replace />
     );
@@ -635,7 +638,10 @@ export function DataSourceEditorPage() {
           provider={provider}
           dataSource={dataSource}
           csrf={csrf}
-          readOnly={!hasCapability(auth.status, "datasource.edit")}
+          readOnly={
+            !hasCapability(auth.status, "datasource.edit") ||
+            hints?.library === "managed"
+          }
           onClose={close}
           onSaved={saved}
           page
