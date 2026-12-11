@@ -16,7 +16,8 @@
 // and adds bounded Tilecast service grants; version 4 adds one realtime
 // job; version 5 adds host-owned organization settings and host-owned
 // outbound connections; version 6 adds feeds, the datasets a package
-// publishes as Data Sources. The declarations are requests, never grants,
+// publishes as Data Sources, and the migration of a legacy managed
+// presentation to a feed. The declarations are requests, never grants,
 // and installation review shows every one before anything is installed.
 package packagemanifest
 
@@ -143,6 +144,9 @@ type Manifest struct {
 	Settings *Settings `json:"settings,omitempty"`
 	// Feeds are the datasets the package publishes. Version 6 and later.
 	Feeds []Feed `json:"feeds,omitempty"`
+	// Migrations hand content of an earlier version to this one. Version 6
+	// and later.
+	Migrations *Migrations `json:"migrations,omitempty"`
 }
 
 // Settings declares the host-owned organization settings of a version 5
@@ -392,8 +396,11 @@ func Validate(m Manifest) error {
 	if utf8.RuneCountInString(m.Distribution.OCI) > 255 || !ociReferencePattern.MatchString(m.Distribution.OCI) {
 		return fmt.Errorf("package manifest: distribution oci must be an OCI registry/repository without tag or digest")
 	}
-	if len(m.Contributions) < 1 || len(m.Contributions) > 64 {
-		return fmt.Errorf("package manifest: contributions must hold 1 to 64 entries")
+	// A version 6 package can publish feeds alone; it still lists its
+	// contributions, as an empty array.
+	feedOnly := m.APIVersion >= 6 && len(m.Feeds) > 0 && m.Contributions != nil
+	if len(m.Contributions) > 64 || len(m.Contributions) < 1 && !feedOnly {
+		return fmt.Errorf("package manifest: contributions must hold 1 to 64 entries, or none in a version 6 package that declares feeds")
 	}
 	seen := make(map[string]bool, len(m.Contributions))
 	for _, contribution := range m.Contributions {
@@ -438,7 +445,10 @@ func Validate(m Manifest) error {
 			return err
 		}
 	}
-	return validateFeeds(m)
+	if err := validateFeeds(m); err != nil {
+		return err
+	}
+	return validateMigrations(m)
 }
 
 // validateCapabilities checks the version 2 and 3 capability

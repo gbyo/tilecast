@@ -29,6 +29,7 @@
 import { configFieldsSchema } from "@tilecast/config-schema";
 import { z } from "zod";
 import { feedProblems, feedSchema, MAX_FEEDS } from "./feeds.ts";
+import { migrationProblems, migrationsSchema } from "./migrations.ts";
 
 /** The latest Tilecast package manifest version this SDK implements. */
 export const PACKAGE_API_VERSION = 6;
@@ -397,9 +398,10 @@ export const packageManifestSchema = z
       .describe("Where the installer fetches package bytes."),
     contributions: z
       .array(contributionSchema)
-      .min(1)
       .max(64)
-      .describe("Extension contributions bundled in this package."),
+      .describe(
+        "Extension contributions bundled in this package: 1 to 64, or none in a version 6 package that declares feeds.",
+      ),
     documentation: httpsUrl("must be an https URL with a host and path")
       .optional()
       .describe("Documentation page for the package."),
@@ -423,9 +425,21 @@ export const packageManifestSchema = z
       .describe(
         "Datasets the package publishes with feeds.publish@1 (version 6).",
       ),
+    migrations: migrationsSchema(tilecastRangePattern).optional(),
   })
   .describe("Tilecast package manifest (tilecast.package.json).")
   .superRefine((manifest, context) => {
+    if (
+      manifest.contributions.length === 0 &&
+      !(manifest.apiVersion >= 6 && (manifest.feeds?.length ?? 0) > 0)
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["contributions"],
+        message:
+          "contributions must hold 1 to 64 entries, or none in a version 6 package that declares feeds",
+      });
+    }
     if (
       manifest.apiVersion === 1 &&
       (manifest.runtime ?? manifest.capabilities)
@@ -479,6 +493,9 @@ export const packageManifestSchema = z
       });
     }
     for (const problem of feedProblems(manifest)) {
+      context.addIssue({ code: "custom", ...problem });
+    }
+    for (const problem of migrationProblems(manifest)) {
       context.addIssue({ code: "custom", ...problem });
     }
     const connections = manifest.capabilities?.connections;

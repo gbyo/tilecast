@@ -390,7 +390,10 @@
       "managedTitle": "Presentaciones gestionadas",
       "managedDescription": "Las extensiones instaladas las crean y actualizan. Previsualízalas o úsalas sin editar su contenido.",
       "managedPending": "Esperando a que la extensión cree su presentación. Aparecerá aquí automáticamente.",
-      "noManagedPresentations": "No se encontraron presentaciones gestionadas."
+      "noManagedPresentations": "No se encontraron presentaciones gestionadas.",
+      "editableCopy": "Crear copia editable",
+      "editableCopyFailed": "No se pudo crear la copia",
+      "adoptedDescription": "El paquete ahora publica estos datos como un feed. Esta presentación sigue siendo de solo lectura; cree una copia editable de su widget para cambiarla."
     },
     "toolbar": {
       "allCollections": "Todas las colecciones",

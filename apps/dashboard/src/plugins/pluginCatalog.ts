@@ -260,10 +260,12 @@ export function usePackageLifecycle(csrfToken: string) {
     mutationFn: ({
       packageId,
       digest,
+      adoptLegacy = false,
     }: {
       packageId: string;
       digest: string;
-    }) => api.applyPackageUpdate(packageId, digest, csrfToken),
+      adoptLegacy?: boolean;
+    }) => api.applyPackageUpdate(packageId, digest, csrfToken, adoptLegacy),
     onSuccess: (_data, { packageId }) => settlePackageJobs(packageId),
   });
   const rollback = useMutation({

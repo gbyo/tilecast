@@ -176,6 +176,18 @@ type UpdateCheck struct {
 	// artifact cannot be read for review; apply re-reads it and fails
 	// there with the real error.
 	Contributions []packages.NestedContribution
+	// Adoption is what the update hands from the package's legacy managed
+	// presentation to a feed, when the available version declares that
+	// migration and no feed has taken it over yet. Applying it needs the
+	// operator's confirmation.
+	Adoption *installer.AdoptionPlan
+}
+
+// UpdateConfirmation carries what the operator confirmed in the update
+// review beyond the digest.
+type UpdateConfirmation struct {
+	// AdoptLegacy confirms the adoption the update check described.
+	AdoptLegacy bool
 }
 
 // UpdateResult is an applied update. Updated is false for an idempotent
@@ -842,6 +854,11 @@ func (s *Service) UpdateCheck(ctx context.Context, packageID string) (UpdateChec
 		if _, nested, err := s.materialize(ctx, resolution); err == nil {
 			check.Contributions = nested
 		}
+		adoption, err := s.installer.PreviewAdoption(ctx, resolution.Manifest)
+		if err != nil {
+			return UpdateCheck{}, err
+		}
+		check.Adoption = adoption
 	}
 	return check, nil
 }
@@ -852,6 +869,12 @@ func (s *Service) UpdateCheck(ctx context.Context, packageID string) (UpdateChec
 // already matches the installation answers the current package without
 // activating.
 func (s *Service) ApplyUpdate(ctx context.Context, packageID, digest string, userID uuid.UUID) (UpdateResult, error) {
+	return s.ApplyConfirmedUpdate(ctx, packageID, digest, userID, UpdateConfirmation{})
+}
+
+// ApplyConfirmedUpdate is ApplyUpdate with the operator's confirmations from
+// the update review.
+func (s *Service) ApplyConfirmedUpdate(ctx context.Context, packageID, digest string, userID uuid.UUID, confirmation UpdateConfirmation) (UpdateResult, error) {
 	check, err := s.UpdateCheck(ctx, packageID)
 	if err != nil {
 		return UpdateResult{}, err
@@ -876,6 +899,7 @@ func (s *Service) ApplyUpdate(ctx context.Context, packageID, digest string, use
 	// that ran during materialization makes the activation stale, so it
 	// must not reinstall the package or overwrite the newer activation.
 	activation.Replaces = check.Installed.Digest
+	activation.AdoptLegacy = confirmation.AdoptLegacy
 	installed, err := s.installer.Activate(ctx, activation)
 	if err != nil {
 		if errors.Is(err, installer.ErrStale) {

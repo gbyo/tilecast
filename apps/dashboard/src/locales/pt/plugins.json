@@ -550,6 +550,21 @@
       "feeds": "Dados publicados",
       "feedsBody": "O plugin mantém estes dados atualizados. Qualquer widget compatível pode mostrá-los.",
       "setup": "O plugin ainda não publicou. Verifique as configurações e conexões."
+    },
+    "adoption": {
+      "title": "Conteúdo que esta atualização move",
+      "body": "Esta versão publica os dados da apresentação como o feed “{{feed}}”. A playlist e o widget mantêm suas telas, agendamentos e aprovações.",
+      "playlist_one": "Playlist · usada em {{count}} lugar",
+      "playlist_many": "Playlist · usada em {{count}} lugares",
+      "playlist_other": "Playlist · usada em {{count}} lugares",
+      "widget": "Widget · fica como está e passa a ser somente leitura de forma permanente",
+      "dataSource": "Fonte de dados · passa a ser o feed “{{feed}}” e mantém seu ID",
+      "blockedTitle": "Atualize estes players primeiro",
+      "blocked_one": "{{screens}} não consegue remover os dados quando expiram. Atualize o player ou mude o que ela exibe e verifique as atualizações novamente.",
+      "blocked_many": "{{screens}} não conseguem remover os dados quando expiram. Atualize os players ou mude o que elas exibem e verifique as atualizações novamente.",
+      "blocked_other": "{{screens}} não conseguem remover os dados quando expiram. Atualize os players ou mude o que elas exibem e verifique as atualizações novamente.",
+      "afterwards": "Depois da atualização, não é possível voltar a uma versão que usa a apresentação gerenciada. Para mudar a apresentação depois, crie uma cópia editável do widget.",
+      "confirm": "Mover os dados para “{{feed}}”"
     }
   },
   "hosted": {

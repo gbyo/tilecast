@@ -377,7 +377,10 @@
       "managedTitle": "Managed presentations",
       "managedDescription": "Created and updated by installed extensions. Preview or use them without editing their contents.",
       "managedPending": "Waiting for the extension to create its presentation. It will appear here automatically.",
-      "noManagedPresentations": "No managed presentations found."
+      "noManagedPresentations": "No managed presentations found.",
+      "editableCopy": "Create editable copy",
+      "editableCopyFailed": "The copy could not be created",
+      "adoptedDescription": "The package now publishes this data as a feed. This presentation stays read-only; make an editable copy of its Widget to change it."
     },
     "toolbar": {
       "allCollections": "All collections",

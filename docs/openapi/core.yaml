@@ -7135,6 +7135,9 @@ paths:
                     type: string,
                     description: "Pinned artifact digest as sha256 colon hex.",
                   }
+                adoptLegacy:
+                  type: boolean
+                  description: Confirms the adoption that the update check described.
       responses:
         "200":
           description: Update result
@@ -7155,7 +7158,13 @@ paths:
         "403": { description: Owner or Administrator role required }
         "404": { description: package_not_installed }
         "409":
-          description: update_check_expired, package_mismatch, contribution_collision, source_conflict, or package_in_use — the update drops a contribution persisted content still uses; remaining resources are listed in error.details
+          description: >-
+            update_check_expired, package_mismatch, contribution_collision,
+            source_conflict, package_in_use (the update drops a contribution
+            persisted content still uses; remaining resources are listed in
+            error.details), adoption_confirmation_required (error.details.adoption
+            is the plan to confirm), adoption_refused (error.details.reason says
+            what to change), or legacy_version_incompatible
           content:
             application/json:
               schema:
@@ -9098,6 +9107,40 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/Asset" }
         "401": { description: Dashboard authentication required }
+  /api/v1/widgets/{id}/editable-copy:
+    post:
+      operationId: createEditableWidgetCopy
+      description: >-
+        Requires widget.edit, read access to the Widget, and the whole
+        library. Cookie requests additionally require the X-CSRF-Token
+        header. Makes an ordinary Widget from the legacy managed Widget of a
+        package whose feed took over its data, with the same definition and
+        configuration and bound to the same Data Source. The legacy Widget
+        does not change.
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ResourceID" }
+        - { $ref: "#/components/parameters/CSRFToken" }
+      responses:
+        "201":
+          description: Editable copy created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Asset" }
+        "401": { description: Dashboard authentication required }
+        "403": { description: widget.edit or whole-library access required }
+        "404":
+          {
+            description: "The Widget is not a package's managed Widget, or is not visible.",
+          }
+        "409":
+          {
+            description: managed_not_adopted — the package still writes this Widget's data,
+          }
   /api/v1/data-sources:
     get:
       operationId: listDataSources
@@ -17805,7 +17848,16 @@ components:
         addedAt: { type: string, format: date-time }
     PackagePlaylist:
       type: object
-      required: [playlistId, name, packageId, packageName, packageVersion]
+      required:
+        [
+          playlistId,
+          name,
+          packageId,
+          packageName,
+          packageVersion,
+          widgetId,
+          adopted,
+        ]
       description: >-
         The managed playlist of one installed extension package. Operators
         assign it; only the package changes it, and package removal deletes
@@ -17816,6 +17868,16 @@ components:
         packageId: { type: string }
         packageName: { type: string }
         packageVersion: { type: string }
+        widgetId:
+          type: string
+          format: uuid
+          description: The managed Widget the playlist shows.
+        adopted:
+          type: boolean
+          description: >-
+            A feed of the package took over the data. The playlist and Widget
+            stay read-only; POST /api/v1/widgets/{id}/editable-copy makes an
+            ordinary copy of the Widget.
     InstalledPackage:
       type: object
       required:
@@ -18001,6 +18063,33 @@ components:
         upToDate: { type: boolean }
         lastChecked: { type: string, format: date-time }
         latest: { $ref: "#/components/schemas/GitHubInstallReview" }
+        adoption: { $ref: "#/components/schemas/PackageAdoptionPlan" }
+    PackageAdoptionPlan:
+      type: object
+      required: [feed, feedTitle, dataSource, widget, playlist, uses, blocked]
+      description: >-
+        What an update hands from the package's legacy managed presentation to
+        a feed. Present when the available version declares that migration and
+        no feed has taken over yet. Applying the update needs adoptLegacy.
+      properties:
+        feed: { type: string, description: The feed that takes the data. }
+        feedTitle: { type: string }
+        dataSource: { $ref: "#/components/schemas/PackageAdoptionResource" }
+        widget: { $ref: "#/components/schemas/PackageAdoptionResource" }
+        playlist: { $ref: "#/components/schemas/PackageAdoptionResource" }
+        uses:
+          type: integer
+          description: Places that show the legacy Playlist or Widget.
+        blocked:
+          type: array
+          items: { type: string }
+          description: Screens whose Player cannot remove the feed's data when it expires. A plan with any cannot be applied.
+    PackageAdoptionResource:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
     PackageCapabilities:
       type: object
       description: Bounded capabilities the package requests. Every entry is a request the host reviews before installation; nothing here grants itself.
@@ -18758,7 +18847,7 @@ components:
     PackageUpdateConflictError:
       type: object
       required: [error]
-      description: A 409 from applying a package update. Only package_in_use carries details, listing the content the update would strand.
+      description: A 409 from applying a package update. package_in_use lists the content the update would strand; adoption_confirmation_required carries the plan to confirm; adoption_refused carries the reason. Clients handle an unknown code as a generic conflict.
       properties:
         error:
           type: object
@@ -18766,16 +18855,38 @@ components:
           properties:
             code:
               type: string
-              enum:
+              x-extensible-enum:
                 [
                   update_check_expired,
                   package_mismatch,
                   contribution_collision,
                   source_conflict,
                   package_in_use,
+                  adoption_confirmation_required,
+                  adoption_refused,
+                  legacy_version_incompatible,
                 ]
             message: { type: string }
-            details: { $ref: "#/components/schemas/PackageInUseDetails" }
+            details:
+              { $ref: "#/components/schemas/PackageUpdateConflictDetails" }
+    PackageUpdateConflictDetails:
+      description: The details of a package update conflict. resources lists blocking content for package_in_use and is empty otherwise. adoption is present for adoption_confirmation_required, reason for adoption_refused.
+      type: object
+      required: [packageId, resources]
+      properties:
+        packageId: { type: string }
+        resources:
+          type: array
+          items:
+            type: object
+            required: [kind, count, label, resolution]
+            properties:
+              kind: { type: string }
+              count: { type: integer, minimum: 1 }
+              label: { type: string }
+              resolution: { type: string }
+        adoption: { $ref: "#/components/schemas/PackageAdoptionPlan" }
+        reason: { type: string }
     PackageRollbackConflictError:
       type: object
       required: [error]
@@ -18785,7 +18896,12 @@ components:
           type: object
           required: [code, message]
           properties:
-            code: { type: string, enum: [no_rollback, package_in_use] }
+            code:
+              {
+                type: string,
+                x-extensible-enum:
+                  [no_rollback, package_in_use, legacy_version_incompatible],
+              }
             message: { type: string }
             details: { $ref: "#/components/schemas/PackageInUseDetails" }
     PresentationNetworkSecurity:

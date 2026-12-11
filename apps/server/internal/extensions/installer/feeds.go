@@ -29,6 +29,7 @@ type FeedHost interface {
 	ActivatePackageFeedsInTx(ctx context.Context, tx pgx.Tx, previous *packagemanifest.Manifest, next packagemanifest.Manifest) ([]manifestchanges.Change, error)
 	PackageFeedUseInTx(ctx context.Context, tx pgx.Tx, packageID string, except plugins.FeedUseExcept) (plugins.FeedUse, error)
 	RemovePackageFeedsInTx(ctx context.Context, tx pgx.Tx, packageID string) ([]manifestchanges.Change, error)
+	AdoptManagedDataSourceInTx(ctx context.Context, tx pgx.Tx, next packagemanifest.Manifest, adoption plugins.ManagedAdoption) ([]manifestchanges.Change, error)
 	NotifyFeedChanges(changes []manifestchanges.Change)
 }
 

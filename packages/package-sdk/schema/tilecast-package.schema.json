@@ -98,7 +98,6 @@
       "description": "Where the installer fetches package bytes."
     },
     "contributions": {
-      "minItems": 1,
       "maxItems": 64,
       "type": "array",
       "items": {
@@ -118,7 +117,7 @@
         "required": ["type", "path"],
         "additionalProperties": false
       },
-      "description": "Extension contributions bundled in this package."
+      "description": "Extension contributions bundled in this package: 1 to 64, or none in a version 6 package that declares feeds."
     },
     "documentation": {
       "description": "Documentation page for the package.",
@@ -400,6 +399,38 @@
         "additionalProperties": false,
         "description": "One dataset the package publishes. It is one Data Source of the organization with the provider <package id>.<feed id>."
       }
+    },
+    "migrations": {
+      "type": "object",
+      "properties": {
+        "managedPresentation": {
+          "type": "object",
+          "properties": {
+            "dataSource": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "description": "The Data Source provider of the legacy managed Data Source, an identity of this package."
+            },
+            "feed": {
+              "type": "string",
+              "description": "The declared feed that takes the data."
+            },
+            "fromVersions": {
+              "description": "The installed package versions the migration applies to. Omit for every earlier version.",
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^(?:>=|<=|>|<|=)?\\d{1,5}(?:\\.\\d{1,5}){0,2}(?: (?:>=|<=|>|<|=)?\\d{1,5}(?:\\.\\d{1,5}){0,2})*$"
+            }
+          },
+          "required": ["dataSource", "feed"],
+          "additionalProperties": false,
+          "description": "Hand the data of the legacy managed presentation to a feed. The legacy Widget and Playlist keep their IDs and stay read-only."
+        }
+      },
+      "required": ["managedPresentation"],
+      "additionalProperties": false,
+      "description": "Content this version takes over from an earlier version (version 6)."
     }
   },
   "required": [

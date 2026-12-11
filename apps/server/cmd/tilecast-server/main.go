@@ -208,7 +208,7 @@ func serve() {
 		logger.Warn("unsigned extension packages are disabled on release builds", "flag", "TILECAST_ALLOW_UNSIGNED_EXTENSIONS")
 		allowUnsigned = false
 	}
-	installerOptions := []installer.Option{installer.WithReserved(reservedIdentities), installer.WithFeeds(pluginService)}
+	installerOptions := []installer.Option{installer.WithReserved(reservedIdentities), installer.WithFeeds(pluginService), installer.WithAdoptionTargets(playlistService)}
 	if allowUnsigned {
 		installerOptions = append(installerOptions, installer.WithUnsignedDevelopmentAllowed())
 	}

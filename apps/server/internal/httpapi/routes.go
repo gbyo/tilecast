@@ -551,6 +551,7 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireAnyCapability(auth.CapWidgetRead, auth.CapDataSourceRead, auth.CapPlaylistRead, auth.CapLayoutRead, auth.CapMediaRead), s.requireScope("read")).Get("/content-definitions", s.contentDefinitions)
 			dashboard.With(s.requireCapability(auth.CapWidgetEdit), s.requireCSRF, s.requireScope("write")).Patch("/widgets/{id}", s.updateWidget)
 			dashboard.With(s.requireCapability(auth.CapWidgetEdit), s.requireCSRF, s.requireScope("write")).Post("/widgets/{id}/duplicate", s.duplicateWidget)
+			dashboard.With(s.requireCapability(auth.CapWidgetEdit), s.requireCSRF, s.requireScope("write")).Post("/widgets/{id}/editable-copy", s.editableCopyOfWidget)
 			// Data Sources — reusable non-visual data connections.
 			dashboard.With(s.requireCapability(auth.CapDataSourceRead), s.requireScope("read")).Get("/data-sources", s.listDataSources)
 			dashboard.With(s.requireCapability(auth.CapDataSourceRead), s.requireScope("read")).Get("/data-sources/{id}", s.getDataSource)

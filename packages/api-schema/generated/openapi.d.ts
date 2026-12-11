@@ -4815,6 +4815,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/widgets/{id}/editable-copy": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Requires widget.edit, read access to the Widget, and the whole library. Cookie requests additionally require the X-CSRF-Token header. Makes an ordinary Widget from the legacy managed Widget of a package whose feed took over its data, with the same definition and configuration and bound to the same Data Source. The legacy Widget does not change. */
+    post: operations["createEditableWidgetCopy"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/data-sources": {
     parameters: {
       query?: never;
@@ -10651,6 +10668,13 @@ export interface components {
       packageId: string;
       packageName: string;
       packageVersion: string;
+      /**
+       * Format: uuid
+       * @description The managed Widget the playlist shows.
+       */
+      widgetId: string;
+      /** @description A feed of the package took over the data. The playlist and Widget stay read-only; POST /api/v1/widgets/{id}/editable-copy makes an ordinary copy of the Widget. */
+      adopted: boolean;
     };
     /** @description One installed extension package with its contributions and, for custom packages, the repository binding. */
     InstalledPackage: {
@@ -10756,6 +10780,25 @@ export interface components {
       /** Format: date-time */
       lastChecked: string;
       latest?: components["schemas"]["GitHubInstallReview"];
+      adoption?: components["schemas"]["PackageAdoptionPlan"];
+    };
+    /** @description What an update hands from the package's legacy managed presentation to a feed. Present when the available version declares that migration and no feed has taken over yet. Applying the update needs adoptLegacy. */
+    PackageAdoptionPlan: {
+      /** @description The feed that takes the data. */
+      feed: string;
+      feedTitle: string;
+      dataSource: components["schemas"]["PackageAdoptionResource"];
+      widget: components["schemas"]["PackageAdoptionResource"];
+      playlist: components["schemas"]["PackageAdoptionResource"];
+      /** @description Places that show the legacy Playlist or Widget. */
+      uses: number;
+      /** @description Screens whose Player cannot remove the feed's data when it expires. A plan with any cannot be applied. */
+      blocked: string[];
+    };
+    PackageAdoptionResource: {
+      /** Format: uuid */
+      id: string;
+      name: string;
     };
     /** @description Bounded capabilities the package requests. Every entry is a request the host reviews before installation; nothing here grants itself. */
     PackageCapabilities: {
@@ -11181,25 +11224,30 @@ export interface components {
         details: components["schemas"]["PackageInUseDetails"];
       };
     };
-    /** @description A 409 from applying a package update. Only package_in_use carries details, listing the content the update would strand. */
+    /** @description A 409 from applying a package update. package_in_use lists the content the update would strand; adoption_confirmation_required carries the plan to confirm; adoption_refused carries the reason. Clients handle an unknown code as a generic conflict. */
     PackageUpdateConflictError: {
       error: {
-        /** @enum {string} */
-        code:
-          | "update_check_expired"
-          | "package_mismatch"
-          | "contribution_collision"
-          | "source_conflict"
-          | "package_in_use";
+        code: string;
         message: string;
-        details?: components["schemas"]["PackageInUseDetails"];
+        details?: components["schemas"]["PackageUpdateConflictDetails"];
       };
+    };
+    /** @description The details of a package update conflict. resources lists blocking content for package_in_use and is empty otherwise. adoption is present for adoption_confirmation_required, reason for adoption_refused. */
+    PackageUpdateConflictDetails: {
+      packageId: string;
+      resources: {
+        kind: string;
+        count: number;
+        label: string;
+        resolution: string;
+      }[];
+      adoption?: components["schemas"]["PackageAdoptionPlan"];
+      reason?: string;
     };
     /** @description A 409 from restoring the previous package activation. Only package_in_use carries details, listing the content the rollback would strand. */
     PackageRollbackConflictError: {
       error: {
-        /** @enum {string} */
-        code: "no_rollback" | "package_in_use";
+        code: string;
         message: string;
         details?: components["schemas"]["PackageInUseDetails"];
       };
@@ -27462,6 +27510,8 @@ export interface operations {
         "application/json": {
           /** @description Pinned artifact digest as sha256 colon hex. */
           digest: string;
+          /** @description Confirms the adoption that the update check described. */
+          adoptLegacy?: boolean;
         };
       };
     };
@@ -27508,7 +27558,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description update_check_expired, package_mismatch, contribution_collision, source_conflict, or package_in_use — the update drops a contribution persisted content still uses; remaining resources are listed in error.details */
+      /** @description update_check_expired, package_mismatch, contribution_collision, source_conflict, package_in_use (the update drops a contribution persisted content still uses; remaining resources are listed in error.details), adoption_confirmation_required (error.details.adoption is the plan to confirm), adoption_refused (error.details.reason says what to change), or legacy_version_incompatible */
       409: {
         headers: {
           [name: string]: unknown;
@@ -30473,6 +30523,61 @@ export interface operations {
       };
       /** @description Dashboard authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  createEditableWidgetCopy: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Editable copy created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Asset"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description widget.edit or whole-library access required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The Widget is not a package's managed Widget, or is not visible. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description managed_not_adopted — the package still writes this Widget's data */
+      409: {
         headers: {
           [name: string]: unknown;
         };

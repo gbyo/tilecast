@@ -91,7 +91,9 @@ func removalBlockers(ctx context.Context, tx pgx.Tx, packageID string) ([]InUseR
 		   OR EXISTS(SELECT 1 FROM playlist_draft_items i WHERE i.playlist_id=p.id AND i.asset_id=$1)))+
 		(SELECT count(*) FROM layouts l WHERE l.deleted_at IS NULL AND
 		  (EXISTS(SELECT 1 FROM layout_draft_dependencies d WHERE d.layout_id=l.id AND d.dependency_type IN ('widget','asset') AND d.dependency_id=$1)
-		   OR EXISTS(SELECT 1 FROM layout_revisions r JOIN layout_revision_dependencies d ON d.revision_id=r.id WHERE r.layout_id=l.id AND d.dependency_type IN ('widget','asset') AND d.dependency_id=$1)))`, managed.widget, managed.playlist).Scan(&widgetUses); err != nil {
+		   OR EXISTS(SELECT 1 FROM layout_revisions r JOIN layout_revision_dependencies d ON d.revision_id=r.id WHERE r.layout_id=l.id AND d.dependency_type IN ('widget','asset') AND d.dependency_id=$1)))+
+		(SELECT count(*) FROM presentation_overrides o WHERE o.content_type='asset' AND o.content_id=$1
+		  AND o.stopped_at IS NULL AND (o.expires_at IS NULL OR o.expires_at>now()) AND `+playlists.LiveOverrideTargetSQL("o")+`)`, managed.widget, managed.playlist).Scan(&widgetUses); err != nil {
 		return nil, err
 	}
 	uses += widgetUses
@@ -259,7 +261,11 @@ func countUsageExcept(ctx context.Context, tx pgx.Tx, packageID string, widgets,
 	}
 	if len(sources) > 0 {
 		var count int
-		if err := tx.QueryRow(ctx, `SELECT count(*) FROM data_sources WHERE provider=ANY($1) AND deleted_at IS NULL AND id<>$2`, sources, ownSource).Scan(&count); err != nil {
+		// A feed dataset is not contributed content, even when its provider
+		// has the name of a dropped contribution: an adopted legacy Data
+		// Source keeps its provider name when a feed of the same ID takes it.
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM data_sources source WHERE source.provider=ANY($1) AND source.deleted_at IS NULL AND source.id<>$2
+			AND NOT EXISTS(SELECT 1 FROM plugin_feed_datasets dataset WHERE dataset.id=source.id AND dataset.plugin_id=$3)`, sources, ownSource, packageID).Scan(&count); err != nil {
 			return nil, fmt.Errorf("package %s: contributed Data Source usage: %w", packageID, err)
 		}
 		if count > 0 {

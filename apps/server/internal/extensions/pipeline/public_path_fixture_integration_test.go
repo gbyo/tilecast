@@ -18,6 +18,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/installer"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/packages"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/registry"
+	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 	"github.com/tilecast/tilecast/apps/server/internal/version"
 	"github.com/tilecast/tilecast/packages/package-sdk/go/layout"
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
@@ -126,6 +127,10 @@ func TestPublicInstallPathAcceptsExternalPackageFixture(t *testing.T) {
 		}
 	}
 	f := newPipelineFixture(t)
+	// The host of feeds, so a version 6 package that declares feeds installs
+	// as it does on a Server.
+	feedHost := plugins.NewService(f.pool, nil)
+	f.installer = installer.NewService(f.pool, pipelineTile, installer.WithFeeds(feedHost))
 	ctx := context.Background()
 	original, err := packages.VerifyLayout(layoutPath)
 	if err != nil {
@@ -171,7 +176,7 @@ func TestPublicInstallPathAcceptsExternalPackageFixture(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		service := NewService(f.pool, installer.NewService(f.pool, serverVersion), t.TempDir(), serverVersion,
+		service := NewService(f.pool, installer.NewService(f.pool, serverVersion, installer.WithFeeds(feedHost)), t.TempDir(), serverVersion,
 			WithGitHub(client), WithRegistry(registry.NewRepository(registry.WithPlainHTTP())), WithAttestations(verifier))
 		return service, verifier, digest
 	}
@@ -255,6 +260,14 @@ func TestPublicInstallPathAcceptsExternalPackageFixture(t *testing.T) {
 		}
 		if len(claims) != len(compatible.Contributions) {
 			t.Fatalf("%d contribution claims for %d contributions: %+v", len(claims), len(compatible.Contributions), claims)
+		}
+		// Activation creates the Data Source of each feed.
+		for _, feed := range compatible.Feeds {
+			var sources int
+			if err := f.pool.QueryRow(ctx, `SELECT count(*) FROM data_sources WHERE provider=$1 AND deleted_at IS NULL`,
+				feed.ProviderID(compatible.PackageID)).Scan(&sources); err != nil || sources != 1 {
+				t.Fatalf("feed %s has %d Data Sources, %v", feed.ID, sources, err)
+			}
 		}
 		if err := f.installer.Remove(ctx, installed.PackageID, f.userID); err != nil {
 			t.Fatal(err)

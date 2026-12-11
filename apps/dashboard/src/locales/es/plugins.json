@@ -550,6 +550,21 @@
       "feeds": "Datos publicados",
       "feedsBody": "El plugin mantiene estos datos al día. Cualquier widget compatible puede mostrarlos.",
       "setup": "El plugin aún no ha publicado datos. Revise sus ajustes y conexiones."
+    },
+    "adoption": {
+      "title": "Contenido que mueve esta actualización",
+      "body": "Esta versión publica los datos de su presentación como el feed «{{feed}}». La lista de reproducción y el widget conservan sus pantallas, programaciones y aprobaciones.",
+      "playlist_one": "Lista de reproducción · se usa en {{count}} lugar",
+      "playlist_many": "Lista de reproducción · se usa en {{count}} lugares",
+      "playlist_other": "Lista de reproducción · se usa en {{count}} lugares",
+      "widget": "Widget · queda como está y pasa a ser de solo lectura de forma permanente",
+      "dataSource": "Fuente de datos · pasa a ser el feed «{{feed}}» y conserva su ID",
+      "blockedTitle": "Actualice primero estos reproductores",
+      "blocked_one": "{{screens}} no puede quitar los datos cuando caducan. Actualice su reproductor o cambie lo que muestra y vuelva a buscar actualizaciones.",
+      "blocked_many": "{{screens}} no pueden quitar los datos cuando caducan. Actualice sus reproductores o cambie lo que muestran y vuelva a buscar actualizaciones.",
+      "blocked_other": "{{screens}} no pueden quitar los datos cuando caducan. Actualice sus reproductores o cambie lo que muestran y vuelva a buscar actualizaciones.",
+      "afterwards": "Después de la actualización no podrá volver a una versión que use la presentación gestionada. Para cambiar la presentación más adelante, cree una copia editable de su widget.",
+      "confirm": "Mover los datos a «{{feed}}»"
     }
   },
   "hosted": {

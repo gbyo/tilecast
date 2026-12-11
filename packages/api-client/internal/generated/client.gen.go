@@ -3677,13 +3677,13 @@ func (e PackageConnectionReviewMethods) Valid() bool {
 
 // Defines values for PackageInUseErrorErrorCode.
 const (
-	PackageInUseErrorErrorCodePackageInUse PackageInUseErrorErrorCode = "package_in_use"
+	PackageInUse PackageInUseErrorErrorCode = "package_in_use"
 )
 
 // Valid indicates whether the value is a known member of the PackageInUseErrorErrorCode enum.
 func (e PackageInUseErrorErrorCode) Valid() bool {
 	switch e {
-	case PackageInUseErrorErrorCodePackageInUse:
+	case PackageInUse:
 		return true
 	default:
 		return false
@@ -3708,24 +3708,6 @@ func (e PackageJobKind) Valid() bool {
 	}
 }
 
-// Defines values for PackageRollbackConflictErrorErrorCode.
-const (
-	PackageRollbackConflictErrorErrorCodeNoRollback   PackageRollbackConflictErrorErrorCode = "no_rollback"
-	PackageRollbackConflictErrorErrorCodePackageInUse PackageRollbackConflictErrorErrorCode = "package_in_use"
-)
-
-// Valid indicates whether the value is a known member of the PackageRollbackConflictErrorErrorCode enum.
-func (e PackageRollbackConflictErrorErrorCode) Valid() bool {
-	switch e {
-	case PackageRollbackConflictErrorErrorCodeNoRollback:
-		return true
-	case PackageRollbackConflictErrorErrorCodePackageInUse:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for PackageSettingsDocumentScope.
 const (
 	PackageSettingsDocumentScopeOrganization PackageSettingsDocumentScope = "organization"
@@ -3735,33 +3717,6 @@ const (
 func (e PackageSettingsDocumentScope) Valid() bool {
 	switch e {
 	case PackageSettingsDocumentScopeOrganization:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for PackageUpdateConflictErrorErrorCode.
-const (
-	PackageUpdateConflictErrorErrorCodeContributionCollision PackageUpdateConflictErrorErrorCode = "contribution_collision"
-	PackageUpdateConflictErrorErrorCodePackageInUse          PackageUpdateConflictErrorErrorCode = "package_in_use"
-	PackageUpdateConflictErrorErrorCodePackageMismatch       PackageUpdateConflictErrorErrorCode = "package_mismatch"
-	PackageUpdateConflictErrorErrorCodeSourceConflict        PackageUpdateConflictErrorErrorCode = "source_conflict"
-	PackageUpdateConflictErrorErrorCodeUpdateCheckExpired    PackageUpdateConflictErrorErrorCode = "update_check_expired"
-)
-
-// Valid indicates whether the value is a known member of the PackageUpdateConflictErrorErrorCode enum.
-func (e PackageUpdateConflictErrorErrorCode) Valid() bool {
-	switch e {
-	case PackageUpdateConflictErrorErrorCodeContributionCollision:
-		return true
-	case PackageUpdateConflictErrorErrorCodePackageInUse:
-		return true
-	case PackageUpdateConflictErrorErrorCodePackageMismatch:
-		return true
-	case PackageUpdateConflictErrorErrorCodeSourceConflict:
-		return true
-	case PackageUpdateConflictErrorErrorCodeUpdateCheckExpired:
 		return true
 	default:
 		return false
@@ -12389,6 +12344,28 @@ type OAuthTokens struct {
 // OAuthTokensTokenType defines model for OAuthTokens.TokenType.
 type OAuthTokensTokenType string
 
+// PackageAdoptionPlan What an update hands from the package's legacy managed presentation to a feed. Present when the available version declares that migration and no feed has taken over yet. Applying the update needs adoptLegacy.
+type PackageAdoptionPlan struct {
+	// Blocked Screens whose Player cannot remove the feed's data when it expires. A plan with any cannot be applied.
+	Blocked    []string                `json:"blocked"`
+	DataSource PackageAdoptionResource `json:"dataSource"`
+
+	// Feed The feed that takes the data.
+	Feed      string                  `json:"feed"`
+	FeedTitle string                  `json:"feedTitle"`
+	Playlist  PackageAdoptionResource `json:"playlist"`
+
+	// Uses Places that show the legacy Playlist or Widget.
+	Uses   int                     `json:"uses"`
+	Widget PackageAdoptionResource `json:"widget"`
+}
+
+// PackageAdoptionResource defines model for PackageAdoptionResource.
+type PackageAdoptionResource struct {
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
+}
+
 // PackageCapabilities Bounded capabilities the package requests. Every entry is a request the host reviews before installation; nothing here grants itself.
 type PackageCapabilities struct {
 	// Background Package-owned background jobs the host runs.
@@ -12521,26 +12498,28 @@ type PackageManifestSummary struct {
 
 // PackagePlaylist The managed playlist of one installed extension package. Operators assign it; only the package changes it, and package removal deletes it.
 type PackagePlaylist struct {
+	// Adopted A feed of the package took over the data. The playlist and Widget stay read-only; POST /api/v1/widgets/{id}/editable-copy makes an ordinary copy of the Widget.
+	Adopted        bool               `json:"adopted"`
 	Name           string             `json:"name"`
 	PackageId      string             `json:"packageId"`
 	PackageName    string             `json:"packageName"`
 	PackageVersion string             `json:"packageVersion"`
 	PlaylistId     openapi_types.UUID `json:"playlistId"`
+
+	// WidgetId The managed Widget the playlist shows.
+	WidgetId openapi_types.UUID `json:"widgetId"`
 }
 
 // PackageRollbackConflictError A 409 from restoring the previous package activation. Only package_in_use carries details, listing the content the rollback would strand.
 type PackageRollbackConflictError struct {
 	Error struct {
-		Code PackageRollbackConflictErrorErrorCode `json:"code"`
+		Code string `json:"code"`
 
 		// Details The package and the contributed content that blocks the operation.
 		Details *PackageInUseDetails `json:"details,omitempty"`
 		Message string               `json:"message"`
 	} `json:"error"`
 }
-
-// PackageRollbackConflictErrorErrorCode defines model for PackageRollbackConflictError.Error.Code.
-type PackageRollbackConflictErrorErrorCode string
 
 // PackageSettings Organization settings fields of a manifest version 5 package, in the package profile of the shared configuration schema (packages/config-schema).
 type PackageSettings struct {
@@ -12585,7 +12564,9 @@ type PackageSourceBinding struct {
 
 // PackageUpdateCheck The latest artifact for an installed package, resolved without activating anything. latest is present when available.
 type PackageUpdateCheck struct {
-	Available bool `json:"available"`
+	// Adoption What an update hands from the package's legacy managed presentation to a feed. Present when the available version declares that migration and no feed has taken over yet. Applying the update needs adoptLegacy.
+	Adoption  *PackageAdoptionPlan `json:"adoption,omitempty"`
+	Available bool                 `json:"available"`
 
 	// Installed One installed extension package with its contributions and, for custom packages, the repository binding.
 	Installed   InstalledPackage `json:"installed"`
@@ -12596,19 +12577,30 @@ type PackageUpdateCheck struct {
 	UpToDate bool                 `json:"upToDate"`
 }
 
-// PackageUpdateConflictError A 409 from applying a package update. Only package_in_use carries details, listing the content the update would strand.
-type PackageUpdateConflictError struct {
-	Error struct {
-		Code PackageUpdateConflictErrorErrorCode `json:"code"`
-
-		// Details The package and the contributed content that blocks the operation.
-		Details *PackageInUseDetails `json:"details,omitempty"`
-		Message string               `json:"message"`
-	} `json:"error"`
+// PackageUpdateConflictDetails The details of a package update conflict. resources lists blocking content for package_in_use and is empty otherwise. adoption is present for adoption_confirmation_required, reason for adoption_refused.
+type PackageUpdateConflictDetails struct {
+	// Adoption What an update hands from the package's legacy managed presentation to a feed. Present when the available version declares that migration and no feed has taken over yet. Applying the update needs adoptLegacy.
+	Adoption  *PackageAdoptionPlan `json:"adoption,omitempty"`
+	PackageId string               `json:"packageId"`
+	Reason    *string              `json:"reason,omitempty"`
+	Resources []struct {
+		Count      int    `json:"count"`
+		Kind       string `json:"kind"`
+		Label      string `json:"label"`
+		Resolution string `json:"resolution"`
+	} `json:"resources"`
 }
 
-// PackageUpdateConflictErrorErrorCode defines model for PackageUpdateConflictError.Error.Code.
-type PackageUpdateConflictErrorErrorCode string
+// PackageUpdateConflictError A 409 from applying a package update. package_in_use lists the content the update would strand; adoption_confirmation_required carries the plan to confirm; adoption_refused carries the reason. Clients handle an unknown code as a generic conflict.
+type PackageUpdateConflictError struct {
+	Error struct {
+		Code string `json:"code"`
+
+		// Details The details of a package update conflict. resources lists blocking content for package_in_use and is empty otherwise. adoption is present for adoption_confirmation_required, reason for adoption_refused.
+		Details *PackageUpdateConflictDetails `json:"details,omitempty"`
+		Message string                        `json:"message"`
+	} `json:"error"`
+}
 
 // PairingRequest defines model for PairingRequest.
 type PairingRequest struct {
@@ -17717,6 +17709,9 @@ type PackageStudioBridgeJSONBody struct {
 
 // ApplyPackageUpdateJSONBody defines parameters for ApplyPackageUpdate.
 type ApplyPackageUpdateJSONBody struct {
+	// AdoptLegacy Confirms the adoption that the update check described.
+	AdoptLegacy *bool `json:"adoptLegacy,omitempty"`
+
 	// Digest Pinned artifact digest as sha256 colon hex.
 	Digest string `json:"digest"`
 }
@@ -18968,6 +18963,12 @@ type CompileWidgetPreviewJSONBody struct {
 
 	// Provider Closed renderable Widget or App identifier from the release-owned content-definition catalog.
 	Provider WidgetProvider `json:"provider"`
+}
+
+// CreateEditableWidgetCopyParams defines parameters for CreateEditableWidgetCopy.
+type CreateEditableWidgetCopyParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
 }
 
 // UpdateWidgetPreviewImageParams defines parameters for UpdateWidgetPreviewImage.
@@ -24734,6 +24735,11 @@ type ClientInterface interface {
 	//
 	// Duplicate widget. Requires an authenticated dashboard user.
 	DuplicateWidget(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateEditableWidgetCopy performs a POST /api/v1/widgets/{id}/editable-copy (the `CreateEditableWidgetCopy` operationId) request.
+	//
+	// Requires widget.edit, read access to the Widget, and the whole library. Cookie requests additionally require the X-CSRF-Token header. Makes an ordinary Widget from the legacy managed Widget of a package whose feed took over its data, with the same definition and configuration and bound to the same Data Source. The legacy Widget does not change.
+	CreateEditableWidgetCopy(ctx context.Context, id ResourceID, params *CreateEditableWidgetCopyParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateWidgetPreviewImageWithBody performs a PUT /api/v1/widgets/{id}/preview-image (the `UpdateWidgetPreviewImage` operationId) request,
 	// with any type of body and a specified content type.
@@ -36134,6 +36140,21 @@ func (c *Client) UpdateWidget(ctx context.Context, id ResourceID, body UpdateWid
 // Duplicate widget. Requires an authenticated dashboard user.
 func (c *Client) DuplicateWidget(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDuplicateWidgetRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateEditableWidgetCopy performs a POST /api/v1/widgets/{id}/editable-copy (the `CreateEditableWidgetCopy` operationId) request.
+//
+// Requires widget.edit, read access to the Widget, and the whole library. Cookie requests additionally require the X-CSRF-Token header. Makes an ordinary Widget from the legacy managed Widget of a package whose feed took over its data, with the same definition and configuration and bound to the same Data Source. The legacy Widget does not change.
+func (c *Client) CreateEditableWidgetCopy(ctx context.Context, id ResourceID, params *CreateEditableWidgetCopyParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateEditableWidgetCopyRequest(c.Server, id, params)
 	if err != nil {
 		return nil, err
 	}
@@ -61224,6 +61245,55 @@ func NewDuplicateWidgetRequest(server string, id ResourceID) (*http.Request, err
 	return req, nil
 }
 
+// NewCreateEditableWidgetCopyRequest constructs an http.Request for the CreateEditableWidgetCopy method
+func NewCreateEditableWidgetCopyRequest(server string, id ResourceID, params *CreateEditableWidgetCopyParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/widgets/%s/editable-copy", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
 // NewUpdateWidgetPreviewImageRequestWithBody constructs an http.Request for the UpdateWidgetPreviewImage method, with any body, and a specified content type
 func NewUpdateWidgetPreviewImageRequestWithBody(server string, id ResourceID, params *UpdateWidgetPreviewImageParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
@@ -66771,6 +66841,13 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	DuplicateWidgetWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*DuplicateWidgetResponse, error)
+
+	// CreateEditableWidgetCopyWithResponse performs a POST /api/v1/widgets/{id}/editable-copy (the `CreateEditableWidgetCopy` operationId) request.
+	//
+	// Requires widget.edit, read access to the Widget, and the whole library. Cookie requests additionally require the X-CSRF-Token header. Makes an ordinary Widget from the legacy managed Widget of a package whose feed took over its data, with the same definition and configuration and bound to the same Data Source. The legacy Widget does not change.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	CreateEditableWidgetCopyWithResponse(ctx context.Context, id ResourceID, params *CreateEditableWidgetCopyParams, reqEditors ...RequestEditorFn) (*CreateEditableWidgetCopyResponse, error)
 
 	// UpdateWidgetPreviewImageWithBodyWithResponse performs a PUT /api/v1/widgets/{id}/preview-image (the `UpdateWidgetPreviewImage` operationId) request,
 	// with any type of body and a specified content type.
@@ -89720,6 +89797,51 @@ func (r DuplicateWidgetResponse) ContentType() string {
 	return ""
 }
 
+type CreateEditableWidgetCopyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *struct {
+		Data Asset `json:"data"`
+	}
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateEditableWidgetCopyResponse) GetJSON201() *struct {
+	Data Asset `json:"data"`
+} {
+	return r.JSON201
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateEditableWidgetCopyResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateEditableWidgetCopyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateEditableWidgetCopyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateEditableWidgetCopyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type UpdateWidgetPreviewImageResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -99506,6 +99628,19 @@ func (c *ClientWithResponses) DuplicateWidgetWithResponse(ctx context.Context, i
 		return nil, err
 	}
 	return ParseDuplicateWidgetResponse(rsp)
+}
+
+// CreateEditableWidgetCopyWithResponse performs a POST /api/v1/widgets/{id}/editable-copy (the `CreateEditableWidgetCopy` operationId) request.
+//
+// Requires widget.edit, read access to the Widget, and the whole library. Cookie requests additionally require the X-CSRF-Token header. Makes an ordinary Widget from the legacy managed Widget of a package whose feed took over its data, with the same definition and configuration and bound to the same Data Source. The legacy Widget does not change.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CreateEditableWidgetCopyWithResponse(ctx context.Context, id ResourceID, params *CreateEditableWidgetCopyParams, reqEditors ...RequestEditorFn) (*CreateEditableWidgetCopyResponse, error) {
+	rsp, err := c.CreateEditableWidgetCopy(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateEditableWidgetCopyResponse(rsp)
 }
 
 // UpdateWidgetPreviewImageWithBodyWithResponse performs a PUT /api/v1/widgets/{id}/preview-image (the `UpdateWidgetPreviewImage` operationId) request,
@@ -116025,6 +116160,46 @@ func ParseDuplicateWidgetResponse(rsp *http.Response) (*DuplicateWidgetResponse,
 		response.JSON201 = &dest
 
 	case rsp.StatusCode == 401:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateEditableWidgetCopyResponse parses an HTTP response from a CreateEditableWidgetCopyWithResponse call
+func ParseCreateEditableWidgetCopyResponse(rsp *http.Response) (*CreateEditableWidgetCopyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateEditableWidgetCopyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data Asset `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
 		break // No content-type
 
 	}

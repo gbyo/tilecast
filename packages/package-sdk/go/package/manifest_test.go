@@ -190,7 +190,8 @@ func TestParseAcceptsSampleManifest(t *testing.T) {
 	}
 }
 
-// The Repository Status sample is the version 5 validation package.
+// The Repository Status sample is the version 6 feed package that takes over
+// the managed presentation of its version 1.
 func TestParseAcceptsRepositoryStatusSample(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("..", "..", "..", "package-samples", "repository-status", "tilecast.package.json"))
 	if err != nil {
@@ -201,7 +202,12 @@ func TestParseAcceptsRepositoryStatusSample(t *testing.T) {
 		t.Fatalf("Parse: %v", err)
 	}
 	connection, ok := manifest.ConnectionByID("github")
-	if manifest.APIVersion != 5 || !ok || connection.ResponseLimit() != 256<<10 || !connection.AllowsMethod("GET") || connection.AllowsMethod("POST") {
+	feed, hasFeed := manifest.FeedByID("repositories")
+	migration := manifest.Migrations.ManagedPresentation
+	if !hasFeed || len(feed.Fields) != 4 || migration.Feed != feed.ID || !migration.Applies("1.0.0") || migration.Applies("2.0.0") {
+		t.Fatalf("feeds = %+v, migrations = %+v", manifest.Feeds, migration)
+	}
+	if manifest.APIVersion != 6 || len(manifest.Contributions) != 0 || !ok || connection.ResponseLimit() != 256<<10 || !connection.AllowsMethod("GET") || connection.AllowsMethod("POST") {
 		t.Fatalf("manifest = %+v", manifest)
 	}
 	if len(manifest.OrganizationSettings()) != 3 {

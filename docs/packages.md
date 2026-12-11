@@ -35,8 +35,9 @@ Each contribution manifest has its own versioned contract:
 - `distribution.oci`: OCI registry and repository without tag or digest,
   for example `ghcr.io/acme/tilecast-athletics`. The installer resolves it
   to an immutable digest at install time.
-- `contributions`: one or more entries of `type` (`plugin`, `widget`, or
+- `contributions`: 1 to 64 entries of `type` (`plugin`, `widget`, or
   `dataSource`) and `path` (a `./relative` directory inside the package).
+  A version 6 package that declares feeds may list none (`[]`).
 
 Optional fields are `documentation` and `issues` (https URLs). Unknown
 fields are rejected: a manifest cannot declare a source or name code to
@@ -584,10 +585,10 @@ capabilities](package-services.md).
 
 ## Managed playlist assignment
 
-This section describes the released compatibility contract. See
-[ADR: Plugin-provided content](adr/plugin-provided-content.md) for the accepted
-direction for new authoring and migration. That decision does not change the
-current service or assignment routes.
+This section describes the released compatibility contract. A package moves
+off it by handing its data to a feed; see
+[Legacy managed presentations](#legacy-managed-presentations). The service and
+the assignment routes stay for packages that have not moved.
 
 A package that uses `managed-presentations.manage@1` has one managed
 playlist. Studio shows it separately from editable playlists in **Content
@@ -716,6 +717,100 @@ the revision:
 Installation, update, and rollback of the package keep their own review:
 the operator approves the package and its grants on the install review.
 
+## Legacy managed presentations
+
+A version 6 package can declare that one of its feeds takes over the data of
+the managed presentation that an earlier version created through
+`managed-presentations.manage@1`:
+
+```json
+{
+  "apiVersion": 6,
+  "migrations": {
+    "managedPresentation": {
+      "dataSource": "acme.fleet-monitor.fleet",
+      "feed": "screens",
+      "fromVersions": "<2.0.0"
+    }
+  }
+}
+```
+
+- `dataSource` is the Data Source provider that the legacy managed Data
+  Source uses, an identity of the package.
+- `feed` is a declared feed of the same manifest.
+- `fromVersions` limits the installed versions it applies to, in the syntax of
+  the `tilecast.version` range. Omit it for every earlier version.
+- A manifest with `migrations` cannot request `managed-presentations.manage`.
+
+The package runs no migration code. The host does the move in the update's
+own transaction, with the activation fence and the installation row locked:
+
+1. It checks the managed Data Source, its provider, and its fields. The legacy
+   data must be records. Each legacy field must be a feed field with the same
+   key and type.
+2. It checks every screen that shows the Data Source through assignments,
+   Display Groups, schedules, Takeovers, and overrides, including a Quick
+   Present of the Widget. It follows only the Widgets, Playlists, and
+   published Layouts that contain the Data Source. Each Player must report
+   `data.expiry@1`.
+3. The Data Source keeps its ID and becomes the feed's dataset. Its provider
+   changes to `<package id>.<feed id>`. The legacy Widget binds it as before.
+4. The last legacy records, normalized through the feed's fields, are the first
+   revision. They are valid for twice `expectedRefreshSeconds`, at most 72
+   hours and never past the expiry of the legacy data. Expired legacy data
+   becomes an empty first revision.
+5. The managed row is marked adopted, the audit log records
+   `package.feed.adopted`, and the affected manifests change after the commit.
+
+The legacy Widget and Playlist keep their IDs, `system_managed` protection,
+approvals, assignments, and schedules. Only the data changes owner.
+
+### Update review
+
+`POST /api/v1/packages/{packageId}/update-check` adds `adoption` when the
+available version declares a migration that applies and no feed has taken over
+yet: the feed, the legacy Data Source, Widget, and Playlist, how many places
+use them (`uses`), and the screens that cannot show the feed (`blocked`).
+
+`POST /api/v1/packages/{packageId}/update` needs `"adoptLegacy": true` for such
+an update. Without it the update answers `409 adoption_confirmation_required`
+with the same plan and changes nothing. A move the host cannot make answers
+`409 adoption_refused` with a reason and keeps the installed version:
+
+- a legacy record that does not fit the feed's fields, or a field the feed
+  lacks or types differently;
+- a screen whose Player cannot remove expired data;
+- an installed version outside `fromVersions`;
+- a legacy Data Source with another provider;
+- content that already shows the feed's own, earlier dataset.
+
+### After the move
+
+- `managed-presentations.manage@1` answers `conflict` to `ensure` and
+  `update-data` for the package. It never recreates the presentation.
+- A rollback or update to a version that requests
+  `managed-presentations.manage` answers `409 legacy_version_incompatible`.
+  The installation stays at its current version.
+- `POST /api/v1/widgets/{id}/editable-copy` makes an ordinary Widget with the
+  legacy Widget's definition and configuration, bound to the same Data Source.
+  It needs `widget.edit`, read access to the legacy Widget, and the whole
+  library. Before the move it answers `409 managed_not_adopted`. Replace
+  references to the legacy Playlist or Widget through ordinary editing and
+  review; nothing changes them automatically.
+- Removal keeps the legacy rules: it refuses with `package_in_use` while
+  content uses the legacy Playlist or Widget, and otherwise deletes them with
+  the feed and its Data Source.
+
+`TestExternalPackageUpdateAdoptsLegacyFixture` in
+`apps/server/internal/extensions/wasm` tests this update for a built package.
+Set `TILECAST_LEGACY_PACKAGE_FIXTURE` to the directory of the legacy version
+and `TILECAST_FEED_PACKAGE_FIXTURE` to the directory of the feed version. The
+test runs the legacy jobs once, assigns the managed Playlist to a screen,
+updates with the adoption confirmed, and runs the new jobs. It checks the
+adopted records, the legacy Widget provider, the new publication, and the
+refused rollback. Without the two variables, the test is skipped.
+
 ## Sources
 
 A package installs from exactly one source kind:
@@ -792,7 +887,8 @@ source, widget, and playlist that `managed-presentations.manage@1`
 created, and its settings, secrets, and connection records. The system
 owns these rows, so their own use does not block removal. Removal is
 refused while a screen, a Display Group, a schedule, a Layout, a
-takeover, or a running override still uses the managed playlist: the
+takeover, or a running override still uses the managed playlist, or a
+library Playlist, a Layout, or a running Quick Present uses its Widget: the
 blocker has the kind `managed_playlist`. Remove those uses first. See
 [Managed playlist assignment](#managed-playlist-assignment).
 
