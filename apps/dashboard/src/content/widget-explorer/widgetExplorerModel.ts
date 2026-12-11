@@ -50,6 +50,8 @@ function pluginState(
 export function explorerWidgets(
   definitions: readonly WidgetDefinition[],
   catalog: PluginCatalogState,
+  /** Installed packages by ID. */
+  packageNames: ReadonlyMap<string, string> = new Map(),
 ): ExplorerWidget[] {
   const plugins = catalog.state === "ready" ? catalog.plugins : [];
   return definitions.flatMap((definition) => {
@@ -78,7 +80,9 @@ export function explorerWidgets(
         category: widgetCategoryOf(definition),
         owner:
           ownerId &&
-          (plugins.find((entry) => entry.id === ownerId)?.name ?? ownerId),
+          (plugins.find((entry) => entry.id === ownerId)?.name ??
+            packageNames.get(ownerId) ??
+            ownerId),
         unavailable,
         preview: galleryPreview(definition),
       },

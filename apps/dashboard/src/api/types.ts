@@ -2127,8 +2127,15 @@ export type Asset = {
   playlistUsage: number;
   // Identified playlists containing this asset. The list endpoint reports only the
   // playlistUsage count; the detail endpoint populates this so Studio can link through.
-  playlistsUsing?: { id: string; name: string }[];
-  layoutUsage: { id: string; name: string; published: boolean }[];
+  /** `plays`: playback uses the item; a tag playlist keeps it but does not. */
+  playlistsUsing?: { id: string; name: string; plays: boolean }[];
+  /** `plays`: the published revision contains the asset. */
+  layoutUsage: {
+    id: string;
+    name: string;
+    published: boolean;
+    plays: boolean;
+  }[];
   folderId?: string;
   tags: ContentTag[];
   collectionIds: string[];

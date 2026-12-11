@@ -8182,9 +8182,12 @@ type AssetCreator struct {
 
 // AssetLayoutUsage defines model for AssetLayoutUsage.
 type AssetLayoutUsage struct {
-	Id        openapi_types.UUID `json:"id"`
-	Name      string             `json:"name"`
-	Published bool               `json:"published"`
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
+
+	// Plays Whether the published revision contains the asset. A draft or an older revision can name it while the published one does not.
+	Plays     bool `json:"plays"`
+	Published bool `json:"published"`
 }
 
 // AssetList defines model for AssetList.
@@ -8199,6 +8202,9 @@ type AssetList struct {
 type AssetPlaylistUsage struct {
 	Id   openapi_types.UUID `json:"id"`
 	Name string             `json:"name"`
+
+	// Plays Whether playback uses the item. A tag playlist keeps its manual items but plays only the media that match its tags.
+	Plays bool `json:"plays"`
 }
 
 // AssetStatus defines model for AssetStatus.
@@ -109750,6 +109756,9 @@ func ParseCreatePresentationOverrideResponse(rsp *http.Response) (*CreatePresent
 		response.JSON201 = &dest
 
 	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
 		break // No content-type
 
 	case rsp.StatusCode == 409:

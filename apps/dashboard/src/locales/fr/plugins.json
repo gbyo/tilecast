@@ -540,10 +540,16 @@
       "connectionsBody": "Les services que le paquet peut joindre. Tilecast ajoute les identifiants à chaque requête.",
       "openConnections": "Gérer les connexions",
       "back": "Retour à {{name}}",
-      "unavailable": "Ce paquet ne déclare pas cette configuration.",
-      "feeds": "Flux",
-      "feedsBody": "Les données que le paquet publie pour les widgets.",
-      "openFeeds": "Voir les flux"
+      "unavailable": "Ce paquet ne déclare pas cette configuration."
+    },
+    "content": {
+      "widgets": "Widgets",
+      "widgetsBody": "Créez-en autant que nécessaire. Chacun a ses propres réglages et s’utilise dans les playlists et les mises en page comme tout autre widget.",
+      "create": "Créer un widget",
+      "createNamed": "Créer un widget {{name}}",
+      "feeds": "Données publiées",
+      "feedsBody": "Le plugin tient ces données à jour. Tout widget compatible peut les afficher.",
+      "setup": "Le plugin n’a encore rien publié. Vérifiez ses réglages et ses connexions."
     }
   },
   "hosted": {

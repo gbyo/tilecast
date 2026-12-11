@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Database, Plug, SlidersHorizontal } from "lucide-react";
+import { Plug, SlidersHorizontal } from "lucide-react";
 import { Link } from "react-router";
 import { buttonVariants } from "../../components/ui/button";
 import {
@@ -14,7 +14,6 @@ import {
 import type { InstalledPackage } from "../../api/types";
 import {
   packageHasConnections,
-  packageHasFeeds,
   packageHasSettings,
   packageRoute,
 } from "../packageHostModel";
@@ -23,9 +22,9 @@ import { DetailSection } from "@tilecast/catalog/plugins";
 const actionsClass = "w-full sm:w-auto [&>a]:w-full sm:[&>a]:w-auto";
 
 /**
- * Links to the settings, connections and feeds of an installed package that
- * declares them. Tilecast stores all three; the package reads its settings,
- * sends requests through its connections and publishes its feeds.
+ * Links to the settings and connections of an installed package that declares
+ * them. Tilecast stores both; the package reads its settings and sends
+ * requests through its connections.
  */
 export function PackageConfiguration({
   installedPackage,
@@ -35,8 +34,7 @@ export function PackageConfiguration({
   const { t } = useTranslation("plugins");
   const settings = packageHasSettings(installedPackage);
   const connections = packageHasConnections(installedPackage);
-  const feeds = packageHasFeeds(installedPackage);
-  if (!settings && !connections && !feeds) return null;
+  if (!settings && !connections) return null;
   const base = packageRoute(installedPackage.packageId);
   return (
     <DetailSection
@@ -44,27 +42,6 @@ export function PackageConfiguration({
       title={t("storeDetail.configuration.title")}
     >
       <ItemGroup>
-        {feeds && (
-          <Item variant="muted" size="sm">
-            <ItemMedia variant="icon">
-              <Database aria-hidden="true" />
-            </ItemMedia>
-            <ItemContent>
-              <ItemTitle>{t("storeDetail.configuration.feeds")}</ItemTitle>
-              <ItemDescription className="line-clamp-none">
-                {t("storeDetail.configuration.feedsBody")}
-              </ItemDescription>
-            </ItemContent>
-            <ItemActions className={actionsClass}>
-              <Link
-                className={buttonVariants({ variant: "outline" })}
-                to={`${base}/feeds`}
-              >
-                {t("storeDetail.configuration.openFeeds")}
-              </Link>
-            </ItemActions>
-          </Item>
-        )}
         {settings && (
           <Item variant="muted" size="sm">
             <ItemMedia variant="icon">

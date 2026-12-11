@@ -42,7 +42,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { contentQueries } from "@/data/content";
 import { apiErrorMessage } from "@/i18n";
-import { usePluginCatalog } from "@/plugins/pluginCatalog";
+import { usePackages, usePluginCatalog } from "@/plugins/pluginCatalog";
 import { StudioCatalogHost } from "@/plugins/StudioCatalogHost";
 import { DataSourceExplorer } from "./DataSourceExplorer";
 import { newWidgetPath } from "./newWidgetPath";
@@ -76,9 +76,20 @@ export function WidgetExplorer({
   const definitions = useQuery(contentQueries.definitions());
   const plugins = usePluginCatalogState();
   const [params, setParams] = useSearchParams();
+  const packages = usePackages(can("plugins.use"));
   const widgets = useMemo(
-    () => explorerWidgets(definitions.data?.widgets ?? [], plugins),
-    [definitions.data, plugins],
+    () =>
+      explorerWidgets(
+        definitions.data?.widgets ?? [],
+        plugins,
+        new Map(
+          (packages.data ?? []).map(({ packageId, manifest }) => [
+            packageId,
+            manifest.name,
+          ]),
+        ),
+      ),
+    [definitions.data, plugins, packages.data],
   );
   const canReadSources = can("datasource.read");
   const bySource = canReadSources && params.get("by") === "data-source";

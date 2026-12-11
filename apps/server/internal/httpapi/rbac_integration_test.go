@@ -150,6 +150,8 @@ func withRBACEnvironment(t *testing.T, run func(*rbacEnvironment)) {
 	s.contentHealthService = contenthealth.NewService(pool, s.settings)
 	s.approvals = approvals.NewService(pool, s.settings)
 	s.approvals.SetProvider(approvals.TypePlaylist, playlistService)
+	s.presentations.SetPresentationReadiness(playlistService)
+	s.presentations.SetWidgetReviewGate(s.approvals)
 	mediaService.SetUploadAuthorizer(s.authorizeUploadDestination)
 	router := httptest.NewServer(s.routes())
 	defer router.Close()

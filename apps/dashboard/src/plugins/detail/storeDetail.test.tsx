@@ -66,6 +66,8 @@ let entries: Record<string, PluginStoreEntry> = {};
 let packages: Record<string, InstalledPackage> = {};
 let reviews: Record<string, GitHubInstallReview> = {};
 let check: PackageUpdateCheck | undefined;
+let contentWidgets: unknown[] = [];
+let feeds: unknown[] = [];
 let removeError: unknown;
 let rollbackError: unknown;
 let calls: Call[] = [];
@@ -120,6 +122,8 @@ beforeEach(async () => {
   packages = {};
   reviews = {};
   check = undefined;
+  contentWidgets = [];
+  feeds = [];
   removeError = undefined;
   rollbackError = undefined;
   calls = [];
@@ -148,6 +152,16 @@ beforeEach(async () => {
       if (path === "/package-playlists" && method === "GET") {
         return Promise.resolve(
           json(200, { data: { items: managedPlaylists } }),
+        );
+      }
+      if (path === "/content-definitions" && contentWidgets.length > 0) {
+        return Promise.resolve(
+          json(200, { data: { widgets: contentWidgets, dataSources: [] } }),
+        );
+      }
+      if (path.startsWith("/plugins/") && path.endsWith("/feeds")) {
+        return Promise.resolve(
+          json(200, { data: { items: feeds, total: feeds.length } }),
         );
       }
       if (path.startsWith("/plugin-store/") && method === "GET") {
@@ -960,6 +974,81 @@ describe("Installed package", () => {
     ).toBeVisible();
     // Exact paths and ids wait behind Technical details.
     expect(screen.queryByText(/\.\/widgets\/scoreboard/)).toBeNull();
+  });
+
+  describe("content for screens", () => {
+    const owner = (packageId: string) => ({
+      kind: "package",
+      packageId,
+      packageVersion: "1.2.0",
+      digest: "sha256:1",
+    });
+    beforeEach(() => {
+      contentWidgets = [
+        ["acme.weather.scoreboard", "Scoreboard", "acme.weather"],
+        ["rival.board", "Rival board", "rival"],
+      ].map(([id, name, packageId]) => ({
+        id,
+        name,
+        description: `${name} on screens.`,
+        category: "data",
+        icon: "gauge",
+        component: { tag: "tc-board" },
+        availability: { enabled: true },
+        configurationSchema: { fields: [] },
+        source: owner(packageId!),
+      }));
+      packages["acme.weather"] = {
+        ...packages["acme.weather"]!,
+        feeds: [{ id: "scores" }] as never,
+      };
+      feeds = [
+        {
+          id: "feed-1",
+          feed: "scores",
+          feedVersion: 1,
+          title: "Scores",
+          provider: "acme.weather.scores",
+          name: "Sports scores",
+          revision: 0,
+          records: 0,
+          stale: false,
+          state: "pending",
+          imageIssues: 0,
+          overrides: 0,
+          widgetsUsing: 0,
+          layoutsUsing: 0,
+        },
+      ];
+    });
+
+    it.each(["owner", "editor"])(
+      "offers its Widgets and published data to an %s",
+      async (role) => {
+        auth.role = role;
+        renderDetail("acme.weather");
+        expect(
+          await screen.findByRole("link", {
+            name: "Create a Scoreboard Widget",
+          }),
+        ).toHaveAttribute("href", "/widgets/new/acme.weather.scoreboard");
+        expect(screen.queryByText("Rival board")).toBeNull();
+        const data = await screen.findByRole("region", {
+          name: "Published data",
+        });
+        expect(
+          within(data).getByRole("link", { name: /Sports scores/ }),
+        ).toHaveAttribute("href", "/plugins/store/acme.weather/feeds/feed-1");
+        expect(data).toHaveTextContent("Not published yet");
+      },
+    );
+
+    it("shows a viewer the Widgets without the action", async () => {
+      auth.role = "viewer";
+      renderDetail("acme.weather");
+      await screen.findByRole("heading", { level: 1 });
+      expect(screen.queryByRole("link", { name: /^Create/ })).toBeNull();
+    });
   });
 
   it("translates capabilities into plain language", async () => {

@@ -986,7 +986,8 @@
         "auto": "Auto",
         "custom": "Aangepast",
         "chooseSourceFirst": "Kies eerst gegevens",
-        "noFieldMatch": "Geen overeenkomende velden."
+        "noFieldMatch": "Geen overeenkomende velden.",
+        "shared": "De plug-in publiceert deze gegevens. Elke widget die ze gebruikt, toont dezelfde records; de andere instellingen gelden alleen voor deze widget."
       },
       "media": {
         "none": "Geen geselecteerd",
@@ -1094,6 +1095,37 @@
         "typeOutdated": "{{name}} moet worden bijgewerkt om het huidige Widget-auteurcontract te ondersteunen.",
         "typeSaved": "De opgeslagen Widget is niet gewijzigd."
       }
+    },
+    "use": {
+      "showNow": "Nu tonen",
+      "showNowBody": "Toont {{name}} gedurende een bepaalde tijd. Daarna gaat de normale inhoud verder.",
+      "assign": "Aan scherm toewijzen",
+      "assignBody": "Schermen spelen afspeellijsten af. {{name}} staat in een afspeellijst die u altijd kunt bewerken.",
+      "destination": "Scherm of schermgroep",
+      "chooseDestination": "Kies waar u het toont",
+      "destinationHint": "Een scherm in een schermgroep speelt met zijn groep mee.",
+      "review": {
+        "title": "Deze widget heeft een goedgekeurde afspeellijst of lay-out nodig",
+        "choose": "Inhoudscontrole geldt voor u, dus een widget kan niet los naar een scherm. Toon in plaats daarvan een van deze.",
+        "none": "Inhoudscontrole geldt voor u, dus een widget kan niet los naar een scherm. Voeg hem toe aan een afspeellijst en dien die in voor controle.",
+        "show": "{{name}} tonen",
+        "openPlaylists": "Afspeellijsten openen"
+      },
+      "playlist": "Afspeellijst",
+      "newPlaylist": "Nieuwe afspeellijst",
+      "playlistName": "Naam van de nieuwe afspeellijst",
+      "playlistNameHint": "Tilecast maakt deze afspeellijst met de widget als enige item.",
+      "noPlaylist": "Geen gepubliceerde afspeellijst toont deze widget, en uw rol kan er geen maken.",
+      "replaces": "Aan {{destination}} is {{current}} toegewezen. Dit vervangt het.",
+      "schedule": "In plaats daarvan plannen",
+      "assignAction": "Toewijzen",
+      "assigning": "Toewijzen…",
+      "assigned": "{{playlist}} is toegewezen aan {{destination}}.",
+      "assignFailed": "De widget is niet toegewezen",
+      "created": "De afspeellijst {{name}} is opgeslagen",
+      "openPlaylist": "Afspeellijst openen",
+      "inReviewTitle": "Wacht op controle",
+      "inReview": "De afspeellijst {{name}} is ingediend voor controle. Wijs hem toe nadat hij is gepubliceerd."
     }
   },
   "dataSources": {

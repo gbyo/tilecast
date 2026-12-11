@@ -244,6 +244,15 @@ Add a saved Widget to a Playlist or Layout wherever you need the same visual con
 
 In a Layout, the **Widgets** section opens the Apps picker. Add the Widget to the canvas, then use the inspector to set its position, fit, and unavailable behavior. A Widget can also be selected as a Playlist item.
 
+## Put a Widget on a screen
+
+Open a Widget's menu in the Widget library to send it to a screen:
+
+- **Show now** shows the Widget for a set time, then normal content resumes. See [Show content now](../../operations/quick-present/).
+- **Assign to screen** makes the Widget the normal content of a screen or Display Group. Choose a published Playlist that already contains the Widget, or let Studio create a Playlist with the Widget as its only item. You can edit that Playlist later like any other. Before you select **Assign**, Studio shows what the screen plays now. To show the Widget only at certain times, select **Schedule instead**.
+
+If [content review](../content-review/) applies to you, Studio submits the new Playlist for review. Assign the Playlist after it is approved and published.
+
 ## When a Widget has no current data
 
 Check the Data Source's status and refresh diagnostics in **Content** > **Data Sources**. Most data Widgets have an **Empty message** option under **Content**. A fullscreen Widget that declares an empty state as eligible may be skipped in a local Playlist when it has nothing to show. If every Widget in the Playlist is empty, the Player waits 30 seconds before trying again. Layout zones and synchronized playback keep their timeline. See the [Widgets V2 contract](https://github.com/gbyo/tilecast/blob/main/docs/widgets-v2.md) for the Player rules.

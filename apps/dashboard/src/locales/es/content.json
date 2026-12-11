@@ -1019,7 +1019,8 @@
         "auto": "Auto",
         "custom": "Personalizado",
         "chooseSourceFirst": "Elige datos primero",
-        "noFieldMatch": "Ningún campo coincide."
+        "noFieldMatch": "Ningún campo coincide.",
+        "shared": "El plugin publica estos datos. Todos los widgets que los usan muestran los mismos registros; los demás ajustes solo se aplican a este widget."
       },
       "media": {
         "none": "Nada seleccionado",
@@ -1130,6 +1131,37 @@
         "typeOutdated": "{{name}} debe actualizarse para admitir el contrato actual de creación de widgets.",
         "typeSaved": "El widget guardado no ha cambiado."
       }
+    },
+    "use": {
+      "showNow": "Mostrar ahora",
+      "showNowBody": "Muestra {{name}} durante un tiempo definido. Después continúa el contenido normal.",
+      "assign": "Asignar a una pantalla",
+      "assignBody": "Las pantallas reproducen listas. {{name}} se reproduce en una que puede editar cuando quiera.",
+      "destination": "Pantalla o grupo de pantallas",
+      "chooseDestination": "Elija dónde mostrarlo",
+      "destinationHint": "Una pantalla de un grupo reproduce con su grupo.",
+      "review": {
+        "title": "Este widget necesita una lista o un diseño aprobados",
+        "choose": "La revisión de contenido se aplica a su cuenta, por lo que un widget no puede ir solo a una pantalla. Muestre uno de estos.",
+        "none": "La revisión de contenido se aplica a su cuenta, por lo que un widget no puede ir solo a una pantalla. Añádalo a una lista y envíela a revisión.",
+        "show": "Mostrar {{name}}",
+        "openPlaylists": "Abrir listas"
+      },
+      "playlist": "Lista de reproducción",
+      "newPlaylist": "Nueva lista",
+      "playlistName": "Nombre de la nueva lista",
+      "playlistNameHint": "Tilecast crea esta lista con el widget como único elemento.",
+      "noPlaylist": "Ninguna lista publicada muestra este widget y su rol no puede crear una.",
+      "replaces": "{{destination}} tiene asignado {{current}}. Esto lo reemplaza.",
+      "schedule": "Programar en su lugar",
+      "assignAction": "Asignar",
+      "assigning": "Asignando…",
+      "assigned": "{{playlist}} se asignó a {{destination}}.",
+      "assignFailed": "El widget no se asignó",
+      "created": "La lista {{name}} está guardada",
+      "openPlaylist": "Abrir lista",
+      "inReviewTitle": "Pendiente de revisión",
+      "inReview": "La lista {{name}} se envió a revisión. Asígnela cuando esté publicada."
     }
   },
   "dataSources": {

@@ -20,6 +20,7 @@ export function useWidgetHeaderActions({
   compact,
   usageLabel,
   diagnostics,
+  use,
   open,
 }: {
   session: WidgetEditorSession;
@@ -28,6 +29,8 @@ export function useWidgetHeaderActions({
   compact: boolean;
   usageLabel: string;
   diagnostics: WidgetDiagnosticsKind | null;
+  /** The commands that put the saved Widget on a screen. */
+  use: StudioAction[];
   open: {
     details: () => void;
     usage: () => void;
@@ -129,6 +132,7 @@ export function useWidgetHeaderActions({
 
   return {
     sections: [
+      { actions: use },
       { actions: primary },
       { actions: draftActions },
       { actions: destructive },

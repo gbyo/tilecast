@@ -139,7 +139,9 @@ A sign-in that takes longer than ten minutes, or that someone else started, does
 
 ## Data that plugins publish
 
-Some plugins publish data for your screens, such as a room's meetings or a menu. Each set of data is a **feed**, and each feed is an ordinary Data Source: choose it in a Widget like any other source. The plugin keeps it up to date. Open **Feeds** on the plugin's page to see each feed, when it was last published, how many records it has, and which Widgets use it.
+Some plugins publish data for your screens, such as a room's meetings or a menu. Each set of data is a **feed**, and each feed is an ordinary Data Source: choose it in a Widget like any other source. The plugin keeps it up to date. To see each feed, when it was last published, how many records it has, and which Widgets use it, open **Feeds** on a built-in plugin's page or look under **Published data** on an installed package's page.
+
+When a plugin adds its own Widgets, its page lists them with **Create Widget**. They also appear in the [Widget gallery](../../studio/widgets/#choose-a-widget) with the plugin's name. A new Widget starts connected to the plugin's feed when only one fits. You can create several Widgets from the same feed: they share its records, and each keeps its own settings.
 
 If a plugin stops publishing for twice as long as it normally takes, the feed is marked late, and **Content Health** reports it like any other Data Source that stopped refreshing. It recovers on its own at the next publication.
 
