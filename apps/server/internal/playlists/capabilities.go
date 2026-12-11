@@ -221,6 +221,9 @@ func (s *Service) presentationRequirementsForRoot(ctx context.Context, q present
 	if err != nil {
 		return presentationRequirementSet{}, err
 	}
+	// A tag playlist keeps its manual items for a switch back to static
+	// playback but plays only its matching media, so only a static
+	// playlist's items count here, as in readiness.
 	rows, err := q.Query(ctx, `
 		WITH RECURSIVE refs(kind,id) AS (
 			SELECT 'playlist', $1::uuid WHERE $1::uuid IS NOT NULL
@@ -232,6 +235,7 @@ func (s *Service) presentationRequirementsForRoot(ctx context.Context, q present
 			CROSS JOIN LATERAL (
 				SELECT 'layout'::text AS kind,item.layout_id AS id
 				FROM playlist_items item
+				JOIN playlists owner ON owner.id=item.playlist_id AND owner.source_type='static'
 				WHERE ref.kind='playlist' AND item.playlist_id=ref.id AND item.layout_id IS NOT NULL
 				UNION
 				SELECT 'playlist'::text,dependency.dependency_id
@@ -245,6 +249,7 @@ func (s *Service) presentationRequirementsForRoot(ctx context.Context, q present
 		selected_widgets AS (
 			SELECT item.asset_id
 			FROM playlist_items item
+			JOIN playlists owner ON owner.id=item.playlist_id AND owner.source_type='static'
 			WHERE item.playlist_id IN (SELECT id FROM refs WHERE kind='playlist')
 			  AND item.asset_id IS NOT NULL
 			UNION
@@ -324,6 +329,7 @@ func (s *Service) presentationRequirementsForRoot(ctx context.Context, q present
 				CROSS JOIN LATERAL (
 					SELECT 'layout'::text AS kind,item.layout_id AS id
 					FROM playlist_items item
+					JOIN playlists owner ON owner.id=item.playlist_id AND owner.source_type='static'
 					WHERE ref.kind='playlist' AND item.playlist_id=ref.id AND item.layout_id IS NOT NULL
 					UNION
 					SELECT 'playlist'::text,dependency.dependency_id

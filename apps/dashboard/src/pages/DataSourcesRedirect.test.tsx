@@ -131,6 +131,40 @@ describe("Data Source canonical plugin surfaces", () => {
     expect(screen.queryByText("Canonical editor")).toBeNull();
   });
 
+  it("shows a Form read-only to an editor without plugin access", async () => {
+    capabilities.list = ["datasource.read", "datasource.edit"];
+    vi.spyOn(api, "getDataSource").mockResolvedValue({
+      id: "form-1",
+      provider: "form",
+      name: "Staff announcements",
+      configuration: {},
+      widgetUsage: [],
+      bindingUsage: [],
+    } as unknown as DataSourceDetail);
+    vi.spyOn(api, "contentDefinitions").mockResolvedValue({
+      revision: "1",
+      compilerVersion: "1",
+      fingerprint: "test",
+      widgets: [],
+      dataSources: [
+        {
+          id: "form",
+          name: "Form",
+          description: "Collect submissions.",
+          legacyEditor: true,
+          configurationSchema: { fields: [] },
+          defaultConfiguration: {},
+          outputSchema: { kind: "records", fields: [] },
+        },
+      ],
+    } as never);
+    renderEditor("/data-sources/form-1");
+    expect(
+      await screen.findByDisplayValue("Staff announcements"),
+    ).toBeDisabled();
+    expect(screen.queryByText("Canonical editor")).toBeNull();
+  });
+
   it("keeps gallery-hidden providers out of the creation gallery", async () => {
     stubContributionCatalog();
     vi.spyOn(api, "contentDefinitions").mockResolvedValue({
