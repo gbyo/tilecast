@@ -7,14 +7,18 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tilecast/tilecast/apps/server/internal/audit"
 	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/installer"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/packages"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/services"
+	"github.com/tilecast/tilecast/apps/server/internal/layouts"
 	"github.com/tilecast/tilecast/apps/server/internal/managedpresentations"
 	"github.com/tilecast/tilecast/apps/server/internal/media"
 	"github.com/tilecast/tilecast/apps/server/internal/outbound"
@@ -25,12 +29,22 @@ import (
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
 )
 
-// The update from the released Repository Status 1.0.0, which writes its
-// table through managed-presentations.manage@1, to the current sample, which
-// publishes the same rows as a feed. Both modules run through the real
-// verifier, installer, and host. The screen that plays the legacy playlist
-// keeps playing it, and the rows it shows come from the feed.
-func TestRepositoryStatusUpdateAdoptsTheManagedTable(t *testing.T) {
+// legacyStatusRig is Repository Status 1.0.0 installed through the real
+// verifier, installer, and host, after its first configured run created its
+// managed Data Source, Widget, and Playlist.
+type legacyStatusRig struct {
+	pool                               *pgxpool.Pool
+	owner                              uuid.UUID
+	inst                               *installer.Service
+	playlists                          *playlists.Service
+	installed                          installer.InstalledPackage
+	verify                             func(dir string) installer.Activation
+	run                                func()
+	playlistID, widgetID, dataSourceID uuid.UUID
+}
+
+func newLegacyStatusRig(t *testing.T) *legacyStatusRig {
+	t.Helper()
 	pool := kvPool(t)
 	ctx := context.Background()
 	if _, err := pool.Exec(ctx, `TRUNCATE organization_settings,users,plugin_kv,external_plugin_kv,plugin_secret_deks,installed_packages CASCADE`); err != nil {
@@ -157,24 +171,58 @@ func TestRepositoryStatusUpdateAdoptsTheManagedTable(t *testing.T) {
 		repositoryStatusID).Scan(&playlistID, &widgetID, &dataSourceID); err != nil {
 		t.Fatalf("managed presentation: %v", err)
 	}
-	// A screen plays the legacy playlist.
-	screenID := uuid.New()
-	if _, err := pool.Exec(ctx, `INSERT INTO screens(id,organization_id,player_installation_id,name,platform,device_manufacturer,device_model,
+	return &legacyStatusRig{pool: pool, owner: owner, inst: inst, playlists: playlistService, installed: installed,
+		verify: verify, run: run, playlistID: playlistID, widgetID: widgetID, dataSourceID: dataSourceID}
+}
+
+// screen adds a screen whose Player reports the native capabilities of this
+// Server, with data.expiry@1 when expires is true.
+func (r *legacyStatusRig) screen(t *testing.T, name string, expires bool) uuid.UUID {
+	t.Helper()
+	ctx := context.Background()
+	id := uuid.New()
+	if _, err := r.pool.Exec(ctx, `INSERT INTO screens(id,organization_id,player_installation_id,name,platform,device_manufacturer,device_model,
 		android_version,player_version,screen_width,screen_height,density,locale,timezone)
-		VALUES($1,(SELECT id FROM organization_settings WHERE singleton),$2,'Lobby','linux','Test','Display','Linux','1',1920,1080,1,'en-US','UTC')`,
-		screenID, uuid.NewString()); err != nil {
+		VALUES($1,(SELECT id FROM organization_settings WHERE singleton),$2,$3,'linux','Test','Display','Linux','1',1920,1080,1,'en-US','UTC')`,
+		id, uuid.NewString(), name); err != nil {
 		t.Fatal(err)
 	}
-	// Its Player removes data at its expiry, which a feed needs.
-	capabilities := map[string]int{"environment.time": 1, "data.expiry": 1}
+	r.reportExpiry(t, id, expires)
+	return id
+}
+
+func (r *legacyStatusRig) reportExpiry(t *testing.T, screen uuid.UUID, expires bool) {
+	t.Helper()
+	capabilities := map[string]int{"environment.time": 1, "layout.playlist_widgets": 1}
 	for name, version := range playlists.NativePresentationCapabilities {
 		capabilities[name] = version
 	}
+	if expires {
+		capabilities["data.expiry"] = 1
+	} else {
+		delete(capabilities, "data.expiry")
+	}
 	encoded, _ := json.Marshal(capabilities)
-	if _, err := pool.Exec(ctx, `INSERT INTO screen_player_status(screen_id,presentation_schema_versions,native_presentation_capabilities,web_runtime_version,player_version_code)
-		VALUES($1,'{1,2,3}'::int[],$2,2,40)`, screenID, encoded); err != nil {
+	if _, err := r.pool.Exec(context.Background(), `INSERT INTO screen_player_status(screen_id,presentation_schema_versions,native_presentation_capabilities,web_runtime_version,player_version_code)
+		VALUES($1,'{1,2,3}'::int[],$2,2,40)
+		ON CONFLICT(screen_id) DO UPDATE SET native_presentation_capabilities=EXCLUDED.native_presentation_capabilities`, screen, encoded); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// The update from the released Repository Status 1.0.0, which writes its
+// table through managed-presentations.manage@1, to the current sample, which
+// publishes the same rows as a feed. Both modules run through the real
+// verifier, installer, and host. The screen that plays the legacy playlist
+// keeps playing it, and the rows it shows come from the feed.
+func TestRepositoryStatusUpdateAdoptsTheManagedTable(t *testing.T) {
+	rig := newLegacyStatusRig(t)
+	ctx := context.Background()
+	pool, owner, inst, playlistService, run, verify := rig.pool, rig.owner, rig.inst, rig.playlists, rig.run, rig.verify
+	installed, playlistID, widgetID, dataSourceID := rig.installed, rig.playlistID, rig.widgetID, rig.dataSourceID
+	// A screen plays the legacy playlist. Its Player removes data at its
+	// expiry, which a feed needs.
+	screenID := rig.screen(t, "Lobby", true)
 	if _, err := playlistService.Assign(ctx, screenID, playlistID, owner); err != nil {
 		t.Fatal(err)
 	}
@@ -233,5 +281,176 @@ func TestRepositoryStatusUpdateAdoptsTheManagedTable(t *testing.T) {
 	// refused.
 	if _, err := inst.Rollback(ctx, repositoryStatusID, owner); !errors.Is(err, installer.ErrLegacyAfterAdoption) {
 		t.Fatalf("rollback = %v", err)
+	}
+}
+
+// The adoption leaves every use of the legacy content as it was: a Display
+// Group assignment, a schedule, a Quick Present of the Widget, a published
+// Layout that nests the Playlist, and a library Playlist that composes the
+// Widget and waits for review. A Display Group member whose Player cannot
+// expire data holds the update until it can.
+func TestRepositoryStatusAdoptionKeepsEveryUseOfTheLegacyContent(t *testing.T) {
+	rig := newLegacyStatusRig(t)
+	ctx := context.Background()
+	pool, owner := rig.pool, rig.owner
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	publish := func(playlist uuid.UUID) {
+		t.Helper()
+		snapshot, err := rig.playlists.DraftSnapshot(ctx, playlist)
+		if err != nil {
+			t.Fatal(err)
+		}
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer tx.Rollback(ctx) //nolint:errcheck
+		published, err := rig.playlists.PublishSnapshotTx(ctx, tx, playlist, snapshot.Document, snapshot.WorkingRevision, owner)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := tx.Commit(ctx); err != nil {
+			t.Fatal(err)
+		}
+		rig.playlists.NotifyPublication(published.Changes)
+	}
+
+	// A Display Group with a current Player and an older one.
+	hallA, hallB := rig.screen(t, "Hall A", true), rig.screen(t, "Hall B", false)
+	group := uuid.New()
+	exec(`INSERT INTO screen_groups(id,organization_id,name,created_by) SELECT $1,id,'Halls',$2 FROM organization_settings`, group, owner)
+	exec(`INSERT INTO screen_group_memberships(screen_group_id,screen_id,added_by) VALUES($1,$2,$4),($1,$3,$4)`, group, hallA, hallB, owner)
+	exec(`INSERT INTO screen_group_playlist_assignments(screen_group_id,playlist_id,assigned_by) VALUES($1,$2,$3)`, group, rig.playlistID, owner)
+
+	// A schedule shows the legacy Playlist on the gym screen.
+	gym := rig.screen(t, "Gym", true)
+	schedule := uuid.New()
+	now := time.Now().UTC()
+	exec(`INSERT INTO schedules(id,organization_id,name,playlist_id,type,timezone,priority,enabled,one_time_start,one_time_end,created_by)
+		SELECT $1,id,'Open house',$2,'one_time','UTC',1,TRUE,$3,$4,$5 FROM organization_settings`, schedule, rig.playlistID, now.Add(-time.Hour), now.Add(time.Hour), owner)
+	exec(`INSERT INTO schedule_targets(schedule_id,target_type,screen_id) VALUES($1,'screen',$2)`, schedule, gym)
+
+	// Quick Present shows the legacy Widget on the office screen.
+	office := rig.screen(t, "Office", true)
+	exec(`INSERT INTO presentation_overrides(id,organization_id,target_type,target_id,content_type,content_id,duration_seconds,created_by)
+		SELECT $1,id,'screen',$2,'asset',$3,0,$4 FROM organization_settings`, uuid.New(), office, rig.widgetID, owner)
+
+	// A published Layout nests the legacy Playlist, and a published library
+	// Playlist on the library screen holds the Layout.
+	layoutService := layouts.NewService(pool)
+	layoutService.SetManifestInvalidator(rig.playlists)
+	layout, err := layoutService.Create(ctx, owner, "Status wall", "", "landscape", 1920, 1080)
+	if err != nil {
+		t.Fatal(err)
+	}
+	layout, err = layoutService.SaveDraft(ctx, layout.ID, owner, layout.DraftRevision, layouts.Document{
+		SchemaVersion: 2,
+		Canvas:        layouts.Canvas{Width: 1920, Height: 1080, Orientation: "landscape", BackgroundColor: "#0E141B", SafeAreaPercent: 5},
+		Placements: []layouts.Placement{{ID: uuid.New(), Type: "playlistZone", Name: "Status", Width: 1920, Height: 1080, Layer: 1, Opacity: 1,
+			Visible: true, PlaylistID: &rig.playlistID}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := layoutService.Publish(ctx, layout.ID, owner, layout.DraftRevision); err != nil {
+		t.Fatal(err)
+	}
+	wall, err := rig.playlists.Create(ctx, owner, "Library wall", "", "static")
+	if err != nil {
+		t.Fatal(err)
+	}
+	minute := int64(60_000)
+	if _, err := rig.playlists.AddItem(ctx, wall.ID, owner, playlists.ItemInput{LayoutID: &layout.ID, DurationMS: &minute}); err != nil {
+		t.Fatal(err)
+	}
+	publish(wall.ID)
+	library := rig.screen(t, "Library", true)
+	if _, err := rig.playlists.Assign(ctx, library, wall.ID, owner); err != nil {
+		t.Fatal(err)
+	}
+
+	// A library Playlist composes the legacy Widget. Its published revision
+	// is live, and a later draft waits for review.
+	news, err := rig.playlists.Create(ctx, owner, "Morning news", "", "static")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rig.playlists.AddItem(ctx, news.ID, owner, playlists.ItemInput{AssetID: rig.widgetID, DurationMS: &minute, DeliveryPolicy: "stream"}); err != nil {
+		t.Fatal(err)
+	}
+	publish(news.ID)
+	if _, err := rig.playlists.AddItem(ctx, news.ID, owner, playlists.ItemInput{AssetID: rig.widgetID, DurationMS: &minute, DeliveryPolicy: "stream"}); err != nil {
+		t.Fatal(err)
+	}
+	submission := uuid.New()
+	exec(`INSERT INTO content_submissions(id,content_type,content_id,working_revision,snapshot,snapshot_sha256,submitted_by,status)
+		VALUES($1,'playlist',$2,1,'{}'::jsonb,$3,$4,'in_review')`, submission, news.ID, strings.Repeat("0", 64), owner)
+
+	// uses records every row the adoption must leave alone.
+	uses := func() string {
+		t.Helper()
+		var state string
+		if err := pool.QueryRow(ctx, `SELECT concat_ws('|',
+			(SELECT string_agg(screen_id::text||'>'||playlist_id::text,',' ORDER BY screen_id) FROM screen_playlist_assignments),
+			(SELECT string_agg(screen_group_id::text||'>'||playlist_id::text,',') FROM screen_group_playlist_assignments),
+			(SELECT playlist_id::text||enabled::text FROM schedules WHERE id=$1),
+			(SELECT string_agg(content_id::text||coalesce(stopped_at::text,'live'),',') FROM presentation_overrides),
+			(SELECT published_revision_id::text FROM layouts WHERE id=$2),
+			(SELECT string_agg(i.playlist_id::text||'@'||i.asset_id::text,',' ORDER BY i.playlist_id) FROM playlist_items i WHERE i.asset_id=$3),
+			(SELECT count(*)::text FROM playlist_draft_items WHERE playlist_id=$4),
+			(SELECT status FROM content_submissions WHERE id=$5),
+			(SELECT system_managed::text FROM playlists WHERE id=$6),
+			(SELECT system_managed::text FROM assets WHERE id=$3),
+			(SELECT configuration::text FROM widgets WHERE asset_id=$3))`,
+			schedule, layout.ID, rig.widgetID, news.ID, submission, rig.playlistID).Scan(&state); err != nil {
+			t.Fatal(err)
+		}
+		return state
+	}
+	before := uses()
+
+	next := rig.verify(repositoryStatusFeedDir(t))
+	plan, err := rig.inst.PreviewAdoption(ctx, next.Manifest)
+	if err != nil || plan == nil {
+		t.Fatalf("plan = %+v, %v", plan, err)
+	}
+	// The group, the schedule, the Layout's draft and published revision,
+	// the composing Playlist, and the Quick Present.
+	if plan.Uses != 6 || !slices.Equal(plan.Blocked, []string{"Hall B"}) {
+		t.Fatalf("plan uses %d, blocked %v", plan.Uses, plan.Blocked)
+	}
+	next.Replaces = rig.installed.Digest
+	next.AdoptLegacy = true
+	var refused *installer.AdoptionError
+	if _, err := rig.inst.Activate(ctx, next); !errors.As(err, &refused) || !strings.Contains(refused.Reason, "Hall B") {
+		t.Fatalf("update with an older Player in the group = %v", err)
+	}
+	if after := uses(); after != before {
+		t.Fatalf("a refused update changed the legacy content:\n%s\n%s", before, after)
+	}
+
+	// Once the Player can expire data, the update goes through and leaves
+	// every use as it was.
+	rig.reportExpiry(t, hallB, true)
+	installed, err := rig.inst.Activate(ctx, next)
+	if err != nil || installed.Version != "2.0.0" {
+		t.Fatalf("update = %+v, %v", installed, err)
+	}
+	if after := uses(); after != before {
+		t.Fatalf("the adoption changed the legacy content:\n%s\n%s", before, after)
+	}
+	var provider string
+	if err := pool.QueryRow(ctx, `SELECT provider FROM data_sources WHERE id=$1`, rig.dataSourceID).Scan(&provider); err != nil || provider != repositoryStatusID+".repositories" {
+		t.Fatalf("adopted provider = %s, %v", provider, err)
+	}
+	// The managed service refuses to edit the adopted Playlist, and the
+	// legacy Playlist stays protected from ordinary edits.
+	if _, err := rig.playlists.AddItem(ctx, rig.playlistID, owner, playlists.ItemInput{AssetID: rig.widgetID, DurationMS: &minute, DeliveryPolicy: "stream"}); err == nil {
+		t.Fatal("an ordinary edit changed the adopted legacy Playlist")
 	}
 }

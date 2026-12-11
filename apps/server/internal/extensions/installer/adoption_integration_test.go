@@ -290,6 +290,18 @@ func TestRemovalAfterAdoptionFollowsTheLegacyRules(t *testing.T) {
 	if _, err := a.pool.Exec(ctx, `DELETE FROM screen_playlist_assignments WHERE screen_id=$1`, screen); err != nil {
 		t.Fatal(err)
 	}
+	// A Quick Present of the legacy Widget is a use too.
+	override := uuid.New()
+	if _, err := a.pool.Exec(ctx, `INSERT INTO presentation_overrides(id,organization_id,target_type,target_id,content_type,content_id,duration_seconds)
+		SELECT $1,id,'screen',$2,'asset',$3,0 FROM organization_settings`, override, screen, a.legacy.widget); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.service.Remove(ctx, legacyPackage, a.userID); !errors.As(err, &inUse) {
+		t.Fatalf("removal while the legacy Widget is presented = %v", err)
+	}
+	if _, err := a.pool.Exec(ctx, `UPDATE presentation_overrides SET stopped_at=now() WHERE id=$1`, override); err != nil {
+		t.Fatal(err)
+	}
 	if err := a.service.Remove(ctx, legacyPackage, a.userID); err != nil {
 		t.Fatal(err)
 	}

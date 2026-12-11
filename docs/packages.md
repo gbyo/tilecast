@@ -746,11 +746,14 @@ the managed presentation that an earlier version created through
 The package runs no migration code. The host does the move in the update's
 own transaction, with the activation fence and the installation row locked:
 
-1. It checks the managed Data Source, its provider, and its fields. Each legacy
-   field must be a feed field with the same key and type.
+1. It checks the managed Data Source, its provider, and its fields. The legacy
+   data must be records. Each legacy field must be a feed field with the same
+   key and type.
 2. It checks every screen that shows the Data Source through assignments,
-   Display Groups, schedules, Takeovers, and overrides. Each Player must
-   report `data.expiry@1`.
+   Display Groups, schedules, Takeovers, and overrides, including a Quick
+   Present of the Widget. It follows only the Widgets, Playlists, and
+   published Layouts that contain the Data Source. Each Player must report
+   `data.expiry@1`.
 3. The Data Source keeps its ID and becomes the feed's dataset. Its provider
    changes to `<package id>.<feed id>`. The legacy Widget binds it as before.
 4. The last legacy records, normalized through the feed's fields, are the first
@@ -875,7 +878,8 @@ source, widget, and playlist that `managed-presentations.manage@1`
 created, and its settings, secrets, and connection records. The system
 owns these rows, so their own use does not block removal. Removal is
 refused while a screen, a Display Group, a schedule, a Layout, a
-takeover, or a running override still uses the managed playlist: the
+takeover, or a running override still uses the managed playlist, or a
+library Playlist, a Layout, or a running Quick Present uses its Widget: the
 blocker has the kind `managed_playlist`. Remove those uses first. See
 [Managed playlist assignment](#managed-playlist-assignment).
 

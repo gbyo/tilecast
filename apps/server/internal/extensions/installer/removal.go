@@ -91,7 +91,9 @@ func removalBlockers(ctx context.Context, tx pgx.Tx, packageID string) ([]InUseR
 		   OR EXISTS(SELECT 1 FROM playlist_draft_items i WHERE i.playlist_id=p.id AND i.asset_id=$1)))+
 		(SELECT count(*) FROM layouts l WHERE l.deleted_at IS NULL AND
 		  (EXISTS(SELECT 1 FROM layout_draft_dependencies d WHERE d.layout_id=l.id AND d.dependency_type IN ('widget','asset') AND d.dependency_id=$1)
-		   OR EXISTS(SELECT 1 FROM layout_revisions r JOIN layout_revision_dependencies d ON d.revision_id=r.id WHERE r.layout_id=l.id AND d.dependency_type IN ('widget','asset') AND d.dependency_id=$1)))`, managed.widget, managed.playlist).Scan(&widgetUses); err != nil {
+		   OR EXISTS(SELECT 1 FROM layout_revisions r JOIN layout_revision_dependencies d ON d.revision_id=r.id WHERE r.layout_id=l.id AND d.dependency_type IN ('widget','asset') AND d.dependency_id=$1)))+
+		(SELECT count(*) FROM presentation_overrides WHERE content_type='asset' AND content_id=$1
+		  AND stopped_at IS NULL AND (expires_at IS NULL OR expires_at>now()))`, managed.widget, managed.playlist).Scan(&widgetUses); err != nil {
 		return nil, err
 	}
 	uses += widgetUses
