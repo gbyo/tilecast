@@ -637,6 +637,14 @@ func (s *Service) Duplicate(ctx context.Context, id, userID uuid.UUID) (Playlist
 	return s.GetDraft(ctx, created.ID)
 }
 
+// LiveOverrideTargetSQL is the predicate "this presentation_overrides row
+// targets a screen that is still in the fleet, or a Display Group". An
+// override that a screen archive left open before archives stopped them
+// plays nowhere and cannot be stopped, so it is not a use.
+func LiveOverrideTargetSQL(alias string) string {
+	return `NOT EXISTS(SELECT 1 FROM screens s WHERE ` + alias + `.target_type='screen' AND s.id=` + alias + `.target_id AND (s.archived_at IS NOT NULL OR s.deleted_at IS NOT NULL))`
+}
+
 // UsesInTx counts the uses that keep a playlist from being deleted. Every
 // path that projects a playlist into a manifest counts: a screen or Display
 // Group assignment, a schedule, a Layout, a takeover that can still play,
@@ -649,7 +657,7 @@ func UsesInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID) (int, error) {
 		(SELECT count(*) FROM screen_group_playlist_assignments WHERE playlist_id=$1)+
 		(SELECT count(*) FROM schedules WHERE playlist_id=$1 AND deleted_at IS NULL)+
 		(SELECT count(*) FROM takeovers WHERE playlist_id=$1 AND status IN ('draft','active','cancelling'))+
-		(SELECT count(*) FROM presentation_overrides WHERE content_type='playlist' AND content_id=$1 AND stopped_at IS NULL AND (expires_at IS NULL OR expires_at>now()))+
+		(SELECT count(*) FROM presentation_overrides o WHERE o.content_type='playlist' AND o.content_id=$1 AND o.stopped_at IS NULL AND (o.expires_at IS NULL OR o.expires_at>now()) AND `+LiveOverrideTargetSQL("o")+`)+
 		(SELECT count(*) FROM layout_draft_dependencies d JOIN layouts l ON l.id=d.layout_id AND l.deleted_at IS NULL WHERE d.dependency_type='playlist' AND d.dependency_id=$1)+
 		(SELECT count(*) FROM layout_revision_dependencies d JOIN layout_revisions r ON r.id=d.revision_id JOIN layouts l ON l.id=r.layout_id AND l.deleted_at IS NULL WHERE d.dependency_type='playlist' AND d.dependency_id=$1)`, id).Scan(&uses)
 	return uses, err

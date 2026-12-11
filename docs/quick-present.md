@@ -48,7 +48,9 @@ and videos.
 
 ## Durability and expiry
 
-`presentation_overrides` is persisted in PostgreSQL. Creating or stopping a
+`presentation_overrides` is persisted in PostgreSQL. Revoking a screen's
+pairing stops the sessions that target that screen. Deleting a Display Group
+stops the sessions that target the group. Creating or stopping a
 session advances every affected screen's manifest version and sends the normal
 manifest-change notification. Players also evaluate the start and expiration
 timestamps locally, so a reconnect or server restart does not lose the

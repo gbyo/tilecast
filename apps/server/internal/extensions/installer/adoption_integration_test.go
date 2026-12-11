@@ -302,6 +302,19 @@ func TestRemovalAfterAdoptionFollowsTheLegacyRules(t *testing.T) {
 	if _, err := a.pool.Exec(ctx, `UPDATE presentation_overrides SET stopped_at=now() WHERE id=$1`, override); err != nil {
 		t.Fatal(err)
 	}
+	// A session left open on a screen archived before archiving stopped
+	// sessions plays nowhere and cannot be stopped, so it is not a use.
+	stranded := uuid.New()
+	if _, err := a.pool.Exec(ctx, `INSERT INTO presentation_overrides(id,organization_id,target_type,target_id,content_type,content_id,duration_seconds)
+		SELECT $1,id,'screen',$2,'asset',$3,0 FROM organization_settings`, stranded, screen, a.legacy.widget); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.service.Remove(ctx, legacyPackage, a.userID); !errors.As(err, &inUse) {
+		t.Fatalf("removal while the legacy Widget is presented on a live screen = %v", err)
+	}
+	if _, err := a.pool.Exec(ctx, `UPDATE screens SET archived_at=now() WHERE id=$1`, screen); err != nil {
+		t.Fatal(err)
+	}
 	if err := a.service.Remove(ctx, legacyPackage, a.userID); err != nil {
 		t.Fatal(err)
 	}
