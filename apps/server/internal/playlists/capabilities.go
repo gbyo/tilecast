@@ -97,8 +97,30 @@ func (s *Service) ValidatePresentationTargetsAt(ctx context.Context, playlistID,
 	return s.validatePresentationForScreens(ctx, s.db, playlistID, layoutID, targets)
 }
 
+// ValidatePresentationForScreensInTx checks that every screen can play a
+// playlist, Layout, or asset, as an assignment does. Quick Present calls it
+// before it starts a session.
+func (s *Service) ValidatePresentationForScreensInTx(ctx context.Context, tx pgx.Tx, contentType string, contentID uuid.UUID, screenIDs []uuid.UUID) error {
+	var playlistID, layoutID, assetID *uuid.UUID
+	switch contentType {
+	case "playlist":
+		playlistID = &contentID
+	case "layout":
+		layoutID = &contentID
+	case "asset":
+		assetID = &contentID
+	default:
+		return errors.New("unsupported presentation type")
+	}
+	return s.validateRootForScreens(ctx, tx, playlistID, layoutID, assetID, screenIDs)
+}
+
 func (s *Service) validatePresentationForScreens(ctx context.Context, q presentationQuery, playlistID, layoutID *uuid.UUID, screenIDs []uuid.UUID) error {
-	required, err := s.presentationRequirements(ctx, q, playlistID, layoutID)
+	return s.validateRootForScreens(ctx, q, playlistID, layoutID, nil, screenIDs)
+}
+
+func (s *Service) validateRootForScreens(ctx context.Context, q presentationQuery, playlistID, layoutID, assetID *uuid.UUID, screenIDs []uuid.UUID) error {
+	required, err := s.presentationRequirementsForRoot(ctx, q, playlistID, layoutID, assetID)
 	if err != nil {
 		return err
 	}

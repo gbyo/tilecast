@@ -123,8 +123,8 @@ export function ShowWidgetNowDialog({
 }
 
 /**
- * What can be shown instead while content review applies: the published
- * playlists and Layouts that contain the Widget.
+ * What can be shown instead while content review applies: the playlists
+ * and published Layouts that play the Widget.
  */
 function ApprovedContent({
   asset,
@@ -141,13 +141,12 @@ function ApprovedContent({
   const detail = useQuery(contentQueries.asset(asset.id));
   const usage = detail.data ?? asset;
   const choices = [
-    ...(usage.playlistsUsing ?? []).map(({ id, name }) => ({
-      type: "playlist" as const,
-      id,
-      name,
-    })),
+    ...(usage.playlistsUsing ?? [])
+      .filter((playlist) => playlist.plays)
+      .map(({ id, name }) => ({ type: "playlist" as const, id, name })),
+    // The published revision, not a draft or an older one, holds the Widget.
     ...(usage.layoutUsage ?? [])
-      .filter((layout) => layout.published)
+      .filter((layout) => layout.published && layout.plays)
       .map(({ id, name }) => ({ type: "layout" as const, id, name })),
   ];
   return (

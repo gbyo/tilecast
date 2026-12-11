@@ -26,6 +26,7 @@ var ErrPresentationNotReady = errors.New("presentation is not ready for playback
 type PresentationReadiness interface {
 	ValidatePresentationInTx(context.Context, pgx.Tx, string, uuid.UUID, time.Time) error
 	ValidatePresentationNowInTx(context.Context, pgx.Tx, string, uuid.UUID, time.Time) error
+	ValidatePresentationForScreensInTx(context.Context, pgx.Tx, string, uuid.UUID, []uuid.UUID) error
 }
 
 // ValidatePresentation validates all persisted dependencies without requiring

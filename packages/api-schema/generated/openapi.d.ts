@@ -14519,12 +14519,16 @@ export interface components {
       /** Format: uuid */
       id: string;
       name: string;
+      /** @description Whether playback uses the item. A tag playlist keeps its manual items but plays only the media that match its tags. */
+      plays: boolean;
     };
     AssetLayoutUsage: {
       /** Format: uuid */
       id: string;
       name: string;
       published: boolean;
+      /** @description Whether the published revision contains the asset. A draft or an older revision can name it while the published one does not. */
+      plays: boolean;
     };
     ContentTag: {
       /** Format: uuid */
@@ -32764,14 +32768,14 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description The destination conflicts with AirPlay or another temporary presentation, or the content is not approved (`content_not_approved`). A Widget shown directly is refused with this code when the review policy requires approval for the caller. */
+      /** @description The destination conflicts with AirPlay or another temporary presentation, or the content is not approved (`content_not_approved`). A Widget shown directly is refused with this code when the review policy requires approval for the caller. A selected display whose Player cannot play the content answers `playlist_conflict`, as an assignment does. */
       409: {
         headers: {
           [name: string]: unknown;
         };
         content?: never;
       };
-      /** @description Destination or content validation failed, or the content is not ready for the destination's Players (`presentation_not_ready`). */
+      /** @description Destination or content validation failed, or the content is not ready for the destination's Players (`presentation_not_ready`). A caller without `playlist.read` and `layout.read` gets the reason without the names of nested content. */
       422: {
         headers: {
           [name: string]: unknown;

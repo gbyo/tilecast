@@ -932,7 +932,7 @@ func (s *Service) variants(ctx context.Context, assetID uuid.UUID) ([]Variant, e
 // playlistUsage names the playlists containing an asset. Only the detail read calls this; the
 // list read keeps its cheap count so a paged response does not grow a second per-row query.
 func (s *Service) playlistUsage(ctx context.Context, assetID uuid.UUID) ([]PlaylistUsage, error) {
-	rows, err := s.db.Query(ctx, `SELECT p.id,p.name FROM playlists p JOIN playlist_items i ON i.playlist_id=p.id WHERE i.asset_id=$1 AND p.deleted_at IS NULL GROUP BY p.id,p.name ORDER BY lower(p.name),p.id`, assetID)
+	rows, err := s.db.Query(ctx, `SELECT p.id,p.name,p.source_type='static' FROM playlists p JOIN playlist_items i ON i.playlist_id=p.id WHERE i.asset_id=$1 AND p.deleted_at IS NULL GROUP BY p.id,p.name,p.source_type ORDER BY lower(p.name),p.id`, assetID)
 	if err != nil {
 		return nil, err
 	}
@@ -940,7 +940,7 @@ func (s *Service) playlistUsage(ctx context.Context, assetID uuid.UUID) ([]Playl
 	result := []PlaylistUsage{}
 	for rows.Next() {
 		var usage PlaylistUsage
-		if err = rows.Scan(&usage.ID, &usage.Name); err != nil {
+		if err = rows.Scan(&usage.ID, &usage.Name, &usage.Plays); err != nil {
 			return nil, err
 		}
 		result = append(result, usage)
@@ -949,7 +949,7 @@ func (s *Service) playlistUsage(ctx context.Context, assetID uuid.UUID) ([]Playl
 }
 
 func (s *Service) layoutUsage(ctx context.Context, assetID uuid.UUID) ([]LayoutUsage, error) {
-	rows, err := s.db.Query(ctx, `SELECT l.id,l.name,bool_or(l.published_revision_id IS NOT NULL) FROM layouts l WHERE l.deleted_at IS NULL AND (EXISTS(SELECT 1 FROM layout_draft_dependencies d WHERE d.layout_id=l.id AND d.dependency_id=$1 AND d.dependency_type IN('widget','asset')) OR EXISTS(SELECT 1 FROM layout_revisions r JOIN layout_revision_dependencies d ON d.revision_id=r.id WHERE r.layout_id=l.id AND d.dependency_id=$1 AND d.dependency_type IN('widget','asset'))) GROUP BY l.id,l.name ORDER BY lower(l.name),l.id`, assetID)
+	rows, err := s.db.Query(ctx, `SELECT l.id,l.name,bool_or(l.published_revision_id IS NOT NULL),EXISTS(SELECT 1 FROM layout_revision_dependencies d WHERE d.revision_id=l.published_revision_id AND d.dependency_id=$1 AND d.dependency_type IN('widget','asset')) FROM layouts l WHERE l.deleted_at IS NULL AND (EXISTS(SELECT 1 FROM layout_draft_dependencies d WHERE d.layout_id=l.id AND d.dependency_id=$1 AND d.dependency_type IN('widget','asset')) OR EXISTS(SELECT 1 FROM layout_revisions r JOIN layout_revision_dependencies d ON d.revision_id=r.id WHERE r.layout_id=l.id AND d.dependency_id=$1 AND d.dependency_type IN('widget','asset'))) GROUP BY l.id,l.name,l.published_revision_id ORDER BY lower(l.name),l.id`, assetID)
 	if err != nil {
 		return nil, err
 	}
@@ -957,7 +957,7 @@ func (s *Service) layoutUsage(ctx context.Context, assetID uuid.UUID) ([]LayoutU
 	result := []LayoutUsage{}
 	for rows.Next() {
 		var usage LayoutUsage
-		if err = rows.Scan(&usage.ID, &usage.Name, &usage.Published); err != nil {
+		if err = rows.Scan(&usage.ID, &usage.Name, &usage.Published, &usage.Plays); err != nil {
 			return nil, err
 		}
 		result = append(result, usage)
