@@ -160,4 +160,37 @@ func TestQuickPresentUsesSharedReadinessAndProjectsIntoManifest(t *testing.T) {
 	if after != before {
 		t.Fatalf("a refused Quick Present wrote a session: %d sessions, had %d", after, before)
 	}
+
+	// A playlist switched to tag playback keeps the Text Widget as a manual
+	// item but plays only the tagged photo, which this Player can show.
+	photoID := uuid.New()
+	if _, err = pool.Exec(ctx, `INSERT INTO assets(id,organization_id,name,type,original_filename,detected_mime_type,sha256,original_size,width,height,processing_status,created_by) VALUES($1,$2,'Tagged photo','image','tagged.png','image/png',$3,100,1920,1080,'ready',$4)`, photoID, organizationID, make([]byte, 32), owner.User.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = pool.Exec(ctx, `INSERT INTO asset_variants(id,asset_id,kind,storage_provider,storage_key,mime_type,file_size,sha256,width,height,player_compatible) VALUES($1,$2,'original','local','originals/tagged','image/png',100,$3,1920,1080,TRUE)`, uuid.New(), photoID, make([]byte, 32)); err != nil {
+		t.Fatal(err)
+	}
+	tagID := uuid.New()
+	if _, err = pool.Exec(ctx, `INSERT INTO content_tags(id,organization_id,name,created_by) VALUES($1,$2,'Lobby',$3)`, tagID, organizationID, owner.User.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = pool.Exec(ctx, `INSERT INTO content_asset_tags(asset_id,tag_id) VALUES($1,$2)`, photoID, tagID); err != nil {
+		t.Fatal(err)
+	}
+	tagged, err := playlistService.Create(ctx, owner.User.ID, "Tagged loop", "", "static")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = pool.Exec(ctx, `INSERT INTO playlist_items(id,playlist_id,asset_id,position,duration_ms) VALUES($1,$2,$3,0,10000)`, uuid.New(), tagged.ID, textID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = pool.Exec(ctx, `UPDATE playlists SET source_type='tag',tag_match='any' WHERE id=$1`, tagged.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = pool.Exec(ctx, `INSERT INTO playlist_tags(playlist_id,tag_id) VALUES($1,$2)`, tagged.ID, tagID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = service.Create(ctx, CreateInput{TargetType: "screen", TargetID: screenID, ContentType: "playlist", ContentID: tagged.ID, Duration: 5 * time.Minute, AfterAction: "resume", CreatedBy: owner.User.ID}); err != nil {
+		t.Fatalf("Quick Present of a tag playlist that keeps a manual Widget = %v", err)
+	}
 }
