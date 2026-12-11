@@ -124,11 +124,17 @@ type LayoutUsage struct {
 	ID        uuid.UUID `json:"id"`
 	Name      string    `json:"name"`
 	Published bool      `json:"published"`
+	// Plays says whether the published revision contains the asset. A draft
+	// or an older revision can name it while the published one does not.
+	Plays bool `json:"plays"`
 }
 
 type PlaylistUsage struct {
 	ID   uuid.UUID `json:"id"`
 	Name string    `json:"name"`
+	// Plays says whether playback uses the item. A tag playlist keeps its
+	// manual items for a switch back, but plays only the matching media.
+	Plays bool `json:"plays"`
 }
 
 type ContentFolder struct {

@@ -177,6 +177,11 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (Override, erro
 		if err = s.readiness.ValidatePresentationNowInTx(ctx, tx, input.ContentType, input.ContentID, s.now().UTC()); err != nil {
 			return Override{}, err
 		}
+		// Every screen must play the content, as for an assignment, so a
+		// session never starts on a Player that cannot load its manifest.
+		if err = s.readiness.ValidatePresentationForScreensInTx(ctx, tx, input.ContentType, input.ContentID, screens); err != nil {
+			return Override{}, err
+		}
 	}
 	var conflict bool
 	err = tx.QueryRow(ctx, `

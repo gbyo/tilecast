@@ -122,6 +122,14 @@ export function feedProblems(
         `feed "${feed.id}" has a Data Source provider identity "${provider}" longer than ${MAX_FEED_PROVIDER_ID_LENGTH} characters`,
       );
     }
+    // A Data Source provider starts with a letter, so a package whose ID
+    // starts with a digit cannot declare feeds.
+    if (!/^[a-z]/.test(provider)) {
+      add(
+        [index, "id"],
+        `feed "${feed.id}" has a Data Source provider identity "${provider}"; feeds need a package id that starts with a lowercase letter`,
+      );
+    }
     feed.fields.forEach((field, at) => {
       const path = [index, "fields", at];
       if (!feedFieldKeyPattern.test(field.key)) {

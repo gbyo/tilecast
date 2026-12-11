@@ -149,10 +149,14 @@ describe("Show now", () => {
       .mockResolvedValue({} as never);
     vi.spyOn(api, "asset").mockResolvedValue({
       ...widget,
-      playlistsUsing: [{ id: "playlist-1", name: "Staff loop" }],
+      playlistsUsing: [
+        { id: "playlist-0", name: "Arrivals by tag", plays: false },
+        { id: "playlist-1", name: "Staff loop", plays: true },
+      ],
       layoutUsage: [
-        { id: "layout-1", name: "Staff board", published: true },
-        { id: "layout-2", name: "Draft board", published: false },
+        { id: "layout-1", name: "Staff board", published: true, plays: true },
+        { id: "layout-2", name: "Draft board", published: false, plays: false },
+        { id: "layout-3", name: "Welcome", published: true, plays: false },
       ],
     });
     open(<ShowWidgetNowDialog asset={widget} onClose={vi.fn()} />);
@@ -163,9 +167,13 @@ describe("Show now", () => {
         "This Widget needs an approved playlist or Layout",
       ),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Show Draft board" }),
-    ).not.toBeInTheDocument();
+    // Neither a draft-only Layout, a Layout whose published revision lacks
+    // the Widget, nor a tag playlist would show it.
+    for (const name of ["Draft board", "Welcome", "Arrivals by tag"]) {
+      expect(
+        screen.queryByRole("button", { name: `Show ${name}` }),
+      ).not.toBeInTheDocument();
+    }
     await user.click(
       await screen.findByRole("button", { name: "Show Staff loop" }),
     );
@@ -296,7 +304,11 @@ describe("Assign to screen", () => {
   it("uses a playlist that already shows the Widget, also for a schedule", async () => {
     vi.spyOn(api, "asset").mockResolvedValue({
       ...widget,
-      playlistsUsing: [{ id: "playlist-1", name: "Staff loop" }],
+      // A tag playlist keeps the item but does not play it.
+      playlistsUsing: [
+        { id: "playlist-0", name: "Arrivals by tag", plays: false },
+        { id: "playlist-1", name: "Staff loop", plays: true },
+      ],
     });
     const create = vi.spyOn(api, "createPlaylist");
     open(<AssignWidgetDialog asset={widget} onClose={vi.fn()} />);
