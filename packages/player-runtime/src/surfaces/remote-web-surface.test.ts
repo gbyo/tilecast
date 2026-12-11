@@ -18,9 +18,63 @@ import {
   specFromWebDescriptor,
 } from "../remote-web/spec";
 import { HostRemoteWebSurface } from "./remote-web-surface";
+import { Stage } from "./stage";
 import type { SurfaceEnvironment, SurfaceSink } from "./surface";
 
 const FALLBACK = "tcmedia://cap/" + "f".repeat(64);
+
+it("stages a Website fallback without advertising remote web", async () => {
+  const a = document.createElement("div");
+  const b = document.createElement("div");
+  const send = vi.fn();
+  const stage = new Stage(a, b, {
+    clock: new ManualClock({ wallMs: 0 }),
+    capabilities: {
+      remoteWeb: null,
+      synchronizedPlayback: true,
+      setup: false,
+      discovery: false,
+    },
+    send,
+    animationScale: 0,
+  });
+  try {
+    stage.update({
+      mount: 1,
+      generation: 1,
+      phase: "preparing",
+      transition: "none",
+      restarts: 0,
+      item: {
+        id: "site",
+        kind: "website",
+        src: "https://example.com/signage",
+        durationMs: 30_000,
+        fitMode: "fill",
+        audioEnabled: false,
+        volume: 0,
+        videoStartOffsetMs: null,
+        videoEndOffsetMs: null,
+        remoteWeb: spec("fallback_image", FALLBACK),
+      },
+    });
+    await flush();
+    expect(send).toHaveBeenCalledWith({
+      type: "WEBSITE_FAILED",
+      mount: 1,
+      reason: "unavailable",
+      fallback: true,
+    });
+    const fallback = b.querySelector("img.tc-website-fallback");
+    expect(fallback?.getAttribute("src")).toBe(FALLBACK);
+    fallback?.dispatchEvent(new Event("load"));
+    await flush();
+    expect(send).toHaveBeenCalledWith({ type: "FALLBACK_SHOWN", mount: 1 });
+    expect(send).toHaveBeenCalledWith({ type: "SURFACE_READY", mount: 1 });
+  } finally {
+    stage.clear();
+  }
+});
 
 function spec(
   failureBehavior: string,

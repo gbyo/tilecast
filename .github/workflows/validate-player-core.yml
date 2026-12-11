@@ -42,6 +42,13 @@ jobs:
       - run: bash scripts/ci/cargo-player.sh doc --no-deps --all-features
         env:
           RUSTDOCFLAGS: -D warnings
+      - name: macOS Player host
+        if: runner.os == 'macOS'
+        run: |
+          cargo fmt -p tilecast-macos -- --check
+          cargo clippy --locked -p tilecast-macos --all-targets --all-features -- -D warnings
+          # The live login Keychain test requires an unlocked user session.
+          cargo test --locked -p tilecast-macos --all-features -- --skip keychain::tests::keychain_key_is_created_once_and_reloaded
 
   android-host:
     name: Android Player Rust

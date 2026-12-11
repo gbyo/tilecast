@@ -32,7 +32,7 @@ import { isRestartable, type MediaSurface, type SurfaceSink } from "./surface";
 import { HtmlVideoSurface, videoPlaybackConfig } from "./video-surface";
 import { HostRemoteWebSurface } from "./remote-web-surface";
 import { WebviewWebsiteSurface } from "./website-surface";
-import type { RemoteWebPort } from "../remote-web/port";
+import { RemoteWebPort } from "../remote-web/port";
 import { remoteWebSpecOf } from "../remote-web/spec";
 import { resolveWebsiteClockUrl } from "../remote-web/url-template";
 import type { RuntimeItem } from "../host/contract";
@@ -336,7 +336,7 @@ export class Stage {
     layer.el.replaceChildren();
   }
 
-  /** The isolated remote web surface this host supports, if any. */
+  /** Creates an isolated web surface or applies its fallback locally. */
   private remoteSurface(
     item: RuntimeItem,
     sink: SurfaceSink,
@@ -362,28 +362,26 @@ export class Stage {
         content: { ...original.content, url, clockTemplate: false },
       };
     }
-    switch (this.options.capabilities.remoteWeb) {
-      case "host-view": {
-        const port = this.options.remoteWeb;
-        if (!spec || !port) return null;
-        return new HostRemoteWebSurface({
-          spec,
-          audioEnabled: item.audioEnabled,
-          port,
-          env,
-        });
-      }
-      case "electron-webview":
-        return new WebviewWebsiteSurface(
-          spec && spec.content.kind === "page"
-            ? { ...item, src: spec.content.url, remoteWeb: spec }
-            : item,
-          env,
-          mount,
-        );
-      default:
-        return null;
+    if (this.options.capabilities.remoteWeb === "electron-webview") {
+      return new WebviewWebsiteSurface(
+        spec && spec.content.kind === "page"
+          ? { ...item, src: spec.content.url, remoteWeb: spec }
+          : item,
+        env,
+        mount,
+      );
     }
+    if (!spec) return null;
+    const port =
+      this.options.capabilities.remoteWeb === "host-view"
+        ? this.options.remoteWeb
+        : null;
+    return new HostRemoteWebSurface({
+      spec,
+      audioEnabled: item.audioEnabled,
+      port: port ?? RemoteWebPort.unavailable(env.clock),
+      env,
+    });
   }
 
   private create(entry: StageEntry, sink: SurfaceSink): MediaSurface {

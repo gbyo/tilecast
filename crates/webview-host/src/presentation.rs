@@ -182,17 +182,25 @@ pub struct PresentationEngine {
     /// reads what the renderer receives, so a native part and its Shared
     /// Runtime part see one plugin state.
     native_plugins: player_core::NativePluginFeed,
+    /// The optional features the platform renderer implements.
+    features: crate::host::RendererFeatures,
 }
 
 impl PresentationEngine {
-    pub fn new(media: Arc<Mutex<MediaRegistry>>, supervisor_config: SupervisorConfig, now_ms: i64) -> Self {
+    pub fn new(
+        media: Arc<Mutex<MediaRegistry>>,
+        supervisor_config: SupervisorConfig,
+        now_ms: i64,
+        features: crate::host::RendererFeatures,
+    ) -> Self {
         Self {
             media,
+            features,
             current: None,
             renderer: None,
             incompatible_reason: None,
             native: RendererCoordinator::new(
-                crate::renderer_adapter::packaged_profile(),
+                crate::renderer_adapter::packaged_profile(features),
                 supervisor_config,
                 policy_time(now_ms),
             ),
@@ -501,8 +509,8 @@ impl PresentationEngine {
         self.renderer.as_ref().and_then(|link| link.ready.as_ref())
     }
 
-    /// A WebView2 controller started (or restarted): the old session's
-    /// grants are already dead; the new session binds here.
+    /// A trusted document is about to load. The host already retired the
+    /// previous document's grants.
     pub fn renderer_connected(&mut self, session: uuid::Uuid, ui: UiHandle, now_ms: i64) {
         let port = crate::renderer_adapter::WebViewPort::new(ui, Arc::clone(&self.media), session);
         self.renderer = Some(RendererLink { session, ready: None, port });
@@ -525,6 +533,7 @@ impl PresentationEngine {
     }
 
     pub fn renderer_ready(&mut self, session: uuid::Uuid, ready: bridge::RuntimeReady) {
+        let features = self.features;
         let Some(link) = self.link_for(session) else {
             return;
         };
@@ -536,7 +545,7 @@ impl PresentationEngine {
         );
         // The packaged profile is the ceiling; live support that fails its
         // bounds fails the renderer, not the ceiling.
-        let profile = match crate::renderer_adapter::connected_profile(&ready) {
+        let profile = match crate::renderer_adapter::connected_profile(&ready, features) {
             Ok(profile) => profile,
             Err(error) => {
                 tracing::warn!(component = "presentation", event = "renderer_support_invalid", error = %error);
@@ -608,7 +617,7 @@ impl PresentationEngine {
         }
     }
 
-    /// A WebView2 process exited. The crash is recorded as the renderer's
+    /// A WebView process failed. The failure is recorded as the renderer's
     /// last failure and reported as a playback error. It is not a refusal of
     /// the activation: as on Edge, a crash during a trial fails it only when
     /// no content evidence follows, and the recovery ladder judges playback
@@ -648,6 +657,17 @@ impl PresentationEngine {
             item_id: None,
             message: format!("renderer process failed: {kind}"),
         });
+    }
+
+    /// A confirmed process exit requires a new renderer session even when
+    /// the current presentation owes no playback evidence.
+    /// Returns false when an attempted restart could not be scheduled.
+    fn runtime_process_terminated(&mut self, session: uuid::Uuid, now_ms: i64) -> bool {
+        if self.renderer_session() != Some(session) {
+            return true;
+        }
+        self.renderer_process_failed(session, "render-process-exited:terminated");
+        self.renderer_fatal(session, "the runtime content process terminated", now_ms)
     }
 
     /// The controller or environment failed; the session is dead. Returns
@@ -1185,19 +1205,20 @@ fn presented(activation: &Activation) -> Option<player_core::ActivityPresented> 
 use crate::daemon::DaemonContext;
 
 /// The host capabilities the Runtime reads before its first frame: setup
-/// entry is available, synchronized timelines are anchored by the host,
-/// remote web renders in host views, and `discovery.list` browses the LAN.
-/// Verified sandbox frames are served from the `tcwidget://` scheme handler,
-/// which sees every subframe navigation, so the Runtime keeps its default
+/// entry is available, synchronized timelines are anchored by the host, and
+/// `discovery.list` browses the LAN. Remote web renders in host views and
+/// verified sandbox frames are served from the `tcwidget://` scheme handler
+/// only where the platform renderer implements them; a frame-serving host
+/// sees every subframe navigation, so the Runtime keeps its default
 /// iframe-sandbox attribute on top of the served response policy.
-fn host_capabilities() -> Value {
+fn host_capabilities(features: crate::host::RendererFeatures) -> Value {
     serde_json::json!({
-        "remoteWeb": "host-view",
+        "remoteWeb": if features.remote_web { Value::from("host-view") } else { Value::Null },
         "synchronizedPlayback": true,
         "setup": true,
         "phoneSetup": true,
         "discovery": true,
-        "externalFrames": true,
+        "externalFrames": features.external_frames,
         // Plugin API v2: plugin_state rides the plugins message, its media
         // is registered per generation, and tcmedia://variant/ loads are
         // authorized against it.
@@ -1396,7 +1417,7 @@ pub async fn run(context: Arc<DaemonContext>) {
         cas,
         session: uuid::Uuid::new_v4(),
         user_data_dir,
-        capabilities: host_capabilities(),
+        capabilities: host_capabilities(context.host.renderer.features()),
         info: host_info(&context),
         conformance: None,
         main_window: Arc::clone(&context.main_window),
@@ -1486,6 +1507,10 @@ async fn handle_event(context: &Arc<DaemonContext>, ui: &UiHandle, event: UiEven
                 engine.renderer_process_failed(session, &kind);
             }
             false
+        }
+        UiEvent::RuntimeProcessTerminated => {
+            let mut engine = lock(context);
+            engine.renderer_session().is_some_and(|session| !engine.runtime_process_terminated(session, now_ms))
         }
         UiEvent::Fatal { reason } => {
             if reason == crate::ui::WINDOW_CLOSED {
@@ -1619,9 +1644,13 @@ mod tests {
     use super::*;
     use player_types::bounded::SafeText;
 
+    const FULL: crate::host::RendererFeatures =
+        crate::host::RendererFeatures { remote_web: true, external_frames: true };
+
     #[test]
     fn host_grants_verified_frames_to_the_runtime() {
-        let capabilities = host_capabilities();
+        let capabilities = host_capabilities(FULL);
+        assert_eq!(capabilities["remoteWeb"], serde_json::json!("host-view"));
         assert_eq!(capabilities["externalFrames"], serde_json::json!(true));
         assert_eq!(capabilities["pluginState"], serde_json::json!(true));
         assert_eq!(capabilities["variantMedia"], serde_json::json!(true));
@@ -1631,9 +1660,17 @@ mod tests {
         assert!(capabilities.get("externalFrameSandbox").is_none());
     }
 
+    #[test]
+    fn a_base_host_offers_no_remote_web_or_frames() {
+        let capabilities = host_capabilities(crate::host::RendererFeatures::BASE);
+        assert!(capabilities["remoteWeb"].is_null());
+        assert_eq!(capabilities["externalFrames"], serde_json::json!(false));
+        assert_eq!(capabilities["setup"], serde_json::json!(true));
+    }
+
     fn test_engine() -> (PresentationEngine, tokio::sync::mpsc::Receiver<crate::ui::UiCommand>, uuid::Uuid) {
         let media = Arc::new(Mutex::new(MediaRegistry::new()));
-        let engine = PresentationEngine::new(Arc::clone(&media), SupervisorConfig::default(), 1_000);
+        let engine = PresentationEngine::new(Arc::clone(&media), SupervisorConfig::default(), 1_000, FULL);
         let (commands, commands_rx) = tokio::sync::mpsc::channel(32);
         let ui = UiHandle::new(commands, Arc::new(|| {}));
         let session = uuid::Uuid::new_v4();
@@ -1668,6 +1705,96 @@ mod tests {
 
     fn ready() -> bridge::RuntimeReady {
         bridge::RuntimeReady { contract_version: 1, runtime_version: "0.1.0".into(), support: None }
+    }
+
+    #[test]
+    fn dead_runtime_restarts_ready_status_surfaces_and_resends_them_on_ready() {
+        let (mut engine, mut commands, session) = test_engine();
+        let ui = engine.renderer.as_ref().expect("renderer").port().ui();
+        engine.show_setup(None, 1_000);
+        engine.renderer_ready(session, ready());
+        assert_eq!(next_post(&mut commands)["presentation"]["state"], "setup");
+        assert_eq!(next_post(&mut commands)["type"], "plugins");
+        assert!(engine.runtime_process_terminated(uuid::Uuid::new_v4(), 1_002));
+        assert!(commands.try_recv().is_err(), "an old session cannot restart the current renderer");
+        assert!(engine.runtime_process_terminated(session, 1_003));
+        assert!(matches!(commands.try_recv(), Ok(crate::ui::UiCommand::Restart { .. })));
+        assert_eq!(engine.renderer_session(), None);
+
+        let replacement = uuid::Uuid::new_v4();
+        engine
+            .media
+            .lock()
+            .expect("test fixture")
+            .bind_renderer(crate::media::RendererInstance { session: replacement });
+        engine.renderer_connected(replacement, ui, 2_000);
+        engine.renderer_ready(replacement, ready());
+        assert_eq!(next_post(&mut commands)["presentation"]["state"], "setup");
+    }
+
+    #[test]
+    fn dead_runtime_recovers_if_off_hours_begins_after_exit() {
+        let (mut engine, mut commands, session) = test_engine();
+        let ui = engine.renderer.as_ref().expect("renderer").port().ui();
+        let digest = Sha256Digest::of(b"pixels");
+        engine
+            .activate(image_document(&digest), image_content(digest), None, ActivationSource::ServerManifest, 1_000)
+            .expect("playback activation");
+        engine.renderer_ready(session, ready());
+        while commands.try_recv().is_ok() {}
+
+        assert!(engine.runtime_process_terminated(session, 1_001));
+        assert!(matches!(commands.try_recv(), Ok(crate::ui::UiCommand::Restart { .. })));
+        engine.show_gate_rest(&crate::player_config::PlayerConfig::default(), 1_002);
+        assert!(commands.try_recv().is_err(), "do not send sleep to the dead renderer");
+
+        let replacement = uuid::Uuid::new_v4();
+        engine
+            .media
+            .lock()
+            .expect("test fixture")
+            .bind_renderer(crate::media::RendererInstance { session: replacement });
+        engine.renderer_connected(replacement, ui, 1_003);
+        engine.renderer_ready(replacement, ready());
+        assert_eq!(next_post(&mut commands)["presentation"]["state"], "sleep");
+    }
+
+    #[test]
+    fn early_runtime_exits_use_the_bounded_restart_budget() {
+        let (mut engine, mut commands, mut session) = test_engine();
+        let ui = engine.renderer.as_ref().expect("renderer").port().ui();
+        for _ in 0..3 {
+            assert!(engine.runtime_process_terminated(session, 1_001));
+            assert!(matches!(commands.try_recv(), Ok(crate::ui::UiCommand::Restart { .. })));
+            session = uuid::Uuid::new_v4();
+            engine.renderer_connected(session, ui.clone(), 1_001);
+        }
+        assert!(!engine.runtime_process_terminated(session, 1_002));
+        assert!(commands.try_recv().is_err(), "restart budget was exhausted");
+        assert_eq!(engine.renderer_session(), None);
+    }
+
+    #[test]
+    fn ready_after_native_reload_resends_the_activation_with_fresh_grants() {
+        let (mut engine, mut commands, session) = test_engine();
+        let ui = engine.renderer.as_ref().expect("renderer").port().ui();
+        let digest = Sha256Digest::of(b"pixels");
+        engine
+            .activate(image_document(&digest), image_content(digest), None, ActivationSource::ServerManifest, 1_000)
+            .expect("playback activation");
+        engine.renderer_ready(session, ready());
+        let original = next_post(&mut commands);
+        let _ = next_post(&mut commands);
+
+        engine.execute_recovery(HealAction::ReloadRenderer, 1_001);
+        assert!(matches!(commands.try_recv(), Ok(crate::ui::UiCommand::Reload)));
+        engine.media.lock().expect("test fixture").reload_renderer(session);
+        engine.renderer_connected(session, ui, 1_002);
+        assert!(!engine.renderer_is_ready());
+        engine.renderer_ready(session, ready());
+        let replacement = next_post(&mut commands);
+        assert_eq!(replacement["activation"], original["activation"]);
+        assert_ne!(replacement["presentation"]["items"][0]["src"], original["presentation"]["items"][0]["src"]);
     }
 
     fn next_post(commands: &mut tokio::sync::mpsc::Receiver<crate::ui::UiCommand>) -> Value {
@@ -1812,6 +1939,7 @@ mod tests {
         assert!(!engine.current_refused(), "isolated failures do not refuse the activation");
         assert!(engine.current_is_accepted());
         assert_eq!(engine.native.tracker().last_error().map(ShortToken::as_str), Some("gpu-crashed"));
+        assert!(commands.try_recv().is_err(), "an isolated GPU failure does not retire the Runtime");
         // The item renders on its next turn and proves the activation, so
         // its trial can promote.
         assert!(engine.progress(

@@ -50,6 +50,17 @@ export class RemoteWebPort {
     private readonly clock: RuntimeClock,
   ) {}
 
+  /** Fails a create locally so the surface can apply its configured fallback. */
+  static unavailable(clock: RuntimeClock): RemoteWebPort {
+    return new RemoteWebPort(
+      {
+        reportRecovered: () => undefined,
+        create: async () => ({ ok: false, code: "unavailable" }),
+      },
+      clock,
+    );
+  }
+
   /** Host → runtime. Events for unknown surfaces (disposed) are dropped. */
   receive(event: RemoteWebEventV1): void {
     if (event.surfaceId === null) {

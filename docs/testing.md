@@ -70,6 +70,7 @@ make build                 # full workspace/Server/Android debug build; requires
 make player-check player-test
 make edge-check edge-test
 make windows-check windows-test
+make macos-check macos-test
 make android-check
 npm run build:player-web
 npm run docs:build
@@ -79,6 +80,7 @@ npm run docs:build
 - For Server and authentication/protocol changes, run relevant Go tests and PostgreSQL integration tests with `TEST_DATABASE_URL`. The test role must be able to create and drop isolated test databases. Check authorization, credential revocation, and Server/Player compatibility.
 - For Studio changes, run focused Vitest, typecheck/build, lint, i18n, and accessibility-relevant UI tests. For Browser Player changes, use its own tests and contract/e2e checks in [Browser Player](browser-player.md).
 - For Android native changes, run JVM tests and Rust host tests; use instrumented tests and real devices for focus, playback, WebView, and hardware behavior. For Edge, verify Linux WPE/systemd and device-specific behavior separately. For Windows, verify WebView2 on Windows.
+- The Shared Player Rust job on macOS builds and tests the macOS Player host. Run the login Keychain test locally in an unlocked session. Verify rendering and recovery in WKWebView on the target Macs.
 - Test pairing, reconnect, identity mismatch, revocation, offline playback, and recovery when touching related code. Do not reuse historical green results as proof for a changed branch.
 
 ## Local iteration

@@ -438,6 +438,11 @@ async fn drive_fixture(
                         write_result(&options.out_dir, &result).map_err(|message| (EXIT_SOFTWARE, message))?;
                         return Ok(EXIT_RENDERER_GONE);
                     }
+                    tilecast_windows::ui::UiEvent::RuntimeProcessTerminated => {
+                        let result = failure_result(fixture_name, "renderer content process terminated");
+                        write_result(&options.out_dir, &result).map_err(|message| (EXIT_SOFTWARE, message))?;
+                        return Ok(EXIT_RENDERER_GONE);
+                    }
                     tilecast_windows::ui::UiEvent::Fatal { reason } => {
                         let result = failure_result(fixture_name, &format!("renderer fatal: {reason}"));
                         write_result(&options.out_dir, &result).map_err(|message| (EXIT_SOFTWARE, message))?;
