@@ -229,6 +229,24 @@ it("judges the expiry on the corrected clock", async () => {
   expect(h.shown()).not.toContain("Secret");
 });
 
+it("keeps expired values hidden when the clock is corrected backward", async () => {
+  const h = player();
+  h.present([feed], context(T0 + 40_000));
+  await settle();
+  h.clock.advance(40_000);
+  await settle();
+  expect(h.shown()).not.toContain("Secret");
+  // Well before the expiry, across several projection ticks.
+  h.clock.stepWall(-120_000);
+  h.clock.advance(60_000);
+  await settle();
+  expect(h.shown()).not.toContain("Secret");
+  // Presenting the same publication again keeps it expired too.
+  h.present([feed], context(T0 + 40_000, -150_000));
+  await settle();
+  expect(h.shown()).not.toContain("Secret");
+});
+
 it("leaves content without an expiry alone, also when it is stale", async () => {
   const h = player();
   h.present([feed], context(null));

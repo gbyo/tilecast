@@ -11,7 +11,8 @@ import type {
 import { hostedSettingsKey } from "../plugin-host/hosted/api";
 import { renderPluginRoute } from "../plugin-host/testing";
 import { capabilityRows } from "@tilecast/catalog/plugin-model";
-import { feedChanges, PackageFeedReview } from "./detail/PackageFeedReview";
+import { feedChanges } from "./detail/feedChanges";
+import { PackageFeedReview } from "./detail/PackageFeedReview";
 import { PackageHostedPage } from "./packageHost";
 import { packageHostManifest } from "./packageHostModel";
 

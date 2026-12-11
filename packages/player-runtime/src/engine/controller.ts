@@ -26,6 +26,7 @@ import {
   PROJECTION_INTERVAL_MS,
   type Projector,
 } from "../compat/projector";
+import { ExpiredPublications } from "../compat/projection/expiry";
 import { contentKey, type EngineReporter, type StageEntry } from "./model";
 import {
   PRESENTATION_ACTOR_ID,
@@ -94,6 +95,7 @@ export class PlaybackController {
   private readonly expiryTimers: TimerGroup;
   /** Wall times at which data that was put on screen expires. */
   private readonly expiries = new Set<number>();
+  private readonly expiredPublications = new ExpiredPublications();
   private readonly expiryListeners = new Set<
     (current: ReadonlySet<string>) => void
   >();
@@ -148,7 +150,7 @@ export class PlaybackController {
     let projector: Projector | null = null;
     let projected: RuntimePresentation;
     try {
-      projector = createProjector(message.projection);
+      projector = createProjector(message.projection, this.expiredPublications);
       if (presentationNeedsProjection(source) && !projector) {
         throw new Error("widget or layout projection is unavailable");
       }

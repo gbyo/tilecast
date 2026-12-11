@@ -110,8 +110,14 @@ func validateFeeds(m Manifest) error {
 			return fmt.Errorf("package manifest: feed ids must be unique")
 		}
 		seen[feed.ID] = true
-		if provider := feed.ProviderID(m.PackageID); len(provider) > MaxFeedProviderIDLength {
+		provider := feed.ProviderID(m.PackageID)
+		if len(provider) > MaxFeedProviderIDLength {
 			return fmt.Errorf("package manifest: feed %q has a Data Source provider identity %q longer than %d characters", feed.ID, provider, MaxFeedProviderIDLength)
+		}
+		// A Data Source provider starts with a letter, so a package whose ID
+		// starts with a digit cannot declare feeds.
+		if provider[0] < 'a' || provider[0] > 'z' {
+			return fmt.Errorf("package manifest: feed %q has a Data Source provider identity %q; feeds need a package id that starts with a lowercase letter", feed.ID, provider)
 		}
 		if feed.Version < 1 || feed.Version > MaxFeedVersion {
 			return fmt.Errorf("package manifest: feed %q version must be 1 to %d", feed.ID, MaxFeedVersion)
