@@ -157,7 +157,18 @@ Give the feed every field of the legacy Data Source, with the same key and type.
 
 After the move, the package can't use `managed-presentations.manage` again, and a rollback to a version that uses it is refused. Operators make an ordinary copy of the legacy Widget with **Create editable copy** when they want to change it.
 
-Tilecast refuses the update and keeps the installed version when a legacy record doesn't fit the feed's fields, or when a screen that shows the presentation runs a Player that can't remove expired data. The message names the record or the screen.
+Tilecast refuses the update and keeps the installed version when a legacy record doesn't fit the feed's fields, or when a screen that shows the presentation runs a Player that can't remove expired data. The message names the record or the screen. A feed field must allow the longest value that any earlier version wrote, so give its `maxLength` the largest of all those versions.
+
+To test the update, build your last legacy release and the new version as package directories, then run the update test from the Tilecast checkout of your SDK revision:
+
+```sh
+cd .tilecast-sdk/apps/server
+TILECAST_LEGACY_PACKAGE_FIXTURE=/path/to/old-version \
+TILECAST_FEED_PACKAGE_FIXTURE=/path/to/new-version \
+go test ./internal/extensions/wasm -run '^TestExternalPackageUpdateAdoptsLegacyFixture$' -count=1
+```
+
+The test installs the old version, runs its background jobs once, and assigns the managed Playlist to a screen. Then it updates to the new version with the adoption confirmed. It checks that the feed takes over the legacy records, that the legacy Widget keeps its renderer, that the new version's jobs publish, and that a rollback is refused. Your jobs must create the managed presentation without settings or network access that the test can't supply.
 
 ## Request service grants
 

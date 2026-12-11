@@ -802,6 +802,15 @@ with the same plan and changes nothing. A move the host cannot make answers
   content uses the legacy Playlist or Widget, and otherwise deletes them with
   the feed and its Data Source.
 
+`TestExternalPackageUpdateAdoptsLegacyFixture` in
+`apps/server/internal/extensions/wasm` tests this update for a built package.
+Set `TILECAST_LEGACY_PACKAGE_FIXTURE` to the directory of the legacy version
+and `TILECAST_FEED_PACKAGE_FIXTURE` to the directory of the feed version. The
+test runs the legacy jobs once, assigns the managed Playlist to a screen,
+updates with the adoption confirmed, and runs the new jobs. It checks the
+adopted records, the legacy Widget provider, the new publication, and the
+refused rollback. Without the two variables, the test is skipped.
+
 ## Sources
 
 A package installs from exactly one source kind:
