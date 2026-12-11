@@ -1,10 +1,12 @@
 # Plugin feeds
 
-A Plugin Manifest API 3 plugin publishes records for Widgets as feeds. The
-host stores them, applies operator overrides, imports remote images, and
-projects each dataset as an ordinary Data Source. This document is the
-contract. The decision record is
-[ADR: Plugin Model V3](adr/plugin-model-v3.md), sections 12 and 13.
+A Plugin Manifest API 3 plugin or an installed package publishes records for
+Widgets as feeds. The host stores them, applies operator overrides, imports
+remote images, and projects each dataset as an ordinary Data Source. This
+document is the contract. The decision records are
+[ADR: Plugin Model V3](adr/plugin-model-v3.md), sections 12 and 13, and
+[ADR: Plugin-provided content](adr/plugin-provided-content.md). The limits of
+an installed package are in [Installed packages](#installed-packages).
 
 ## Declaration
 
@@ -82,7 +84,7 @@ value.
 
 ## Publication
 
-`feeds.publish@1` is a bundled-only service with two operations.
+`feeds.publish@1` has two operations.
 
 | Operation                  | Input                                                                  | Answer                                           |
 | -------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------ |
@@ -103,7 +105,8 @@ value.
 - `validUntil` is in the future. It becomes the dataset's `staleAt` and the
   Data Source's cache expiry. After that time the Player projection keeps the
   dataset and its fields, removes every record, and marks the dataset
-  unavailable, so a new manifest never shows expired records.
+  unavailable, so a new manifest never shows expired records. An installed
+  package must send it. See [Offline expiry](#offline-expiry).
 - `connections` names, for each image declaration that a record uses, a
   connection record of this plugin with that declaration.
 - The plugin identity is the one the host bound. A publication names only a
@@ -112,8 +115,28 @@ value.
 The host validates the whole publication first. Then one transaction locks
 the dataset, checks the revision, replaces the records, applies the override
 rules, queues the image imports, writes the projection, and invalidates the
-screens. A dataset and its Data Source row are created at the first
-publication. The transport bound is 640 KiB of input.
+screens. The transport bound is 640 KiB of input.
+
+## Activation
+
+The host creates the dataset and the Data Source of each `organization` feed
+when the plugin is enabled or the package is activated. The dataset has
+revision 0, its declared fields, and no records. An operator can create a
+Widget before the first publication. The host creates an `instance` dataset
+at the first publication for that instance.
+
+A dataset has one of these states. Studio shows it on the plugin's feed page.
+
+| State     | Meaning                                                                   |
+| --------- | ------------------------------------------------------------------------- |
+| `pending` | The feed has no publication.                                              |
+| `healthy` | The last publication has records.                                         |
+| `empty`   | The last publication has no records.                                      |
+| `stale`   | The feed is late. See [Staleness](#staleness).                            |
+| `expired` | `validUntil` passed.                                                      |
+| `failed`  | The host refused the last publication. The records before it stay in use. |
+
+A refused publication does not change the records or `validUntil`.
 
 ## Data Source projection
 
@@ -128,16 +151,18 @@ plugin.
   `data_source_refresh_states`. The Player Data Document carries it with no
   new protocol. A field's Data Document type follows its control; an image is
   `asset`.
-- A Widget binds a feed Data Source like any other. The generic Data Source
-  editor refuses to change it and links to the plugin's feed page.
+- A Widget binds a feed Data Source like any other. The Data Sources library
+  lists it and links to the plugin's feed page. The generic editor refuses to
+  change, copy, or delete it.
 - A per-instance dataset belongs to its instance. Deleting an instance whose
   dataset a Widget uses answers `plugin_instance_in_use`. Without a Widget,
   the dataset goes with the instance and its Data Source is deleted.
 
 ## Staleness
 
-A dataset that a Widget uses is stale when its last publication is older than
-twice `expectedRefreshSeconds`, or when it was never published. The condition
+A dataset that a Widget or Layout uses is stale when its last publication is
+older than twice `expectedRefreshSeconds`. A dataset with no publication is
+stale at the same time after its activation. The condition
 is the ordinary `data_source` incident of Content Health, with the failure
 code `feed_stale`. A fresh publication recovers it. The generic Data Source
 threshold does not apply to feeds. The feed page shows the same state.
@@ -249,11 +274,83 @@ failed image import. Reading needs `plugins.use`; an override needs
 | `GET /api/v1/plugins/{pluginId}/feeds/{datasetId}/records`   | `plugins.use`    |
 | `PUT /api/v1/plugins/{pluginId}/feeds/{datasetId}/overrides` | `plugins.manage` |
 
-## Not in this phase
+## Installed packages
 
-`feed.stale@1` events, the Player purge list of withdrawn assets, untrusted
-feeds and their 72-hour `validUntil` limit, moderation, and `plugin_asset`
-fields come in later phases.
+A [manifest version 6](packages.md#feeds) package declares feeds and requests
+the `feeds.publish@1` grant. Each needs the other. The install and update
+reviews show each feed with its fields.
+
+- A feed is an `organization` dataset. The manifest has no `dataset` or
+  `instanceKind` member. A field has no `override`, `image`, or `personal`
+  member, and no list control.
+- Each publication has a `validUntil` at most 72 hours ahead. A publication
+  without it, or with a later one, answers `invalid_input`.
+- The host binds the package ID, the artifact digest, and the execution epoch
+  to the call. The publication transaction takes the package execution lock
+  and locks the installation row before the dataset. A guest from an earlier
+  activation cannot publish after an update, rollback, removal, or
+  reinstallation commits.
+- A feed joins the effective content catalog with the package's other
+  contributions. The catalog gives the owner of a provider. The host does not
+  split the provider ID, because a package ID contains dots. A package cannot
+  take the provider ID of a bundled plugin, the release, or another package.
+- The guest SDK module `feeds` (`packages/package-guest-sdk`) sends a
+  publication of at most 640 KiB. The guest memory limit of 16 MiB holds it.
+  No other package operation has a larger bound for this.
+
+An update or rollback compares the feed declarations in the activation
+transaction:
+
+| Change                            | Content uses the dataset       | No content uses it             |
+| --------------------------------- | ------------------------------ | ------------------------------ |
+| A new feed                        | Not applicable                 | The host creates the dataset.  |
+| A new field                       | Accepted                       | Accepted                       |
+| A removed field or a changed type | Refused; the activation stays. | The dataset goes to `pending`. |
+| A removed feed                    | Refused; the activation stays. | The host deletes the dataset.  |
+
+A dataset keeps its Data Source ID through each accepted change. Removal of the
+package answers `package_in_use` while a Widget or Layout uses a dataset. It
+never deletes operator content.
+
+Data Sources have no content or screen scope
+([access control](access-control.md#known-limitations)). Each account that can
+read Data Sources can read the records. The review says so.
+
+## Offline expiry
+
+A Player that has no connection must not show the data of an installed package
+after `validUntil`. The claim is the `upstreamExpiry` value in the dataset
+`cache` object of the [Data Document](widgets-v2.md). It is not
+`staleAt`, which a manual Data Source sets to its last update time. Only the
+feed of an installed package carries the claim.
+
+- The shared Player Runtime compares the claim with the Player's corrected
+  clock. At that time it removes the records and sets the dataset unavailable
+  before it gives the data to a Widget. A mounted Widget mounts again without
+  the values. The Runtime removes an external frame and does not keep it as
+  a fallback.
+- A dataset that expired stays expired until a newer publication arrives. A
+  renderer restart, a restart with a cached manifest, or a failed refresh does
+  not restore it. A claim that the Runtime cannot read counts as expired. So
+  does a clock more than 24 hours before `cachedAt`.
+- The Player reports `data.expiry@1`. The Server derives the requirement from
+  each Data Source that the content reaches, through a Widget, a Layout, or a
+  nested Playlist. It refuses an assignment to a screen without the
+  capability, with the `data_expiry_unsupported` reason. A manifest for a
+  screen that has the content but not the capability carries the dataset
+  without its records.
+
+This rule removes values from the screen. It does not erase a manifest that is
+in device storage. A Player whose clock is wrong can expire data early or late.
+
+`packages/player-runtime/conformance` has the `data-expiry` fixture. See
+[Feed expiry qualification](qualification/feed-expiry.md) for the hosts that
+ran it.
+
+## Limits
+
+The Player purge list of withdrawn assets, moderation, and `plugin_asset`
+fields are not part of this contract.
 
 ## Threat model
 
@@ -262,6 +359,8 @@ fields come in later phases.
 | A publication overwrites a concurrent one            | The publication names the revision it replaces, under the dataset row lock.  |
 | A publication exceeds Player bounds                  | 16 fields, 2,000 records, 80-character IDs, 512 KiB canonical JSON.          |
 | A plugin writes another plugin's dataset             | The host binds the plugin; datasets are keyed by plugin, feed, and instance. |
+| A replaced package publishes                         | The activation is checked in the publication transaction.                    |
+| An offline Player shows old third-party data         | A 72-hour `validUntil` that the Runtime applies.                             |
 | An operator edit is lost or kept wrongly             | Separate override rows; the policies compare upstream with upstream.         |
 | A remote image reaches a local address or plain HTTP | The outbound engine with HTTPS forced.                                       |
 | An image bomb exhausts memory                        | A bounded read, a header-only size check, then inspection.                   |

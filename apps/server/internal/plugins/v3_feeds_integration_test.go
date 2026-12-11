@@ -235,7 +235,7 @@ func TestFeedPublicationBoundsAndRevisions(t *testing.T) {
 		if err := notice(0, "x"); !errors.As(err, &conflict) || conflict.Current != 1 {
 			t.Fatalf("stale replaces = %v", err)
 		}
-		if revision, _ := e.service.FeedRevision(e.ctx, samplefeeds.ID, "notices", uuid.Nil); revision != 1 {
+		if revision, _ := e.service.FeedRevision(e.ctx, samplefeeds.ID, "notices", uuid.Nil, nil); revision != 1 {
 			t.Fatalf("revision = %d", revision)
 		}
 		// Two publications against revision 1: one wins, and nothing is
@@ -254,7 +254,7 @@ func TestFeedPublicationBoundsAndRevisions(t *testing.T) {
 			t.Fatalf("racing publications = %v", errs)
 		}
 		// Record IDs: 80 characters are a record ID, 81 are not.
-		current, _ := e.service.FeedRevision(e.ctx, samplefeeds.ID, "notices", uuid.Nil)
+		current, _ := e.service.FeedRevision(e.ctx, samplefeeds.ID, "notices", uuid.Nil, nil)
 		if current != 2 {
 			t.Fatalf("after the race the revision is %d", current)
 		}
@@ -659,7 +659,9 @@ func TestFeedIsAnOrdinaryDataSourceWithContentHealth(t *testing.T) {
 			t.Fatalf("recovered events = %d", len(recovered))
 		}
 		listed, err := e.service.ListFeedDatasets(e.ctx, samplefeeds.ID)
-		if err != nil || len(listed) != 1 || listed[0].WidgetsUsing != 1 || listed[0].Stale {
+		if err != nil || len(listed) != 2 || listed[0].WidgetsUsing != 1 || listed[0].Stale || listed[0].State != FeedHealthy ||
+			// The organization feed is pending from the installation.
+			listed[1].Feed != "notices" || listed[1].State != FeedPending {
 			t.Fatalf("list = %+v %v", listed, err)
 		}
 		// A publication ended that outage, so the next one is reported.

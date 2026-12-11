@@ -536,7 +536,10 @@
       "connectionsBody": "যেসব পরিষেবায় প্যাকেজ পৌঁছাতে পারে। Tilecast প্রতিটি অনুরোধে শংসাপত্র যোগ করে।",
       "openConnections": "সংযোগ পরিচালনা করুন",
       "back": "{{name}}-এ ফিরে যান",
-      "unavailable": "এই প্যাকেজ এমন কোনো কনফিগারেশন ঘোষণা করে না।"
+      "unavailable": "এই প্যাকেজ এমন কোনো কনফিগারেশন ঘোষণা করে না।",
+      "feeds": "ফিড",
+      "feedsBody": "প্যাকেজ উইজেটের জন্য যে ডেটা প্রকাশ করে।",
+      "openFeeds": "ফিড দেখুন"
     }
   },
   "hosted": {
@@ -764,8 +767,6 @@
       "loadError": "The feeds could not be loaded.",
       "emptyTitle": "Nothing published yet",
       "emptyDescription": "The plugin publishes its feeds once it is set up and connected.",
-      "stale": "Late",
-      "current": "হালনাগাদ",
       "open": "Records",
       "neverPublished": "Not published yet",
       "publishedAt": "Published {{date}}",
@@ -822,7 +823,13 @@
         "organization": "Publishes one Data Source ({{provider}}).",
         "images": "Downloads pictures from the provider and keeps them privately for this plugin.",
         "personal_one": "{{field}} is personal data, deleted {{count}} days after it last changes",
-        "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes"
+        "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes",
+        "fields": "ক্ষেত্র: {{fields}}",
+        "staff": "যে কেউ কনটেন্ট সম্পাদনা করতে পারেন, তিনি এই মানগুলো স্ক্রিনে দেখাতে পারেন।",
+        "added": "নতুন",
+        "changed": "পরিবর্তিত",
+        "removed": "সরানো হয়েছে",
+        "inUse": "কোনো উইজেট বা লেআউট সরানো ডেটা ব্যবহার করলে Tilecast হালনাগাদ প্রত্যাখ্যান করে।"
       },
       "pagination": "ফিড রেকর্ডের পৃষ্ঠা",
       "pageStatus": "{{total}}-এর মধ্যে {{from}}–{{to}}",
@@ -833,7 +840,25 @@
         "integer": "একটি পূর্ণসংখ্যা লিখুন।",
         "number": "একটি সংখ্যা লিখুন।",
         "boolean": "হ্যাঁ বা না বেছে নিন।"
-      }
+      },
+      "state": {
+        "pending": "ডেটার অপেক্ষায়",
+        "healthy": "হালনাগাদ",
+        "empty": "কোনো রেকর্ড নেই",
+        "stale": "বিলম্বিত",
+        "expired": "মেয়াদোত্তীর্ণ",
+        "failed": "হালনাগাদ ব্যর্থ"
+      },
+      "stateHelp": {
+        "pending": "প্লাগইনটি এখনও ডেটা প্রকাশ করেনি। ততক্ষণ এই ফিড ব্যবহারকারী উইজেট কোনো রেকর্ড দেখায় না।",
+        "expired": "প্লাগইনটি সময়মতো নতুন ডেটা প্রকাশ করেনি। স্ক্রিন আর পুরোনো মান দেখায় না।",
+        "failed": "Tilecast প্লাগইনের শেষ প্রকাশনা প্রত্যাখ্যান করেছে। মেয়াদ শেষ না হওয়া পর্যন্ত স্ক্রিন নিচের রেকর্ডগুলো রাখে।"
+      },
+      "expiresAt": "{{date}} পর্যন্ত বৈধ",
+      "layoutsUsing_one": "{{count}}টি লেআউটে ব্যবহৃত",
+      "layoutsUsing_other": "{{count}}টি লেআউটে ব্যবহৃত",
+      "packageDescription": "এই প্লাগইন যে ডেটা প্রকাশ করে। প্রতিটি ফিড একটি ডেটা উৎস যা উইজেট দেখাতে পারে। প্লাগইন রেকর্ড হালনাগাদ রাখে।",
+      "packageRecordsDescription": "রেকর্ডগুলো যেমন স্ক্রিনে দেখা যায়। শুধু প্লাগইন এগুলো বদলায়।"
     },
     "status": {
       "title": "অবস্থা",

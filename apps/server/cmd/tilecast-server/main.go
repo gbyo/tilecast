@@ -208,7 +208,7 @@ func serve() {
 		logger.Warn("unsigned extension packages are disabled on release builds", "flag", "TILECAST_ALLOW_UNSIGNED_EXTENSIONS")
 		allowUnsigned = false
 	}
-	installerOptions := []installer.Option{installer.WithReserved(reservedIdentities)}
+	installerOptions := []installer.Option{installer.WithReserved(reservedIdentities), installer.WithFeeds(pluginService)}
 	if allowUnsigned {
 		installerOptions = append(installerOptions, installer.WithUnsignedDevelopmentAllowed())
 	}
@@ -297,6 +297,9 @@ func serve() {
 	playlistService.SetPackagePayloads(contributionService)
 	pluginService.SetContentDefinitions(contentDefinitions)
 	managedPresentationService.SetContentDefinitions(contentDefinitions)
+	if err := pluginService.MaterializeInstalledFeeds(ctx); err != nil {
+		fail("plugin feeds failed to materialize", err)
+	}
 	layoutService := layouts.NewService(db)
 	layoutService.SetContentDefinitions(contentDefinitions)
 	layoutService.SetNotifier(deviceService)
@@ -747,6 +750,9 @@ func releaseReservedIdentities(release *contentdefs.Catalog) func(kind, id strin
 		case "dataSource":
 			if _, ok := release.DataSource(id); ok {
 				return "release data source " + id, true
+			}
+			if owner, ok := plugins.BundledFeedOwner(id); ok {
+				return "release plugin " + owner, true
 			}
 		}
 		return "", false

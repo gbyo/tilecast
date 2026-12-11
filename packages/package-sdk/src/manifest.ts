@@ -20,19 +20,21 @@
  * optional server runtime module and the bounded capabilities it
  * requests; version 3 keeps those capabilities and adds bounded Tilecast
  * service grants. Version 4 adds one bounded realtime job. Version 5 adds
- * host-owned organization settings and host-owned outbound connections. The
+ * host-owned organization settings and host-owned outbound connections.
+ * Version 6 adds feeds, the datasets a package publishes as Data Sources. The
  * declarations are requests, never grants — the host decides what is
  * supported and permitted, and installation review shows every requested
  * capability before anything is installed.
  */
 import { configFieldsSchema } from "@tilecast/config-schema";
 import { z } from "zod";
+import { feedProblems, feedSchema, MAX_FEEDS } from "./feeds.ts";
 
 /** The latest Tilecast package manifest version this SDK implements. */
-export const PACKAGE_API_VERSION = 5;
+export const PACKAGE_API_VERSION = 6;
 
 /** Package manifest versions this release can load. */
-export const SUPPORTED_PACKAGE_API_VERSIONS = [1, 2, 3, 4, 5] as const;
+export const SUPPORTED_PACKAGE_API_VERSIONS = [1, 2, 3, 4, 5, 6] as const;
 
 /** The most organization settings fields of one package (version 5). */
 export const MAX_SETTINGS_FIELDS = 64;
@@ -332,9 +334,10 @@ export const packageManifestSchema = z
         z.literal(3),
         z.literal(4),
         z.literal(5),
+        z.literal(6),
       ])
       .describe(
-        "Package manifest version. Version 2 and later declare runtime and capabilities; version 3 adds service grants, version 4 a realtime job, and version 5 settings and connections.",
+        "Package manifest version. Version 2 and later declare runtime and capabilities; version 3 adds service grants, version 4 a realtime job, version 5 settings and connections, and version 6 feeds.",
       ),
     packageId: z
       .string()
@@ -412,6 +415,14 @@ export const packageManifestSchema = z
         "Bounded capabilities the package requests (version 2 and later; services require version 3, realtime version 4, and connections version 5).",
       ),
     settings: settingsSchema.optional(),
+    feeds: z
+      .array(feedSchema)
+      .min(1)
+      .max(MAX_FEEDS)
+      .optional()
+      .describe(
+        "Datasets the package publishes with feeds.publish@1 (version 6).",
+      ),
   })
   .describe("Tilecast package manifest (tilecast.package.json).")
   .superRefine((manifest, context) => {
@@ -466,6 +477,9 @@ export const packageManifestSchema = z
           }
         }
       });
+    }
+    for (const problem of feedProblems(manifest)) {
+      context.addIssue({ code: "custom", ...problem });
     }
     const connections = manifest.capabilities?.connections;
     if (connections !== undefined) {

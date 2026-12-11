@@ -126,6 +126,15 @@ export interface DocumentField {
   role?: string;
 }
 
+export interface DocumentCache {
+  cachedAt?: string | null;
+  staleAt?: string | null;
+  /** The time after which the values are not shown. See `expiry.ts`. */
+  upstreamExpiry?: string | null;
+  usingCachedData?: boolean;
+  unavailable?: boolean;
+}
+
 export interface DocumentDataset {
   id: string;
   kind: string; // scalar|records|time_series|list|object
@@ -138,6 +147,7 @@ export interface DocumentDataset {
   timezone?: string;
   dateSelection?: DocumentDateSelection | null;
   units?: Record<string, string>;
+  cache?: DocumentCache;
 }
 
 export interface DocumentDateSelection {

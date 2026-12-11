@@ -19,6 +19,7 @@ object PresentationCapabilities {
         "content.progress" to 2,
         "content.qr_code" to 1,
         "content.text" to 1,
+        "data.expiry" to 1,
         "environment.time" to 1,
         "format.typed" to 2,
         "layout.box" to 1,

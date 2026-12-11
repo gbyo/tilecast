@@ -72,6 +72,11 @@
       "baseline": true
     },
     {
+      "name": "data.expiry",
+      "version": 1,
+      "baseline": false
+    },
+    {
       "name": "environment.time",
       "version": 1,
       "baseline": false

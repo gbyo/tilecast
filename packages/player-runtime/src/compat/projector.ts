@@ -13,6 +13,7 @@ import type {
   RuntimeItem,
   RuntimePresentation,
 } from "../host/contract";
+import { ExpiredPublications, expireDataSources } from "./projection/expiry";
 import { resolveRegionalFormatting } from "./projection/format";
 import {
   layoutFonts,
@@ -52,6 +53,8 @@ export interface Projector {
     presentation: RuntimePresentation,
     wallNowMs: number,
   ): RuntimePresentation;
+  /** The next wall-clock time at which shown data expires, if any does. */
+  nextExpiry(wallNowMs: number): number | null;
 }
 
 const UNAVAILABLE: RuntimePresentation = {
@@ -153,9 +156,12 @@ export function presentationNeedsProjection(
  * Build a projector for one activation, or null when the host sent no
  * projection context. A presentation that needs one then fails to project,
  * and the activation is rejected rather than shown partially.
+ * `expiredPublications` outlives the projector, so a later activation that
+ * presents an expired publication again keeps it expired.
  */
 export function createProjector(
   context: ProjectionContextV1 | undefined,
+  expiredPublications?: ExpiredPublications,
 ): Projector | null {
   if (!context || typeof context !== "object") return null;
   const raw = (context.manifest ?? {}) as Record<string, unknown>;
@@ -163,10 +169,10 @@ export function createProjector(
   for (const widget of (raw["widgets"] as ManifestWidget[] | undefined) ?? []) {
     widgets.set(widget.assetId, widget);
   }
-  const dataSources = new Map<string, ManifestDataSource>();
+  const sources = new Map<string, ManifestDataSource>();
   for (const source of (raw["dataSources"] as
     ManifestDataSource[] | undefined) ?? []) {
-    dataSources.set(source.id, source);
+    sources.set(source.id, source);
   }
   const layouts = new Map<string, ManifestLayoutEntry>();
   for (const layout of (raw["layouts"] as ManifestLayoutEntry[] | undefined) ??
@@ -228,10 +234,23 @@ export function createProjector(
   return {
     offsetMs,
     needsProjection: presentationNeedsProjection,
+    nextExpiry(wallNowMs) {
+      const { next } = expireDataSources(
+        sources,
+        wallNowMs + offsetMs,
+        expiredPublications,
+      );
+      return next === null ? null : next - offsetMs;
+    },
     project(presentation, wallNowMs) {
       if (presentation.state !== "playing") return presentation;
       if (!presentationNeedsProjection(presentation)) return presentation;
       const at = new Date(wallNowMs + offsetMs);
+      const { dataSources } = expireDataSources(
+        sources,
+        at.getTime(),
+        expiredPublications,
+      );
       const items: RuntimeItem[] = [];
       for (const item of presentation.items) {
         if (isWidgetReference(item)) {

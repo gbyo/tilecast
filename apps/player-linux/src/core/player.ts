@@ -2770,6 +2770,11 @@ export class PlayerRuntime {
     if (this.playbackState === "playing" && !this.supervisorState.safeMode) {
       this.lastHealthyPlaybackAt = new Date().toISOString();
     }
+    // This retired Player projects content in its main process, which does not
+    // enforce data expiry.
+    const { "data.expiry": _unsupported, ...presentationCapabilities } =
+      SHARED_RUNTIME_DECLARATIVE_PRESENTATION_CAPABILITIES;
+    void _unsupported;
     const heartbeat: Heartbeat = {
       screenWidth: size.width,
       screenHeight: size.height,
@@ -2779,7 +2784,7 @@ export class PlayerRuntime {
       // component empty-state policy for fullscreen playlist advancement.
       presentationSchemaVersions: [1, 2, 3],
       nativePresentationCapabilities: {
-        ...SHARED_RUNTIME_DECLARATIVE_PRESENTATION_CAPABILITIES,
+        ...presentationCapabilities,
         // widget.<type> stays generated from Widget manifests by widgetctl.
         ...WIDGET_COMPONENT_CAPABILITIES,
       },

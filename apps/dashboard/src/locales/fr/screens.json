@@ -336,6 +336,7 @@
       "player_capabilities_not_reported": "Le Player n'a pas signalé de profil de capacité de présentation.",
       "no_widget_presentation_requirements": "Cette sélection n'a aucune exigence de présentation Widget.",
       "manifest_v13_capabilities_not_reported": "Ce contenu nécessite la prise en charge du manifeste v13, mais le Player n'a pas signalé de fonctionnalités.",
+      "data_expiry_unsupported": "Ce contenu utilise des données qui expirent. Mettez à jour le Player vers une version capable de supprimer les données expirées hors ligne.",
       "widget_requirements_unsupported": "Au moins une exigence Widget ne peut pas utiliser le profil signalé par ce Player."
     },
     "widgetReasons": {

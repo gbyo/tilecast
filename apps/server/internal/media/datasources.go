@@ -51,6 +51,9 @@ var dataSourceAdapterRegistry = map[string]dataSourceAdapterFactory{
 		definition, _ := service.definitions.DataSource(provider)
 		return definitionConfigNormalizer{service: service, schema: definition.ConfigurationSchema, outputSchema: definition.OutputSchema}
 	},
+	contentdefs.FeedAdapterID: func(service *Service, provider string) configNormalizer {
+		return contributedSourceProvider{service: service, provider: provider}
+	},
 	"form_records": func(service *Service, provider string) configNormalizer {
 		return contributedSourceProvider{service: service, provider: provider}
 	},
@@ -95,6 +98,8 @@ var adapterOutputKinds = map[string]string{
 	"manual_object":  "object",
 	"manual_records": "records",
 	"http_records":   "records",
+
+	contentdefs.FeedAdapterID: "records",
 }
 
 func ValidateContentAdapters(catalog *contentdefs.Catalog) error {

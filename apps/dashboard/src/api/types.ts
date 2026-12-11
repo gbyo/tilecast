@@ -1573,6 +1573,17 @@ export type PackageSettings = {
   organization: Record<string, unknown>[];
 };
 
+/** One Data Source that a manifest version 6 package publishes. */
+export type PackageFeed = {
+  id: string;
+  title: string;
+  description?: string;
+  /** The Data Source provider ID, `<package id>.<feed id>`. */
+  provider: string;
+  expectedRefreshSeconds: number;
+  fields: { key: string; label: string; type: string }[];
+};
+
 /** One declared package background job with the scheduler cursor. */
 export type PackageJob = {
   jobId: string;
@@ -1624,6 +1635,7 @@ export type InstalledPackage = {
   runtime?: PackageRuntime;
   capabilities?: PackageCapabilities;
   settings?: PackageSettings;
+  feeds?: PackageFeed[];
   source?: PackageSourceBinding;
 };
 
@@ -1657,6 +1669,7 @@ export type GitHubInstallReview = {
   runtime?: PackageRuntime;
   capabilities?: PackageCapabilities;
   settings?: PackageSettings;
+  feeds?: PackageFeed[];
   digest: string;
   registry: string;
   releaseTag: string;

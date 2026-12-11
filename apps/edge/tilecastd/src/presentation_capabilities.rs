@@ -17,6 +17,7 @@ pub const SHARED_RUNTIME_DECLARATIVE_PRESENTATION_CAPABILITIES: &[(&str, u32)] =
     ("content.progress", 2),
     ("content.qr_code", 1),
     ("content.text", 1),
+    ("data.expiry", 1),
     ("environment.time", 1),
     ("format.typed", 2),
     ("layout.box", 1),

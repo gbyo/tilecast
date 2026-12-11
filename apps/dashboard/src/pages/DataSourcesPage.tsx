@@ -19,7 +19,10 @@ import { api, ApiError } from "../api/client";
 import { hasNextPage } from "../api/pagination";
 import { apiErrorMessage, useFormatLocale } from "../i18n";
 import type { DataSource, DataSourceDefinition } from "../api/types";
-import { galleryHiddenProviders } from "../content/dataSourceProviderMeta";
+import {
+  galleryHiddenProviders,
+  pluginManagedProviders,
+} from "../content/dataSourceProviderMeta";
 import { useAuth } from "../auth/AuthProvider";
 import { FilterBar, type FilterDefinition } from "../components/FilterBar";
 import { PageHeader } from "../components/PageHeader";
@@ -88,7 +91,14 @@ export function DataSourcesPage() {
     queryKey: ["provider-catalog"],
     queryFn: api.providerCatalog,
   });
-  const hiddenProviders = new Set(galleryHiddenProviders(catalog.data));
+  // A plugin's feeds are listed like any source, but only the plugin changes
+  // them.
+  const managedProviders = new Set(pluginManagedProviders(catalog.data));
+  const hiddenProviders = new Set(
+    galleryHiddenProviders(catalog.data).filter(
+      (id) => !managedProviders.has(id),
+    ),
+  );
   const providerOptions = (definitions.data?.dataSources ?? [])
     .filter((item) => !hiddenProviders.has(item.id))
     .map((item) => ({ value: item.id, label: item.name }));
@@ -143,17 +153,18 @@ export function DataSourcesPage() {
     if (confirmed) remove.mutate(source.id);
   };
   const actionsFor = (source: DataSource): StudioActionGroup[] => {
+    const canEdit = canManage && !managedProviders.has(source.provider);
     const primary: StudioAction[] = [
       {
         id: "open",
-        label: canManage
+        label: canEdit
           ? t("common:actions.edit")
           : t("dataSources.list.openAction"),
         icon: "edit",
         onSelect: () => void navigate(`/data-sources/${source.id}`),
       },
     ];
-    if (canManage)
+    if (canEdit)
       primary.push({
         id: "duplicate",
         label: t("dataSources.list.duplicateAction"),
@@ -161,7 +172,7 @@ export function DataSourcesPage() {
         disabled: duplicate.isPending,
         onSelect: () => duplicate.mutate(source.id),
       });
-    const danger: StudioAction[] = canManage
+    const danger: StudioAction[] = canEdit
       ? [
           {
             id: "delete",
@@ -552,8 +563,11 @@ export function DataSourceEditorPage() {
         aria-label={t("dataSources.detail.loadingSource")}
       />
     );
-  const editor = provider ? canonical(provider)?.canonicalEditor : undefined;
-  if (editor && id) {
+  const hints = provider ? canonical(provider) : undefined;
+  const editor = hints?.canonicalEditor;
+  // A plugin's page needs plugins.use. A reader without it stays on the
+  // read-only Data Source details.
+  if (editor && id && hasCapability(auth.status, "plugins.use")) {
     return (
       <Navigate to={`${editor.replace(":id", id)}${location.search}`} replace />
     );
@@ -591,7 +605,13 @@ export function DataSourceEditorPage() {
           provider={provider}
           dataSource={dataSource}
           csrf={csrf}
-          readOnly={!hasCapability(auth.status, "datasource.edit")}
+          readOnly={
+            !hasCapability(auth.status, "datasource.edit") ||
+            hints?.library === "managed" ||
+            // Only the provider's own editor saves it; a caller who reaches
+            // this page instead lacks plugin access.
+            editor !== undefined
+          }
           onClose={close}
           onSaved={saved}
           page

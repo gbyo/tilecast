@@ -3267,7 +3267,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description Lists the feed datasets of a Plugin Manifest API 3 plugin that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID. */
+    /** @description Lists the feed datasets of a Plugin Manifest API 3 plugin or an installed package that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID. */
     get: operations["listPluginFeeds"];
     put?: never;
     post?: never;
@@ -10679,6 +10679,7 @@ export interface components {
       };
       capabilities?: components["schemas"]["PackageCapabilities"];
       settings?: components["schemas"]["PackageSettings"];
+      feeds?: components["schemas"]["PackageFeed"][];
       source?: components["schemas"]["PackageSourceBinding"];
     };
     /** @description One declared package background job with the scheduler cursor. */
@@ -10730,6 +10731,7 @@ export interface components {
       };
       capabilities?: components["schemas"]["PackageCapabilities"];
       settings?: components["schemas"]["PackageSettings"];
+      feeds?: components["schemas"]["PackageFeed"][];
       /** @description Pinned artifact digest as sha256 colon hex. */
       digest: string;
       registry: string;
@@ -10799,6 +10801,21 @@ export interface components {
     PackageSettings: {
       organization: {
         [key: string]: unknown;
+      }[];
+    };
+    /** @description One Data Source that a manifest version 6 package publishes. */
+    PackageFeed: {
+      id: string;
+      title: string;
+      description?: string;
+      /** @description The Data Source provider, <package id>.<feed id>. */
+      provider: string;
+      expectedRefreshSeconds: number;
+      fields: {
+        key: string;
+        label: string;
+        /** @description The Player Data Document type. */
+        type: string;
       }[];
     };
     PackageSettingsDocument: {
@@ -11023,9 +11040,19 @@ export interface components {
       validUntil?: string;
       /** @description No publication for twice the feed's expected refresh interval. */
       stale: boolean;
+      /** @description pending before the first publication, healthy or empty after a publication with or without records, stale when the feed is late, expired after validUntil, and failed when Tilecast refused the latest publication. */
+      state: string;
+      /**
+       * Format: date-time
+       * @description When Tilecast refused the latest publication.
+       */
+      failedAt?: string;
+      /** @description The stable code of the refused publication. */
+      failureCode?: string;
       imageIssues: number;
       overrides: number;
       widgetsUsing: number;
+      layoutsUsing: number;
     };
     PluginFeedField: {
       key: string;
@@ -12656,17 +12683,7 @@ export interface components {
       /** @enum {string} */
       status:
         "supported" | "blocked" | "unknown" | "not_applicable" | "unavailable";
-      /** @enum {string} */
-      reason:
-        | "no_selected_content"
-        | "selected_content_not_found"
-        | "selected_content_not_published"
-        | "presentation_requirements_invalid"
-        | "reported_requirements_supported"
-        | "player_capabilities_not_reported"
-        | "no_widget_presentation_requirements"
-        | "manifest_v13_capabilities_not_reported"
-        | "widget_requirements_unsupported";
+      reason: string;
       evidence?: components["schemas"]["PlaybackPlanCapabilityEvidence"];
     };
     /** @description Widget presentation requirements and reported support. No Data Source configuration or content payload is returned. Media decoder, network, readiness, and actual rendering behavior are outside this evidence. */
@@ -12675,13 +12692,7 @@ export interface components {
       screenId: string;
       /** @enum {string} */
       status: "supported" | "blocked" | "unknown" | "not_applicable";
-      /** @enum {string} */
-      reason:
-        | "reported_requirements_supported"
-        | "player_capabilities_not_reported"
-        | "no_widget_presentation_requirements"
-        | "manifest_v13_capabilities_not_reported"
-        | "widget_requirements_unsupported";
+      reason: string;
       reported: boolean;
       schemaVersions: number[];
       nativeCapabilities: {
@@ -25923,7 +25934,7 @@ export interface operations {
           };
         };
       };
-      /** @description plugin_not_found — the plugin is unknown, is not on Plugin Manifest API 3, or declares no feeds */
+      /** @description plugin_not_found — the plugin or package is unknown or declares no feeds */
       404: {
         headers: {
           [name: string]: unknown;

@@ -6108,8 +6108,9 @@ paths:
       operationId: listPluginFeeds
       security: [{ sessionCookie: [] }, { userBearer: [] }]
       description: >-
-        Lists the feed datasets of a Plugin Manifest API 3 plugin that declares feeds. Requires plugins.use.
-        Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
+        Lists the feed datasets of a Plugin Manifest API 3 plugin or an installed package that declares feeds.
+        Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id>
+        and the same ID.
       parameters:
         - { $ref: "#/components/parameters/PluginID" }
       responses:
@@ -6134,7 +6135,7 @@ paths:
                       total: { type: integer, minimum: 0 }
         "404":
           {
-            description: "plugin_not_found — the plugin is unknown, is not on Plugin Manifest API 3, or declares no feeds",
+            description: "plugin_not_found — the plugin or package is unknown or declares no feeds",
           }
   /api/v1/plugins/{pluginId}/feeds/{datasetId}/records:
     get:
@@ -17859,6 +17860,9 @@ components:
         capabilities:
           $ref: "#/components/schemas/PackageCapabilities"
         settings: { $ref: "#/components/schemas/PackageSettings" }
+        feeds:
+          type: array
+          items: { $ref: "#/components/schemas/PackageFeed" }
         source: { $ref: "#/components/schemas/PackageSourceBinding" }
     PackageJob:
       type: object
@@ -17957,6 +17961,9 @@ components:
         capabilities:
           $ref: "#/components/schemas/PackageCapabilities"
         settings: { $ref: "#/components/schemas/PackageSettings" }
+        feeds:
+          type: array
+          items: { $ref: "#/components/schemas/PackageFeed" }
         digest:
           {
             type: string,
@@ -18069,6 +18076,31 @@ components:
         organization:
           type: array
           items: { type: object, additionalProperties: true }
+    PackageFeed:
+      type: object
+      required: [id, title, provider, expectedRefreshSeconds, fields]
+      description: One Data Source that a manifest version 6 package publishes.
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        provider:
+          type: string
+          description: "The Data Source provider, <package id>.<feed id>."
+        expectedRefreshSeconds: { type: integer, minimum: 60, maximum: 604800 }
+        fields:
+          type: array
+          minItems: 1
+          maxItems: 16
+          items:
+            type: object
+            required: [key, label, type]
+            properties:
+              key: { type: string }
+              label: { type: string }
+              type:
+                type: string
+                description: The Player Data Document type.
     PackageSettingsDocument:
       type: object
       required: [scope, values, secrets, revision]
@@ -18453,9 +18485,11 @@ components:
           revision,
           records,
           stale,
+          state,
           imageIssues,
           overrides,
           widgetsUsing,
+          layoutsUsing,
         ]
       properties:
         id:
@@ -18479,9 +18513,25 @@ components:
             type: boolean,
             description: No publication for twice the feed's expected refresh interval.,
           }
+        state:
+          type: string
+          x-extensible-enum: [pending, healthy, empty, stale, expired, failed]
+          description: >-
+            pending before the first publication, healthy or empty after a
+            publication with or without records, stale when the feed is late,
+            expired after validUntil, and failed when Tilecast refused the
+            latest publication.
+        failedAt:
+          type: string
+          format: date-time
+          description: When Tilecast refused the latest publication.
+        failureCode:
+          type: string
+          description: The stable code of the refused publication.
         imageIssues: { type: integer, minimum: 0 }
         overrides: { type: integer, minimum: 0 }
         widgetsUsing: { type: integer, minimum: 0 }
+        layoutsUsing: { type: integer, minimum: 0 }
     PluginFeedField:
       type: object
       required: [key, label, control, type, override, personal, image, required]
@@ -20896,7 +20946,7 @@ components:
         reason:
           {
             type: string,
-            enum:
+            x-extensible-enum:
               [
                 no_selected_content,
                 selected_content_not_found,
@@ -20906,6 +20956,7 @@ components:
                 player_capabilities_not_reported,
                 no_widget_presentation_requirements,
                 manifest_v13_capabilities_not_reported,
+                data_expiry_unsupported,
                 widget_requirements_unsupported,
               ],
           }
@@ -20934,12 +20985,13 @@ components:
         reason:
           {
             type: string,
-            enum:
+            x-extensible-enum:
               [
                 reported_requirements_supported,
                 player_capabilities_not_reported,
                 no_widget_presentation_requirements,
                 manifest_v13_capabilities_not_reported,
+                data_expiry_unsupported,
                 widget_requirements_unsupported,
               ],
           }

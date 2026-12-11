@@ -336,6 +336,7 @@
       "player_capabilities_not_reported": "The Player has not reported a presentation capability profile.",
       "no_widget_presentation_requirements": "This selection has no Widget presentation requirements.",
       "manifest_v13_capabilities_not_reported": "This content requires manifest v13 support, but the Player has not reported capabilities.",
+      "data_expiry_unsupported": "This content uses data that expires. Update the Player to a version that can remove expired data while it is offline.",
       "widget_requirements_unsupported": "At least one Widget requirement cannot use this Player's reported profile."
     },
     "widgetReasons": {

@@ -53,6 +53,7 @@ export type FixtureStep =
 export interface WidgetAssertion {
   type: string;
   textIncludes?: string[];
+  textExcludes?: string[];
   /** Computed styles of elements inside the Widget's shadow root. */
   styles?: { selector: string; property: string; value: string }[];
 }
@@ -253,6 +254,9 @@ async function assertWidgets(expected: WidgetAssertion[]): Promise<void> {
     const text = (shadow.textContent ?? "").replace(/\s+/g, " ");
     for (const part of want.textIncludes ?? []) {
       if (!text.includes(part)) fail(`${where} text lacks "${part}": ${text}`);
+    }
+    for (const part of want.textExcludes ?? []) {
+      if (text.includes(part)) fail(`${where} text still has "${part}"`);
     }
     for (const check of want.styles ?? []) {
       const target = shadow.querySelector(check.selector);

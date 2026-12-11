@@ -70,12 +70,20 @@ type PackageKV interface {
 
 // fencesItself reports whether the operation applies the package lifecycle
 // fence inside its own transaction. Package storage does (PackageKV), and so
-// does a package http.fetch@1 request (packageFetchFence), so
+// do a package http.fetch@1 request (packageFetchFence) and a package feed
+// publication (plugins.PublishFeed), so
 // the dispatcher does not hold a second connection for the same fence:
 // with both, every storage call needs two pool connections at once, and
 // concurrent calls can exhaust the pool and wait on each other.
 func fencesItself(operation Operation, call Call) bool {
-	return call.PackageID != "" && (operation.CapabilityID == "storage.kv" || operation.CapabilityID == "http.fetch")
+	if call.PackageID == "" {
+		return false
+	}
+	switch operation.CapabilityID {
+	case "storage.kv", "http.fetch", "feeds.publish":
+		return true
+	}
+	return false
 }
 
 // kvNamespace is one bound key/value namespace.

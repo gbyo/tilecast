@@ -176,7 +176,14 @@ func (s *Service) effectiveDataSourceDescriptor(id string) (ProviderDescriptor, 
 func (s *Service) ProviderCatalog() []ProviderCatalogEntry {
 	contributed := map[string]plugin.DataSourceProvider{}
 	if s != nil {
-		contributed = s.contributed
+		maps.Copy(contributed, s.contributed)
+		if s.definitions != nil {
+			for _, definition := range s.definitions.Snapshot().DataSources {
+				if feed, ok := s.packageFeed(definition.ID); ok {
+					contributed[definition.ID] = feed
+				}
+			}
+		}
 	}
 	result := make([]ProviderCatalogEntry, 0, len(widgetProviderRegistry)+len(dataSourceProviderRegistry)+len(contributed))
 	for _, id := range []string{"website", "youtube", "clock", "date", "qrcode", "countdown", "world_clock", "ticker", "menu", "list", "table", "agenda", "metric", "cards", "weather", "spotlight", "stat_grid", "chart", "progress", "timeline"} {
@@ -216,6 +223,9 @@ func (s *Service) ProviderCatalog() []ProviderCatalogEntry {
 		}
 		if provider.HiddenFromGallery() {
 			hints["gallery"] = "hidden"
+		}
+		if feed, ok := provider.(plugin.FeedSource); ok && feed.PublishedByPlugin() {
+			hints["library"] = "managed"
 		}
 		result = append(result, ProviderCatalogEntry{
 			ID: id, Role: RoleDataSource, Label: label, Group: group, Description: description,

@@ -19,6 +19,8 @@ import (
 // from guest input, and keeps every rule of a bundled plugin: one owner ID
 // per row, revisions, audit, and secrets that plugin code never reads.
 //
+// Version 6 feeds use the feed tables the same way.
+//
 // A package adds restrictions of its own. Its settings are organization
 // settings only. Its connections reach fixed HTTPS hosts, with the methods
 // the manifest declares and no request body. See docs/packages.md#settings.
@@ -121,6 +123,7 @@ func packageHostedPlugin(manifest packagemanifest.Manifest) hostedPlugin {
 			})
 		}
 	}
+	converted.Feeds = packageFeeds(manifest)
 	return hostedPlugin{manifest: converted, definition: Definition{ID: manifest.PackageID, Name: manifest.Name}, pkg: pkg}
 }
 

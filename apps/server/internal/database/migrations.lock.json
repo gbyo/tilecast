@@ -946,5 +946,11 @@
     "file": "00161_package_settings_and_connections.sql",
     "owner": "core",
     "sha256": "726b99785add48799519d9583797690ef0bdde5524a7c5c375b5b3cb4e2edd35"
+  },
+  {
+    "version": 162,
+    "file": "00162_package_feeds.sql",
+    "owner": "core",
+    "sha256": "0c35b0b34642f3cc8101a3a0efa16fc86364a51494676bf9ed6cf9d1a8e57f12"
   }
 ]

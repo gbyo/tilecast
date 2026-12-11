@@ -336,6 +336,7 @@
       "player_capabilities_not_reported": "Player尚未上报呈现能力模板。",
       "no_widget_presentation_requirements": "此选择没有 Widget 演示要求。",
       "manifest_v13_capabilities_not_reported": "此内容需要清单 v13 支持，但 Player 尚未报告功能。",
+      "data_expiry_unsupported": "此内容使用会过期的数据。请将 Player 更新到可在离线时移除过期数据的版本。",
       "widget_requirements_unsupported": "至少一项 Widget 要求不能使用此 Player 报告的配置文件。"
     },
     "widgetReasons": {

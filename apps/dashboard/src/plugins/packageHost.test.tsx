@@ -3,10 +3,16 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { InstalledPackage } from "../api/types";
+import type {
+  GitHubInstallReview,
+  InstalledPackage,
+  PackageFeed,
+} from "../api/types";
 import { hostedSettingsKey } from "../plugin-host/hosted/api";
 import { renderPluginRoute } from "../plugin-host/testing";
 import { capabilityRows } from "@tilecast/catalog/plugin-model";
+import { feedChanges } from "./detail/feedChanges";
+import { PackageFeedReview } from "./detail/PackageFeedReview";
 import { PackageHostedPage } from "./packageHost";
 import { packageHostManifest } from "./packageHostModel";
 
@@ -65,6 +71,19 @@ const installed = {
     ],
   },
 } as unknown as InstalledPackage;
+
+const feeds: PackageFeed[] = [
+  {
+    id: "repositories",
+    title: "Repositories",
+    provider: `${packageId}.repositories`,
+    expectedRefreshSeconds: 900,
+    fields: [
+      { key: "name", label: "Name", type: "text" },
+      { key: "stars", label: "Stars", type: "number" },
+    ],
+  },
+];
 
 afterEach(() => {
   cleanup();
@@ -199,6 +218,80 @@ describe("installed package configuration", () => {
       },
     });
   }, 15_000);
+
+  it("shows a package feed that waits for its first publication", async () => {
+    const dataset = {
+      id: "d1",
+      feed: "repositories",
+      feedVersion: 1,
+      title: "Repositories",
+      provider: `${packageId}.repositories`,
+      name: "Repositories",
+      revision: 0,
+      records: 0,
+      stale: false,
+      state: "pending",
+      imageIssues: 0,
+      overrides: 0,
+      widgetsUsing: 1,
+      layoutsUsing: 2,
+    };
+    stub({
+      [`/plugins/${packageId}/feeds`]: { items: [dataset], total: 1 },
+      [`/plugins/${packageId}/feeds/d1/records`]: {
+        dataset,
+        fields: [],
+        items: [],
+        total: 0,
+      },
+      [`/packages/${packageId}`]: { ...installed, feeds },
+    });
+    const patterns = [
+      "/plugins/store/:id/feeds",
+      "/plugins/store/:id/feeds/:datasetId",
+    ];
+    renderPluginRoute(<PackageHostedPage page="feeds" />, {
+      path: `/plugins/store/${packageId}/feeds`,
+      patterns,
+    });
+    expect(await screen.findByText("Waiting for data")).toBeVisible();
+    expect(
+      screen.getByText(/Used by 1 Widget · Used by 2 Layouts/),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Records" })).toHaveAttribute(
+      "href",
+      `/plugins/store/${packageId}/feeds/d1`,
+    );
+    cleanup();
+    renderPluginRoute(<PackageHostedPage page="feed" />, {
+      path: `/plugins/store/${packageId}/feeds/d1`,
+      patterns,
+    });
+    expect(
+      await screen.findByText(/The plugin has not published data yet/),
+    ).toBeVisible();
+  });
+
+  it("names the Data Sources a package publishes and what an update changes", () => {
+    const review = {
+      feeds: [
+        { ...feeds[0]!, fields: [feeds[0]!.fields[0]!] },
+        { ...feeds[0]!, id: "releases", title: "Releases" },
+      ],
+    } as unknown as GitHubInstallReview;
+    renderPluginRoute(
+      <PackageFeedReview review={review} installed={{ ...installed, feeds }} />,
+      { path: "/", patterns: ["/"] },
+    );
+    const rows = screen.getAllByRole("listitem");
+    expect(rows[0]).toHaveTextContent("RepositoriesChanged");
+    expect(rows[0]).toHaveTextContent("Fields: Name");
+    expect(rows[1]).toHaveTextContent("ReleasesNew");
+    expect(screen.getByText(/refuses the update while/)).toBeVisible();
+    expect(
+      feedChanges([], feeds).map(({ feed, change }) => [feed.id, change]),
+    ).toEqual([["repositories", "removed"]]);
+  });
 
   it("says so when a package declares nothing to configure", async () => {
     stub({

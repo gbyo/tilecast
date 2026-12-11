@@ -15,8 +15,9 @@
 // bounded capabilities it requests; version 3 keeps those capabilities
 // and adds bounded Tilecast service grants; version 4 adds one realtime
 // job; version 5 adds host-owned organization settings and host-owned
-// outbound connections. The declarations are requests, never grants, and
-// installation review shows every one before anything is installed.
+// outbound connections; version 6 adds feeds, the datasets a package
+// publishes as Data Sources. The declarations are requests, never grants,
+// and installation review shows every one before anything is installed.
 package packagemanifest
 
 import (
@@ -33,10 +34,10 @@ import (
 )
 
 // APIVersion is the latest package manifest version this SDK implements.
-const APIVersion = 5
+const APIVersion = 6
 
 // SupportedAPIVersions lists the manifest versions this release can load.
-var SupportedAPIVersions = []int{1, 2, 3, 4, 5}
+var SupportedAPIVersions = []int{1, 2, 3, 4, 5, 6}
 
 // Settings and connection bounds of version 5. The TypeScript validator
 // mirrors them.
@@ -138,8 +139,10 @@ type Manifest struct {
 	Issues         string         `json:"issues,omitempty"`
 	Runtime        *Runtime       `json:"runtime,omitempty"`
 	Capabilities   *Capabilities  `json:"capabilities,omitempty"`
-	// Settings are host-owned organization settings. Version 5 only.
+	// Settings are host-owned organization settings. Version 5 and later.
 	Settings *Settings `json:"settings,omitempty"`
+	// Feeds are the datasets the package publishes. Version 6 and later.
+	Feeds []Feed `json:"feeds,omitempty"`
 }
 
 // Settings declares the host-owned organization settings of a version 5
@@ -314,7 +317,7 @@ func (v *APIVersionNum) UnmarshalJSON(data []byte) error {
 	}
 	number, ok := value.(float64)
 	if !ok {
-		return fmt.Errorf("apiVersion must be 1, 2, 3, 4, or 5")
+		return fmt.Errorf("apiVersion must be 1, 2, 3, 4, 5, or 6")
 	}
 	for _, supported := range SupportedAPIVersions {
 		if number == float64(supported) {
@@ -322,7 +325,7 @@ func (v *APIVersionNum) UnmarshalJSON(data []byte) error {
 			return nil
 		}
 	}
-	return fmt.Errorf("apiVersion must be 1, 2, 3, 4, or 5")
+	return fmt.Errorf("apiVersion must be 1, 2, 3, 4, 5, or 6")
 }
 
 // Parse decodes and validates one package manifest document. Unknown fields
@@ -351,7 +354,7 @@ func Validate(m Manifest) error {
 		}
 	}
 	if !supported {
-		return fmt.Errorf("package manifest: apiVersion must be 1, 2, 3, 4, or 5")
+		return fmt.Errorf("package manifest: apiVersion must be 1, 2, 3, 4, 5, or 6")
 	}
 	if utf8.RuneCountInString(m.PackageID) > 128 || !packageIDPattern.MatchString(m.PackageID) {
 		return fmt.Errorf("package manifest: packageId must be a qualified identity such as acme.athletics")
@@ -435,7 +438,7 @@ func Validate(m Manifest) error {
 			return err
 		}
 	}
-	return nil
+	return validateFeeds(m)
 }
 
 // validateCapabilities checks the version 2 and 3 capability

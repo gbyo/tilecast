@@ -278,6 +278,9 @@ func (s *Service) CreateWidgetForUser(ctx context.Context, user uuid.UUID, unres
 	if err = s.lockWidgetSource(ctx, tx, input.Provider); err != nil {
 		return Asset{}, err
 	}
+	if err = s.lockWidgetDataSourcesInTx(ctx, tx, input.Provider, encoded); err != nil {
+		return Asset{}, err
+	}
 	id := ids.New(ctx)
 	if err = insertWidgetAsset(ctx, tx, id, organizationID, user, input.Name, input.Description, input.FolderID, unrestricted); err != nil {
 		return Asset{}, err
@@ -379,6 +382,9 @@ func (s *Service) UpdateWidget(ctx context.Context, id, user uuid.UUID, input Wi
 		return Asset{}, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
+	if err = s.lockWidgetDataSourcesInTx(ctx, tx, input.Provider, encoded); err != nil {
+		return Asset{}, err
+	}
 	tag, err := tx.Exec(ctx, `UPDATE assets SET name=$2,description=$3,updated_at=now() WHERE id=$1 AND type='widget' AND deleted_at IS NULL`, id, input.Name, strings.TrimSpace(input.Description))
 	if err != nil || tag.RowsAffected() == 0 {
 		return Asset{}, ErrNotFound

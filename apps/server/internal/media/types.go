@@ -231,15 +231,18 @@ type TypedRecord struct {
 }
 
 type TypedRecordData struct {
-	Fields          []DataSourceField `json:"fields"`
-	Records         []TypedRecord     `json:"records"`
-	CachedAt        *time.Time        `json:"cachedAt,omitempty"`
-	StaleAt         *time.Time        `json:"staleAt,omitempty"`
-	UsingCachedData bool              `json:"usingCachedData"`
-	Unavailable     bool              `json:"unavailable"`
-	DateSelection   *DateSelection    `json:"dateSelection,omitempty"`
-	DateField       string            `json:"dateField,omitempty"`
-	Attribution     string            `json:"attribution,omitempty"`
+	Fields   []DataSourceField `json:"fields"`
+	Records  []TypedRecord     `json:"records"`
+	CachedAt *time.Time        `json:"cachedAt,omitempty"`
+	StaleAt  *time.Time        `json:"staleAt,omitempty"`
+	// ExpiresAt is the time after which no Player shows the values, even one
+	// that cannot reach the Server. StaleAt only says the data is old.
+	ExpiresAt       *time.Time     `json:"expiresAt,omitempty"`
+	UsingCachedData bool           `json:"usingCachedData"`
+	Unavailable     bool           `json:"unavailable"`
+	DateSelection   *DateSelection `json:"dateSelection,omitempty"`
+	DateField       string         `json:"dateField,omitempty"`
+	Attribution     string         `json:"attribution,omitempty"`
 }
 
 // TypedDatasetPayload is the cached provider-neutral boundary used by live

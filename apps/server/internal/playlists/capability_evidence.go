@@ -87,7 +87,7 @@ func (s *Service) PresentationCapabilityEvidenceInTx(ctx context.Context, tx pgx
 			return CapabilityEvidence{}, fmt.Errorf("%w: %w", ErrConflict, ErrUnpublishedPresentation)
 		}
 	}
-	requirements, blocker, err := s.presentationRequirementsForRoot(ctx, tx, playlistID, layoutID, assetID)
+	required, err := s.presentationRequirementsForRoot(ctx, tx, playlistID, layoutID, assetID)
 	if err != nil {
 		return CapabilityEvidence{}, err
 	}
@@ -95,7 +95,11 @@ func (s *Service) PresentationCapabilityEvidenceInTx(ctx context.Context, tx pgx
 	if err != nil {
 		return CapabilityEvidence{}, err
 	}
-	return capabilityEvidence(screenID, requirements, blocker != "", player), nil
+	report := capabilityEvidence(screenID, required.Widgets, required.V13Blocker != "", player)
+	if required.ExpiringSource != "" && player.Native[dataExpiryCapability] < 1 {
+		report.Status, report.Reason = "blocked", "data_expiry_unsupported"
+	}
+	return report, nil
 }
 
 func capabilityEvidence(screenID uuid.UUID, requirements []presentationWidgetRequirement, requiresV13 bool, player playerPresentationCapabilities) CapabilityEvidence {

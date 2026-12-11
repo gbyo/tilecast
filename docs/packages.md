@@ -14,11 +14,12 @@ Each contribution manifest has its own versioned contract:
 
 `tilecast.package.json` is the manifest. Required fields:
 
-- `apiVersion`: `1`, `2`, `3`, `4`, or `5`. Version 1 carries content
+- `apiVersion`: `1`, `2`, `3`, `4`, `5`, or `6`. Version 1 carries content
   contributions only. Version 2 adds the external runtime module and
   capability requests below. Version 3 adds versioned Tilecast service
   grants for the runtime module. Version 4 adds one realtime job.
-  Version 5 adds organization settings and connections.
+  Version 5 adds organization settings and connections. Version 6 adds
+  feeds.
 - `packageId`: qualified identity of two or more dot-separated segments,
   for example `acme.athletics`. The `tilecast` namespace is reserved for
   the release.
@@ -74,6 +75,9 @@ Versions 1 to 3 reject this field.
 A version 5 manifest may add `settings` and `capabilities.connections`.
 See [Settings and connections](#settings-and-connections). Versions 1 to 4
 reject these fields.
+
+A version 6 manifest may add `feeds`. See [Feeds](#feeds). Versions 1 to 5
+reject this field.
 
 Capabilities are requests, not grants. The install review shows every
 request before anything installs. Network, background, storage, and
@@ -132,6 +136,53 @@ ID. No stored package data changes.
 See [Package services](package-services.md#settings-and-connections) for
 the service contract and [Installed plugin parity](plugin-installed-parity.md)
 for the shared owner.
+
+## Feeds
+
+A version 6 package publishes data that operators show in their own Widgets
+and Layouts.
+
+```json
+{
+  "apiVersion": 6,
+  "feeds": [
+    {
+      "id": "screens",
+      "version": 1,
+      "title": "Screen status",
+      "expectedRefreshSeconds": 300,
+      "fields": [
+        {
+          "key": "name",
+          "label": "Screen",
+          "control": "text",
+          "required": true,
+          "maxLength": 120
+        }
+      ]
+    }
+  ],
+  "capabilities": {
+    "services": [{ "id": "feeds.publish", "version": 1 }]
+  }
+}
+```
+
+- `feeds`: one to eight feeds. A feed needs a runtime module and the
+  `feeds.publish@1` grant. That grant needs a feed.
+- `id`: `^[a-z][a-z0-9_]{0,39}$`. `<package id>.<feed id>` is the Data Source
+  provider. It has at most 80 characters and never changes.
+- `version`: 1 to 999.
+- `title` and `description`: at most 80 and 280 characters.
+- `expectedRefreshSeconds`: 60 to 604,800.
+- `fields`: one to sixteen [configuration schema](config-schema.md) fields.
+  The `control` is `text`, `multiline_text`, `select`, `number`, `integer`,
+  `boolean`, `date`, `datetime`, or `url`. A text field has a `maxLength` of
+  at most 4,096. A field has no default.
+
+The host creates the Data Source at activation. Installation creates no
+Widget, Playlist, or Layout. See [Plugin feeds](plugin-feeds.md#installed-packages)
+for publication, updates, removal, and offline expiry.
 
 ## Namespaces
 
@@ -488,6 +539,7 @@ inventory.
 | `audit.write@1`                  | audit     | `write`                                                                                                                                                                 |
 | `players.display-control@1`      | manage    | `display.power`, `display.input`, `display.volume`, `display.mute`, `display.brightness`                                                                                |
 | `settings.read@1`                | read      | `get` (version 5)                                                                                                                                                       |
+| `feeds.publish@1`                | manage    | `publish`, `revision` (version 6, for a declared feed)                                                                                                                  |
 | `http.fetch@1`                   | read      | `request` (version 5, through a declared connection)                                                                                                                    |
 
 An operation token joins service and method:

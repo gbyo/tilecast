@@ -28,6 +28,17 @@ type presentationWidgetRequirement struct {
 	LayoutPlaylist bool
 }
 
+// presentationRequirementSet is everything a Player must support to show one
+// piece of content.
+type presentationRequirementSet struct {
+	Widgets []presentationWidgetRequirement
+	// V13Blocker names a reachable Widget or Data Source that needs manifest v13.
+	V13Blocker string
+	// ExpiringSource names a reachable Data Source whose values expire on the
+	// Player.
+	ExpiringSource string
+}
+
 type playerPresentationCapabilities struct {
 	SchemaVersions []int32
 	Native         map[string]int
@@ -87,14 +98,18 @@ func (s *Service) ValidatePresentationTargetsAt(ctx context.Context, playlistID,
 }
 
 func (s *Service) validatePresentationForScreens(ctx context.Context, q presentationQuery, playlistID, layoutID *uuid.UUID, screenIDs []uuid.UUID) error {
-	requirements, v13Blocker, err := s.presentationRequirements(ctx, q, playlistID, layoutID)
+	required, err := s.presentationRequirements(ctx, q, playlistID, layoutID)
 	if err != nil {
 		return err
 	}
+	requirements, v13Blocker := required.Widgets, required.V13Blocker
 	for _, screenID := range screenIDs {
 		player, err := readPlayerPresentationCapabilities(ctx, q, screenID)
 		if err != nil {
 			return err
+		}
+		if required.ExpiringSource != "" && player.Native[dataExpiryCapability] < 1 {
+			return fmt.Errorf("%w: %s", ErrConflict, dataExpiryError(screenDisplayName(ctx, q, screenID), required.ExpiringSource))
 		}
 		for _, requirement := range requirements {
 			if requirement.LayoutPlaylist && player.Native[layoutPlaylistWidgetsCapability] < 1 {
@@ -123,8 +138,8 @@ func (s *Service) validatePresentationForScreens(ctx context.Context, q presenta
 }
 
 // presentationRequirements returns the compiled Widget presentation requirements
-// reachable from a playlist or Layout, plus the name of a Data Source (or Widget)
-// that requires manifest v13 when one is reachable ("" otherwise). Reachability
+// reachable from a playlist or Layout, plus the first Data Source (or Widget)
+// that requires manifest v13 and the first Data Source that expires. Reachability
 // mirrors manifest generation: playlist items, nested playlists, Layout widget,
 // data_source, and playlist dependencies, and every Data Source referenced by a
 // reachable Widget's configuration.
@@ -165,14 +180,14 @@ func orgPrivateHTTPFrom(ctx context.Context, q presentationQuery) bool {
 	return enabled
 }
 
-func (s *Service) presentationRequirements(ctx context.Context, q presentationQuery, playlistID, layoutID *uuid.UUID) ([]presentationWidgetRequirement, string, error) {
+func (s *Service) presentationRequirements(ctx context.Context, q presentationQuery, playlistID, layoutID *uuid.UUID) (presentationRequirementSet, error) {
 	return s.presentationRequirementsForRoot(ctx, q, playlistID, layoutID, nil)
 }
 
-func (s *Service) presentationRequirementsForRoot(ctx context.Context, q presentationQuery, playlistID, layoutID, assetID *uuid.UUID) ([]presentationWidgetRequirement, string, error) {
+func (s *Service) presentationRequirementsForRoot(ctx context.Context, q presentationQuery, playlistID, layoutID, assetID *uuid.UUID) (presentationRequirementSet, error) {
 	zoneWidgets, err := layoutPlaylistWidgets(ctx, q, rootIDs(playlistID), rootIDs(layoutID))
 	if err != nil {
-		return nil, "", err
+		return presentationRequirementSet{}, err
 	}
 	allowPrivateHTTP := orgPrivateHTTPFrom(ctx, q)
 	// Effective availability is evaluated once per requirements pass: a
@@ -182,7 +197,7 @@ func (s *Service) presentationRequirementsForRoot(ctx context.Context, q present
 	// transaction pinned to one connection.
 	installed, err := plugins.InstalledSet(ctx, q)
 	if err != nil {
-		return nil, "", err
+		return presentationRequirementSet{}, err
 	}
 	rows, err := q.Query(ctx, `
 		WITH RECURSIVE refs(kind,id) AS (
@@ -227,7 +242,7 @@ func (s *Service) presentationRequirementsForRoot(ctx context.Context, q present
 		WHERE asset.deleted_at IS NULL
 		ORDER BY asset.name,widget.asset_id`, playlistID, layoutID, assetID)
 	if err != nil {
-		return nil, "", err
+		return presentationRequirementSet{}, err
 	}
 	defer rows.Close()
 	requirements := []presentationWidgetRequirement{}
@@ -236,25 +251,25 @@ func (s *Service) presentationRequirementsForRoot(ctx context.Context, q present
 	for rows.Next() {
 		var requirement presentationWidgetRequirement
 		if err = rows.Scan(&requirement.AssetID, &requirement.Name, &requirement.Provider, &requirement.PresetID, &requirement.Configuration); err != nil {
-			return nil, "", err
+			return presentationRequirementSet{}, err
 		}
 		if err = s.requireWidgetSourceUsable(installed, requirement.Name, requirement.Provider); err != nil {
 			// A conflict the author can resolve by installing the plugin,
 			// reported exactly as manifest generation reports it.
-			return nil, "", fmt.Errorf("%w: %v", ErrConflict, err)
+			return presentationRequirementSet{}, fmt.Errorf("%w: %v", ErrConflict, err)
 		}
 		sourceIDs = append(sourceIDs, s.widgetDataSourceIDs(requirement.Provider, requirement.Configuration)...)
 		requirement.Presentation, err = s.compileWidgetPresentationForPreset(requirement.Provider, requirement.PresetID, requirement.Configuration, allowPrivateHTTP)
 		if err != nil {
-			return nil, "", fmt.Errorf("compile Widget %q: %w", requirement.Name, err)
+			return presentationRequirementSet{}, fmt.Errorf("compile Widget %q: %w", requirement.Name, err)
 		}
 		requirement.Component, err = s.compileWidgetComponent(requirement.Provider, requirement.Configuration)
 		if err != nil {
-			return nil, "", fmt.Errorf("compile Widget %q: %w", requirement.Name, err)
+			return presentationRequirementSet{}, fmt.Errorf("compile Widget %q: %w", requirement.Name, err)
 		}
 		requirement.ComponentV2, err = s.compileWidgetComponentForSchema(requirement.Provider, requirement.Configuration, componentPresentationSchemaLegacy)
 		if err != nil {
-			return nil, "", fmt.Errorf("compile Widget %q: %w", requirement.Name, err)
+			return presentationRequirementSet{}, fmt.Errorf("compile Widget %q: %w", requirement.Name, err)
 		}
 		if zoneWidgets[requirement.AssetID] {
 			requirement.LayoutPlaylist = true
@@ -271,7 +286,7 @@ func (s *Service) presentationRequirementsForRoot(ctx context.Context, q present
 		requirements = append(requirements, requirement)
 	}
 	if err = rows.Err(); err != nil {
-		return nil, "", err
+		return presentationRequirementSet{}, err
 	}
 	// Data Sources bound directly through Layout text or visibility bindings are
 	// reachable without any Widget; include them alongside Widget-referenced Sources.
@@ -304,19 +319,19 @@ func (s *Service) presentationRequirementsForRoot(ctx context.Context, q present
 			 AND dependency.dependency_type='data_source'
 			WHERE layout.id IN (SELECT id FROM refs WHERE kind='layout')`, playlistID, layoutID)
 		if bindingErr != nil {
-			return nil, "", bindingErr
+			return presentationRequirementSet{}, bindingErr
 		}
 		for bindingRows.Next() {
 			var id uuid.UUID
 			if err = bindingRows.Scan(&id); err != nil {
 				bindingRows.Close()
-				return nil, "", err
+				return presentationRequirementSet{}, err
 			}
 			sourceIDs = append(sourceIDs, id)
 		}
 		if err = bindingRows.Err(); err != nil {
 			bindingRows.Close()
-			return nil, "", err
+			return presentationRequirementSet{}, err
 		}
 		bindingRows.Close()
 	}
@@ -324,16 +339,20 @@ func (s *Service) presentationRequirementsForRoot(ctx context.Context, q present
 	// target while its plugin is missing, just like a plugin-owned
 	// Widget above.
 	if err = s.requireReachableSourcesUsable(ctx, q, installed, sourceIDs); err != nil {
-		return nil, "", err
+		return presentationRequirementSet{}, err
 	}
 	if v13Blocker == "" {
 		blocker, blockerErr := s.reachableSourceRequiringV13(ctx, q, uniqueUUIDs(sourceIDs))
 		if blockerErr != nil {
-			return nil, "", blockerErr
+			return presentationRequirementSet{}, blockerErr
 		}
 		v13Blocker = blocker
 	}
-	return requirements, v13Blocker, nil
+	expiring, err := s.reachableSourceRequiringExpiry(ctx, q, uniqueUUIDs(sourceIDs))
+	if err != nil {
+		return presentationRequirementSet{}, err
+	}
+	return presentationRequirementSet{Widgets: requirements, V13Blocker: v13Blocker, ExpiringSource: expiring}, nil
 }
 
 // requireReachableSourcesUsable refuses an assignment that reaches a
