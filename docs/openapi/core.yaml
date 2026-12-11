@@ -18867,7 +18867,8 @@ components:
                   legacy_version_incompatible,
                 ]
             message: { type: string }
-            details: { $ref: "#/components/schemas/PackageUpdateConflictDetails" }
+            details:
+              { $ref: "#/components/schemas/PackageUpdateConflictDetails" }
     PackageUpdateConflictDetails:
       description: The details of a package update conflict. resources lists blocking content for package_in_use and is empty otherwise. adoption is present for adoption_confirmation_required, reason for adoption_refused.
       type: object
