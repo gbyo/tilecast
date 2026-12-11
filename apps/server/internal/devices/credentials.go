@@ -262,13 +262,13 @@ func effectiveHealthyPlaybackAt(heartbeat Heartbeat) *time.Time {
 var playerFamilyPattern = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
 
 // reportedPlayerFamily preserves future family identifiers for inventory and
-// leaves them ineligible for current release families. Only known
-// architecture-specific update families use the reported architecture.
+// leaves them ineligible for current release families. Known desktop and Edge
+// families can also report their architecture.
 func reportedPlayerFamily(family, architecture string) (string, string) {
 	if !playerFamilyPattern.MatchString(family) {
 		return "", ""
 	}
-	if (family == "edge" || family == "windows") && (architecture == "x86_64" || architecture == "aarch64") {
+	if (family == "edge" || family == "windows" || family == "macos") && (architecture == "x86_64" || architecture == "aarch64") {
 		return family, architecture
 	}
 	return family, ""

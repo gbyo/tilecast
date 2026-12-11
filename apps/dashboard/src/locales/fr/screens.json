@@ -665,6 +665,7 @@
     "edge": "Bord Tilecast",
     "legacyLinux": "Linux Player (hérité · retiré)",
     "windows": "Windows Player",
+    "macos": "macOS",
     "fireTv": "Télévision sur le feu",
     "googleTv": "Google TV",
     "androidTv": "Android Télévision",

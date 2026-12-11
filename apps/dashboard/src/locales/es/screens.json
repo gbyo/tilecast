@@ -665,6 +665,7 @@
     "edge": "Tilecast Edge",
     "legacyLinux": "Linux Player (Legacy · retirado)",
     "windows": "Windows Player",
+    "macos": "macOS",
     "fireTv": "Fire TV",
     "googleTv": "Google TV",
     "androidTv": "Android TV",

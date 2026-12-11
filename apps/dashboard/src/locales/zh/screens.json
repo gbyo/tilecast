@@ -649,6 +649,7 @@
     "edge": "Tilecast 边缘",
     "legacyLinux": "Linux Player（旧版，已停用）",
     "windows": "Windows Player",
+    "macos": "macOS",
     "fireTv": "消防电视",
     "googleTv": "谷歌电视",
     "androidTv": "安卓电视",

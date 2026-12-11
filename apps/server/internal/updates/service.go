@@ -48,6 +48,7 @@ const (
 	FamilyElectronLinux = "electron-linux"
 	FamilyEdge          = "edge"
 	FamilyWindows       = "windows"
+	FamilyMacOS         = "macos"
 
 	AndroidArtifactName = "tilecast-player.apk"
 	LinuxArtifactName   = "tilecast-player.AppImage"

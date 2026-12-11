@@ -511,8 +511,9 @@ func (s *server) createUpdateDeployment(w http.ResponseWriter, r *http.Request) 
 }
 
 // screenFamilySQL is the Player release family of screen s (joined with its
-// status as ps): what the player reported, or what its platform always meant.
-const screenFamilySQL = `CASE WHEN s.platform='browser' THEN 'browser' ELSE COALESCE(ps.player_family,CASE WHEN s.platform='linux' THEN 'electron-linux' WHEN s.platform='windows' THEN 'windows' ELSE 'android' END) END`
+// status as ps). Browser and macOS screens have no native updater and keep
+// their platform family even if the heartbeat omits or changes the family.
+const screenFamilySQL = `CASE WHEN s.platform IN ('browser','macos') THEN s.platform ELSE COALESCE(ps.player_family,CASE WHEN s.platform='linux' THEN 'electron-linux' WHEN s.platform='windows' THEN 'windows' ELSE 'android' END) END`
 
 func familyLabel(family string) string {
 	switch family {
@@ -520,6 +521,8 @@ func familyLabel(family string) string {
 		return "Tilecast Edge"
 	case updates.FamilyWindows:
 		return "Windows"
+	case updates.FamilyMacOS:
+		return "macOS"
 	case updates.FamilyElectronLinux:
 		return "Linux Legacy (retired)"
 	case updates.FamilyAndroid:
