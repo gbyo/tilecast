@@ -263,7 +263,8 @@ then updates, rolls back, and removes it.
 current sample, which takes over the managed table, and runs the feed job.
 
 The starter template (`packages/package-template`) is the smallest
-complete package to copy into a new repository. See its README.
+complete package to copy into a new repository. Its guest publishes the
+notices of its settings to a feed through `feeds.publish@1`. See its README.
 Official external package repositories commit source, manifests, and
 lockfiles. Their CI builds the runtime files and includes them in the
 published OCI artifact. The committed modules in this repository are test

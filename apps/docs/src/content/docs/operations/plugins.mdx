@@ -261,7 +261,7 @@ Recovery and removal are at the bottom of the page, apart from everyday actions:
 
 ### Show a package's playlist on screens
 
-Some packages build their own presentation, such as a table of live data, and keep it in a playlist that the package manages. That playlist doesn't appear under **Playlists**, because only the package can change it. You can still put it on screens:
+Packages publish their data as [feeds](#data-that-plugins-publish), which you show in your own Widgets. Some packages built for earlier Tilecast versions instead build their own presentation, such as a table of live data, and keep it in a playlist that the package manages. Only the package can change that playlist. Studio shows the managed-playlist choices below only while such a playlist exists. You can put it on screens:
 
 1. Open a screen and select **Change default** (or **Choose default** when the screen has none).
 2. Find the playlist under **From extension packages**, select it, and select **Set default**.
@@ -274,7 +274,15 @@ When content review is on, approve the playlist under **Content review** before 
 
 Find the managed presentation in **Content → Playlists** or on the installed package page. Preview it, assign it to screens, or schedule it. In an editable playlist choose **Add → Managed presentation** to play its live Widget alongside your other items, with your own timing and transitions. The extension remains in charge of its contents.
 
-While any screen, Display Group, schedule, Layout, takeover, or editable playlist uses the presentation, Tilecast refuses to remove the package. Remove those references first. Updating or restoring a version keeps the playlist and its assignments. See [managed playlist assignment](https://github.com/gbyo/tilecast/blob/main/docs/packages.md#managed-playlist-assignment) for the exact rules.
+While any screen, Display Group, schedule, Layout, takeover, Quick Present, or editable playlist uses the presentation, Tilecast refuses to remove the package. Remove those references first. Updating or restoring a version keeps the playlist and its assignments. See [managed playlist assignment](https://github.com/gbyo/tilecast/blob/main/docs/packages.md#managed-playlist-assignment) for the exact rules.
+
+### When an update moves the playlist to a feed
+
+A newer version of such a package can publish the same data as a feed. Its update review then lists **Content this update moves**: the Data Source becomes the feed and keeps its ID, and the playlist and Widget keep their screens, schedules, and approvals. Check **Move the data** to confirm, then update.
+
+The review names any screen whose Player can't remove the data when it expires. Update those Players, or change what those screens show, then check for updates again. Tilecast refuses the update until then.
+
+After the update, the playlist and its Widget stay read-only and keep playing the feed's records. To change the presentation, open the package page and select **Create editable copy** under the presentation. The copy is an ordinary Widget that you edit, review, and place like any other; it needs access to the whole content library. You can't restore a version of the package that uses the managed playlist after the move.
 
 See the [package contract](https://github.com/gbyo/tilecast/blob/main/docs/packages.md) for the manifest format, provenance rules, and lifecycle behavior.
 

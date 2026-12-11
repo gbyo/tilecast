@@ -13,6 +13,7 @@ import type {
   PluginSummary,
 } from "../api/types";
 import { toast } from "../components/ui/toast";
+import { playlistKeys } from "../data/playlists";
 import { contentKeys } from "../data/content";
 
 export type PluginStatusKey =
@@ -249,12 +250,15 @@ export function usePackageLifecycle(csrfToken: string) {
       api.checkPackageUpdate(packageId, csrfToken),
     onSuccess: () => settle(),
   });
+  // An update or rollback can adopt a managed presentation into a feed or
+  // change the playlist it manages.
   const settlePackageJobs = (packageId: string) =>
     Promise.all([
       settleContent(),
       queryClient.invalidateQueries({
         queryKey: ["package-jobs", packageId],
       }),
+      queryClient.invalidateQueries({ queryKey: playlistKeys.packages() }),
     ]);
   const applyUpdate = useMutation({
     mutationFn: ({

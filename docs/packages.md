@@ -609,6 +609,16 @@ the item's duration and transition, while the package controls its data
 and Widget configuration. Asset access and Widget read permission still
 apply when adding that reference.
 
+Studio shows these choices only while `GET /api/v1/package-playlists`
+returns a managed playlist. Without one, the playlist editor has no
+**Add → Managed presentation** action, the playlist library has no managed
+section, and Display Group assignment has no package group. The installed
+package page shows the managed presentation when the package requests
+`managed-presentations.manage@1` or when the presentation exists. After a
+feed adoption, that page keeps the presentation and its **Create editable
+copy** action. Studio shows that action only to an account with
+`widget.edit` and access to the whole content library.
+
 The assignment uses the ordinary routes:
 `PUT /api/v1/screens/{id}/playlist-assignment` and
 `PUT /api/v1/screen-groups/{id}/playlist-assignment`. These routes apply

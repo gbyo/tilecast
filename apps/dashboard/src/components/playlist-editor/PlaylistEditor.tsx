@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useHasManagedPresentations } from "../ManagedPresentation";
 import { playlistKeys, playlistQueries } from "../../data/playlists";
 import {
   useEffect,
@@ -101,6 +102,9 @@ export function PlaylistEditorPage() {
   // the draft for review instead.
   const canPublish = hasCapability(auth.status, "playlist.publish");
   const canReadWidgets = hasCapability(auth.status, "widget.read");
+  // Composing a legacy managed presentation is offered only while one
+  // remains; new package content is an ordinary Widget.
+  const canAddManaged = useHasManagedPresentations(canReadWidgets);
   const canSubmit = canPublish || canManage;
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -719,7 +723,7 @@ export function PlaylistEditorPage() {
             disabled={addWrites > 0 || publish.isPending}
             onAddContent={openPicker}
             onAddLayout={openLayoutPicker}
-            onAddManaged={canReadWidgets ? openManagedPicker : undefined}
+            onAddManaged={canAddManaged ? openManagedPicker : undefined}
           />
         ) : undefined
       }
@@ -821,7 +825,7 @@ export function PlaylistEditorPage() {
           }
           onAddContent={openPicker}
           onAddLayout={openLayoutPicker}
-          onAddManaged={canReadWidgets ? openManagedPicker : undefined}
+          onAddManaged={canAddManaged ? openManagedPicker : undefined}
           onEditSource={() => openDetails("source")}
         />
       </div>

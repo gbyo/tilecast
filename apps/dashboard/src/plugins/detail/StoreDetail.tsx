@@ -1,4 +1,7 @@
-import { InstalledManagedPresentation } from "../../components/ManagedPresentation";
+import {
+  InstalledManagedPresentation,
+  useHasManagedPresentationOf,
+} from "../../components/ManagedPresentation";
 import { ConnectionReviewSection } from "./ConnectionReviewSection";
 import { EventReviewSection } from "./EventReviewSection";
 import { WebhookReviewSection } from "./WebhookReviewSection";
@@ -453,17 +456,27 @@ function packageTechnicalDetails(
 function packageManagement(
   view: PluginDetailViewModel,
   installedPackage: InstalledPackage | undefined,
+  hasLegacyPresentation: boolean,
   { canInstall, csrfToken, packages, onRemoved }: StoreDetailProps,
 ) {
   if (!installedPackage) return undefined;
-  const hasManagedPresentation = installedPackage.capabilities?.services?.some(
-    (service) => service.id === "managed-presentations.manage",
+  const requestsManagedPresentation = Boolean(
+    installedPackage.capabilities?.services?.some(
+      (service) => service.id === "managed-presentations.manage",
+    ),
   );
+  // A feed may have taken over the legacy presentation. The section stays
+  // while the presentation exists, for Create editable copy.
+  const hasManagedPresentation =
+    requestsManagedPresentation || hasLegacyPresentation;
   if (!hasManagedPresentation && !canInstall) return undefined;
   return (
     <>
       {hasManagedPresentation && (
-        <InstalledManagedPresentation packageId={view.packageId} />
+        <InstalledManagedPresentation
+          packageId={view.packageId}
+          requested={requestsManagedPresentation}
+        />
       )}
       {canInstall && (
         <PackageManageBlock
@@ -488,6 +501,10 @@ function StoreDetailContent({
   const { t } = useTranslation("plugins");
   const detail = useDetailPackage(view, props);
   const { installedPackage } = detail;
+  const hasLegacyPresentation = useHasManagedPresentationOf(
+    view.packageId,
+    Boolean(view.external && view.installed),
+  );
   // Both actions share the native workflow's pending-navigation guard.
   const openNative = useOpenNativeWorkflow();
   const primary = usePrimaryInstallControls(view, openNative, props);
@@ -544,7 +561,12 @@ function StoreDetailContent({
           />
         }
         technical={packageTechnicalDetails(view, installedPackage, t)}
-        manage={packageManagement(view, installedPackage, props)}
+        manage={packageManagement(
+          view,
+          installedPackage,
+          hasLegacyPresentation,
+          props,
+        )}
         footer={
           <>
             {detail.loadingInstalled && (
