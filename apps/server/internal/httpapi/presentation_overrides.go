@@ -106,7 +106,21 @@ func (s *server) createPresentationOverride(w http.ResponseWriter, r *http.Reque
 		writeError(w, http.StatusConflict, "content_not_approved", "Content review applies to you, so a Widget cannot be shown on its own. Show an approved Playlist or Layout that contains it.")
 		return
 	}
-	if errors.Is(err, approvals.ErrNotApproved) || errors.Is(err, playlists.ErrPresentationNotReady) {
+	if errors.Is(err, playlists.ErrPresentationNotReady) || errors.Is(err, playlists.ErrConflict) {
+		// The reason names nested playlists, Layouts, and Widgets. A caller
+		// that cannot read playlists and Layouts gets the outcome without them.
+		if !principal.Can(auth.CapPlaylistRead) || !principal.Can(auth.CapLayoutRead) {
+			if errors.Is(err, playlists.ErrPresentationNotReady) {
+				writeError(w, http.StatusUnprocessableEntity, "presentation_not_ready", "This content is not ready to play. Ask someone who can open its playlists and Layouts to check it.")
+			} else {
+				writeError(w, http.StatusConflict, "playlist_conflict", "One or more selected displays cannot play this content. Ask someone who can open its playlists and Layouts to check it.")
+			}
+			return
+		}
+		s.writePlaylistError(w, r, err)
+		return
+	}
+	if errors.Is(err, approvals.ErrNotApproved) {
 		s.writePlaylistError(w, r, err)
 		return
 	}

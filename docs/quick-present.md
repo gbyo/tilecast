@@ -37,18 +37,29 @@ post-session action is currently fixed to **Resume normal content**.
 A Widget also has a **Show now** action in the Widget library and the Widget
 editor. It starts the same session and creates no playlist.
 
+Before it starts a session, the Server checks each screen of the destination
+with the assignment check: Player capabilities, data expiry, and Layout
+playlist Widgets. A screen that cannot play the content refuses the session
+with `409 playlist_conflict`. A caller without `playlist.read` and
+`layout.read` gets this refusal, and a readiness refusal, without the names of
+nested content.
+
 ### Content Review
 
 [Content Review](content-review.md) approves playlists and Layouts. It does not
 approve a Widget. When the review policy requires approval for the caller, the
 Server refuses a Widget shown directly with `409 content_not_approved`. Studio
-then offers the published playlists and Layouts that contain the Widget. The
+then offers the playlists and published Layouts that play the Widget: a
+static playlist that contains it, or a Layout whose published revision contains
+it. The
 rule applies to every Widget, from every source. It does not apply to images
 and videos.
 
 ## Durability and expiry
 
-`presentation_overrides` is persisted in PostgreSQL. Creating or stopping a
+`presentation_overrides` is persisted in PostgreSQL. Revoking a screen's
+pairing stops the sessions that target that screen. Deleting a Display Group
+stops the sessions that target the group. Creating or stopping a
 session advances every affected screen's manifest version and sends the normal
 manifest-change notification. Players also evaluate the start and expiration
 timestamps locally, so a reconnect or server restart does not lose the

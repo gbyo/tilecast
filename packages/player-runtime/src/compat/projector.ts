@@ -13,7 +13,7 @@ import type {
   RuntimeItem,
   RuntimePresentation,
 } from "../host/contract";
-import { expireDataSources } from "./projection/expiry";
+import { ExpiredPublications, expireDataSources } from "./projection/expiry";
 import { resolveRegionalFormatting } from "./projection/format";
 import {
   layoutFonts,
@@ -156,9 +156,12 @@ export function presentationNeedsProjection(
  * Build a projector for one activation, or null when the host sent no
  * projection context. A presentation that needs one then fails to project,
  * and the activation is rejected rather than shown partially.
+ * `expiredPublications` outlives the projector, so a later activation that
+ * presents an expired publication again keeps it expired.
  */
 export function createProjector(
   context: ProjectionContextV1 | undefined,
+  expiredPublications?: ExpiredPublications,
 ): Projector | null {
   if (!context || typeof context !== "object") return null;
   const raw = (context.manifest ?? {}) as Record<string, unknown>;
@@ -232,14 +235,22 @@ export function createProjector(
     offsetMs,
     needsProjection: presentationNeedsProjection,
     nextExpiry(wallNowMs) {
-      const { next } = expireDataSources(sources, wallNowMs + offsetMs);
+      const { next } = expireDataSources(
+        sources,
+        wallNowMs + offsetMs,
+        expiredPublications,
+      );
       return next === null ? null : next - offsetMs;
     },
     project(presentation, wallNowMs) {
       if (presentation.state !== "playing") return presentation;
       if (!presentationNeedsProjection(presentation)) return presentation;
       const at = new Date(wallNowMs + offsetMs);
-      const { dataSources } = expireDataSources(sources, at.getTime());
+      const { dataSources } = expireDataSources(
+        sources,
+        at.getTime(),
+        expiredPublications,
+      );
       const items: RuntimeItem[] = [];
       for (const item of presentation.items) {
         if (isWidgetReference(item)) {

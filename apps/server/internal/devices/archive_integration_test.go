@@ -105,8 +105,18 @@ func TestRevokedScreenArchiveDoesNotAffectLiveConfiguration(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	override := uuid.New()
+	if _, err := pool.Exec(ctx, `INSERT INTO presentation_overrides(id,organization_id,target_type,target_id,content_type,content_id,duration_seconds) SELECT $1,id,'screen',$2,'playlist',$3,0 FROM organization_settings WHERE singleton=TRUE`, override, screen.ID, playlistID); err != nil {
+		t.Fatal(err)
+	}
+
 	if err := service.Revoke(ctx, screen.ID, owner.User.ID, "Player was replaced"); err != nil {
 		t.Fatal(err)
+	}
+	// Stop cannot reach an archived screen, so archiving stops its sessions.
+	var running bool
+	if err := pool.QueryRow(ctx, `SELECT stopped_at IS NULL FROM presentation_overrides WHERE id=$1`, override).Scan(&running); err != nil || running {
+		t.Fatalf("Quick Present until stopped kept running on the archived screen: running=%v err=%v", running, err)
 	}
 	if _, err := service.AuthenticateDevice(ctx, enrollment.DeviceCredential); !errors.Is(err, ErrRevokedCredential) {
 		t.Fatalf("expected revoked credential rejection, got %v", err)
