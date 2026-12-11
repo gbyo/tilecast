@@ -106,6 +106,7 @@ function mockServer(overrides: Partial<Playlist> = {}, canReadWidgets = true) {
     pageSize: 100,
   });
   vi.spyOn(api, "contentTags").mockResolvedValue([]);
+  vi.spyOn(api, "packagePlaylists").mockResolvedValue([]);
 }
 
 function renderEditor() {
