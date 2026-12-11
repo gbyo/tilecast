@@ -11,7 +11,7 @@ To check which manifest version you need and which services a package can use, s
 
 ## Start from the template
 
-Copy `packages/package-template` from the Tilecast repository into a new repository. It is a complete version 5 package: a manifest, organization settings, a Data Source, a Rust guest with two service grants, build and test scripts, and GitHub Actions workflows. Its [README](https://github.com/gbyo/tilecast/blob/main/packages/package-template/README.md) lists the few lines you change: your package identity, the Tilecast revision you build against, and the guest SDK dependency.
+Copy `packages/package-template` from the Tilecast repository into a new repository. It is a complete version 6 package: a manifest, organization settings, a feed, a Rust guest with two service grants, build and test scripts, and GitHub Actions workflows. Its [README](https://github.com/gbyo/tilecast/blob/main/packages/package-template/README.md) lists the few lines you change: your package identity, the Tilecast revision you build against, and the guest SDK dependency.
 
 Before you commit the template to your new repository, remove `runtime/notice_board.wasm`, which is a Tilecast test fixture. The build script generates it again. Keep compiled runtime files out of Git and publish them in the OCI artifact.
 
@@ -174,7 +174,7 @@ The test installs the old version, runs its background jobs once, and assigns th
 
 List each service in `capabilities.services` with its `{id, version}`. Unknown services fail the review. Guests call `tilecast.call_v1` with an operation token such as `screens.read@1/list` and a JSON input, and get back `{ok: true, data}` or `{ok: false, error}` with a typed failure. A missing grant, a forbidden context, or an unknown operation fails closed.
 
-The reference guest SDK (`packages/package-guest-sdk`) owns the unsafe boundary, the envelope parsing, and typed helpers for settings, HTTP, storage, managed presentations, and Player state.
+The reference guest SDK (`packages/package-guest-sdk`) owns the unsafe boundary, the envelope parsing, and typed helpers for settings, HTTP, storage, feeds, legacy managed presentations, and Player state.
 
 Background jobs run with no user actor. They read the installation-wide view that the grant approves and never borrow the access of the person who installed the package. Studio interface calls run as the signed-in account with that operation's dashboard policy.
 
