@@ -640,7 +640,10 @@ export function DataSourceEditorPage() {
           csrf={csrf}
           readOnly={
             !hasCapability(auth.status, "datasource.edit") ||
-            hints?.library === "managed"
+            hints?.library === "managed" ||
+            // Only the provider's own editor saves it; a caller who reaches
+            // this page instead lacks plugin access.
+            editor !== undefined
           }
           onClose={close}
           onSaved={saved}
