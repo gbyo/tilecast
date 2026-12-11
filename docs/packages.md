@@ -616,7 +616,8 @@ section, and Display Group assignment has no package group. The installed
 package page shows the managed presentation when the package requests
 `managed-presentations.manage@1` or when the presentation exists. After a
 feed adoption, that page keeps the presentation and its **Create editable
-copy** action.
+copy** action. Studio shows that action only to an account with
+`widget.edit` and access to the whole content library.
 
 The assignment uses the ordinary routes:
 `PUT /api/v1/screens/{id}/playlist-assignment` and

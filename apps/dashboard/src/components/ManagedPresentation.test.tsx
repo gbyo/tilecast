@@ -158,4 +158,12 @@ describe("legacy managed presentations in Studio", () => {
     renderPresentation(presentation(false), <AddManaged />);
     expect(await screen.findByText("Add managed")).toBeInTheDocument();
   });
+
+  it("keeps managed composition after a failed load, for the picker's retry", async () => {
+    vi.spyOn(api, "packagePlaylists").mockRejectedValueOnce(
+      new Error("offline"),
+    );
+    renderPresentation(presentation(false), <AddManaged />);
+    expect(await screen.findByText("Add managed")).toBeInTheDocument();
+  });
 });

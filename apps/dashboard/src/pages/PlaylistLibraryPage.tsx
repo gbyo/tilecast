@@ -539,7 +539,8 @@ export function PlaylistLibraryPage() {
         </div>
       )}
 
-      {query.isLoading ? (
+      {query.isLoading ||
+      (showManaged && managed.isLoading && allPlaylists.length === 0) ? (
         <div className="grid gap-2">
           <Skeleton className="h-12" />
           <Skeleton className="h-12" />

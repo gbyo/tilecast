@@ -164,7 +164,9 @@ export function ManagedPresentationError({ retry }: { retry: () => void }) {
  */
 export function useHasManagedPresentations(enabled = true): boolean {
   const query = useQuery({ ...playlistQueries.packages(), enabled });
-  return enabled && (query.data?.length ?? 0) > 0;
+  // After a failed load the action stays, so the picker can show the error
+  // and its retry.
+  return enabled && (query.isError || (query.data?.length ?? 0) > 0);
 }
 
 /** Whether one installed package still has a legacy managed presentation. */
