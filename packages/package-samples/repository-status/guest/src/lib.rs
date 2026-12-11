@@ -66,12 +66,7 @@ struct Row {
 
 fn refresh() -> Result<(), CallError> {
     let config = settings::organization()?;
-    let repositories: Vec<&str> = config
-        .strings("repositories")
-        .into_iter()
-        .filter(|name| valid_repository(name))
-        .take(MAX_REPOSITORIES)
-        .collect();
+    let repositories = selected_repositories(config.strings("repositories"));
     // An operator who clears the selection empties the feed.
     if repositories.is_empty() {
         return publish(&[]);
@@ -87,6 +82,22 @@ fn refresh() -> Result<(), CallError> {
         rows.push(client.status(repository)?);
     }
     publish(&rows)
+}
+
+/// The valid repositories of the settings, each once in its first position,
+/// at most MAX_REPOSITORIES. GitHub names ignore case. A repeated name would
+/// repeat a record ID, and the host refuses a publication that does.
+fn selected_repositories<'a>(names: impl IntoIterator<Item = &'a str>) -> Vec<&'a str> {
+    let mut selected: Vec<&str> = Vec::new();
+    for name in names {
+        if selected.len() == MAX_REPOSITORIES {
+            break;
+        }
+        if valid_repository(name) && !selected.iter().any(|seen| seen.eq_ignore_ascii_case(name)) {
+            selected.push(name);
+        }
+    }
+    selected
 }
 
 /// owner/name with the characters GitHub allows.
@@ -304,6 +315,14 @@ mod tests {
         for bad in ["gbyo", "gbyo/tilecast/x", "../x", "a/..", "a/b?c", "a/b c", "/x", "x/"] {
             assert!(!valid_repository(bad), "{bad}");
         }
+    }
+
+    #[test]
+    fn repeated_repositories_are_fetched_once() {
+        let selected = selected_repositories(["example/signs", "example/news", "Example/Signs", "bad", "example/signs"]);
+        assert_eq!(selected, ["example/signs", "example/news"]);
+        let many: Vec<String> = (0..MAX_REPOSITORIES + 2).map(|index| format!("example/r{index}")).collect();
+        assert_eq!(selected_repositories(many.iter().map(String::as_str)).len(), MAX_REPOSITORIES);
     }
 
     #[test]

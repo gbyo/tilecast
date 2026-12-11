@@ -537,13 +537,13 @@ func (s *server) writePackageError(w http.ResponseWriter, r *http.Request, err e
 		writeJSON(w, http.StatusConflict, map[string]any{"error": map[string]any{
 			"code":    "adoption_confirmation_required",
 			"message": adoptionRequired.Error(),
-			"details": map[string]any{"packageId": adoptionRequired.PackageID, "adoption": adoptionRequired.Plan},
+			"details": map[string]any{"packageId": adoptionRequired.PackageID, "resources": []any{}, "adoption": adoptionRequired.Plan},
 		}})
 	case errors.As(err, &adoptionRefused):
 		writeJSON(w, http.StatusConflict, map[string]any{"error": map[string]any{
 			"code":    "adoption_refused",
 			"message": adoptionRefused.Error(),
-			"details": map[string]any{"packageId": adoptionRefused.PackageID, "reason": adoptionRefused.Reason},
+			"details": map[string]any{"packageId": adoptionRefused.PackageID, "resources": []any{}, "reason": adoptionRefused.Reason},
 		}})
 	case errors.Is(err, installer.ErrLegacyAfterAdoption):
 		writeError(w, http.StatusConflict, "legacy_version_incompatible",

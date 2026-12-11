@@ -9133,8 +9133,7 @@ paths:
         "403": { description: widget.edit or whole-library access required }
         "404":
           {
-            description: The Widget is not a package's managed Widget,
-            or is not visible,
+            description: "The Widget is not a package's managed Widget, or is not visible.",
           }
         "409":
           {
@@ -18842,7 +18841,7 @@ components:
     PackageUpdateConflictError:
       type: object
       required: [error]
-      description: A 409 from applying a package update. package_in_use lists the content the update would strand; adoption_confirmation_required carries the plan to confirm; adoption_refused carries the reason.
+      description: A 409 from applying a package update. package_in_use lists the content the update would strand; adoption_confirmation_required carries the plan to confirm; adoption_refused carries the reason. Clients handle an unknown code as a generic conflict.
       properties:
         error:
           type: object
@@ -18850,7 +18849,7 @@ components:
           properties:
             code:
               type: string
-              enum:
+              x-extensible-enum:
                 [
                   update_check_expired,
                   package_mismatch,
@@ -18862,15 +18861,23 @@ components:
                   legacy_version_incompatible,
                 ]
             message: { type: string }
-            details:
-              oneOf:
-                - { $ref: "#/components/schemas/PackageInUseDetails" }
-                - { $ref: "#/components/schemas/PackageAdoptionDetails" }
-    PackageAdoptionDetails:
+            details: { $ref: "#/components/schemas/PackageUpdateConflictDetails" }
+    PackageUpdateConflictDetails:
+      description: The details of a package update conflict. resources lists blocking content for package_in_use and is empty otherwise. adoption is present for adoption_confirmation_required, reason for adoption_refused.
       type: object
-      required: [packageId]
+      required: [packageId, resources]
       properties:
         packageId: { type: string }
+        resources:
+          type: array
+          items:
+            type: object
+            required: [kind, count, label, resolution]
+            properties:
+              kind: { type: string }
+              count: { type: integer, minimum: 1 }
+              label: { type: string }
+              resolution: { type: string }
         adoption: { $ref: "#/components/schemas/PackageAdoptionPlan" }
         reason: { type: string }
     PackageRollbackConflictError:
@@ -18885,7 +18892,7 @@ components:
             code:
               {
                 type: string,
-                enum:
+                x-extensible-enum:
                   [no_rollback, package_in_use, legacy_version_incompatible],
               }
             message: { type: string }

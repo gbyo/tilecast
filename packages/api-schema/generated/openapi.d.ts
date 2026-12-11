@@ -11224,35 +11224,30 @@ export interface components {
         details: components["schemas"]["PackageInUseDetails"];
       };
     };
-    /** @description A 409 from applying a package update. package_in_use lists the content the update would strand; adoption_confirmation_required carries the plan to confirm; adoption_refused carries the reason. */
+    /** @description A 409 from applying a package update. package_in_use lists the content the update would strand; adoption_confirmation_required carries the plan to confirm; adoption_refused carries the reason. Clients handle an unknown code as a generic conflict. */
     PackageUpdateConflictError: {
       error: {
-        /** @enum {string} */
-        code:
-          | "update_check_expired"
-          | "package_mismatch"
-          | "contribution_collision"
-          | "source_conflict"
-          | "package_in_use"
-          | "adoption_confirmation_required"
-          | "adoption_refused"
-          | "legacy_version_incompatible";
+        code: string;
         message: string;
-        details?:
-          | components["schemas"]["PackageInUseDetails"]
-          | components["schemas"]["PackageAdoptionDetails"];
+        details?: components["schemas"]["PackageUpdateConflictDetails"];
       };
     };
-    PackageAdoptionDetails: {
+    /** @description The details of a package update conflict. resources lists blocking content for package_in_use and is empty otherwise. adoption is present for adoption_confirmation_required, reason for adoption_refused. */
+    PackageUpdateConflictDetails: {
       packageId: string;
+      resources: {
+        kind: string;
+        count: number;
+        label: string;
+        resolution: string;
+      }[];
       adoption?: components["schemas"]["PackageAdoptionPlan"];
       reason?: string;
     };
     /** @description A 409 from restoring the previous package activation. Only package_in_use carries details, listing the content the rollback would strand. */
     PackageRollbackConflictError: {
       error: {
-        /** @enum {string} */
-        code: "no_rollback" | "package_in_use" | "legacy_version_incompatible";
+        code: string;
         message: string;
         details?: components["schemas"]["PackageInUseDetails"];
       };
@@ -30568,7 +30563,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description The Widget is not a package's managed Widget */
+      /** @description The Widget is not a package's managed Widget, or is not visible. */
       404: {
         headers: {
           [name: string]: unknown;

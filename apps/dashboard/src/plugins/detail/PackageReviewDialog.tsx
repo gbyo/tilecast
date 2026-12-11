@@ -55,7 +55,16 @@ export function PackageReviewDialog({
   const { t } = useTranslation(["plugins", "common"]);
   const updating = installed !== undefined;
   const name = review.manifest.name;
-  const [adoptionConfirmed, setAdoptionConfirmed] = useState(false);
+  // Consent belongs to one review of one artifact and one move. Closing the
+  // review or a change of either discards it, so a reopened review asks again.
+  const consentKey = `${open}:${review.digest}:${adoption?.feed ?? ""}:${adoption?.dataSource.id ?? ""}`;
+  const [consent, setConsent] = useState({ key: consentKey, confirmed: false });
+  if (consent.key !== consentKey) {
+    setConsent({ key: consentKey, confirmed: false });
+  }
+  const adoptionConfirmed = consent.key === consentKey && consent.confirmed;
+  const setAdoptionConfirmed = (confirmed: boolean) =>
+    setConsent({ key: consentKey, confirmed });
   const adoptionReady =
     !adoption || (adoptionConfirmed && adoption.blocked.length === 0);
   return (

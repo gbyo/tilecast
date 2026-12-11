@@ -12,10 +12,16 @@ import "../i18n";
 import { ManagedPresentation } from "./ManagedPresentation";
 
 const capabilities = vi.hoisted(() => ({ list: ["widget.edit"] }));
+const libraryMode = vi.hoisted(() => ({ value: "all" }));
 
 vi.mock("../auth/AuthProvider", () => ({
   useAuth: () => ({
     status: { csrfToken: "csrf", capabilities: capabilities.list },
+  }),
+}));
+vi.mock("../content/mediaPermissions", () => ({
+  useMyAccess: () => ({
+    data: { content: { libraryMode: libraryMode.value } },
   }),
 }));
 vi.mock("./playlist-editor/playlistEditorModel", () => ({
@@ -26,6 +32,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   capabilities.list = ["widget.edit"];
+  libraryMode.value = "all";
 });
 
 const presentation = (adopted: boolean): PackagePlaylist => ({
@@ -87,6 +94,14 @@ describe("ManagedPresentation", () => {
 
   it("offers the copy only to people who edit Widgets", () => {
     capabilities.list = [];
+    renderPresentation(presentation(true));
+    expect(
+      screen.queryByRole("button", { name: "Create editable copy" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers no copy to an editor scoped to part of the library", () => {
+    libraryMode.value = "selected";
     renderPresentation(presentation(true));
     expect(
       screen.queryByRole("button", { name: "Create editable copy" }),

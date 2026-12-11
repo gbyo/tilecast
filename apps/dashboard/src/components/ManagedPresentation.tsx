@@ -6,6 +6,7 @@ import { api } from "../api/client";
 import type { PackagePlaylist } from "../api/domains/playlists";
 import { useAuth } from "../auth/AuthProvider";
 import { hasCapability } from "../auth/capabilities";
+import { useMyAccess } from "../content/mediaPermissions";
 import { contentKeys } from "../data/content";
 import { playlistQueries } from "../data/playlists";
 import { apiErrorMessage } from "../i18n";
@@ -44,8 +45,14 @@ export function ManagedPresentation({
     hasCapability(auth.status, "schedule.read") &&
     hasCapability(auth.status, "schedule.edit");
   const encodedId = encodeURIComponent(presentation.playlistId);
+  const canEditWidgets = hasCapability(auth.status, "widget.edit");
+  // The copy is a new library Widget, which the Server creates only for an
+  // account with the whole library, as it does for any Widget duplicate.
+  const access = useMyAccess(presentation.adopted && canEditWidgets);
   const canCopy =
-    presentation.adopted && hasCapability(auth.status, "widget.edit");
+    presentation.adopted &&
+    canEditWidgets &&
+    access.data?.content.libraryMode === "all";
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const copy = useMutation({

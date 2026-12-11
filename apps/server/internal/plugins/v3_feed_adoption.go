@@ -173,9 +173,13 @@ func legacyRecords(feed plugin.Feed, configuration, payload []byte) ([]FeedRecor
 	}
 	var dataset *plugin.TypedDataset
 	for index := range document.Datasets {
-		if document.Datasets[index].Kind == "records" {
+		if kind := document.Datasets[index].Kind; kind != "records" {
+			// A feed holds records. Moving a single object or a series
+			// would replace its values with an empty feed.
+			return nil, adoptionRefused("The legacy data is a dataset of kind %q, and the feed %q takes over records only.", kind, feed.Title)
+		}
+		if dataset == nil {
 			dataset = &document.Datasets[index]
-			break
 		}
 	}
 	types := map[string]string{}

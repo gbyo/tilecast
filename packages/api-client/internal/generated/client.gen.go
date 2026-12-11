@@ -3677,13 +3677,13 @@ func (e PackageConnectionReviewMethods) Valid() bool {
 
 // Defines values for PackageInUseErrorErrorCode.
 const (
-	PackageInUseErrorErrorCodePackageInUse PackageInUseErrorErrorCode = "package_in_use"
+	PackageInUse PackageInUseErrorErrorCode = "package_in_use"
 )
 
 // Valid indicates whether the value is a known member of the PackageInUseErrorErrorCode enum.
 func (e PackageInUseErrorErrorCode) Valid() bool {
 	switch e {
-	case PackageInUseErrorErrorCodePackageInUse:
+	case PackageInUse:
 		return true
 	default:
 		return false
@@ -3708,27 +3708,6 @@ func (e PackageJobKind) Valid() bool {
 	}
 }
 
-// Defines values for PackageRollbackConflictErrorErrorCode.
-const (
-	PackageRollbackConflictErrorErrorCodeLegacyVersionIncompatible PackageRollbackConflictErrorErrorCode = "legacy_version_incompatible"
-	PackageRollbackConflictErrorErrorCodeNoRollback                PackageRollbackConflictErrorErrorCode = "no_rollback"
-	PackageRollbackConflictErrorErrorCodePackageInUse              PackageRollbackConflictErrorErrorCode = "package_in_use"
-)
-
-// Valid indicates whether the value is a known member of the PackageRollbackConflictErrorErrorCode enum.
-func (e PackageRollbackConflictErrorErrorCode) Valid() bool {
-	switch e {
-	case PackageRollbackConflictErrorErrorCodeLegacyVersionIncompatible:
-		return true
-	case PackageRollbackConflictErrorErrorCodeNoRollback:
-		return true
-	case PackageRollbackConflictErrorErrorCodePackageInUse:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for PackageSettingsDocumentScope.
 const (
 	PackageSettingsDocumentScopeOrganization PackageSettingsDocumentScope = "organization"
@@ -3738,42 +3717,6 @@ const (
 func (e PackageSettingsDocumentScope) Valid() bool {
 	switch e {
 	case PackageSettingsDocumentScopeOrganization:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for PackageUpdateConflictErrorErrorCode.
-const (
-	PackageUpdateConflictErrorErrorCodeAdoptionConfirmationRequired PackageUpdateConflictErrorErrorCode = "adoption_confirmation_required"
-	PackageUpdateConflictErrorErrorCodeAdoptionRefused              PackageUpdateConflictErrorErrorCode = "adoption_refused"
-	PackageUpdateConflictErrorErrorCodeContributionCollision        PackageUpdateConflictErrorErrorCode = "contribution_collision"
-	PackageUpdateConflictErrorErrorCodeLegacyVersionIncompatible    PackageUpdateConflictErrorErrorCode = "legacy_version_incompatible"
-	PackageUpdateConflictErrorErrorCodePackageInUse                 PackageUpdateConflictErrorErrorCode = "package_in_use"
-	PackageUpdateConflictErrorErrorCodePackageMismatch              PackageUpdateConflictErrorErrorCode = "package_mismatch"
-	PackageUpdateConflictErrorErrorCodeSourceConflict               PackageUpdateConflictErrorErrorCode = "source_conflict"
-	PackageUpdateConflictErrorErrorCodeUpdateCheckExpired           PackageUpdateConflictErrorErrorCode = "update_check_expired"
-)
-
-// Valid indicates whether the value is a known member of the PackageUpdateConflictErrorErrorCode enum.
-func (e PackageUpdateConflictErrorErrorCode) Valid() bool {
-	switch e {
-	case PackageUpdateConflictErrorErrorCodeAdoptionConfirmationRequired:
-		return true
-	case PackageUpdateConflictErrorErrorCodeAdoptionRefused:
-		return true
-	case PackageUpdateConflictErrorErrorCodeContributionCollision:
-		return true
-	case PackageUpdateConflictErrorErrorCodeLegacyVersionIncompatible:
-		return true
-	case PackageUpdateConflictErrorErrorCodePackageInUse:
-		return true
-	case PackageUpdateConflictErrorErrorCodePackageMismatch:
-		return true
-	case PackageUpdateConflictErrorErrorCodeSourceConflict:
-		return true
-	case PackageUpdateConflictErrorErrorCodeUpdateCheckExpired:
 		return true
 	default:
 		return false
@@ -12395,14 +12338,6 @@ type OAuthTokens struct {
 // OAuthTokensTokenType defines model for OAuthTokens.TokenType.
 type OAuthTokensTokenType string
 
-// PackageAdoptionDetails defines model for PackageAdoptionDetails.
-type PackageAdoptionDetails struct {
-	// Adoption What an update hands from the package's legacy managed presentation to a feed. Present when the available version declares that migration and no feed has taken over yet. Applying the update needs adoptLegacy.
-	Adoption  *PackageAdoptionPlan `json:"adoption,omitempty"`
-	PackageId string               `json:"packageId"`
-	Reason    *string              `json:"reason,omitempty"`
-}
-
 // PackageAdoptionPlan What an update hands from the package's legacy managed presentation to a feed. Present when the available version declares that migration and no feed has taken over yet. Applying the update needs adoptLegacy.
 type PackageAdoptionPlan struct {
 	// Blocked Screens whose Player cannot remove the feed's data when it expires. A plan with any cannot be applied.
@@ -12572,16 +12507,13 @@ type PackagePlaylist struct {
 // PackageRollbackConflictError A 409 from restoring the previous package activation. Only package_in_use carries details, listing the content the rollback would strand.
 type PackageRollbackConflictError struct {
 	Error struct {
-		Code PackageRollbackConflictErrorErrorCode `json:"code"`
+		Code string `json:"code"`
 
 		// Details The package and the contributed content that blocks the operation.
 		Details *PackageInUseDetails `json:"details,omitempty"`
 		Message string               `json:"message"`
 	} `json:"error"`
 }
-
-// PackageRollbackConflictErrorErrorCode defines model for PackageRollbackConflictError.Error.Code.
-type PackageRollbackConflictErrorErrorCode string
 
 // PackageSettings Organization settings fields of a manifest version 5 package, in the package profile of the shared configuration schema (packages/config-schema).
 type PackageSettings struct {
@@ -12639,21 +12571,29 @@ type PackageUpdateCheck struct {
 	UpToDate bool                 `json:"upToDate"`
 }
 
-// PackageUpdateConflictError A 409 from applying a package update. package_in_use lists the content the update would strand; adoption_confirmation_required carries the plan to confirm; adoption_refused carries the reason.
-type PackageUpdateConflictError struct {
-	Error struct {
-		Code    PackageUpdateConflictErrorErrorCode       `json:"code"`
-		Details *PackageUpdateConflictError_Error_Details `json:"details,omitempty"`
-		Message string                                    `json:"message"`
-	} `json:"error"`
+// PackageUpdateConflictDetails The details of a package update conflict. resources lists blocking content for package_in_use and is empty otherwise. adoption is present for adoption_confirmation_required, reason for adoption_refused.
+type PackageUpdateConflictDetails struct {
+	// Adoption What an update hands from the package's legacy managed presentation to a feed. Present when the available version declares that migration and no feed has taken over yet. Applying the update needs adoptLegacy.
+	Adoption  *PackageAdoptionPlan `json:"adoption,omitempty"`
+	PackageId string               `json:"packageId"`
+	Reason    *string              `json:"reason,omitempty"`
+	Resources []struct {
+		Count      int    `json:"count"`
+		Kind       string `json:"kind"`
+		Label      string `json:"label"`
+		Resolution string `json:"resolution"`
+	} `json:"resources"`
 }
 
-// PackageUpdateConflictErrorErrorCode defines model for PackageUpdateConflictError.Error.Code.
-type PackageUpdateConflictErrorErrorCode string
+// PackageUpdateConflictError A 409 from applying a package update. package_in_use lists the content the update would strand; adoption_confirmation_required carries the plan to confirm; adoption_refused carries the reason. Clients handle an unknown code as a generic conflict.
+type PackageUpdateConflictError struct {
+	Error struct {
+		Code string `json:"code"`
 
-// PackageUpdateConflictError_Error_Details defines model for PackageUpdateConflictError.Error.Details.
-type PackageUpdateConflictError_Error_Details struct {
-	union json.RawMessage
+		// Details The details of a package update conflict. resources lists blocking content for package_in_use and is empty otherwise. adoption is present for adoption_confirmation_required, reason for adoption_refused.
+		Details *PackageUpdateConflictDetails `json:"details,omitempty"`
+		Message string                        `json:"message"`
+	} `json:"error"`
 }
 
 // PairingRequest defines model for PairingRequest.
@@ -19897,68 +19837,6 @@ func (t LoginResult) MarshalJSON() ([]byte, error) {
 }
 
 func (t *LoginResult) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsPackageInUseDetails returns the union data inside the PackageUpdateConflictError_Error_Details as a PackageInUseDetails
-func (t PackageUpdateConflictError_Error_Details) AsPackageInUseDetails() (PackageInUseDetails, error) {
-	var body PackageInUseDetails
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromPackageInUseDetails overwrites any union data inside the PackageUpdateConflictError_Error_Details as the provided PackageInUseDetails
-func (t *PackageUpdateConflictError_Error_Details) FromPackageInUseDetails(v PackageInUseDetails) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergePackageInUseDetails performs a merge with any union data inside the PackageUpdateConflictError_Error_Details, using the provided PackageInUseDetails
-func (t *PackageUpdateConflictError_Error_Details) MergePackageInUseDetails(v PackageInUseDetails) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsPackageAdoptionDetails returns the union data inside the PackageUpdateConflictError_Error_Details as a PackageAdoptionDetails
-func (t PackageUpdateConflictError_Error_Details) AsPackageAdoptionDetails() (PackageAdoptionDetails, error) {
-	var body PackageAdoptionDetails
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromPackageAdoptionDetails overwrites any union data inside the PackageUpdateConflictError_Error_Details as the provided PackageAdoptionDetails
-func (t *PackageUpdateConflictError_Error_Details) FromPackageAdoptionDetails(v PackageAdoptionDetails) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergePackageAdoptionDetails performs a merge with any union data inside the PackageUpdateConflictError_Error_Details, using the provided PackageAdoptionDetails
-func (t *PackageUpdateConflictError_Error_Details) MergePackageAdoptionDetails(v PackageAdoptionDetails) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t PackageUpdateConflictError_Error_Details) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *PackageUpdateConflictError_Error_Details) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }

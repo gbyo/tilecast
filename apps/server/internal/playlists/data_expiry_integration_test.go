@@ -214,3 +214,64 @@ func TestScreensWithoutDataExpiryNamesTheScreensThatShowASource(t *testing.T) {
 		t.Fatalf("an older Player is not named: %v", names)
 	}
 }
+
+// The check follows a source only to the content that shows it. A screen
+// whose Playlist shares an unrelated image with the feed's Playlist is not
+// named; the same screen is named once it presents the Widget directly.
+func TestScreensWithoutDataExpiryIgnoresSharedUnrelatedContent(t *testing.T) {
+	f := setupCapabilityFixture(t)
+	source := f.packageFeedSource(t, time.Now().Add(time.Hour))
+	raw, _ := json.Marshal(map[string]any{"dataSourceId": source, "columns": []any{map[string]any{"field": "name", "label": "", "align": "auto"}}})
+	widget, err := f.media.CreateWidget(f.ctx, f.user, media.WidgetInput{Provider: "table", Name: "Status table", Configuration: raw})
+	if err != nil {
+		t.Fatal(err)
+	}
+	lobby, err := f.service.Create(f.ctx, f.user, "Lobby", "", "static")
+	if err != nil {
+		t.Fatal(err)
+	}
+	duration := int64(30_000)
+	if _, err := f.service.AddItem(f.ctx, lobby.ID, f.user, ItemInput{AssetID: widget.ID, DurationMS: &duration, DeliveryPolicy: "stream"}); err != nil {
+		t.Fatal(err)
+	}
+	f.addReadyImageToPlaylist(t, lobby.ID)
+	var image uuid.UUID
+	if err := f.pool.QueryRow(f.ctx, `SELECT asset_id FROM playlist_items WHERE playlist_id=$1 AND asset_id<>$2`, lobby.ID, widget.ID).Scan(&image); err != nil {
+		t.Fatal(err)
+	}
+	hallway, err := f.service.Create(f.ctx, f.user, "Hallway", "", "static")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(f.ctx, `INSERT INTO playlist_items(id,playlist_id,asset_id,position,duration_ms) VALUES($1,$2,$3,0,10000)`, uuid.New(), hallway.ID, image); err != nil {
+		t.Fatal(err)
+	}
+	f.reportCapabilities(t, "{1,2,3}", nil)
+	if _, err := f.pool.Exec(f.ctx, `INSERT INTO screen_playlist_assignments(id,screen_id,playlist_id) VALUES($1,$2,$3)`, uuid.New(), f.screen, hallway.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	blocked := func() []string {
+		t.Helper()
+		tx, err := f.pool.Begin(f.ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer tx.Rollback(f.ctx) //nolint:errcheck
+		names, err := f.service.ScreensWithoutDataExpiryInTx(f.ctx, tx, source)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return names
+	}
+	if names := blocked(); len(names) != 0 {
+		t.Fatalf("a screen that never shows the source is named: %v", names)
+	}
+	if _, err := f.pool.Exec(f.ctx, `INSERT INTO presentation_overrides(id,organization_id,target_type,target_id,content_type,content_id,duration_seconds)
+		VALUES($1,$2,'screen',$3,'asset',$4,0)`, uuid.New(), f.org, f.screen, widget.ID); err != nil {
+		t.Fatal(err)
+	}
+	if names := blocked(); len(names) != 1 {
+		t.Fatalf("a screen presenting the Widget directly is not named: %v", names)
+	}
+}

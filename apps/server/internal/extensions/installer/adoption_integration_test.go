@@ -331,3 +331,33 @@ func TestAFeedNamedLikeTheLegacyDataSourceAdoptsIt(t *testing.T) {
 		t.Fatalf("after removal the adopted Data Source remains: %d, %v", left, err)
 	}
 }
+
+// A legacy Data Source that holds one object, not records, is refused: a feed
+// would replace its values with an empty dataset.
+func TestAdoptionRefusesLegacyObjectData(t *testing.T) {
+	a := newAdoptionFixture(t, nil, `[]`)
+	ctx := context.Background()
+	object := `{"datasets":[{"id":"object","kind":"object","fields":[{"key":"name","label":"Screen","type":"text"}],"values":{"name":"Office closed"}}]}`
+	if _, err := a.pool.Exec(ctx, `UPDATE data_sources SET configuration='{"name":"Office closed"}'::jsonb WHERE id=$1`, a.legacy.dataSource); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.pool.Exec(ctx, `UPDATE data_source_refresh_states SET cached_payload=$2::jsonb WHERE data_source_id=$1`, a.legacy.dataSource, object); err != nil {
+		t.Fatal(err)
+	}
+	err := a.update(t, feedVersion(t, "2.0.0", screenName+","+screenPlays, adoptScreens), true)
+	var refused *AdoptionError
+	if !errors.As(err, &refused) || !strings.Contains(refused.Reason, "records only") {
+		t.Fatalf("update = %v, want a refusal of object data", err)
+	}
+	if provider, managed, adopted, version, _ := a.state(t); provider != legacyPackage+".fleet" || !managed || adopted || version != "1.0.0" {
+		t.Fatalf("a refused adoption changed %s %v %v %s", provider, managed, adopted, version)
+	}
+	var configuration, payload string
+	if err := a.pool.QueryRow(ctx, `SELECT d.configuration::text,r.cached_payload::text FROM data_sources d
+		JOIN data_source_refresh_states r ON r.data_source_id=d.id WHERE d.id=$1`, a.legacy.dataSource).Scan(&configuration, &payload); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(configuration, "Office closed") || !strings.Contains(payload, "Office closed") {
+		t.Fatalf("the legacy object changed: %s %s", configuration, payload)
+	}
+}
