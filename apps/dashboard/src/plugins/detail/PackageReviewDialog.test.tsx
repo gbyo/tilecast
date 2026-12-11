@@ -48,7 +48,6 @@ function Harness({ onConfirm }: { onConfirm: (adopt: boolean) => void }) {
         Reopen
       </button>
       <PackageReviewDialog
-
         open={open}
         onOpenChange={setOpen}
         review={review}
@@ -66,7 +65,8 @@ describe("package update review", () => {
   it("asks for the adoption again after the review is cancelled", () => {
     const onConfirm = vi.fn();
     render(<Harness onConfirm={onConfirm} />);
-    const update = () => screen.getByRole("button", { name: "Update to 2.0.0" });
+    const update = () =>
+      screen.getByRole("button", { name: "Update to 2.0.0" });
     expect(update()).toBeDisabled();
     fireEvent.click(
       screen.getByRole("checkbox", { name: "Move the data to “Repositories”" }),
