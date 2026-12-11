@@ -4446,6 +4446,7 @@ export function LayoutEditorPage() {
       {(picker === "media" || picker === "widgets") && (
         <ContentPicker
           open={pickerOpen}
+          selectionOnly
           mode="multiple"
           csrf={csrf}
           allowedTypes={picker === "widgets" ? ["widget"] : ["image", "video"]}

@@ -36,7 +36,7 @@ func openPayload(_ id: String, path: String = fixtureRoute, title: String = "Fix
             "protocolVersion": .number(1),
             "context": .string("presentation"),
             "capabilities": .object([
-                "nativeNavigation": .bool(false), "authLifecycle": .bool(false), "nativePresentations": .bool(true), "nativeAlerts": .bool(true),
+                "nativeNavigation": .bool(false), "authLifecycle": .bool(false), "nativePresentations": .bool(true), "nativeAlerts": .bool(true), "presentationWorkflows": .bool(true),
                 "systemShare": .bool(true), "systemHaptics": .bool(true), "systemQrScanner": .bool(false),
                 "systemMap": .bool(false), "nativeMediaIntake": .bool(false), "deepLinks": .bool(false),
             ]),
@@ -70,7 +70,7 @@ func openPayload(_ id: String, path: String = fixtureRoute, title: String = "Fix
         var signedOut = false
         presentation.onSignedOut = { signedOut = true }
         var opened = false
-        presentation.onPresentationOpen = { _ in opened = true; return true }
+        presentation.onPresentationOpen = { _ in opened = true; return .accepted }
         presentation.isMediaIntakeAvailable = { true }
         presentation.onMediaIntake = { _ in opened = true; return true }
         #expect(presentation.replyValue(to: message, from: .studio) == NativeBridgeProtocol.reply(id: nil, error: .forbidden))
@@ -109,7 +109,7 @@ func openPayload(_ id: String, path: String = fixtureRoute, title: String = "Fix
     }
 
     @Test func theMainBridgeRefusesAPresentationWhenStudioDidNotNegotiateOne() {
-        main.onPresentationOpen = { _ in true }
+        main.onPresentationOpen = { _ in .accepted }
         #expect(main.replyValue(to: envelope("presentation/open", openPayload("p-1")), from: .studio)
             == NativeBridgeProtocol.reply(id: nil, error: .unavailable), "no frontend/ready yet")
         _ = main.replyValue(to: envelope("frontend/ready", ["capabilities": ["authLifecycle": true]]), from: .studio)
@@ -130,7 +130,7 @@ func openPayload(_ id: String, path: String = fixtureRoute, title: String = "Fix
     func pathsOutsideThePresentationTreeAreMalformed(_ path: String) {
         _ = main.replyValue(to: envelope("frontend/ready", ["capabilities": ["nativePresentations": true]]), from: .studio)
         var opened = false
-        main.onPresentationOpen = { _ in opened = true; return true }
+        main.onPresentationOpen = { _ in opened = true; return .accepted }
         #expect(main.replyValue(to: envelope("presentation/open", openPayload("p-1", path: path)), from: .studio)
             == NativeBridgeProtocol.reply(id: nil, error: .malformed))
         #expect(!opened)
@@ -229,10 +229,12 @@ func openPayload(_ id: String, path: String = fixtureRoute, title: String = "Fix
     }
 
     /// Main Studio negotiates, as the React native host does.
-    func negotiate(_ main: StudioPage, presentations: Bool = true, signedIn: Bool = true) {
+    func negotiate(_ main: StudioPage, presentations: Bool = true, workflows: Bool = false, signedIn: Bool = true) {
         _ = main.bridge.replyValue(to: envelope("config/get"), from: .studio)
         _ = main.bridge.replyValue(
-            to: envelope("frontend/ready", ["capabilities": ["authLifecycle": true, "nativePresentations": presentations]]),
+            to: envelope("frontend/ready", ["capabilities": [
+                "authLifecycle": true, "nativePresentations": presentations, "presentationWorkflows": workflows,
+            ]]),
             from: .studio
         )
         if signedIn { _ = main.bridge.replyValue(to: envelope("navigation/catalog", catalogPayload(["alpha"])), from: .studio) }
@@ -443,6 +445,153 @@ func openPayload(_ id: String, path: String = fixtureRoute, title: String = "Fix
         #expect((relayed.first?["payload"] as? [String: Any])?["presentationId"] as? String == "p-1")
         main.presentations.dismiss(presentationID: "p-1")
         #expect(try await received(in: main.webPage).count == 1, "a repeated dismissal ends nothing")
+    }
+
+    /// Main Studio in a real page that negotiates presentation workflows
+    /// and opens one presentation for a result.
+    func openForResult(_ main: StudioPage, workflows: Bool = true) async throws -> [String: Any] {
+        for try await _ in main.webPage.load(html: Self.mainStudio, baseURL: Self.baseURL) {}
+        let json = try await main.webPage.callJavaScript("""
+            const handler = window.webkit.messageHandlers.tilecastNative;
+            await handler.postMessage({ version: 1, type: "config/get", payload: {} });
+            await handler.postMessage({ version: 1, type: "frontend/ready", payload: { capabilities: {
+              nativePresentations: true, presentationWorkflows: \(workflows) } } });
+            const reply = await handler.postMessage({ version: 1, type: "presentation/open", payload: {
+              presentationId: "p-1", path: "\(fixtureRoute)", title: "Fixture",
+              input: { selectedId: "a-1" }, result: "fixture-selection" } });
+            return JSON.stringify(reply);
+            """) as? String ?? "{}"
+        return try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any] ?? [:]
+    }
+
+    @Test func aResultReachesTheMainPageOnceAndEndsThePresentation() async throws {
+        let main = try makeMainPage()
+        defer { main.close() }
+        useFixture(in: main)
+        #expect(try await openForResult(main)["ok"] as? Bool == true)
+        let page = try #require(main.presentations.page)
+        try await settle { main.presentations.contentState == .ready }
+        let show = try #require(try await received(in: page.webPage).first { $0["type"] as? String == "presentation/show" })
+        let showPayload = try #require(show["payload"] as? [String: Any])
+        #expect(showPayload["result"] as? String == "fixture-selection")
+        #expect((showPayload["input"] as? [String: Any])?["selectedId"] as? String == "a-1", "the input is relayed unchanged")
+
+        let value: [String: Any] = ["kind": "fixture", "id": "a-2"]
+        #expect(fromPresentation(main, "presentation/complete", ["presentationId": "p-1", "value": value])
+            == NativeBridgeProtocol.reply(id: nil, payload: [:]))
+        #expect(main.presentations.presentation == nil, "completing ends the presentation")
+        #expect(fromPresentation(main, "presentation/complete", ["presentationId": "p-1", "value": value])
+            == NativeBridgeProtocol.reply(id: nil, error: .unavailable), "a result is accepted once")
+        main.presentations.dismiss(presentationID: "p-1")
+
+        try await settle { (try? await self.received(in: main.webPage))?.isEmpty == false }
+        let relayed = try await received(in: main.webPage)
+        #expect(relayed.count == 1, "one presentation/ended, never a second one for the dismissal")
+        let ended = try #require(relayed.first?["payload"] as? [String: Any])
+        #expect(ended["outcome"] as? String == "completed")
+        #expect(ended["resultType"] as? String == "fixture-selection")
+        #expect(ended["value"] as? [String: String] == ["kind": "fixture", "id": "a-2"])
+        try await settle { (try? await self.receivedTypes(in: page.webPage))?.last == "presentation/dismissed" }
+    }
+
+    @Test func aDismissalWithoutAResultIsCancelled() async throws {
+        let main = try makeMainPage()
+        defer { main.close() }
+        useFixture(in: main)
+        _ = try await openForResult(main)
+        try await settle { main.presentations.contentState == .ready }
+        main.presentations.dismiss(presentationID: "p-1")
+        try await settle { (try? await self.received(in: main.webPage))?.isEmpty == false }
+        let ended = try #require(try await received(in: main.webPage).first?["payload"] as? [String: Any])
+        #expect(ended["outcome"] as? String == "cancelled")
+        #expect(ended["value"] == nil)
+    }
+
+    @Test func anOlderStudioCannotAskForAResult() async throws {
+        let main = try makeMainPage()
+        defer { main.close() }
+        useFixture(in: main)
+        let reply = try await openForResult(main, workflows: false)
+        #expect(reply["ok"] as? Bool == false)
+        #expect(main.presentations.presentation == nil)
+    }
+
+    @Test func onlyAPresentationOpenedForAResultCanComplete() async throws {
+        let main = try makeMainPage()
+        defer { main.close() }
+        useFixture(in: main)
+        negotiate(main, workflows: true)
+        _ = open(main, "p-1")
+        try await settle { main.presentations.contentState == .ready }
+        #expect(fromPresentation(main, "presentation/complete", ["presentationId": "p-1", "value": ["id": "x"]])
+            == NativeBridgeProtocol.reply(id: nil, error: .unavailable))
+        #expect(main.presentations.presentation?.id == "p-1")
+        #expect(fromPresentation(main, "presentation/complete", ["presentationId": "p-9", "value": ["id": "x"]])
+            == NativeBridgeProtocol.reply(id: nil, error: .unavailable), "nor another presentation's id")
+    }
+
+    @Test func aSecondOpenIsBusySoStudioShowsNothingBehindTheSheet() throws {
+        let main = try makeMainPage()
+        defer { main.close() }
+        useFixture(in: main)
+        negotiate(main)
+        #expect(open(main, "p-1") == NativeBridgeProtocol.reply(id: nil, payload: [:]))
+        #expect(open(main, "p-2") == NativeBridgeProtocol.reply(id: nil, error: .unavailable, reason: .busy))
+        #expect(main.presentations.presentation?.id == "p-1")
+    }
+
+    @Test func aNewPresentationWaitsUntilTheLastSheetHasGone() async throws {
+        let main = try makeMainPage()
+        defer { main.close() }
+        useFixture(in: main)
+        negotiate(main)
+        _ = open(main, "p-1")
+        main.presentations.sheetDidAppear(presentationID: "p-1")
+        main.presentations.dismiss(presentationID: "p-1")
+        #expect(open(main, "p-2") == NativeBridgeProtocol.reply(id: nil, payload: [:]), "accepted, so Studio shows no dialog")
+        #expect(main.presentations.presentation == nil, "the leaving sheet still shows the page")
+        #expect(open(main, "p-3") == NativeBridgeProtocol.reply(id: nil, error: .unavailable, reason: .busy))
+        main.presentations.sheetDidDisappear(presentationID: "p-2")
+        #expect(main.presentations.presentation == nil, "only the leaving sheet releases the page")
+        main.presentations.sheetDidDisappear(presentationID: "p-1")
+        #expect(main.presentations.presentation?.id == "p-2")
+    }
+
+    @Test func aSheetThatNeverReportsItsDismissalDoesNotBlockTheNext() async throws {
+        let main = try makeMainPage()
+        defer { main.close() }
+        useFixture(in: main)
+        main.presentations.leavingLimit = .milliseconds(50)
+        negotiate(main)
+        _ = open(main, "p-1")
+        main.presentations.sheetDidAppear(presentationID: "p-1")
+        main.presentations.dismiss(presentationID: "p-1")
+        _ = open(main, "p-2")
+        try await settle { main.presentations.presentation?.id == "p-2" }
+    }
+
+    @Test func cancelDismissesACleanWorkflowAndAsksADirtyOne() async throws {
+        let main = try makeMainPage()
+        defer { main.close() }
+        useFixture(in: main)
+        negotiate(main, workflows: true)
+        let page = try #require(main.presentations.page)
+        _ = open(main, "p-1")
+        try await settle { main.presentations.contentState == .ready }
+        _ = fromPresentation(main, "presentation/update", [
+            "presentationId": "p-1", "dismissible": false, "header": ["title": "Edit", "navigation": "cancel"],
+        ])
+        main.presentations.cancel(presentationID: "p-1")
+        #expect(main.presentations.presentation?.id == "p-1", "a workflow with changes is not dismissed")
+        try await settle {
+            (try? await self.received(in: page.webPage))?.contains {
+                ($0["type"] as? String) == "presentation/action"
+                    && (($0["payload"] as? [String: Any])?["actionId"] as? String) == "cancel"
+            } == true
+        }
+        _ = fromPresentation(main, "presentation/update", ["presentationId": "p-1", "dismissible": true])
+        main.presentations.cancel(presentationID: "p-1")
+        #expect(main.presentations.presentation == nil)
     }
 
     @Test func endingAPresentationWithdrawsItsAlertButNotTheMainPages() async throws {

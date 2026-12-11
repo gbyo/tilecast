@@ -219,7 +219,7 @@ func (s *server) updateUser(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, "validation_failed", "role must be an existing role")
 		return
 	}
-	if actor.ID == target.ID && body.Role != target.Role && !principal.IsOwner() {
+	if actor.ID == target.ID && body.Role != target.Role {
 		writeError(w, http.StatusForbidden, "cannot_change_own_role", "You cannot change your own role.")
 		return
 	}
@@ -486,9 +486,7 @@ func validateManagedUser(input managedUserInput, requirePassword bool) error {
 		return errors.New("screen access is set with the screen-scopes endpoint after creation")
 	}
 	if requirePassword || input.Password != "" {
-		if len(input.Password) < 12 || len(input.Password) > 1024 {
-			return errors.New("password must be between 12 and 1024 characters")
-		}
+		return auth.ValidatePasswordLength(input.Password)
 	}
 	return nil
 }

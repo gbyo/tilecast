@@ -322,7 +322,10 @@
       "addError": "No se pudo agregar el contenido.",
       "addFailed": "No se pudo agregar parte del contenido.",
       "selectionName": "Selección de contenido",
-      "tryAgain": "Intentar de nuevo"
+      "tryAgain": "Intentar de nuevo",
+      "selectionUnavailable": "Esa opción ya no está disponible. Vuelve a elegir.",
+      "pickerUnavailable": "Este selector no se pudo abrir. Ciérralo e inténtalo de nuevo.",
+      "selectionNotReturned": "No se pudo devolver tu elección. Inténtalo de nuevo o cancela."
     },
     "footer": {
       "adding": "Agregando…",

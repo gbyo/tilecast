@@ -40,7 +40,7 @@ import { Skeleton } from "../../components/ui/skeleton";
 import { Spinner } from "../../components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "../../components/ui/toggle-group";
 import { toast } from "../../components/ui/toast";
-import { UpdateSurface } from "./UpdateSurface";
+import { AdaptiveWorkflow } from "@/native-presentation/AdaptiveWorkflow";
 import {
   artifactIdentity,
   deploymentStatus,
@@ -475,7 +475,9 @@ export function UpdateDeploymentDetail({
     manageable,
   });
   return (
-    <UpdateSurface
+    <AdaptiveWorkflow
+      frame="side"
+      bodyClassName="grid content-start gap-5"
       open={open}
       onOpenChange={onOpenChange}
       title={state.deployment?.versionName ?? t("updates.deploymentTitle")}
@@ -483,7 +485,7 @@ export function UpdateDeploymentDetail({
       footer={<DeploymentFooter state={state} />}
     >
       <DeploymentBody state={state} />
-    </UpdateSurface>
+    </AdaptiveWorkflow>
   );
 }
 export function LoadingRows() {

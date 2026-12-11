@@ -241,6 +241,51 @@ describe("ActionMenuButton in a browser", () => {
       screen.queryByRole("button", { name: "Actions for Lobby" }),
     ).not.toBeInTheDocument();
   });
+
+  it.each([false, true])(
+    "names a labeled trigger by its visible text (touch=%s)",
+    async (touch) => {
+      stubInputCapabilities(...(touch ? ["(any-pointer: coarse)"] : []));
+      const onOpen = vi.fn();
+      render(
+        <ActionMenuButton label="Organize media" actions={groups({ onOpen })}>
+          Organize
+        </ActionMenuButton>,
+      );
+      const trigger = screen.getByRole("button", { name: "Organize" });
+      expect(trigger).not.toHaveAttribute("aria-label");
+      fireEvent.click(trigger);
+      if (touch) {
+        expect(
+          await screen.findByRole("dialog", { name: "Organize media" }),
+        ).toBeVisible();
+        await userEvent.click(screen.getByRole("button", { name: "Open" }));
+      } else {
+        expect(
+          await screen.findByRole("menu", { name: "Organize media" }),
+        ).toBeInTheDocument();
+        fireEvent.click(screen.getByRole("menuitem", { name: "Open" }));
+      }
+      expect(onOpen).toHaveBeenCalledExactlyOnceWith();
+    },
+  );
+
+  it.each([false, true])(
+    "keeps a disabled trigger closed (touch=%s)",
+    (touch) => {
+      stubInputCapabilities(...(touch ? ["(any-pointer: coarse)"] : []));
+      render(
+        <ActionMenuButton label="More" disabled actions={groups({})}>
+          More
+        </ActionMenuButton>,
+      );
+      const trigger = screen.getByRole("button", { name: "More" });
+      expect(trigger).toBeDisabled();
+      fireEvent.click(trigger);
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    },
+  );
 });
 
 describe("ActionContextMenu", () => {

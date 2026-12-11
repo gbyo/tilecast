@@ -386,6 +386,10 @@ Choose the component that matches the content and task:
   inside the Tilecast native host.
 - A bottom or side `Drawer` reserves the bottom safe area inside its content.
   Keep actions above the system navigation area.
+- For a form or review that is a dialog or side sheet on a wide screen and a
+  drawer on a phone, use `AdaptiveWorkflow` from `native-presentation`. Do not
+  write a new switch between `Dialog`, `Sheet`, and `Drawer`. The same frame
+  shows the workflow in a native iOS presentation.
 
 Use the generated Base UI components for portal, focus, dismissal, and motion
 behavior. Do not recreate those contracts with page CSS or a custom overlay
@@ -631,6 +635,12 @@ Phone-width touch and touch-only devices use the swipeable action drawer;
 wider hybrid devices with a precise hovering pointer use an anchored menu
 with coarse-pointer-sized targets. Menu labels wrap instead of clipping, and
 menus respect the available collision width.
+
+The trigger is a three-dot icon by default. For a labeled trigger, such as
+"Organize" or the arrow half of a split button, put the visible content in
+`children`. The visible text is then the accessible name, and `label` names
+the menu and the drawer. Do not write a new `DropdownMenu` for commands. Keep
+`DropdownMenu` for radio and checkbox choices, such as sort and view menus.
 
 Context menus hide disabled and unavailable commands. Visible menus can keep
 meaningful disabled commands for discoverability. Shortcut hints appear only in

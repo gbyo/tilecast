@@ -1,5 +1,5 @@
 ---
-import { Image } from "astro:assets";
+import NewsCover from "../../components/NewsCover.astro";
 import NewsLayout from "../../layouts/NewsLayout.astro";
 import NewsNavigation from "../../components/NewsNavigation.astro";
 import NewsDateNote from "../../components/NewsDateNote.astro";
@@ -36,7 +36,7 @@ const monthLabel = (month: string) => new Intl.DateTimeFormat("en", { month: "lo
           {stories.map((post) => (
             <li class="news-archive-entry" data-category={post.data.category ?? ""} data-search={[post.data.title, post.data.description, newsEdition(post), ...post.data.topics].filter(Boolean).join(" ").toLowerCase()}>
               {post.data.cover
-                ? <Image class="news-archive-thumb" src={post.data.cover.image} alt="" widths={[240, 480]} sizes="(min-width: 42rem) 10rem, 6.5rem" loading="lazy" />
+                ? <NewsCover src={post.data.cover.image} alt="" variant="archive" />
                 : <div class:list={["news-archive-thumb", "news-cover-plate", `news-plate-${post.data.category ?? "story"}`]} aria-hidden="true"><svg viewBox="0 0 120 63" focusable="false"><path d="M42 24 78 12v28L42 52Z" /></svg></div>}
               <div class="news-archive-copy">
                 <p class="news-archive-meta">{post.data.category && <span class="news-category">{newsCategories[post.data.category]}</span>}<span class="news-date"><time datetime={post.data.publishedAt.toISOString()}>{formatNewsDate(post.data.publishedAt)}</time>{newsDateNote(post.data) && <NewsDateNote note={newsDateNote(post.data)!} />}</span></p>

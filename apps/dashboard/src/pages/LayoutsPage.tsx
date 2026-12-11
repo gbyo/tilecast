@@ -30,16 +30,7 @@ import { apiErrorMessage, useFormatLocale } from "../i18n";
 import { FilterBar, type FilterDefinition } from "../components/FilterBar";
 import { LayoutPreview } from "../components/PresentationPreview";
 import { Alert, AlertDescription } from "../components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "../components/ui/alert-dialog";
+import { useConfirm } from "../components/ConfirmDialog";
 import { Button } from "../components/ui/button";
 import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group";
 import {
@@ -365,9 +356,7 @@ export function LayoutsPage() {
     useState<string>();
   const [renaming, setRenaming] = useState<LayoutSummary>();
   const [renameName, setRenameName] = useState("");
-  const [pendingDelete, setPendingDelete] = useState<LayoutSummary | null>(
-    null,
-  );
+  const { confirm, dialog: confirmDialog } = useConfirm();
 
   const layouts = useInfiniteQuery(layoutQueries.pages(search));
   const create = useMutation({
@@ -492,6 +481,17 @@ export function LayoutsPage() {
           : t("library.deleteFailed"),
       ),
   });
+  const requestDelete = async (layout: LayoutSummary) => {
+    const confirmed = await confirm({
+      title: t("library.deleteTitle", {
+        name: layout.name || t("library.deleteFallbackName"),
+      }),
+      body: t("library.deleteDescription"),
+      action: t("library.deleteSubmit"),
+      destructive: true,
+    });
+    if (confirmed) remove.mutate(layout.id);
+  };
 
   useEffect(() => {
     if (canManage && searchParams.get("create") === "1") setCreating(true);
@@ -642,7 +642,7 @@ export function LayoutsPage() {
         icon: "trash",
         role: "destructive",
         disabled: remove.isPending,
-        onSelect: () => setPendingDelete(layout),
+        onSelect: () => void requestDelete(layout),
       });
     }
     const scheduling: StudioAction[] =
@@ -1151,39 +1151,7 @@ export function LayoutsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <AlertDialog
-        open={pendingDelete !== null}
-        onOpenChange={(open) => {
-          if (!open) setPendingDelete(null);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("library.deleteTitle", {
-                name: pendingDelete?.name ?? t("library.deleteFallbackName"),
-              })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("library.deleteDescription")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common:actions.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={remove.isPending}
-              onClick={() => {
-                if (pendingDelete) {
-                  remove.mutate(pendingDelete.id);
-                  setPendingDelete(null);
-                }
-              }}
-            >
-              {t("library.deleteSubmit")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {confirmDialog}
     </section>
   );
 }

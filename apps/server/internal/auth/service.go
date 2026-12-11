@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tilecast/tilecast/apps/server/internal/ids"
+	"github.com/tilecast/tilecast/apps/server/internal/regional"
 )
 
 var (
@@ -57,6 +58,9 @@ type SetupInput struct {
 	Password         string
 	// SetupCode is required when the installation configures one.
 	SetupCode string
+	// Timezone, when set, is a validated IANA timezone that becomes the
+	// organization default for schedules and settings.
+	Timezone string
 }
 
 type LoginInput struct {
@@ -113,6 +117,12 @@ func (s *Service) Setup(ctx context.Context, input SetupInput) (Session, error) 
 			return Session{}, err
 		}
 	}
+	if input.Timezone != "" {
+		input.Timezone, err = regional.NormalizeTimezone(input.Timezone)
+		if err != nil {
+			return Session{}, err
+		}
+	}
 	input.OrganizationName = strings.TrimSpace(input.OrganizationName)
 	input.OwnerName = strings.TrimSpace(input.OwnerName)
 	input.Username = strings.ToLower(strings.TrimSpace(input.Username))
@@ -148,8 +158,20 @@ func (s *Service) Setup(ctx context.Context, input SetupInput) (Session, error) 
 	}
 
 	user := User{ID: ids.New(ctx), Name: input.OwnerName, Username: input.Username, Role: "owner", Active: true, CreatedAt: time.Now().UTC()}
-	if _, err := tx.Exec(ctx, `INSERT INTO organization_settings (organization_name) VALUES ($1)`, input.OrganizationName); err != nil {
+	timezone := input.Timezone
+	if timezone == "" {
+		timezone = "UTC"
+	}
+	var organizationID uuid.UUID
+	if err := tx.QueryRow(ctx, `INSERT INTO organization_settings (organization_name, default_timezone) VALUES ($1,$2) RETURNING id`, input.OrganizationName, timezone).Scan(&organizationID); err != nil {
 		return Session{}, fmt.Errorf("create organization: %w", err)
+	}
+	if input.Timezone != "" {
+		// Settings read organization.timezone; schedules read default_timezone.
+		// Settings updates keep the two equal, so setup writes both.
+		if _, err := tx.Exec(ctx, `INSERT INTO organization_runtime_settings (organization_id, settings) VALUES ($1, jsonb_build_object('organization.timezone', $2::text))`, organizationID, input.Timezone); err != nil {
+			return Session{}, fmt.Errorf("store organization timezone: %w", err)
+		}
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO users (id, name, username, password_hash, role, active, created_at, last_login_at) VALUES ($1,$2,$3,$4,$5,TRUE,$6,$6)`, user.ID, user.Name, user.Username, passwordHash, user.Role, user.CreatedAt); err != nil {
 		return Session{}, fmt.Errorf("create owner: %w", err)
@@ -189,11 +211,9 @@ type LoginResult struct {
 // the second factor is presented.
 func (s *Service) Login(ctx context.Context, input LoginInput, policy MFAPolicy) (LoginResult, error) {
 	username := strings.ToLower(strings.TrimSpace(input.Username))
-	var user User
+	var userID uuid.UUID
 	var passwordHash string
-	err := s.db.QueryRow(ctx, `SELECT id,name,username,password_hash,role,active,created_at,last_login_at FROM users WHERE lower(username)=$1`, username).Scan(
-		&user.ID, &user.Name, &user.Username, &passwordHash, &user.Role, &user.Active, &user.CreatedAt, &user.LastLoginAt,
-	)
+	err := s.db.QueryRow(ctx, `SELECT id,password_hash FROM users WHERE lower(username)=$1`, username).Scan(&userID, &passwordHash)
 	if errors.Is(err, pgx.ErrNoRows) {
 		VerifyPassword(s.dummyPassword, input.Password)
 		return LoginResult{}, ErrInvalidCredentials
@@ -204,11 +224,27 @@ func (s *Service) Login(ctx context.Context, input LoginInput, policy MFAPolicy)
 	if !VerifyPassword(passwordHash, input.Password) {
 		return LoginResult{}, ErrInvalidCredentials
 	}
-	if !user.Active {
-		return LoginResult{}, ErrInactive
+	return s.finishPasswordLogin(ctx, userID, username, passwordHash, policy)
+}
+
+// finishPasswordLogin serializes session or challenge issuance with password
+// changes and host recovery. Do the expensive password verification before
+// taking the lock, then check that the verified hash is still current.
+func (s *Service) finishPasswordLogin(ctx context.Context, userID uuid.UUID, username, verifiedHash string, policy MFAPolicy) (LoginResult, error) {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return LoginResult{}, fmt.Errorf("begin password sign-in: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	user, err := lockVerifiedPasswordAccount(ctx, tx, userID, verifiedHash)
+	if err != nil {
+		return LoginResult{}, err
+	}
+	if strings.ToLower(user.Username) != username {
+		return LoginResult{}, ErrInvalidCredentials
 	}
 
-	factors, err := s.Factors(ctx, user.ID)
+	factors, err := readFactors(ctx, tx, user.ID)
 	if err != nil {
 		return LoginResult{}, err
 	}
@@ -231,16 +267,22 @@ func (s *Service) Login(ctx context.Context, input LoginInput, policy MFAPolicy)
 		if len(methods) == 0 {
 			return LoginResult{}, ErrNoUsableFactor
 		}
-		token, err := s.createChallenge(ctx, &user.ID, "login", nil)
+		token, err := createChallenge(ctx, tx, &user.ID, "login", nil)
 		if err != nil {
 			return LoginResult{}, err
+		}
+		if err := tx.Commit(ctx); err != nil {
+			return LoginResult{}, fmt.Errorf("commit password challenge: %w", err)
 		}
 		return LoginResult{Challenge: &Challenge{Token: token, Methods: methods, Expires: time.Now().UTC().Add(challengeTTL)}}, nil
 	}
 
-	session, err := s.completeLogin(ctx, user, "password", policy)
+	session, err := s.recordLogin(ctx, tx, user, "password", policy.AppliesTo(user.Role))
 	if err != nil {
 		return LoginResult{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return LoginResult{}, fmt.Errorf("commit password sign-in: %w", err)
 	}
 	return LoginResult{Session: &session}, nil
 }
@@ -257,12 +299,75 @@ func (s *Service) completeLogin(ctx context.Context, user User, method string, p
 		}
 		pending = !factors.Enrolled
 	}
+	return s.recordLogin(ctx, s.db, user, method, pending)
+}
+
+// completePasswordChallengeLogin must also check the password behind the
+// challenge: recovery may have committed while the factor was verified.
+func (s *Service) completePasswordChallengeLogin(ctx context.Context, userID uuid.UUID, verifiedHash, method string, policy MFAPolicy, consume func(pgx.Tx) error) (Session, error) {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return Session{}, fmt.Errorf("begin second-factor sign-in: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	user, err := lockVerifiedPasswordAccount(ctx, tx, userID, verifiedHash)
+	if errors.Is(err, ErrInvalidCredentials) || errors.Is(err, ErrInactive) {
+		return Session{}, ErrInvalidChallenge
+	}
+	if err != nil {
+		return Session{}, err
+	}
+	if consume != nil {
+		if err := consume(tx); err != nil {
+			return Session{}, err
+		}
+	}
+	pending := false
+	if policy.AppliesTo(user.Role) {
+		factors, err := readFactors(ctx, tx, user.ID)
+		if err != nil {
+			return Session{}, err
+		}
+		pending = !factors.Enrolled
+	}
+	session, err := s.recordLogin(ctx, tx, user, method, pending)
+	if err != nil {
+		return Session{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Session{}, fmt.Errorf("commit second-factor sign-in: %w", err)
+	}
+	return session, nil
+}
+
+func lockVerifiedPasswordAccount(ctx context.Context, tx pgx.Tx, userID uuid.UUID, verifiedHash string) (User, error) {
+	var user User
+	var currentHash string
+	err := tx.QueryRow(ctx, `SELECT id,name,username,password_hash,role,active,created_at,last_login_at FROM users WHERE id=$1 FOR NO KEY UPDATE`, userID).Scan(
+		&user.ID, &user.Name, &user.Username, &currentHash, &user.Role, &user.Active, &user.CreatedAt, &user.LastLoginAt,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return User{}, ErrInvalidCredentials
+	}
+	if err != nil {
+		return User{}, fmt.Errorf("lock sign-in account: %w", err)
+	}
+	if currentHash != verifiedHash {
+		return User{}, ErrInvalidCredentials
+	}
+	if !user.Active {
+		return User{}, ErrInactive
+	}
+	return user, nil
+}
+
+func (s *Service) recordLogin(ctx context.Context, db querier, user User, method string, pending bool) (Session, error) {
 	now := time.Now().UTC()
-	if _, err := s.db.Exec(ctx, `UPDATE users SET last_login_at=$1 WHERE id=$2`, now, user.ID); err != nil {
+	if _, err := db.Exec(ctx, `UPDATE users SET last_login_at=$1 WHERE id=$2`, now, user.ID); err != nil {
 		return Session{}, fmt.Errorf("update last login: %w", err)
 	}
 	user.LastLoginAt = &now
-	return s.createSession(ctx, s.db, user, method, pending)
+	return s.createSession(ctx, db, user, method, pending)
 }
 func (s *Service) VerifyCurrentPassword(ctx context.Context, userID uuid.UUID, password string) bool {
 	var hash string
@@ -454,10 +559,7 @@ func validateSetup(input SetupInput) error {
 	if !usernamePattern.MatchString(input.Username) {
 		return errors.New("username must be 3 to 254 characters and contain only letters, numbers, or . _ @ + -")
 	}
-	if len(input.Password) < 12 || len(input.Password) > 1024 {
-		return errors.New("password must be between 12 and 1024 characters")
-	}
-	return nil
+	return ValidatePasswordLength(input.Password)
 }
 
 func randomToken(size int) (string, error) {

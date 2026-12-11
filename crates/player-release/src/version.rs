@@ -1,6 +1,6 @@
 //! The release version rule: names, update version codes, and channels
-//! (`docs/release-process.md`). One rule, implemented in the Go server, Edge,
-//! this crate (for the Windows and macOS Players), and the release scripts;
+//! (`docs/release-process.md`). One rule, implemented in the Go server, this
+//! crate (for native Rust Players), the Android build, and the release scripts;
 //! `packages/player-contracts/fixtures/release-versions.json` is the corpus
 //! each implementation runs. Change them together.
 
@@ -114,6 +114,20 @@ pub fn version_channel(version_name: &str) -> Option<&'static str> {
     parse_version(version_name).and_then(|parsed| parsed.channel)
 }
 
+/// Validates the optional updater prerequisite on a candidate release.
+/// A specified floor must have a positive code strictly below the candidate.
+pub fn minimum_updater_version_valid(minimum: Option<&str>, candidate_code: u64) -> bool {
+    minimum.is_none_or(|version| version_code(version).is_some_and(|code| code > 0 && code < candidate_code))
+}
+
+/// Checks the source version against an already verified updater prerequisite.
+pub fn updater_version_allowed(minimum: Option<&str>, current_code: Option<u64>) -> bool {
+    match minimum {
+        None => true,
+        Some(version) => version_code(version).zip(current_code).is_some_and(|(required, current)| current >= required),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -176,6 +190,33 @@ mod tests {
         assert_eq!(version_code("1.2.3-"), None);
         assert_eq!(version_code("1.2.3-rc!"), None);
         assert_eq!(version_code("abc"), None);
+    }
+
+    #[test]
+    fn parsed_version_preserves_package_parts_and_slots() {
+        let legacy = parse_version("0.25.1-rc.2").expect("valid legacy version");
+        assert_eq!(legacy, ParsedVersion { code: 25_001, channel: None, slot: None, parts: (0, 25, 1) });
+        let beta = parse_version("0.26.0-beta.98").expect("valid beta version");
+        assert_eq!(beta, ParsedVersion { code: 2_600_098, channel: Some("beta"), slot: Some(98), parts: (0, 26, 0) });
+        let stable = parse_version("0.26.0").expect("valid stable version");
+        let expected = ParsedVersion { code: 2_600_099, channel: Some("stable"), slot: Some(99), parts: (0, 26, 0) };
+        assert_eq!(stable, expected);
+    }
+
+    #[test]
+    fn updater_prerequisites_preserve_release_ordering() {
+        let candidate = 2_600_099;
+        assert!(minimum_updater_version_valid(None, candidate));
+        assert!(minimum_updater_version_valid(Some("0.26.0-beta.98"), candidate));
+        for invalid in ["0.0.0", "0.26.0", "0.26.1", "0.26.0-beta.99", "invalid"] {
+            assert!(!minimum_updater_version_valid(Some(invalid), candidate), "{invalid}");
+        }
+        assert!(updater_version_allowed(None, None));
+        assert!(!updater_version_allowed(Some("0.26.0-beta.2"), None));
+        assert!(!updater_version_allowed(Some("0.26.0-beta.2"), Some(2_600_001)));
+        assert!(updater_version_allowed(Some("0.26.0-beta.2"), Some(2_600_002)));
+        assert!(updater_version_allowed(Some("0.26.0-beta.2"), Some(candidate)));
+        assert!(!updater_version_allowed(Some("invalid"), Some(candidate)));
     }
 
     #[test]

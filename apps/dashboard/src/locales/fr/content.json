@@ -322,7 +322,10 @@
       "addError": "Le contenu n'a pas pu être ajouté.",
       "addFailed": "Certains contenus n'ont pas pu être ajoutés.",
       "selectionName": "Sélection de contenu",
-      "tryAgain": "Réessayez"
+      "tryAgain": "Réessayez",
+      "selectionUnavailable": "Ce choix n'est plus disponible. Choisissez à nouveau.",
+      "pickerUnavailable": "Ce sélecteur n'a pas pu s'ouvrir. Fermez-le et réessayez.",
+      "selectionNotReturned": "Votre choix n'a pas pu être transmis. Réessayez ou annulez."
     },
     "footer": {
       "adding": "Ajout…",

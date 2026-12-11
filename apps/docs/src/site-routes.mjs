@@ -12,9 +12,15 @@ export function isCatalogPath(pathname) {
 }
 
 /** @param {string} pathname */
+export function isToolsPath(pathname) {
+  return pathname === "/tools" || pathname.startsWith("/tools/");
+}
+
+/** @param {string} pathname */
 export function isProductPath(pathname) {
   return (
     ["/", "/features/", "/setup/", "/download/"].includes(pathname) ||
+    isToolsPath(pathname) ||
     isNewsPath(pathname) ||
     isCatalogPath(pathname) ||
     pathname === "/changelog" ||

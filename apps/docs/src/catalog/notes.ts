@@ -15,6 +15,8 @@ export interface WidgetNotes {
   uses: readonly string[];
   /** IDs of the Data Sources people usually connect, best first. */
   sources?: readonly string[];
+  /** When a source is optional, explain when to connect one. */
+  optionalDataSetup?: string;
   guides?: readonly DocLink[];
 }
 
@@ -274,6 +276,8 @@ export const widgetNotes: Readonly<Record<string, WidgetNotes>> = {
     ],
   },
   website: {
+    optionalDataSetup:
+      "if the web address uses Data Source values, enable URL variables and choose a Data Source.",
     uses: [
       "A page your organization already publishes",
       "An internal dashboard with a public address",

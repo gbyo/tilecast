@@ -146,7 +146,12 @@ An account must not give another account more authority than it holds.
 - An account may assign a role only when the role is within what the account
   may grant. The refusal code is `role_delegation`.
 - No account may change its own role (`cannot_change_own_role`), its own
-  content access, or its own screen access (`cannot_scope_self`).
+  content access, or its own screen access (`cannot_scope_self`). This rule
+  applies to Owners. To step down, an Owner asks another Owner to change the
+  role.
+- No account may use the administrative reset on its own sign-in factors
+  (`cannot_reset_own_security`). An account removes its own factors from its
+  security settings, with its password.
 - The last active Owner cannot be removed, deactivated, or demoted
   (`last_owner_required`).
 

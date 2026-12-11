@@ -169,12 +169,12 @@ describe("BackupPanel deletion", () => {
       </QueryClientProvider>,
     );
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "More" }));
     await user.click(
-      await screen.findByRole("menuitem", {
-        name: `Delete ${archive.fileName}`,
+      await screen.findByRole("button", {
+        name: `Actions for ${archive.fileName}`,
       }),
     );
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
     // First confirmation: delete the file. Second: the protected last backup.
     await user.click(await screen.findByRole("button", { name: "Delete" }));
     expect(
@@ -226,7 +226,9 @@ describe("BackupPanel restore", () => {
       </QueryClientProvider>,
     );
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "More" }));
+    await user.click(
+      await screen.findByRole("button", { name: /^Actions for / }),
+    );
     await user.click(await screen.findByRole("menuitem", { name: /^Restore/ }));
     return user;
   }

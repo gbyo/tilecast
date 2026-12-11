@@ -289,6 +289,7 @@ export function QuickPresentDialog({
       {picker === "asset" && (
         <ContentPicker
           open={open && pickerOpen}
+          selectionOnly
           mode="single"
           csrf={csrfToken}
           allowedTypes={["image", "video", "widget"]}

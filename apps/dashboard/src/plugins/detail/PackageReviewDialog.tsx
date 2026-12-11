@@ -10,8 +10,8 @@ import type {
 import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { Spinner } from "../../components/ui/spinner";
+import { AdaptiveWorkflow } from "@/native-presentation/AdaptiveWorkflow";
 import { PackageAdoptionReview } from "./PackageAdoptionReview";
-import { ResponsiveDialog } from "./ResponsiveDialog";
 import { ReviewBody } from "./ReviewBody";
 
 /**
@@ -68,7 +68,8 @@ export function PackageReviewDialog({
   const adoptionReady =
     !adoption || (adoptionConfirmed && adoption.blocked.length === 0);
   return (
-    <ResponsiveDialog
+    <AdaptiveWorkflow
+      focusBody
       embedded={embedded}
       busy={confirming}
       open={open}
@@ -133,6 +134,6 @@ export function PackageReviewDialog({
           updatePlane={updatePlane}
         />
       </div>
-    </ResponsiveDialog>
+    </AdaptiveWorkflow>
   );
 }

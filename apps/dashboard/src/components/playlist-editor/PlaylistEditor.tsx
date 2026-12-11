@@ -9,16 +9,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "../ui/alert-dialog";
+import { useConfirm } from "../ConfirmDialog";
 import { Alert, AlertDescription } from "../ui/alert";
 import { useNavigationWarning } from "../../settings/useNavigationWarning";
 import {
@@ -133,8 +124,7 @@ export function PlaylistEditorPage() {
   const [editorError, setEditorError] = useState("");
   const [itemWrites, setItemWrites] = useState(0);
   const [addWrites, setAddWrites] = useState(0);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [removingItemId, setRemovingItemId] = useState<string>();
+  const { confirm, dialog: confirmDialog } = useConfirm();
   // The last inspector width a user chose, restored when the pane reopens.
   const inspectorSize = useRef(32);
   const reorderPending = useRef(0);
@@ -573,7 +563,26 @@ export function PlaylistEditorPage() {
   const editableTimeline = canManage && sourceType === "static";
   const selectedItem = items.find((item) => item.id === selectedItemId);
   const selectedIndex = selectedItem ? items.indexOf(selectedItem) : -1;
-  const removingItem = items.find((item) => item.id === removingItemId);
+  const requestRemoveItem = async (itemId: string) => {
+    const item = items.find((candidate) => candidate.id === itemId);
+    if (!item) return;
+    const confirmed = await confirm({
+      title: t("inspector.removeTitle", { name: item.assetName }),
+      body: t("inspector.removeDescription"),
+      action: t("inspector.removeItem"),
+      destructive: true,
+    });
+    if (confirmed) deleteItem.mutate(itemId);
+  };
+  const requestDelete = async () => {
+    const confirmed = await confirm({
+      title: t("editor.deleteTitle", { name: playlist.name }),
+      body: t("editor.deleteDescription"),
+      action: t("editor.deleteConfirm"),
+      destructive: true,
+    });
+    if (confirmed && !remove.isPending) remove.mutate();
+  };
 
   // The native page has its own query cache. Do not hand off a playlist
   // while an edit or a server write still belongs to this editor.
@@ -728,7 +737,7 @@ export function PlaylistEditorPage() {
         );
       }}
       onRemove={(itemId) => {
-        if (editableTimeline) setRemovingItemId(itemId);
+        if (editableTimeline) void requestRemoveItem(itemId);
       }}
       onDragStart={setDraggedItemId}
       onDragEnd={() => setDraggedItemId(undefined)}
@@ -765,7 +774,7 @@ export function PlaylistEditorPage() {
           onOpenHistory={openHistory}
           onOpenDetails={() => openDetails()}
           onDuplicate={() => duplicate.mutate()}
-          onDelete={() => setConfirmingDelete(true)}
+          onDelete={() => void requestDelete()}
         />
 
         {(playlist.warnings.length > 0 ||
@@ -1048,66 +1057,7 @@ export function PlaylistEditorPage() {
         }}
       />
 
-      <AlertDialog
-        open={removingItem != null}
-        onOpenChange={(open) => {
-          if (!open) setRemovingItemId(undefined);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("inspector.removeTitle", { name: removingItem?.assetName })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("inspector.removeDescription")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common:actions.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() => {
-                if (removingItemId) deleteItem.mutate(removingItemId);
-                setRemovingItemId(undefined);
-              }}
-            >
-              {t("inspector.removeItem")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog
-        open={confirmingDelete}
-        onOpenChange={(open) => {
-          if (!open) setConfirmingDelete(false);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("editor.deleteTitle", { name: playlist.name })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("editor.deleteDescription")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common:actions.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={remove.isPending}
-              onClick={() => {
-                setConfirmingDelete(false);
-                remove.mutate();
-              }}
-            >
-              {t("editor.deleteConfirm")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {confirmDialog}
     </section>
   );
 }

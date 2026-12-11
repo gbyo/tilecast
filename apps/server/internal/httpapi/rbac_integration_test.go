@@ -792,6 +792,15 @@ func TestPrivilegeEscalationIsRefused(t *testing.T) {
 		env.must("admin own content", admin.put("/api/v1/users/"+adminID+"/content-access", map[string]any{"libraryMode": "all", "tagMode": "all"}), http.StatusForbidden)
 		env.must("admin own screens", admin.put("/api/v1/users/"+adminID+"/screen-scopes", map[string]any{"scopes": []any{}}), http.StatusForbidden)
 		env.must("manager own content", manager.put("/api/v1/users/"+managerID+"/content-access", map[string]any{"libraryMode": "all", "tagMode": "all"}), http.StatusForbidden)
+		// The Owner rule has no exception, even with another Owner present, and
+		// an Owner's factors come off only through the password-checked path.
+		owner3ID := env.id(env.must("second owner", owner.post("/api/v1/users", map[string]any{"name": "Owner Three", "username": "owner3", "password": env.password, "role": "owner"}), http.StatusCreated))
+		if response := owner.patch("/api/v1/users/"+env.ownerID.String(), map[string]any{"name": "Principal Ortiz", "username": "owner", "role": "editor"}); response.status != http.StatusForbidden || response.code() != "cannot_change_own_role" {
+			t.Fatalf("owner demotes self = %d %s", response.status, response.raw)
+		}
+		if response := owner.post("/api/v1/users/"+env.ownerID.String()+"/security/reset", nil); response.status != http.StatusForbidden || response.code() != "cannot_reset_own_security" {
+			t.Fatalf("owner resets own security = %d %s", response.status, response.raw)
+		}
 
 		// A restricted administrator can grant only inside its own access.
 		env.must("restrict admin", owner.put("/api/v1/users/"+adminID+"/content-access", map[string]any{"libraryMode": "restricted", "tagMode": "all", "folderIds": []string{room}}), http.StatusOK)
@@ -809,9 +818,11 @@ func TestPrivilegeEscalationIsRefused(t *testing.T) {
 			t.Fatalf("restricted creator default = %v", policy)
 		}
 
-		// The Owner is never restricted and the last Owner stays.
+		// The Owner is never restricted, and the last Owner cannot step down:
+		// only another Owner may change an Owner's role.
 		env.must("restrict owner", owner.put("/api/v1/users/"+env.ownerID.String()+"/content-access", map[string]any{"libraryMode": "restricted", "tagMode": "restricted"}), http.StatusForbidden)
-		if response := owner.patch("/api/v1/users/"+env.ownerID.String(), map[string]any{"name": "Principal Ortiz", "username": "owner", "role": "administrator"}); response.status != http.StatusConflict || response.code() != "last_owner_required" {
+		env.must("demote second owner", owner.patch("/api/v1/users/"+owner3ID, map[string]any{"name": "Owner Three", "username": "owner3", "role": "administrator"}), http.StatusOK)
+		if response := owner.patch("/api/v1/users/"+env.ownerID.String(), map[string]any{"name": "Principal Ortiz", "username": "owner", "role": "administrator"}); response.status != http.StatusForbidden || response.code() != "cannot_change_own_role" {
 			t.Fatalf("last owner demotion = %d %s", response.status, response.raw)
 		}
 		// A role in use cannot be deleted.

@@ -28,6 +28,18 @@ const DefaultProxyAdminDir = "/run/tilecast/proxy"
 // truncated hash of a high-entropy token.
 const TunnelTokenLabel = "org.tilecast.tunnel-token"
 
+// trustedProxyService identifies only the connector in the managed
+// project's isolated proxy-to-server network, never the old Compose CIDR.
+func trustedProxyService(desired DesiredState) string {
+	if usesTunnel(desired) {
+		return ServiceTunnel
+	}
+	if usesProxy(desired) {
+		return ServiceProxy
+	}
+	return ""
+}
+
 func usesProxy(desired DesiredState) bool {
 	return desired.Network != nil && desired.Network.Remote.Mode == RemoteManagedHTTPS
 }
@@ -122,6 +134,9 @@ func applyNetwork(project *types.Project, desired DesiredState, secrets *Secrets
 		if local := desired.Network.LocalPlayerOrigin(); local != "" {
 			server.Environment["TILECAST_LOCAL_PLAYER_URL"] = &local
 		}
+	}
+	if proxy := trustedProxyService(desired); proxy != "" {
+		server.Environment["TILECAST_TRUSTED_PROXY_SERVICE"] = &proxy
 	}
 	project.Services[ServiceServer] = server
 

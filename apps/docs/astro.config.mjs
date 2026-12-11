@@ -199,6 +199,7 @@ export default defineConfig({
           ],
         },
         { slug: "guides" },
+        { label: "Calculators", slug: "tools" },
         {
           label: "Create & publish",
           collapsed: true,

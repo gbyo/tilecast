@@ -269,7 +269,6 @@ func (s *Service) FinishPasskeyRegistration(ctx context.Context, user User, toke
 	}
 	credential, err := s.webauthn.CreateCredential(subject, session, response)
 	if err != nil {
-		s.failChallenge(ctx, record.id)
 		return PasskeySummary{}, ErrPasskeyRejected
 	}
 	if err := s.deleteChallenge(ctx, record.id); err != nil {
@@ -378,6 +377,13 @@ func (s *Service) FinishPasskeyLogin(ctx context.Context, token string, response
 	if err != nil {
 		return Session{}, err
 	}
+	var verifiedHash string
+	if record.userID != nil {
+		verifiedHash, err = s.passwordChallengeHash(ctx, record)
+		if err != nil {
+			return Session{}, err
+		}
+	}
 	var session webauthn.SessionData
 	if err := json.Unmarshal(record.session, &session); err != nil {
 		return Session{}, fmt.Errorf("decode passkey ceremony: %w", err)
@@ -394,7 +400,6 @@ func (s *Service) FinishPasskeyLogin(ctx context.Context, token string, response
 	}
 	credential, err := s.webauthn.ValidateDiscoverableLogin(handler, session, response)
 	if err != nil {
-		s.failChallenge(ctx, record.id)
 		if errors.Is(err, ErrInactive) {
 			return Session{}, ErrInactive
 		}
@@ -405,6 +410,12 @@ func (s *Service) FinishPasskeyLogin(ctx context.Context, token string, response
 	}
 	if err := s.updatePasskeyUse(ctx, credential); err != nil {
 		return Session{}, err
+	}
+	if record.userID != nil {
+		if matched.ID != *record.userID {
+			return Session{}, ErrInvalidChallenge
+		}
+		return s.completePasswordChallengeLogin(ctx, matched.ID, verifiedHash, "passkey", policy, nil)
 	}
 	return s.completeLogin(ctx, matched, "passkey", policy)
 }
@@ -421,6 +432,10 @@ func (s *Service) BeginPasskeyChallenge(ctx context.Context, token string) (*pro
 	}
 	if record.userID == nil {
 		return nil, "", ErrInvalidChallenge
+	}
+	verifiedHash, err := s.passwordChallengeHash(ctx, record)
+	if err != nil {
+		return nil, "", err
 	}
 	user, err := s.loadUser(ctx, *record.userID)
 	if err != nil {
@@ -443,12 +458,30 @@ func (s *Service) BeginPasskeyChallenge(ctx context.Context, token string) (*pro
 	}
 	// The pending sign-in is replaced by a ceremony-bearing challenge so the
 	// original token cannot also be spent on a code.
-	if err := s.deleteChallenge(ctx, record.id); err != nil {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return nil, "", fmt.Errorf("begin passkey challenge: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	if _, err := lockVerifiedPasswordAccount(ctx, tx, user.ID, verifiedHash); err != nil {
+		if errors.Is(err, ErrInvalidCredentials) || errors.Is(err, ErrInactive) {
+			return nil, "", ErrInvalidChallenge
+		}
 		return nil, "", err
 	}
-	next, err := s.createChallenge(ctx, &user.ID, "passkey_login", encoded)
+	tag, err := tx.Exec(ctx, `DELETE FROM mfa_challenges WHERE id=$1 AND expires_at>now()`, record.id)
+	if err != nil {
+		return nil, "", fmt.Errorf("consume password challenge: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return nil, "", ErrInvalidChallenge
+	}
+	next, err := createChallenge(ctx, tx, &user.ID, "passkey_login", encoded)
 	if err != nil {
 		return nil, "", err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, "", fmt.Errorf("commit passkey challenge: %w", err)
 	}
 	return assertion, next, nil
 }

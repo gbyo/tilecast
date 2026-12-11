@@ -162,12 +162,6 @@ import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group";
 import { Button, buttonVariants } from "../components/ui/button";
 import { ButtonGroup } from "../components/ui/button-group";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "../components/ui/dropdown-menu";
-import {
   Card,
   CardAction,
   CardContent,
@@ -4603,78 +4597,72 @@ export function ScreenDetailPage() {
                       >
                         {t("detail.identify")}
                       </Button>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger
-                          render={<Button variant="outline" />}
-                        >
-                          {t("common:a11y.more")}
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            variant="destructive"
-                            onClick={() =>
-                              requestScreenCommand({
-                                kind: "confirm",
-                                title: t("detail.clearCacheTitle"),
-                                description: t("detail.clearCacheBody"),
-                                confirmLabel: t("detail.clearCacheAction"),
-                                destructive: true,
-                                commandType: "clear_media_cache",
-                                payload: {},
-                              })
-                            }
-                          >
-                            {t("detail.clearCacheAction")}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            variant="destructive"
-                            onClick={() =>
-                              requestScreenCommand({
-                                kind: "confirm",
-                                title: t("detail.clearSiteTitle"),
-                                description: t("detail.clearSiteBody"),
-                                confirmLabel: t("detail.clearSiteAction"),
-                                destructive: true,
-                                commandType: "clear_website_data",
-                                payload: {},
-                              })
-                            }
-                          >
-                            {t("detail.clearSiteAction")}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            variant={
+                      <ActionMenuButton
+                        label={t("common:a11y.more")}
+                        actions={[
+                          {
+                            actions: [
+                              {
+                                id: "clear-cache",
+                                label: t("detail.clearCacheAction"),
+                                role: "destructive",
+                                onSelect: () =>
+                                  requestScreenCommand({
+                                    kind: "confirm",
+                                    title: t("detail.clearCacheTitle"),
+                                    description: t("detail.clearCacheBody"),
+                                    confirmLabel: t("detail.clearCacheAction"),
+                                    destructive: true,
+                                    commandType: "clear_media_cache",
+                                    payload: {},
+                                  }),
+                              },
+                              {
+                                id: "clear-site",
+                                label: t("detail.clearSiteAction"),
+                                role: "destructive",
+                                onSelect: () =>
+                                  requestScreenCommand({
+                                    kind: "confirm",
+                                    title: t("detail.clearSiteTitle"),
+                                    description: t("detail.clearSiteBody"),
+                                    confirmLabel: t("detail.clearSiteAction"),
+                                    destructive: true,
+                                    commandType: "clear_website_data",
+                                    payload: {},
+                                  }),
+                              },
                               assignment.data?.playbackDisabled
-                                ? "default"
-                                : "destructive"
-                            }
-                            onClick={() => {
-                              const disabling =
-                                !assignment.data?.playbackDisabled;
-                              if (!disabling) {
-                                command.mutate({
-                                  type: "enable_playback",
-                                  payload: {},
-                                });
-                              } else {
-                                requestScreenCommand({
-                                  kind: "confirm",
-                                  title: t("detail.disableTitle"),
-                                  description: t("detail.disableBody"),
-                                  confirmLabel: t("detail.disableAction"),
-                                  destructive: true,
-                                  commandType: "disable_playback",
-                                  payload: {},
-                                });
-                              }
-                            }}
-                          >
-                            {assignment.data?.playbackDisabled
-                              ? t("detail.enablePlayback")
-                              : t("detail.disableAction")}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                                ? {
+                                    id: "enable-playback",
+                                    label: t("detail.enablePlayback"),
+                                    onSelect: () =>
+                                      command.mutate({
+                                        type: "enable_playback",
+                                        payload: {},
+                                      }),
+                                  }
+                                : {
+                                    id: "disable-playback",
+                                    label: t("detail.disableAction"),
+                                    role: "destructive",
+                                    onSelect: () =>
+                                      requestScreenCommand({
+                                        kind: "confirm",
+                                        title: t("detail.disableTitle"),
+                                        description: t("detail.disableBody"),
+                                        confirmLabel: t("detail.disableAction"),
+                                        destructive: true,
+                                        commandType: "disable_playback",
+                                        payload: {},
+                                      }),
+                                  },
+                            ],
+                          },
+                        ]}
+                      >
+                        {t("common:a11y.more")}
+                      </ActionMenuButton>
                     </div>
                     {command.isSuccess && (
                       <p className="text-sm text-muted-foreground">

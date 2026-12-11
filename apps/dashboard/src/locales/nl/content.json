@@ -312,7 +312,10 @@
       "addError": "Er kon geen inhoud worden toegevoegd.",
       "addFailed": "Sommige inhoud kan niet worden toegevoegd.",
       "selectionName": "Inhoud selectie",
-      "tryAgain": "Probeer het opnieuw"
+      "tryAgain": "Probeer het opnieuw",
+      "selectionUnavailable": "Die keuze is niet meer beschikbaar. Kies opnieuw.",
+      "pickerUnavailable": "Deze kiezer kon niet worden geopend. Sluit hem en probeer het opnieuw.",
+      "selectionNotReturned": "Je keuze kon niet worden doorgegeven. Probeer het opnieuw of annuleer."
     },
     "footer": {
       "adding": "Toevoegen…",

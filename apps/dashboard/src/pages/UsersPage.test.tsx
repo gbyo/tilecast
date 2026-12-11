@@ -65,7 +65,9 @@ const roleList = builtinRoleKeys.map((key) => ({
   createdAt: "2026-01-01T00:00:00Z",
   updatedAt: "2026-01-01T00:00:00Z",
   editable: false,
-  assignable: key !== "owner",
+  // The signed-in Owner may manage every built-in role; individual tests
+  // override this to exercise restricted API responses.
+  assignable: true,
 }));
 
 const contentFolders = [
@@ -490,6 +492,44 @@ describe("assigning a role and content access", () => {
       "Content access",
       "Screen access",
     ]);
+  });
+
+  it("keeps the signed-in owner's role and security reset read-only", async () => {
+    const request = await openEditor(undefined, roleList, [
+      {
+        ...teacherRow,
+        id: "owner-1",
+        name: "My Owner",
+        username: "owner",
+        role: "owner",
+        mfaEnrolled: true,
+      },
+    ]);
+    expect(
+      await screen.findByText(/My account.*Sign-in security/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reset" })).toBeNull();
+    await userEvent.click(await screen.findByRole("tab", { name: "Role" }));
+    expect(screen.getByRole("combobox", { name: "Role" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => {
+      const patch = request.mock.calls.find(
+        ([input, init]) =>
+          requestUrl(input).endsWith("/api/v1/users/owner-1") &&
+          init?.method === "PATCH",
+      );
+      expect(patch).toBeDefined();
+      expect(JSON.parse(patch?.[1]?.body as string)).toMatchObject({
+        role: "owner",
+      });
+    });
+  });
+
+  it("offers security reset for another enrolled account", async () => {
+    await openEditor(undefined, roleList, [
+      { ...teacherRow, mfaEnrolled: true },
+    ]);
+    expect(screen.getByRole("button", { name: "Reset" })).toBeEnabled();
   });
 
   it("assigns a custom role and saves it with the account", async () => {

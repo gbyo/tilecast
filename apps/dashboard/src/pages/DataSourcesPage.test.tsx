@@ -266,9 +266,12 @@ describe("Data Source card actions", () => {
     );
     fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
     expect(
-      screen.getByRole("alertdialog", { name: "Delete District news?" }),
+      await screen.findByRole("alertdialog", { name: "Delete District news?" }),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
     expect(remove).not.toHaveBeenCalled();
     fireEvent.click(
       (await desktop()).getByRole("button", {
@@ -276,7 +279,11 @@ describe("Data Source card actions", () => {
       }),
     );
     fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Delete",
+      }),
+    );
     await waitFor(() =>
       expect(remove).toHaveBeenCalledWith("source-1", "csrf-token"),
     );

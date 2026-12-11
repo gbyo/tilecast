@@ -2211,7 +2211,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Owner/Administrator recovery path. Clears every factor, revokes the account's sessions, and records an audit entry. */
+    /** @description Owner/Administrator recovery path. Clears every factor, revokes the account's sessions, and records an audit entry. An account cannot reset its own factors here (`cannot_reset_own_security`); it removes them from its own security settings, which require the password. */
     post: operations["resetUserSecurity"];
     delete?: never;
     options?: never;
@@ -14725,6 +14725,8 @@ export interface components {
       password: string;
       /** @description The one-time setup code that the Tilecast Managed installer printed. Required when AuthStatus.setupCodeRequired is true. */
       setupCode?: string;
+      /** @description Canonical IANA timezone for the organization default, such as America/Chicago. Studio sends the browser timezone. When omitted, the organization starts with UTC. */
+      timezone?: string;
     };
     OAuthDecision: {
       client: string;
@@ -22633,7 +22635,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Insufficient role */
+      /** @description Insufficient role, or the caller's own account */
       403: {
         headers: {
           [name: string]: unknown;
