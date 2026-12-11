@@ -3769,7 +3769,7 @@ paths:
     post:
       operationId: resetUserSecurity
       description: >-
-        Owner/Administrator recovery path. Clears every factor, revokes the account's sessions, and records an audit entry.
+        Owner/Administrator recovery path. Clears every factor, revokes the account's sessions, and records an audit entry. An account cannot reset its own factors here (`cannot_reset_own_security`); it removes them from its own security settings, which require the password.
       parameters:
         - in: path
           name: id
@@ -3781,7 +3781,7 @@ paths:
           schema: { type: string }
       responses:
         "204": { description: Factors cleared }
-        "403": { description: Insufficient role }
+        "403": { description: "Insufficient role, or the caller's own account" }
         "404": { description: User not found }
   /api/v1/users/{id}/permanent:
     delete:
@@ -24129,6 +24129,11 @@ components:
           maxLength: 64
           description: >-
             The one-time setup code that the Tilecast Managed installer printed. Required when AuthStatus.setupCodeRequired is true.
+        timezone:
+          type: string
+          maxLength: 255
+          description: >-
+            Canonical IANA timezone for the organization default, such as America/Chicago. Studio sends the browser timezone. When omitted, the organization starts with UTC.
     OAuthDecision:
       type: object
       additionalProperties: false

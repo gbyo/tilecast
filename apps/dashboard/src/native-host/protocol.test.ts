@@ -28,6 +28,8 @@ type FixtureCase = {
   hostContext?: string | null;
   hostCapabilities?: Record<string, boolean>;
   hapticFeedback?: string | null;
+  endedOutcome?: string;
+  replyReason?: string;
   share?: { title: string | null; text: string | null; url: string | null };
   message: unknown;
 };
@@ -180,6 +182,40 @@ describe("system messages Studio sends", () => {
   });
 });
 
+describe("presentation workflows", () => {
+  const ended = cases.filter((entry) => entry.endedOutcome !== undefined);
+  it.each(ended.map((entry) => [entry.name, entry] as const))(
+    "reads the outcome: %s",
+    (_, entry) => {
+      const decoded = decodeNativeMessage(entry.message);
+      if (
+        decoded.outcome !== "accept" ||
+        decoded.message.type !== "presentation/ended"
+      ) {
+        throw new Error("expected presentation/ended");
+      }
+      expect(decoded.message.payload.outcome).toBe(entry.endedOutcome);
+      const value = (
+        entry.message as { payload: { value?: Record<string, unknown> } }
+      ).payload.value;
+      expect(decoded.message.payload.value).toEqual(
+        entry.endedOutcome === "completed" ? value : undefined,
+      );
+    },
+  );
+  const reasons = cases.filter((entry) => entry.replyReason !== undefined);
+  it.each(reasons.map((entry) => [entry.name, entry] as const))(
+    "reads the refusal reason: %s",
+    (_, entry) => {
+      const reply = decodeNativeReply(entry.message);
+      if (reply.outcome !== "accept" || reply.message.ok) {
+        throw new Error("expected an error reply");
+      }
+      expect(reply.message.error.reason).toBe(entry.replyReason);
+    },
+  );
+});
+
 describe("system maps", () => {
   it("accepts bounded generic map snapshots and rejects unsafe coordinates", () => {
     expect(
@@ -296,6 +332,40 @@ describe("messages Studio sends", () => {
     presentationNavigate: frontendMessage("presentation/navigate", {
       presentationId,
       path: "/screens/screen-1?tab=activity",
+    }),
+    presentationOpenForResult: frontendMessage("presentation/open", {
+      presentationId,
+      path: "/__native/modal/playlist-picker",
+      title: "Choose a Playlist",
+      size: "full",
+      input: {
+        kinds: ["playlist", "layout"],
+        selectedId: "6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
+      },
+      result: "playlist-selection",
+    }),
+    presentationComplete: frontendMessage("presentation/complete", {
+      presentationId,
+      value: { kind: "playlist", id: "6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e" },
+    }),
+    presentationUpdateWorkflow: frontendMessage("presentation/update", {
+      presentationId,
+      header: {
+        title: "Choose a Playlist",
+        navigation: "cancel",
+        navigationLabel: "Cancel",
+        actions: [
+          { id: "preview", label: "Preview", icon: "eye" },
+          {
+            id: "choose",
+            label: "Add",
+            icon: "check",
+            role: "primary",
+            disabled: true,
+          },
+        ],
+      },
+      dismissible: false,
     }),
   };
   const encoded = cases.filter((entry) => entry.studioEncodes !== undefined);

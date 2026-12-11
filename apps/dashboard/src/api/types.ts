@@ -186,6 +186,7 @@ export type SetupInput = {
   ownerName: string;
   username: string;
   password: string;
+  timezone?: string;
   setupCode?: string;
 };
 

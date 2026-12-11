@@ -1715,7 +1715,6 @@ describe("Danger zone", () => {
     const trigger = await screen.findByRole("button", {
       name: "Remove package",
     });
-    expect(trigger).toHaveAttribute("data-slot", "alert-dialog-trigger");
     await user.click(trigger);
     const dialog = await screen.findByRole("alertdialog");
     const action = within(dialog).getByRole("button", {

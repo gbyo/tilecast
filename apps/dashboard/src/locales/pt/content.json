@@ -322,7 +322,10 @@
       "addError": "Não foi possível adicionar conteúdo.",
       "addFailed": "Não foi possível adicionar algum conteúdo.",
       "selectionName": "Seleção de conteúdo",
-      "tryAgain": "Tente novamente"
+      "tryAgain": "Tente novamente",
+      "selectionUnavailable": "Essa opção não está mais disponível. Escolha novamente.",
+      "pickerUnavailable": "Não foi possível abrir este seletor. Feche-o e tente novamente.",
+      "selectionNotReturned": "Não foi possível enviar sua escolha. Tente novamente ou cancele."
     },
     "footer": {
       "adding": "Adicionando…",

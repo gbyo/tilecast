@@ -67,10 +67,11 @@ import (
 
 func main() {
 	if len(os.Args) > 1 {
-		switch os.Args[1] {
-		case "backup", "restore", "mfa", "maintenance":
+		if cliCommands[os.Args[1]] {
 			runCLI(os.Args[1], os.Args[2:])
 			return
+		}
+		switch os.Args[1] {
 		case "serve":
 			// Fall through to the server below.
 		case "help", "-h", "--help":
@@ -546,6 +547,7 @@ func serve() {
 		Auth:                 authService,
 		PublicURL:            cfg.PublicURL,
 		TrustedProxies:       cfg.TrustedProxies,
+		TrustedProxyService:  cfg.TrustedProxyService,
 		LocalPlayerURL:       cfg.LocalPlayerURL,
 		WebAuthn:             cfg.WebAuthn,
 		Devices:              deviceService,

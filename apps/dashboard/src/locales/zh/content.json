@@ -565,7 +565,10 @@
       "addError": "无法添加内容。",
       "addFailed": "无法添加部分内容。",
       "selectionName": "内容选择",
-      "tryAgain": "重试"
+      "tryAgain": "重试",
+      "selectionUnavailable": "该选项已不可用。请重新选择。",
+      "pickerUnavailable": "无法打开此选择器。请关闭后重试。",
+      "selectionNotReturned": "无法返回您的选择。请重试或取消。"
     },
     "footer": {
       "adding": "正在添加…",

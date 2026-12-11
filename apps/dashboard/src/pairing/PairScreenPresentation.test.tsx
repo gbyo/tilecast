@@ -120,6 +120,9 @@ function testPresentation(overrides: Partial<NativePresentation> = {}) {
     navigate: vi.fn(),
     onAction: () => () => {},
     requestFullSize: vi.fn(),
+    input: null,
+    resultType: null,
+    complete: vi.fn(() => Promise.resolve(false)),
     ...overrides,
   };
 }

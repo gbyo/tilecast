@@ -22,8 +22,8 @@ const chapters = [
 
 const posters = await Promise.all(
   chapters.map(async (chapter) => ({
-    light: await getImage({ src: chapter.light, width: 1440, layout: "constrained", format: "webp" }),
-    dark: await getImage({ src: chapter.dark, width: 1440, layout: "constrained", format: "webp" }),
+    light: await getImage({ src: chapter.light, width: 1440, widths: [640, 1440], layout: "constrained", format: "webp" }),
+    dark: await getImage({ src: chapter.dark, width: 1440, widths: [640, 1440], layout: "constrained", format: "webp" }),
   })),
 );
 ---

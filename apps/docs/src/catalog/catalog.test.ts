@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { matchesPlugin } from "@tilecast/catalog/plugin-model";
+import sharp from "sharp";
+import { aboutParagraphs, matchesPlugin } from "@tilecast/catalog/plugin-model";
 import { searchWidgets } from "@tilecast/catalog/widget-model";
 import {
   firstReleases,
@@ -21,6 +23,7 @@ import {
   type CatalogSources,
 } from "./catalog.ts";
 import { pluginGuides, widgetNotes } from "./notes.ts";
+import { renderCatalogSocialImage } from "./social-card.ts";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 const sources = readSources(root);
@@ -355,4 +358,79 @@ test("releases count from the newest unbroken run of Stable versions", () => {
     ]),
     { a: "1.0.0", back: "1.2.0", new: "1.2.0" },
   );
+});
+
+test("plugin About normalizes case, spacing and only trailing punctuation", () => {
+  assert.deepEqual(
+    aboutParagraphs({
+      description: "Current conditions.",
+      longDescription: "  CURRENT\tCONDITIONS !…。  ",
+    }),
+    [],
+  );
+  const longDescription =
+    "Current conditions!... Updated hourly.\n\nWorks offline.";
+  assert.deepEqual(
+    aboutParagraphs({ description: "Current conditions.", longDescription }),
+    ["Current conditions!... Updated hourly.", "Works offline."],
+  );
+});
+
+test("plugin About safely handles long runs of untrusted whitespace and punctuation", () => {
+  const longDescription =
+    "Current" + "\t".repeat(100_000) + "!".repeat(100_000) + " conditions.";
+  assert.deepEqual(
+    aboutParagraphs({ description: "Current conditions.", longDescription }),
+    [longDescription],
+  );
+});
+
+test("Website Data Source is optional and belongs in Content; source-driven Widgets still need data", () => {
+  const website = catalog.widgets.find(({ id }) => id === "website");
+  assert.ok(website?.data);
+  assert.equal(website.data.required, false);
+  assert.equal(website.data.section, "Content");
+  assert.match(website.data.description, /Optional.*data\.room/);
+  assert.match(website.data.optionalSetup ?? "", /enable URL variables/);
+
+  for (const id of ["weather", "room_sign_room-sign"]) {
+    const widget = catalog.widgets.find((entry) => entry.id === id);
+    assert.ok(widget?.data, id);
+    assert.equal(widget.data.required, true, id);
+    assert.equal(widget.data.section, "Data", id);
+  }
+  assert.equal(catalog.widgets.find(({ id }) => id === "clock")?.data, null);
+});
+
+test("catalog social images render without artwork when a PNG signature cannot be decoded", async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "tilecast-catalog-artwork-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const broken = join(directory, "broken.png");
+  // The Marketplace artwork sniffer recognizes these eight PNG bytes.
+  writeFileSync(broken, Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  const card = {
+    eyebrow: "Tilecast plugin",
+    name: "Example plugin",
+    description: "An example plugin.",
+    pictureWidth: 260,
+  };
+  const textOnly = await renderCatalogSocialImage({ ...card, picture: null });
+  const fallback = await renderCatalogSocialImage({ ...card, picture: broken });
+  assert.deepEqual(fallback, textOnly);
+  const info = await sharp(fallback).metadata();
+  assert.equal(info.format, "png");
+  assert.equal(info.width, 1200);
+  assert.equal(info.height, 630);
+
+  const valid = join(directory, "valid.png");
+  await sharp({
+    create: { width: 40, height: 40, channels: 3, background: "red" },
+  })
+    .png()
+    .toFile(valid);
+  const illustrated = await renderCatalogSocialImage({
+    ...card,
+    picture: valid,
+  });
+  assert.notDeepEqual(illustrated, textOnly);
 });

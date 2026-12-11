@@ -29,6 +29,7 @@ import {
 } from "../components/ui/native-select";
 import { setPendingOrganizationTimezone } from "./onboardingHandoff";
 import {
+  browserTimezone,
   readSetupDraft,
   writeSetupDraft,
   type SetupAnswers,
@@ -38,14 +39,6 @@ const STEPS = ["welcome", "secure", "account", "organization"] as const;
 type Step = (typeof STEPS)[number];
 type Answers = SetupAnswers;
 type AnswerErrors = Partial<Record<keyof Answers, string>>;
-
-function browserTimezone() {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  } catch {
-    return "UTC";
-  }
-}
 
 const SETUP_CODE_ERRORS = [
   "setup_code_required",

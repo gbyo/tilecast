@@ -75,8 +75,16 @@ export interface PublicWidget extends WidgetListing {
   /** Looks a person can choose between, such as Analog. */
   styles: string[];
   options: { group: string; options: WidgetOption[] }[];
-  /** Data Sources to connect; null when the Widget needs none. */
-  data: { kinds: string[]; sources: string[]; fromPlugin: boolean } | null;
+  /** Data Source selector and its editor placement; null when there is none. */
+  data: {
+    kinds: string[];
+    sources: string[];
+    fromPlugin: boolean;
+    required: boolean;
+    section: string;
+    description: string;
+    optionalSetup?: string;
+  } | null;
   uses: readonly string[];
   guides: readonly DocLink[];
 }
@@ -141,6 +149,7 @@ interface WidgetManifest extends WidgetSummary {
       control: string;
       options?: { label: string }[];
       acceptedDataSourceKinds?: string[];
+      required?: boolean;
       ui?: {
         section?: string;
         order?: number;
@@ -679,6 +688,16 @@ function publicWidget(
                   name,
               ),
           fromPlugin: owner !== null,
+          // Source-driven Widgets need a Data section to show content even
+          // when their schema accepts an initially empty selector. An
+          // optional selector in Content (Website URL variables) does not.
+          required: source.required ?? source.ui?.section === "data",
+          section:
+            optionGroups.find(
+              ([section]) => section === source.ui?.section,
+            )?.[1] ?? "Content",
+          description: source.description ?? "",
+          optionalSetup: notes?.optionalDataSetup,
         }
       : null,
     uses: notes?.uses ?? [],

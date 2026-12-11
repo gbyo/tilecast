@@ -1,17 +1,6 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { History, Trash2 } from "lucide-react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "../../components/ui/alert-dialog";
+import { useConfirm } from "../../components/ConfirmDialog";
 import { Button } from "../../components/ui/button";
 import {
   Item,
@@ -46,7 +35,7 @@ export function PackageManagement({
   onRollback: () => void;
 }) {
   const { t } = useTranslation(["plugins", "common"]);
-  const [open, setOpen] = useState(false);
+  const { confirm, dialog: confirmDialog } = useConfirm();
   return (
     <DetailSection
       id="detail-management"
@@ -65,39 +54,27 @@ export function PackageManagement({
             </ItemDescription>
           </ItemContent>
           <ItemActions className={actionsClass}>
-            <AlertDialog open={open} onOpenChange={setOpen}>
-              <AlertDialogTrigger
-                render={<Button variant="outline" disabled={pending} />}
-              >
-                {pending && (
-                  <Spinner data-icon="inline-start" aria-hidden="true" />
-                )}
-                {t("plugins:packages.rollback")}
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>
-                    {t("plugins:storeDetail.management.confirmTitle")}
-                  </AlertDialogTitle>
-                  <AlertDialogDescription>
-                    {t("plugins:storeDetail.management.confirmBody", { name })}
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>
-                    {t("common:actions.cancel")}
-                  </AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={() => {
-                      setOpen(false);
-                      onRollback();
-                    }}
-                  >
-                    {t("plugins:packages.rollback")}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+            <Button
+              variant="outline"
+              disabled={pending}
+              onClick={() => {
+                void confirm({
+                  title: t("plugins:storeDetail.management.confirmTitle"),
+                  body: t("plugins:storeDetail.management.confirmBody", {
+                    name,
+                  }),
+                  action: t("plugins:packages.rollback"),
+                }).then((confirmed) => {
+                  if (confirmed) onRollback();
+                });
+              }}
+            >
+              {pending && (
+                <Spinner data-icon="inline-start" aria-hidden="true" />
+              )}
+              {t("plugins:packages.rollback")}
+            </Button>
+            {confirmDialog}
           </ItemActions>
         </Item>
       </ItemGroup>
@@ -106,9 +83,9 @@ export function PackageManagement({
 }
 
 /**
- * Removal, alone and small. The confirmation is an AlertDialog whose final
- * action is destructive; a blocked removal renders with the content it names
- * right here, where the person just asked for it.
+ * Removal, alone and small. The confirmation's final action is
+ * destructive; a blocked removal renders with the content it names right
+ * here, where the person just asked for it.
  */
 export function PackageDangerZone({
   packageId,
@@ -122,7 +99,7 @@ export function PackageDangerZone({
   onRemove: () => void;
 }) {
   const { t } = useTranslation(["plugins", "common"]);
-  const [open, setOpen] = useState(false);
+  const { confirm, dialog: confirmDialog } = useConfirm();
   return (
     <section aria-labelledby="detail-danger" className="grid gap-3">
       <h2
@@ -143,40 +120,24 @@ export function PackageDangerZone({
           </ItemDescription>
         </ItemContent>
         <ItemActions className={actionsClass}>
-          <AlertDialog open={open} onOpenChange={setOpen}>
-            <AlertDialogTrigger
-              render={<Button variant="destructive" disabled={pending} />}
-            >
-              {pending && (
-                <Spinner data-icon="inline-start" aria-hidden="true" />
-              )}
-              {t("plugins:packages.remove")}
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>
-                  {t("plugins:packages.removeConfirmTitle")}
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                  {t("plugins:packages.removeConfirmBody", { packageId })}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>
-                  {t("common:actions.cancel")}
-                </AlertDialogCancel>
-                <AlertDialogAction
-                  variant="destructive"
-                  onClick={() => {
-                    setOpen(false);
-                    onRemove();
-                  }}
-                >
-                  {t("plugins:packages.remove")}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          <Button
+            variant="destructive"
+            disabled={pending}
+            onClick={() => {
+              void confirm({
+                title: t("plugins:packages.removeConfirmTitle"),
+                body: t("plugins:packages.removeConfirmBody", { packageId }),
+                action: t("plugins:packages.remove"),
+                destructive: true,
+              }).then((confirmed) => {
+                if (confirmed) onRemove();
+              });
+            }}
+          >
+            {pending && <Spinner data-icon="inline-start" aria-hidden="true" />}
+            {t("plugins:packages.remove")}
+          </Button>
+          {confirmDialog}
         </ItemActions>
       </Item>
     </section>

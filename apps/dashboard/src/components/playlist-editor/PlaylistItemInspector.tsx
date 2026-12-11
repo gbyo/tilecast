@@ -1,18 +1,8 @@
 import { AlertCircle, Info, Trash2, X } from "lucide-react";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PlaylistItem, PlaylistItemInput } from "../../api/types";
 import { useFormatLocale } from "../../i18n";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "../ui/alert-dialog";
+import { useConfirm } from "../ConfirmDialog";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button } from "../ui/button";
 import {
@@ -215,7 +205,7 @@ export function PlaylistItemInspectorBody({
     item.assetType === "widget" || item.assetType === "layout"
       ? deliveryOptions.filter((option) => option.value === "stream")
       : deliveryOptions;
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const set = <K extends keyof PlaylistItemInput>(
     key: K,
     value: PlaylistItemInput[K],
@@ -596,7 +586,18 @@ export function PlaylistItemInspectorBody({
                 <Button
                   type="button"
                   variant="destructive"
-                  onClick={() => setConfirmingDelete(true)}
+                  onClick={() => {
+                    void confirm({
+                      title: t("inspector.removeTitle", {
+                        name: item.assetName,
+                      }),
+                      body: t("inspector.removeDescription"),
+                      action: t("inspector.removeItem"),
+                      destructive: true,
+                    }).then((confirmed) => {
+                      if (confirmed) onDelete();
+                    });
+                  }}
                 >
                   <Trash2 aria-hidden="true" />
                   {t("inspector.removeItem")}
@@ -617,35 +618,7 @@ export function PlaylistItemInspectorBody({
           </>
         )}
       </FieldGroup>
-      <AlertDialog
-        open={confirmingDelete}
-        onOpenChange={(open) => {
-          if (!open) setConfirmingDelete(false);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("inspector.removeTitle", { name: item.assetName })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("inspector.removeDescription")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common:actions.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() => {
-                setConfirmingDelete(false);
-                onDelete();
-              }}
-            >
-              {t("inspector.removeItem")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {confirmDialog}
     </>
   );
 }

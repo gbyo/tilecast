@@ -478,6 +478,7 @@ function FixturePresentation() {
   const [count, setCount] = useState(0);
   const [action, setAction] = useState<string | null>(null);
   const [dialog, setDialog] = useState(false);
+  const [returned, setReturned] = useState<boolean[]>([]);
   usePresentationChrome(
     {
       header: {
@@ -518,6 +519,18 @@ function FixturePresentation() {
       <button type="button" onClick={() => setDialog(true)}>
         Open dialog
       </button>
+      <p>Input {JSON.stringify(presentation?.input ?? null)}</p>
+      <button
+        type="button"
+        onClick={() =>
+          void presentation
+            ?.complete("playlist-selection", { kind: "playlist", id: "lobby" })
+            .then((accepted) => setReturned((all) => [...all, accepted]))
+        }
+      >
+        Return lobby
+      </button>
+      <p>Returned {returned.join(",")}</p>
       <Dialog open={dialog} onOpenChange={setDialog}>
         <DialogContent>
           <DialogTitle>Nested dialog</DialogTitle>
@@ -615,6 +628,39 @@ describe("the presentation page", () => {
     expect(
       await screen.findByRole("button", { name: "Count 0" }),
     ).toBeVisible();
+  });
+
+  it("returns one validated result to the caller that asked for it", async () => {
+    const { host } = await bootPresentationPage();
+    host.deliver("presentation/show", {
+      presentationId: "p-1",
+      path: "/__native/modal/fixture/a",
+      input: { kinds: ["playlist"] },
+      result: "playlist-selection",
+    });
+    expect(
+      await screen.findByText('Input {"kinds":["playlist"]}'),
+    ).toBeVisible();
+    const button = screen.getByRole("button", { name: "Return lobby" });
+    await userEvent.click(button);
+    await userEvent.click(button);
+    expect(await screen.findByText("Returned true,false")).toBeVisible();
+    expect(host.ofType("presentation/complete")).toEqual([
+      { presentationId: "p-1", value: { kind: "playlist", id: "lobby" } },
+    ]);
+  });
+
+  it("returns nothing when the caller awaits no result", async () => {
+    const { host } = await bootPresentationPage();
+    host.deliver("presentation/show", {
+      presentationId: "p-1",
+      path: "/__native/modal/fixture/a",
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Return lobby" }),
+    );
+    expect(await screen.findByText("Returned false")).toBeVisible();
+    expect(host.ofType("presentation/complete")).toEqual([]);
   });
 
   it("refuses routes Studio does not have and paths outside the tree", async () => {

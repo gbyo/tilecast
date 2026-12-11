@@ -69,6 +69,9 @@ import { SecurityPage } from "./pages/SecurityPage";
 import { LayoutsPage } from "./pages/LayoutsPage";
 import { LayoutEditorPage } from "./pages/LayoutEditorPage";
 import { LayoutPreviewPage } from "./pages/LayoutPreviewPage";
+import { PlaylistPickerPresentation } from "./components/content-picker/PlaylistPickerPresentation";
+import { ContentPickerPresentation } from "./components/content-picker/ContentPicker";
+import { DataSourcePickerPresentation } from "./content/DataSourcePicker";
 import { WidgetsPage } from "./pages/WidgetsPage";
 import { WidgetEditorPage } from "./pages/WidgetEditorPage";
 import { DataSourceEditorPage, DataSourcesPage } from "./pages/DataSourcesPage";
@@ -135,6 +138,9 @@ const presentationRoutes: RouteObject[] = [
   { path: "playlist-preview/:id", element: <PlaylistPreviewPage /> },
   { path: "asset/:id", element: <MediaAssetPresentation /> },
   { path: "playlist-create", element: <PlaylistCreatePresentation /> },
+  { path: "playlist-picker", element: <PlaylistPickerPresentation /> },
+  { path: "content-picker", element: <ContentPickerPresentation /> },
+  { path: "data-source-picker", element: <DataSourcePickerPresentation /> },
   { path: "playlist-history/:id", element: <PlaylistHistoryPresentation /> },
   { path: "playlist-item/:id/:itemId", element: <PlaylistItemPresentation /> },
   {

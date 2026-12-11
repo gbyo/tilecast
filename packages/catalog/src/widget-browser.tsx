@@ -112,10 +112,14 @@ export function WidgetBrowser<T extends WidgetListing>({
   const label = (name: WidgetCategoryFilter) => widgetCategoryLabel(t, name);
 
   return (
-    <div className="grid min-w-0 gap-x-8 gap-y-5 @4xl/explorer:grid-cols-[11rem_minmax(0,1fr)]">
+    <div
+      className="grid min-w-0 gap-x-8 gap-y-5 @4xl/explorer:grid-cols-[11rem_minmax(0,1fr)]"
+      data-widget-browser=""
+    >
       {/* The rail: categories with how many Widgets each one holds. */}
       <ToggleGroup
         orientation="vertical"
+        data-needs-script=""
         spacing={0.5}
         aria-label={t("widgets.gallery.categoriesLabel")}
         className="sticky top-6 hidden w-full self-start @4xl/explorer:flex"

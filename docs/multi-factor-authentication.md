@@ -53,18 +53,26 @@ While a policy covers a role, the last remaining factor on such an account canno
 Tilecast has no email delivery, so there is no self-service reset link. Three paths exist, in order of preference:
 
 1. **Recovery codes.** Ten single-use codes, generated from My Account → Sign-in security and shown exactly once. Regenerating invalidates every unused code.
-2. **An Owner or Administrator resets the account.** Settings → Users → edit the account → **Reset** under Two-step verification. This clears the authenticator, every passkey, and all recovery codes, signs the account out everywhere, and writes an audit entry. The usual role rules apply: only an Owner may reset an Owner or Administrator.
-3. **Break-glass on the server.** When the only Owner is locked out and no other administrator can help, run on the server host:
+2. **An Owner or Administrator resets the account.** Settings → Users → edit the account → **Reset** under Two-step verification. This clears the authenticator, every passkey, and all recovery codes, signs the account out everywhere, and writes an audit entry. The usual role rules apply: only an Owner may reset an Owner or Administrator. Nobody can reset their own account this way, because it does not ask for the password.
+3. **Break-glass on the server.** When the only Owner is locked out, run on the server host. For Container, run from the directory with `compose.yml`:
 
    ```sh
-   tilecast-server mfa reset owner@example.org
+   docker compose exec server tilecast-server mfa reset owner@example.org
    ```
 
    It reads the same `TILECAST_*` environment variables as the server, prompts for confirmation, and does the same thing as the Studio reset. It requires shell access and database credentials, which is a materially higher bar than a password.
 
-   Add `--yes` to skip the prompt in a script. Like `tilecast-server restore apply`, flags come **before** the username. `tilecast-server mfa reset --yes owner@example.org`. The reverse order is parsed as two positional arguments and prints usage.
+   Add `--yes` to skip the prompt in a script. Like `tilecast-server restore apply`, flags come **before** the username: `docker compose exec -T server tilecast-server mfa reset --yes owner@example.org`. The reverse order is parsed as two positional arguments and prints usage.
 
 After any reset the account signs in with its password alone and is asked to enroll again if a policy covers it.
+
+A forgotten password has two paths. An Owner or Administrator sets a new password in Settings → Users for an account they can manage. Only an Owner can change another Owner's password. When nobody who can manage the account can sign in, run on the server host. For Container, use the directory with `compose.yml`:
+
+```sh
+docker compose exec server tilecast-server user set-password owner@example.org
+```
+
+On a terminal it asks for the new password twice without echo. Otherwise it reads one line from standard input. Use `docker compose exec -T` with a protected stdin source for scripts. The password is not an argument to `tilecast-server`; do not put a literal password in a shell command, where it can appear in shell history or process arguments. The password must be 12 to 1024 bytes in UTF-8. The command signs the account out everywhere, keeps its second factors, and records `auth.password_set_from_host` with no acting user. It does not reactivate a deactivated account.
 
 ## Passkey experience
 

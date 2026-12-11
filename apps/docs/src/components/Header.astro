@@ -5,18 +5,18 @@ import SocialIcons from "@astrojs/starlight/components/SocialIcons.astro";
 import Search from "@astrojs/starlight/components/Search.astro";
 import ThemeSelect from "@astrojs/starlight/components/ThemeSelect.astro";
 import AnalyticsConsent from "./AnalyticsConsent.astro";
-import { isProductPath } from "../site-routes.mjs";
+import { isCatalogPath, isNewsPath, isProductPath } from "../site-routes.mjs";
 
 const isProductPage = isProductPath(Astro.url.pathname);
-const sections = ["/news/", "/plugins/", "/widgets/"];
-const current = (href: string) => Astro.url.pathname === href
-  ? "page" : sections.includes(href) && Astro.url.pathname.startsWith(href) ? "location" : undefined;
+const path = Astro.url.pathname;
+const current = (href: string) => {
+  if (path === href) return "page";
+  if (href === "/news/" && isNewsPath(path)) return "location";
+  if (href === "/features/" && isCatalogPath(path)) return "location";
+};
 const links = [
   { label: "Features", href: "/features/" },
-  { label: "Plugins", href: "/plugins/" },
-  { label: "Widgets", href: "/widgets/" },
   { label: "Docs", href: "/getting-started/" },
-  { label: "Guides", href: "/guides/" },
   { label: "News", href: "/news/" },
   { label: "Download", href: "/download/" },
 ];
@@ -255,10 +255,64 @@ const links = [
     padding: 0.625rem;
     overscroll-behavior: contain;
     color: var(--tc-text-primary);
-    background: var(--tc-bg-surface);
-    border: 1px solid var(--tc-border-default);
-    border-radius: var(--tc-radius-card);
-    box-shadow: var(--sl-shadow-md);
+    background: var(--tc-site-surface);
+    border: 1px solid color-mix(
+      in srgb,
+      var(--tc-site-border) 85%,
+      var(--tc-site-ink)
+    );
+    border-radius: var(--tc-radius-overlay);
+    box-shadow: var(--tc-shadow-overlay);
+    opacity: 0;
+    transform: translateY(-0.375rem) scale(0.98);
+    transform-origin: top right;
+    pointer-events: none;
+  }
+
+  .home-menu:popover-open {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .home-menu::backdrop {
+    background-color: rgb(0 0 0 / 20%);
+    opacity: 0;
+    /* Keep the trigger and native light dismissal available. */
+    pointer-events: none;
+  }
+
+  .home-menu:popover-open::backdrop {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .home-menu {
+      /* Retain the top layer through the closing transition. */
+      transition:
+        opacity var(--tc-motion-standard) var(--tc-ease-standard),
+        transform var(--tc-motion-standard) var(--tc-ease-standard),
+        display var(--tc-motion-standard) allow-discrete,
+        overlay var(--tc-motion-standard) allow-discrete;
+    }
+
+    .home-menu::backdrop {
+      transition:
+        opacity var(--tc-motion-standard, 180ms) ease-out,
+        display var(--tc-motion-standard, 180ms) allow-discrete,
+        overlay var(--tc-motion-standard, 180ms) allow-discrete;
+    }
+
+    @starting-style {
+      .home-menu:popover-open {
+        opacity: 0;
+        transform: translateY(-0.375rem) scale(0.98);
+      }
+
+      .home-menu:popover-open::backdrop {
+        opacity: 0;
+      }
+    }
   }
 
   .home-nav a[aria-current] {
