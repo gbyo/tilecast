@@ -1,8 +1,9 @@
-import { isValidElement } from "react";
+import { isValidElement, type ReactElement } from "react";
 import type { RouteObject } from "react-router";
 import { describe, expect, it } from "vitest";
 import type { PluginManifestInput } from "@tilecast/plugin-sdk/manifest";
 import { studioRoutes } from "../App";
+import { RouteErrorBoundary } from "../components/RouteErrorBoundary";
 import {
   discoverStudioPlugins,
   hasStudioRoute,
@@ -252,8 +253,42 @@ describe("Studio plugin discovery", () => {
     expect(isValidElement(top[0]?.element)).toBe(true);
     const app = pluginStandaloneRouteObjects({ topLevel: false }, plugins);
     expect(app.map((route) => route.path)).toEqual(["/tally-inbox"]);
-    // No gate means no wrapper element.
+    // No gate means no wrapper element inside the Studio chrome.
     expect(app[0]?.element).toBeUndefined();
+  });
+
+  it("requires plugins.use for in-chrome routes and bounds top-level ones", () => {
+    const plugins = discoverSample(
+      "sample_tally",
+      "/plugins/sample-tally",
+      ["/tally", "/tally-inbox"],
+      [
+        {
+          path: "/tally",
+          gate: "none",
+          topLevel: true,
+          children: [{ index: true, element: <p>Tally</p> }],
+        },
+        {
+          path: "/tally-inbox",
+          gate: "none",
+          topLevel: false,
+          children: [{ index: true, element: <p>Inbox</p> }],
+        },
+      ],
+    );
+    const [inChrome] = pluginStandaloneRouteObjects(
+      { topLevel: false },
+      plugins,
+    );
+    expect(inChrome?.handle).toMatchObject({
+      pluginStandaloneRoute: "sample_tally",
+      capabilities: ["plugins.use"],
+    });
+    const [top] = pluginStandaloneRouteObjects({ topLevel: true }, plugins);
+    expect(top?.handle).not.toHaveProperty("capabilities");
+    expect(isValidElement(top?.element)).toBe(true);
+    expect((top?.element as ReactElement).type).toBe(RouteErrorBoundary);
   });
 
   it("refuses standalone routes that collide or escape their declaration", () => {
