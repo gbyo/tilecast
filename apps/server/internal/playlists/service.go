@@ -737,7 +737,10 @@ func (s *Service) validateItem(ctx context.Context, q interface {
 	if input.LayoutID != nil {
 		input = normalizeItemDefaults(input, "layout")
 		var published bool
-		err := q.QueryRow(ctx, `SELECT published_revision_id IS NOT NULL FROM layouts WHERE id=$1 AND deleted_at IS NULL FOR SHARE`, *input.LayoutID).Scan(&published)
+		// Layout deletion explicitly takes FOR UPDATE. KEY SHARE fences it
+		// without blocking non-key draft/publication writes that may themselves
+		// hold a playlist dependency lock.
+		err := q.QueryRow(ctx, `SELECT published_revision_id IS NOT NULL FROM layouts WHERE id=$1 AND deleted_at IS NULL FOR KEY SHARE`, *input.LayoutID).Scan(&published)
 		if errors.Is(err, pgx.ErrNoRows) || !published {
 			return input, assetInfo{}, errors.New("Layout must be published before it can be added")
 		}
