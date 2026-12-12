@@ -390,15 +390,32 @@ func (s *Service) FinishPasskeyLogin(ctx context.Context, token string, response
 	}
 
 	var matched User
-	handler := func(rawID, userHandle []byte) (webauthn.User, error) {
-		user, err := s.userByWebAuthnHandle(ctx, userHandle)
-		if err != nil {
-			return nil, err
+	var credential *webauthn.Credential
+	if record.userID != nil {
+		// A second-factor ceremony names its account, so the library's
+		// discoverable path, which refuses a session that names one, cannot
+		// verify it.
+		user, loadErr := s.loadUser(ctx, *record.userID)
+		if loadErr != nil {
+			return Session{}, loadErr
+		}
+		subject, subjectErr := s.webauthnUser(ctx, user, false)
+		if subjectErr != nil {
+			return Session{}, subjectErr
 		}
 		matched = user
-		return s.webauthnUser(ctx, user, false)
+		credential, err = s.webauthn.ValidateLogin(subject, session, response)
+	} else {
+		handler := func(rawID, userHandle []byte) (webauthn.User, error) {
+			user, err := s.userByWebAuthnHandle(ctx, userHandle)
+			if err != nil {
+				return nil, err
+			}
+			matched = user
+			return s.webauthnUser(ctx, user, false)
+		}
+		credential, err = s.webauthn.ValidateDiscoverableLogin(handler, session, response)
 	}
-	credential, err := s.webauthn.ValidateDiscoverableLogin(handler, session, response)
 	if err != nil {
 		if errors.Is(err, ErrInactive) {
 			return Session{}, ErrInactive
