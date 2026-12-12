@@ -224,3 +224,60 @@ func TestGroupTargetTheGroupAlreadyHadSurvivesALeavingMember(t *testing.T) {
 	}
 	wantTargets(t, env.targets(t, both), "group:"+group.ID.String(), "screen:"+screen.String())
 }
+
+func TestExplicitlyReaddedGroupTargetSurvivesMemberRemoval(t *testing.T) {
+	env := newGroupScheduleEnv(t)
+	group, err := env.service.CreateGroup(env.ctx, env.owner, "Lobby", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := env.service.CreateGroup(env.ctx, env.owner, "Hallway", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	leaver, stayer := env.screen("Leaver"), env.screen("Stayer")
+	id := env.schedule("Own", [2]any{"screen", leaver})
+	for _, screen := range []uuid.UUID{leaver, stayer} {
+		if err := env.service.AddScreen(env.ctx, group.ID, screen, env.owner); err != nil {
+			t.Fatal(err)
+		}
+	}
+	start, end := "07:00", "08:00"
+	in := scheduling.Input{
+		Name: "Own", PlaylistID: env.playlist, Type: "weekly", Timezone: "UTC",
+		Enabled: true, DailyStart: &start, DailyEnd: &end, DaysOfWeek: []int{1},
+		Targets: []scheduling.Target{{Type: "group", ID: other.ID}},
+	}
+	if _, err := env.service.Update(env.ctx, id, env.owner, in); err != nil {
+		t.Fatal(err)
+	}
+	in.Targets = append(in.Targets, scheduling.Target{Type: "group", ID: group.ID})
+	if _, err := env.service.Update(env.ctx, id, env.owner, in); err != nil {
+		t.Fatal(err)
+	}
+	if err := env.service.RemoveScreen(env.ctx, group.ID, leaver, env.owner); err != nil {
+		t.Fatal(err)
+	}
+	wantTargets(t, env.targets(t, id), "group:"+group.ID.String(), "group:"+other.ID.String(), "screen:"+leaver.String())
+}
+
+func TestDeletingLastLiveGroupDisablesScheduleWithStaleTargets(t *testing.T) {
+	env := newGroupScheduleEnv(t)
+	east, err := env.service.CreateGroup(env.ctx, env.owner, "East", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	west, err := env.service.CreateGroup(env.ctx, env.owner, "West", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := env.schedule("Both", [2]any{"group", east.ID}, [2]any{"group", west.ID})
+	// Earlier releases left the deleted group's target row in place.
+	env.exec(`UPDATE screen_groups SET deleted_at=now() WHERE id=$1`, east.ID)
+	if err := env.service.DeleteGroup(env.ctx, west.ID, env.owner); err != nil {
+		t.Fatal(err)
+	}
+	if env.enabled(t, id) {
+		t.Fatal("schedule with only deleted group targets remained enabled")
+	}
+}
