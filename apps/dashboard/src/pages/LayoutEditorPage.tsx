@@ -2310,7 +2310,10 @@ export function LayoutEditorPage() {
               ? before.y + appliedY
               : Math.max(
                   0,
-                  Math.min(next.canvas.height - p.height, before.y + y - root.y),
+                  Math.min(
+                    next.canvas.height - p.height,
+                    before.y + y - root.y,
+                  ),
                 );
         }
       });

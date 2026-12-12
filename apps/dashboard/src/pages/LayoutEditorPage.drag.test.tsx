@@ -412,9 +412,7 @@ describe("Layout editor drag: canvas shrink recovery", () => {
     fireEvent.change(within(settings).getByLabelText("Width"), {
       target: { value: "900" },
     });
-    const [group] = Array.from(
-      container.querySelectorAll(".layout-placement"),
-    );
+    const [group] = Array.from(container.querySelectorAll(".layout-placement"));
     dragBy(group!, -200, 20);
     await waitFor(
       () => {
