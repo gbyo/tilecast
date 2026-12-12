@@ -213,6 +213,35 @@ func TestUploadFinalizationRecoveryAcrossFailureBoundaries(t *testing.T) {
 		t.Fatalf("registration retry did not finalize upload: %q", current)
 	}
 
+	// Cancelling after a move but before asset registration must remove the
+	// journaled final file as well as the temporary source.
+	cancelled := createAndFill("cancelled-finalization.png")
+	service.SetFinalizationHooks(FinalizationHooks{
+		BeforeRegistrationCommit: func() error { return context.Canceled },
+	})
+	if _, err := service.FinalizeUpload(ctx, cancelled.ID, owner.User.ID); err == nil {
+		t.Fatal("expected interrupted registration")
+	}
+	current, finalKey = status(cancelled.ID)
+	if current != string(UploadFinalizing) || finalKey == nil {
+		t.Fatalf("interrupted registration state=%q final=%v", current, finalKey)
+	}
+	if _, err := storage.Stat(*finalKey); err != nil {
+		t.Fatalf("expected moved object: %v", err)
+	}
+	service.SetFinalizationHooks(FinalizationHooks{})
+	if err := service.CancelUpload(ctx, cancelled.ID, owner.User.ID); err != nil {
+		t.Fatal(err)
+	}
+	if current, _ = status(cancelled.ID); current != string(UploadCancelled) {
+		t.Fatalf("cancelled state=%q", current)
+	}
+	for _, key := range []string{UploadKey(cancelled.ID), *finalKey} {
+		if _, err := storage.Stat(key); !os.IsNotExist(err) {
+			t.Fatalf("cancelled object %s remains: %v", key, err)
+		}
+	}
+
 	// A failure before identity persistence is also safe: no final object is
 	// published and the next attempt can continue from the temporary source.
 	identity := createAndFill("identity-failure.png")
