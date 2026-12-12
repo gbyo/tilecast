@@ -827,13 +827,6 @@ func (s *Service) Create(ctx context.Context, user uuid.UUID, in Input) (Record,
 	if err := s.validateInput(ctx, in); err != nil {
 		return Record{}, err
 	}
-	var count int
-	if err := s.db.QueryRow(ctx, `SELECT count(*) FROM schedules WHERE deleted_at IS NULL`).Scan(&count); err != nil {
-		return Record{}, err
-	}
-	if count >= s.limits.MaxSchedules {
-		return Record{}, ErrLimit
-	}
 	id := ids.New(ctx)
 	if err := s.write(ctx, id, user, in, true); err != nil {
 		return Record{}, err
@@ -900,6 +893,20 @@ func (s *Service) write(ctx context.Context, id, user uuid.UUID, in Input, creat
 		return err
 	}
 	defer tx.Rollback(ctx)
+	if create {
+		// The limit check and the insert share this lock, so concurrent
+		// creations cannot each see room for one more schedule.
+		if _, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('tilecast.schedules.create', 0))`); err != nil {
+			return err
+		}
+		var count int
+		if err = tx.QueryRow(ctx, `SELECT count(*) FROM schedules WHERE deleted_at IS NULL`).Scan(&count); err != nil {
+			return err
+		}
+		if count >= s.limits.MaxSchedules {
+			return ErrLimit
+		}
+	}
 	// Lock each screen target, then normalize under that lock. A membership
 	// change locks the same screen row, so a screen that joins a group after
 	// the pre-check is stored as its group target, not as a screen-only target.
@@ -941,6 +948,16 @@ func (s *Service) write(ctx context.Context, id, user uuid.UUID, in Input, creat
 	if in.PlaylistID != uuid.Nil {
 		var live bool
 		if err = tx.QueryRow(ctx, `SELECT TRUE FROM playlists WHERE id=$1 AND deleted_at IS NULL FOR SHARE`, in.PlaylistID).Scan(&live); errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		} else if err != nil {
+			return err
+		}
+	}
+	if in.LayoutID != nil {
+		// A Layout deletion locks the row and counts its uses, so this schedule
+		// either commits first and blocks the deletion, or sees it deleted.
+		var live bool
+		if err = tx.QueryRow(ctx, `SELECT TRUE FROM layouts WHERE id=$1 AND deleted_at IS NULL AND published_revision_id IS NOT NULL FOR SHARE`, in.LayoutID).Scan(&live); errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		} else if err != nil {
 			return err
