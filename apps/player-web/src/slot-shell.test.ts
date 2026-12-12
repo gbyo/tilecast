@@ -28,10 +28,25 @@ describe("slotShell", () => {
           "Content-Length": "13",
           "Content-Encoding": "br",
           "Content-Range": "bytes 0-12/13",
+          "ETag": '"original"',
+          "Content-Security-Policy": "frame-ancestors 'none'",
+          "X-Frame-Options": "DENY",
+          "Permissions-Policy": "camera=()",
+          "Referrer-Policy": "no-referrer",
+          "X-Content-Type-Options": "nosniff",
+          "Cache-Control": "no-store",
         },
       }),
       SLOT,
     );
-    expect([...response.headers.keys()]).toEqual(["content-type"]);
+    expect(Object.fromEntries(response.headers)).toEqual({
+      "cache-control": "no-store",
+      "content-security-policy": "frame-ancestors 'none'",
+      "content-type": "text/html",
+      "permissions-policy": "camera=()",
+      "referrer-policy": "no-referrer",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+    });
   });
 });
