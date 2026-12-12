@@ -141,6 +141,8 @@ export function PlaylistAuthoringBar({
     const value = Number(durationDraft);
     if (durationDraft && Number.isFinite(value) && value > 0) {
       onImageDurationChange(value);
+    } else {
+      setDurationDraft(savedSeconds === undefined ? "" : String(savedSeconds));
     }
   };
 
@@ -263,7 +265,6 @@ export function PlaylistAuthoringBar({
                 onKeyDown={(event) => {
                   if (event.key === "Enter") {
                     event.preventDefault();
-                    commitImageDuration();
                     event.currentTarget.blur();
                   }
                 }}
