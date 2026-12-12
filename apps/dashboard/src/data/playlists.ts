@@ -4,8 +4,12 @@ import { hasNextPage } from "../api/pagination";
 
 export const playlistKeys = {
   all: ["playlists"] as const,
-  list: (search = "") => [...playlistKeys.all, "list", { search }] as const,
-  pages: (search = "") => [...playlistKeys.all, "library", search] as const,
+  /** Every list query, whatever its search. */
+  lists: () => [...playlistKeys.all, "list"] as const,
+  /** Every library page query, whatever its search. */
+  libraries: () => [...playlistKeys.all, "library"] as const,
+  list: (search = "") => [...playlistKeys.lists(), { search }] as const,
+  pages: (search = "") => [...playlistKeys.libraries(), search] as const,
   detail: (id: string) => [...playlistKeys.all, id] as const,
   revisionLists: ["playlist-revisions"] as const,
   revisions: (id: string) => [...playlistKeys.revisionLists, id] as const,
