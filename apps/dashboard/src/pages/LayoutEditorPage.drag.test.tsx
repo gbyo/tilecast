@@ -16,7 +16,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
 import { toast } from "../components/ui/toast";
 import * as authModule from "../auth/AuthProvider";
-import type { Asset, Layout, LayoutDocument } from "../api/types";
+import type {
+  Asset,
+  Layout,
+  LayoutDocument,
+  LayoutPlacement,
+} from "../api/types";
 import * as previewCapture from "../content/widgetPreviewCapture";
 import { createPrimitivePlacement, LayoutEditorPage } from "./LayoutEditorPage";
 
@@ -48,7 +53,7 @@ if (!Element.prototype.scrollIntoView)
 // `canvas.height - height` are not multiples of 10 either. This is what
 // exposes the bug: snapping the clamped edge position rounds it back out of
 // bounds.
-function buildLayout(): Layout {
+function buildLayout(placements?: LayoutPlacement[]): Layout {
   const placement = {
     ...createPrimitivePlacement("text", canvas),
     x: 100,
@@ -63,7 +68,11 @@ function buildLayout(): Layout {
     orientation: "landscape",
     canvasWidth: canvas.width,
     canvasHeight: canvas.height,
-    draft: { schemaVersion: 2, canvas, placements: [placement] },
+    draft: {
+      schemaVersion: 2,
+      canvas,
+      placements: placements ?? [placement],
+    },
     draftRevision: 1,
     hasUnpublishedChanges: false,
     dependencies: [],
@@ -85,8 +94,11 @@ function mockAuth(canPublish = false) {
   } as unknown as ReturnType<typeof authModule.useAuth>);
 }
 
-function renderLayoutEditor(assets: Asset[] = []) {
-  const layout = buildLayout();
+function renderLayoutEditor(
+  assets: Asset[] = [],
+  placements?: LayoutPlacement[],
+) {
+  const layout = buildLayout(placements);
   vi.spyOn(api, "layout").mockResolvedValue(layout);
   // Mirror the server's type filter: the unfiltered resolution page sees
   // every asset while each Recent-shelf pool sees only its own section.
@@ -202,6 +214,98 @@ async function openLayers() {
 }
 
 const saveStatus = () => screen.getAllByRole("status")[0]!;
+
+function box(
+  id: string,
+  kind: "text" | "group",
+  rect: { x: number; y: number; width: number; height: number },
+  extra: Partial<LayoutPlacement> = {},
+): LayoutPlacement {
+  return {
+    ...createPrimitivePlacement(kind, canvas),
+    id,
+    name: id,
+    ...rect,
+    ...extra,
+  };
+}
+
+// Selects placements the way the canvas does: a plain press, then shift-press.
+function selectAll(elements: Element[]) {
+  elements.forEach((element, index) => {
+    fireEvent.pointerDown(element, {
+      clientX: 0,
+      clientY: 0,
+      pointerId: 1,
+      shiftKey: index > 0,
+    });
+    fireEvent.pointerUp(window, { clientX: 0, clientY: 0, pointerId: 1 });
+  });
+}
+
+const left = (element: Element) =>
+  parseFloat((element as HTMLElement).style.left);
+const widthOf = (element: Element) =>
+  parseFloat((element as HTMLElement).style.width);
+
+describe("Layout editor drag: multi-selection", () => {
+  it("resizes only the dragged item and leaves the other selected items in place", async () => {
+    mockAuth();
+    const { container } = renderLayoutEditor(
+      [],
+      [
+        box("a", "text", { x: 100, y: 100, width: 200, height: 100 }),
+        box("b", "text", { x: 600, y: 100, width: 200, height: 100 }),
+      ],
+    );
+    await screen.findAllByText("New text");
+    const [a, b] = Array.from(container.querySelectorAll(".layout-placement"));
+    selectAll([a!, b!]);
+
+    const handles = screen.getAllByRole("button", { name: "Resize" });
+    expect(handles).toHaveLength(2);
+    dragBy(handles[0]!, 50, 0);
+
+    expect(widthOf(a!)).toBeCloseTo(pctOfWidth(250), 3);
+    expect(left(b!)).toBeCloseTo(pctOfWidth(600), 3);
+    expect(widthOf(b!)).toBeCloseTo(pctOfWidth(200), 3);
+  });
+
+  it("moves the children of every selected group, not only of the dragged item", async () => {
+    mockAuth();
+    const { container } = renderLayoutEditor(
+      [],
+      [
+        box("g", "group", { x: 100, y: 100, width: 400, height: 300 }),
+        box(
+          "c",
+          "text",
+          { x: 150, y: 150, width: 100, height: 50 },
+          { groupId: "g", layer: 2 },
+        ),
+        box(
+          "p",
+          "text",
+          { x: 1000, y: 100, width: 200, height: 100 },
+          {
+            layer: 3,
+          },
+        ),
+      ],
+    );
+    await screen.findAllByText("New text");
+    const [group, child, other] = Array.from(
+      container.querySelectorAll(".layout-placement"),
+    );
+    // Select the group, then the unrelated item, and drag the unrelated one.
+    selectAll([group!, other!]);
+    dragBy(other!, 20, 0);
+
+    expect(left(other!)).toBeCloseTo(pctOfWidth(1020), 3);
+    expect(left(group!)).toBeCloseTo(pctOfWidth(120), 3);
+    expect(left(child!)).toBeCloseTo(pctOfWidth(170), 3);
+  });
+});
 
 describe("Layout editor drag: snap-then-clamp", () => {
   it("keeps a dragged item fully inside the canvas even when snapping would push it out of bounds", async () => {

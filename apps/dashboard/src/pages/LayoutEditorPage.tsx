@@ -2198,9 +2198,17 @@ export function LayoutEditorPage() {
       : new Set(event.shiftKey ? [...selection, item.id] : [item.id]);
     if (!selection.has(item.id)) setSelection(active);
     const start = { x: event.clientX, y: event.clientY };
+    // A resize changes the dragged item and the children of its group only.
+    // A move carries every selected item with the children of every selected
+    // group, so a group box never leaves its members behind.
     const initial = new Map(
       sourceDocument.placements
-        .filter((p) => active.has(p.id) || p.groupId === item.id)
+        .filter((p) =>
+          resize
+            ? p.id === item.id || p.groupId === item.id
+            : active.has(p.id) ||
+              (p.groupId !== undefined && active.has(p.groupId)),
+        )
         .map((p) => [p.id, clone(p)]),
     );
     const beforeDocument = clone(sourceDocument);
