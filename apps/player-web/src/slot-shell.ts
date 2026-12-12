@@ -1,7 +1,6 @@
 /**
- * The cached shell with the install manifest of one managed slot. Only the
- * content type carries over: the cached response's Content-Length and
- * Content-Encoding describe the original bytes, not the rewritten text.
+ * The cached shell with the install manifest of one managed slot. Preserve the
+ * document policy headers, but not metadata describing the original bytes.
  */
 export async function slotShell(
   shell: Response,
@@ -12,7 +11,17 @@ export async function slotShell(
     `href="/player/${slot}/manifest.webmanifest"`,
   );
   const headers = new Headers();
-  const type = shell.headers.get("Content-Type");
-  if (type !== null) headers.set("Content-Type", type);
+  for (const name of [
+    "Content-Type",
+    "Content-Security-Policy",
+    "Referrer-Policy",
+    "Permissions-Policy",
+    "X-Content-Type-Options",
+    "X-Frame-Options",
+    "Cache-Control",
+  ]) {
+    const value = shell.headers.get(name);
+    if (value !== null) headers.set(name, value);
+  }
   return new Response(text, { status: 200, headers });
 }
