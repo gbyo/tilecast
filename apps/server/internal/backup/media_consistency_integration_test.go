@@ -201,3 +201,26 @@ func TestBackupToleratesAFileThatWasAlreadyMissing(t *testing.T) {
 		t.Fatalf("create: %v", err)
 	}
 }
+
+func TestArchiveDirectoryRetriesWhenEnumeratedFileDisappears(t *testing.T) {
+	root := t.TempDir()
+	file := filepath.Join(root, "media.jpg")
+	if err := os.WriteFile(file, []byte("jpg"), 0o640); err != nil {
+		t.Fatal(err)
+	}
+	// The exclusion callback runs after enumeration but before entry.Info.
+	// No archive writer is needed because the walk fails before adding a file.
+	component := fileComponent{
+		name: "media",
+		root: root,
+		exclude: func(rel string) bool {
+			if err := os.Remove(filepath.Join(root, rel)); err != nil {
+				t.Fatal(err)
+			}
+			return false
+		},
+	}
+	if _, err := archiveDirectory(context.Background(), nil, component); !errors.Is(err, errMediaChanged) {
+		t.Fatalf("archiveDirectory = %v, want errMediaChanged", err)
+	}
+}
