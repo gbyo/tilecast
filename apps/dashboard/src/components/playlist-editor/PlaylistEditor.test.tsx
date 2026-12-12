@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../api/client";
 import type { LayoutSummary, Playlist } from "../../api/types";
 import * as authModule from "../../auth/AuthProvider";
+import { playlistKeys } from "../../data/playlists";
 import { toast } from "../ui/toast";
 import { PlaylistEditorPage } from "./PlaylistEditor";
 import { builtinCapabilities } from "../../test/capabilities";
@@ -109,17 +110,16 @@ function mockServer(overrides: Partial<Playlist> = {}, canReadWidgets = true) {
   vi.spyOn(api, "packagePlaylists").mockResolvedValue([]);
 }
 
-function renderEditor() {
+const newClient = () =>
+  new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+function renderEditor(client = newClient()) {
   const router = createMemoryRouter(
     [{ path: "/playlists/:id", element: <PlaylistEditorPage /> }],
     { initialEntries: ["/playlists/p1"] },
   );
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
@@ -383,6 +383,27 @@ describe("PlaylistEditor panes", () => {
     );
     // The result is transient: nothing is inserted above the timeline.
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("keeps a half-typed image duration when the editor re-renders", async () => {
+    mockDesktop();
+    mockServer();
+    const client = newClient();
+    renderEditor(client);
+
+    const bar = await screen.findByRole("toolbar", {
+      name: "Playlist authoring",
+    });
+    const duration = within(bar).getByLabelText(
+      "Playlist image duration in seconds",
+    );
+    fireEvent.change(duration, { target: { value: "12" } });
+    // Any parent render rebuilds the summary object, here a selection change.
+    fireEvent.click(await screen.findByText("Alpha"));
+    await screen.findAllByText("Beta");
+    expect(
+      within(bar).getByLabelText("Playlist image duration in seconds"),
+    ).toHaveValue(12);
   });
 
   it("offers Layouts beside the primary add action", async () => {
@@ -790,7 +811,7 @@ describe("PlaylistEditor panes", () => {
   });
 });
 
-function renderEditorWithRoutes() {
+function renderEditorWithRoutes(client = newClient()) {
   const router = createMemoryRouter(
     [
       {
@@ -808,11 +829,7 @@ function renderEditorWithRoutes() {
     { initialEntries: ["/playlists/p1"] },
   );
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
@@ -850,6 +867,30 @@ describe("PlaylistEditor unsaved changes", () => {
       within(dialog).getByRole("button", { name: "Discard changes" }),
     );
     expect(await screen.findByText("Elsewhere")).toBeInTheDocument();
+  });
+
+  it("refreshes the library after deleting a playlist", async () => {
+    mockServer();
+    mockDesktop();
+    vi.spyOn(api, "deletePlaylist").mockResolvedValue(undefined);
+    const client = newClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    renderEditorWithRoutes(client);
+
+    await screen.findByRole("button", { name: "More playlist actions" });
+    openMore();
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    const confirmDelete = await screen.findByRole("alertdialog", {
+      name: "Delete Lobby loop?",
+    });
+    fireEvent.click(
+      within(confirmDelete).getByRole("button", { name: "Delete playlist" }),
+    );
+    expect(await screen.findByText("Playlist library")).toBeInTheDocument();
+    const keys = invalidate.mock.calls.map((call) => call[0]?.queryKey);
+    expect(keys).toContainEqual(playlistKeys.libraries());
+    expect(keys).toContainEqual(playlistKeys.lists());
+    expect(client.getQueryData(playlistKeys.detail("p1"))).toBeUndefined();
   });
 
   it("does not warn after a confirmed delete", async () => {

@@ -128,11 +128,14 @@ export function PlaylistAuthoringBar({
   const hasImages = items.some((item) => item.assetType === "image");
   const [durationDraft, setDurationDraft] = useState("");
 
+  // The parent rebuilds the summary on every render, so the effect follows its
+  // values. Depending on the object would discard a half-typed duration
+  // whenever anything above re-rendered.
+  const savedSeconds =
+    imageDuration.kind === "value" ? imageDuration.seconds : undefined;
   useEffect(() => {
-    setDurationDraft(
-      imageDuration.kind === "value" ? String(imageDuration.seconds) : "",
-    );
-  }, [imageDuration]);
+    setDurationDraft(savedSeconds === undefined ? "" : String(savedSeconds));
+  }, [savedSeconds]);
 
   const commitImageDuration = () => {
     const value = Number(durationDraft);

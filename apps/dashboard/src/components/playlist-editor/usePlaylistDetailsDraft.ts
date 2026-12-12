@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/client";
 import type { Playlist } from "../../api/types";
-import { playlistQueries } from "../../data/playlists";
+import { playlistKeys, playlistQueries } from "../../data/playlists";
 import { apiErrorMessage } from "../../i18n";
 import { toast } from "../ui/toast";
 
@@ -61,6 +61,9 @@ export function usePlaylistDetailsDraft({
     onSuccess: (playlist) => {
       toast.add({ title: t("editor.toasts.detailsSaved"), type: "success" });
       update(playlist);
+      // The library lists show the name and description.
+      void client.invalidateQueries({ queryKey: playlistKeys.libraries() });
+      void client.invalidateQueries({ queryKey: playlistKeys.lists() });
       setMetadataDirty(false);
       onError?.("");
     },
