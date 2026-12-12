@@ -21,10 +21,10 @@
     "@tilecast/ui": "*",
     "@tilecast/widget-sdk": "*",
     "cn": "^0.5.2",
-    "lucide-react": "^1.85.0"
+    "lucide-react": "^1.87.0"
   },
   "peerDependencies": {
-    "i18next": "^27.2.10",
+    "i18next": "^27.2.11",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.3"

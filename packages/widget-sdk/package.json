@@ -32,14 +32,14 @@
     "zod": "^4.0.5"
   },
   "devDependencies": {
-    "@storybook/web-components-vite": "^10.6.10",
+    "@storybook/web-components-vite": "^11.0.2",
     "@tilecast/widget-kit": "*",
     "@types/node": "^26.6.11",
     "ajv": "^8.20.0",
     "jsdom": "^31.0.1",
     "lit": "^3.3.3",
-    "prettier": "^3.10.1",
-    "storybook": "^10.6.10",
+    "prettier": "^3.10.2",
+    "storybook": "^11.0.2",
     "typescript": "~6.0.3",
     "vitest": "^5.0.2"
   }
