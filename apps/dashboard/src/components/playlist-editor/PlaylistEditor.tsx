@@ -226,6 +226,8 @@ export function PlaylistEditorPage() {
     mutationFn: () => api.duplicatePlaylist(id, csrf),
     onSuccess: (playlist) => {
       toast.add({ title: t("editor.toasts.duplicated"), type: "success" });
+      void client.invalidateQueries({ queryKey: playlistKeys.libraries() });
+      void client.invalidateQueries({ queryKey: playlistKeys.lists() });
       void navigate(`/playlists/${playlist.id}`);
     },
   });
@@ -233,6 +235,11 @@ export function PlaylistEditorPage() {
     mutationFn: () => api.deletePlaylist(id, csrf),
     onSuccess: () => {
       toast.add({ title: t("editor.toasts.deleted"), type: "success" });
+      // Drop the deleted playlist's own entry so nothing refetches it, then
+      // refresh the lists that still show it.
+      client.removeQueries({ queryKey: playlistKeys.detail(id) });
+      void client.invalidateQueries({ queryKey: playlistKeys.libraries() });
+      void client.invalidateQueries({ queryKey: playlistKeys.lists() });
       setMetadataDirty(false);
       setTagRuleDirty(false);
       departing.current = true;
