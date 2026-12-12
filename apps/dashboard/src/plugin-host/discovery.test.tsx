@@ -1,9 +1,9 @@
 import { isValidElement, type ReactElement } from "react";
-import type { RouteObject } from "react-router";
+import { createMemoryRouter, RouterProvider, type RouteObject } from "react-router";
+import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { PluginManifestInput } from "@tilecast/plugin-sdk/manifest";
 import { studioRoutes } from "../App";
-import { RouteErrorBoundary } from "../components/RouteErrorBoundary";
 import {
   discoverStudioPlugins,
   hasStudioRoute,
@@ -288,7 +288,39 @@ describe("Studio plugin discovery", () => {
     const [top] = pluginStandaloneRouteObjects({ topLevel: true }, plugins);
     expect(top?.handle).not.toHaveProperty("capabilities");
     expect(isValidElement(top?.element)).toBe(true);
-    expect((top?.element as ReactElement).type).toBe(RouteErrorBoundary);
+    expect((top?.element as ReactElement).type).toBeInstanceOf(Function);
+  });
+
+  it("recovers from a standalone child crash on back navigation", async () => {
+    function Crash(): never {
+      throw new Error("test portal crash");
+    }
+    const plugins = discoverSample(
+      "sample_tally",
+      "/plugins/sample-tally",
+      ["/tally"],
+      [
+        {
+          path: "/tally",
+          gate: "none",
+          topLevel: true,
+          children: [
+            { index: true, element: <p>Tally list</p> },
+            { path: "broken", element: <Crash /> },
+          ],
+        },
+      ],
+    );
+    const router = createMemoryRouter(
+      pluginStandaloneRouteObjects({ topLevel: true }, plugins),
+      { initialEntries: ["/tally", "/tally/broken"], initialIndex: 1 },
+    );
+    render(<RouterProvider router={router} />);
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    expect(await screen.findByText("Tally list")).toBeInTheDocument();
   });
 
   it("refuses standalone routes that collide or escape their declaration", () => {
