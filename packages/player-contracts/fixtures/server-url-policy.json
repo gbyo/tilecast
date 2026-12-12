@@ -112,6 +112,16 @@
       "accepted": false
     },
     {
+      "name": "public name with numeric private-range labels is rejected over HTTP",
+      "input": "http://10.0.0.5.example.com",
+      "accepted": false
+    },
+    {
+      "name": "nip.io name that embeds a private address is rejected over HTTP",
+      "input": "http://192.168.1.5.nip.io",
+      "accepted": false
+    },
+    {
       "name": "empty input is rejected",
       "input": "   ",
       "accepted": false
