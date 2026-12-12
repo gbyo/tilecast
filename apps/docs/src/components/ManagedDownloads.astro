@@ -1,5 +1,5 @@
 ---
-// Production packages are listed only for qualified architectures.
+// Production packages are listed only for supported architectures.
 // Early access offers the pinned installer, not raw packages.
 import { LinkButton } from "@astrojs/starlight/components";
 import readiness from "../../../../deploy/managed/readiness.json";
@@ -17,10 +17,10 @@ interface Props {
 const { release } = Astro.props;
 const status = managedStatus(readiness);
 // A package is listed only for an architecture that the launched release
-// was qualified on, even when the release carries a package for another.
+// supports, even when the release carries a package for another.
 const architectures = new Set(
   status.platforms
-    .filter((platform) => platform.qualified)
+    .filter((platform) => platform.supported)
     .map((platform) => platform.architecture),
 );
 const files = [
@@ -60,7 +60,7 @@ const size = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
       <p><a href="/install-managed-preview.sh">Download the installer</a></p>
     </>
   ) : status.enabled ? (
-    <p>The qualified release's download files are currently unavailable.</p>
+    <p>The published release's download files are currently unavailable.</p>
   ) : (
     <p>
       <a href="/administration/managed/">Tilecast Managed guide</a>

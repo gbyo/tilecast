@@ -37,8 +37,12 @@ object ServerUrlPolicy {
 
     private fun isLocalHost(host: String): Boolean {
         if (host == "localhost" || host.endsWith(".local")) return true
-        val parts = host.split('.').mapNotNull { it.toIntOrNull() }
-        if (parts.size == 4 && parts.all { it in 0..255 }) {
+        val labels = host.split('.')
+        val octets = labels.map { label ->
+            label.takeIf { it.isNotEmpty() && it.all { c -> c in '0'..'9' } }?.toIntOrNull()
+        }
+        if (labels.size == 4 && octets.all { it != null && it in 0..255 }) {
+            val parts = octets.filterNotNull()
             return parts[0] == 10 ||
                 (parts[0] == 172 && parts[1] in 16..31) ||
                 (parts[0] == 192 && parts[1] == 168) ||
