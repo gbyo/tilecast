@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"strings"
 
+	packagelayout "github.com/tilecast/tilecast/packages/package-sdk/go/layout"
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
 	externalplugin "github.com/tilecast/tilecast/packages/package-sdk/go/plugin"
 )
@@ -27,9 +28,9 @@ const (
 	MaxExtractedFiles = 4096
 	// MaxEntryPathDepth caps the components of one entry path, which
 	// bounds the directories one header can create.
-	MaxEntryPathDepth = 32
+	MaxEntryPathDepth = packagelayout.MaxEntryPathDepth
 	// MaxEntryPathBytes caps the length of one entry name.
-	MaxEntryPathBytes = 1024
+	MaxEntryPathBytes = packagelayout.MaxEntryPathBytes
 	// MaxExtractedBytes caps total uncompressed content.
 	MaxExtractedBytes = 1 << 30
 	// MaxExtractedFileBytes caps one extracted file.
@@ -158,11 +159,8 @@ func cleanEntry(destDir, name string) (string, error) {
 // countEntry applies the entry-count and path-shape ceilings that every
 // header shares, directories included.
 func countEntry(name string, files *int) error {
-	if len(name) > MaxEntryPathBytes {
-		return fmt.Errorf("package content: entry name exceeds %d bytes", MaxEntryPathBytes)
-	}
-	if strings.Count(strings.Trim(name, "/"), "/")+1 > MaxEntryPathDepth {
-		return fmt.Errorf("package content: entry %q is deeper than %d levels", name, MaxEntryPathDepth)
+	if err := packagelayout.ValidateEntryPathBounds(name); err != nil {
+		return err
 	}
 	if *files >= MaxExtractedFiles {
 		return fmt.Errorf("package content: exceeds %d files", MaxExtractedFiles)
