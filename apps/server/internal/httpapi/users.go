@@ -538,6 +538,30 @@ func (s *server) getUserScreenScopes(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	principal, ok := principalOf(r)
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "authentication_required", "Authentication is required.")
+		return
+	}
+	var targetRole string
+	if err := s.db.QueryRow(r.Context(), `SELECT role FROM users WHERE id=$1`, id).Scan(&targetRole); errors.Is(err, pgx.ErrNoRows) {
+		writeError(w, http.StatusNotFound, "user_not_found", "That account no longer exists.")
+		return
+	} else if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	// The account hierarchy that governs editing governs reading, so an account
+	// cannot learn another's screen grants without being able to manage it.
+	if principal.User.ID != id {
+		if allowed, err := s.canManageAccount(r.Context(), principal, targetRole); err != nil {
+			s.internalError(w, r, err)
+			return
+		} else if !allowed {
+			writeError(w, http.StatusForbidden, "forbidden", "You may not view that account.")
+			return
+		}
+	}
 	policy, err := authz.PolicyFor(r.Context(), s.db, id)
 	if err != nil {
 		s.internalError(w, r, err)
