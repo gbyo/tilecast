@@ -406,6 +406,25 @@ describe("PlaylistEditor panes", () => {
     ).toHaveValue(12);
   });
 
+  it("restores the saved image duration when a cleared draft is blurred", async () => {
+    mockDesktop();
+    mockServer();
+    const bulk = vi.spyOn(api, "bulkUpdatePlaylistItems");
+    renderEditor();
+
+    const bar = await screen.findByRole("toolbar", {
+      name: "Playlist authoring",
+    });
+    const duration = within(bar).getByLabelText(
+      "Playlist image duration in seconds",
+    );
+    expect(duration).toHaveValue(10);
+    fireEvent.change(duration, { target: { value: "" } });
+    fireEvent.blur(duration);
+    expect(duration).toHaveValue(10);
+    expect(bulk).not.toHaveBeenCalled();
+  });
+
   it("offers Layouts beside the primary add action", async () => {
     mockDesktop();
     mockServer();
