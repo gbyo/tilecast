@@ -307,6 +307,51 @@ describe("Layout editor drag: multi-selection", () => {
   });
 });
 
+describe("Layout editor drag: nested group movement", () => {
+  it("keeps off-grid descendants attached when a mixed selection reaches an edge", async () => {
+    mockAuth();
+    const { container } = renderLayoutEditor(
+      [],
+      [
+        box("outer", "group", { x: 1520, y: 100, width: 400, height: 300 }),
+        box(
+          "inner",
+          "group",
+          { x: 1543, y: 123, width: 250, height: 200 },
+          { groupId: "outer", layer: 2 },
+        ),
+        box(
+          "child",
+          "text",
+          { x: 1557, y: 137, width: 100, height: 50 },
+          { groupId: "inner", layer: 3 },
+        ),
+        box(
+          "other",
+          "text",
+          { x: 1000, y: 100, width: 200, height: 100 },
+          { layer: 4 },
+        ),
+      ],
+    );
+    await screen.findAllByText("New text");
+    const [outer, inner, child, other] = Array.from(
+      container.querySelectorAll(".layout-placement"),
+    );
+    selectAll([outer!, other!]);
+    dragBy(other!, 80, 0);
+    expect(left(outer!)).toBeCloseTo(pctOfWidth(1520), 3);
+    expect(left(inner!)).toBeCloseTo(pctOfWidth(1543), 3);
+    expect(left(child!)).toBeCloseTo(pctOfWidth(1557), 3);
+    expect(left(other!)).toBeCloseTo(pctOfWidth(1080), 3);
+
+    dragBy(other!, -23, 0);
+    expect(left(outer!)).toBeCloseTo(pctOfWidth(1500), 3);
+    expect(left(inner!)).toBeCloseTo(pctOfWidth(1523), 3);
+    expect(left(child!)).toBeCloseTo(pctOfWidth(1537), 3);
+  });
+});
+
 describe("Layout editor drag: snap-then-clamp", () => {
   it("keeps a dragged item fully inside the canvas even when snapping would push it out of bounds", async () => {
     mockAuth();
