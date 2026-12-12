@@ -1,6 +1,9 @@
+import type { ReactNode } from "react";
 import { Outlet, type RouteObject } from "react-router";
+import type { Capability } from "../auth/capabilities";
 import { PluginCapabilityGate } from "./PluginCapabilityGate";
 import { PluginRouteGate } from "../plugins/PluginRouteGate";
+import { RouteErrorBoundary } from "../components/RouteErrorBoundary";
 import { studioPlugins } from "./discovery";
 import { pluginNamespace } from "./translation";
 import { hostedRouteObjects } from "./hosted/routes";
@@ -120,17 +123,42 @@ export function pluginStandaloneRouteObjects(
           ]
         : qualified;
       // Ownership marker for the composed-tree collision check: a plugin
-      // must never shadow a core Studio route, wherever it mounts.
-      const handle = { pluginStandaloneRoute: plugin.id };
+      // must never shadow a core Studio route, wherever it mounts. A route
+      // inside the Studio chrome also carries the plugin-use requirement
+      // the /plugins subtree declares, so RouteAccessGate refuses it for a
+      // role without plugins.use. A top-level route has its own shell and
+      // access model, so it declares none.
+      const handle = options.topLevel
+        ? { pluginStandaloneRoute: plugin.id }
+        : {
+            pluginStandaloneRoute: plugin.id,
+            capabilities: ["plugins.use"] satisfies Capability[],
+          };
+      // The Studio chrome wraps its routes in a route error boundary. A
+      // top-level route has no such chrome, so it carries its own and a
+      // render error stays inside the route.
+      const guard = (node: ReactNode): ReactNode =>
+        options.topLevel ? (
+          <RouteErrorBoundary>{node}</RouteErrorBoundary>
+        ) : (
+          node
+        );
       if (standalone.gate === "install") {
         out.push({
           path: standalone.path,
           handle,
-          element: (
+          element: guard(
             <PluginRouteGate pluginId={plugin.id}>
               <Outlet />
-            </PluginRouteGate>
+            </PluginRouteGate>,
           ),
+          children,
+        });
+      } else if (options.topLevel) {
+        out.push({
+          path: standalone.path,
+          handle,
+          element: guard(<Outlet />),
           children,
         });
       } else {
