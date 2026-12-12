@@ -24,6 +24,7 @@ const model = JSON.parse(
     new URL("../../../deploy/managed/readiness.json", import.meta.url),
   ),
 );
+const earlyAccess = { version: "1.6.0", installer: { name: "tilecast-managed-install.sh", sha256: "bd6c37079970fc50e848aecfd4f2c1d7c57358a57d1de48951ee22e305e0f2d9" } };
 const launch = {
   version: "0.30.0",
   installer: { name: "tilecast-managed-install.sh", sha256: "a".repeat(64) },
@@ -47,12 +48,12 @@ test("the committed model matches its launch state", () => {
       .filter((platform) => platform.qualified)
       .map((platform) => platform.id)
       .sort(),
-    [...(model.launch?.platforms ?? [])].sort(),
+    [...(model.launch?.decision === "maintainer-approved" ? [] : model.launch?.platforms ?? [])].sort(),
   );
 });
 
 test("public installer availability and host support are separate from qualification", () => {
-  const release = { ...model, stage: "release", launch: null };
+  const release = { ...model, stage: "release", launch: null, earlyAccess };
   const available = managedStatus(release);
   assert.equal(available.available, true);
   assert.equal(available.enabled, false);
@@ -76,6 +77,17 @@ test("public installer availability and host support are separate from qualifica
   });
   assert.equal(unavailable.available, false);
   assert.ok(unavailable.platforms.every((platform) => !platform.supported));
+});
+
+test("approved availability does not grant qualification", () => {
+  const approved = { ...launch, decision: "maintainer-approved" };
+  const status = managedStatus({ ...model, stage: "enabled", launch: approved });
+  assert.equal(status.enabled, true);
+  assert.ok(status.platforms.every((p) => !p.qualified));
+  assert.deepEqual(status.platforms.filter((p) => p.supported).map((p) => p.id), launch.platforms);
+  const script = renderManagedBootstrap({ ...model, stage: "enabled", launch: approved });
+  assert.match(script, /supports: Debian 12 \(amd64\)/);
+  assert.match(script, /sha256sum --check --status/);
 });
 
 test("VM results show historical testing, not release qualification", () => {
@@ -161,7 +173,7 @@ test("the bootstrap installs nothing before launch", () => {
 });
 
 test("early access pins the immutable installer without granting production qualification", () => {
-  const release = { ...model, stage: "release", launch: null };
+  const release = { ...model, stage: "release", launch: null, earlyAccess };
   const status = managedStatus(release);
   assert.equal(status.enabled, false);
   assert.equal(
