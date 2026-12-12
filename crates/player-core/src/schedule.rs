@@ -211,6 +211,24 @@ fn windows_or_skip(schedule: &Schedule, now: Timestamp) -> Vec<Window<'_>> {
     })
 }
 
+/// Refuses a manifest whose schedules this Player cannot interpret. Resolution
+/// skips such a schedule so the rest keep playing; activation uses this check
+/// instead, so a manifest with an unusable schedule never replaces the active
+/// one.
+pub fn validate_schedules(document: &Value, now_ms: i64) -> Result<(), ScheduleError> {
+    resolve(document, now_ms)?;
+    resolve_display_policy(document, now_ms)?;
+    let manifest: Manifest = serde_json::from_value(document.clone()).map_err(|_| ScheduleError::Invalid)?;
+    let now = Timestamp::from_millisecond(now_ms).map_err(|_| ScheduleError::Invalid)?;
+    for schedule in &manifest.schedules {
+        let has_action = schedule.display_action.as_ref().is_some_and(|action| !action.is_null());
+        if schedule.playlist_id.is_some() || schedule.layout_id.is_some() || has_action {
+            windows(schedule, now)?;
+        }
+    }
+    Ok(())
+}
+
 /// Resolves the content to show at an instant, including the next boundary
 /// that must wake the daemon even when the server is offline.
 pub fn resolve(document: &Value, now_ms: i64) -> Result<Selection, ScheduleError> {
@@ -507,5 +525,17 @@ mod tests {
         assert_eq!(dimmed.schedule_id, Some(DIM.parse().unwrap()), "the higher priority wins");
         // Content selection ignores display schedules entirely.
         assert_eq!(resolve(&manifest, at("2026-07-17T20:30:00Z")).unwrap().source, Source::Direct);
+    }
+
+    #[test]
+    fn activation_refuses_a_schedule_that_resolution_skips() {
+        let mut manifest = base();
+        let mut bad = weekly();
+        bad["timezone"] = json!("Mars/Base");
+        manifest["schedules"] = json!([bad]);
+        assert!(resolve(&manifest, at("2026-07-17T15:00:00Z")).is_ok());
+        assert_eq!(validate_schedules(&manifest, 0), Err(ScheduleError::Invalid));
+        manifest["schedules"] = json!([weekly()]);
+        assert_eq!(validate_schedules(&manifest, 0), Ok(()));
     }
 }
