@@ -577,11 +577,13 @@ func (s *Service) restoreScreenSnapshot(ctx context.Context, tx pgx.Tx, group, s
 	if err != nil {
 		return nil, err
 	}
-	if err := s.emitRetargeted(ctx, tx, restored); err != nil {
-		return nil, err
-	}
 	removed, err := s.releaseGroupTargets(ctx, tx, group, screen)
 	if err != nil {
+		return nil, err
+	}
+	// A schedule that regains the screen target and loses the group target is
+	// one change to its targets, so it is announced once.
+	if err := s.emitRetargeted(ctx, tx, union(restored, removed)); err != nil {
 		return nil, err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM screen_group_membership_snapshots WHERE screen_id=$1`, screen); err != nil {
@@ -597,7 +599,7 @@ func (s *Service) restoreScreenSnapshot(ctx context.Context, tx pgx.Tx, group, s
 // When another member joined with the same schedule, that member takes over
 // the record instead, so the schedule stays on the group until the last
 // member that brought it leaves. It returns the schedules that lost their
-// group target.
+// group target. The caller announces the change.
 func (s *Service) releaseGroupTargets(ctx context.Context, tx pgx.Tx, group, screen uuid.UUID) ([]uuid.UUID, error) {
 	rows, err := tx.Query(ctx, `SELECT schedule_id FROM screen_group_membership_schedule_snapshots WHERE screen_id=$1 AND added_group_target`, screen)
 	if err != nil {
@@ -628,9 +630,6 @@ func (s *Service) releaseGroupTargets(ctx context.Context, tx pgx.Tx, group, scr
 	}
 	removed, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
 	if err != nil {
-		return nil, err
-	}
-	if err := s.emitRetargeted(ctx, tx, removed); err != nil {
 		return nil, err
 	}
 	return removed, nil
