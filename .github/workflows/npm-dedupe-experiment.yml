@@ -1,4 +1,4 @@
-name: npm dedupe experiment
+name: targeted npm toolchain experiment
 
 on:
   push:
@@ -8,9 +8,10 @@ permissions:
   contents: read
 
 jobs:
-  dedupe:
+  candidate:
+    name: Generate and validate targeted lockfile
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -18,40 +19,115 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: Baseline and candidate
+      - name: Align root Vite without global dedupe
         run: |
           node --version
           npm --version
           cp package-lock.json "$RUNNER_TEMP/before.json"
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm dedupe --dry-run --ignore-scripts --no-audit --no-fund
-          npm dedupe --ignore-scripts --no-audit --no-fund
+          npm install --workspace=false --save-dev --save-prefix='^' vite@8.4.2 --package-lock-only --prefer-dedupe --ignore-scripts --no-audit --no-fund
           git diff --stat
-          git diff --exit-code -- ':(glob)**/package.json' package.json
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
-          const before = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/before.json'));
-          const after = JSON.parse(fs.readFileSync('package-lock.json'));
-          function stats(lock) {
-            const packages = Object.entries(lock.packages);
-            const names = new Map();
-            for (const [path, info] of packages) {
-              if (!path.includes('node_modules/')) continue;
-              const name = path.split('node_modules/').at(-1);
-              names.set(name, (names.get(name) || 0) + 1);
-            }
-            return {
-              entries: packages.length,
-              duplicateNames: [...names.values()].filter(count => count > 1).length,
-              toolchain: packages.filter(([path]) => /(?:^|\/)node_modules\/(vite|rolldown|@oxc-project\/types)$/.test(path)).map(([path, info]) => [path, info.version]),
-            };
-          }
-          console.log(JSON.stringify({ before: stats(before), after: stats(after) }, null, 2));
+          const before = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/before.json')).packages;
+          const after = JSON.parse(fs.readFileSync('package-lock.json')).packages;
+          const summary = p => ({
+            entries: Object.keys(p).length,
+            toolchain: Object.entries(p).filter(([k]) => /(?:^|\/)node_modules\/(vite|rolldown|@oxc-project\/types)$/.test(k)).map(([k,v]) => [k,v.version]),
+            bindings: Object.keys(p).filter(k => k.includes('node_modules/@rolldown/binding-')).length,
+          });
+          const versions = p => new Set(Object.entries(p).filter(([k,v]) => k.includes('node_modules/') && v.version).map(([k,v]) => k.split('node_modules/').at(-1)+'@'+v.version));
+          const old = versions(before);
+          const next = versions(after);
+          console.log(JSON.stringify({before:summary(before),after:summary(after),newVersions:[...next].filter(v=>!old.has(v)),removedVersions:[...old].filter(v=>!next.has(v))},null,2));
           NODE
-      - name: Verify candidate lockfile installs
-        run: npm ci --ignore-scripts --no-audit --no-fund
       - uses: actions/upload-artifact@v7
         with:
-          name: deduplicated-npm-lockfile
-          path: package-lock.json
-          retention-days: 3
+          name: targeted-npm-candidate
+          path: |
+            package.json
+            package-lock.json
+          retention-days: 7
+      - name: Clean install with normal lifecycle policy
+        run: npm ci --no-audit --no-fund
+      - name: Inspect actual installed resolution
+        run: |
+          npm ls vite rolldown --all
+          npm explain rolldown
+      - name: Dashboard build and tests
+        run: |
+          npm run build
+          npm test --workspace @tilecast/dashboard
+      - name: Player runtime and browser player
+        if: success() || failure()
+        run: |
+          npm test --workspace @tilecast/player-runtime
+          npm run typecheck --workspace @tilecast/player-web
+          npm test --workspace @tilecast/player-web
+          npm run build:player-web
+      - name: Astro docs
+        if: success() || failure()
+        run: |
+          npm run docs:check
+          npm run docs:build
+      - name: Browser companion and widgets
+        if: success() || failure()
+        run: |
+          npm test --workspace @tilecast/browser-companion
+          npm run build --workspace @tilecast/browser-companion
+          npm run widgets:storybook:build
+
+  replay:
+    name: Replay Vite 8.4.1 to 8.4.2
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 7fb1dbac5a2f0226925f1855d94616c358d67ad5
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Compare equivalent upgrades with and without a root declaration
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/replay"
+          paths=(apps/dashboard/package.json apps/player-web/package.json packages/player-runtime/package.json package.json package-lock.json)
+          save() {
+            mkdir -p "$1"
+            for path in "${paths[@]}"; do
+              mkdir -p "$1/$(dirname "$path")"
+              cp "$path" "$1/$path"
+            done
+          }
+          bump_workspaces() {
+            for workspace in apps/dashboard apps/player-web packages/player-runtime; do
+              npm pkg set 'devDependencies.vite=^8.4.2' --workspace "$workspace"
+            done
+          }
+          save "$RUNNER_TEMP/replay/original-before"
+          bump_workspaces
+          npm install --package-lock-only --prefer-dedupe --ignore-scripts --no-audit --no-fund
+          save "$RUNNER_TEMP/replay/original-after"
+          git restore -- "${paths[@]}"
+          npm install --workspace=false --save-dev --save-prefix='^' vite@8.4.1 --package-lock-only --prefer-dedupe --ignore-scripts --no-audit --no-fund
+          save "$RUNNER_TEMP/replay/root-before"
+          bump_workspaces
+          npm install --workspace=false --save-dev --save-prefix='^' vite@8.4.2 --package-lock-only --prefer-dedupe --ignore-scripts --no-audit --no-fund
+          save "$RUNNER_TEMP/replay/root-after"
+          for variant in original root; do
+            echo "=== $variant: lockfile diff ==="
+            git diff --no-index --numstat "$RUNNER_TEMP/replay/$variant-before/package-lock.json" "$RUNNER_TEMP/replay/$variant-after/package-lock.json" || test "$?" = 1
+          done
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          for (const label of ['original-before','original-after','root-before','root-after']) {
+            const p=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/replay/'+label+'/package-lock.json')).packages;
+            console.log(JSON.stringify({label,entries:Object.keys(p).length,vite:Object.entries(p).filter(([k])=>/(?:^|\/)node_modules\/vite$/.test(k)).map(([k,v])=>[k,v.version]),rolldown:Object.entries(p).filter(([k])=>/(?:^|\/)node_modules\/rolldown$/.test(k)).map(([k,v])=>[k,v.version]),bindings:Object.keys(p).filter(k=>k.includes('node_modules/@rolldown/binding-')).length},null,2));
+          }
+          NODE
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vite-upgrade-replay
+          path: ${{ runner.temp }}/replay
+          retention-days: 7
