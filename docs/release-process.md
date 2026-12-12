@@ -480,11 +480,11 @@ each file. `release.yml` calls it as the `managed` job when
 `deploy/managed/readiness.json` says that releases build Tilecast Managed.
 `scripts/release/managed_readiness.py` validates that file; the public site also consumes it.
 
-| Stage           | Effect on a coordinated release                                                                                                    |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `development`   | The release does not build Managed.                                                                                                |
-| `qualification` | The release builds, attests, and verifies the packages and the installer. They are optional assets. Nothing lists or offers them.  |
-| `release`       | The files are required in every Stable and Beta release. The package build stops when the production trust anchor is not embedded. |
+| Stage           | Effect on a coordinated release                                                                                                              |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `development`   | The release does not build Managed.                                                                                                          |
+| `qualification` | The release builds, attests, and verifies the packages and the installer. They are optional assets. Nothing lists or offers them.            |
+| `release`       | The files are required in every Stable and Beta release. The package build stops when the production trust anchor is not embedded.           |
 | `enabled`       | One maintainer-approved release, the launch record, is the public Tilecast Managed installation. The website offers its bootstrap installer. |
 
 The current stage is `enabled`. `scripts/release/contract.json` lists
