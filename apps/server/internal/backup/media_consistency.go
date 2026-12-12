@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"path"
+	"path/filepath"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -55,14 +57,30 @@ func mediaArchivePath(key string) (string, bool) {
 	return "", false
 }
 
-// checkMediaConsistency compares the media files the database snapshot names
-// with the files the walk archived. A missing file whose variant is still
-// active was already missing before the backup began; it is not something a new
-// attempt can repair, so it does not fail the backup. A missing file whose
-// variant has since been deleted means a deletion finished between the
-// snapshot and the walk, and the archive would restore an asset without its
-// file.
-func checkMediaConsistency(ctx context.Context, db mediaQuerier, expected []string, archived []ManifestFile) error {
+// missingMediaBeforeCapture records pre-existing missing files before any
+// database dump. An optimizer commits the replacement before unlinking the
+// original, so a snapshot taken after this observation includes its replacement.
+func missingMediaBeforeCapture(ctx context.Context, db mediaQuerier, root string) (map[string]struct{}, error) {
+	files, err := activeMediaFiles(ctx, db)
+	if err != nil {
+		return nil, err
+	}
+	missing := make(map[string]struct{})
+	for _, file := range files {
+		key := strings.TrimPrefix(file, "media/")
+		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(key))); errors.Is(err, os.ErrNotExist) {
+			missing[key] = struct{}{}
+		} else if err != nil {
+			return nil, fmt.Errorf("inspect media before backup: %w", err)
+		}
+	}
+	return missing, nil
+}
+
+// checkMediaConsistency tolerates only files observed missing before the first
+// snapshot whose variant remains active. A missing file first observed during
+// capture is a race even if the worker has not yet updated the variant row.
+func checkMediaConsistency(ctx context.Context, db mediaQuerier, expected []string, archived []ManifestFile, missingBefore map[string]struct{}) error {
 	have := make(map[string]struct{}, len(archived))
 	for _, file := range archived {
 		have[file.Path] = struct{}{}
@@ -96,7 +114,9 @@ func checkMediaConsistency(ctx context.Context, db mediaQuerier, expected []stri
 	}
 	removed := 0
 	for _, key := range missing {
-		if _, ok := stillActive[key]; !ok {
+		_, active := stillActive[key]
+		_, preexisting := missingBefore[key]
+		if !active || !preexisting {
 			removed++
 		}
 	}
