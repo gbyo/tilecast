@@ -138,7 +138,9 @@ pub use renderer_profile::{
 };
 pub use renderer_resources::{ObjectBinding, ResourceError, RuntimePayload};
 pub use renderer_tracking::{RendererProgressDecision, RendererTracker, SemanticRendererProgress};
-pub use schedule::{DisplayPolicy, ScheduleError, Selection, Source, resolve, resolve_display_policy};
+pub use schedule::{
+    DisplayPolicy, ScheduleError, Selection, Source, resolve, resolve_display_policy, validate_schedules,
+};
 pub use server_driver::{
     SERVER_CONTACT_INTERVAL, SERVER_IDLE_INTERVAL, SERVER_MANIFEST_INTERVAL, SERVER_SOCKET_LIVENESS_TIMEOUT,
     ServerLinkHost, ServerLinkServices, ServerLinkSignals,
