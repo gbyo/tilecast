@@ -1,0 +1,57 @@
+name: npm dedupe experiment
+
+on:
+  push:
+    branches: [experiment/npm-dedupe]
+
+permissions:
+  contents: read
+
+jobs:
+  dedupe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Baseline and candidate
+        run: |
+          node --version
+          npm --version
+          cp package-lock.json "$RUNNER_TEMP/before.json"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm dedupe --dry-run --ignore-scripts --no-audit --no-fund
+          npm dedupe --ignore-scripts --no-audit --no-fund
+          git diff --stat
+          git diff --exit-code -- ':(glob)**/package.json' package.json
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const before = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/before.json'));
+          const after = JSON.parse(fs.readFileSync('package-lock.json'));
+          function stats(lock) {
+            const packages = Object.entries(lock.packages);
+            const names = new Map();
+            for (const [path, info] of packages) {
+              if (!path.includes('node_modules/')) continue;
+              const name = path.split('node_modules/').at(-1);
+              names.set(name, (names.get(name) || 0) + 1);
+            }
+            return {
+              entries: packages.length,
+              duplicateNames: [...names.values()].filter(count => count > 1).length,
+              toolchain: packages.filter(([path]) => /(?:^|\/)node_modules\/(vite|rolldown|@oxc-project\/types)$/.test(path)).map(([path, info]) => [path, info.version]),
+            };
+          }
+          console.log(JSON.stringify({ before: stats(before), after: stats(after) }, null, 2));
+          NODE
+      - name: Verify candidate lockfile installs
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/upload-artifact@v7
+        with:
+          name: deduplicated-npm-lockfile
+          path: package-lock.json
+          retention-days: 3
