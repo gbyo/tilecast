@@ -308,6 +308,9 @@ Later qualification passed at `f19a6b88`, including that playback test.
 
 `crates/player-core` implements native schedule selection, command idempotency,
 and Activity session semantics. Its implementation modules are private.
+Selection skips a schedule that Core cannot interpret, such as an unknown time
+zone, an unparseable time, or an unknown type. The other schedules, a Quick
+Present, and a takeover still resolve.
 `PlayerCore::new(Dependencies)` receives durable state and a host clock.
 Hosts supply fixed command handlers. `PlayerCore::run_commands` drives command delivery.
 Edge supplies its migration hold outside Core.
