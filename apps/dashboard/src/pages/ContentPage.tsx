@@ -6,7 +6,6 @@ import {
   WorkflowHeader,
   WorkflowTitle,
 } from "@/native-presentation/WorkflowDialog";
-import { useOpenNativeWorkflow } from "@/native-presentation/openNativePresentation";
 import { newUuid } from "../lib/uuid";
 import { contentKeys, contentQueries } from "../data/content";
 
@@ -601,10 +600,10 @@ export function ContentPage() {
             ...(destination ? { folderId: destination } : {}),
           },
           csrf,
-          controller.signal,
         );
         sessionId = created.id;
         offset = created.offset;
+        // Keep creation alive so cancellation can recover the committed session ID.
         // Cancelled while the Server was creating the session: the queue entry
         // had no session id to cancel, so release it here.
         if (controller.signal.aborted) {
