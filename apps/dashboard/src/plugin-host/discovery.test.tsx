@@ -1,7 +1,13 @@
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
 import { isValidElement, type ReactElement } from "react";
-import { createMemoryRouter, RouterProvider, type RouteObject } from "react-router";
-import { act, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import {
+  createMemoryRouter,
+  RouterProvider,
+  type RouteObject,
+} from "react-router";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import type { PluginManifestInput } from "@tilecast/plugin-sdk/manifest";
 import { studioRoutes } from "../App";
 import {
@@ -17,6 +23,8 @@ import {
   pluginStandaloneRouteObjects,
 } from "./routes";
 import { collectSecondaryNavItems } from "./secondaryNav";
+
+afterEach(cleanup);
 
 const manifest = (id: string, route?: string, additionalRoutes?: string[]) => ({
   apiVersion: 2 as const,
