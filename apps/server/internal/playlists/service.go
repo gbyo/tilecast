@@ -974,13 +974,15 @@ func (s *Service) AddItem(ctx context.Context, playlistID, userID uuid.UUID, inp
 	if err = ensureDraftTx(ctx, tx, playlistID); err != nil {
 		return Playlist{}, err
 	}
-	var position int
-	if err = tx.QueryRow(ctx, `SELECT COALESCE(max(position)+1,0) FROM playlist_draft_items WHERE playlist_id=$1`, playlistID).Scan(&position); err != nil {
-		return Playlist{}, err
-	}
+	// Bump the draft first: the update locks its row, so a concurrent add
+	// waits here and reads the position after this one commits.
 	var draftRevision int64
 	err = tx.QueryRow(ctx, `UPDATE playlist_drafts SET revision=revision+1,updated_by=$2,updated_at=now() WHERE playlist_id=$1 RETURNING revision`, playlistID, userID).Scan(&draftRevision)
 	if err != nil {
+		return Playlist{}, err
+	}
+	var position int
+	if err = tx.QueryRow(ctx, `SELECT COALESCE(max(position)+1,0) FROM playlist_draft_items WHERE playlist_id=$1`, playlistID).Scan(&position); err != nil {
 		return Playlist{}, err
 	}
 	var assetID any = input.AssetID
