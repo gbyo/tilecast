@@ -66,14 +66,18 @@ func (s *Service) enroll(ctx context.Context, sessionID uuid.UUID, enrollmentTok
 	var pairingMode string
 	var encodedMetadata []byte
 	var claimExpired bool
+	var wasClaimed bool
 	err = tx.QueryRow(ctx, `SELECT p.status,p.enrollment_token_hash,p.enrolled_at,p.resulting_screen_id,s.name,p.replace_existing_credential,p.approved_by_user_id,p.pairing_mode,p.requested_metadata,
-		(p.claimed_at IS NULL OR p.claimed_at + make_interval(secs => $2) <= now())
-		FROM device_pairing_sessions p JOIN screens s ON s.id=p.resulting_screen_id WHERE p.id=$1 FOR UPDATE`, sessionID, PairingLifetime.Seconds()).Scan(&status, &expected, &enrolledAt, &screenID, &screenName, &replaceExisting, &approvedBy, &pairingMode, &encodedMetadata, &claimExpired)
+		(p.claimed_at IS NULL OR p.claimed_at + make_interval(secs => $2) <= now()),p.claimed_at IS NOT NULL
+		FROM device_pairing_sessions p JOIN screens s ON s.id=p.resulting_screen_id WHERE p.id=$1 FOR UPDATE`, sessionID, PairingLifetime.Seconds()).Scan(&status, &expected, &enrolledAt, &screenID, &screenName, &replaceExisting, &approvedBy, &pairingMode, &encodedMetadata, &claimExpired, &wasClaimed)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return EnrollmentResult{}, ErrNotFound
 	}
 	if err != nil {
 		return EnrollmentResult{}, fmt.Errorf("read enrollment: %w", err)
+	}
+	if status == "expired" && wasClaimed && enrolledAt == nil && claimExpired && len(expected) == 0 {
+		return EnrollmentResult{}, ErrExpired
 	}
 	if status != "claimed" || enrolledAt != nil || len(expected) == 0 {
 		return EnrollmentResult{}, ErrAlreadyClaimed
