@@ -422,19 +422,48 @@ func (s *Service) FinishPasskeyLogin(ctx context.Context, token string, response
 		}
 		return Session{}, ErrPasskeyRejected
 	}
-	if err := s.deleteChallenge(ctx, record.id); err != nil {
-		return Session{}, err
-	}
-	if err := s.updatePasskeyUse(ctx, credential); err != nil {
-		return Session{}, err
+	// Consume the ceremony and recheck the credential inside the transaction
+	// issuing the session. Factor resets take the same account lock first.
+	consume := func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `DELETE FROM mfa_challenges WHERE id=$1 AND expires_at>now()`, record.id)
+		if err != nil {
+			return fmt.Errorf("consume passkey challenge: %w", err)
+		}
+		if tag.RowsAffected() != 1 {
+			return ErrInvalidChallenge
+		}
+		return updatePasskeyUse(ctx, tx, matched.ID, credential)
 	}
 	if record.userID != nil {
 		if matched.ID != *record.userID {
 			return Session{}, ErrInvalidChallenge
 		}
-		return s.completePasswordChallengeLogin(ctx, matched.ID, verifiedHash, "passkey", policy, nil)
+		return s.completePasswordChallengeLogin(ctx, matched.ID, verifiedHash, "passkey", policy, consume)
 	}
-	return s.completeLogin(ctx, matched, "passkey", policy)
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return Session{}, err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	err = tx.QueryRow(ctx, `SELECT id,name,username,role,active,created_at,last_login_at FROM users WHERE id=$1 FOR NO KEY UPDATE`, matched.ID).
+		Scan(&matched.ID, &matched.Name, &matched.Username, &matched.Role, &matched.Active, &matched.CreatedAt, &matched.LastLoginAt)
+	if err != nil {
+		return Session{}, err
+	}
+	if !matched.Active {
+		return Session{}, ErrInactive
+	}
+	if err := consume(tx); err != nil {
+		return Session{}, err
+	}
+	result, err := s.recordLogin(ctx, tx, matched, "passkey", false)
+	if err != nil {
+		return Session{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Session{}, err
+	}
+	return result, nil
 }
 
 // BeginPasskeyChallenge continues a password sign-in whose second factor is a
@@ -522,13 +551,17 @@ func (s *Service) userByWebAuthnHandle(ctx context.Context, handle []byte) (User
 // updatePasskeyUse persists the credential record after a successful
 // assertion. The sign count and backup flags move, and discarding them would
 // forfeit clone detection.
-func (s *Service) updatePasskeyUse(ctx context.Context, credential *webauthn.Credential) error {
+func updatePasskeyUse(ctx context.Context, db querier, userID uuid.UUID, credential *webauthn.Credential) error {
 	encoded, err := json.Marshal(credential)
 	if err != nil {
 		return fmt.Errorf("encode passkey credential: %w", err)
 	}
-	if _, err := s.db.Exec(ctx, `UPDATE user_passkeys SET credential=$2, last_used_at=now() WHERE credential_id=$1`, credential.ID, encoded); err != nil {
+	tag, err := db.Exec(ctx, `UPDATE user_passkeys SET credential=$2, last_used_at=now() WHERE credential_id=$1 AND user_id=$3`, credential.ID, encoded, userID)
+	if err != nil {
 		return fmt.Errorf("record passkey use: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return ErrPasskeyRejected
 	}
 	return nil
 }
