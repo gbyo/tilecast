@@ -6,10 +6,7 @@ The decision record is [`adr/tilecast-managed.md`](adr/tilecast-managed.md).
 The threat model is
 [`tilecast-managed-threat-model.md`](tilecast-managed-threat-model.md).
 
-Status: Release readiness. The production TUF root is in the Supervisor
-and the `managed-tuf` branch. The first signed release inventory and
-release qualification are still pending. Managed is not yet a public
-installation method.
+Status: Publicly available by maintainer approval. The production TUF root is in the Supervisor and the `managed-tuf` branch. The signed 1.6.0 release inventory exists. Full release qualification remains pending; see [Phase 7 qualification](tilecast-managed-phase7-qualification.md).
 
 ## Two mechanisms, two questions
 

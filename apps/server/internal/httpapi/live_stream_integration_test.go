@@ -28,7 +28,7 @@ func TestLiveStreamBinaryFrameRelaysWithoutPersistence(t *testing.T) {
 		}
 		defer cancelSubscription()
 
-		principal := devices.DevicePrincipal{ScreenID: env.screenID, ScreenName: "Cafeteria TV", Enabled: true}
+		principal := devices.DevicePrincipal{CredentialID: env.credentialID, ScreenID: env.screenID, ScreenName: "Cafeteria TV", Enabled: true}
 		socketServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			env.server.playerSocket(w, r.WithContext(context.WithValue(r.Context(), deviceContextKey, principal)))
 		}))
@@ -95,7 +95,7 @@ func TestLiveStreamH264ChunksRelayWithoutPersistence(t *testing.T) {
 		}
 		defer cancelSubscription()
 
-		principal := devices.DevicePrincipal{ScreenID: env.screenID, ScreenName: "Cafeteria TV", Enabled: true}
+		principal := devices.DevicePrincipal{CredentialID: env.credentialID, ScreenID: env.screenID, ScreenName: "Cafeteria TV", Enabled: true}
 		socketServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			env.server.playerSocket(w, r.WithContext(context.WithValue(r.Context(), deviceContextKey, principal)))
 		}))

@@ -14,7 +14,7 @@ Stages, in order:
   release        the Managed artifacts are required in every release and the
                  maintainers sign release inventories into the TUF repository;
                  the website may offer a pinned early-access test installer
-  enabled        one qualified release (the launch record) is the public
+  enabled        one maintainer-approved release (the launch record) is the public
                  Tilecast Managed installation
 
 `check` evaluates the twelve launch gates for one published release, from
@@ -161,7 +161,7 @@ def validate_model(model):
 
 
 def validate_launch(model, launch, root=ROOT):
-    """An enabled model must name one release and a passing gate report for it."""
+    """An enabled model needs a qualified or explicitly approved launch record."""
     if not isinstance(launch, dict):
         return ["the enabled stage needs a launch record"]
     problems = []
@@ -174,9 +174,23 @@ def validate_launch(model, launch, root=ROOT):
     known = {p["id"] for p in model.get("platforms", [])}
     platforms = launch.get("platforms") or []
     if not platforms or not set(platforms) <= known:
-        problems.append("the launch record must list qualified platforms from the model")
+        problems.append("the launch record must list supported platforms from the model")
     if not launch.get("approvedBy") or not launch.get("approvedAt"):
         problems.append("the launch record needs the approving maintainers and the date")
+    decision = launch.get("decision", "qualified")
+    if decision == "maintainer-approved":
+        # Availability is a maintainer decision, not a successful gate report.
+        # Keep this explicit and do not let this path change check() results.
+        if not isinstance(launch.get("reason"), str) or not launch["reason"].strip():
+            problems.append("an approved launch needs a reason")
+        if launch.get("qualificationRecord") != "docs/tilecast-managed-phase7-qualification.md" or not os.path.isfile(os.path.join(root, launch.get("qualificationRecord", ""))):
+            problems.append("an approved launch needs the committed qualification record")
+        if launch.get("gateReport") or launch.get("gateReportSha256"):
+            problems.append("an approved launch must not claim a passing gate report")
+        return problems
+    if decision != "qualified":
+        problems.append("unknown launch decision")
+        return problems
     report_path = os.path.join(root, launch.get("gateReport", "") or "missing")
     if not os.path.isfile(report_path):
         problems.append("the launch record must point at its committed gate report")
