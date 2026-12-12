@@ -360,6 +360,10 @@ func (s *server) deletePlayerRelease(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	deleted, err := s.updates.Purge(r.Context(), id)
+	if errors.Is(err, updates.ErrReleaseInUse) {
+		writeError(w, http.StatusConflict, "player_release_in_use", "A deployment of this release is still running. Cancel or finish it before removing the release.")
+		return
+	}
 	if err != nil {
 		s.internalError(w, r, err)
 		return
@@ -784,7 +788,7 @@ func (s *server) retryUpdateScreen(w http.ResponseWriter, r *http.Request) {
 	// cannot reach.
 	var release uuid.UUID
 	var version int64
-	var hash, mode, family string
+	var hash, mode, family, cacheStatus, verificationStatus string
 	var window *time.Time
 	tx, err := s.db.Begin(r.Context())
 	if err != nil {
@@ -792,8 +796,12 @@ func (s *server) retryUpdateScreen(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback(r.Context()) //nolint:errcheck
-	if err := tx.QueryRow(r.Context(), `SELECT d.release_id,pr.version_code,pr.apk_sha256,d.mode,pr.player_family,d.maintenance_window_start FROM update_deployments d JOIN player_releases pr ON pr.id=d.release_id JOIN screen_update_states st ON st.deployment_id=d.id AND st.screen_id=$2 WHERE d.id=$1 AND st.state='failed' AND (d.status IN('active','completed') OR (d.status='paused' AND st.is_canary)) FOR UPDATE OF d,st`, deployment, screen).Scan(&release, &version, &hash, &mode, &family, &window); err != nil {
+	if err := tx.QueryRow(r.Context(), `SELECT d.release_id,pr.version_code,pr.apk_sha256,d.mode,pr.player_family,d.maintenance_window_start,pr.cache_status,pr.verification_status FROM update_deployments d JOIN player_releases pr ON pr.id=d.release_id JOIN screen_update_states st ON st.deployment_id=d.id AND st.screen_id=$2 WHERE d.id=$1 AND st.state='failed' AND (d.status IN('active','completed') OR (d.status='paused' AND st.is_canary)) FOR SHARE OF pr FOR UPDATE OF d,st`, deployment, screen).Scan(&release, &version, &hash, &mode, &family, &window, &cacheStatus, &verificationStatus); err != nil {
 		writeError(w, 409, "update_retry_not_allowed", "Only failed screen updates can be retried.")
+		return
+	}
+	if cacheStatus != "cached" || verificationStatus != "verified" {
+		writeError(w, http.StatusConflict, "player_release_not_verified", "Prepare the fully verified release artifact before retrying this screen.")
 		return
 	}
 	payload, _ := json.Marshal(updateCommandPayload(deployment, release, family, version, hash, mode, window))
@@ -827,6 +835,18 @@ func (s *server) retryUpdateScreen(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 202, map[string]any{"data": map[string]any{"state": "pending"}})
 }
 
+// Paused deployments hold back the main cohort, but a canary with a live
+// attempt (including an explicit retry) must be able to finish downloading.
+const playerUpdateDownloadAllowedSQL = `((d.status='active' AND st.state NOT IN ('cancelled','incompatible','held'))
+	OR (d.status='paused' AND st.is_canary
+		AND st.state NOT IN ('cancelled','incompatible','held','failed','succeeded','already_current')
+		AND EXISTS (SELECT 1 FROM player_commands pc WHERE pc.screen_id=st.screen_id
+			AND pc.type='install_player_update' AND pc.payload->>'deploymentId'=d.id::text
+			AND pc.expires_at>now() AND pc.state NOT IN ('cancelled','expired','failed')
+			AND NOT EXISTS (SELECT 1 FROM player_commands newer WHERE newer.screen_id=pc.screen_id
+				AND newer.type=pc.type AND newer.payload->>'deploymentId'=d.id::text
+				AND (newer.created_at,newer.id)>(pc.created_at,pc.id)))))`
+
 func (s *server) playerUpdateMetadata(w http.ResponseWriter, r *http.Request) {
 	principal := r.Context().Value(deviceContextKey).(devices.DevicePrincipal)
 	release, ok := urlUUID(w, r, "releaseId")
@@ -838,7 +858,7 @@ func (s *server) playerUpdateMetadata(w http.ResponseWriter, r *http.Request) {
 	var manifestBytes []byte
 	var stateSchema *int
 	var sdk *int
-	if err := s.db.QueryRow(r.Context(), `SELECT pr.platform,pr.player_family,pr.architecture,pr.version_code,pr.version_name,pr.minimum_sdk,pr.apk_size,pr.apk_sha256,pr.signing_certificate_sha256,pr.apk_name,pr.manifest_bytes,pr.manifest_signature,pr.state_schema_version FROM player_releases pr WHERE pr.id=$1 AND pr.verification_status='verified' AND EXISTS(SELECT 1 FROM screen_update_states st JOIN update_deployments d ON d.id=st.deployment_id WHERE st.screen_id=$2 AND d.release_id=pr.id AND d.status='active' AND st.state NOT IN ('cancelled','incompatible'))`, release, principal.ScreenID).Scan(&platform, &family, &architecture, &code, &name, &sdk, &size, &hash, &cert, &artifactName, &manifestBytes, &signature, &stateSchema); err != nil {
+	if err := s.db.QueryRow(r.Context(), `SELECT pr.platform,pr.player_family,pr.architecture,pr.version_code,pr.version_name,pr.minimum_sdk,pr.apk_size,pr.apk_sha256,pr.signing_certificate_sha256,pr.apk_name,pr.manifest_bytes,pr.manifest_signature,pr.state_schema_version FROM player_releases pr WHERE pr.id=$1 AND pr.verification_status='verified' AND EXISTS(SELECT 1 FROM screen_update_states st JOIN update_deployments d ON d.id=st.deployment_id WHERE st.screen_id=$2 AND d.release_id=pr.id AND `+playerUpdateDownloadAllowedSQL+`)`, release, principal.ScreenID).Scan(&platform, &family, &architecture, &code, &name, &sdk, &size, &hash, &cert, &artifactName, &manifestBytes, &signature, &stateSchema); err != nil {
 		writeError(w, 404, "player_update_not_found", "Update is unavailable for this screen.")
 		return
 	}
@@ -900,7 +920,7 @@ func (s *server) playerUpdateArtifact(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var allowed bool
-	_ = s.db.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM screen_update_states st JOIN update_deployments d ON d.id=st.deployment_id WHERE st.screen_id=$1 AND d.release_id=$2 AND d.status='active' AND st.state NOT IN ('cancelled','incompatible'))`, principal.ScreenID, release).Scan(&allowed)
+	_ = s.db.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM screen_update_states st JOIN update_deployments d ON d.id=st.deployment_id WHERE st.screen_id=$1 AND d.release_id=$2 AND `+playerUpdateDownloadAllowedSQL+`)`, principal.ScreenID, release).Scan(&allowed)
 	if !allowed {
 		writeError(w, 403, "player_update_not_targeted", "This screen is not targeted for the update.")
 		return
