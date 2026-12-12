@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Outlet, type RouteObject } from "react-router";
+import { Outlet, useLocation, type RouteObject } from "react-router";
 import type { Capability } from "../auth/capabilities";
 import { PluginCapabilityGate } from "./PluginCapabilityGate";
 import { PluginRouteGate } from "../plugins/PluginRouteGate";
@@ -93,6 +93,11 @@ function normalizeStandalonePath(path: string): string {
   return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
 }
 
+function StandaloneRouteBoundary({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  return <RouteErrorBoundary key={pathname}>{children}</RouteErrorBoundary>;
+}
+
 /**
  * Route objects for every plugin standalone route, mounted at their absolute
  * paths. Pass `topLevel: true` for routes with their own shell outside the
@@ -139,7 +144,7 @@ export function pluginStandaloneRouteObjects(
       // render error stays inside the route.
       const guard = (node: ReactNode): ReactNode =>
         options.topLevel ? (
-          <RouteErrorBoundary>{node}</RouteErrorBoundary>
+          <StandaloneRouteBoundary>{node}</StandaloneRouteBoundary>
         ) : (
           node
         );
