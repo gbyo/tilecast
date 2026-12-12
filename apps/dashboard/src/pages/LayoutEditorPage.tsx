@@ -2207,6 +2207,10 @@ export function LayoutEditorPage() {
     // Each moving placement follows its highest selected ancestor, even when
     // it is also selected itself. Walk the snapshot, not the changing layout.
     const moveRoots = new Map<string, LayoutPlacement>();
+    const moveBounds = new Map<
+      string,
+      { left: number; top: number; right: number; bottom: number }
+    >();
     if (!resize) {
       initial.forEach((placement) => {
         let root = active.has(placement.id) ? placement : undefined;
@@ -2219,7 +2223,22 @@ export function LayoutEditorPage() {
           if (active.has(parent.id)) root = parent;
           parentId = parent.groupId;
         }
-        if (root) moveRoots.set(placement.id, root);
+        if (root) {
+          moveRoots.set(placement.id, root);
+          const previous = moveBounds.get(root.id);
+          moveBounds.set(root.id, {
+            left: Math.min(previous?.left ?? placement.x, placement.x),
+            top: Math.min(previous?.top ?? placement.y, placement.y),
+            right: Math.max(
+              previous?.right ?? placement.x + placement.width,
+              placement.x + placement.width,
+            ),
+            bottom: Math.max(
+              previous?.bottom ?? placement.y + placement.height,
+              placement.y + placement.height,
+            ),
+          });
+        }
       });
     }
     const beforeDocument = clone(sourceDocument);
@@ -2267,16 +2286,17 @@ export function LayoutEditorPage() {
             x = Math.round(x / 10) * 10;
             y = Math.round(y / 10) * 10;
           }
-          x = Math.max(0, Math.min(next.canvas.width - root.width, x));
-          y = Math.max(0, Math.min(next.canvas.height - root.height, y));
-          p.x = Math.max(
-            0,
-            Math.min(next.canvas.width - p.width, before.x + x - root.x),
+          const limits = moveBounds.get(root.id)!;
+          const appliedX = Math.max(
+            -limits.left,
+            Math.min(next.canvas.width - limits.right, x - root.x),
           );
-          p.y = Math.max(
-            0,
-            Math.min(next.canvas.height - p.height, before.y + y - root.y),
+          const appliedY = Math.max(
+            -limits.top,
+            Math.min(next.canvas.height - limits.bottom, y - root.y),
           );
+          p.x = before.x + appliedX;
+          p.y = before.y + appliedY;
         }
       });
       const main = next.placements.find((p) => p.id === item.id);
