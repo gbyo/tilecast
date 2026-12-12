@@ -173,14 +173,14 @@ describe("Classroom Media in the library", () => {
     mockServer(teacherAccess(["folder-313"]));
     let resolveCreate: (value: never) => void = () => undefined;
     let createSignal: AbortSignal | undefined;
-    const create = vi.spyOn(api, "createUpload").mockImplementation(
-      (_input, _csrf, signal) => {
+    const create = vi
+      .spyOn(api, "createUpload")
+      .mockImplementation((_input, _csrf, signal) => {
         createSignal = signal;
         return new Promise((resolve) => {
           resolveCreate = resolve as (value: never) => void;
         });
-      },
-    );
+      });
     const cancelUpload = vi.spyOn(api, "cancelUpload").mockResolvedValue();
     const chunk = vi.spyOn(api, "uploadChunk").mockResolvedValue(4);
     const { container } = render(withQueryClient(<ContentPage />));
