@@ -300,6 +300,9 @@ func archiveDirectory(ctx context.Context, writer *archiveWriter, component file
 		summary.TotalBytes += info.Size()
 		return nil
 	})
+	if errors.Is(err, fs.ErrNotExist) {
+		return ManifestComponent{}, fmt.Errorf("%w: %w", errMediaChanged, err)
+	}
 	if err != nil {
 		return ManifestComponent{}, err
 	}
