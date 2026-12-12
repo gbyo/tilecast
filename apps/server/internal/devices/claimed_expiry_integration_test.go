@@ -48,7 +48,7 @@ func TestEnrollmentTokenExpiresAfterThePairingWindow(t *testing.T) {
 	if _, err := service.Enroll(ctx, pairing.ID, claim.EnrollmentToken); !errors.Is(err, ErrExpired) {
 		t.Fatalf("expected expired enrollment, got %v", err)
 	}
-	if _, err := service.Enroll(ctx, pairing.ID, claim.EnrollmentToken); !errors.Is(err, ErrAlreadyClaimed) {
+	if _, err := service.Enroll(ctx, pairing.ID, claim.EnrollmentToken); !errors.Is(err, ErrExpired) {
 		t.Fatalf("an expired session must stay unusable, got %v", err)
 	}
 	var credentials int
@@ -70,7 +70,7 @@ func TestEnrollmentTokenWorksInsideThePairingWindow(t *testing.T) {
 }
 
 func TestStaleClaimedSessionsAreSweptWithTheirTokens(t *testing.T) {
-	pairing, _, service, exec := claimedPairing(t)
+	pairing, claim, service, exec := claimedPairing(t)
 	exec(`UPDATE device_pairing_sessions SET claimed_at=now()-interval '11 minutes' WHERE id=$1`, pairing.ID)
 	expireClaimedPairings(t.Context(), service.db)
 	var status string
@@ -80,5 +80,8 @@ func TestStaleClaimedSessionsAreSweptWithTheirTokens(t *testing.T) {
 	}
 	if status != "expired" || hashed {
 		t.Fatalf("status=%s tokenHash=%v", status, hashed)
+	}
+	if _, err := service.Enroll(t.Context(), pairing.ID, claim.EnrollmentToken); !errors.Is(err, ErrExpired) {
+		t.Fatalf("expected swept enrollment to report expiry, got %v", err)
 	}
 }
