@@ -787,6 +787,14 @@ func TestPrivilegeEscalationIsRefused(t *testing.T) {
 		env.must("admin creates owner", admin.post("/api/v1/users", map[string]any{"name": "O2", "username": "owner2", "password": env.password, "role": "owner"}), http.StatusForbidden)
 		env.must("admin creates editor", admin.post("/api/v1/users", map[string]any{"name": "E2", "username": "editor2", "password": env.password, "role": "editor"}), http.StatusCreated)
 
+		// Reading another account's screen access follows the same hierarchy as
+		// editing it, and an unknown account is not found.
+		env.must("manager reads admin screens", manager.get("/api/v1/users/"+adminID+"/screen-scopes"), http.StatusForbidden)
+		env.must("admin reads owner screens", admin.get("/api/v1/users/"+env.ownerID.String()+"/screen-scopes"), http.StatusForbidden)
+		env.must("admin reads own screens", admin.get("/api/v1/users/"+adminID+"/screen-scopes"), http.StatusOK)
+		env.must("owner reads admin screens", owner.get("/api/v1/users/"+adminID+"/screen-scopes"), http.StatusOK)
+		env.must("owner reads a missing account", owner.get("/api/v1/users/"+uuid.NewString()+"/screen-scopes"), http.StatusNotFound)
+
 		// Nobody widens themselves.
 		env.must("admin own role", admin.patch("/api/v1/users/"+adminID, map[string]any{"name": "Admin", "username": "admin", "role": "owner"}), http.StatusForbidden)
 		env.must("admin own content", admin.put("/api/v1/users/"+adminID+"/content-access", map[string]any{"libraryMode": "all", "tagMode": "all"}), http.StatusForbidden)
