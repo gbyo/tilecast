@@ -124,6 +124,14 @@ func Create(ctx context.Context, opts CreateOptions) (CreateResult, error) {
 		os.Remove(partialPath)
 	}
 
+	// Capture the known missing paths before the first database snapshot, not
+	// after a worker may have unlinked them. Keep this baseline across retries.
+	missingBefore, err := missingMediaBeforeCapture(ctx, opts.DB, opts.MediaRoot)
+	if err != nil {
+		cleanup()
+		return CreateResult{}, err
+	}
+
 	var writer *archiveWriter
 	var snapshot snapshotInfo
 	var components []ManifestComponent
@@ -143,7 +151,7 @@ func Create(ctx context.Context, opts CreateOptions) (CreateResult, error) {
 		}
 		writer = newArchiveWriter(partial)
 		var captureErr error
-		snapshot, components, captureErr = captureArchive(ctx, opts, writer, tmpDir)
+		snapshot, components, captureErr = captureArchive(ctx, opts, writer, tmpDir, missingBefore)
 		if captureErr == nil {
 			break
 		}
@@ -313,7 +321,7 @@ const maxCaptureAttempts = 3
 
 // captureArchive writes the database snapshot and the file components into
 // writer, then checks that every media file the snapshot names was archived.
-func captureArchive(ctx context.Context, opts CreateOptions, writer *archiveWriter, tmpDir string) (snapshotInfo, []ManifestComponent, error) {
+func captureArchive(ctx context.Context, opts CreateOptions, writer *archiveWriter, tmpDir string, missingBefore map[string]struct{}) (snapshotInfo, []ManifestComponent, error) {
 	opts.Progress("database_snapshot", 5)
 	snapshot, err := dumpDatabase(ctx, opts.DB, writer, tmpDir, opts.Kind == KindPreRestore, func(table string) {
 		opts.Progress("database_snapshot:"+table, 10)
@@ -338,7 +346,7 @@ func captureArchive(ctx context.Context, opts CreateOptions, writer *archiveWrit
 		return snapshotInfo{}, nil, fmt.Errorf("archive direct Player uploads: %w", err)
 	}
 	components = append(components, updateSummary)
-	if err := checkMediaConsistency(ctx, opts.DB, snapshot.MediaFiles, writer.files); err != nil {
+	if err := checkMediaConsistency(ctx, opts.DB, snapshot.MediaFiles, writer.files, missingBefore); err != nil {
 		return snapshotInfo{}, nil, err
 	}
 	return snapshot, components, nil
