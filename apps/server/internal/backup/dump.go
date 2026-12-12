@@ -23,6 +23,9 @@ type snapshotInfo struct {
 	Sequences        []SequenceState
 	PluginSecrets    *PluginSecretsManifest
 	DirectUploads    []releaseArtifact
+	// MediaFiles are the archive paths of the media files that active asset
+	// variants in this snapshot refer to.
+	MediaFiles []string
 }
 
 // dumpDatabase writes one gzipped COPY dump per table into the archive from
@@ -101,6 +104,11 @@ func dumpDatabase(ctx context.Context, db *pgxpool.Pool, writer *archiveWriter, 
 		return snapshotInfo{}, err
 	}
 	info.Sequences = sequences
+
+	info.MediaFiles, err = activeMediaFiles(ctx, tx)
+	if err != nil {
+		return snapshotInfo{}, err
+	}
 
 	if includeDirectUploads {
 		info.DirectUploads, err = directUploadArtifacts(ctx, tx)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -123,35 +124,34 @@ func Create(ctx context.Context, opts CreateOptions) (CreateResult, error) {
 		os.Remove(partialPath)
 	}
 
-	writer := newArchiveWriter(partial)
-
-	opts.Progress("database_snapshot", 5)
-	snapshot, err := dumpDatabase(ctx, opts.DB, writer, tmpDir, opts.Kind == KindPreRestore, func(table string) {
-		opts.Progress("database_snapshot:"+table, 10)
-	})
-	if err != nil {
-		cleanup()
-		return CreateResult{}, fmt.Errorf("database snapshot failed: %w", err)
-	}
-
-	components := []ManifestComponent{databaseComponent(writer.files)}
-	for index, component := range backupComponents(opts.MediaRoot) {
-		opts.Progress("archiving_"+component.name, 25+index*15)
-		summary, err := archiveDirectory(ctx, writer, component)
-		if err != nil {
-			cleanup()
-			return CreateResult{}, fmt.Errorf("archive %s: %w", component.name, err)
+	var writer *archiveWriter
+	var snapshot snapshotInfo
+	var components []ManifestComponent
+	// A media worker finishing a deletion between the database snapshot and
+	// the file walk leaves an archive whose rows name files it does not hold.
+	// Capture again when that happens; a few tries absorb the narrow window.
+	for attempt := 1; ; attempt++ {
+		if attempt > 1 {
+			if err := partial.Truncate(0); err != nil {
+				cleanup()
+				return CreateResult{}, fmt.Errorf("restart archive: %w", err)
+			}
+			if _, err := partial.Seek(0, io.SeekStart); err != nil {
+				cleanup()
+				return CreateResult{}, fmt.Errorf("restart archive: %w", err)
+			}
 		}
-		components = append(components, summary)
+		writer = newArchiveWriter(partial)
+		var captureErr error
+		snapshot, components, captureErr = captureArchive(ctx, opts, writer, tmpDir)
+		if captureErr == nil {
+			break
+		}
+		if !errors.Is(captureErr, errMediaChanged) || attempt >= maxCaptureAttempts {
+			cleanup()
+			return CreateResult{}, captureErr
+		}
 	}
-	// Normal backups omit all update files. The safety archive also captures
-	// verified direct uploads, which cannot be fetched from a provider.
-	updateSummary, err := archiveDirectUploads(ctx, writer, opts.UpdatesRoot, snapshot.DirectUploads)
-	if err != nil {
-		cleanup()
-		return CreateResult{}, fmt.Errorf("archive direct Player uploads: %w", err)
-	}
-	components = append(components, updateSummary)
 
 	packages, err := snapshotPackages(ctx, opts.DB)
 	if err != nil {
@@ -304,6 +304,41 @@ func archiveDirectory(ctx context.Context, writer *archiveWriter, component file
 		return ManifestComponent{}, err
 	}
 	return summary, nil
+}
+
+const maxCaptureAttempts = 3
+
+// captureArchive writes the database snapshot and the file components into
+// writer, then checks that every media file the snapshot names was archived.
+func captureArchive(ctx context.Context, opts CreateOptions, writer *archiveWriter, tmpDir string) (snapshotInfo, []ManifestComponent, error) {
+	opts.Progress("database_snapshot", 5)
+	snapshot, err := dumpDatabase(ctx, opts.DB, writer, tmpDir, opts.Kind == KindPreRestore, func(table string) {
+		opts.Progress("database_snapshot:"+table, 10)
+	})
+	if err != nil {
+		return snapshotInfo{}, nil, fmt.Errorf("database snapshot failed: %w", err)
+	}
+
+	components := []ManifestComponent{databaseComponent(writer.files)}
+	for index, component := range backupComponents(opts.MediaRoot) {
+		opts.Progress("archiving_"+component.name, 25+index*15)
+		summary, err := archiveDirectory(ctx, writer, component)
+		if err != nil {
+			return snapshotInfo{}, nil, fmt.Errorf("archive %s: %w", component.name, err)
+		}
+		components = append(components, summary)
+	}
+	// Normal backups omit all update files. The safety archive also captures
+	// verified direct uploads, which cannot be fetched from a provider.
+	updateSummary, err := archiveDirectUploads(ctx, writer, opts.UpdatesRoot, snapshot.DirectUploads)
+	if err != nil {
+		return snapshotInfo{}, nil, fmt.Errorf("archive direct Player uploads: %w", err)
+	}
+	components = append(components, updateSummary)
+	if err := checkMediaConsistency(ctx, opts.DB, snapshot.MediaFiles, writer.files); err != nil {
+		return snapshotInfo{}, nil, err
+	}
+	return snapshot, components, nil
 }
 
 func archiveFileName(now time.Time, kind Kind) string {

@@ -250,6 +250,13 @@ A complete backup requires:
 - deployment configuration, excluding copied secrets from documentation or source control.
 - the original Player artifact, manifest, and detached signature for each direct release upload, stored separately.
 
+Backup creation takes the database snapshot first and then archives the media
+files. A deletion that finishes in between removes files the snapshot still
+names, so the server compares the files named by active asset variants with the
+archive and takes the snapshot again, up to three times. A backup that still
+differs fails with `media files changed during the backup`; run it again. A
+file that was already missing before the backup does not fail it.
+
 Manual and scheduled Tilecast archives omit Player update files. The automatic
 pre-restore archive also includes verified direct uploads. Provider-backed
 releases are not included. Restore reconciles each release against its archived
