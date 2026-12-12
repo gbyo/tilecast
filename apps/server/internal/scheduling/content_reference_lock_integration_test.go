@@ -2,6 +2,7 @@ package scheduling_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"sync"
@@ -12,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
 	"github.com/tilecast/tilecast/apps/server/internal/database"
+	"github.com/tilecast/tilecast/apps/server/internal/playlists"
 	"github.com/tilecast/tilecast/apps/server/internal/scheduling"
 )
 
@@ -182,5 +184,64 @@ func TestConcurrentScheduleCreatesRespectTheLimit(t *testing.T) {
 	}
 	if created != 2 || stored != 2 {
 		t.Fatalf("created=%d stored=%d, want exactly the limit of 2", created, stored)
+	}
+}
+
+func TestPlaylistValidationDoesNotBlockRelatedLayoutDraftWrite(t *testing.T) {
+	env := newReferenceLockEnv(t)
+	layout := env.publishedLayout(t)
+	playlist := uuid.New()
+	if _, err := env.pool.Exec(env.ctx, `INSERT INTO playlists(id,organization_id,name,description,source_type,created_by)VALUES($1,$2,'Announcements','','static',$3)`, playlist, env.org, env.owner); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(map[string]any{
+		"name": "Announcements", "sourceType": "static", "tagMatch": "any",
+		"tagImageDurationMs": 10000, "items": []map[string]any{
+			{"id": uuid.New(), "layoutId": layout, "durationMs": 10000},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Reproduce the two transactions at their lock boundary. SaveDraft
+	// first validates its playlist dependency; publication then validates
+	// the referenced Layout before attempting to lock the playlist.
+	draft, err := env.pool.Begin(env.ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer draft.Rollback(env.ctx) //nolint:errcheck
+	if _, err := draft.Exec(env.ctx, `SELECT id FROM playlists WHERE id=$1 FOR SHARE`, playlist); err != nil {
+		t.Fatal(err)
+	}
+	publication, err := env.pool.Begin(env.ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer publication.Rollback(env.ctx) //nolint:errcheck
+	service := playlists.NewService(env.pool, nil)
+	if err := service.ValidateSnapshotTx(env.ctx, publication, playlist, raw); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := draft.Exec(env.ctx, `SET LOCAL lock_timeout='1s'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := draft.Exec(env.ctx, `UPDATE layouts SET draft_revision=draft_revision+1 WHERE id=$1`, layout); err != nil {
+		t.Fatalf("reference validation blocked a non-key Layout draft write: %v", err)
+	}
+	if err := draft.Commit(env.ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := publication.Exec(env.ctx, `SELECT revision FROM playlists WHERE id=$1 FOR UPDATE`, playlist); err != nil {
+		t.Fatal(err)
+	}
+	// A true deletion must still wait for the reference transaction.
+	deletion, err := env.pool.Begin(env.ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer deletion.Rollback(env.ctx) //nolint:errcheck
+	if _, err := deletion.Exec(env.ctx, `SELECT id FROM layouts WHERE id=$1 FOR UPDATE NOWAIT`, layout); err == nil {
+		t.Fatal("reference validation failed to fence Layout deletion")
 	}
 }
