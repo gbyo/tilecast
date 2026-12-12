@@ -7,10 +7,9 @@ the commit that it names. `failed` means that the check ran and did not pass.
 `blocked` means that the check could not run here, with the reason. `not run`
 means that the harness or this record does not cover it yet.
 
-Tilecast Managed is not ready to launch. The readiness model in
-`deploy/managed/readiness.json` stays at the `qualification` stage. No release
-was dispatched, no TUF metadata was published, no Server image alias moved,
-the default installer did not change, and no catalog package was submitted.
+**Public availability decision (2026-12-11):** The maintainer approved the signed 1.6.0 release for public installation on the eight supported Debian and Ubuntu targets before full qualification. The readiness model is `enabled`. This is acceptance of the outstanding qualification risk, not a passing gate report. No VM, update, adoption, or security test result below was changed. The release installer remains pinned and all existing cryptographic verification stays required.
+
+The original Phase 7 run below predated the published 1.6.0 release and did not dispatch a release, publish TUF metadata, move image aliases, change the default installer, or submit a catalog package.
 
 ## Commits and artifacts
 
