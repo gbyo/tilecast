@@ -224,3 +224,32 @@ func TestArchiveDirectoryRetriesWhenEnumeratedFileDisappears(t *testing.T) {
 		t.Fatalf("archiveDirectory = %v, want errMediaChanged", err)
 	}
 }
+
+func TestBackupDoesNotTolerateNewlyUnlinkedActiveVariant(t *testing.T) {
+	env := newMediaBackupEnv(t)
+	asset, file := env.image(t, true)
+	snapshots := 0
+	_, err := env.create(func(phase string, _ int) {
+		if phase == "database_snapshot" {
+			snapshots++
+			if snapshots == 2 {
+				// The worker finishes recording the unlink before recapture.
+				if _, err := env.pool.Exec(env.ctx, `UPDATE asset_variants SET deleted_at=now() WHERE asset_id=$1`, asset); err != nil {
+					t.Error(err)
+				}
+			}
+		}
+		if phase == "archiving_"+ComponentMediaOriginals && snapshots == 1 {
+			// The file is gone but its variant still appears active.
+			if err := os.Remove(file); err != nil {
+				t.Error(err)
+			}
+		}
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if snapshots != 2 {
+		t.Fatalf("snapshots=%d, want recapture despite the still-active variant", snapshots)
+	}
+}
