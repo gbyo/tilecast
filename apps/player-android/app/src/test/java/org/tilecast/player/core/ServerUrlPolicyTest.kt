@@ -25,6 +25,12 @@ class ServerUrlPolicyTest {
         assertTrue(ServerUrlPolicy.normalize("ftp://192.168.1.2").isFailure)
         assertTrue(ServerUrlPolicy.normalize("https://example.com/path").isFailure)
     }
+    @Test fun rejectsPublicNamesThatContainNumericLabels() {
+        listOf("http://10.0.0.5.example.com", "http://10.1.2.3.nip.io", "http://example.10.0.0.5", "http://192.168.1.5.evil.test:8080").forEach {
+            assertTrue(it, ServerUrlPolicy.normalize(it).isFailure)
+        }
+        assertEquals("10.0.0.5.example.com", ServerUrlPolicy.withDefaultScheme("10.0.0.5.example.com"))
+    }
     @Test fun bareLanAddressesDefaultToHttpAndOthersAreUntouched() {
         assertEquals("http://192.168.1.50:8080", ServerUrlPolicy.withDefaultScheme(" 192.168.1.50:8080 "))
         assertEquals("http://tilecast.local", ServerUrlPolicy.withDefaultScheme("tilecast.local"))
