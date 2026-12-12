@@ -24,7 +24,8 @@ jobs:
           node --version
           npm --version
           cp package-lock.json "$RUNNER_TEMP/before.json"
-          npm install --workspace=false --save-dev --save-prefix='^' vite@8.4.2 --package-lock-only --prefer-dedupe --ignore-scripts --no-audit --no-fund
+          npm pkg set 'devDependencies.vite=^8.4.2'
+          npm install --package-lock-only --prefer-dedupe --ignore-scripts --no-audit --no-fund
           git diff --stat
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
@@ -48,6 +49,7 @@ jobs:
             package-lock.json
           retention-days: 7
       - name: Clean install with normal lifecycle policy
+        id: install
         run: npm ci --no-audit --no-fund
       - name: Inspect actual installed resolution
         run: |
@@ -58,19 +60,19 @@ jobs:
           npm run build
           npm test --workspace @tilecast/dashboard
       - name: Player runtime and browser player
-        if: success() || failure()
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           npm test --workspace @tilecast/player-runtime
           npm run typecheck --workspace @tilecast/player-web
           npm test --workspace @tilecast/player-web
           npm run build:player-web
       - name: Astro docs
-        if: success() || failure()
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           npm run docs:check
           npm run docs:build
       - name: Browser companion and widgets
-        if: success() || failure()
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           npm test --workspace @tilecast/browser-companion
           npm run build --workspace @tilecast/browser-companion
@@ -110,10 +112,12 @@ jobs:
           npm install --package-lock-only --prefer-dedupe --ignore-scripts --no-audit --no-fund
           save "$RUNNER_TEMP/replay/original-after"
           git restore -- "${paths[@]}"
-          npm install --workspace=false --save-dev --save-prefix='^' vite@8.4.1 --package-lock-only --prefer-dedupe --ignore-scripts --no-audit --no-fund
+          npm pkg set 'devDependencies.vite=^8.4.1'
+          npm install --package-lock-only --prefer-dedupe --ignore-scripts --no-audit --no-fund
           save "$RUNNER_TEMP/replay/root-before"
           bump_workspaces
-          npm install --workspace=false --save-dev --save-prefix='^' vite@8.4.2 --package-lock-only --prefer-dedupe --ignore-scripts --no-audit --no-fund
+          npm pkg set 'devDependencies.vite=^8.4.2'
+          npm install --package-lock-only --prefer-dedupe --ignore-scripts --no-audit --no-fund
           save "$RUNNER_TEMP/replay/root-after"
           for variant in original root; do
             echo "=== $variant: lockfile diff ==="
