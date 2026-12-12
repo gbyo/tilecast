@@ -352,6 +352,42 @@ describe("Layout editor drag: nested group movement", () => {
   });
 });
 
+describe("Layout editor drag: descendant canvas bounds", () => {
+  it("clamps the entire group when a displaced subgroup reaches the edge first", async () => {
+    mockAuth();
+    const { container } = renderLayoutEditor(
+      [],
+      [
+        box("outer", "group", { x: 1000, y: 100, width: 400, height: 300 }),
+        box(
+          "inner",
+          "group",
+          { x: 1670, y: 123, width: 250, height: 200 },
+          { groupId: "outer", layer: 2 },
+        ),
+        box(
+          "child",
+          "text",
+          { x: 1700, y: 137, width: 100, height: 50 },
+          { groupId: "inner", layer: 3 },
+        ),
+      ],
+    );
+    await screen.findAllByText("New text");
+    const [outer, inner, child] = Array.from(
+      container.querySelectorAll(".layout-placement"),
+    );
+    dragBy(outer!, 80, 0);
+    expect(left(outer!)).toBeCloseTo(pctOfWidth(1000), 3);
+    expect(left(inner!)).toBeCloseTo(pctOfWidth(1670), 3);
+    expect(left(child!)).toBeCloseTo(pctOfWidth(1700), 3);
+    dragBy(outer!, -20, 0);
+    expect(left(outer!)).toBeCloseTo(pctOfWidth(980), 3);
+    expect(left(inner!)).toBeCloseTo(pctOfWidth(1650), 3);
+    expect(left(child!)).toBeCloseTo(pctOfWidth(1680), 3);
+  });
+});
+
 describe("Layout editor drag: snap-then-clamp", () => {
   it("keeps a dragged item fully inside the canvas even when snapping would push it out of bounds", async () => {
     mockAuth();
