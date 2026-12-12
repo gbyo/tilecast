@@ -215,6 +215,30 @@ func (s *Service) AuthenticateDevice(ctx context.Context, credential string) (De
 	return principal, nil
 }
 
+// RecheckDevice confirms a principal that authenticated earlier is still
+// active. A socket calls it after it registers its presence: revocation and
+// disabling close only sockets that are already registered, so a credential
+// revoked while the upgrade was in flight is caught here, and one revoked after
+// this point finds the registered socket and closes it.
+func (s *Service) RecheckDevice(ctx context.Context, principal DevicePrincipal) error {
+	var revokedAt *time.Time
+	var enabled bool
+	err := s.db.QueryRow(ctx, `SELECT c.revoked_at,s.enabled FROM device_credentials c JOIN screens s ON s.id=c.screen_id WHERE c.id=$1 AND c.screen_id=$2`, principal.CredentialID, principal.ScreenID).Scan(&revokedAt, &enabled)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrInvalidCredential
+	}
+	if err != nil {
+		return fmt.Errorf("recheck device credential: %w", err)
+	}
+	if revokedAt != nil {
+		return ErrRevokedCredential
+	}
+	if !enabled {
+		return ErrDisabledScreen
+	}
+	return nil
+}
+
 // Least time a player must have been up before its heartbeat settles an update.
 // Long enough that a build which comes up and immediately dies does not report
 // itself finished.

@@ -75,6 +75,12 @@ func (s *server) playerSocket(w http.ResponseWriter, r *http.Request) {
 			s.devices.MarkDisconnected(context.Background(), principal.ScreenID)
 		}
 	}()
+	// The credential was checked before the upgrade. Check it again now that
+	// the socket can be found by revocation, so a revoke that committed during
+	// the upgrade cannot leave a working socket behind.
+	if err := s.devices.RecheckDevice(r.Context(), principal); err != nil {
+		return
+	}
 	if err := s.devices.MarkConnected(r.Context(), principal.ScreenID, r.RemoteAddr); err != nil {
 		return
 	}
