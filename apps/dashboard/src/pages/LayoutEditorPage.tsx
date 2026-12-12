@@ -2295,8 +2295,23 @@ export function LayoutEditorPage() {
             -limits.top,
             Math.min(next.canvas.height - limits.bottom, y - root.y),
           );
-          p.x = before.x + appliedX;
-          p.y = before.y + appliedY;
+          // After shrinking a canvas, the group may span more than the
+          // available axis. No rigid translation can repair that axis, so
+          // clamp each placement there while keeping the other axis rigid.
+          p.x =
+            limits.right - limits.left <= next.canvas.width
+              ? before.x + appliedX
+              : Math.max(
+                  0,
+                  Math.min(next.canvas.width - p.width, before.x + x - root.x),
+                );
+          p.y =
+            limits.bottom - limits.top <= next.canvas.height
+              ? before.y + appliedY
+              : Math.max(
+                  0,
+                  Math.min(next.canvas.height - p.height, before.y + y - root.y),
+                );
         }
       });
       const main = next.placements.find((p) => p.id === item.id);
