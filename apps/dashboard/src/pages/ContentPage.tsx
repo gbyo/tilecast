@@ -6,6 +6,7 @@ import {
   WorkflowHeader,
   WorkflowTitle,
 } from "@/native-presentation/WorkflowDialog";
+import { useOpenNativeWorkflow } from "@/native-presentation/openNativePresentation";
 import { newUuid } from "../lib/uuid";
 import { contentKeys, contentQueries } from "../data/content";
 
