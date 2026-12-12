@@ -2202,15 +2202,26 @@ export function LayoutEditorPage() {
     // A move carries every selected item with the children of every selected
     // group, so a group box never leaves its members behind.
     const initial = new Map(
-      sourceDocument.placements
-        .filter((p) =>
-          resize
-            ? p.id === item.id || p.groupId === item.id
-            : active.has(p.id) ||
-              (p.groupId !== undefined && active.has(p.groupId)),
-        )
-        .map((p) => [p.id, clone(p)]),
+      sourceDocument.placements.map((p) => [p.id, clone(p)]),
     );
+    // Each moving placement follows its highest selected ancestor, even when
+    // it is also selected itself. Walk the snapshot, not the changing layout.
+    const moveRoots = new Map<string, LayoutPlacement>();
+    if (!resize) {
+      initial.forEach((placement) => {
+        let root = active.has(placement.id) ? placement : undefined;
+        let parentId = placement.groupId;
+        const visited = new Set([placement.id]);
+        while (parentId && !visited.has(parentId)) {
+          visited.add(parentId);
+          const parent = initial.get(parentId);
+          if (!parent) break;
+          if (active.has(parent.id)) root = parent;
+          parentId = parent.groupId;
+        }
+        if (root) moveRoots.set(placement.id, root);
+      });
+    }
     const beforeDocument = clone(sourceDocument);
     const bounds = canvasRef.current.getBoundingClientRect();
     let changed = false;
@@ -2245,20 +2256,27 @@ export function LayoutEditorPage() {
           p.y = item.y + (before.y - item.y) * scaleY;
           p.width = before.width * scaleX;
           p.height = before.height * scaleY;
-        } else {
-          // Snap first, then clamp: clamping last guarantees the item stays
-          // inside the canvas. Snapping after the clamp could round an
-          // edge-placed item back out of bounds (fractional widths/heights
-          // make canvas.width - width a non-multiple of 10), which the server
-          // rejects with "bounds must fit inside the canvas" and the save fails.
-          let x = before.x + dx;
-          let y = before.y + dy;
+        } else if (!resize) {
+          const root = moveRoots.get(p.id);
+          if (!root) return;
+          // Snap and clamp the selected root once. Descendants inherit its
+          // actual movement, without independently snapping their offsets.
+          let x = root.x + dx;
+          let y = root.y + dy;
           if (snap) {
             x = Math.round(x / 10) * 10;
             y = Math.round(y / 10) * 10;
           }
-          p.x = Math.max(0, Math.min(next.canvas.width - p.width, x));
-          p.y = Math.max(0, Math.min(next.canvas.height - p.height, y));
+          x = Math.max(0, Math.min(next.canvas.width - root.width, x));
+          y = Math.max(0, Math.min(next.canvas.height - root.height, y));
+          p.x = Math.max(
+            0,
+            Math.min(next.canvas.width - p.width, before.x + x - root.x),
+          );
+          p.y = Math.max(
+            0,
+            Math.min(next.canvas.height - p.height, before.y + y - root.y),
+          );
         }
       });
       const main = next.placements.find((p) => p.id === item.id);
