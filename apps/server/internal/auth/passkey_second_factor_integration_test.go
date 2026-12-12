@@ -67,7 +67,7 @@ func (a *virtualAuthenticator) credential(t *testing.T) []byte {
 	return encoded
 }
 
-func (a *virtualAuthenticator) assert(t *testing.T, challenge string) *protocol.ParsedCredentialAssertionData {
+func (a *virtualAuthenticator) assert(t *testing.T, challenge string, userHandle ...[]byte) *protocol.ParsedCredentialAssertionData {
 	t.Helper()
 	clientData, err := json.Marshal(map[string]any{"type": "webauthn.get", "challenge": challenge, "origin": testOrigin, "crossOrigin": false})
 	if err != nil {
@@ -83,9 +83,13 @@ func (a *virtualAuthenticator) assert(t *testing.T, challenge string) *protocol.
 		t.Fatal(err)
 	}
 	encode := base64.RawURLEncoding.EncodeToString
+	response := map[string]any{"clientDataJSON": encode(clientData), "authenticatorData": encode(authData), "signature": encode(signature)}
+	if len(userHandle) > 0 {
+		response["userHandle"] = encode(userHandle[0])
+	}
 	body, err := json.Marshal(map[string]any{
 		"id": encode(a.id), "rawId": encode(a.id), "type": "public-key",
-		"response": map[string]any{"clientDataJSON": encode(clientData), "authenticatorData": encode(authData), "signature": encode(signature)},
+		"response": response,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -183,5 +187,61 @@ func TestPasskeyCompletesAPasswordSignIn(t *testing.T) {
 	impostor := &virtualAuthenticator{id: authenticator.id, key: newVirtualAuthenticator(t).key}
 	if _, err = service.FinishPasskeyLogin(ctx, token, impostor.assert(t, assertion.Response.Challenge.String()), auth.MFAPolicyNone); !errors.Is(err, auth.ErrPasskeyRejected) {
 		t.Fatalf("a foreign signature = %v, want ErrPasskeyRejected", err)
+	}
+
+	// Hold the reset transaction open after removing the credential. A
+	// discoverable assertion can still read the old committed credential,
+	// but must not issue a session once that removal commits.
+	assertion, token, err = service.BeginPasskeyLogin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response = authenticator.assert(t, assertion.Response.Challenge.String(), bytes.Repeat([]byte{7}, 32))
+	reset, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reset.Rollback(ctx) //nolint:errcheck
+	if _, err := reset.Exec(ctx, `SELECT id FROM users WHERE id=$1 FOR NO KEY UPDATE`, setup.User.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := reset.Exec(ctx, `DELETE FROM user_passkeys WHERE user_id=$1`, setup.User.ID); err != nil {
+		t.Fatal(err)
+	}
+	finishCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	finished := make(chan error, 1)
+	go func() {
+		_, err := service.FinishPasskeyLogin(finishCtx, token, response, auth.MFAPolicyNone)
+		finished <- err
+	}()
+	// Synchronize with the blocked finish query instead of sleeping for an
+	// arbitrary interval. The old implementation blocks updating the deleted
+	// credential; the fixed one blocks acquiring the account lock.
+	for {
+		var blocked bool
+		if err := pool.QueryRow(finishCtx, `SELECT EXISTS (
+			SELECT 1 FROM pg_stat_activity WHERE datname=current_database()
+			AND pid<>pg_backend_pid() AND wait_event_type='Lock'
+			AND (query LIKE 'UPDATE user_passkeys SET credential=%'
+			  OR query LIKE 'SELECT id,name,username,role,active,created_at,last_login_at FROM users WHERE id=$1 FOR NO KEY UPDATE%'))`).Scan(&blocked); err != nil {
+			t.Fatal(err)
+		}
+		if blocked {
+			break
+		}
+		select {
+		case err := <-finished:
+			t.Fatalf("finish returned before reset committed: %v", err)
+		case <-time.After(10 * time.Millisecond):
+		case <-finishCtx.Done():
+			t.Fatal("finish did not reach the reset lock")
+		}
+	}
+	if err := reset.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-finished; !errors.Is(err, auth.ErrPasskeyRejected) {
+		t.Fatalf("finish after credential removal = %v, want ErrPasskeyRejected", err)
 	}
 }
