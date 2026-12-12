@@ -24,7 +24,13 @@ const model = JSON.parse(
     new URL("../../../deploy/managed/readiness.json", import.meta.url),
   ),
 );
-const earlyAccess = { version: "1.6.0", installer: { name: "tilecast-managed-install.sh", sha256: "bd6c37079970fc50e848aecfd4f2c1d7c57358a57d1de48951ee22e305e0f2d9" } };
+const earlyAccess = {
+  version: "1.6.0",
+  installer: {
+    name: "tilecast-managed-install.sh",
+    sha256: "bd6c37079970fc50e848aecfd4f2c1d7c57358a57d1de48951ee22e305e0f2d9",
+  },
+};
 const launch = {
   version: "0.30.0",
   installer: { name: "tilecast-managed-install.sh", sha256: "a".repeat(64) },
@@ -48,7 +54,11 @@ test("the committed model matches its launch state", () => {
       .filter((platform) => platform.qualified)
       .map((platform) => platform.id)
       .sort(),
-    [...(model.launch?.decision === "maintainer-approved" ? [] : model.launch?.platforms ?? [])].sort(),
+    [
+      ...(model.launch?.decision === "maintainer-approved"
+        ? []
+        : (model.launch?.platforms ?? [])),
+    ].sort(),
   );
 });
 
@@ -84,7 +94,10 @@ test("approved availability does not grant qualification", () => {
   const status = managedStatus({ ...model, stage: "enabled", launch: approved });
   assert.equal(status.enabled, true);
   assert.ok(status.platforms.every((p) => !p.qualified));
-  assert.deepEqual(status.platforms.filter((p) => p.supported).map((p) => p.id), launch.platforms);
+  assert.deepEqual(
+    status.platforms.filter((p) => p.supported).map((p) => p.id),
+    launch.platforms,
+  );
   const script = renderManagedBootstrap({ ...model, stage: "enabled", launch: approved });
   assert.match(script, /supports: Debian 12 \(amd64\)/);
   assert.match(script, /sha256sum --check --status/);
