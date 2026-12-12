@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
@@ -163,6 +164,44 @@ func TestExtractRefusesTooManyFiles(t *testing.T) {
 	layout, verified := extractFixture(t, entries)
 	if err := ExtractContent(layout, verified, t.TempDir()+"/content"); err == nil {
 		t.Fatal("expected a file-count refusal")
+	}
+}
+
+func TestExtractCountsDirectoryEntriesAgainstTheLimit(t *testing.T) {
+	entries := make([]tarEntry, 0, MaxExtractedFiles+1)
+	for i := 0; i <= MaxExtractedFiles; i++ {
+		entries = append(entries, tarEntry{name: "dir-" + strconv.Itoa(i) + "/", typeflag: tar.TypeDir})
+	}
+	layout, verified := extractFixture(t, entries)
+	dest := t.TempDir() + "/content"
+	if err := ExtractContent(layout, verified, dest); err == nil {
+		t.Fatal("expected a refusal for directory headers over the entry limit")
+	}
+	if _, err := os.Stat(dest); !os.IsNotExist(err) {
+		t.Fatalf("a refused package must leave nothing behind, stat err = %v", err)
+	}
+}
+
+func TestExtractRefusesDeepAndLongPaths(t *testing.T) {
+	deep := strings.Repeat("d/", MaxEntryPathDepth+1)
+	long := strings.Repeat("n", MaxEntryPathBytes+1)
+	for name, entries := range map[string][]tarEntry{
+		"deep-dir":  {{name: deep, typeflag: tar.TypeDir}},
+		"deep-file": {{name: deep + "f.txt", body: "x"}},
+		"long-dir":  {{name: long + "/", typeflag: tar.TypeDir}},
+		"long-file": {{name: long, body: "x"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			layout, verified := extractFixture(t, entries)
+			if err := ExtractContent(layout, verified, t.TempDir()+"/content"); err == nil {
+				t.Fatal("expected a path-shape refusal")
+			}
+		})
+	}
+	atLimit := strings.Repeat("d/", MaxEntryPathDepth-1) + "f.txt"
+	layout, verified := extractFixture(t, []tarEntry{{name: atLimit, body: "x"}})
+	if err := ExtractContent(layout, verified, t.TempDir()+"/content"); err != nil {
+		t.Fatalf("a path at the depth limit must extract: %v", err)
 	}
 }
 

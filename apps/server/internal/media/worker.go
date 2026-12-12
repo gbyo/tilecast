@@ -364,17 +364,8 @@ func (p *WorkerPool) preview(ctx context.Context, assetID uuid.UUID, poster bool
 			_ = p.service.storage.Delete(key)
 		}
 	}()
-	filter := "scale=480:270:force_original_aspect_ratio=decrease:force_divisible_by=2"
-	args := []string{"-nostdin", "-v", "error", "-protocol_whitelist", "file,pipe", "-i", sourcePath}
-	if poster {
-		args = append(args, "-ss", "1")
-	}
-	args = append(args, "-frames:v", "1", "-vf", filter, "-map_metadata", "-1", "-q:v", "3", "-y", tmpPath)
-	cmdCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-	defer cancel()
-	if output, err := exec.CommandContext(cmdCtx, p.service.cfg.FFmpegPath, args...).CombinedOutput(); err != nil {
-		_ = output
-		return fmt.Errorf("generate preview: %w", err)
+	if err = extractPreviewFrame(ctx, p.service.cfg.FFmpegPath, sourcePath, tmpPath, poster); err != nil {
+		return err
 	}
 	if err = os.Rename(tmpPath, final); err != nil {
 		return err
@@ -704,6 +695,38 @@ func ValidateExecutable(path string) error {
 	}
 	if !strings.Contains(strings.ToLower(string(output)), strings.TrimPrefix(filepath.Base(path), "/")) {
 		return errors.New("media executable returned an unexpected version response")
+	}
+	return nil
+}
+
+// extractPreviewFrame writes one JPEG frame of source to dest. A poster comes
+// from one second in, which skips a black opening; a clip shorter than that has
+// no frame there, and FFmpeg can exit successfully with an empty file, so the
+// poster falls back to the first frame. Output that is still empty is an error.
+func extractPreviewFrame(ctx context.Context, ffmpegPath, source, dest string, poster bool) error {
+	seeks := [][]string{nil}
+	if poster {
+		seeks = [][]string{{"-ss", "1"}, nil}
+	}
+	for index, seek := range seeks {
+		args := []string{"-nostdin", "-v", "error", "-protocol_whitelist", "file,pipe", "-i", source}
+		args = append(args, seek...)
+		args = append(args, "-frames:v", "1", "-vf", "scale=480:270:force_original_aspect_ratio=decrease:force_divisible_by=2", "-map_metadata", "-1", "-q:v", "3", "-y", dest)
+		cmdCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+		_, runErr := exec.CommandContext(cmdCtx, ffmpegPath, args...).CombinedOutput()
+		cancel()
+		if runErr == nil {
+			if info, statErr := os.Stat(dest); statErr == nil && info.Size() > 0 {
+				return nil
+			}
+			runErr = errors.New("FFmpeg wrote no frame")
+		}
+		// Depending on the FFmpeg build, a seek past the end either exits
+		// successfully with an empty file or fails; both retry without the seek.
+		if index == len(seeks)-1 {
+			return fmt.Errorf("generate preview: %w", runErr)
+		}
+		_ = os.Remove(dest)
 	}
 	return nil
 }
