@@ -1161,6 +1161,7 @@
     "saveFailed": "The setup progress could not be saved.",
     "timezoneSaveFailed": "The selected timezone could not be saved. Try again or change it later in General settings.",
     "network": {
+      "hostOnly": "This address works only on the server. For a separate display, configure a private LAN address or an HTTPS proxy.",
       "title": "Choose how Tilecast is reached",
       "description": "Local network only works now. Add remote access if staff need Studio away from this site.",
       "loading": "Reading the network setup…",

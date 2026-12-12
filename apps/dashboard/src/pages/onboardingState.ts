@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ApiError } from "../api/errors";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthProvider";
 import { settingsKeys, settingsQueries } from "../data/settings";
@@ -40,13 +41,18 @@ export function useOnboardingState(enabled = true) {
         try {
           const updated = await api.updateSettings(
             current.revision,
-            { ...current.values, [ONBOARDING_KEY]: state },
+            { [ONBOARDING_KEY]: state },
             auth.status?.csrfToken ?? "",
           );
           client.setQueryData(settingsKeys.organization, updated);
           return true;
         } catch (failure) {
-          if (attempt === 1) throw failure;
+          if (
+            attempt === 1 ||
+            !(failure instanceof ApiError) ||
+            failure.code !== "settings_revision_conflict"
+          )
+            throw failure;
         }
       }
       return false;

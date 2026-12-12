@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link, Navigate, useNavigate } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleCheck, PartyPopper, RefreshCw } from "lucide-react";
+import { CircleCheck, Clock, RefreshCw } from "lucide-react";
 import { api } from "../api/client";
 import type { InstallationStatus } from "../api/domains/installation";
 import { useAuth } from "../auth/AuthProvider";
@@ -11,9 +11,19 @@ import { Brand } from "../components/Brand";
 import { Button } from "../components/ui/button";
 import { Card, CardContent } from "../components/ui/card";
 import { Spinner } from "../components/ui/spinner";
-import { canPairScreens, screenQueries } from "../data/screens";
+import { apiErrorMessage } from "../i18n";
+import { Alert, AlertDescription } from "../components/ui/alert";
+import { settingsKeys } from "../data/settings";
+import { CopyBlock } from "../settings/system/network/NetworkWizard";
+import {
+  canPairScreens,
+  firstSetupScreen,
+  isLoopbackAddress,
+  screenQueries,
+  SCREEN_STATUS_REFRESH_MS,
+} from "../data/screens";
 import { installationQueries } from "../data/installation";
-import { PairScreenFlow } from "../pairing/PairScreenFlow";
+import { AddScreenFlow } from "../pairing/AddScreenFlow";
 import {
   ConnectionNotice,
   StatusText,
@@ -21,6 +31,7 @@ import {
 } from "../settings/system/shared";
 import { clearSetupDraft } from "./setupDraft";
 import {
+  createdHere,
   clearPendingOrganizationTimezone,
   pendingOrganizationTimezone,
 } from "./onboardingHandoff";
@@ -39,12 +50,6 @@ function storedStep(): Step {
   }
 }
 
-/**
- * The guided steps after the Owner exists on a Tilecast Managed
- * installation: a system check from real Server and Supervisor results, the
- * existing pairing flow for a first screen, and a finish. It can be left
- * and resumed at any time; it never blocks the rest of Studio.
- */
 export function OnboardingPage() {
   const auth = useAuth();
   const { isOwner } = useCapabilities();
@@ -65,13 +70,34 @@ export function OnboardingPage() {
     );
   if (!auth.status?.authenticated)
     return <Navigate to="/login?returnTo=%2Fwelcome" replace />;
-  if (!isOwner || (installation.data && installation.data.method !== "managed"))
+  if (
+    !isOwner ||
+    (installation.data?.method === "container" &&
+      !createdHere(auth.status.user?.id))
+  )
     return <Navigate to="/" replace />;
-  return <Onboarding />;
+  if (!installation.data)
+    return (
+      <main className="mx-auto grid max-w-xl gap-4 p-6">
+        <ConnectionNotice status={undefined} error={installation.error} />
+        <div className="flex flex-wrap justify-between gap-2">
+          <Link className="underline" to="/">
+            {t("onboarding.skip")}
+          </Link>
+          <Button
+            disabled={installation.isFetching}
+            onClick={() => void installation.refetch()}
+          >
+            {t("onboarding.check.rerun")}
+          </Button>
+        </div>
+      </main>
+    );
+  return <Onboarding managed={installation.data.method === "managed"} />;
 }
 
-function Onboarding() {
-  const { t } = useTranslation("system");
+function Onboarding({ managed }: { managed: boolean }) {
+  const { t } = useTranslation(["system", "activity", "screens"]);
   const navigate = useNavigate();
   const [step, setStepState] = useState<Step>(storedStep);
   const onboarding = useOnboardingState();
@@ -87,11 +113,11 @@ function Onboarding() {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => headingRef.current?.focus(), [step]);
   useEffect(() => clearSetupDraft(), []);
-  const timezone = useApplyPendingTimezone();
+  const timezone = useApplyPendingTimezone(managed);
 
   return (
     <main className="flex min-h-svh flex-col items-center bg-muted px-4 py-8 sm:py-14">
-      <div className="grid w-full max-w-2xl gap-6">
+      <div className="grid w-full max-w-2xl grid-cols-1 gap-6 [overflow-wrap:anywhere]">
         <div className="flex items-center justify-between gap-3">
           <Brand compact />
           {step !== "finish" ? (
@@ -122,14 +148,16 @@ function Onboarding() {
                       : "text-muted-foreground"
                   }
                 >
-                  {t(`onboarding.steps.${name}`)}
+                  {name === "finish"
+                    ? t("activity:firstRun.steps.content.title")
+                    : t(`onboarding.steps.${name}`)}
                 </span>
               </li>
             ))}
           </ol>
         </nav>
         <Card>
-          <CardContent className="grid gap-6 py-6">
+          <CardContent className="grid grid-cols-1 gap-6 py-6">
             <header className="grid gap-1">
               <p className="text-xs font-medium text-muted-foreground">
                 {t("onboarding.progress", {
@@ -142,10 +170,18 @@ function Onboarding() {
                 tabIndex={-1}
                 className="text-xl font-semibold tracking-tight outline-none"
               >
-                {t(`onboarding.${step}.title`)}
+                {step === "finish"
+                  ? t("activity:firstRun.steps.playback.title")
+                  : t(`onboarding.${step}.title`)}
               </h1>
               <p className="text-sm text-muted-foreground">
-                {t(`onboarding.${step}.description`)}
+                {step === "screen"
+                  ? t("screens:setup.codeHint")
+                  : step === "network"
+                    ? t("network.overviewHint")
+                    : step === "check" && !managed
+                      ? t("method.containerHint")
+                      : t(`onboarding.${step}.description`)}
               </p>
             </header>
             {timezone.error ? (
@@ -169,6 +205,7 @@ function Onboarding() {
             ) : null}
             {step === "network" ? (
               <NetworkStep
+                managed={managed}
                 onBack={() => setStep("check")}
                 onContinue={() => setStep("screen")}
               />
@@ -183,7 +220,7 @@ function Onboarding() {
               <Finish
                 onBack={() => setStep("screen")}
                 complete={() => onboarding.complete("completed")}
-                saving={onboarding.saving}
+                saving={onboarding.saving || timezone.pending}
                 error={onboarding.error}
               />
             ) : null}
@@ -199,19 +236,63 @@ function Onboarding() {
  * nothing more; remote access opens the guided network setup.
  */
 function NetworkStep({
+  managed,
   onBack,
   onContinue,
 }: {
+  managed: boolean;
   onBack: () => void;
   onContinue: () => void;
 }) {
   const { t } = useTranslation(["system", "common"]);
   const navigate = useNavigate();
-  const network = useQuery(installationQueries.network());
-  const view = network.data;
+  const network = useQuery({
+    ...installationQueries.network(),
+    enabled: managed,
+  });
+  const configuration = useQuery({
+    ...installationQueries.configuration(),
+    enabled: !managed,
+  });
+  const address = configuration.data?.settings.find(
+    (setting) => setting.key === "TILECAST_PUBLIC_URL",
+  )?.value;
+  const query = managed ? network : configuration;
+  const view = network.isError ? undefined : network.data;
   return (
     <div className="grid gap-5">
-      {view ? (
+      {query.isError && (
+        <Alert variant="destructive">
+          <AlertDescription>{apiErrorMessage(query.error)}</AlertDescription>
+          <Button
+            className="mt-2 w-fit"
+            variant="outline"
+            disabled={query.isFetching}
+            onClick={() => void query.refetch()}
+          >
+            {t("common:actions.retry")}
+          </Button>
+        </Alert>
+      )}
+      {!managed && configuration.data ? (
+        <div className="grid min-w-0 gap-2">
+          <p className="text-sm font-medium">{t("network.address")}</p>
+          {address && isLoopbackAddress(address) ? (
+            <Alert>
+              <AlertDescription>
+                {t("onboarding.network.hostOnly")}
+              </AlertDescription>
+            </Alert>
+          ) : address ? (
+            <CopyBlock value={address} label={t("network.address")} />
+          ) : (
+            <p>{t("connection.failed")}</p>
+          )}
+          <p className="text-sm text-muted-foreground">
+            {t("network.containerReadOnly")}
+          </p>
+        </div>
+      ) : managed && view ? (
         <dl className="divide-y divide-border rounded-xl bg-muted/40 px-4 text-sm">
           <div className="grid gap-1 py-3 sm:grid-cols-[10rem_1fr]">
             <dt className="text-muted-foreground">
@@ -227,28 +308,60 @@ function NetworkStep({
               {t(`network.modes.${view.network.remote.mode}`)}
             </dd>
           </div>
+          {view.playerOrigins.map((origin) => (
+            <div
+              key={origin.kind}
+              className="grid gap-1 py-3 sm:grid-cols-[10rem_minmax(0,1fr)]"
+            >
+              <dt className="text-muted-foreground">
+                {t(`network.playerKinds.${origin.kind}`)}
+              </dt>
+              <dd className="min-w-0">
+                <CopyBlock
+                  value={origin.url}
+                  label={t(`network.playerKinds.${origin.kind}`)}
+                />
+              </dd>
+            </div>
+          ))}
         </dl>
-      ) : network.isPending ? (
+      ) : query.isPending ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <Spinner aria-hidden="true" />
           {t("onboarding.network.loading")}
         </p>
       ) : null}
-      <p className="text-sm text-muted-foreground">
-        {t("onboarding.network.choices")}
-      </p>
+      {managed && (
+        <p className="text-sm text-muted-foreground">
+          {t("onboarding.network.choices")}
+        </p>
+      )}
       <div className="flex flex-wrap justify-between gap-2">
         <Button variant="outline" onClick={onBack}>
           {t("common:actions.back")}
         </Button>
         <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            disabled={!view || view.transaction != null}
-            onClick={() => void navigate("/settings/system/network?setup=1")}
-          >
-            {t("onboarding.network.remote")}
-          </Button>
+          {managed && (
+            <Button
+              className="h-auto min-h-8 whitespace-normal"
+              variant="outline"
+              disabled={!view}
+              onClick={() =>
+                void navigate(
+                  view?.transaction
+                    ? "/settings/system/network"
+                    : "/settings/system/network?setup=1",
+                  { state: { fromOnboarding: true } },
+                )
+              }
+            >
+              {view?.transaction
+                ? t("onboarding.steps.network")
+                : view && view.network.remote.mode !== "none"
+                  ? t("network.change")
+                  : t("onboarding.network.remote")}
+            </Button>
+          )}
           <Button onClick={onContinue}>{t("onboarding.network.keep")}</Button>
         </div>
       </div>
@@ -257,7 +370,7 @@ function NetworkStep({
 }
 
 /** Stores the timezone chosen during setup, once, after the Owner exists. */
-function useApplyPendingTimezone() {
+function useApplyPendingTimezone(managed: boolean) {
   const auth = useAuth();
   const client = useQueryClient();
   const applied = useRef(false);
@@ -270,11 +383,11 @@ function useApplyPendingTimezone() {
       const settings = await api.settings();
       await api.updateSettings(
         settings.revision,
-        { ...settings.values, "organization.timezone": timezone },
+        { "organization.timezone": timezone },
         auth.status?.csrfToken ?? "",
       );
       clearPendingOrganizationTimezone(timezone);
-      await client.invalidateQueries({ queryKey: ["settings"] });
+      await client.invalidateQueries({ queryKey: settingsKeys.organization });
     },
     onMutate: () => {
       setPending(true);
@@ -285,10 +398,10 @@ function useApplyPendingTimezone() {
   });
   const retry = apply.mutate;
   useEffect(() => {
-    if (applied.current) return;
+    if (!managed || applied.current) return;
     applied.current = true;
     if (pendingOrganizationTimezone()) retry();
-  }, [retry]);
+  }, [retry, managed]);
   return { error, pending, retry: () => retry() };
 }
 
@@ -319,7 +432,7 @@ function localCheckState(
   id: "database" | "media",
 ): CheckState {
   const check = status?.checks.find((item) => item.id === id);
-  if (!check) return unknownState(failed);
+  if (!check) return status ? "skip" : unknownState(failed);
   if (check.status === "pass" || check.status === "skip") return check.status;
   return "fail";
 }
@@ -366,7 +479,7 @@ function CheckRow({ row }: { row: CheckRowData }) {
           {t("onboarding.check.pending")}
         </span>
       ) : (
-        <StatusText tone={tones[row.state]} className="whitespace-nowrap">
+        <StatusText tone={tones[row.state]} className="whitespace-normal">
           {row.state === "warn"
             ? t("release.unverified")
             : t(`onboarding.check.${row.state}`)}
@@ -397,21 +510,24 @@ function SystemCheck({ onContinue }: { onContinue: () => void }) {
       label: t("onboarding.check.media"),
       state: localCheckState(status, failed, "media"),
     },
-    {
-      id: "supervisor",
-      label: t("onboarding.check.supervisor"),
-      state: supervisorCheckState(status, failed),
-    },
-    {
-      id: "release",
-      label: t("onboarding.check.release"),
-      state: releaseCheckState(status, failed),
-      detail:
-        status?.release.verification === "unverified"
-          ? t("release.unverifiedHint")
-          : undefined,
-    },
   ];
+  if (status?.method === "managed")
+    rows.push(
+      {
+        id: "supervisor",
+        label: t("onboarding.check.supervisor"),
+        state: supervisorCheckState(status, failed),
+      },
+      {
+        id: "release",
+        label: t("onboarding.check.release"),
+        state: releaseCheckState(status, failed),
+        detail:
+          status?.release.verification === "unverified"
+            ? t("release.unverifiedHint")
+            : undefined,
+      },
+    );
   const problems =
     failed ||
     rows.some((row) => row.state === "fail") ||
@@ -427,13 +543,6 @@ function SystemCheck({ onContinue }: { onContinue: () => void }) {
           <CheckRow key={row.id} row={row} />
         ))}
       </ul>
-      {status?.deployment?.publicUrl ? (
-        <p className="text-sm text-muted-foreground">
-          {t("onboarding.check.addressValue", {
-            address: status.deployment.publicUrl,
-          })}
-        </p>
-      ) : null}
       {problems ? (
         <p className="text-sm">
           <Trans
@@ -474,56 +583,121 @@ function FirstScreen({
   onBack: () => void;
   onContinue: () => void;
 }) {
-  const { t } = useTranslation("system");
+  const { t } = useTranslation(["system", "common", "screens"]);
   const auth = useAuth();
-  const screens = useQuery(screenQueries.list());
-  const [paired, setPaired] = useState<string>();
-  const existing = screens.data?.items[0];
-  if (paired || existing)
-    return (
-      <div className="grid gap-5">
-        <div className="flex items-start gap-3 rounded-xl bg-muted/40 p-4">
-          <CircleCheck
-            aria-hidden="true"
-            className="mt-0.5 size-5 text-[var(--tc-status-success)]"
-          />
-          <div className="grid gap-0.5">
-            <p className="font-medium">{t("onboarding.screen.added")}</p>
+  const navigate = useNavigate();
+  // Keep the one-time result mounted while the Server updates the lists.
+  const [adding, setAdding] = useState<boolean>();
+  const pending = useQuery({
+    ...screenQueries.pendingPairings(),
+    enabled: canPairScreens(auth.status),
+    refetchInterval: (query) =>
+      query.state.data?.items.some((item) => item.status === "approved")
+        ? SCREEN_STATUS_REFRESH_MS
+        : false,
+  });
+  const approved = pending.data?.items.find(
+    (item) => item.status === "approved",
+  );
+  const screens = useQuery({
+    ...screenQueries.list(),
+    refetchInterval: (query) => {
+      const first = firstSetupScreen(query.state.data?.items ?? []);
+      return !adding && (!first || first.status === "awaiting_player")
+        ? SCREEN_STATUS_REFRESH_MS
+        : false;
+    },
+  });
+  const existing = firstSetupScreen(screens.data?.items ?? []);
+  if (adding === undefined && screens.isSuccess && !pending.isLoading)
+    setAdding(!existing && !approved);
+  const waiting = existing?.status !== "online";
+  const Icon = waiting ? Clock : CircleCheck;
+  const hasScreen = !adding && (existing || approved);
+  return (
+    <div className="grid grid-cols-1 gap-5">
+      {adding ? (
+        <AddScreenFlow
+          embedded
+          canManage={canPairScreens(auth.status)}
+          onClose={() => {
+            setAdding(false);
+            void screens.refetch();
+            void pending.refetch();
+          }}
+          onOpenScreen={(screenId) => void navigate(`/screens/${screenId}`)}
+        />
+      ) : screens.isPending || pending.isLoading ? (
+        <p role="status" className="flex items-center gap-2">
+          <Spinner aria-hidden="true" />
+          {t("common:status.loading")}
+        </p>
+      ) : screens.isError ? (
+        <Alert variant="destructive">
+          <AlertDescription>{apiErrorMessage(screens.error)}</AlertDescription>
+          <Button
+            variant="outline"
+            className="mt-2 w-fit"
+            disabled={screens.isFetching}
+            onClick={() => void screens.refetch()}
+          >
+            {t("common.refresh")}
+          </Button>
+        </Alert>
+      ) : !existing && approved ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-3 rounded-xl bg-muted/40 p-4"
+        >
+          <Clock aria-hidden="true" className="size-5" />
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">{approved.existingScreenName}</p>
             <p className="text-sm text-muted-foreground">
-              {t("onboarding.screen.addedDescription", {
-                name:
-                  screens.data?.items.find((screen) => screen.id === paired)
-                    ?.name ??
-                  existing?.name ??
-                  "",
-              })}
+              {t("screens:status.awaiting_player")}
             </p>
           </div>
-        </div>
-        <div className="flex justify-between gap-2">
-          <Button variant="ghost" onClick={onBack}>
-            {t("onboarding.back")}
+          <Button variant="outline" onClick={() => void screens.refetch()}>
+            {t("common.refresh")}
           </Button>
-          <Button onClick={onContinue}>{t("onboarding.continue")}</Button>
         </div>
-      </div>
-    );
-  return (
-    <div className="grid gap-5">
-      <PairScreenFlow
-        canManage={canPairScreens(auth.status)}
-        onClose={onContinue}
-        onOpenScreen={(screenId) => {
-          setPaired(screenId);
-          void screens.refetch();
-        }}
-      />
-      <div className="flex justify-between gap-2">
+      ) : existing ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-3 rounded-xl bg-muted/40 p-4"
+        >
+          <Icon
+            aria-hidden="true"
+            className={
+              waiting ? "size-5" : "size-5 text-[var(--tc-status-success)]"
+            }
+          />
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">{existing.name}</p>
+            <p className="text-sm text-muted-foreground">
+              {t(`screens:status.${existing.status}`)}
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            onClick={() => void navigate(`/screens/${existing.id}`)}
+          >
+            {t("screens:success.openScreen")}
+          </Button>
+        </div>
+      ) : (
+        <Button onClick={() => setAdding(true)}>
+          {t("screens:setup.title")}
+        </Button>
+      )}
+      <div className="flex flex-wrap justify-between gap-2">
         <Button variant="ghost" onClick={onBack}>
           {t("onboarding.back")}
         </Button>
-        <Button variant="secondary" onClick={onContinue}>
-          {t("onboarding.screen.skip")}
+        <Button
+          variant={hasScreen ? "default" : "secondary"}
+          onClick={onContinue}
+        >
+          {hasScreen ? t("onboarding.continue") : t("onboarding.screen.skip")}
         </Button>
       </div>
     </div>
@@ -541,7 +715,8 @@ function Finish({
   saving: boolean;
   error: string | undefined;
 }) {
-  const { t } = useTranslation("system");
+  const { t } = useTranslation(["system", "activity", "navigation"]);
+  const { can } = useCapabilities();
   const navigate = useNavigate();
   // complete() writes the organization settings cache itself.
   const finish = async (target: string) => {
@@ -555,20 +730,41 @@ function Finish({
   };
   return (
     <div className="grid gap-5">
-      <div className="flex items-center gap-3 rounded-xl bg-muted/40 p-4">
-        <PartyPopper aria-hidden="true" className="size-6 shrink-0" />
-        <p className="text-sm text-muted-foreground">
-          {t("onboarding.finish.settingsHint")}
-        </p>
+      <div className="flex flex-wrap gap-2 *:h-auto *:min-h-9 *:whitespace-normal">
+        {can("media.upload") && (
+          <Button disabled={saving} onClick={() => void finish("/assets")}>
+            {t("activity:firstRun.upload")}
+          </Button>
+        )}
+        {can("playlist.edit") && (
+          <Button
+            variant="outline"
+            disabled={saving}
+            onClick={() => void finish("/playlists")}
+          >
+            {t("navigation:items.playlists")}
+          </Button>
+        )}
+        {can("layout.edit") && (
+          <Button
+            variant="outline"
+            disabled={saving}
+            onClick={() => void finish("/layouts")}
+          >
+            {t("navigation:items.layouts")}
+          </Button>
+        )}
       </div>
       {error ? (
-        <p className="text-sm text-[var(--tc-status-danger)]">{error}</p>
+        <p role="alert" className="text-sm text-[var(--tc-status-danger)]">
+          {error}
+        </p>
       ) : null}
       <div className="flex flex-wrap justify-between gap-2">
         <Button variant="ghost" onClick={onBack} disabled={saving}>
           {t("onboarding.back")}
         </Button>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 *:h-auto *:min-h-8 *:whitespace-normal">
           <Button
             variant="secondary"
             disabled={saving}
@@ -576,7 +772,11 @@ function Finish({
           >
             {t("onboarding.finish.settings")}
           </Button>
-          <Button disabled={saving} onClick={() => void finish("/")} autoFocus>
+          <Button
+            variant="secondary"
+            disabled={saving}
+            onClick={() => void finish("/")}
+          >
             {t("onboarding.finish.open")}
           </Button>
         </div>

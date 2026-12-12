@@ -1,6 +1,6 @@
 ---
 title: Getting started
-description: The shortest path from a new Tilecast installation to a paired display.
+description: Install Tilecast, pair one display, publish a Playlist and check playback.
 ---
 
 import Screenshot from "../../components/Screenshot.astro";
@@ -8,8 +8,6 @@ import screenshot from "../../assets/screenshots/fleet.png";
 import darkScreenshot from "../../assets/screenshots/fleet-dark.png";
 
 import { LinkButton, Steps } from "@astrojs/starlight/components";
-
-Follow this path to start Tilecast Server and pair one display. After that, use Studio to assign content.
 
 One Tilecast installation represents one organization. Find the Server and Player installation options on the [download page](../download/).
 
@@ -23,24 +21,34 @@ If you still need to choose a TV, PC, or other Player device, see the [hardware 
 - A display that can run Tilecast Player on Android TV, Google TV, Fire TV, Linux (x86_64 or aarch64), or Windows.
 - A network path between the display and the server.
 
-Windows 10/11 (x64 or ARM64) also runs a native Player. See [Install Tilecast Player on Windows](../players/install-windows/) for prerequisites.
-
 Use an HTTPS address when a Player connects over the public internet. A private LAN can use a local address over HTTP.
 
 ## Set up the first display
 
 <Steps>
 
-1. [Choose an installation method](../setup/installation-methods/) and install Tilecast Server. Follow the setup instructions to create the first Owner account.
-2. [Install Tilecast Player](../players/). Choose the Android or Linux guide for a production setup. Every Stable release also includes the Windows Player, which has not finished hardware qualification. Test it on your own PC before you leave a screen unattended.
-3. [Pair the display](../players/pair-a-display/). An Owner or Administrator approves the request in **Screens** > **Fleet**.
-4. [Put content on a screen](../studio/). A new screen waits for a playlist or published Layout assignment.
+1. [Choose an installation method](../setup/installation-methods/) and install Tilecast Server. Use an address the display can reach. `localhost` works only on the server itself.
+2. Open the installer’s address in a browser. On Container, keep access restricted while you create the first Owner. On Managed, enter the [installer’s setup code](../administration/managed/#finish-setup-in-studio) first.
+3. Check the database, media storage and network address in Studio. Managed also checks the Supervisor and release. Use **Finish later** to return to Overview and **Continue setup** to resume in the same browser.
+4. Choose [Android TV or Fire TV](../players/install-android/), [Tilecast Edge for Linux](../edge/install/) or [Windows](../players/install-windows/) and install the Player. Stable releases include Windows. Hardware qualification is still in progress, so test the PC before leaving it unattended. If the display already shows six characters, select **I have a pairing code**.
+5. [Pair the display](../players/pair-a-display/). Check the device details before approving. Keep the Player running while it enrolls. **Awaiting player** means Studio is still waiting for the device.
 
 </Steps>
 
 A pairing code expires after ten minutes. If it expires before approval, request a new code from the Player.
 
-The Android Player starts playback right after approval. The [Android Player guide](../players/install-android/) covers optional permissions and the maintenance menu.
+## Verify the first playback
+
+<Steps>
+
+1. In Studio, open [Media](../studio/media-and-websites/) and upload an image. Wait for **Ready**. If processing fails, [check the upload](../troubleshooting/media/).
+2. Create a [Playlist](../playlists/), add the image and publish it.
+3. From the Playlist’s actions menu, select [Assign content](../screens/bulk-changes/). Select the display, preview the change and confirm it.
+4. Check the image on the display. The setup guide on **Overview** marks playback complete when the Player reports healthy playback. **Online** only confirms the connection.
+
+</Steps>
+
+If the display stays blank, open the screen’s [Playback card](../screens/explain-playback/) to check **Expected now** and **Default content**. Use [Activity](../operations/activity/) to check what the Player actually reported.
 
 <Screenshot
   src={screenshot}

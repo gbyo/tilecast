@@ -896,7 +896,7 @@
     "wrongServer": "Ce code QR appartient à un autre serveur Tilecast."
   },
   "success": {
-    "title": "« {{name}} » couplé",
+    "title": "« {{name}} » approuvé",
     "body": "Le joueur peut désormais se connecter à Tilecast.",
     "openScreen": "Ouvrir l'écran",
     "done": "Terminé"
@@ -1780,7 +1780,7 @@
     "connect": "Se connecter à ce serveur",
     "connectDescription": "Si Tilecast Player ne trouve pas ce serveur, saisissez l’adresse ci-dessous.",
     "copyServer": "Copier l’adresse du serveur",
-    "codeHint": "Continuez lorsque l’écran affiche un code d’association.",
+    "codeHint": "Utilisez un téléphone avec HTTPS ou configurez directement l’écran. Continuez avec le code d’association à six caractères.",
     "migrateGuide": "Migrer un lecteur existant",
     "haveCode": "J’ai un code d’association",
     "continue": "Continuer",

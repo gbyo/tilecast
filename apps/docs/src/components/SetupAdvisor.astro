@@ -373,6 +373,13 @@ const topologies = Object.values(TOPOLOGIES).filter(
       title.dataset.focus = "";
       const intro = el("div", "result-intro");
       intro.append(el("p", "progress", "Your recommended setup"), title, text(el("p", "lead"), plan.topology.summary));
+      const chooseHost = plan.then || plan.considerations.some((note) => note.id === "host-unsure");
+      const next = plan.steps.find((step) => chooseHost || step.id !== "choose-server");
+      if (next) {
+        const action = el("a", "btn primary", `Start here · ${next.title}`);
+        action.href = `${base}${next.href}`;
+        intro.append(action);
+      }
       result.append(intro);
 
       if (plan.then) {
@@ -644,6 +651,13 @@ const topologies = Object.values(TOPOLOGIES).filter(
     font: inherit;
     font-weight: 500;
     cursor: pointer;
+  }
+  .advisor a.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    padding-block: var(--tc-space-2);
+    text-decoration: none;
   }
   .advisor .btn.primary {
     background: var(--tc-button-primary-bg);

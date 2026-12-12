@@ -8,11 +8,17 @@ import {
   Play,
   X,
 } from "lucide-react";
-import { useEffect, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { api } from "../../api/client";
 import type { Screen } from "../../api/types";
+import { activityQueries } from "../../data/activity";
+import { useCapabilities } from "../../auth/capabilities";
+import {
+  firstSetupScreen,
+  screenQueries,
+  SCREEN_STATUS_REFRESH_MS,
+} from "../../data/screens";
 import { contentKeys } from "../../data/content";
 import { useNativePairScreen } from "../../pairing/useNativePairScreen";
 import { Button, buttonVariants } from "../ui/button";
@@ -25,61 +31,6 @@ import {
 } from "../ui/card";
 import { Progress } from "../ui/progress";
 
-type GuidePreference = "started" | "dismissed" | "";
-const localFallback = new Map<string, GuidePreference>();
-const preferenceEvent = "tilecast-first-run-changed";
-function subscribe(listener: () => void) {
-  window.addEventListener("storage", listener);
-  window.addEventListener(preferenceEvent, listener);
-  return () => {
-    window.removeEventListener("storage", listener);
-    window.removeEventListener(preferenceEvent, listener);
-  };
-}
-function read(key: string): GuidePreference {
-  try {
-    const value = localStorage.getItem(key);
-    return value === "started" || value === "dismissed" ? value : "";
-  } catch {
-    return localFallback.get(key) ?? "";
-  }
-}
-function write(key: string, value: GuidePreference) {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    localFallback.set(key, value);
-  }
-  window.dispatchEvent(new Event(preferenceEvent));
-}
-
-/** This is a convenience preference, not a record of system completion.
- * Every milestone is re-derived from the live server when the guide is open.
- */
-export function useFirstRunGuide(
-  ownerId: string | undefined,
-  empty: boolean,
-  inventoryReady: boolean,
-) {
-  const key = `tilecast.first-run.v1.${ownerId ?? ""}`;
-  const preference = useSyncExternalStore(
-    subscribe,
-    () => (ownerId ? read(key) : ""),
-    () => "",
-  );
-  const visible = Boolean(
-    ownerId &&
-    inventoryReady &&
-    preference !== "dismissed" &&
-    (empty || preference === "started"),
-  );
-  useEffect(() => {
-    if (ownerId && inventoryReady && empty && preference === "")
-      write(key, "started");
-  }, [ownerId, inventoryReady, empty, preference, key]);
-  return { visible, dismiss: () => write(key, "dismissed") };
-}
-
 const readyFilter = new URLSearchParams({
   status: "ready",
   pageSize: "1",
@@ -88,20 +39,36 @@ const readyFilter = new URLSearchParams({
 
 export function FirstRunGuide({
   screens,
-  playbackConfirmed,
   onDismiss,
 }: {
   screens: readonly Screen[];
-  playbackConfirmed: boolean;
   onDismiss: () => void;
 }) {
-  const { t } = useTranslation(["activity", "screens"]);
+  const { t } = useTranslation(["activity", "screens", "navigation", "common"]);
+  const { can } = useCapabilities();
   const openPairScreen = useNativePairScreen();
-  const paired = screens.find(
-    (screen) =>
-      screen.hasActiveCredential && screen.status !== "awaiting_player",
+  const screen = firstSetupScreen(screens);
+  const pending = useQuery({
+    ...screenQueries.pendingPairings(),
+    enabled: !screen && can("screen.pair"),
+    refetchInterval: SCREEN_STATUS_REFRESH_MS,
+  });
+  const approved =
+    !screen &&
+    pending.data?.items.some((request) => request.status === "approved");
+  const waiting = screen?.status === "awaiting_player" ? screen : undefined;
+  const paired = waiting ? undefined : screen;
+  const status = useQuery(
+    activityQueries.screenStatus(
+      can("activity.read") ? (paired?.id ?? "") : "",
+    ),
   );
-  const playing = Boolean(paired && playbackConfirmed);
+  const playing = Boolean(
+    paired &&
+    can("activity.read") &&
+    !status.isError &&
+    status.data?.health === "healthy",
+  );
   const media = useQuery({
     queryKey: [...contentKeys.assets, "first-run-ready"],
     queryFn: () => api.assets(readyFilter),
@@ -176,14 +143,60 @@ export function FirstRunGuide({
                   {t(`firstRun.steps.${key}.title`)}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {t(`firstRun.steps.${key}.description`)}
+                  {key === "screen" && screen
+                    ? `${screen.name} · ${t(`screens:status.${screen.status}`)}`
+                    : key === "screen" && approved
+                      ? t("screens:status.awaiting_player")
+                      : t(`firstRun.steps.${key}.description`)}
                 </p>
+                {key === "content" && !playing && (
+                  <div className="mt-2 flex flex-wrap gap-3 text-sm underline underline-offset-4">
+                    {can("playlist.edit") && (
+                      <Link to="/playlists">
+                        {t("navigation:items.playlists")}
+                      </Link>
+                    )}
+                    {can("layout.edit") && (
+                      <Link to="/layouts">{t("navigation:items.layouts")}</Link>
+                    )}
+                  </div>
+                )}
+                {key === "playback" && paired && !playing && (
+                  <p role="status" className="mt-1 text-sm">
+                    {status.isError || !can("activity.read")
+                      ? t("firstRun.checkDisplay")
+                      : status.data?.healthReason === "playback_not_expected" &&
+                          !paired.nowPlayingName
+                        ? t("screens:shared.nothingAssigned")
+                        : status.data?.health === "impaired"
+                          ? t("overview.fleetStates.impaired.hint")
+                          : status.data?.health === "offline"
+                            ? t("overview.fleetStates.offline.hint")
+                            : t("firstRun.waiting")}
+                  </p>
+                )}
               </div>
               {done ? (
                 <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                   <Check className="size-3" aria-hidden="true" />{" "}
                   {t("firstRun.complete")}
                 </span>
+              ) : key === "screen" && approved ? (
+                <Link
+                  to="/screens"
+                  className={buttonVariants({ variant: "outline", size: "sm" })}
+                >
+                  {t("navigation:items.fleet")}{" "}
+                  <ArrowRight aria-hidden="true" />
+                </Link>
+              ) : key === "screen" && waiting ? (
+                <Link
+                  to={`/screens/${waiting.id}`}
+                  className={buttonVariants({ variant: "outline", size: "sm" })}
+                >
+                  {t("screens:status.awaiting_player")}{" "}
+                  <ArrowRight aria-hidden="true" />
+                </Link>
               ) : key === "screen" ? (
                 <Link
                   to="/screens/add"
@@ -238,7 +251,24 @@ export function FirstRunGuide({
             </Button>
           </div>
         )}
-        {!next && <Button onClick={onDismiss}>{t("firstRun.done")}</Button>}
+        {status.isError && (
+          <Button variant="outline" onClick={() => void status.refetch()}>
+            {t("common:actions.retry")}
+          </Button>
+        )}
+        {!next && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <a
+              className="text-sm underline underline-offset-4"
+              href="https://tilecast.org/setup/production-readiness/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              {t("firstRun.readiness")}
+            </a>
+            <Button onClick={onDismiss}>{t("firstRun.done")}</Button>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

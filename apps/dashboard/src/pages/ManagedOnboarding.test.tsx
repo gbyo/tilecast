@@ -9,6 +9,7 @@ import { api } from "../api/client";
 import { OnboardingPage } from "./OnboardingPage";
 import { ResumeOnboarding } from "./ResumeOnboarding";
 import {
+  beginOnboarding,
   pendingOrganizationTimezone,
   setPendingOrganizationTimezone,
 } from "./onboardingHandoff";
@@ -20,19 +21,19 @@ vi.mock("../auth/AuthProvider", () => ({
     isLoading: false,
     status: {
       authenticated: true,
-      user: { role: user.role },
+      user: { id: "owner-1", role: user.role },
+      capabilities: ["screen.read", "screen.pair"],
       csrfToken: "csrf",
     },
   }),
 }));
-vi.mock("../pairing/PairScreenFlow", () => ({ PairScreenFlow: () => null }));
 
 const now = "2026-01-01T00:00:00Z";
 let method: "managed" | "container";
 let state: "pending" | "completed" | "dismissed";
 let failSave: boolean;
 let disconnected: boolean;
-// An unrelated setting that the full-document PATCH must carry through.
+// A setup PATCH must leave unrelated settings to the Server.
 const UNRELATED_KEY = "organization.name";
 const UNRELATED_VALUE = "Lincoln School";
 const save = vi.fn();
@@ -129,6 +130,12 @@ beforeEach(() => {
           ],
           checkedAt: now,
         };
+      else if (url.includes("/system/configuration"))
+        data = {
+          settings: [
+            { key: "TILECAST_PUBLIC_URL", value: "http://localhost:8080" },
+          ],
+        };
       else if (url.includes("/system/managed/network"))
         return Promise.resolve(
           new Response(
@@ -168,7 +175,10 @@ describe("Managed onboarding", () => {
       await screen.findByText("System management is unavailable right now"),
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Continue" }));
-    // The network step is optional: local network only needs nothing.
+    expect(
+      await screen.findByText("The Tilecast Supervisor is not reachable."),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
     expect(
       await screen.findByRole("heading", {
         name: "Choose how Tilecast is reached",
@@ -181,6 +191,15 @@ describe("Managed onboarding", () => {
     expect(
       await screen.findByRole("heading", { name: "Add your first screen" }),
     ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Choose your player device" }),
+    ).toBeVisible();
+    await userEvent.click(
+      screen.getByRole("button", { name: "I have a pairing code" }),
+    );
+    expect(
+      await screen.findByRole("button", { name: "Skip for now" }),
+    ).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Finish later" }));
     await userEvent.click(
       await screen.findByRole("button", { name: "Continue setup" }),
@@ -197,7 +216,7 @@ describe("Managed onboarding", () => {
     ).toBeInTheDocument();
     expect(save).toHaveBeenCalledWith(
       3,
-      { "onboarding.state": "completed", [UNRELATED_KEY]: UNRELATED_VALUE },
+      { "onboarding.state": "completed" },
       "csrf",
     );
     expect(sessionStorage.getItem("tilecast.onboarding.step")).toBeNull();
@@ -216,9 +235,10 @@ describe("Managed onboarding", () => {
       await screen.findByText("The setup progress could not be saved."),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Tilecast is ready" }),
+      screen.getByRole("heading", { name: "Start playing content" }),
     ).toBeInTheDocument();
     expect(sessionStorage.getItem("tilecast.onboarding.step")).toBe("finish");
+    expect(save).toHaveBeenCalledTimes(1);
     failSave = false;
     await userEvent.click(
       screen.getByRole("button", { name: "Open Tilecast Studio" }),
@@ -227,7 +247,14 @@ describe("Managed onboarding", () => {
       await screen.findByRole("heading", { name: "Home" }),
     ).toBeInTheDocument();
   });
-  it("redirects Container installations and non-owners", async () => {
+  it("redirects non-owners without fetching installation data", async () => {
+    user.role = "admin";
+    setup();
+    await screen.findByRole("heading", { name: "Home" });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("redirects existing Container installations without a new Owner handoff", async () => {
     method = "container";
     setup();
     expect(
@@ -237,6 +264,35 @@ describe("Managed onboarding", () => {
       screen.queryByRole("button", { name: "Continue setup" }),
     ).not.toBeInTheDocument();
   });
+  it("offers new Container Owners the shared steps without Supervisor operations", async () => {
+    method = "container";
+    beginOnboarding("owner-1");
+    setup("/");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Continue setup" }),
+    );
+    expect(await screen.findByText("Database")).toBeVisible();
+    expect(screen.queryByText("Tilecast Supervisor")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(
+      await screen.findByText(/This address works only on the server/),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Set up remote access" }),
+    ).toBeNull();
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.some(([url]) =>
+          (url instanceof Request ? url.url : url.toString()).includes(
+            "/managed/",
+          ),
+        ),
+    ).toBe(false);
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByRole("radio", { name: /Windows/ })).toBeVisible();
+  });
+
   it("persists dismissal through organization settings", async () => {
     setup("/");
     await userEvent.click(
@@ -245,7 +301,7 @@ describe("Managed onboarding", () => {
     await waitFor(() =>
       expect(save).toHaveBeenCalledWith(
         3,
-        { "onboarding.state": "dismissed", [UNRELATED_KEY]: UNRELATED_VALUE },
+        { "onboarding.state": "dismissed" },
         "csrf",
       ),
     );
@@ -261,9 +317,7 @@ describe("Managed onboarding", () => {
       expect(save).toHaveBeenCalledWith(
         3,
         {
-          "onboarding.state": "pending",
           "organization.timezone": "America/New_York",
-          [UNRELATED_KEY]: UNRELATED_VALUE,
         },
         "csrf",
       ),

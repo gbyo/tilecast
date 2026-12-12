@@ -21,9 +21,15 @@ the corresponding Server ceilings. The effective prefetch window is capped
 even when an inherited default or older override exceeds the ceiling.
 Other deployment settings remain read-only. See [Tilecast Managed](tilecast-managed.md).
 
-The organization setting `onboarding.state` stores the state of Managed
-guided setup: `pending`, `completed`, or `dismissed`. It does not change
-Container setup or installation detection.
+The organization setting `onboarding.state` records whether guided setup
+is pending, completed, or dismissed. Studio uses it for Managed and Container.
+Older Container installations also have the default value `pending`.
+For Container, Studio shows the invitation only in the browser that created
+the first Owner and only to that Owner. The browser stores the Owner ID.
+The tab stores the current step. The Overview guide checks enrollment and
+playback separately. It uses the [current screen status](activity.md)
+for playback confirmation.
+
 Organization settings PATCH requests change only the specified keys at the
 requested revision. Reset and import can replace the stored settings.
 

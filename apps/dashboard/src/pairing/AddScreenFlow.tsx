@@ -11,6 +11,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCapabilities } from "../auth/capabilities";
+import { isLoopbackAddress } from "../data/screens";
 import { api } from "../api/client";
 import { AndroidIcon, WindowsIcon } from "../components/PlatformIcons";
 import { TilecastEdgeMark } from "../components/TilecastEdgeMark";
@@ -154,7 +155,7 @@ function NativeInstall({
   onBack: () => void;
   onPair: () => void;
 }) {
-  const { t } = useTranslation(["screens", "common"]);
+  const { t } = useTranslation(["screens", "common", "system"]);
   const { can } = useCapabilities();
   const presentation = useNativePresentation();
   const releaseLibrary = `/settings/player/updates?platform=${device}&view=releases`;
@@ -170,6 +171,7 @@ function NativeInstall({
       (device === "android" || item.architecture === arch),
   );
   const base = options.data?.serverUrl;
+  const localOnly = base && isLoopbackAddress(base);
 
   return (
     <div className="space-y-4">
@@ -304,9 +306,13 @@ function NativeInstall({
       <section className="space-y-2">
         <h3 className="text-sm font-medium">{t("setup.connect")}</h3>
         <p className="text-sm text-muted-foreground">
-          {t(base ? "setup.connectDescription" : "setup.connectNoAddress")}
+          {localOnly
+            ? t("system:onboarding.network.hostOnly")
+            : t(base ? "setup.connectDescription" : "setup.connectNoAddress")}
         </p>
-        {base && <CopyValue value={base} label={t("setup.copyServer")} />}
+        {base && !localOnly && (
+          <CopyValue value={base} label={t("setup.copyServer")} />
+        )}
         <p className="text-sm text-muted-foreground">{t("setup.codeHint")}</p>
       </section>
       <InstallActions onBack={onBack} onPair={onPair} />
@@ -463,10 +469,12 @@ function DeviceSelection({
 }
 
 export function AddScreenFlow({
+  embedded = false,
   canManage,
   onClose,
   onOpenScreen,
 }: {
+  embedded?: boolean;
   canManage: boolean;
   onClose: () => void;
   onOpenScreen: (id: string) => void;
@@ -534,7 +542,7 @@ export function AddScreenFlow({
   }
   return (
     <div className="min-w-0 space-y-4">
-      <SetupProgress stage={stage} device={device} />
+      {!embedded && <SetupProgress stage={stage} device={device} />}
       {content}
     </div>
   );

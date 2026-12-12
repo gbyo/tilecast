@@ -881,7 +881,7 @@
     "wrongServer": "Deze QR-code behoort toe aan een andere Tilecast-server."
   },
   "success": {
-    "title": "“{{name}}” gekoppeld",
+    "title": "‘{{name}}’ goedgekeurd",
     "body": "De speler kan nu verbinding maken met Tilecast.",
     "openScreen": "Scherm openen",
     "done": "Klaar"
@@ -1743,7 +1743,7 @@
     "connect": "Verbinden met deze server",
     "connectDescription": "Als Tilecast Player deze server niet vindt, voer dan het onderstaande adres in.",
     "copyServer": "Serveradres kopiëren",
-    "codeHint": "Ga door wanneer het scherm een koppelcode toont.",
+    "codeHint": "Stel in via de telefoon met HTTPS of rechtstreeks op het scherm. Ga verder met de koppelcode van zes tekens.",
     "migrateGuide": "Bestaande speler migreren",
     "haveCode": "Ik heb een koppelcode",
     "continue": "Doorgaan",

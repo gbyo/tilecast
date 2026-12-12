@@ -1,3 +1,4 @@
+import { useFirstRunGuide } from "../components/overview/firstRunPreference";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CircleAlert, MonitorCheck } from "lucide-react";
@@ -15,10 +16,7 @@ import {
   deriveAttention,
   summarizeFleet,
 } from "../components/overview/attention";
-import {
-  FirstRunGuide,
-  useFirstRunGuide,
-} from "../components/overview/FirstRunGuide";
+import { FirstRunGuide } from "../components/overview/FirstRunGuide";
 import { useNativePairScreen } from "../pairing/useNativePairScreen";
 import { ContentHealthSection } from "../components/overview/ContentHealthSection";
 import {
@@ -260,8 +258,6 @@ export function OperationsDashboard() {
     emptyInstallation,
     screens.isSuccess,
   );
-  const playbackConfirmed =
-    !overview.isError && (overview.data?.fleet?.healthy ?? 0) > 0;
 
   return (
     <div className="mx-auto w-full max-w-[1500px] space-y-4">
@@ -294,11 +290,7 @@ export function OperationsDashboard() {
       >
         <div className="space-y-4">
           {firstRun.visible && (
-            <FirstRunGuide
-              screens={allScreens}
-              playbackConfirmed={playbackConfirmed}
-              onDismiss={firstRun.dismiss}
-            />
+            <FirstRunGuide screens={allScreens} onDismiss={firstRun.dismiss} />
           )}
           {emptyInstallation
             ? !firstRun.visible && <EmptyFleet canPair={canPair} />

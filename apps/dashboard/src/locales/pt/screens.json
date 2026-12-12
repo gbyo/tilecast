@@ -896,7 +896,7 @@
     "wrongServer": "Este código QR pertence a outro servidor Tilecast."
   },
   "success": {
-    "title": "“{{name}}” emparelhado",
+    "title": "“{{name}}” aprovado",
     "body": "O player agora pode se conectar ao Tilecast.",
     "openScreen": "Abrir tela",
     "done": "Concluído"
@@ -1780,7 +1780,7 @@
     "connect": "Conectar a este servidor",
     "connectDescription": "Se o Tilecast Player não encontrar este servidor, insira o endereço abaixo.",
     "copyServer": "Copiar endereço do servidor",
-    "codeHint": "Continue quando a tela exibir um código de pareamento.",
+    "codeHint": "Configure pelo celular com HTTPS ou diretamente na tela. Continue com o código de pareamento de seis caracteres.",
     "migrateGuide": "Migrar um player existente",
     "haveCode": "Tenho um código de pareamento",
     "continue": "Continuar",

@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
@@ -53,14 +53,13 @@ export function AuthPage({ mode }: { mode: "setup" | "login" }) {
         ? `${requestedReturn}${location.hash}`
         : requestedReturn
       : "/";
+  const creatingOwner = useRef(false);
   useEffect(() => {
-    // A Managed installation continues with the guided onboarding after
-    // the Owner account exists.
+    if (mode === "setup" && auth.status?.setupRequired)
+      creatingOwner.current = true;
     if (auth.status?.authenticated)
       void navigate(
-        mode === "setup" && auth.status.setupCodeRequired
-          ? "/welcome"
-          : returnTo,
+        mode === "setup" && creatingOwner.current ? "/welcome" : returnTo,
         { replace: true },
       );
     else if (auth.status && mode === "setup" && !auth.status.setupRequired)
@@ -83,7 +82,7 @@ export function AuthPage({ mode }: { mode: "setup" | "login" }) {
       className={
         isLogin
           ? "auth-page--login login-backdrop relative isolate flex flex-col items-center justify-center overflow-hidden text-white md:items-start"
-          : "relative isolate flex min-h-svh flex-col items-center justify-center gap-6 overflow-hidden bg-muted p-6 md:p-10"
+          : "relative isolate flex min-h-svh flex-col items-center justify-center gap-5 bg-muted px-4 py-6 sm:p-8"
       }
     >
       {isLogin ? (
@@ -134,7 +133,7 @@ export function AuthPage({ mode }: { mode: "setup" | "login" }) {
           }
         >
           {mode === "setup" ? (
-            <CardContent className="pt-6">
+            <CardContent className="py-2 sm:px-6">
               <SetupFlow />
             </CardContent>
           ) : auth.challenge ? (

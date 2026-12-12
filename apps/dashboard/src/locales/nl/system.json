@@ -1161,6 +1161,7 @@
     "saveFailed": "Installatievoortgang kon niet worden opgeslagen.",
     "timezoneSaveFailed": "De geselecteerde tijdzone kon niet worden opgeslagen. Probeer het opnieuw of wijzig deze later in de algemene instellingen.",
     "network": {
+      "hostOnly": "Dit adres werkt alleen op de server. Stel voor een apart scherm een privé-adres op het lokale netwerk of een HTTPS-proxy in.",
       "title": "Kies hoe Tilecast bereikbaar is",
       "description": "Alleen lokaal netwerk werkt nu al. Voeg externe toegang toe als medewerkers Studio buiten deze locatie nodig hebben.",
       "loading": "Netwerkinstelling wordt gelezen…",

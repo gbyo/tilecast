@@ -185,7 +185,7 @@ describe("PairScreenPresentation", () => {
     await user.click(screen.getByRole("button", { name: "Find player" }));
     await screen.findByRole("heading", { name: "Review this player" });
     await user.click(screen.getByRole("button", { name: "Approve and pair" }));
-    await screen.findByRole("heading", { name: "“Lobby Display” paired" });
+    await screen.findByRole("heading", { name: "“Lobby Display” approved" });
 
     await user.click(screen.getByRole("button", { name: "Open screen" }));
     expect(presentation.navigate).toHaveBeenCalledWith("/screens/screen-9");

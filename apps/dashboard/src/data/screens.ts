@@ -2,10 +2,38 @@ import { queryOptions } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { archivedScreens } from "../api/archivedScreens";
 import { getScreenPlaybackPlan } from "../api/domains/playbackPlan";
-import type { AuthStatus } from "../api/types";
+import type { AuthStatus, Screen } from "../api/types";
 import { hasCapability } from "../auth/capabilities";
 
 export const SCREEN_STATUS_REFRESH_MS = 10_000;
+
+/** A separate display cannot use the Server's own loopback address. */
+export function isLoopbackAddress(address: string) {
+  try {
+    const hostname = new URL(address).hostname.replace(/\.$/, "");
+    return (
+      hostname === "localhost" ||
+      hostname.endsWith(".localhost") ||
+      hostname === "[::1]" ||
+      /^127(?:\.\d+){3}$/.test(hostname)
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** Approval can precede enrollment. Prefer a paired Player over a pending one. */
+export function firstSetupScreen(screens: readonly Screen[]) {
+  return (
+    screens.find(
+      (screen) =>
+        screen.hasActiveCredential &&
+        screen.status !== "awaiting_player" &&
+        screen.status !== "revoked" &&
+        screen.status !== "disabled",
+    ) ?? screens.find((screen) => screen.status === "awaiting_player")
+  );
+}
 
 /** The account may change screen settings, commands, and maintenance. */
 export const canManageScreens = (status?: AuthStatus) =>

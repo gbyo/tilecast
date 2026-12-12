@@ -227,12 +227,13 @@ The asserted identity is for attribution, not authorization at the host.
 
 The setup code is checked before the Owner enters account details.
 Verification does not consume the code. The transaction that creates the
-first Owner checks the code again. The existing Container flow does not
-require it. After setup, Managed Owners see system checks, first-screen
-pairing, and a finish step. They can leave the steps and return from the
-Studio dashboard. The organization setting `onboarding.state` persists
-`pending`, `completed`, or `dismissed`. Step position is local to the
-browser tab.
+first Owner checks the code again. Container skips the setup code.
+After account creation, both methods check the Server, database and
+media storage. Managed also checks the Supervisor and release verification.
+The network step lists Studio and Player addresses separately on Managed.
+It links to the network wizard. Container shows the configured public URL
+and has no host controls. The Owner can add a screen or resume from
+Overview. See [guided setup state](settings.md).
 
 Settings → System shows the actual installation method and service health,
 release verification, storage, resource use, configuration ownership,

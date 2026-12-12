@@ -171,6 +171,15 @@ TILECAST_A11Y_DATABASE_URL='postgres://localhost:5432/postgres?sslmode=disable' 
   npx playwright test -c e2e/accessibility/playwright.config.ts
 ```
 
+Run the same command with `TILECAST_A11Y_CONTAINER=1` for Container.
+This test uses a separate empty database and no setup code. It creates the
+Owner, reloads Studio, resumes setup, and approves a pairing request.
+The test client uses the Player API to enroll. Studio uploads an image
+and publishes a Playlist. The test assigns it through the API and checks
+the Player manifest. Playback must stay unconfirmed. Run the suites in
+sequence because they use the same ports. The Dashboard workflow runs
+both. See the [first display audit](records/first-display-setup.md).
+
 The database role must be able to create and drop a database. The suite needs `psql` and Go.
 
 The public website suite in `e2e/docs-site/accessibility.spec.ts` checks the installation pages in light and dark themes, and the Setup Advisor with the keyboard. The website quality workflow runs it with the other website tests.

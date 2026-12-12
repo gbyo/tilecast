@@ -43,6 +43,7 @@ vi.mock("../components/FleetUptimePanel", () => ({
 vi.mock("../api/domains/activity", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/domains/activity")>()),
   getActivityOverview: vi.fn(),
+  getScreenTimeline: vi.fn(),
   getPlaybackCompliance: vi.fn(),
   listIncidents: vi.fn(),
 }));
@@ -868,9 +869,11 @@ describe("Overview installation states", () => {
   it("resumes a started guide after pairing without mistaking connection for playback", async () => {
     localStorage.setItem("tilecast.first-run.v1.u1", "started");
     mockAll({ screens: [screenFixture()] });
-    vi.mocked(activity.getActivityOverview).mockResolvedValue(
-      overview({}, null) as never,
-    );
+    vi.mocked(activity.getScreenTimeline).mockResolvedValue({
+      status: { health: "unmeasured", healthReason: "playback_not_expected" },
+      entries: [],
+      range: { from: "2026-01-01T00:00:00Z", to: "2026-01-01T00:01:00Z" },
+    });
     vi.spyOn(api, "assets").mockResolvedValue({
       items: [],
       total: 1,
@@ -889,13 +892,43 @@ describe("Overview installation states", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("keeps an approved Player pending until enrollment", async () => {
+    localStorage.setItem("tilecast.first-run.v1.u1", "started");
+    mockAll({
+      screens: [
+        screenFixture({
+          status: "awaiting_player",
+          hasActiveCredential: false,
+        }),
+      ],
+    });
+    renderPage();
+    expect(
+      await screen.findByRole("link", { name: "Awaiting player" }),
+    ).toHaveAttribute("href", "/screens/screen-1");
+    expect(screen.queryByText("4 of 4 steps complete")).toBeNull();
+  });
+
   it("finishes only on server-confirmed playback", async () => {
+    vi.mocked(activity.getScreenTimeline).mockResolvedValue({
+      status: { health: "healthy", healthReason: "playing" },
+      entries: [],
+      range: { from: "2026-01-01T00:00:00Z", to: "2026-01-01T00:01:00Z" },
+    });
     localStorage.setItem("tilecast.first-run.v1.u1", "started");
     mockAll({ screens: [screenFixture()] });
     renderPage();
     expect(
       await screen.findByText("4 of 4 steps complete"),
     ).toBeInTheDocument();
+    expect(activity.getScreenTimeline).toHaveBeenCalledWith(
+      "screen-1",
+      expect.anything(),
+    );
+    expect(screen.getByRole("link", { name: /Check startup/ })).toHaveAttribute(
+      "href",
+      "https://tilecast.org/setup/production-readiness/",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(
       screen.queryByText("Get started with Tilecast"),
