@@ -65,7 +65,10 @@ func (s *Service) enroll(ctx context.Context, sessionID uuid.UUID, enrollmentTok
 	var approvedBy *uuid.UUID
 	var pairingMode string
 	var encodedMetadata []byte
-	err = tx.QueryRow(ctx, `SELECT p.status,p.enrollment_token_hash,p.enrolled_at,p.resulting_screen_id,s.name,p.replace_existing_credential,p.approved_by_user_id,p.pairing_mode,p.requested_metadata FROM device_pairing_sessions p JOIN screens s ON s.id=p.resulting_screen_id WHERE p.id=$1 FOR UPDATE`, sessionID).Scan(&status, &expected, &enrolledAt, &screenID, &screenName, &replaceExisting, &approvedBy, &pairingMode, &encodedMetadata)
+	var claimExpired bool
+	err = tx.QueryRow(ctx, `SELECT p.status,p.enrollment_token_hash,p.enrolled_at,p.resulting_screen_id,s.name,p.replace_existing_credential,p.approved_by_user_id,p.pairing_mode,p.requested_metadata,
+		(p.claimed_at IS NULL OR p.claimed_at + make_interval(secs => $2) <= now())
+		FROM device_pairing_sessions p JOIN screens s ON s.id=p.resulting_screen_id WHERE p.id=$1 FOR UPDATE`, sessionID, PairingLifetime.Seconds()).Scan(&status, &expected, &enrolledAt, &screenID, &screenName, &replaceExisting, &approvedBy, &pairingMode, &encodedMetadata, &claimExpired)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return EnrollmentResult{}, ErrNotFound
 	}
@@ -77,6 +80,17 @@ func (s *Service) enroll(ctx context.Context, sessionID uuid.UUID, enrollmentTok
 	}
 	if !secretMatches(expected, enrollmentToken) {
 		return EnrollmentResult{}, ErrWrongSecret
+	}
+	if claimExpired {
+		// The token outlives its pairing window only until the first attempt
+		// to use it; clear it so it can never mint a credential.
+		if _, err := tx.Exec(ctx, `UPDATE device_pairing_sessions SET status='expired',enrollment_token_hash=NULL WHERE id=$1`, sessionID); err != nil {
+			return EnrollmentResult{}, fmt.Errorf("expire claimed pairing session: %w", err)
+		}
+		if err := tx.Commit(ctx); err != nil {
+			return EnrollmentResult{}, fmt.Errorf("commit claimed pairing expiry: %w", err)
+		}
+		return EnrollmentResult{}, ErrExpired
 	}
 	var metadata DeviceMetadata
 	if err := json.Unmarshal(encodedMetadata, &metadata); err != nil {
