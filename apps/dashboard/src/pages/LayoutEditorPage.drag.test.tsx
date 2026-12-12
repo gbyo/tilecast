@@ -388,6 +388,52 @@ describe("Layout editor drag: descendant canvas bounds", () => {
   });
 });
 
+describe("Layout editor drag: canvas shrink recovery", () => {
+  it("clamps individual placements on an axis with no shared valid offset", async () => {
+    mockDesktop();
+    mockAuth();
+    const { container } = renderLayoutEditor(
+      [],
+      [
+        box("group", "group", { x: 100, y: 100, width: 300, height: 300 }),
+        box(
+          "child",
+          "text",
+          { x: 850, y: 137, width: 200, height: 50 },
+          { groupId: "group", layer: 2 },
+        ),
+      ],
+    );
+    await screen.findAllByText("New text");
+    fireEvent.click(screen.getByRole("button", { name: "Layout settings" }));
+    const settings = screen.getByRole("complementary", {
+      name: "Layout settings",
+    });
+    fireEvent.change(within(settings).getByLabelText("Width"), {
+      target: { value: "900" },
+    });
+    const [group] = Array.from(
+      container.querySelectorAll(".layout-placement"),
+    );
+    dragBy(group!, -200, 20);
+    await waitFor(
+      () => {
+        const draft = vi.mocked(api.saveLayoutDraft).mock.lastCall?.[2];
+        expect(draft?.canvas.width).toBe(900);
+        expect(draft?.placements).toHaveLength(2);
+        for (const placement of draft!.placements) {
+          expect(placement.x).toBeGreaterThanOrEqual(0);
+          expect(placement.x + placement.width).toBeLessThanOrEqual(900);
+        }
+        const parent = draft!.placements.find((p) => p.id === "group")!;
+        const child = draft!.placements.find((p) => p.id === "child")!;
+        expect(child.y - parent.y).toBe(37);
+      },
+      { timeout: 2_000 },
+    );
+  });
+});
+
 describe("Layout editor drag: snap-then-clamp", () => {
   it("keeps a dragged item fully inside the canvas even when snapping would push it out of bounds", async () => {
     mockAuth();
