@@ -320,7 +320,7 @@ func (s *Service) DeleteGroup(ctx context.Context, id, user uuid.UUID) error {
 	// the group target.
 	rows, err := tx.Query(ctx, `UPDATE schedules SET enabled=FALSE,updated_at=now() WHERE deleted_at IS NULL AND enabled
 		AND id IN (SELECT schedule_id FROM schedule_targets WHERE target_type='group' AND screen_group_id=$1)
-		AND NOT EXISTS (SELECT 1 FROM schedule_targets o WHERE o.schedule_id=schedules.id AND NOT (o.target_type='group' AND o.screen_group_id=$1))
+		AND NOT EXISTS (SELECT 1 FROM schedule_targets o WHERE o.schedule_id=schedules.id AND (o.target_type<>'group' OR EXISTS (SELECT 1 FROM screen_groups g WHERE g.id=o.screen_group_id AND g.deleted_at IS NULL)))
 		RETURNING id`, id)
 	if err != nil {
 		return err
@@ -330,7 +330,7 @@ func (s *Service) DeleteGroup(ctx context.Context, id, user uuid.UUID) error {
 		return err
 	}
 	rows, err = tx.Query(ctx, `DELETE FROM schedule_targets t WHERE t.target_type='group' AND t.screen_group_id=$1
-		AND EXISTS (SELECT 1 FROM schedule_targets o WHERE o.schedule_id=t.schedule_id AND NOT (o.target_type='group' AND o.screen_group_id=$1))
+		AND EXISTS (SELECT 1 FROM schedule_targets o WHERE o.schedule_id=t.schedule_id AND (o.target_type<>'group' OR EXISTS (SELECT 1 FROM screen_groups g WHERE g.id=o.screen_group_id AND g.deleted_at IS NULL)))
 		RETURNING t.schedule_id`, id)
 	if err != nil {
 		return err
@@ -1053,6 +1053,22 @@ func (s *Service) write(ctx context.Context, id, user uuid.UUID, in Input, creat
 		}
 	}
 	if err != nil {
+		return err
+	}
+	// Ownership belongs only to an inherited group target that survives this
+	// edit. Dropping and explicitly re-adding a target must not restore ownership.
+	groupTargets := []uuid.UUID{}
+	for _, target := range in.Targets {
+		if target.Type == "group" {
+			groupTargets = append(groupTargets, target.ID)
+		}
+	}
+	if _, err = tx.Exec(ctx, `UPDATE screen_group_membership_schedule_snapshots snap SET added_group_target=FALSE
+		FROM screen_group_memberships m
+		WHERE snap.screen_id=m.screen_id AND snap.schedule_id=$1 AND snap.added_group_target
+		AND (NOT (m.screen_group_id=ANY($2::uuid[])) OR NOT EXISTS (
+			SELECT 1 FROM schedule_targets t WHERE t.schedule_id=snap.schedule_id
+			AND t.target_type='group' AND t.screen_group_id=m.screen_group_id))`, id, groupTargets); err != nil {
 		return err
 	}
 	if _, err = tx.Exec(ctx, `DELETE FROM schedule_targets WHERE schedule_id=$1`, id); err != nil {
