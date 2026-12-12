@@ -106,6 +106,7 @@ func (s *Service) CreatePairing(ctx context.Context, installationID string, meta
 		return PairingCreated{}, fmt.Errorf("lock pairing installation: %w", err)
 	}
 	_, _ = tx.Exec(ctx, `UPDATE device_pairing_sessions SET status='expired' WHERE status IN ('pending','approved') AND (expires_at<=now() OR player_installation_id=$1)`, metadata.PlayerInstallationID)
+	expireClaimedPairings(ctx, tx)
 	for attempt := 0; attempt < 8; attempt++ {
 		code, err := GeneratePairingCode()
 		if err != nil {
@@ -196,6 +197,7 @@ FROM device_pairing_sessions p LEFT JOIN screens s ON s.player_installation_id=p
 // from hardware already paired to a screen it reaches.
 func (s *Service) ListPendingPairings(ctx context.Context, access authz.ScreenAccess) ([]PairingRequest, error) {
 	_, _ = s.db.Exec(ctx, `UPDATE device_pairing_sessions SET status='expired' WHERE status IN ('pending','approved') AND expires_at<=now()`)
+	expireClaimedPairings(ctx, s.db)
 	rows, err := s.db.Query(ctx, pairingRequestQuery+` WHERE p.status IN ('pending','approved') AND p.expires_at>now() AND `+access.PairingSessionSQL("p", "$1")+` ORDER BY p.created_at DESC LIMIT 100`, access.UserID)
 	if err != nil {
 		return nil, fmt.Errorf("list pending pairing requests: %w", err)
@@ -467,3 +469,10 @@ func remoteAddress(value string) netip.Addr {
 
 // SetEvents wires the core event sink.
 func (s *Service) SetEvents(events coreevents.Sink) { s.events = events }
+
+// expireClaimedPairings retires enrollment tokens that were never used inside
+// PairingLifetime of being issued, so a token that leaks later cannot enroll.
+func expireClaimedPairings(ctx context.Context, db execer) {
+	_, _ = db.Exec(ctx, `UPDATE device_pairing_sessions SET status='expired',enrollment_token_hash=NULL
+		WHERE status='claimed' AND enrolled_at IS NULL AND (claimed_at IS NULL OR claimed_at + make_interval(secs => $1) <= now())`, PairingLifetime.Seconds())
+}
