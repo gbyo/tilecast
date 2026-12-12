@@ -8,7 +8,7 @@ Supervisor. The decision record is
 Release verification is in
 [`tilecast-managed-release-trust.md`](tilecast-managed-release-trust.md).
 
-Status: Release readiness (qualification pending). The Supervisor, its state, its management protocol,
+Status: Publicly available (maintainer-approved launch; full qualification pending). The Supervisor, its state, its management protocol,
 `tilecast-admin`, the Debian package, the bootstrap installer, release
 verification with TUF and Sigstore, and the first-run setup code exist.
 The production TUF root and the signed 1.6.0 release inventory exist.
@@ -23,9 +23,7 @@ Container, and restore onto a fresh host. See
 [Managed adoption and recovery](tilecast-managed-adoption.md) and
 [Phase 6 qualification](tilecast-managed-phase6-qualification.md).
 Tilecast 1.6.0 includes signed Managed packages and both Server image
-architectures. The public early-access installer uses the pinned release
-on test hosts. Production installation requires the launch gate report,
-including Linux host and reboot qualification.
+architectures. The public installer uses the pinned release on approved hosts. The maintainer approved availability before the remaining release qualification was completed. See [Phase 7 qualification](tilecast-managed-phase7-qualification.md) for the outstanding scenarios.
 
 ## Components
 

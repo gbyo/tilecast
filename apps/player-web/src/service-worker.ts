@@ -10,6 +10,7 @@ import {
   serveLocalFrame,
   serveLocalMedia,
 } from "./media-service";
+import { slotShell } from "./slot-shell";
 
 declare const __SHELL_VERSION__: string;
 declare const __SHELL_FILES__: string[];
@@ -157,14 +158,6 @@ async function localFrame(event: FetchEvent): Promise<Response> {
   } finally {
     database.close();
   }
-}
-
-async function slotShell(shell: Response, slot: string): Promise<Response> {
-  const text = (await shell.text()).replace(
-    'href="/player/manifest.webmanifest"',
-    `href="/player/${slot}/manifest.webmanifest"`,
-  );
-  return new Response(text, { status: 200, headers: shell.headers });
 }
 
 worker.addEventListener("fetch", (event) => {

@@ -97,6 +97,18 @@ class Launch(unittest.TestCase):
     def test_a_passing_gate_report_enables_launch(self):
         self.assertEqual(mr.validate_launch(self.model, self.launch, self.root), [])
 
+    def test_approved_launch_does_not_require_or_claim_a_passing_report(self):
+        record = "docs/tilecast-managed-phase7-qualification.md"
+        os.makedirs(os.path.join(self.root, "docs"))
+        with open(os.path.join(self.root, record), "w") as handle:
+            handle.write("Qualification incomplete")
+        launch = {k: v for k, v in self.launch.items() if not k.startswith("gateReport")}
+        launch.update(decision="maintainer-approved", reason="Maintainer accepts outstanding qualification", qualificationRecord=record)
+        self.assertEqual(mr.validate_launch(self.model, launch, self.root), [])
+        self.assertTrue(mr.validate_launch(self.model, {**launch, "reason": ""}, self.root))
+        self.assertTrue(mr.validate_launch(self.model, {**launch, "gateReport": "q/gate.json"}, self.root))
+        self.assertTrue(mr.validate_launch(self.model, {**launch, "decision": "unknown"}, self.root))
+
     def test_a_platform_the_report_did_not_qualify(self):
         launch = {**self.launch, "platforms": ["debian-12-arm64", "ubuntu-24.04-amd64"]}
         self.assertIn("did not qualify", " ".join(mr.validate_launch(self.model, launch, self.root)))
