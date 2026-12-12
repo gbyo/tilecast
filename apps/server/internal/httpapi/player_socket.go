@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"sort"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/coder/websocket"
@@ -61,6 +62,7 @@ func (s *server) playerSocket(w http.ResponseWriter, r *http.Request) {
 	defer connection.Close(websocket.StatusNormalClosure, "connection closed") //nolint:errcheck
 
 	var writeMu sync.Mutex
+	var authorized atomic.Bool
 	send := func(message any) error {
 		writeMu.Lock()
 		defer writeMu.Unlock()
@@ -69,7 +71,14 @@ func (s *server) playerSocket(w http.ResponseWriter, r *http.Request) {
 	unregister := s.devices.RegisterPresenceWithNotifier(principal.ScreenID, func() {
 		cancel()
 		_ = connection.Close(websocket.StatusPolicyViolation, "credential revoked or screen disabled")
-	}, func(message map[string]any) error { return send(message) })
+	}, func(message map[string]any) error {
+		// Register the close callback before rechecking the credential, but
+		// never expose notifications to a socket still awaiting approval.
+		if !authorized.Load() {
+			return devices.ErrInvalidCredential
+		}
+		return send(message)
+	})
 	defer func() {
 		if unregister() {
 			s.devices.MarkDisconnected(context.Background(), principal.ScreenID)
@@ -88,6 +97,7 @@ func (s *server) playerSocket(w http.ResponseWriter, r *http.Request) {
 	if err := send(map[string]any{"type": "server.hello", "protocolVersion": 1, "screenId": principal.ScreenID, "screenName": principal.ScreenName}); err != nil {
 		return
 	}
+	authorized.Store(true)
 	var pendingCommands bool
 	_ = s.db.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM player_commands WHERE screen_id=$1 AND state IN ('pending','delivered') AND expires_at>now())`, principal.ScreenID).Scan(&pendingCommands)
 	if pendingCommands {
