@@ -74,7 +74,8 @@ export function managedStatus(model) {
       "deploy/managed/readiness.json early access requires a Stable release and installer SHA-256",
     );
   }
-  const qualified = new Set(launch?.platforms ?? []);
+  const supported = new Set(launch?.platforms ?? []);
+  const qualified = launch?.decision === "maintainer-approved" ? new Set() : supported;
   return {
     stage: model.stage,
     label: STAGE_LABELS[model.stage],
@@ -86,7 +87,7 @@ export function managedStatus(model) {
       ...platform,
       name: `${platform.os === "debian" ? "Debian" : "Ubuntu"} ${platform.version}`,
       qualified: qualified.has(platform.id),
-      supported: qualified.has(platform.id) || Boolean(earlyAccess),
+      supported: supported.has(platform.id) || Boolean(earlyAccess),
     })),
   };
 }
@@ -163,7 +164,7 @@ exit 1
   }
   return renderPinnedBootstrap(
     status.launch,
-    status.platforms.filter((platform) => platform.qualified),
+    status.platforms.filter((platform) => platform.supported),
   );
 }
 
@@ -176,6 +177,7 @@ export function renderManagedPreviewBootstrap(model) {
 
 function renderPinnedBootstrap(record, platforms, preview = false) {
   const { version, installer } = record;
+  const approved = record.decision === "maintainer-approved";
   const url = `${REPOSITORY}/releases/download/v${version}/${INSTALLER}`;
   const platformIds = platforms.map((platform) => platform.id).join(" ");
   const platformNames = platforms
@@ -193,13 +195,13 @@ set -euo pipefail
 version=${shellQuote(version)}
 url=${shellQuote(url)}
 sha256=${shellQuote(installer.sha256)}
-# ${preview ? "Only the target platforms for early access." : "Only the platforms that this release was qualified on."}
+# ${preview ? "Only the target platforms for early access." : approved ? "Only the platforms approved for this release." : "Only the platforms that this release was qualified on."}
 qualified=${shellQuote(platformIds)}
 os_id=$( (. /etc/os-release && echo "\${ID:-}-\${VERSION_ID:-}") 2>/dev/null || true)
 arch=$(dpkg --print-architecture 2>/dev/null || uname -m)
 if [[ " $qualified " != *" $os_id-$arch "* ]]; then
   cat >&2 <<'MESSAGE'
-Tilecast Managed ${version} ${preview ? "early access targets" : "is qualified on"}: ${platformNames}.
+Tilecast Managed ${version} ${preview ? "early access targets" : approved ? "supports" : "is qualified on"}: ${platformNames}.
 This host is not one of them. Nothing was installed.
 
 Install Tilecast Container, which runs on any host with Docker:
