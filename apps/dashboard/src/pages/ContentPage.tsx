@@ -314,21 +314,32 @@ export function ContentPage() {
   const { confirm, dialog: confirmDialog } = useConfirm();
   const deleteCheckedAssets = async () => {
     const ids = [...checkedAssetIds];
-    try {
-      await Promise.all(ids.map((id) => api.deleteAsset(id, csrf)));
-    } catch (error) {
+    // Every delete runs to its own end. One failure must not hide the others
+    // that already succeeded on the Server.
+    const results = await Promise.allSettled(
+      ids.map((id) => api.deleteAsset(id, csrf)),
+    );
+    const failed = new Set<string>();
+    let firstError: unknown;
+    results.forEach((result, index) => {
+      if (result.status === "fulfilled") return;
+      failed.add(ids[index]!);
+      firstError ??= result.reason;
+    });
+    const deleted = ids.length - failed.size;
+    if (deleted > 0)
+      toast.add({
+        title: t("media.bulkDelete.success", { count: deleted }),
+        type: "success",
+      });
+    if (failed.size > 0)
       toast.add({
         title: t("media.errors.bulkDeleteFailed"),
-        description: apiErrorMessage(error),
+        description: apiErrorMessage(firstError),
         type: "error",
       });
-      return;
-    }
-    toast.add({
-      title: t("media.bulkDelete.success", { count: ids.length }),
-      type: "success",
-    });
-    setCheckedAssetIds(new Set());
+    // Deleted items leave the selection; failed ones stay so the user can retry.
+    setCheckedAssetIds(failed);
     refreshOrganization();
   };
   // Native hosts show these as alerts; a browser shows the web dialog.
@@ -590,9 +601,16 @@ export function ContentPage() {
             ...(destination ? { folderId: destination } : {}),
           },
           csrf,
+          controller.signal,
         );
         sessionId = created.id;
         offset = created.offset;
+        // Cancelled while the Server was creating the session: the queue entry
+        // had no session id to cancel, so release it here.
+        if (controller.signal.aborted) {
+          await api.cancelUpload(sessionId, csrf).catch(() => undefined);
+          return;
+        }
       }
       updateQueue(localId, {
         sessionId,
@@ -612,7 +630,7 @@ export function ContentPage() {
         updateQueue(localId, { uploadedBytes: offset });
       }
       updateQueue(localId, { state: "finalizing" });
-      await api.completeUpload(sessionId, csrf);
+      await api.completeUpload(sessionId, csrf, controller.signal);
       toast.add({
         title: `${file.name} uploaded; processing started.`,
         type: "success",

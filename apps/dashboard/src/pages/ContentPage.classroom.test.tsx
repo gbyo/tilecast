@@ -169,6 +169,47 @@ describe("Classroom Media in the library", () => {
     });
   });
 
+  it("passes the cancel signal to session creation and releases a session it created late", async () => {
+    mockServer(teacherAccess(["folder-313"]));
+    let resolveCreate: (value: never) => void = () => undefined;
+    let createSignal: AbortSignal | undefined;
+    vi.spyOn(api, "createUpload").mockImplementation(
+      (_input, _csrf, signal) => {
+        createSignal = signal;
+        return new Promise((resolve) => {
+          resolveCreate = resolve as (value: never) => void;
+        });
+      },
+    );
+    const cancelUpload = vi.spyOn(api, "cancelUpload").mockResolvedValue();
+    const chunk = vi.spyOn(api, "uploadChunk").mockResolvedValue(4);
+    const { container } = render(withQueryClient(<ContentPage />));
+    await screen.findByText("Poster-1");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Upload/ })).toBeEnabled(),
+    );
+    const input =
+      container.querySelector<HTMLInputElement>('input[type="file"]');
+    fireEvent.change(input!, {
+      target: {
+        files: [new File(["data"], "poster.png", { type: "image/png" })],
+      },
+    });
+    await waitFor(() => expect(createSignal).toBeDefined());
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel poster.png" }));
+    expect(createSignal?.aborted).toBe(true);
+    // The Server answers after the cancel; nothing was known to cancel before.
+    resolveCreate({ id: "upload-late", offset: 0 } as never);
+    await waitFor(() =>
+      expect(cancelUpload).toHaveBeenCalledWith(
+        "upload-late",
+        expect.any(String),
+      ),
+    );
+    expect(chunk).not.toHaveBeenCalled();
+  });
+
   it("makes a teacher with two folders choose before uploading", async () => {
     mockServer(teacherAccess(["folder-313", "folder-314"]), [room313, room314]);
     render(withQueryClient(<ContentPage />));
