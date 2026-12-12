@@ -28,7 +28,7 @@ function launchRecord(launch) {
   if (!SHA256.test(launch?.installer?.sha256 ?? ""))
     problems.push("installer.sha256 must be a SHA-256 digest");
   if (!Array.isArray(launch?.platforms) || launch.platforms.length === 0)
-    problems.push("platforms must list the qualified platforms");
+    problems.push("platforms must list the supported platforms");
   if (problems.length)
     throw new Error(
       `deploy/managed/readiness.json launch: ${problems.join("; ")}`,
@@ -75,7 +75,8 @@ export function managedStatus(model) {
     );
   }
   const supported = new Set(launch?.platforms ?? []);
-  const qualified = launch?.decision === "maintainer-approved" ? new Set() : supported;
+  const qualified =
+    launch?.decision === "maintainer-approved" ? new Set() : supported;
   return {
     stage: model.stage,
     label: STAGE_LABELS[model.stage],
