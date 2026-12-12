@@ -169,11 +169,11 @@ describe("Classroom Media in the library", () => {
     });
   });
 
-  it("passes the cancel signal to session creation and releases a session it created late", async () => {
+  it("keeps session creation alive to release a session created after cancellation", async () => {
     mockServer(teacherAccess(["folder-313"]));
     let resolveCreate: (value: never) => void = () => undefined;
     let createSignal: AbortSignal | undefined;
-    vi.spyOn(api, "createUpload").mockImplementation(
+    const create = vi.spyOn(api, "createUpload").mockImplementation(
       (_input, _csrf, signal) => {
         createSignal = signal;
         return new Promise((resolve) => {
@@ -195,10 +195,10 @@ describe("Classroom Media in the library", () => {
         files: [new File(["data"], "poster.png", { type: "image/png" })],
       },
     });
-    await waitFor(() => expect(createSignal).toBeDefined());
+    await waitFor(() => expect(create).toHaveBeenCalled());
 
     fireEvent.click(screen.getByRole("button", { name: "Cancel poster.png" }));
-    expect(createSignal?.aborted).toBe(true);
+    expect(createSignal).toBeUndefined();
     // The Server answers after the cancel; nothing was known to cancel before.
     resolveCreate({ id: "upload-late", offset: 0 } as never);
     await waitFor(() =>
