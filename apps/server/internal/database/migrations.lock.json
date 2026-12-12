@@ -958,5 +958,11 @@
     "file": "00163_managed_presentation_adoption.sql",
     "owner": "core",
     "sha256": "dc9aec22deea48411a489b6efea1f24178068a66253f7973d71a5ff0605abe0d"
+  },
+  {
+    "version": 164,
+    "file": "00164_group_schedule_inheritance.sql",
+    "owner": "core",
+    "sha256": "ebdc309a0de7ea0bf8b05e9e7221370a13f47fc02e5c80e466191b14851cc722"
   }
 ]
