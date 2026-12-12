@@ -299,6 +299,10 @@ func (s *Service) ResetFactors(ctx context.Context, userID uuid.UUID, actorID *u
 		return fmt.Errorf("begin factor reset: %w", err)
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
+	// Order resets against session issuance before touching factor rows.
+	if _, err := tx.Exec(ctx, `SELECT id FROM users WHERE id=$1 FOR NO KEY UPDATE`, userID); err != nil {
+		return fmt.Errorf("lock factor reset account: %w", err)
+	}
 	for _, statement := range []string{
 		`DELETE FROM user_totp_factors WHERE user_id=$1`,
 		`DELETE FROM user_passkeys WHERE user_id=$1`,
