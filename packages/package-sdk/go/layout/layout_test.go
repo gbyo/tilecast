@@ -153,3 +153,25 @@ func TestPackRefusesALinkedParentDirectory(t *testing.T) {
 		t.Fatal("Content read a file through a linked parent")
 	}
 }
+
+func TestEntryPathBoundsMatchExtraction(t *testing.T) {
+	for _, name := range []string{
+		strings.Repeat("a/", MaxEntryPathDepth-1) + "b",
+		strings.Repeat("a", MaxEntryPathBytes),
+	} {
+		if err := ValidateEntryPathBounds(name); err != nil {
+			t.Fatalf("boundary rejected: %v", err)
+		}
+	}
+	for _, name := range []string{
+		strings.Repeat("a/", MaxEntryPathDepth) + "b",
+		strings.Repeat("a", MaxEntryPathBytes+1),
+	} {
+		if err := ValidateEntryPathBounds(name); err == nil {
+			t.Fatal("over-limit path accepted")
+		}
+		if _, err := Content(t.TempDir(), []string{name}); err == nil || !strings.Contains(err.Error(), "package content:") {
+			t.Fatalf("Content did not reject path bounds: %v", err)
+		}
+	}
+}
