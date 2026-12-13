@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/tilecast/tilecast/apps/server/internal/regional"
 )
 
@@ -182,7 +183,11 @@ var definitions = []Definition{
 	{Key: "retention.deleted_media_metadata_days", Category: "retention", Type: "int", Default: 90.0, Min: number(1), Max: number(3650), Scope: ScopeOrganization, Title: "Deleted media metadata retention"},
 	{Key: "retention.takeover_history_days", Category: "retention", Type: "int", Default: 365.0, Min: number(1), Max: number(3650), Scope: ScopeOrganization, Title: "Takeover history retention"},
 	{Key: "retention.max_diagnostic_events_per_screen", Category: "retention", Type: "int", Default: 1000.0, Min: number(10), Max: number(100000), Scope: ScopeOrganization, Title: "Diagnostic event limit"},
-	{Key: "onboarding.state", Category: "onboarding", Type: "enum", Default: "pending", Allowed: []string{"pending", "completed", "dismissed"}, Scope: ScopeOrganization, Title: "Guided setup", Description: "Whether the Owner completed or dismissed guided setup in Studio.", Documentation: "docs/settings.md", Immediate: true},
+	// "pending" is also the value of every installation created before
+	// guided setup existed, so only "active" invites the Owner on its own.
+	{Key: "onboarding.state", Category: "onboarding", Type: "enum", Default: "pending", Allowed: []string{"pending", "active", "completed", "dismissed"}, Scope: ScopeOrganization, Title: "Guided setup", Description: "Whether guided setup was started for this installation, finished, or dismissed in Studio.", Documentation: "docs/settings.md", Immediate: true},
+	{Key: "onboarding.screen_id", Category: "onboarding", Type: "uuid_or_empty", Default: "", Scope: ScopeOrganization, Title: "Setup screen", Description: "The screen that guided setup assigns content to and checks for playback.", Documentation: "docs/settings.md", Immediate: true},
+	{Key: "onboarding.first_playback", Category: "onboarding", Type: "enum", Default: "none", Allowed: []string{"none", "reported", "confirmed"}, Scope: ScopeOrganization, Title: "First playback", Description: "Whether the setup screen reported the intended presentation, or a person confirmed it on the display.", Documentation: "docs/settings.md", Immediate: true},
 	{Key: "preference.appearance", Category: "interface", Type: "enum", Default: "system", Allowed: []string{"system", "light", "dark"}, Scope: ScopePreference, Title: "Appearance", Immediate: true},
 	// "system" follows the browser. Studio falls back to English for any
 	// language it does not ship, so this list grows only with a locale.
@@ -294,6 +299,11 @@ func validateValue(d Definition, value any) (any, error) {
 				return nil, errors.New("must be a valid BCP-47 language tag")
 			}
 			return canonical, nil
+		}
+		if d.Type == "uuid_or_empty" && s != "" {
+			if _, err := uuid.Parse(s); err != nil {
+				return nil, errors.New("must be a UUID or empty")
+			}
 		}
 		if d.Type == "enum" && !contains(d.Allowed, s) {
 			return nil, errors.New("is not allowed")
