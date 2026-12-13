@@ -201,16 +201,35 @@ creates the account as `restricted` with no grants. Studio always sends it.
 `PUT /api/v1/users/{id}/screen-scopes` requires `mode`
 (`422 screen_access_mode_required`).
 
+## Activity
+
+The Activity routes narrow their rows to the screens that the account
+reaches:
+
+- The overview, the fleet health card, uptime, proof of play and its summary
+  and CSV export, compliance, and screen events read only reachable screens.
+- An incident is reachable when its primary screen is reachable. The incident
+  list and the incident analytics count only reachable incidents. An incident
+  without a primary screen, such as a Data Source or playlist condition, has
+  no anchor. A restricted account does not see it.
+- `GET` and `PATCH /api/v1/activity/incidents/{id}` answer
+  `404 incident_not_found` for an incident that the account does not reach.
+  The detail lists only the reachable screens of the incident.
+- An incident keeps the location and Display Group that its screen had when
+  the incident opened. After the screen moves, an incident record and the
+  analytics by location show those names only to an account that can see
+  that location or reaches that Display Group. Otherwise the names are empty,
+  and the analytics count the incident under "No location".
+- The per-screen Activity routes answer `404 screen_not_found` for a screen
+  that the account does not reach.
+
+The audit log is organization history and covers the whole installation for
+every account with `activity.audit`.
+
 ## Known limitations
 
-- **Historical Activity reporting is not narrowed.** Proof of play, uptime,
-  compliance, incidents, screen events, and the audit log cover the whole
-  installation for every account with the Activity capability. The overview,
-  the fleet health card, and the per-screen Activity routes are narrowed. Do not
-  use screen access as a confidentiality boundary for historical reporting.
-  Give a restricted operator a role without `activity.read` when this matters.
-  The `activity.read@1` service follows the same rule in the `studio`
-  context: proof and compliance cover the installation, and
+- **The `activity.read@1` service is not narrowed for history.** In the
+  `studio` context, proof and compliance cover the installation, and
   `screens.current` is narrowed. A `background` or `system` call has no
   operator and reads the installation under the service grant. See
   [Plugin read services](plugin-read-services.md).
