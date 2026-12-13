@@ -76,7 +76,7 @@ function renderPanels(status?: Partial<SecurityStatus>) {
 
 function panel(name: string) {
   const heading = screen.getByRole("heading", { name, hidden: true });
-  const tabpanel = heading.closest('[role="tabpanel"]');
+  const tabpanel = heading.closest<HTMLElement>('[role="tabpanel"]');
   expect(tabpanel).not.toBeNull();
   return tabpanel!;
 }
