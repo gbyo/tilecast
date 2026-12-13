@@ -13891,6 +13891,32 @@ components:
         playerVersion: { type: string }
         health: { $ref: "#/components/schemas/ScreenHealth" }
         healthReason: { type: string }
+        activeManifestVersion:
+          type: integer
+          format: int64
+          description: The manifest version the Player last reported as active.
+        pendingManifestVersion:
+          type: integer
+          format: int64
+          description: The manifest version the Player last reported as preparing.
+        presentationSession:
+          $ref: "#/components/schemas/ScreenPresentationSession"
+    ScreenPresentationSession:
+      type: object
+      additionalProperties: false
+      required: [presentationType, presentationId, startedAt]
+      description: >-
+        The open root presentation session that the Player reports. The Player
+        keeps one root session while a later manifest preserves the same
+        presentation, so manifestVersion is the version at which this
+        presentation started, not necessarily the active manifest.
+      properties:
+        presentationType: { type: string }
+        presentationId: { type: string }
+        startedAt: { type: string, format: date-time }
+        manifestVersion: { type: integer, format: int64 }
+        trigger: { type: string }
+        takeoverId: { type: string }
     ScreenTimelineDomain:
       type: string
       enum:

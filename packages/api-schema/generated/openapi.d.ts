@@ -8196,6 +8196,28 @@ export interface components {
       playerVersion?: string;
       health: components["schemas"]["ScreenHealth"];
       healthReason: string;
+      /**
+       * Format: int64
+       * @description The manifest version the Player last reported as active.
+       */
+      activeManifestVersion?: number;
+      /**
+       * Format: int64
+       * @description The manifest version the Player last reported as preparing.
+       */
+      pendingManifestVersion?: number;
+      presentationSession?: components["schemas"]["ScreenPresentationSession"];
+    };
+    /** @description The open root presentation session that the Player reports. The Player keeps one root session while a later manifest preserves the same presentation, so manifestVersion is the version at which this presentation started, not necessarily the active manifest. */
+    ScreenPresentationSession: {
+      presentationType: string;
+      presentationId: string;
+      /** Format: date-time */
+      startedAt: string;
+      /** Format: int64 */
+      manifestVersion?: number;
+      trigger?: string;
+      takeoverId?: string;
     };
     /** @enum {string} */
     ScreenTimelineDomain:
