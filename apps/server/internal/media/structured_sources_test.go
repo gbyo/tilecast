@@ -450,6 +450,22 @@ func TestNearestDatedRecordsKeepsTheSelectedRecords(t *testing.T) {
 		t.Fatalf("a one-item Tomorrow projection kept %#v", kept)
 	}
 
+	// The shown records keep the source's sorted order: Oldest first with a Monday to
+	// Friday range keeps Monday on Wednesday, as the preview shows it.
+	week := []StructuredRecord{}
+	for day := 0; day < 5; day++ {
+		date := time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC).AddDate(0, 0, day).Format("2006-01-02")
+		week = append(week, StructuredRecord{ID: date, Title: date, Date: date})
+	}
+	ranged := DateSelection{Enabled: true, Timezone: "UTC", Mode: "custom_range", CustomStartDate: "2026-11-30", CustomEndDate: "2026-12-04", NoMatchBehavior: "empty"}
+	wednesday := time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
+	if kept := nearestDatedRecords(week, ranged, wednesday, 1, 1, 0); len(kept) != 1 || kept[0].ID != "2026-11-30" {
+		t.Fatalf("an Oldest first range kept %#v, want Monday", kept)
+	}
+	if shown := limitSelectedRecords(selectStructuredRecords(week, ranged, "2026-12-02"), 1); len(shown) != 1 || shown[0].ID != "2026-11-30" {
+		t.Fatalf("the preview shows %#v", shown)
+	}
+
 	records := []StructuredRecord{}
 	for day := 1; day <= 200; day++ {
 		date := now.AddDate(0, 0, -day).Format("2006-01-02")

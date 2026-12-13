@@ -562,8 +562,8 @@ func nearestDatedRecords(records []StructuredRecord, selection DateSelection, no
 // returns the indexes to keep, in ascending order. dates holds each record's date as
 // YYYY-MM-DD in the selection's time zone, or "" when it has none.
 //
-// The records that the selection shows on now's day rank first, so a pruned set can
-// never lose them. The rest rank by how near their date is to the day the selection
+// The records that the selection shows on now's day rank first, in their sorted
+// order, so a pruned set keeps the ones its consumer would show first. The rest rank by how near their date is to the day the selection
 // looks for (tomorrow for a Tomorrow selection), a future record winning a tie; a
 // selection that looks ahead ranks every upcoming record before any past one, and
 // undated records come last. It always keeps the keep best, then more, up to limit,
@@ -622,6 +622,11 @@ func SelectionNearestIndexes(dates []string, sizes []int, selection DateSelectio
 	sort.SliceStable(order, func(i, j int) bool {
 		if order[i].tier != order[j].tier {
 			return order[i].tier < order[j].tier
+		}
+		if order[i].tier == 0 {
+			// The selection keeps the records' sorted order, and its consumer takes
+			// the first maximum count, so the shown records keep that order too.
+			return order[i].index < order[j].index
 		}
 		if order[i].distance != order[j].distance {
 			return order[i].distance < order[j].distance
