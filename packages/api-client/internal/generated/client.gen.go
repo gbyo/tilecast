@@ -350,22 +350,22 @@ func (e BackupJobKind) Valid() bool {
 
 // Defines values for BrowserPlayerStatusBrowserName.
 const (
-	Chrome   BrowserPlayerStatusBrowserName = "chrome"
-	Chromium BrowserPlayerStatusBrowserName = "chromium"
-	Edge     BrowserPlayerStatusBrowserName = "edge"
-	Other    BrowserPlayerStatusBrowserName = "other"
+	BrowserPlayerStatusBrowserNameChrome   BrowserPlayerStatusBrowserName = "chrome"
+	BrowserPlayerStatusBrowserNameChromium BrowserPlayerStatusBrowserName = "chromium"
+	BrowserPlayerStatusBrowserNameEdge     BrowserPlayerStatusBrowserName = "edge"
+	BrowserPlayerStatusBrowserNameOther    BrowserPlayerStatusBrowserName = "other"
 )
 
 // Valid indicates whether the value is a known member of the BrowserPlayerStatusBrowserName enum.
 func (e BrowserPlayerStatusBrowserName) Valid() bool {
 	switch e {
-	case Chrome:
+	case BrowserPlayerStatusBrowserNameChrome:
 		return true
-	case Chromium:
+	case BrowserPlayerStatusBrowserNameChromium:
 		return true
-	case Edge:
+	case BrowserPlayerStatusBrowserNameEdge:
 		return true
-	case Other:
+	case BrowserPlayerStatusBrowserNameOther:
 		return true
 	default:
 		return false
@@ -1796,16 +1796,16 @@ func (e IncidentType) Valid() bool {
 
 // Defines values for InstallableEdgeReleaseArchitecture.
 const (
-	Aarch64 InstallableEdgeReleaseArchitecture = "aarch64"
-	X8664   InstallableEdgeReleaseArchitecture = "x86_64"
+	InstallableEdgeReleaseArchitectureAarch64 InstallableEdgeReleaseArchitecture = "aarch64"
+	InstallableEdgeReleaseArchitectureX8664   InstallableEdgeReleaseArchitecture = "x86_64"
 )
 
 // Valid indicates whether the value is a known member of the InstallableEdgeReleaseArchitecture enum.
 func (e InstallableEdgeReleaseArchitecture) Valid() bool {
 	switch e {
-	case Aarch64:
+	case InstallableEdgeReleaseArchitectureAarch64:
 		return true
-	case X8664:
+	case InstallableEdgeReleaseArchitectureX8664:
 		return true
 	default:
 		return false
@@ -6402,6 +6402,33 @@ func (e SettingsImportPreviewValid) Valid() bool {
 	}
 }
 
+// Defines values for SetupPreparationState.
+const (
+	SetupPreparationStateFailed      SetupPreparationState = "failed"
+	SetupPreparationStateIdle        SetupPreparationState = "idle"
+	SetupPreparationStatePreparing   SetupPreparationState = "preparing"
+	SetupPreparationStateReady       SetupPreparationState = "ready"
+	SetupPreparationStateUnavailable SetupPreparationState = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the SetupPreparationState enum.
+func (e SetupPreparationState) Valid() bool {
+	switch e {
+	case SetupPreparationStateFailed:
+		return true
+	case SetupPreparationStateIdle:
+		return true
+	case SetupPreparationStatePreparing:
+		return true
+	case SetupPreparationStateReady:
+		return true
+	case SetupPreparationStateUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SpanGeometryInputDisplayMode.
 const (
 	SpanGeometryInputDisplayModeMirror SpanGeometryInputDisplayMode = "mirror"
@@ -7742,16 +7769,100 @@ func (e SearchFontCatalogParamsCategory) Valid() bool {
 
 // Defines values for PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily.
 const (
-	Android PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily = "android"
-	Windows PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily = "windows"
+	PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamilyAndroid PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily = "android"
+	PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamilyWindows PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily = "windows"
 )
 
 // Valid indicates whether the value is a known member of the PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily enum.
 func (e PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily) Valid() bool {
 	switch e {
-	case Android:
+	case PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamilyAndroid:
 		return true
-	case Windows:
+	case PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamilyWindows:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetupPlayerPreparationParamsPlayerFamily.
+const (
+	SetupPlayerPreparationParamsPlayerFamilyAndroid SetupPlayerPreparationParamsPlayerFamily = "android"
+	SetupPlayerPreparationParamsPlayerFamilyEdge    SetupPlayerPreparationParamsPlayerFamily = "edge"
+	SetupPlayerPreparationParamsPlayerFamilyWindows SetupPlayerPreparationParamsPlayerFamily = "windows"
+)
+
+// Valid indicates whether the value is a known member of the SetupPlayerPreparationParamsPlayerFamily enum.
+func (e SetupPlayerPreparationParamsPlayerFamily) Valid() bool {
+	switch e {
+	case SetupPlayerPreparationParamsPlayerFamilyAndroid:
+		return true
+	case SetupPlayerPreparationParamsPlayerFamilyEdge:
+		return true
+	case SetupPlayerPreparationParamsPlayerFamilyWindows:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetupPlayerPreparationParamsArchitecture.
+const (
+	SetupPlayerPreparationParamsArchitectureAarch64 SetupPlayerPreparationParamsArchitecture = "aarch64"
+	SetupPlayerPreparationParamsArchitectureEmpty   SetupPlayerPreparationParamsArchitecture = ""
+	SetupPlayerPreparationParamsArchitectureX8664   SetupPlayerPreparationParamsArchitecture = "x86_64"
+)
+
+// Valid indicates whether the value is a known member of the SetupPlayerPreparationParamsArchitecture enum.
+func (e SetupPlayerPreparationParamsArchitecture) Valid() bool {
+	switch e {
+	case SetupPlayerPreparationParamsArchitectureAarch64:
+		return true
+	case SetupPlayerPreparationParamsArchitectureEmpty:
+		return true
+	case SetupPlayerPreparationParamsArchitectureX8664:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PrepareSetupPlayerJSONBodyArchitecture.
+const (
+	PrepareSetupPlayerJSONBodyArchitectureAarch64 PrepareSetupPlayerJSONBodyArchitecture = "aarch64"
+	PrepareSetupPlayerJSONBodyArchitectureEmpty   PrepareSetupPlayerJSONBodyArchitecture = ""
+	PrepareSetupPlayerJSONBodyArchitectureX8664   PrepareSetupPlayerJSONBodyArchitecture = "x86_64"
+)
+
+// Valid indicates whether the value is a known member of the PrepareSetupPlayerJSONBodyArchitecture enum.
+func (e PrepareSetupPlayerJSONBodyArchitecture) Valid() bool {
+	switch e {
+	case PrepareSetupPlayerJSONBodyArchitectureAarch64:
+		return true
+	case PrepareSetupPlayerJSONBodyArchitectureEmpty:
+		return true
+	case PrepareSetupPlayerJSONBodyArchitectureX8664:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PrepareSetupPlayerJSONBodyPlayerFamily.
+const (
+	PrepareSetupPlayerJSONBodyPlayerFamilyAndroid PrepareSetupPlayerJSONBodyPlayerFamily = "android"
+	PrepareSetupPlayerJSONBodyPlayerFamilyEdge    PrepareSetupPlayerJSONBodyPlayerFamily = "edge"
+	PrepareSetupPlayerJSONBodyPlayerFamilyWindows PrepareSetupPlayerJSONBodyPlayerFamily = "windows"
+)
+
+// Valid indicates whether the value is a known member of the PrepareSetupPlayerJSONBodyPlayerFamily enum.
+func (e PrepareSetupPlayerJSONBodyPlayerFamily) Valid() bool {
+	switch e {
+	case PrepareSetupPlayerJSONBodyPlayerFamilyAndroid:
+		return true
+	case PrepareSetupPlayerJSONBodyPlayerFamilyEdge:
+		return true
+	case PrepareSetupPlayerJSONBodyPlayerFamilyWindows:
 		return true
 	default:
 		return false
@@ -16122,6 +16233,20 @@ type SettingsUpdate struct {
 	Values   map[string]interface{} `json:"values"`
 }
 
+// SetupPreparation defines model for SetupPreparation.
+type SetupPreparation struct {
+	DownloadedBytes int64               `json:"downloadedBytes"`
+	ReleaseId       *openapi_types.UUID `json:"releaseId,omitempty"`
+	SizeBytes       int64               `json:"sizeBytes"`
+
+	// State ready: a verified Stable Player is cached. preparing: the Server is downloading it. idle: a release is listed but no download started. failed: the last download or verification failed. unavailable: no Stable release is listed, for example on an offline installation.
+	State       SetupPreparationState `json:"state"`
+	VersionName *string               `json:"versionName,omitempty"`
+}
+
+// SetupPreparationState ready: a verified Stable Player is cached. preparing: the Server is downloading it. idle: a release is listed but no download started. failed: the last download or verification failed. unavailable: no Stable release is listed, for example on an offline installation.
+type SetupPreparationState string
+
 // SetupRequest defines model for SetupRequest.
 type SetupRequest struct {
 	OrganizationName string `json:"organizationName"`
@@ -17864,6 +17989,33 @@ type InstallableEdgeAssetParams struct {
 
 // PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily defines parameters for PlayerSetupOptions.
 type PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily string
+
+// SetupPlayerPreparationParams defines parameters for SetupPlayerPreparation.
+type SetupPlayerPreparationParams struct {
+	PlayerFamily SetupPlayerPreparationParamsPlayerFamily `form:"playerFamily" json:"playerFamily"`
+
+	// Architecture Empty for Android; x86_64 or aarch64 for Windows and Edge.
+	Architecture *SetupPlayerPreparationParamsArchitecture `form:"architecture,omitempty" json:"architecture,omitempty"`
+}
+
+// SetupPlayerPreparationParamsPlayerFamily defines parameters for SetupPlayerPreparation.
+type SetupPlayerPreparationParamsPlayerFamily string
+
+// SetupPlayerPreparationParamsArchitecture defines parameters for SetupPlayerPreparation.
+type SetupPlayerPreparationParamsArchitecture string
+
+// PrepareSetupPlayerJSONBody defines parameters for PrepareSetupPlayer.
+type PrepareSetupPlayerJSONBody struct {
+	// Architecture Empty for Android; x86_64 or aarch64 for Windows and Edge.
+	Architecture *PrepareSetupPlayerJSONBodyArchitecture `json:"architecture,omitempty"`
+	PlayerFamily PrepareSetupPlayerJSONBodyPlayerFamily  `json:"playerFamily"`
+}
+
+// PrepareSetupPlayerJSONBodyArchitecture defines parameters for PrepareSetupPlayer.
+type PrepareSetupPlayerJSONBodyArchitecture string
+
+// PrepareSetupPlayerJSONBodyPlayerFamily defines parameters for PrepareSetupPlayer.
+type PrepareSetupPlayerJSONBodyPlayerFamily string
 
 // CreateIntegrationTokenJSONBody defines parameters for CreateIntegrationToken.
 type CreateIntegrationTokenJSONBody struct {
@@ -19654,6 +19806,9 @@ type UploadFontMultipartRequestBody UploadFontMultipartBody
 
 // CreateFormJSONRequestBody defines body for CreateForm for application/json ContentType.
 type CreateFormJSONRequestBody CreateFormJSONBody
+
+// PrepareSetupPlayerJSONRequestBody defines body for PrepareSetupPlayer for application/json ContentType.
+type PrepareSetupPlayerJSONRequestBody PrepareSetupPlayerJSONBody
 
 // CreateIntegrationTokenJSONRequestBody defines body for CreateIntegrationToken for application/json ContentType.
 type CreateIntegrationTokenJSONRequestBody CreateIntegrationTokenJSONBody
@@ -22191,6 +22346,23 @@ type ClientInterface interface {
 	//
 	// Read the canonical Server URL and stable, verified cached Android and Windows Player releases. Requires screen.pair. Edge uses its signed provisioning endpoints.
 	PlayerSetupOptions(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetupPlayerPreparation performs a GET /api/v1/install/prepare (the `SetupPlayerPreparation` operationId) request.
+	//
+	// Report whether the newest Stable Player for one device is cached, downloading or failed. Never starts a download. Requires screen.pair.
+	SetupPlayerPreparation(ctx context.Context, params *SetupPlayerPreparationParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PrepareSetupPlayerWithBody performs a POST /api/v1/install/prepare (the `PrepareSetupPlayer` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Cache the newest Stable Player for one device so setup can offer it. When no release is listed, the Server reads the GitHub release list first. Caching verifies the signed manifest and artifact as the release library does. Repeating the request while a download runs does not start another. Requires player.releases.
+	PrepareSetupPlayerWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PrepareSetupPlayer performs a POST /api/v1/install/prepare (the `PrepareSetupPlayer` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Cache the newest Stable Player for one device so setup can offer it. When no release is listed, the Server reads the GitHub release list first. Caching verifies the signed manifest and artifact as the release library does. Repeating the request while a download runs does not start another. Requires player.releases.
+	PrepareSetupPlayer(ctx context.Context, body PrepareSetupPlayerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DownloadPresentationNetworkHelper performs a GET /api/v1/install/presentation-network/helper (the `DownloadPresentationNetworkHelper` operationId) request.
 	//
@@ -28527,6 +28699,53 @@ func (c *Client) PlayerSetupArtifact(ctx context.Context, id openapi_types.UUID,
 // Read the canonical Server URL and stable, verified cached Android and Windows Player releases. Requires screen.pair. Edge uses its signed provisioning endpoints.
 func (c *Client) PlayerSetupOptions(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPlayerSetupOptionsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetupPlayerPreparation performs a GET /api/v1/install/prepare (the `SetupPlayerPreparation` operationId) request.
+//
+// Report whether the newest Stable Player for one device is cached, downloading or failed. Never starts a download. Requires screen.pair.
+func (c *Client) SetupPlayerPreparation(ctx context.Context, params *SetupPlayerPreparationParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetupPlayerPreparationRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PrepareSetupPlayerWithBody performs a POST /api/v1/install/prepare (the `PrepareSetupPlayer` operationId) request,
+// with any type of body and a specified content type.
+//
+// Cache the newest Stable Player for one device so setup can offer it. When no release is listed, the Server reads the GitHub release list first. Caching verifies the signed manifest and artifact as the release library does. Repeating the request while a download runs does not start another. Requires player.releases.
+func (c *Client) PrepareSetupPlayerWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPrepareSetupPlayerRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PrepareSetupPlayer performs a POST /api/v1/install/prepare (the `PrepareSetupPlayer` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Cache the newest Stable Player for one device so setup can offer it. When no release is listed, the Server reads the GitHub release list first. Caching verifies the signed manifest and artifact as the release library does. Repeating the request while a download runs does not start another. Requires player.releases.
+func (c *Client) PrepareSetupPlayer(ctx context.Context, body PrepareSetupPlayerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPrepareSetupPlayerRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -45310,6 +45529,108 @@ func NewPlayerSetupOptionsRequest(server string) (*http.Request, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewSetupPlayerPreparationRequest constructs an http.Request for the SetupPlayerPreparation method
+func NewSetupPlayerPreparationRequest(server string, params *SetupPlayerPreparationParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/install/prepare")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "playerFamily", params.PlayerFamily, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Architecture != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "architecture", *params.Architecture, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPrepareSetupPlayerRequest calls the generic PrepareSetupPlayer builder with application/json body
+func NewPrepareSetupPlayerRequest(server string, body PrepareSetupPlayerJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPrepareSetupPlayerRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewPrepareSetupPlayerRequestWithBody constructs an http.Request for the PrepareSetupPlayer method, with any body, and a specified content type
+func NewPrepareSetupPlayerRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/install/prepare")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -64415,6 +64736,27 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	PlayerSetupOptionsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PlayerSetupOptionsResponse, error)
 
+	// SetupPlayerPreparationWithResponse performs a GET /api/v1/install/prepare (the `SetupPlayerPreparation` operationId) request.
+	//
+	// Report whether the newest Stable Player for one device is cached, downloading or failed. Never starts a download. Requires screen.pair.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SetupPlayerPreparationWithResponse(ctx context.Context, params *SetupPlayerPreparationParams, reqEditors ...RequestEditorFn) (*SetupPlayerPreparationResponse, error)
+
+	// PrepareSetupPlayerWithBodyWithResponse performs a POST /api/v1/install/prepare (the `PrepareSetupPlayer` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Cache the newest Stable Player for one device so setup can offer it. When no release is listed, the Server reads the GitHub release list first. Caching verifies the signed manifest and artifact as the release library does. Repeating the request while a download runs does not start another. Requires player.releases.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	PrepareSetupPlayerWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PrepareSetupPlayerResponse, error)
+
+	// PrepareSetupPlayerWithResponse performs a POST /api/v1/install/prepare (the `PrepareSetupPlayer` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Cache the newest Stable Player for one device so setup can offer it. When no release is listed, the Server reads the GitHub release list first. Caching verifies the signed manifest and artifact as the release library does. Repeating the request while a download runs does not start another. Requires player.releases.
+	PrepareSetupPlayerWithResponse(ctx context.Context, body PrepareSetupPlayerJSONRequestBody, reqEditors ...RequestEditorFn) (*PrepareSetupPlayerResponse, error)
+
 	// DownloadPresentationNetworkHelperWithResponse performs a GET /api/v1/install/presentation-network/helper (the `DownloadPresentationNetworkHelper` operationId) request.
 	//
 	// Public. Download the root-owned Presentation Network helper script with its SHA-256 ETag.
@@ -74878,6 +75220,96 @@ func (r PlayerSetupOptionsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PlayerSetupOptionsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetupPlayerPreparationResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data SetupPreparation `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetupPlayerPreparationResponse) GetJSON200() *struct {
+	Data SetupPreparation `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r SetupPlayerPreparationResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetupPlayerPreparationResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetupPlayerPreparationResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetupPlayerPreparationResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PrepareSetupPlayerResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data SetupPreparation `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PrepareSetupPlayerResponse) GetJSON200() *struct {
+	Data SetupPreparation `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r PrepareSetupPlayerResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PrepareSetupPlayerResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PrepareSetupPlayerResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PrepareSetupPlayerResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -94643,6 +95075,45 @@ func (c *ClientWithResponses) PlayerSetupOptionsWithResponse(ctx context.Context
 	return ParsePlayerSetupOptionsResponse(rsp)
 }
 
+// SetupPlayerPreparationWithResponse performs a GET /api/v1/install/prepare (the `SetupPlayerPreparation` operationId) request.
+//
+// Report whether the newest Stable Player for one device is cached, downloading or failed. Never starts a download. Requires screen.pair.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SetupPlayerPreparationWithResponse(ctx context.Context, params *SetupPlayerPreparationParams, reqEditors ...RequestEditorFn) (*SetupPlayerPreparationResponse, error) {
+	rsp, err := c.SetupPlayerPreparation(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetupPlayerPreparationResponse(rsp)
+}
+
+// PrepareSetupPlayerWithBodyWithResponse performs a POST /api/v1/install/prepare (the `PrepareSetupPlayer` operationId) request,
+// with any type of body and a specified content type.
+//
+// Cache the newest Stable Player for one device so setup can offer it. When no release is listed, the Server reads the GitHub release list first. Caching verifies the signed manifest and artifact as the release library does. Repeating the request while a download runs does not start another. Requires player.releases.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) PrepareSetupPlayerWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PrepareSetupPlayerResponse, error) {
+	rsp, err := c.PrepareSetupPlayerWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePrepareSetupPlayerResponse(rsp)
+}
+
+// PrepareSetupPlayerWithResponse performs a POST /api/v1/install/prepare (the `PrepareSetupPlayer` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Cache the newest Stable Player for one device so setup can offer it. When no release is listed, the Server reads the GitHub release list first. Caching verifies the signed manifest and artifact as the release library does. Repeating the request while a download runs does not start another. Requires player.releases.
+func (c *ClientWithResponses) PrepareSetupPlayerWithResponse(ctx context.Context, body PrepareSetupPlayerJSONRequestBody, reqEditors ...RequestEditorFn) (*PrepareSetupPlayerResponse, error) {
+	rsp, err := c.PrepareSetupPlayer(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePrepareSetupPlayerResponse(rsp)
+}
+
 // DownloadPresentationNetworkHelperWithResponse performs a GET /api/v1/install/presentation-network/helper (the `DownloadPresentationNetworkHelper` operationId) request.
 //
 // Public. Download the root-owned Presentation Network helper script with its SHA-256 ETag.
@@ -106062,6 +106533,80 @@ func ParsePlayerSetupOptionsResponse(rsp *http.Response) (*PlayerSetupOptionsRes
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseSetupPlayerPreparationResponse parses an HTTP response from a SetupPlayerPreparationWithResponse call
+func ParseSetupPlayerPreparationResponse(rsp *http.Response) (*SetupPlayerPreparationResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetupPlayerPreparationResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data SetupPreparation `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParsePrepareSetupPlayerResponse parses an HTTP response from a PrepareSetupPlayerWithResponse call
+func ParsePrepareSetupPlayerResponse(rsp *http.Response) (*PrepareSetupPlayerResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PrepareSetupPlayerResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data SetupPreparation `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
 
 	case rsp.StatusCode == 401:
 		break // No content-type

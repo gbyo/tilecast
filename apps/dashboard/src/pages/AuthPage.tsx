@@ -38,6 +38,7 @@ import {
 } from "../components/ui/input-group";
 import { Spinner } from "../components/ui/spinner";
 import { SetupFlow } from "./SetupFlow";
+import { BACKDROP_BRAND, useSetupBackdrop } from "./SetupBackdrop";
 import { useLoginDocumentChrome } from "./loginDocumentChrome";
 
 export function AuthPage({ mode }: { mode: "setup" | "login" }) {
@@ -46,6 +47,7 @@ export function AuthPage({ mode }: { mode: "setup" | "login" }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [backgroundFailed, setBackgroundFailed] = useState(false);
+  const setup = useSetupBackdrop();
   const requestedReturn = new URLSearchParams(location.search).get("returnTo");
   const returnTo =
     requestedReturn?.startsWith("/") && !requestedReturn.startsWith("//")
@@ -98,30 +100,13 @@ export function AuthPage({ mode }: { mode: "setup" | "login" }) {
           <div className="login-glass" aria-hidden="true" />
         )
       ) : (
-        !backgroundFailed && (
-          <>
-            <img
-              src="/api/v1/auth/background"
-              alt=""
-              aria-hidden="true"
-              className="absolute inset-0 -z-20 size-full object-cover"
-              onError={() => setBackgroundFailed(true)}
-            />
-            <div className="absolute inset-0 -z-10 bg-black/40" />
-          </>
-        )
+        setup.backdrop
       )}
       <div
         className={`relative z-10 flex w-full flex-col gap-6 ${mode === "setup" ? "max-w-md" : "max-w-sm"}`}
       >
         <div className={isLogin ? "flex justify-start" : "flex justify-center"}>
-          <div
-            className={
-              isLogin || backgroundFailed
-                ? ""
-                : "rounded-md bg-card/90 px-3 py-1.5"
-            }
-          >
+          <div className={isLogin || setup.failed ? "" : BACKDROP_BRAND}>
             <Brand compact />
           </div>
         </div>

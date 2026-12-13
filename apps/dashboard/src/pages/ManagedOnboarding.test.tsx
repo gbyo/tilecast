@@ -3,7 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
 import { OnboardingPage } from "./OnboardingPage";
@@ -17,12 +17,16 @@ import "../i18n";
 
 // Each test has its own Owner, so the new-Owner handoff of one test is
 // never read by another.
-const user = vi.hoisted(() => ({ id: "owner-1", role: "owner" }));
+const user = vi.hoisted(() => ({
+  id: "owner-1",
+  role: "owner",
+  authenticated: true,
+}));
 vi.mock("../auth/AuthProvider", () => ({
   useAuth: () => ({
     isLoading: false,
     status: {
-      authenticated: true,
+      authenticated: user.authenticated,
       user: { id: user.id, role: user.role },
       capabilities: ["screen.read", "screen.pair"],
       csrfToken: "csrf",
@@ -39,6 +43,10 @@ let disconnected: boolean;
 const UNRELATED_KEY = "organization.name";
 const UNRELATED_VALUE = "Lincoln School";
 const save = vi.fn();
+function LoginProbe() {
+  const location = useLocation();
+  return <h1>Sign in {location.search}</h1>;
+}
 function setup(path = "/welcome") {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -58,6 +66,7 @@ function setup(path = "/welcome") {
           />
           <Route path="/welcome" element={<OnboardingPage />} />
           <Route path="/settings/system" element={<h1>Settings</h1>} />
+          <Route path="/login" element={<LoginProbe />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -66,6 +75,7 @@ function setup(path = "/welcome") {
 beforeEach(() => {
   user.id = `owner-${crypto.randomUUID()}`;
   user.role = "owner";
+  user.authenticated = true;
   state = "pending";
   method = "managed";
   failSave = disconnected = false;
@@ -200,9 +210,8 @@ describe("Managed onboarding", () => {
         name: "Choose how Tilecast is reached",
       }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Set up remote access" }),
-    ).toBeDisabled();
+    // Without the Supervisor there is no network question to answer.
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(
       await screen.findByRole("heading", { name: "Add your first screen" }),
@@ -240,6 +249,16 @@ describe("Managed onboarding", () => {
       screen.queryByRole("button", { name: "Continue setup" }),
     ).not.toBeInTheDocument();
   });
+  it("keeps the named step through sign-in", async () => {
+    user.authenticated = false;
+    setup("/welcome?step=network");
+    expect(
+      await screen.findByRole("heading", {
+        name: `Sign in ?returnTo=${encodeURIComponent("/welcome?step=network")}`,
+      }),
+    ).toBeVisible();
+  });
+
   it("opens a named step from a link", async () => {
     state = "active";
     setup("/welcome?step=content");
@@ -316,7 +335,7 @@ describe("Managed onboarding", () => {
       await screen.findByText(/This address works only on the server/),
     ).toBeVisible();
     expect(
-      screen.queryByRole("button", { name: "Set up remote access" }),
+      screen.queryByRole("radio", { name: /Also away from this site/ }),
     ).toBeNull();
     expect(
       vi

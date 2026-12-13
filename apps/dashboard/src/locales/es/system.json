@@ -734,6 +734,9 @@
       "chooseTitle": "¿Cómo se debe acceder a Tilecast?",
       "detailsTitle": "Detalles",
       "reviewTitle": "Revisar y aplicar",
+      "guidedChooseTitle": "Elige cómo accede el personal a Studio",
+      "otherWays": "Otras opciones",
+      "localKept": "Las pantallas de este sitio siguen usando {{origin}}.",
       "check": "Comprobar",
       "checking": "Comprobando direcciones, puertos y DNS…",
       "checkAgain": "Comprobar de nuevo",
@@ -1301,7 +1304,17 @@
       "description": "El acceso solo desde la red local ya funciona. Añade acceso remoto si el personal necesita Studio fuera de este centro.",
       "loading": "Leyendo la configuración de red…",
       "choices": "Puedes cambiarlo más tarde en Ajustes, Sistema, Red.",
-      "remote": "Configurar acceso remoto",
+      "question": "¿Dónde usará el personal Studio?",
+      "reach": {
+        "local": {
+          "title": "Solo en esta red",
+          "description": "Studio y las pantallas usan la dirección local de arriba. Nada es accesible desde Internet."
+        },
+        "remote": {
+          "title": "También fuera de este sitio",
+          "description": "Las pantallas de aquí siguen usando la red local. El personal abre Studio en una dirección pública."
+        }
+      },
       "keep": "Continuar"
     }
   },

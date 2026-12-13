@@ -12,6 +12,7 @@ import type {
 } from "../../../api/domains/installation";
 import { SystemNetwork } from "../SystemNetwork";
 import { accountTokenLink, userTokenLink } from "./cloudflare";
+import { CloudflareSetup } from "./CloudflareSetup";
 import "../../../i18n";
 
 vi.mock("../../../auth/AuthProvider", () => ({
@@ -394,6 +395,56 @@ describe("automatic Cloudflare setup", () => {
         expect(storage.getItem(storage.key(index) ?? "")).not.toContain(
           apiToken,
         );
+  });
+
+  it("keeps local access as it is inside first-run setup", async () => {
+    const user = userEvent.setup();
+    const client = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <CloudflareSetup
+            view={baseView()}
+            report={undefined}
+            guided
+            onBack={() => {}}
+            onClose={() => {}}
+            onStarted={() => {}}
+            onApplying={() => {}}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await user.type(await screen.findByLabelText("API token"), apiToken);
+    await user.click(screen.getByRole("button", { name: "Verify token" }));
+    await user.click(await screen.findByRole("button", { name: "Check name" }));
+    expect(
+      await screen.findByText(
+        "Screens at this site keep using http://192.168.1.10:8080.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Check" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Start setup" }),
+    );
+    await waitFor(() =>
+      expect(
+        requests.some((request) => request.path.endsWith("/provision")),
+      ).toBe(true),
+    );
+    expect(
+      requests.find((request) => request.path.endsWith("/provision"))?.body,
+    ).toMatchObject({
+      displays: "local",
+      local: { enabled: true, address: "192.168.1.10", port: 8080 },
+      discovery: { enabled: true },
+    });
   });
 
   it("never asks for a token over plain HTTP", async () => {

@@ -732,6 +732,9 @@
       "chooseTitle": "应如何访问 Tilecast？",
       "detailsTitle": "详细信息",
       "reviewTitle": "检查并应用",
+      "guidedChooseTitle": "选择员工访问 Studio 的方式",
+      "otherWays": "其他方式",
+      "localKept": "本地点的屏幕继续使用 {{origin}}。",
       "check": "检查",
       "checking": "正在检查地址、端口和 DNS…",
       "checkAgain": "重新检查",
@@ -1293,7 +1296,17 @@
       "description": "仅限局域网的访问现已可用。如果员工需要在本地点以外使用 Studio，请添加远程访问。",
       "loading": "正在读取网络设置…",
       "choices": "您可以稍后在“设置 > 系统 > 网络”中更改。",
-      "remote": "设置远程访问",
+      "question": "员工将在哪里使用 Studio？",
+      "reach": {
+        "local": {
+          "title": "仅限此网络",
+          "description": "Studio 和屏幕使用上面的本地地址。无法从互联网访问任何内容。"
+        },
+        "remote": {
+          "title": "也在本地点以外使用",
+          "description": "此处的屏幕继续使用局域网。员工通过公共地址打开 Studio。"
+        }
+      },
       "keep": "继续"
     }
   },

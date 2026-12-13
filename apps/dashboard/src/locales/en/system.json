@@ -733,6 +733,9 @@
       "chooseTitle": "How should Tilecast be reached?",
       "detailsTitle": "Details",
       "reviewTitle": "Review and apply",
+      "guidedChooseTitle": "Choose how staff reach Studio",
+      "otherWays": "Other ways",
+      "localKept": "Screens at this site keep using {{origin}}.",
       "check": "Check",
       "checking": "Checking addresses, ports, and DNS…",
       "checkAgain": "Check again",
@@ -1297,7 +1300,17 @@
       "description": "Local network only works now. Add remote access if staff need Studio away from this site.",
       "loading": "Reading the network setup…",
       "choices": "You can change this later in Settings, System, Network.",
-      "remote": "Set up remote access",
+      "question": "Where will staff use Studio?",
+      "reach": {
+        "local": {
+          "title": "Only on this network",
+          "description": "Studio and screens use the local address above. Nothing is reachable from the Internet."
+        },
+        "remote": {
+          "title": "Also away from this site",
+          "description": "Screens here keep using the local network. Staff open Studio at a public address."
+        }
+      },
       "keep": "Continue"
     }
   },

@@ -3,7 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, useLocation } from "react-router";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   InstallationStatus,
@@ -240,11 +240,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function LocationProbe() {
-  const location = useLocation();
-  return <output data-testid="location">{location.search}</output>;
-}
-
 function setup(entry = "/settings/system/network") {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -253,7 +248,6 @@ function setup(entry = "/settings/system/network") {
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[entry]}>
         <SystemNetwork />
-        <LocationProbe />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -275,34 +269,6 @@ describe("SystemNetwork", () => {
     expect(
       screen.getByText(/Do not run a script downloaded over HTTP/),
     ).toBeInTheDocument();
-  });
-
-  it("opens the guided setup once from the onboarding link", async () => {
-    const user = userEvent.setup();
-    setup("/settings/system/network?setup=1");
-    expect(
-      await screen.findByRole("radio", {
-        name: /Local screens, remote Studio/,
-      }),
-    ).toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.getByTestId("location")).toHaveTextContent(/^$/),
-    );
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(
-      await screen.findByRole("button", { name: "Change setup" }),
-    ).toBeInTheDocument();
-  });
-
-  it("does not open the guided setup for an administrator", async () => {
-    auth.role = "admin";
-    setup("/settings/system/network?setup=1");
-    expect(
-      await screen.findByText("Off: local network only"),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("radio", { name: /Local screens, remote Studio/ }),
-    ).not.toBeInTheDocument();
   });
 
   it("offers local and remote installers for mixed access", async () => {

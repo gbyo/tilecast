@@ -98,6 +98,8 @@ These authenticated, read-only endpoints are rate-limited and require the `scree
 
 - `GET /api/v1/install/options` — canonical server URL and the latest available cached, verified Stable Android and Windows releases per family and architecture (requires `screen.pair`).
 - `GET /api/v1/install/native/{id}` — download an exact cached, verified Stable Android or Windows release by ID (requires `screen.pair`; no public access).
+- `POST /api/v1/install/prepare` — cache the newest Stable Android, Windows or Edge release for one device so setup can offer it; reads the provider release list first when none is listed (requires `player.releases` and CSRF). See [Setup downloads](player-updates.md#setup-downloads).
+- `GET /api/v1/install/prepare` — the same state without starting a download (requires `screen.pair`).
 
 ## Presentation Networks
 

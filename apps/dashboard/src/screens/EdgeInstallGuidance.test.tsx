@@ -12,6 +12,9 @@ const access = vi.hoisted(() => ({ releaseManagement: false }));
 vi.mock("../auth/capabilities", () => ({
   useCapabilities: () => ({ can: () => access.releaseManagement }),
 }));
+vi.mock("../auth/AuthProvider", () => ({
+  useAuth: () => ({ status: { csrfToken: "csrf" } }),
+}));
 
 const release = {
   releaseId: "5568c529-d9dd-4c82-9bf3-aafe8217bd2a",
@@ -101,6 +104,12 @@ it("offers cache management only to the role with release access", async () => {
   expect(screen.queryByRole("link", { name: /release library/ })).toBeNull();
   cleanup();
   access.releaseManagement = true;
+  // Nothing could be fetched, for example on an offline installation.
+  const prepare = vi.spyOn(api, "prepareSetupPlayer").mockResolvedValue({
+    state: "unavailable",
+    downloadedBytes: 0,
+    sizeBytes: 0,
+  });
   mount();
   await user.click(
     screen.getByRole("button", { name: "Install a Linux Player" }),
@@ -111,6 +120,48 @@ it("offers cache management only to the role with release access", async () => {
     "href",
     "/settings/player/updates?platform=edge&view=releases",
   );
+  // The machine's CPU is unknown, so both Edge builds are requested.
+  expect(prepare.mock.calls.map(([device]) => device)).toEqual([
+    { playerFamily: "edge", architecture: "x86_64" },
+    { playerFamily: "edge", architecture: "aarch64" },
+  ]);
+});
+
+it("fetches Edge for a new installation and then shows the command", async () => {
+  access.releaseManagement = true;
+  const lookup = vi
+    .spyOn(api, "edgeInstallAvailability")
+    .mockResolvedValueOnce({
+      serverUrl: "https://player-network.example",
+      releases: [],
+    })
+    .mockResolvedValue({
+      serverUrl: "https://player-network.example",
+      releases: [release, armRelease],
+    });
+  const downloading = {
+    state: "preparing" as const,
+    downloadedBytes: 1024 * 1024,
+    sizeBytes: 4 * 1024 * 1024,
+  };
+  vi.spyOn(api, "prepareSetupPlayer").mockResolvedValue(downloading);
+  const progress = vi
+    .spyOn(api, "setupPreparation")
+    .mockResolvedValueOnce(downloading)
+    .mockResolvedValueOnce(downloading)
+    .mockResolvedValue({ state: "ready", downloadedBytes: 0, sizeBytes: 0 });
+  const user = userEvent.setup();
+  mount();
+  await user.click(
+    screen.getByRole("button", { name: "Install a Linux Player" }),
+  );
+  expect(await screen.findByText(/2 MiB of 8 MiB/)).toBeVisible();
+  expect(screen.queryByRole("link", { name: /release library/ })).toBeNull();
+  expect(
+    await screen.findByText(/install-edge\.sh/, {}, { timeout: 5000 }),
+  ).toBeVisible();
+  expect(progress).toHaveBeenCalled();
+  expect(lookup.mock.calls.length).toBeGreaterThan(1);
 });
 
 it("retries a failed lookup and requires a trusted script for private IPv4 HTTP migration", async () => {
@@ -246,6 +297,32 @@ it("does not let a cached ARM release enable migration for a reported x86 host",
   ).toBeVisible();
   expect(screen.queryByRole("combobox")).toBeNull();
   expect(screen.queryByRole("button", { name: "Copy command" })).toBeNull();
+});
+
+it("fetches the missing Edge build when the other one is cached", async () => {
+  access.releaseManagement = true;
+  vi.spyOn(api, "edgeInstallAvailability").mockResolvedValue({
+    serverUrl: "https://player-network.example",
+    releases: [release],
+  });
+  const prepare = vi.spyOn(api, "prepareSetupPlayer").mockResolvedValue({
+    state: "failed",
+    downloadedBytes: 0,
+    sizeBytes: 0,
+  });
+  const user = userEvent.setup();
+  mount();
+  await user.click(
+    screen.getByRole("button", { name: "Install a Linux Player" }),
+  );
+  expect(
+    await screen.findByText("Cached Stable releases: x86_64 · 0.27.0"),
+  ).toBeVisible();
+  // A failed ARM download stays retryable next to the cached x86 build.
+  expect(await screen.findByRole("button", { name: "Retry" })).toBeVisible();
+  expect(prepare.mock.calls.map(([device]) => device)).toEqual([
+    { playerFamily: "edge", architecture: "aarch64" },
+  ]);
 });
 
 it("keeps the fresh install wildcard for ARM-only caches over HTTPS", async () => {

@@ -231,8 +231,14 @@ first Owner checks the code again. Container skips the setup code.
 After account creation, both methods check the Server, database and
 media storage. Managed also checks the Supervisor and release verification.
 The network step lists Studio and Player addresses separately on Managed.
-It links to the network wizard. Container shows the configured public URL
-and has no host controls. The Owner can add a screen or resume from
+It asks one question: Studio on this network only, or also away from the
+site. The second answer opens the network wizard in the step. There, the
+wizard shows only the remote modes and keeps the current local access.
+Automatic Cloudflare setup is first when the installation reports the
+`network-cloudflare` operation. If not, Cloudflare Tunnel is first. A change
+in progress or a running automatic setup shows its progress and its
+confirmation in the step. Container shows the configured public URL and has
+no host controls. The Owner can add a screen or resume from
 Overview. See [guided setup state](settings.md).
 
 Settings → System shows the actual installation method and service health,

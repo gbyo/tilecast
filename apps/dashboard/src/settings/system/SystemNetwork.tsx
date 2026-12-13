@@ -220,9 +220,9 @@ function useNetworkEditing(
   const state: unknown = useLocation().state;
   const [editing, setEditing] = useState(false);
   const [remote, setRemote] = useState(false);
-  // Onboarding links here with ?setup=1 to open the guided setup, or with
-  // ?setup=remote to add remote access. An SSH tunnel to the recovery port
-  // opens ?setup=cloudflare.
+  // ?setup=1 opens the guided setup and ?setup=remote opens it to add
+  // remote access. An SSH tunnel to the recovery port opens
+  // ?setup=cloudflare.
   const setup = params.get("setup");
   const requested =
     (setup === "1" || setup === "remote" || setup === "cloudflare") &&
@@ -418,7 +418,7 @@ const resultCodes = [
   "preflight_failed",
 ] as const;
 
-function LastResult({ result }: { result: ManagedNetworkTransaction }) {
+export function LastResult({ result }: { result: ManagedNetworkTransaction }) {
   const { t } = useTranslation("system");
   const [dismissed, setDismissed] = useState(false);
   if (dismissed || result.phase === "committed") return null;

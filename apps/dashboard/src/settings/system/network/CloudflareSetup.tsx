@@ -25,7 +25,6 @@ import {
   AlertTitle,
 } from "../../../components/ui/alert";
 import { Button, buttonVariants } from "../../../components/ui/button";
-import { Card, CardContent } from "../../../components/ui/card";
 import { Checkbox } from "../../../components/ui/checkbox";
 import {
   Field,
@@ -58,7 +57,7 @@ import {
   type CloudflareState,
 } from "./cloudflare";
 import { addressChoices } from "./model";
-import { CopyBlock } from "./NetworkWizard";
+import { CopyBlock, WizardFrame } from "./NetworkWizard";
 import { NetworkChecks } from "./NetworkChecks";
 
 type Step = "authorize" | "domain" | "screens" | "review";
@@ -89,6 +88,7 @@ export function useCloudflareError() {
 export function CloudflareSetup({
   view,
   report,
+  guided = false,
   onBack,
   onClose,
   onStarted,
@@ -96,6 +96,8 @@ export function CloudflareSetup({
 }: {
   view: ManagedNetworkView;
   report: ManagedInterfaceReport | undefined;
+  /** Inside first-run setup, which shows its own card and step. */
+  guided?: boolean;
   onBack: () => void;
   onClose: () => void;
   onStarted: () => void;
@@ -117,6 +119,12 @@ export function CloudflareSetup({
       report?.recommendation?.address ?? choices[0]?.address ?? "",
     ),
   );
+  // First-run setup adds remote access for staff and promised that screens
+  // at the site keep the local network, so it never offers to turn that off.
+  const keptOrigin =
+    guided && view.network.local.enabled
+      ? view.playerOrigins.find((origin) => origin.kind === "local")?.url
+      : undefined;
   const [acknowledged, setAcknowledged] = useState(false);
   const set = <K extends keyof CloudflareState>(
     key: K,
@@ -182,104 +190,105 @@ export function CloudflareSetup({
   const zone = authorization?.zones.find((item) => item.id === state.zoneId);
 
   return (
-    <Card>
-      <CardContent className="grid gap-6 py-6">
-        <header className="flex flex-wrap items-start justify-between gap-3">
-          <div className="grid gap-1">
+    <WizardFrame guided={guided} headingId={headingId}>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="grid gap-1">
+          {guided ? null : (
             <p className="text-xs font-medium text-muted-foreground">
               {t("network.wizard.step", {
                 current: STEPS.indexOf(step) + 2,
                 total: STEPS.length + 1,
               })}
             </p>
-            <h3
-              id={headingId}
-              ref={heading}
-              tabIndex={-1}
-              className="text-base font-semibold outline-none"
-            >
-              {t(`network.cloudflare.steps.${step}`)}
-            </h3>
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={start.isPending}
-            onClick={onClose}
+          )}
+          <h3
+            id={headingId}
+            ref={heading}
+            tabIndex={-1}
+            className="text-base font-semibold outline-none"
           >
-            {t("common:actions.cancel")}
-          </Button>
-        </header>
+            {t(`network.cloudflare.steps.${step}`)}
+          </h3>
+        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={start.isPending}
+          onClick={onClose}
+        >
+          {t("common:actions.cancel")}
+        </Button>
+      </header>
 
-        {step === "authorize" ? (
-          <CloudflareAuthorize
-            view={view}
-            rules={state.compatibility}
-            setRules={(value) => set("compatibility", value)}
-            onAuthorized={(next) => {
-              setAuthorization(next);
-              const usable = next.zones.find((item) => item.usable);
-              set("zoneId", usable?.id ?? "");
-              setStep("domain");
-            }}
-          />
-        ) : null}
-        {step === "domain" && authorization ? (
-          <DomainStep
-            authorization={authorization}
-            state={state}
-            set={set}
-            zone={zone}
-            labelError={labelError}
-            check={hostname}
-          />
-        ) : null}
-        {step === "screens" ? (
-          <ScreensStep
-            state={state}
-            set={set}
-            choices={choices}
-            hostname={hostname.data?.hostname ?? ""}
-          />
-        ) : null}
-        {step === "review" ? (
-          <ReviewStep
-            plan={plan.data?.plan}
-            passkeys={plan.data?.passkeys}
-            error={plan.error}
-            planning={plan.isPending}
-            acknowledged={acknowledged}
-            setAcknowledged={setAcknowledged}
-            retry={() => plan.mutate()}
-          />
-        ) : null}
-
-        {start.error ? (
-          <Alert variant="destructive">
-            <AlertDescription>{describe(start.error)}</AlertDescription>
-          </Alert>
-        ) : null}
-
-        <SetupFooter
-          step={step}
-          busy={start.isPending}
-          onBack={() =>
-            step === "authorize"
-              ? onBack()
-              : setStep(STEPS[STEPS.indexOf(step) - 1] ?? "authorize")
-          }
-          canCheckName={Boolean(zone?.usable) && !hostname.isPending}
-          onCheckName={checkName}
-          canReview={state.displays !== "local" || Boolean(state.localAddress)}
-          onReview={review}
-          startReady={
-            !plan.isPending &&
-            canStart(plan.data?.plan, plan.data?.passkeys, acknowledged)
-          }
-          onStart={() => start.mutate()}
+      {step === "authorize" ? (
+        <CloudflareAuthorize
+          view={view}
+          rules={state.compatibility}
+          setRules={(value) => set("compatibility", value)}
+          onAuthorized={(next) => {
+            setAuthorization(next);
+            const usable = next.zones.find((item) => item.usable);
+            set("zoneId", usable?.id ?? "");
+            setStep("domain");
+          }}
         />
-      </CardContent>
-    </Card>
+      ) : null}
+      {step === "domain" && authorization ? (
+        <DomainStep
+          authorization={authorization}
+          state={state}
+          set={set}
+          zone={zone}
+          labelError={labelError}
+          check={hostname}
+        />
+      ) : null}
+      {step === "screens" ? (
+        <ScreensStep
+          state={state}
+          set={set}
+          choices={choices}
+          hostname={hostname.data?.hostname ?? ""}
+          keptOrigin={keptOrigin}
+        />
+      ) : null}
+      {step === "review" ? (
+        <ReviewStep
+          plan={plan.data?.plan}
+          passkeys={plan.data?.passkeys}
+          error={plan.error}
+          planning={plan.isPending}
+          acknowledged={acknowledged}
+          setAcknowledged={setAcknowledged}
+          retry={() => plan.mutate()}
+        />
+      ) : null}
+
+      {start.error ? (
+        <Alert variant="destructive">
+          <AlertDescription>{describe(start.error)}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      <SetupFooter
+        step={step}
+        busy={start.isPending}
+        onBack={() =>
+          step === "authorize"
+            ? onBack()
+            : setStep(STEPS[STEPS.indexOf(step) - 1] ?? "authorize")
+        }
+        canCheckName={Boolean(zone?.usable) && !hostname.isPending}
+        onCheckName={checkName}
+        canReview={state.displays !== "local" || Boolean(state.localAddress)}
+        onReview={review}
+        startReady={
+          !plan.isPending &&
+          canStart(plan.data?.plan, plan.data?.passkeys, acknowledged)
+        }
+        onStart={() => start.mutate()}
+      />
+    </WizardFrame>
   );
 }
 
@@ -654,6 +663,7 @@ function ScreensStep({
   set,
   choices,
   hostname,
+  keptOrigin,
 }: {
   state: CloudflareState;
   set: <K extends keyof CloudflareState>(
@@ -662,8 +672,16 @@ function ScreensStep({
   ) => void;
   choices: ReturnType<typeof addressChoices>;
   hostname: string;
+  /** Local access stays exactly as it is, at this origin. */
+  keptOrigin?: string;
 }) {
   const { t } = useTranslation("system");
+  if (keptOrigin)
+    return (
+      <p className="text-sm text-muted-foreground">
+        {t("network.wizard.localKept", { origin: keptOrigin })}
+      </p>
+    );
   return (
     <FieldGroup>
       <FieldSet>
