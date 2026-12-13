@@ -178,7 +178,7 @@ describe("Classroom Media in the library", () => {
       .mockImplementation((_input, _csrf, signal) => {
         createSignal = signal;
         return new Promise((resolve) => {
-          resolveCreate = resolve as (value: never) => void;
+          resolveCreate = resolve;
         });
       });
     const cancelUpload = vi.spyOn(api, "cancelUpload").mockResolvedValue();
