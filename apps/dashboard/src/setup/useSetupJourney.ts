@@ -8,6 +8,7 @@ import { screenQueries } from "../data/screens";
 import {
   FIRST_PLAYBACK_KEY,
   SETUP_SCREEN_KEY,
+  chooseSetupScreen,
   useOnboardingState,
 } from "../pages/onboardingState";
 import { useSetupIntent } from "./setupIntent";
@@ -16,7 +17,6 @@ import {
   intentFromPlan,
   playbackVerified,
   resolveSetupTarget,
-  screenChoice,
   verificationStages,
 } from "./setupJourney";
 
@@ -305,7 +305,7 @@ export function useSetupJourney({
     recorded,
     canSave,
     /** Records the screen setup works on; it never changes on its own. */
-    chooseScreen: (id: string) => save(screenChoice(record.screenId, id)),
+    chooseScreen: (id: string) => save(chooseSetupScreen(id)),
     /** A person confirmed the presentation on the display itself. */
     confirmPhysically: () => confirmOn(screen, save),
   };

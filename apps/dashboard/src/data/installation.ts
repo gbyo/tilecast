@@ -36,6 +36,11 @@ export const installationKeys = {
   tuning: ["installation", "tuning"] as const,
   network: ["installation", "network"] as const,
   interfaces: ["installation", "network", "interfaces"] as const,
+  cloudflareAuthorization: [
+    "installation",
+    "network",
+    "cloudflare-authorization",
+  ] as const,
   updates: ["installation", "updates"] as const,
   offsite: ["installation", "offsite"] as const,
   snapshots: ["installation", "offsite", "snapshots"] as const,

@@ -42,6 +42,7 @@ import { QuickPublishDialog } from "../../setup/QuickPublishDialog";
 import {
   AssignmentScopeDialog,
   useDefaultContentChange,
+  type DefaultContentChangeState,
 } from "./defaultContentChange";
 import {
   expectedNow,
@@ -255,97 +256,26 @@ function DefaultContentSection({
         {t("playback.defaultBody")}
       </p>
 
-      {assignment &&
-        canManage &&
-        content.state === "none" &&
-        assignment.relevantSchedules?.some(
-          (schedule) => schedule.presentationType !== "display_control",
-        ) && (
-          <div className="mt-3">
-            <GuidanceNotice id="fallback" warning />
-          </div>
-        )}
+      {canManage && fallsBackToSchedules(assignment, content) && (
+        <div className="mt-3">
+          <GuidanceNotice id="fallback" warning />
+        </div>
+      )}
       {content.state === "none" ? (
-        <Empty className="mt-3 gap-2 border border-dashed py-6">
-          <EmptyHeader>
-            <EmptyTitle className="text-sm">
-              {t("playback.noDefaultTitle")}
-            </EmptyTitle>
-            <EmptyDescription>{t("playback.noDefaultBody")}</EmptyDescription>
-          </EmptyHeader>
-          {canManage && (
-            <EmptyContent className="flex-row flex-wrap justify-center">
-              <Button size="sm" onClick={() => setPickerOpen(true)}>
-                {t("playback.chooseDefault")}
-              </Button>
-              {can("playlist.edit") && can("media.upload") && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setPublishOpen(true)}
-                >
-                  {t("setup:publish.openFromScreen")}
-                </Button>
-              )}
-            </EmptyContent>
-          )}
-        </Empty>
+        <NoDefaultContent
+          canManage={canManage}
+          canPublish={can("playlist.edit") && can("media.upload")}
+          onChoose={() => setPickerOpen(true)}
+          onPublish={() => setPublishOpen(true)}
+        />
       ) : (
-        <ItemGroup className="mt-1">
-          <Item size="sm" className="px-0">
-            <ItemContent>
-              <ItemTitle className="line-clamp-none text-base [overflow-wrap:anywhere]">
-                {content.name ?? t("playback.missingContent")}
-              </ItemTitle>
-              <ItemDescription>
-                {t(`playbackPlan.types.${content.kind}`)}
-                {content.revision != null &&
-                  ` · ${t("playback.revision", { revision: content.revision })}`}
-              </ItemDescription>
-              {group && (
-                <ItemDescription>
-                  <Link
-                    to={`/groups/${group.id}`}
-                    className="underline underline-offset-4"
-                  >
-                    {group.name}
-                  </Link>
-                </ItemDescription>
-              )}
-            </ItemContent>
-            {canManage && (
-              <ItemActions className="min-w-0 flex-wrap items-center">
-                <Button
-                  size="sm"
-                  className="h-auto min-w-0 whitespace-normal py-1.5 text-start [overflow-wrap:anywhere]"
-                  onClick={() => setPickerOpen(true)}
-                >
-                  {group
-                    ? t("playback.changeForGroup", { name: group.name })
-                    : t("playback.changeDefault")}
-                </Button>
-                <ActionMenuButton
-                  label={t("playback.moreDefaultActions")}
-                  variant="ghost"
-                  size="icon-sm"
-                  actions={[
-                    {
-                      actions: [
-                        {
-                          id: "remove",
-                          label: t("playback.removeDefault"),
-                          icon: "remove",
-                          role: "destructive",
-                          onSelect: () => requestChange({ kind: "remove" }),
-                        },
-                      ],
-                    },
-                  ]}
-                />
-              </ItemActions>
-            )}
-          </Item>
-        </ItemGroup>
+        <AssignedDefaultContent
+          content={content}
+          group={group}
+          canManage={canManage}
+          onChange={() => setPickerOpen(true)}
+          onRemove={() => requestChange({ kind: "remove" })}
+        />
       )}
 
       <PlaylistPicker
@@ -384,6 +314,131 @@ function DefaultContentSection({
         />
       )}
     </section>
+  );
+}
+
+type DefaultContent = DefaultContentChangeState["content"];
+
+/** A schedule plays, but nothing covers the gaps between its windows. */
+function fallsBackToSchedules(
+  assignment: PlaylistAssignment | undefined,
+  content: DefaultContent,
+) {
+  return Boolean(
+    assignment &&
+    content.state === "none" &&
+    assignment.relevantSchedules?.some(
+      (schedule) => schedule.presentationType !== "display_control",
+    ),
+  );
+}
+
+function NoDefaultContent({
+  canManage,
+  canPublish,
+  onChoose,
+  onPublish,
+}: {
+  canManage: boolean;
+  canPublish: boolean;
+  onChoose: () => void;
+  onPublish: () => void;
+}) {
+  const { t } = useTranslation(["screens", "setup"]);
+  return (
+    <Empty className="mt-3 gap-2 border border-dashed py-6">
+      <EmptyHeader>
+        <EmptyTitle className="text-sm">
+          {t("playback.noDefaultTitle")}
+        </EmptyTitle>
+        <EmptyDescription>{t("playback.noDefaultBody")}</EmptyDescription>
+      </EmptyHeader>
+      {canManage && (
+        <EmptyContent className="flex-row flex-wrap justify-center">
+          <Button size="sm" onClick={onChoose}>
+            {t("playback.chooseDefault")}
+          </Button>
+          {canPublish && (
+            <Button size="sm" variant="outline" onClick={onPublish}>
+              {t("setup:publish.openFromScreen")}
+            </Button>
+          )}
+        </EmptyContent>
+      )}
+    </Empty>
+  );
+}
+
+function AssignedDefaultContent({
+  content,
+  group,
+  canManage,
+  onChange,
+  onRemove,
+}: {
+  content: Exclude<DefaultContent, { state: "none" }>;
+  group: DefaultContentChangeState["group"];
+  canManage: boolean;
+  onChange: () => void;
+  onRemove: () => void;
+}) {
+  const { t } = useTranslation("screens");
+  return (
+    <ItemGroup className="mt-1">
+      <Item size="sm" className="px-0">
+        <ItemContent>
+          <ItemTitle className="line-clamp-none text-base [overflow-wrap:anywhere]">
+            {content.name ?? t("playback.missingContent")}
+          </ItemTitle>
+          <ItemDescription>
+            {t(`playbackPlan.types.${content.kind}`)}
+            {content.revision != null &&
+              ` · ${t("playback.revision", { revision: content.revision })}`}
+          </ItemDescription>
+          {group && (
+            <ItemDescription>
+              <Link
+                to={`/groups/${group.id}`}
+                className="underline underline-offset-4"
+              >
+                {group.name}
+              </Link>
+            </ItemDescription>
+          )}
+        </ItemContent>
+        {canManage && (
+          <ItemActions className="min-w-0 flex-wrap items-center">
+            <Button
+              size="sm"
+              className="h-auto min-w-0 whitespace-normal py-1.5 text-start [overflow-wrap:anywhere]"
+              onClick={onChange}
+            >
+              {group
+                ? t("playback.changeForGroup", { name: group.name })
+                : t("playback.changeDefault")}
+            </Button>
+            <ActionMenuButton
+              label={t("playback.moreDefaultActions")}
+              variant="ghost"
+              size="icon-sm"
+              actions={[
+                {
+                  actions: [
+                    {
+                      id: "remove",
+                      label: t("playback.removeDefault"),
+                      icon: "remove",
+                      role: "destructive",
+                      onSelect: onRemove,
+                    },
+                  ],
+                },
+              ]}
+            />
+          </ItemActions>
+        )}
+      </Item>
+    </ItemGroup>
   );
 }
 
