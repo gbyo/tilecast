@@ -998,3 +998,31 @@ func TestPlaylistAuthorWithoutWidgetReadCannotAddWidget(t *testing.T) {
 		env.must("add widget without widget.read", author.post("/api/v1/playlists/"+playlist+"/items", map[string]any{"assetId": widget}), http.StatusNotFound)
 	})
 }
+
+// TestSideRoutersRequireEnrollment covers the routes served in front of the
+// main router: a session that still owes a second factor is refused there
+// exactly as in the dashboard group.
+func TestSideRoutersRequireEnrollment(t *testing.T) {
+	withRBACEnvironment(t, func(env *rbacEnvironment) {
+		result, err := env.auth.Login(context.Background(), auth.LoginInput{Username: "owner", Password: env.password}, auth.MFAPolicyAll)
+		if err != nil || result.Session == nil || !result.Session.EnrollmentPending {
+			t.Fatalf("enrollment-gated login: %+v %v", result, err)
+		}
+		gated := &rbacClient{env: env, token: result.Session.Token, csrf: result.Session.CSRFToken}
+		screen := "/api/v1/screens/" + uuid.NewString()
+		for label, response := range map[string]rbacResponse{
+			"preview":          gated.get(screen + "/preview"),
+			"preview image":    gated.get(screen + "/preview/image"),
+			"preview session":  gated.post(screen+"/preview-session", map[string]any{"forceCapture": true}),
+			"login background": gated.get("/api/v1/settings/login-background"),
+			"clear background": gated.delete("/api/v1/settings/login-background"),
+			"activity":         gated.get("/api/v1/activity/overview"),
+			"screen activity":  gated.get("/api/v1/activity/screens/" + uuid.NewString()),
+		} {
+			if response.status != http.StatusForbidden || response.code() != "mfa_enrollment_required" {
+				t.Errorf("%s with enrollment pending = %d %s", label, response.status, response.raw)
+			}
+		}
+		env.must("enrolled login background", env.owner.get("/api/v1/settings/login-background"), http.StatusOK)
+	})
+}
