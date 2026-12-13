@@ -720,6 +720,10 @@
       "chooseTitle": "Comment accéder à Tilecast ?",
       "detailsTitle": "Détails",
       "reviewTitle": "Vérifier et appliquer",
+      "guidedChooseTitle": "Choisissez comment le personnel accède à Studio",
+      "recommended": "Recommandé",
+      "otherWays": "Autres méthodes",
+      "localKept": "Les écrans de ce site continuent d’utiliser {{origin}}.",
       "check": "Vérifier",
       "checking": "Vérification des adresses, des ports et du DNS…",
       "checkAgain": "Vérifier à nouveau",
@@ -1170,7 +1174,17 @@
       "description": "L’accès depuis le réseau local fonctionne déjà. Ajoutez un accès à distance si le personnel a besoin de Studio hors de ce site.",
       "loading": "Lecture de la configuration réseau…",
       "choices": "Vous pourrez le modifier plus tard dans Paramètres, Système, Réseau.",
-      "remote": "Configurer l’accès à distance",
+      "question": "Où le personnel utilisera-t-il Studio ?",
+      "reach": {
+        "local": {
+          "title": "Uniquement sur ce réseau",
+          "description": "Studio et les écrans utilisent l’adresse locale ci-dessus. Rien n’est accessible depuis Internet."
+        },
+        "remote": {
+          "title": "Aussi en dehors de ce site",
+          "description": "Les écrans d’ici continuent d’utiliser le réseau local. Le personnel ouvre Studio à une adresse publique."
+        }
+      },
       "keep": "Continuer"
     }
   },

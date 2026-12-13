@@ -181,12 +181,7 @@ function ScreenStepFooter({
       {hidden ? null : (
         <Button
           variant={enrolled ? "default" : "secondary"}
-          onClick={() => {
-            // Continuing with the only screen records it as the target.
-            if (journey.suggested && journey.screen)
-              void journey.chooseScreen(journey.screen.id);
-            onContinue();
-          }}
+          onClick={onContinue}
         >
           {enrolled ? t("onboarding.continue") : t("onboarding.screen.skip")}
         </Button>
@@ -217,12 +212,22 @@ export function SetupScreenStep({
         target.state === "none",
     );
   const loaded = !screens.isPending && !record.loading && !screens.isError;
+  const canPair = canPairScreens(auth.status);
+  const skip = () => {
+    // Continuing with the only screen records it as the target.
+    if (journey.suggested && journey.screen)
+      void journey.chooseScreen(journey.screen.id);
+    onContinue();
+  };
   return (
     <div className="grid grid-cols-1 gap-5">
       {adding ? (
         <AddScreenFlow
           embedded
-          canManage={canPairScreens(auth.status)}
+          canManage={canPair}
+          // The flow carries Back and Skip, so setup adds no second row.
+          onExit={onBack}
+          onSkip={skip}
           onPaired={(id) => {
             setJustPaired(true);
             void journey.chooseScreen(id);
@@ -239,12 +244,14 @@ export function SetupScreenStep({
       ) : (
         <ScreenListState screens={screens} />
       )}
-      <ScreenStepFooter
-        journey={journey}
-        hidden={Boolean(adding && justPaired)}
-        onBack={onBack}
-        onContinue={onContinue}
-      />
+      {adding && canPair ? null : (
+        <ScreenStepFooter
+          journey={journey}
+          hidden={Boolean(adding && justPaired)}
+          onBack={onBack}
+          onContinue={skip}
+        />
+      )}
     </div>
   );
 }

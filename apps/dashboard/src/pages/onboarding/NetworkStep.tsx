@@ -1,17 +1,32 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
 import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
+import {
+  FieldDescription,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "../../components/ui/field";
+import { RadioGroup, RadioGroupItem } from "../../components/ui/radio-group";
 import { Spinner } from "../../components/ui/spinner";
 import { installationQueries } from "../../data/installation";
 import { isLoopbackAddress } from "../../data/screens";
 import { apiErrorMessage } from "../../i18n";
-import { CopyBlock } from "../../settings/system/network/NetworkWizard";
+import { LastResult } from "../../settings/system/SystemNetwork";
+import {
+  CopyBlock,
+  NetworkWizard,
+} from "../../settings/system/network/NetworkWizard";
+import { PendingChange } from "../../settings/system/network/PendingChange";
 
 type NetworkView = NonNullable<
   ReturnType<typeof useNetworkView>["network"]["data"]
 >;
+
+/** Confirming a change from a new address continues setup there. */
+const SETUP_NETWORK_PATH = "/welcome?step=network";
 
 function useNetworkView(managed: boolean) {
   const network = useQuery({
@@ -82,17 +97,118 @@ function ManagedAddresses({ view }: { view: NetworkView }) {
   );
 }
 
-function remoteLabel(view: NetworkView | undefined) {
-  if (view?.transaction) return "onboarding.steps.network";
-  if (view && view.network.remote.mode !== "none") return "network.change";
-  return "onboarding.network.remote";
+type Reach = "local" | "remote";
+
+/** The one question first-run setup asks about the network. */
+function ReachQuestion({
+  value,
+  onChange,
+}: {
+  value: Reach;
+  onChange: (value: Reach) => void;
+}) {
+  const { t } = useTranslation("system");
+  return (
+    <FieldSet>
+      <FieldLegend variant="label">
+        {t("onboarding.network.question")}
+      </FieldLegend>
+      <RadioGroup
+        value={value}
+        onValueChange={(next) => onChange(next as Reach)}
+        className="grid gap-2"
+      >
+        {(["local", "remote"] as const).map((reach) => (
+          <FieldLabel
+            key={reach}
+            htmlFor={`onboarding-reach-${reach}`}
+            className="flex w-full cursor-pointer items-start gap-3 rounded-lg border p-3 has-data-checked:border-primary has-data-checked:bg-primary/5"
+          >
+            <RadioGroupItem
+              value={reach}
+              id={`onboarding-reach-${reach}`}
+              className="mt-0.5"
+            />
+            <span className="grid gap-0.5">
+              <span className="text-sm font-medium">
+                {t(`onboarding.network.reach.${reach}.title`)}
+              </span>
+              <FieldDescription>
+                {t(`onboarding.network.reach.${reach}.description`)}
+              </FieldDescription>
+            </span>
+          </FieldLabel>
+        ))}
+      </RadioGroup>
+    </FieldSet>
+  );
 }
 
 /**
- * An optional look at how Tilecast is reached. Local network only needs
- * nothing more; remote access opens the guided network setup, which links
- * back to this step from its own page.
+ * How Tilecast is reached. On a fresh Managed installation the answer is
+ * one question: staff on this network only, which needs nothing more, or
+ * also away from the site, which runs the guided network setup here. A
+ * change in progress shows its progress and confirmation in this step.
  */
+function ManagedNetworkChoice({
+  view,
+  onBack,
+  onContinue,
+}: {
+  view: NetworkView;
+  onBack: () => void;
+  onContinue: () => void;
+}) {
+  const { t } = useTranslation(["system", "common"]);
+  const remoteOn = view.network.remote.mode !== "none";
+  const [reach, setReach] = useState<Reach>(remoteOn ? "remote" : "local");
+  const transaction = view.transaction;
+  // Remote access that is already on is changed in Settings, not here.
+  const asking = !remoteOn && !transaction;
+  const configuring = asking && reach === "remote";
+  return (
+    <div className="grid gap-5">
+      {transaction ? (
+        <PendingChange
+          view={view}
+          transaction={transaction}
+          returnPath={SETUP_NETWORK_PATH}
+        />
+      ) : null}
+      {!transaction && view.lastResult ? (
+        <LastResult result={view.lastResult} />
+      ) : null}
+      <ManagedAddresses view={view} />
+      {asking ? <ReachQuestion value={reach} onChange={setReach} /> : null}
+      {configuring ? (
+        <NetworkWizard
+          view={view}
+          guided
+          onClose={() => setReach("local")}
+          // The change then shows as the pending transaction above.
+          onStarted={() => undefined}
+          onApplying={() => undefined}
+        />
+      ) : null}
+      {configuring ? null : (
+        <p className="text-sm text-muted-foreground">
+          {t("onboarding.network.choices")}
+        </p>
+      )}
+      {configuring ? null : (
+        <div className="flex flex-wrap justify-between gap-2">
+          <Button variant="outline" onClick={onBack}>
+            {t("common:actions.back")}
+          </Button>
+          <Button disabled={Boolean(transaction)} onClick={onContinue}>
+            {t("onboarding.network.keep")}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function NetworkStep({
   managed,
   onBack,
@@ -103,23 +219,19 @@ export function NetworkStep({
   onContinue: () => void;
 }) {
   const { t } = useTranslation(["system", "common"]);
-  const navigate = useNavigate();
   const { network, configuration } = useNetworkView(managed);
   const address = configuration.data?.settings.find(
     (setting) => setting.key === "TILECAST_PUBLIC_URL",
   )?.value;
   const query = managed ? network : configuration;
   const view = network.isError ? undefined : network.data;
-  let summary = null;
-  if (!managed && configuration.data)
-    summary = <ContainerAddress address={address} />;
-  else if (managed && view) summary = <ManagedAddresses view={view} />;
-  else if (query.isPending)
-    summary = (
-      <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Spinner aria-hidden="true" />
-        {t("onboarding.network.loading")}
-      </p>
+  if (managed && view)
+    return (
+      <ManagedNetworkChoice
+        view={view}
+        onBack={onBack}
+        onContinue={onContinue}
+      />
     );
   return (
     <div className="grid gap-5">
@@ -136,35 +248,20 @@ export function NetworkStep({
           </Button>
         </Alert>
       )}
-      {summary}
-      {managed && (
-        <p className="text-sm text-muted-foreground">
-          {t("onboarding.network.choices")}
+      {!managed && configuration.data ? (
+        <ContainerAddress address={address} />
+      ) : null}
+      {query.isPending ? (
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Spinner aria-hidden="true" />
+          {t("onboarding.network.loading")}
         </p>
-      )}
+      ) : null}
       <div className="flex flex-wrap justify-between gap-2">
         <Button variant="outline" onClick={onBack}>
           {t("common:actions.back")}
         </Button>
-        <div className="flex flex-wrap gap-2">
-          {managed && (
-            <Button
-              className="h-auto min-h-8 whitespace-normal"
-              variant="outline"
-              disabled={!view}
-              onClick={() =>
-                void navigate(
-                  view?.transaction
-                    ? "/settings/system/network"
-                    : "/settings/system/network?setup=1",
-                )
-              }
-            >
-              {t(remoteLabel(view))}
-            </Button>
-          )}
-          <Button onClick={onContinue}>{t("onboarding.network.keep")}</Button>
-        </div>
+        <Button onClick={onContinue}>{t("onboarding.network.keep")}</Button>
       </div>
     </div>
   );

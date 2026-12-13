@@ -201,8 +201,14 @@ test.describe("first run", () => {
     await expectAccessible(page, "system check");
     await page.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(
-      page.getByRole("button", { name: "Set up remote access" }),
-    ).toBeEnabled();
+      page.getByRole("radio", { name: /Only on this network/ }),
+    ).toBeChecked();
+    await page.getByRole("radio", { name: /Also away from this site/ }).click();
+    await expect(
+      page.getByRole("heading", { name: "Choose how staff reach Studio" }),
+    ).toBeVisible();
+    await expectAccessible(page, "network remote access");
+    await page.getByRole("button", { name: "Cancel" }).click();
     await expectAccessible(page, "network");
     await page.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(page.getByRole("radio", { name: /Windows/ })).toBeVisible();

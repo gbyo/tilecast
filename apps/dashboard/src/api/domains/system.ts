@@ -58,6 +58,22 @@ export function getPlayerSetupOptions() {
   return apiGet("/api/v1/install/options");
 }
 
+/** A device setup can fetch a Player for. Android takes no architecture. */
+export type SetupDevice =
+  | { playerFamily: "android"; architecture: "" }
+  | { playerFamily: "windows" | "edge"; architecture: "x86_64" | "aarch64" };
+
+export function getSetupPreparation(device: SetupDevice) {
+  return apiGet("/api/v1/install/prepare", {
+    params: { query: device },
+  });
+}
+
+/** Caches the newest Stable Player for the device; repeats are harmless. */
+export function prepareSetupPlayer(device: SetupDevice, csrfToken: string) {
+  return apiPost("/api/v1/install/prepare", { body: device, csrfToken });
+}
+
 export function getSystemIdentity(): Promise<SystemIdentity> {
   return apiGet("/api/v1/system/identity");
 }

@@ -200,9 +200,8 @@ describe("Managed onboarding", () => {
         name: "Choose how Tilecast is reached",
       }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Set up remote access" }),
-    ).toBeDisabled();
+    // Without the Supervisor there is no network question to answer.
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(
       await screen.findByRole("heading", { name: "Add your first screen" }),
@@ -316,7 +315,7 @@ describe("Managed onboarding", () => {
       await screen.findByText(/This address works only on the server/),
     ).toBeVisible();
     expect(
-      screen.queryByRole("button", { name: "Set up remote access" }),
+      screen.queryByRole("radio", { name: /Also away from this site/ }),
     ).toBeNull();
     expect(
       vi

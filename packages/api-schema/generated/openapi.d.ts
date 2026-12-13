@@ -120,6 +120,24 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/install/prepare": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Report whether the newest Stable Player for one device is cached, downloading or failed. Never starts a download. Requires screen.pair. */
+    get: operations["setupPlayerPreparation"];
+    put?: never;
+    /** @description Cache the newest Stable Player for one device so setup can offer it. When no release is listed, the Server reads the GitHub release list first. Caching verifies the signed manifest and artifact as the release library does. Repeating the request while a download runs does not start another. Requires player.releases. */
+    post: operations["prepareSetupPlayer"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/install/native/{id}": {
     parameters: {
       query?: never;
@@ -7735,6 +7753,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    SetupPreparation: {
+      /**
+       * @description ready: a verified Stable Player is cached. preparing: the Server is downloading it. idle: a release is listed but no download started. failed: the last download or verification failed. unavailable: no Stable release is listed, for example on an offline installation.
+       * @enum {string}
+       */
+      state: "ready" | "preparing" | "idle" | "failed" | "unavailable";
+      /** Format: uuid */
+      releaseId?: string;
+      versionName?: string;
+      /** Format: int64 */
+      downloadedBytes: number;
+      /** Format: int64 */
+      sizeBytes: number;
+    };
     BrowserPublicKey: {
       /** @constant */
       kty: "EC";
@@ -16421,6 +16453,108 @@ export interface operations {
         content?: never;
       };
       /** @description Capability required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  setupPlayerPreparation: {
+    parameters: {
+      query: {
+        playerFamily: "android" | "windows" | "edge";
+        /** @description Empty for Android; x86_64 or aarch64 for Windows and Edge. */
+        architecture?: "" | "x86_64" | "aarch64";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Preparation state */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["SetupPreparation"];
+          };
+        };
+      };
+      /** @description Unsupported device */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  prepareSetupPlayer: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @enum {string} */
+          playerFamily: "android" | "windows" | "edge";
+          /**
+           * @description Empty for Android; x86_64 or aarch64 for Windows and Edge.
+           * @enum {string}
+           */
+          architecture?: "" | "x86_64" | "aarch64";
+        };
+      };
+    };
+    responses: {
+      /** @description Preparation state */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["SetupPreparation"];
+          };
+        };
+      };
+      /** @description Unsupported device or malformed request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability or CSRF token required */
       403: {
         headers: {
           [name: string]: unknown;

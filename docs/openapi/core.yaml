@@ -160,6 +160,70 @@ paths:
                             sha256: { type: string }
         "401": { description: Authentication required }
         "403": { description: Capability required }
+  /api/v1/install/prepare:
+    get:
+      operationId: setupPlayerPreparation
+      description: >-
+        Report whether the newest Stable Player for one device is cached,
+        downloading or failed. Never starts a download. Requires screen.pair.
+      parameters:
+        - name: playerFamily
+          in: query
+          required: true
+          schema: { type: string, enum: [android, windows, edge] }
+        - name: architecture
+          in: query
+          required: false
+          description: Empty for Android; x86_64 or aarch64 for Windows and Edge.
+          schema: { type: string, enum: ["", x86_64, aarch64] }
+      responses:
+        "200":
+          description: Preparation state
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/SetupPreparation" }
+        "400": { description: Unsupported device }
+        "401": { description: Authentication required }
+        "403": { description: Capability required }
+    post:
+      operationId: prepareSetupPlayer
+      description: >-
+        Cache the newest Stable Player for one device so setup can offer it.
+        When no release is listed, the Server reads the GitHub release list
+        first. Caching verifies the signed manifest and artifact as the
+        release library does. Repeating the request while a download runs
+        does not start another. Requires player.releases.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [playerFamily]
+              properties:
+                playerFamily: { type: string, enum: [android, windows, edge] }
+                architecture:
+                  type: string
+                  enum: ["", x86_64, aarch64]
+                  description: Empty for Android; x86_64 or aarch64 for Windows and Edge.
+      responses:
+        "200":
+          description: Preparation state
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/SetupPreparation" }
+        "400": { description: Unsupported device or malformed request }
+        "401": { description: Authentication required }
+        "403": { description: Capability or CSRF token required }
   /api/v1/install/native/{id}:
     get:
       operationId: playerSetupArtifact
@@ -13251,6 +13315,22 @@ components:
       name: tilecast_session
       description: Enrolled dashboard session cookie
   schemas:
+    SetupPreparation:
+      type: object
+      required: [state, downloadedBytes, sizeBytes]
+      properties:
+        state:
+          type: string
+          enum: [ready, preparing, idle, failed, unavailable]
+          description: >-
+            ready: a verified Stable Player is cached. preparing: the Server is
+            downloading it. idle: a release is listed but no download started.
+            failed: the last download or verification failed. unavailable: no
+            Stable release is listed, for example on an offline installation.
+        releaseId: { type: string, format: uuid }
+        versionName: { type: string }
+        downloadedBytes: { type: integer, format: int64 }
+        sizeBytes: { type: integer, format: int64 }
     BrowserPublicKey:
       type: object
       additionalProperties: false

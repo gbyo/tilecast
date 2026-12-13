@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type Ref } from "react";
+import { useRef, useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useLocation, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import { ExternalLink, Settings2 } from "lucide-react";
 import type {
   ManagedNetworkTransaction,
@@ -209,26 +209,6 @@ function NetworkEditAction({
   );
 }
 
-function useNetworkEditing(
-  isOwner: boolean,
-  view: ManagedNetworkView | undefined,
-) {
-  const [params, setParams] = useSearchParams();
-  const state: unknown = useLocation().state;
-  const [editing, setEditing] = useState(false);
-  // Onboarding links here with ?setup=1 to open the guided setup.
-  const requested =
-    params.get("setup") === "1" && isOwner && !!view && !view.transaction;
-  if (requested && !editing) setEditing(true);
-  useEffect(() => {
-    if (!requested) return;
-    const next = new URLSearchParams(params);
-    next.delete("setup");
-    setParams(next, { replace: true, state });
-  }, [requested, params, setParams, state]);
-  return [editing, setEditing] as const;
-}
-
 function useProposedAddress(lastResult: ManagedNetworkTransaction | undefined) {
   const [proposed, setProposed] = useState<ProposedAddress>();
   // A newer result for the proposed address replaces the proposal.
@@ -250,7 +230,7 @@ function ManagedNetwork() {
   // appears when the network change was confirmed in another tab.
   const setup = useOnboardingState(isOwner);
   const inSetup = setup.state === "active" || setup.state === "pending";
-  const [editing, setEditing] = useNetworkEditing(isOwner, network.data);
+  const [editing, setEditing] = useState(false);
   const [proposed, setProposed] = useProposedAddress(network.data?.lastResult);
   const view = network.data;
   const transaction = view?.transaction;
@@ -396,7 +376,7 @@ const resultCodes = [
   "preflight_failed",
 ] as const;
 
-function LastResult({ result }: { result: ManagedNetworkTransaction }) {
+export function LastResult({ result }: { result: ManagedNetworkTransaction }) {
   const { t } = useTranslation("system");
   const [dismissed, setDismissed] = useState(false);
   if (dismissed || result.phase === "committed") return null;

@@ -1,4 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import type { SetupDevice } from "../api/domains/system";
+import { PlayerPreparation } from "../pairing/PlayerPreparation";
 import { ChevronDown, Copy } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -72,17 +74,31 @@ function installOrigin(base: string) {
   return undefined;
 }
 
+/** The machine's CPU is unknown until it reports, so setup fetches both. */
+function edgeSetupDevices(architecture: string): SetupDevice[] {
+  const all = ["x86_64", "aarch64"] as const;
+  return all
+    .filter((value) => !architecture || value === architecture)
+    .map((value) => ({ playerFamily: "edge", architecture: value }));
+}
+
 function EdgeReleaseAvailability({
   matches,
   supportedArch,
   pending,
   failed,
+  firstRun,
+  architecture,
   onRetry,
 }: {
   matches?: { architecture: string; versionName: string }[];
   supportedArch: boolean;
   pending: boolean;
   failed: boolean;
+  /** First-run setup points to the install guide, not the release library. */
+  firstRun: boolean;
+  /** Empty until a screen reports or the person confirms one. */
+  architecture: string;
   onRetry: () => void;
 }) {
   const { t } = useTranslation(["screens", "common"]);
@@ -113,26 +129,38 @@ function EdgeReleaseAvailability({
             })}
           </p>
         ) : (
-          <div className="space-y-1">
-            <p>{t("edgeInstall.noRelease")}</p>
-            {can("player.releases") ? (
-              <Link
-                to={releaseLibrary}
-                className="text-primary underline underline-offset-2"
-                onClick={(event) => {
-                  if (!native) return;
-                  event.preventDefault();
-                  native.navigate(releaseLibrary);
-                }}
-              >
-                {t("edgeInstall.releaseLibrary")}
-              </Link>
-            ) : (
-              <p className="text-muted-foreground">
-                {t("edgeInstall.askAdministrator")}
-              </p>
-            )}
-          </div>
+          <PlayerPreparation
+            key={architecture}
+            devices={edgeSetupDevices(architecture)}
+            fallback={
+              firstRun ? (
+                <p className="text-muted-foreground">
+                  {t("edgeInstall.noReleaseGuide")}
+                </p>
+              ) : (
+                <div className="space-y-1">
+                  <p>{t("edgeInstall.noRelease")}</p>
+                  {can("player.releases") ? (
+                    <Link
+                      to={releaseLibrary}
+                      className="text-primary underline underline-offset-2"
+                      onClick={(event) => {
+                        if (!native) return;
+                        event.preventDefault();
+                        native.navigate(releaseLibrary);
+                      }}
+                    >
+                      {t("edgeInstall.releaseLibrary")}
+                    </Link>
+                  ) : (
+                    <p className="text-muted-foreground">
+                      {t("edgeInstall.askAdministrator")}
+                    </p>
+                  )}
+                </div>
+              )
+            }
+          />
         ))}
     </div>
   );
@@ -209,9 +237,11 @@ function EdgeInstallCommand({
 export function EdgeInstallInstructions({
   screen,
   standalone = false,
+  firstRun = false,
 }: {
   screen?: ReportedPlayer;
   standalone?: boolean;
+  firstRun?: boolean;
 }) {
   const { t } = useTranslation(["screens", "common"]);
   const availability = useQuery({
@@ -281,6 +311,8 @@ export function EdgeInstallInstructions({
         supportedArch={supportedArch}
         pending={availability.isPending}
         failed={availability.isError}
+        firstRun={firstRun}
+        architecture={architecture}
         onRetry={() => void availability.refetch()}
       />
       {supportedArch &&

@@ -25,6 +25,11 @@ import { SystemCheck } from "./onboarding/SystemCheck";
 import { useApplyPendingTimezone } from "./onboarding/useApplyPendingTimezone";
 import { ONBOARDING_KEY } from "./onboardingState";
 import { clearSetupDraft } from "./setupDraft";
+import {
+  BACKDROP_BRAND,
+  BACKDROP_CONTROL,
+  useSetupBackdrop,
+} from "./SetupBackdrop";
 
 const STEP_KEY = "tilecast.onboarding.step";
 
@@ -110,7 +115,7 @@ function StageNav({ step }: { step: SetupStage }) {
 }
 
 function stepHint(step: SetupStage, managed: boolean) {
-  if (step === "screen") return "screens:setup.codeHint";
+  if (step === "screen") return "onboarding.screen.description";
   if (step === "network") return "network.overviewHint";
   if (step === "check")
     return managed ? "onboarding.check.description" : "method.containerHint";
@@ -160,6 +165,7 @@ function Onboarding({ managed }: { managed: boolean }) {
   useEffect(() => clearSetupDraft(), []);
   useMarkActive(journey);
   const timezone = useApplyPendingTimezone(managed);
+  const { backdrop, failed: backdropFailed } = useSetupBackdrop();
   const finish = async () => {
     if (!(await journey.record.complete("completed"))) return;
     try {
@@ -171,17 +177,25 @@ function Onboarding({ managed }: { managed: boolean }) {
   };
 
   return (
-    <main className="flex min-h-svh flex-col items-center bg-muted px-4 py-8 sm:py-14">
+    <main className="relative isolate flex min-h-svh flex-col items-center bg-muted px-4 py-8 sm:py-14">
+      {backdrop}
       <div className="grid w-full max-w-2xl grid-cols-1 gap-6 [overflow-wrap:anywhere]">
         <div className="flex items-center justify-between gap-3">
-          <Brand compact />
-          <Button variant="ghost" size="sm" onClick={() => void navigate("/")}>
+          <div className={backdropFailed ? "" : BACKDROP_BRAND}>
+            <Brand compact />
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            className={backdropFailed ? undefined : BACKDROP_CONTROL}
+            onClick={() => void navigate("/")}
+          >
             {t("onboarding.skip")}
           </Button>
         </div>
-        {step ? <StageNav step={step} /> : null}
         <Card>
           <CardContent className="grid grid-cols-1 gap-6 py-6">
+            {step ? <StageNav step={step} /> : null}
             {step ? (
               <header className="grid gap-1">
                 <p className="text-xs font-medium text-muted-foreground">

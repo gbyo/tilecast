@@ -719,6 +719,10 @@
       "chooseTitle": "Hoe moet Tilecast bereikbaar zijn?",
       "detailsTitle": "Details",
       "reviewTitle": "Controleren en toepassen",
+      "guidedChooseTitle": "Kies hoe medewerkers Studio bereiken",
+      "recommended": "Aanbevolen",
+      "otherWays": "Andere manieren",
+      "localKept": "Schermen op deze locatie blijven {{origin}} gebruiken.",
       "check": "Controleren",
       "checking": "Adressen, poorten en DNS worden gecontroleerd…",
       "checkAgain": "Opnieuw controleren",
@@ -1166,7 +1170,17 @@
       "description": "Alleen lokaal netwerk werkt nu al. Voeg externe toegang toe als medewerkers Studio buiten deze locatie nodig hebben.",
       "loading": "Netwerkinstelling wordt gelezen…",
       "choices": "U kunt dit later wijzigen in Instellingen, Systeem, Netwerk.",
-      "remote": "Externe toegang instellen",
+      "question": "Waar gebruiken medewerkers Studio?",
+      "reach": {
+        "local": {
+          "title": "Alleen op dit netwerk",
+          "description": "Studio en schermen gebruiken het lokale adres hierboven. Niets is bereikbaar vanaf internet."
+        },
+        "remote": {
+          "title": "Ook buiten deze locatie",
+          "description": "Schermen hier blijven het lokale netwerk gebruiken. Medewerkers openen Studio via een openbaar adres."
+        }
+      },
       "keep": "Doorgaan"
     }
   },
