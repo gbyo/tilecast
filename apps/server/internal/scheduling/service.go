@@ -1481,6 +1481,17 @@ func (s *Service) Preview(ctx context.Context, screen uuid.UUID, at time.Time, p
 					specificity = 0
 				}
 			}
+			if t.Type == "location" {
+				// The same expansion as schedule_target_screens, so the draft
+				// reaches the screens its saved copy would.
+				var member bool
+				if err = s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM location_target_screens($1::uuid[]) WHERE screen_id=$2)`, []uuid.UUID{t.ID}, screen).Scan(&member); err != nil {
+					return Preview{}, err
+				}
+				if member && specificity < 0 {
+					specificity = 0
+				}
+			}
 		}
 		if specificity >= 0 {
 			records = append(records, Record{Schedule: Schedule{ID: uuid.Nil, PlaylistID: proposed.PlaylistID, LayoutID: proposed.LayoutID, DisplayAction: proposed.DisplayAction, Type: proposed.Type, Timezone: proposed.Timezone, Priority: proposed.Priority, Specificity: specificity, Enabled: proposed.Enabled, StartDate: proposed.StartDate, EndDate: proposed.EndDate, OneTimeStart: proposed.OneTimeStart, OneTimeEnd: proposed.OneTimeEnd, DailyStart: proposed.DailyStart, DailyEnd: proposed.DailyEnd, DaysOfWeek: proposed.DaysOfWeek}, Name: proposed.Name})

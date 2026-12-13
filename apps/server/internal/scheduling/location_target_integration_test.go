@@ -189,6 +189,18 @@ func TestScheduleLocationTargets(t *testing.T) {
 		t.Fatalf("preflight target screens = %d, want 3", preflight.TargetScreenCount)
 	}
 
+	// Preview places a location-targeted draft on the location's screens, as
+	// its saved copy would be, so it competes with the saved schedule there.
+	proposed := input(scheduling.Target{Type: "location", ID: library})
+	proposed.Priority = 10
+	preview, err := service.Preview(ctx, lobby, time.Date(2026, 7, 13, 7, 30, 0, 0, time.UTC), &proposed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if preview.WinningSchedule == nil || preview.WinningSchedule.ID != uuid.Nil || len(preview.Applicable) != 2 || len(preview.Conflicts) != 1 {
+		t.Fatalf("location draft preview: winner=%+v applicable=%d conflicts=%v, want the draft to win over the saved schedule", preview.WinningSchedule, len(preview.Applicable), preview.Conflicts)
+	}
+
 	// Rejected shapes.
 	if _, err = service.Create(ctx, user, input(scheduling.Target{Type: "location", ID: uuid.New()})); err == nil || !strings.Contains(err.Error(), "schedule target is invalid") {
 		t.Fatalf("unknown location error = %v", err)
