@@ -933,3 +933,196 @@ describe("PlaylistEditor unsaved changes", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe("PlaylistEditor item inspector inputs", () => {
+  // Saves stay in flight, so the fields show what the author typed, not a
+  // response.
+  function pendingSaves() {
+    return vi
+      .spyOn(api, "updatePlaylistItem")
+      .mockReturnValue(new Promise<Playlist>(() => undefined));
+  }
+
+  async function inspect(name: string) {
+    fireEvent.click(
+      await screen.findByRole("button", { name: `Inspect ${name}` }),
+    );
+    return screen.findByRole("complementary", { name: "Item inspector" });
+  }
+
+  it("keeps every typed digit and saves the duration once on blur", async () => {
+    mockDesktop();
+    mockServer();
+    const save = pendingSaves();
+    renderEditor();
+
+    const inspector = await inspect("Alpha");
+    const duration = within(inspector).getByLabelText(
+      "Image duration in seconds",
+    );
+    expect(duration).toHaveValue(10);
+    fireEvent.change(duration, { target: { value: "102" } });
+    expect(duration).toHaveValue(102);
+    fireEvent.change(duration, { target: { value: "1020" } });
+    expect(duration).toHaveValue(1020);
+    expect(save).not.toHaveBeenCalled();
+
+    fireEvent.blur(duration);
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0]?.[2]).toMatchObject({ durationMs: 1_020_000 });
+    expect(duration).toHaveValue(1020);
+  });
+
+  it("shows the next item's own duration while an edit is in flight", async () => {
+    mockDesktop();
+    mockServer();
+    const save = pendingSaves();
+    renderEditor();
+
+    let inspector = await inspect("Alpha");
+    const alpha = within(inspector).getByLabelText("Image duration in seconds");
+    fireEvent.change(alpha, { target: { value: "12" } });
+    fireEvent.blur(alpha);
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole("button", { name: "Inspect Beta" }));
+    await screen.findByRole("heading", { name: "Beta" });
+    inspector = screen.getByRole("complementary", { name: "Item inspector" });
+    expect(
+      within(inspector).getByLabelText("Image duration in seconds"),
+    ).toHaveValue(10);
+  });
+
+  it("drops an edit once a bulk change moves the saved duration back", async () => {
+    mockDesktop();
+    mockServer();
+    const edited = playlist();
+    edited.items = edited.items.map((item) =>
+      item.id === "item-a" ? { ...item, durationMs: 12_000 } : item,
+    );
+    const save = vi.spyOn(api, "updatePlaylistItem").mockResolvedValue(edited);
+    const bulk = vi
+      .spyOn(api, "bulkUpdatePlaylistItems")
+      .mockResolvedValue(playlist());
+    renderEditor();
+
+    const inspector = await inspect("Alpha");
+    const duration = within(inspector).getByLabelText(
+      "Image duration in seconds",
+    );
+    fireEvent.change(duration, { target: { value: "12" } });
+    fireEvent.blur(duration);
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(duration).toHaveValue(12));
+
+    const bar = screen.getByRole("toolbar", { name: "Playlist authoring" });
+    const all = within(bar).getByLabelText(
+      "Playlist image duration in seconds",
+    );
+    fireEvent.change(all, { target: { value: "10" } });
+    fireEvent.blur(all);
+    await waitFor(() => expect(bulk).toHaveBeenCalled());
+    await waitFor(() => expect(duration).toHaveValue(10));
+
+    // Passing through the field without typing saves nothing.
+    fireEvent.focus(duration);
+    fireEvent.blur(duration);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("saves the duration on Enter", async () => {
+    mockDesktop();
+    mockServer();
+    const save = pendingSaves();
+    renderEditor();
+
+    const inspector = await inspect("Alpha");
+    const duration = within(inspector).getByLabelText(
+      "Image duration in seconds",
+    );
+    duration.focus();
+    fireEvent.change(duration, { target: { value: "12.5" } });
+    fireEvent.keyDown(duration, { key: "Enter" });
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0]?.[2]).toMatchObject({ durationMs: 12_500 });
+  });
+
+  it("does not send an empty or zero duration and shows the saved one again", async () => {
+    mockDesktop();
+    mockServer();
+    const save = pendingSaves();
+    renderEditor();
+
+    const inspector = await inspect("Alpha");
+    const duration = within(inspector).getByLabelText(
+      "Image duration in seconds",
+    );
+    fireEvent.change(duration, { target: { value: "" } });
+    expect(duration).toHaveValue(null);
+    fireEvent.blur(duration);
+    expect(duration).toHaveValue(10);
+
+    fireEvent.change(duration, { target: { value: "0" } });
+    fireEvent.blur(duration);
+    expect(duration).toHaveValue(10);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("saves a zero video start and clears an optional video end", async () => {
+    mockDesktop();
+    const video = {
+      ...playlist().items[0]!,
+      id: "item-v",
+      assetName: "Clip",
+      assetType: "video" as const,
+      durationMs: undefined,
+      videoStartOffsetMs: 5_000,
+      videoEndOffsetMs: 20_000,
+    };
+    const server = { ...playlist(), items: [video], itemCount: 1 };
+    mockServer(server);
+    const save = vi.spyOn(api, "updatePlaylistItem").mockResolvedValue(server);
+    renderEditor();
+
+    const inspector = await inspect("Clip");
+    const start = within(inspector).getByLabelText("Start in seconds");
+    fireEvent.change(start, { target: { value: "0" } });
+    fireEvent.blur(start);
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0]?.[2].videoStartOffsetMs).toBe(0);
+
+    const end = within(inspector).getByLabelText("End in seconds");
+    fireEvent.change(end, { target: { value: "" } });
+    fireEvent.blur(end);
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    expect(save.mock.calls[1]?.[2].videoEndOffsetMs).toBeUndefined();
+  });
+
+  it("follows the volume slider while its saves are in flight", async () => {
+    mockDesktop();
+    const video = {
+      ...playlist().items[0]!,
+      id: "item-v",
+      assetName: "Clip",
+      assetType: "video" as const,
+      durationMs: undefined,
+      audioEnabled: true,
+      volume: 1,
+    };
+    mockServer({ items: [video], itemCount: 1 });
+    const save = pendingSaves();
+    renderEditor();
+
+    const inspector = await inspect("Clip");
+    // jsdom lays nothing out, so the thumb stays hidden from role queries.
+    const volume = inspector.querySelector<HTMLInputElement>(
+      "#inspector-volume input[type=range]",
+    )!;
+    fireEvent.keyDown(volume, { key: "ArrowLeft" });
+    fireEvent.keyDown(volume, { key: "ArrowLeft" });
+    expect(within(inspector).getByText("90%")).toBeInTheDocument();
+    // The editor merges queued edits, so the latest volume is what is sent.
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0]?.[2]).toMatchObject({ volume: 0.9 });
+  });
+});

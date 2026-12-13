@@ -40,6 +40,7 @@ import type {
   StructuredPreview,
   StructuredSourceConfig,
 } from "../../api/types";
+import { localDateInputValue } from "../../lib/dateTime";
 import { useOrganizationRegionalProfile } from "../../settings/regionalProfile";
 import { formatRegionalDateTimeValue } from "../../settings/regionalFormatting";
 import { CsvSourceInput } from "../CsvSourceInput";
@@ -529,9 +530,7 @@ export function StructuredDataSourceEditor({
     }));
   }, [dataSource, regional.ready, regional.timezone]);
   const [preview, setPreview] = useState<StructuredPreview>();
-  const [previewDate, setPreviewDate] = useState(() =>
-    new Date().toISOString().slice(0, 10),
-  );
+  const [previewDate, setPreviewDate] = useState(() => localDateInputValue());
   const diagnostics = useQuery({
     queryKey: ["data-source-diagnostics", dataSource?.id],
     queryFn: () => api.dataSourceDiagnostics(dataSource!.id),
