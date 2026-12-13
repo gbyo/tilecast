@@ -19,6 +19,8 @@ import {
   CopyBlock,
   NetworkWizard,
 } from "../../settings/system/network/NetworkWizard";
+import { CloudflareStatus } from "../../settings/system/network/CloudflareStatus";
+import { operationActive } from "../../settings/system/network/cloudflare";
 import { PendingChange } from "../../settings/system/network/PendingChange";
 
 type NetworkView = NonNullable<
@@ -163,11 +165,18 @@ function ManagedNetworkChoice({
   const remoteOn = view.network.remote.mode !== "none";
   const [reach, setReach] = useState<Reach>(remoteOn ? "remote" : "local");
   const transaction = view.transaction;
+  // A running automatic Cloudflare setup owns the network until it ends.
+  const operation = view.cloudflare?.operation;
+  const busy =
+    Boolean(transaction) ||
+    operationActive(operation) ||
+    operation?.phase === "cleanup-required";
   // Remote access that is already on is changed in Settings, not here.
-  const asking = !remoteOn && !transaction;
+  const asking = !remoteOn && !busy;
   const configuring = asking && reach === "remote";
   return (
     <div className="grid gap-5">
+      <CloudflareStatus view={view} />
       {transaction ? (
         <PendingChange
           view={view}
@@ -200,7 +209,7 @@ function ManagedNetworkChoice({
           <Button variant="outline" onClick={onBack}>
             {t("common:actions.back")}
           </Button>
-          <Button disabled={Boolean(transaction)} onClick={onContinue}>
+          <Button disabled={busy} onClick={onContinue}>
             {t("onboarding.network.keep")}
           </Button>
         </div>

@@ -506,6 +506,7 @@ export const CONTAINER_INSTALL_STEP: Step = {
 
 const managedNetwork =
   "administration/system/#network-setup-on-tilecast-managed";
+const managedCloudflare = "administration/system/#automatic-cloudflare-setup";
 export const MANAGED_STEPS: Partial<Record<StepId, Step>> = {
   "install-server": {
     ...STEPS["install-server"],
@@ -523,14 +524,14 @@ export const MANAGED_STEPS: Partial<Record<StepId, Step>> = {
   "cloudflare-tunnel": {
     ...STEPS["cloudflare-tunnel"],
     summary:
-      "In Studio, choose Cloudflare Tunnel under Settings > System > Network and follow the guided setup.",
-    href: managedNetwork,
+      "In Studio, choose Automatic Cloudflare setup under Settings > System > Network. A temporary API token lets Tilecast create the tunnel and DNS record.",
+    href: managedCloudflare,
   },
   "local-and-remote": {
     ...STEPS["local-and-remote"],
     summary:
-      "Choose Local screens, remote Studio in Studio's Network settings and check both routes.",
-    href: managedNetwork,
+      "Choose Automatic Cloudflare setup in Studio's Network settings, and keep the screens at this site on the local network.",
+    href: managedCloudflare,
   },
   backups: {
     ...STEPS.backups,
@@ -908,6 +909,17 @@ function considerations(
           : "cloudflare-tunnel",
       text: "Keep Cloudflare Access login policies off the hostname Players use. Players cannot complete an Access login.",
     });
+    if (installation.id === "managed") {
+      items.push({
+        id: "cloudflare-token-transport",
+        placement:
+          uses("local-and-remote-studio") ||
+          (uses("restricted-network") && f.needsRemoteStudio === "yes")
+            ? "local-and-remote"
+            : "cloudflare-tunnel",
+        text: "Studio accepts the Cloudflare API token only over HTTPS or on the host. On a new installation, run sudo tilecast-admin network cloudflare authorize on the host, or open Studio through an SSH tunnel.",
+      });
+    }
   }
   if (uses("cloudflare-tunnel")) {
     items.push({
@@ -1075,22 +1087,22 @@ function describe(
       ? {
           ...definition,
           summary:
-            "Some Players or staff are away from the server. Set up a Cloudflare Tunnel through Studio to give them an HTTPS address without opening a router port.",
+            "Some Players or staff are away from the server. Studio creates a Cloudflare Tunnel and its DNS record, which give them an HTTPS address without opening a router port.",
           recommended: [
             "Tilecast Managed on a dedicated host that stays on",
             "An HTTPS hostname such as signage.example.org",
-            "Cloudflare Tunnel configured in Studio's Network settings",
+            "Automatic Cloudflare setup in Studio's Network settings",
           ],
         }
       : managed && topology === "local-and-remote-studio"
         ? {
             ...definition,
             summary:
-              "Keep local Players connected directly to the server, and give staff remote access to Studio through a Cloudflare Tunnel. Configure both addresses in Studio's Network settings.",
+              "Keep local Players connected directly to the server, and give staff remote access to Studio through a Cloudflare Tunnel. Automatic Cloudflare setup in Studio configures both addresses.",
             recommended: [
               "Tilecast Managed on a dedicated host at your site",
               "A stable local address for Players",
-              "The Local screens, remote Studio network setup in Studio",
+              "Automatic Cloudflare setup with screens on the local network",
             ],
           }
         : definition;

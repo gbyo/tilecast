@@ -36,6 +36,8 @@ Manifests v11-v21 may carry an optional `fonts` array on each Layout entry. Each
 
 Historical manifests may contain `brand_bug@1` and `noise_meter@1` entries. Both plugins are retired and are no longer projected by the server. Current Players ignore these entries in cached manifests while preserving playback of supported entries. Their old wire shapes remain readable for compatibility.
 
+A Data Document `dateSelection` in manifests v13-v21 may carry an optional `maxItems`, the number of records the Player keeps after date selection. The key is additive: a Player that predates it keeps every selected record.
+
 Time-series points may carry one `value` or a bounded `values` object for multi-series charts. Capability revision 2 covers native charts, asset images, target progress, repeat indexes, and richer conditions without changing the presentation schema version.
 
 Native presentation schema v1 may also use the capability-gated `playback.auto_skip@1` behavior. Eligible definitions place `autoSkipWhenEmpty` and a bounded presentation condition in the root node properties. Players that report the capability evaluate that condition locally and may advance an unsynchronized fullscreen playlist item; other placements retain the normal empty-state render.

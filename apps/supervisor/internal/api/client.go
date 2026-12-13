@@ -142,6 +142,19 @@ func (c *Client) CancelNetwork(ctx context.Context) error {
 	return c.do(ctx, http.MethodPost, "/v1/network/cancel", struct{}{}, nil)
 }
 
+// AuthorizeCloudflare verifies an API token and keeps it in the
+// Supervisor's memory for Studio to use.
+func (c *Client) AuthorizeCloudflare(ctx context.Context, token string) (supervisor.CloudflareAuthorization, error) {
+	var authorization supervisor.CloudflareAuthorization
+	err := c.do(ctx, http.MethodPost, "/v1/network/cloudflare/authorization", CloudflareTokenRequest{Token: token}, &authorization)
+	return authorization, err
+}
+
+// ForgetCloudflare discards the Cloudflare authorization.
+func (c *Client) ForgetCloudflare(ctx context.Context) error {
+	return c.do(ctx, http.MethodDelete, "/v1/network/cloudflare/authorization", nil, nil)
+}
+
 // ResetNetwork turns off remote access and keeps or sets one local address.
 func (c *Client) ResetNetwork(ctx context.Context, address string, port int, loopbackOnly bool) (state.Job, error) {
 	var job state.Job

@@ -73,6 +73,8 @@ Calendar expands supported RFC 5545 recurrence rules into a bounded upcoming win
 
 When you map a date field, prefer ISO dates or RFC 3339 timestamps. Tilecast can also parse the explicit month-first and day-first formats offered in Studio. An ambiguous value such as `03/04/2026` stays text under automatic detection; choose its format instead of relying on a browser, server, or Player locale to guess.
 
+When a source selects records by date, **Maximum items** limits the records shown after the selection. Each refresh keeps up to 200 records, starting with the ones the selection shows, so a daily menu or event list that runs months ahead still shows today's entry. A preview of another date reads every record in the source.
+
 ## Use its data
 
 In a Widget editor, choose a compatible Data Source under **Data**. Studio fills in the Widget's fields from the source, and you can change each one. See [Create a Widget](../studio/widgets/#create-a-widget). In a Layout, select a text layer, switch **Content mode** to **Dynamic field**, then choose a Data Source and field. For a structured, repeatable display such as a list or ticker, use a Widget rather than a single text binding.

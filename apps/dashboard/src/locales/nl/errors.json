@@ -77,6 +77,11 @@
     "local_player_url_unavailable": "Deze installatie heeft geen lokaal adres voor players.",
     "preflight_failed": "De controles vonden een probleem. Bekijk ze en probeer het opnieuw.",
     "content_not_approved": "Deze inhoud is niet goedgekeurd in de huidige revisie. Keur hem eerst goed onder Inhoud beoordeling.",
-    "playlist_managed": "Een extensiepakket beheert deze afspeellijst. Wijzig hem via het pakket. Je kunt hem nog steeds toewijzen en goedkeuren onder Inhoud beoordeling."
+    "playlist_managed": "Een extensiepakket beheert deze afspeellijst. Wijzig hem via het pakket. Je kunt hem nog steeds toewijzen en goedkeuren onder Inhoud beoordeling.",
+    "insecure_transport": "Open Studio via HTTPS, op de host of via een SSH-tunnel om een Cloudflare-API-token in te voeren. U kunt ook tilecast-admin network cloudflare authorize op de host uitvoeren.",
+    "cloudflare_token_format": "Plak het API-token dat Cloudflare toonde toen u het maakte.",
+    "cloudflare_authorization_required": "Autoriseer Cloudflare opnieuw. De autorisatie is verlopen, gebruikt of vervangen.",
+    "cloudflare_operation_pending": "Er loopt een automatische Cloudflare-installatie of er moet nog een worden opgeruimd.",
+    "cloudflare_operation_not_found": "Er is geen overeenkomende automatische Cloudflare-installatie."
   }
 }

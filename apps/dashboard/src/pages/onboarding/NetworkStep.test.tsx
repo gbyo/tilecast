@@ -5,7 +5,10 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ManagedNetworkView } from "../../api/domains/installation";
+import type {
+  InstallationStatus,
+  ManagedNetworkView,
+} from "../../api/domains/installation";
 import { NetworkStep } from "./NetworkStep";
 import "../../i18n";
 
@@ -22,6 +25,27 @@ const now = "2026-12-01T12:00:00Z";
 const token = "eyJhIjoi" + "x".repeat(120);
 let network: ManagedNetworkView;
 let plans: unknown[];
+let operations: string[];
+
+const installation = (): InstallationStatus => ({
+  method: "managed",
+  health: "healthy",
+  maintenance: false,
+  server: {
+    version: "0.28.0",
+    channel: "stable",
+    commit: "",
+    buildDate: "",
+    uptimeSeconds: 10,
+  },
+  release: { verification: "verified", channel: "stable", version: "0.28.0" },
+  connection: { state: "connected", checkedAt: now },
+  operations,
+  issues: [],
+  services: [],
+  checks: [],
+  checkedAt: now,
+});
 
 const baseView = (): ManagedNetworkView => ({
   revision: 5,
@@ -52,6 +76,7 @@ function respond(data: unknown) {
 beforeEach(() => {
   network = baseView();
   plans = [];
+  operations = ["network", "network-change"];
   vi.stubGlobal(
     "fetch",
     vi.fn((input: string | Request, init?: RequestInit) => {
@@ -87,6 +112,7 @@ beforeEach(() => {
         return new Promise(() => undefined);
       }
       if (path.endsWith("/managed/network")) return respond(network);
+      if (path.endsWith("/system/installation")) return respond(installation());
       return Promise.reject(new Error(`unexpected request ${path}`));
     }),
   );
@@ -175,6 +201,77 @@ describe("onboarding network step", () => {
       },
       tokenAction: "replace",
     });
+  });
+
+  it("suggests automatic Cloudflare setup when the release offers it", async () => {
+    operations = ["network", "network-change", "network-cloudflare"];
+    setup();
+    await userEvent.click(
+      await screen.findByRole("radio", { name: /Also away from this site/ }),
+    );
+    expect(
+      await screen.findByRole("radio", { name: /Automatic Cloudflare setup/ }),
+    ).toBeChecked();
+    expect(screen.getByText("Recommended")).toBeVisible();
+    expect(
+      screen.queryByRole("radio", { name: /^Cloudflare Tunnel/ }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Other ways" }));
+    expect(
+      screen.getByRole("radio", { name: /^Cloudflare Tunnel/ }),
+    ).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Other ways" }));
+    expect(
+      screen.getByRole("radio", { name: /Automatic Cloudflare setup/ }),
+    ).toBeChecked();
+
+    await userEvent.click(screen.getByRole("button", { name: /Next/ }));
+    expect(
+      await screen.findByRole("heading", { name: "Authorize Cloudflare" }),
+    ).toBeVisible();
+    // Setup shows its own step; the wizard adds no second counter.
+    expect(screen.queryByText(/^Step \d/)).not.toBeInTheDocument();
+  });
+
+  it("waits while automatic Cloudflare setup runs", async () => {
+    network = {
+      ...baseView(),
+      cloudflare: {
+        operation: {
+          id: "op-1",
+          jobId: "job-1",
+          phase: "provisioning",
+          accountId: "acct",
+          zoneId: "zone",
+          zoneName: "example.org",
+          hostname: "signage.example.org",
+          displays: "local",
+          compatibility: false,
+          tunnel: {
+            kind: "tunnel",
+            name: "tilecast-signage",
+            state: "planned",
+          },
+          route: {
+            kind: "tunnel-route",
+            name: "signage.example.org",
+            state: "planned",
+          },
+          dns: {
+            kind: "dns-record",
+            name: "signage.example.org",
+            state: "planned",
+          },
+          createdAt: now,
+          updatedAt: now,
+        },
+      },
+    };
+    setup();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled(),
+    );
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
   });
 
   it("goes back to the question when the setup is cancelled", async () => {

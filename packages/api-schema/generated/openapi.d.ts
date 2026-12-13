@@ -6332,6 +6332,127 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/system/managed/network/cloudflare/authorization": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Owner only, with system.manage and a Studio session. The Cloudflare authorization that the Supervisor holds in memory, with the active domains the API token can read and whether each can be used. Never returns the token. */
+    get: operations["getManagedCloudflareAuthorization"];
+    put?: never;
+    /** @description Owner only, with system.manage, a Studio session, and CSRF. Verifies a temporary Cloudflare API token and lists the domains it can use. The browser Origin must be HTTPS or a loopback address (on the host or through an SSH tunnel); a request from plain LAN HTTP is refused with insecure_transport before the token leaves the Server. The Supervisor keeps the token in memory for at most 30 minutes, uses it for one setup, and never stores it on disk. tilecast-admin network cloudflare authorize does the same on the host. */
+    post: operations["authorizeManagedCloudflare"];
+    /** @description Owner only, with system.manage, a Studio session, and CSRF. Discards the authorization the Supervisor holds. Revoke the token in Cloudflare as well. */
+    delete: operations["forgetManagedCloudflare"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/network/cloudflare/hostname": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.manage, a Studio session, and CSRF. Checks that a name under a domain has no DNS record. Tilecast never replaces an existing record. */
+    post: operations["checkManagedCloudflareHostname"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/network/cloudflare/plan": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.manage, a Studio session, and CSRF. Lists the exact Cloudflare resources automatic setup creates (a remotely managed tunnel, its public hostname route, a proxied CNAME record, and an optional Configuration Rule), checks the token permissions, and runs the network checks without changing anything. Also reports what the new Studio origin does to passkeys. */
+    post: operations["planManagedCloudflare"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/network/cloudflare/provision": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts automatic setup in a Supervisor job. The job records each Cloudflare resource before it creates it, then installs the connector through a network change that waits for confirmation from the new address. When the change does not commit, the job removes only the resources it created and that nobody changed. After confirmation the Supervisor discards the API token and keeps the connector token. Uses the authorization once. */
+    post: operations["provisionManagedCloudflare"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/network/cloudflare/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.manage, a Studio session, and CSRF. Stops automatic setup. The job removes what it created and restores the previous network settings. */
+    post: operations["cancelManagedCloudflare"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/network/cloudflare/cleanup": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.manage, a Studio session, and CSRF. Removes the resources that an interrupted or failed setup left, with a new authorization. Resources that were changed in Cloudflare since setup created them are kept and reported. */
+    post: operations["cleanupManagedCloudflare"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/network/cloudflare/dismiss": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.manage, a Studio session, and CSRF. Ends a setup that needs cleanup without removing its resources, for an Owner who removes them in Cloudflare. The result keeps the list of resources. */
+    post: operations["dismissManagedCloudflare"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/system/managed/updates": {
     parameters: {
       query?: never;
@@ -9988,6 +10109,7 @@ export interface components {
       };
       transaction?: components["schemas"]["ManagedNetworkTransaction"];
       lastResult?: components["schemas"]["ManagedNetworkTransaction"];
+      cloudflare?: components["schemas"]["ManagedCloudflareStatus"];
     };
     ManagedNetworkPlan: {
       revision: number;
@@ -10019,6 +10141,163 @@ export interface components {
     };
     ManagedNetworkTransactionRequest: {
       id: string;
+    };
+    ManagedCloudflareZone: {
+      id: string;
+      name: string;
+      accountId: string;
+      accountName: string;
+      /** @description False when the token cannot manage tunnels in the account of the domain. */
+      usable: boolean;
+      /** @enum {string} */
+      reason?: "tunnel_permission";
+    };
+    ManagedCloudflareAuthorization: {
+      id: string;
+      /**
+       * @description Whether the token belongs to a user or to an account.
+       * @enum {string}
+       */
+      kind: "user" | "account";
+      /**
+       * @description Where the token was entered; host is tilecast-admin on the host.
+       * @enum {string}
+       */
+      source: "studio" | "host";
+      /** Format: date-time */
+      createdAt: string;
+      /**
+       * Format: date-time
+       * @description When the Supervisor discards the token, at most 30 minutes after it was entered.
+       */
+      expiresAt: string;
+      /** Format: date-time */
+      tokenExpiresAt?: string;
+      zones: components["schemas"]["ManagedCloudflareZone"][];
+      /** @description The token can read more domains than Tilecast lists. */
+      truncated: boolean;
+    };
+    ManagedCloudflareAuthorizationSummary: {
+      id: string;
+      /** @enum {string} */
+      kind: "user" | "account";
+      /** @enum {string} */
+      source: "studio" | "host";
+      /** Format: date-time */
+      expiresAt: string;
+    };
+    ManagedCloudflareAuthorizeRequest: {
+      /** @description A temporary Cloudflare API token. Never returned, logged, or stored on disk. */
+      token: string;
+    };
+    ManagedCloudflareHostnameRequest: {
+      authorizationId: string;
+      zoneId: string;
+      /** @description One DNS label under the domain, for example signage. */
+      label: string;
+    };
+    ManagedCloudflareHostname: {
+      hostname: string;
+      available: boolean;
+      /** @enum {string} */
+      code?: "dns_record_exists" | "current_hostname";
+      recordTypes?: string[];
+    };
+    ManagedCloudflareSetupRequest: {
+      authorizationId: string;
+      zoneId: string;
+      label: string;
+      revision: number;
+      /**
+       * @description local keeps the local address for screens on this network; remote sends every screen to the public address.
+       * @enum {string}
+       */
+      displays: "local" | "remote";
+      local: {
+        enabled: boolean;
+        address?: string;
+        port?: number;
+        hostname?: string;
+      };
+      discovery: {
+        enabled: boolean;
+        interface?: string;
+      };
+      /** @description Add one Configuration Rule for package frames on this hostname. Needs Zone Configuration Rules edit permission. */
+      compatibility?: boolean;
+      acknowledgePasskeys?: boolean;
+      confirm?: boolean;
+    };
+    ManagedCloudflareOperationRequest: {
+      id: string;
+      /** @description Required for cleanup. */
+      authorizationId?: string;
+    };
+    ManagedCloudflareResource: {
+      /** @enum {string} */
+      kind: "tunnel" | "tunnel-route" | "dns-record" | "configuration-rule";
+      name: string;
+      id?: string;
+      target?: string;
+      /**
+       * @description unknown means Cloudflare may have created it without answering; kept means it was changed in Cloudflare and was not removed.
+       * @enum {string}
+       */
+      state: "planned" | "unknown" | "created" | "removed" | "gone" | "kept";
+    };
+    ManagedCloudflarePlan: {
+      hostname: string;
+      zone: components["schemas"]["ManagedCloudflareZone"];
+      network: components["schemas"]["ManagedNetworkPlan"];
+      resources: components["schemas"]["ManagedCloudflareResource"][];
+      checks: components["schemas"]["ManagedNetworkCheck"][];
+      ready: boolean;
+    };
+    ManagedCloudflareOperation: {
+      id: string;
+      jobId: string;
+      /** @enum {string} */
+      phase:
+        | "provisioning"
+        | "applying"
+        | "cleaning"
+        | "cleanup-required"
+        | "committed"
+        | "rolled-back"
+        | "failed"
+        | "dismissed";
+      accountId: string;
+      zoneId: string;
+      zoneName: string;
+      hostname: string;
+      /** @enum {string} */
+      displays: "local" | "remote";
+      compatibility: boolean;
+      transactionId?: string;
+      tunnel: components["schemas"]["ManagedCloudflareResource"];
+      route: components["schemas"]["ManagedCloudflareResource"];
+      dns: components["schemas"]["ManagedCloudflareResource"];
+      rule?: components["schemas"]["ManagedCloudflareResource"];
+      code?: string;
+      message?: string;
+      /** @enum {string} */
+      cleanupCode?: "authorization_needed" | "cleanup_failed";
+      warnings?: components["schemas"]["ManagedNetworkCheck"][];
+      actor?: {
+        kind?: string;
+        id?: string;
+        name?: string;
+        assertedBy?: string;
+      };
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    ManagedCloudflareStatus: {
+      authorization?: components["schemas"]["ManagedCloudflareAuthorizationSummary"];
+      operation?: components["schemas"]["ManagedCloudflareOperation"];
+      result?: components["schemas"]["ManagedCloudflareOperation"];
     };
     ManagedInterfaceReport: {
       interfaces: {
@@ -22951,6 +23230,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description Another account set this account's password and could not grant this access (credentials_reset_required). Set a new password for the account first. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Mode missing (screen_access_mode_required), grants invalid (scope_invalid), or the account is an Owner (owner_not_scopable) */
       422: {
         headers: {
@@ -23056,6 +23342,13 @@ export interface operations {
       };
       /** @description User not found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Another account set this account's password and could not grant this access (credentials_reset_required). Set a new password for the account first. */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -34906,6 +35199,600 @@ export interface operations {
       };
       /** @description The change is still being applied (network_change_not_ready) */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getManagedCloudflareAuthorization: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Current authorization */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedCloudflareAuthorization"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, or a Studio session is required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No authorization (cloudflare_authorization_required) or not Managed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  authorizeManagedCloudflare: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedCloudflareAuthorizeRequest"];
+      };
+    };
+    responses: {
+      /** @description Verified authorization */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedCloudflareAuthorization"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, CSRF, or a secure browser context (insecure_transport) is required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The token is malformed (cloudflare_token_format), invalid or expired (cloudflare_token_invalid), or reaches no active domain (cloudflare_no_zones) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The operation ran recently (maintenance_rate_limited) or Cloudflare limited the requests (cloudflare_rate_limited) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Cloudflare did not answer (cloudflare_cloudflare_unavailable) */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  forgetManagedCloudflare: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorization discarded */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              forgotten: boolean;
+            };
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  checkManagedCloudflareHostname: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedCloudflareHostnameRequest"];
+      };
+    };
+    responses: {
+      /** @description Name check */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedCloudflareHostname"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The authorization expired or was used (cloudflare_authorization_required), a setup is pending (cloudflare_operation_pending), maintenance is running, or not Managed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid request (invalid_setting) or a Cloudflare refusal with a cloudflare_ code, for example cloudflare_token_invalid, cloudflare_permission_dns, cloudflare_dns_record_exists, or cloudflare_quota */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The operation ran recently (maintenance_rate_limited) or Cloudflare limited the requests (cloudflare_rate_limited) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Cloudflare did not answer (cloudflare_cloudflare_unavailable) */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  planManagedCloudflare: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedCloudflareSetupRequest"];
+      };
+    };
+    responses: {
+      /** @description Setup plan */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              plan: components["schemas"]["ManagedCloudflarePlan"];
+              passkeys: components["schemas"]["ManagedPasskeyImpact"];
+            };
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The authorization expired or was used (cloudflare_authorization_required), a setup is pending (cloudflare_operation_pending), maintenance is running, or not Managed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid request (invalid_setting) or a Cloudflare refusal with a cloudflare_ code, for example cloudflare_token_invalid, cloudflare_permission_dns, cloudflare_dns_record_exists, or cloudflare_quota */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The operation ran recently (maintenance_rate_limited) or Cloudflare limited the requests (cloudflare_rate_limited) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Cloudflare did not answer (cloudflare_cloudflare_unavailable) */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  provisionManagedCloudflare: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedCloudflareSetupRequest"];
+      };
+    };
+    responses: {
+      /** @description Setup job accepted */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedJob"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The authorization expired or was used, a setup or network change is pending, maintenance is running, the Owner has no fallback second factor (owner_recovery_required), or not Managed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid request, confirmation_required, passkeys_acknowledgement_required, or a Cloudflare refusal */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The operation ran recently (maintenance_rate_limited) or Cloudflare limited the requests (cloudflare_rate_limited) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Cloudflare did not answer (cloudflare_cloudflare_unavailable) */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  cancelManagedCloudflare: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedCloudflareOperationRequest"];
+      };
+    };
+    responses: {
+      /** @description The setup is stopping */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              id: string;
+            };
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No setup matches (cloudflare_operation_not_found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The setup cannot be stopped now (network_change_not_ready) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  cleanupManagedCloudflare: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedCloudflareOperationRequest"];
+      };
+    };
+    responses: {
+      /** @description Cleanup job accepted */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedJob"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No setup needs cleanup (cloudflare_operation_not_found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The authorization expired or was used (cloudflare_authorization_required), a setup is pending (cloudflare_operation_pending), maintenance is running, or not Managed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The operation ran recently (maintenance_rate_limited) or Cloudflare limited the requests (cloudflare_rate_limited) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  dismissManagedCloudflare: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedCloudflareOperationRequest"];
+      };
+    };
+    responses: {
+      /** @description Setup dismissed */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              id: string;
+            };
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No setup needs cleanup (cloudflare_operation_not_found) */
+      404: {
         headers: {
           [name: string]: unknown;
         };

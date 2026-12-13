@@ -608,14 +608,13 @@ test("Managed networking, backups and updates point to Supervisor-specific guide
     /TILECAST_PUBLIC_URL|Compose profile|no setting for two addresses/,
   );
   assert.equal(
-    dual.steps.filter((step) =>
-      step.href.includes("#network-setup-on-tilecast-managed"),
-    ).length,
+    dual.steps.filter((step) => step.href.startsWith("administration/system/#"))
+      .length,
     1,
   );
   assert.equal(
     dual.steps.find((step) => step.id === "local-and-remote")?.href,
-    "administration/system/#network-setup-on-tilecast-managed",
+    "administration/system/#automatic-cloudflare-setup",
   );
   assert.equal(
     dual.steps.find((step) => step.id === "backups")?.href,
@@ -630,6 +629,11 @@ test("Managed networking, backups and updates point to Supervisor-specific guide
       .byStep.get("local-and-remote")
       ?.some((item) => item.id === "access-policy"),
   );
+  assert.ok(
+    groupConsiderations(dual)
+      .byStep.get("local-and-remote")
+      ?.some((item) => item.id === "cloudflare-token-transport"),
+  );
   const remote = recommend(
     { ...managed, players: "elsewhere", domain: "yes" },
     options,
@@ -640,7 +644,27 @@ test("Managed networking, backups and updates point to Supervisor-specific guide
   );
   assert.equal(
     remote.steps.find((step) => step.id === "cloudflare-tunnel")?.href,
-    "administration/system/#network-setup-on-tilecast-managed",
+    "administration/system/#automatic-cloudflare-setup",
+  );
+  assert.ok(
+    groupConsiderations(remote)
+      .byStep.get("cloudflare-tunnel")
+      ?.some((item) => item.id === "cloudflare-token-transport"),
+  );
+  // A Container installation keeps the operator-managed tunnel guide.
+  const container = recommend({
+    ...base,
+    players: "elsewhere",
+    domain: "yes",
+  });
+  assert.equal(
+    container.steps.find((step) => step.id === "cloudflare-tunnel")?.href,
+    "setup/cloudflare-tunnel/",
+  );
+  assert.ok(
+    !container.considerations.some(
+      (item) => item.id === "cloudflare-token-transport",
+    ),
   );
   const local = recommend(
     { ...managed, players: "same", studio: "no", network: "flat" },

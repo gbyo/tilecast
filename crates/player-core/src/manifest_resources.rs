@@ -643,8 +643,7 @@ impl NativeManifest {
                 }
             }
         }
-        crate::resolve(&document, 0).map_err(|_| NativeManifestError::Schedule)?;
-        crate::resolve_display_policy(&document, 0).map_err(|_| NativeManifestError::Schedule)?;
+        crate::validate_schedules(&document, 0).map_err(|_| NativeManifestError::Schedule)?;
         // Package blocks exist only from v18. An older document carrying
         // one is corrupt: no released server emits that combination.
         if wire.schema_version < 18

@@ -336,6 +336,15 @@ func (s *server) routes() chi.Router {
 			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/network/changes", s.changeManagedNetwork)
 			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/network/transaction/confirm", s.confirmManagedNetwork)
 			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/network/transaction/cancel", s.cancelManagedNetwork)
+			studioSystem.With(s.requireOwner).Get("/system/managed/network/cloudflare/authorization", s.managedCloudflareAuthorization)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/network/cloudflare/authorization", s.authorizeManagedCloudflare)
+			studioSystem.With(s.requireOwner, s.requireCSRF).Delete("/system/managed/network/cloudflare/authorization", s.forgetManagedCloudflare)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/network/cloudflare/hostname", s.checkManagedCloudflareHostname)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/network/cloudflare/plan", s.planManagedCloudflare)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/network/cloudflare/provision", s.provisionManagedCloudflare)
+			studioSystem.With(s.requireOwner, s.requireCSRF).Post("/system/managed/network/cloudflare/cancel", s.cancelManagedCloudflare)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/network/cloudflare/cleanup", s.cleanupManagedCloudflare)
+			studioSystem.With(s.requireOwner, s.requireCSRF).Post("/system/managed/network/cloudflare/dismiss", s.dismissManagedCloudflare)
 			// Updates are an Owner identity check; installing one, recovering
 			// one, and updating the Supervisor also need the current password.
 			studioSystem.Get("/system/managed/updates", s.managedUpdates)
@@ -393,7 +402,7 @@ func (s *server) routes() chi.Router {
 			if s.approvals != nil {
 				// Anyone who can author content can see where it stands.
 				dashboard.With(s.requireAnyCapability(auth.CapPlaylistEdit, auth.CapLayoutEdit, auth.CapCampaignEdit, auth.CapContentReview), s.requireScope("read")).Get("/content-reviews", s.listContentReviews)
-				dashboard.With(s.requireCapability(auth.CapContentReview), s.requireCSRF).
+				dashboard.With(s.requireCapability(auth.CapContentReview), s.requireCSRF, s.requireScope("write")).
 					Post("/content-reviews/{type}/{id}", s.decideContentReview)
 				dashboard.With(s.requireAnyCapability(auth.CapPlaylistEdit, auth.CapLayoutEdit, auth.CapCampaignEdit, auth.CapContentReview), s.requireScope("read")).Get("/content-submissions", s.listContentSubmissions)
 				dashboard.With(s.requireAnyCapability(auth.CapPlaylistEdit, auth.CapLayoutEdit, auth.CapCampaignEdit, auth.CapContentReview), s.requireScope("read")).Get("/content-submissions/{id}", s.getContentSubmission)
@@ -501,7 +510,7 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireCapability(auth.CapLayoutRead), s.requireScope("read")).Get("/layouts/{id}", s.getLayout)
 			dashboard.With(s.requireCapability(auth.CapLayoutRead), s.requireScope("read")).Get("/layouts/{id}/preview-image", s.getLayoutPreviewImage)
 			dashboard.With(s.requireCapability(auth.CapPlaylistRead), s.requireScope("read")).Get("/playlists/{id}/revisions", s.listPlaylistRevisions)
-			dashboard.With(s.requireCapability(auth.CapPlaylistPublish), s.requireCSRF, s.refuseManagedPlaylist).
+			dashboard.With(s.requireCapability(auth.CapPlaylistPublish), s.requireCSRF, s.requireScope("write"), s.refuseManagedPlaylist).
 				Post("/playlists/{id}/revisions/{revision}/restore", s.restorePlaylistRevision)
 			dashboard.With(s.requireCapability(auth.CapLayoutRead), s.requireScope("read")).Get("/layouts/{id}/revisions", s.listLayoutRevisions)
 			dashboard.With(s.requireCapability(auth.CapLayoutEdit), s.requireCSRF, s.requireScope("write")).Post("/layouts", s.createLayout)

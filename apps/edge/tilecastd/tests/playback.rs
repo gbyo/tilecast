@@ -2218,7 +2218,7 @@ async fn configuration_and_disable_playback_change_the_screen_live_and_after_an_
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn a_stale_invalid_or_unsupported_configuration_never_replaces_the_accepted_one() {
+async fn an_invalid_or_unsupported_configuration_never_replaces_the_accepted_one() {
     let harness = Harness::new().await;
     harness.fake.set_config(branded_config(5));
     let asset = Asset::new("lobby", "image/png");
@@ -2227,7 +2227,6 @@ async fn a_stale_invalid_or_unsupported_configuration_never_replaces_the_accepte
     wait_until("revision 5", || async { accepted_revision(&player, &binding).await == Some(5) }).await;
 
     for (document, reason) in [
-        (branded_config(4), "config_revision_stale"),
         (with(branded_config(6), |c| c["schemaVersion"] = json!(9)), "config_schema_unsupported"),
         (with(branded_config(7), |c| c["power"] = json!("always")), "config_section_invalid"),
     ] {
@@ -2244,11 +2243,17 @@ async fn a_stale_invalid_or_unsupported_configuration_never_replaces_the_accepte
         assert_eq!(heartbeat(&player.context).await["activeConfigRevision"], 5);
     }
 
+    // A Server restored from a backup answers with a lower revision.
+    harness.fake.set_config(branded_config(4));
+    player.push();
+    wait_until("revision 4", || async { accepted_revision(&player, &binding).await == Some(4) }).await;
+    wait_until("the error to clear", || async { heartbeat(&player.context).await.get("configurationError").is_none() })
+        .await;
+    assert_eq!(heartbeat(&player.context).await["activeConfigRevision"], 4);
+
     harness.fake.set_config(branded_config(8));
     player.push();
     wait_until("revision 8", || async { accepted_revision(&player, &binding).await == Some(8) }).await;
-    wait_until("the error to clear", || async { heartbeat(&player.context).await.get("configurationError").is_none() })
-        .await;
     let binding_previous = binding.clone();
     let previous = player
         .context
@@ -2260,7 +2265,7 @@ async fn a_stale_invalid_or_unsupported_configuration_never_replaces_the_accepte
         .await
         .unwrap()
         .unwrap();
-    assert_eq!(previous.revision, 5, "the replaced document is kept for recovery");
+    assert_eq!(previous.revision, 4, "the replaced document is kept for recovery");
     renderer.stop();
     player.stop().await;
 }
