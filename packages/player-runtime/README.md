@@ -1,6 +1,6 @@
 # @tilecast/player-runtime
 
-The shared Tilecast Player Runtime: the trusted display document that the Electron player and the WPE renderer both host from `tilecast://runtime/index.html`.
+The shared Tilecast Player Runtime: the trusted display document that the native Players host from `tilecast://runtime/index.html`.
 
 The design, the host contract (`TilecastRuntimeHostV1`), the Lit and XState architecture, the conformance suite and the measured performance are in [`docs/player-runtime.md`](../../docs/player-runtime.md).
 

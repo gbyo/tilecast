@@ -21,7 +21,6 @@ apps/player-macos/           macOS native Player host in development (Rust + obj
 apps/setup-relay/            phone setup relay (Cloudflare Worker, own lockfile)
 apps/mosaic/                 optional usage and reliability reporting collector (Cloudflare Worker)
 apps/edge/                   Linux Edge host (Rust, WPE, systemd, hardware integration)
-apps/player-linux/           retired Linux Electron Player and helper; compatibility/migration
 crates/player-{types,state,cas,release,client,core}/  shared native Player crates
 crates/webview-host/         Core composition shared by the Windows and macOS hosts
 packages/presentation-model/ shared pure presentation decisions
