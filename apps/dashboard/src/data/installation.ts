@@ -96,6 +96,17 @@ function statusInterval(
   return 30_000;
 }
 
+/** An automatic Cloudflare setup that is still changing. */
+export function cloudflareBusy(
+  operation: { phase: string } | undefined,
+): boolean {
+  return (
+    operation?.phase === "provisioning" ||
+    operation?.phase === "applying" ||
+    operation?.phase === "cleaning"
+  );
+}
+
 export const installationQueries = {
   status: () =>
     queryOptions({
@@ -185,7 +196,8 @@ export const installationQueries = {
       refetchInterval: (query) =>
         isReconnecting(query.state.error)
           ? 3_000
-          : query.state.data?.transaction
+          : query.state.data?.transaction ||
+              cloudflareBusy(query.state.data?.cloudflare?.operation)
             ? 2_000
             : 60_000,
     }),

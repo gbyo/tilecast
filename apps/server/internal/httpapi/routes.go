@@ -336,6 +336,15 @@ func (s *server) routes() chi.Router {
 			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/network/changes", s.changeManagedNetwork)
 			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/network/transaction/confirm", s.confirmManagedNetwork)
 			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/network/transaction/cancel", s.cancelManagedNetwork)
+			studioSystem.With(s.requireOwner).Get("/system/managed/network/cloudflare/authorization", s.managedCloudflareAuthorization)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/network/cloudflare/authorization", s.authorizeManagedCloudflare)
+			studioSystem.With(s.requireOwner, s.requireCSRF).Delete("/system/managed/network/cloudflare/authorization", s.forgetManagedCloudflare)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/network/cloudflare/hostname", s.checkManagedCloudflareHostname)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/network/cloudflare/plan", s.planManagedCloudflare)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/network/cloudflare/provision", s.provisionManagedCloudflare)
+			studioSystem.With(s.requireOwner, s.requireCSRF).Post("/system/managed/network/cloudflare/cancel", s.cancelManagedCloudflare)
+			studioSystem.With(s.requireOwner, s.operationsRateLimit, s.requireCSRF).Post("/system/managed/network/cloudflare/cleanup", s.cleanupManagedCloudflare)
+			studioSystem.With(s.requireOwner, s.requireCSRF).Post("/system/managed/network/cloudflare/dismiss", s.dismissManagedCloudflare)
 			// Updates are an Owner identity check; installing one, recovering
 			// one, and updating the Supervisor also need the current password.
 			studioSystem.Get("/system/managed/updates", s.managedUpdates)

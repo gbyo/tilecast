@@ -156,7 +156,7 @@ export function NetworkStep({
                 void navigate(
                   view?.transaction
                     ? "/settings/system/network"
-                    : "/settings/system/network?setup=1",
+                    : "/settings/system/network?setup=remote",
                 )
               }
             >
