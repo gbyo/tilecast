@@ -292,15 +292,18 @@ export function pluginPageCopy(page) {
 }
 
 /**
- * Buffer what a later middleware writes to `response` and send it with
- * absoluteLinks applied, if it is a successful Markdown copy.
+ * Hold back what a later middleware sends on `response`, then send it with
+ * absoluteLinks applied if it is a successful Markdown copy. The status line
+ * and headers wait too, so the length sent describes the rewritten body.
  * @param {import("node:http").ServerResponse} response
  * @param {string} route route of the HTML page
  */
 function absoluteLinksInResponse(response, route) {
   /** @type {Buffer[]} */
   const chunks = [];
-  const write = response.write.bind(response);
+  /** @type {unknown[] | undefined} */
+  let head;
+  const writeHead = response.writeHead.bind(response);
   const end = response.end.bind(response);
   /** @param {unknown[]} args @returns {(() => void) | undefined} */
   const callbackIn = (args) =>
@@ -320,7 +323,14 @@ function absoluteLinksInResponse(response, route) {
       );
     else if (chunk instanceof Uint8Array) chunks.push(Buffer.from(chunk));
   };
-  // Node's overloads all reduce to (chunk?, encoding?, callback?).
+  // Node's overloads reduce to (status, message?, headers?) for writeHead and
+  // (chunk?, encoding?, callback?) for write and end.
+  /** @type {any} */ (response).writeHead = (
+    /** @type {unknown[]} */ ...args
+  ) => {
+    head = args;
+    return response;
+  };
   /** @type {any} */ (response).write = (/** @type {unknown[]} */ ...args) => {
     collect(args[0], args[1]);
     callbackIn(args)?.();
@@ -329,14 +339,32 @@ function absoluteLinksInResponse(response, route) {
   /** @type {any} */ (response).end = (/** @type {unknown[]} */ ...args) => {
     collect(args[0], args[1]);
     let body = Buffer.concat(chunks);
-    if (response.statusCode === 200) {
+    const status =
+      typeof head?.[0] === "number" ? head[0] : response.statusCode;
+    /** @type {Record<string, unknown>} */
+    const headers = {};
+    const given = head?.find(
+      (value, index) => index > 0 && typeof value === "object" && value,
+    );
+    if (Array.isArray(given)) {
+      // A flat [name, value, ...] list.
+      for (let index = 0; index + 1 < given.length; index += 2)
+        headers[String(given[index])] = given[index + 1];
+    } else if (given) Object.assign(headers, given);
+    if (status === 200) {
       body = Buffer.from(absoluteLinks(body.toString("utf8"), route));
-      if (!response.headersSent)
-        response.setHeader("Content-Length", body.length);
+      for (const name of Object.keys(headers))
+        if (/^(content-length|etag)$/i.test(name)) delete headers[name];
+      response.removeHeader("Content-Length");
+      response.removeHeader("ETag");
+      headers["Content-Length"] = body.length;
     }
-    write(body);
+    if (head) writeHead(status, /** @type {any} */ (headers));
+    else
+      for (const [name, value] of Object.entries(headers))
+        response.setHeader(name, /** @type {any} */ (value));
     const done = callbackIn(args);
-    return done ? end(done) : end();
+    return done ? end(body, done) : end(body);
   };
 }
 
@@ -365,8 +393,10 @@ export function pluginPageMarkdown() {
           }
           // The page actions plugin serves the core pages' copies with their
           // links as written; make them absolute as the build does.
-          const core = coreCopies().find((candidate) =>
-            path.endsWith(`/${candidate.copy}`),
+          // A copy keeps its folders, so match the whole path: a nested
+          // guide can share its file name with a page at the root.
+          const core = coreCopies().find(
+            (candidate) => path === `/${candidate.copy}`,
           );
           if (core) absoluteLinksInResponse(response, core.route);
           next();

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
 import { test } from "node:test";
 import {
   absoluteLinks,
@@ -7,6 +8,7 @@ import {
   pageMarkdown,
   pluginDocPages,
   pluginPageCopy,
+  pluginPageMarkdown,
   withoutHtmlComments,
 } from "./plugin-docs.mjs";
 import {
@@ -121,4 +123,64 @@ test("core page copies have the file names the page actions plugin writes", () =
   assert.equal(coreCopyPath("playlists.mdx"), "playlists.md");
   assert.equal(coreCopyPath("operations/index.mdx"), "operations.md");
   assert.equal(coreCopyPath("edge/hardware.mdx"), "edge/hardware.md");
+});
+
+// The development server: the page actions plugin answers a core copy with
+// writeHead (and its length) before the body, as vite-plugin-static-copy does.
+test("the development server sends whole core copies with full links", async () => {
+  /** @type {any} */
+  let middleware;
+  const integration = pluginPageMarkdown();
+  /** @type {any} */ (integration.hooks["astro:server:setup"])({
+    server: {
+      middlewares: { use: (/** @type {any} */ fn) => (middleware = fn) },
+    },
+  });
+  const bodies = {
+    "/troubleshooting.md": "- [Server](./server/)\n\nThe end.\n",
+    "/developers/plugins/data-sources.md":
+      "See [Bundle Widgets and Data Sources](../static-content/).\n",
+  };
+  const server = createServer((request, response) =>
+    middleware(request, response, () => {
+      const body = Buffer.from(
+        bodies[/** @type {keyof typeof bodies} */ (request.url)] ?? "",
+      );
+      response.writeHead(200, {
+        "Content-Type": "text/markdown",
+        "Content-Length": body.length,
+        ETag: '"original"',
+      });
+      response.end(body);
+    }),
+  );
+  await new Promise((resolve) =>
+    server.listen(0, "127.0.0.1", () => resolve(undefined)),
+  );
+  try {
+    const { port } = /** @type {import("node:net").AddressInfo} */ (
+      server.address()
+    );
+    const get = async (/** @type {string} */ path) => {
+      const response = await fetch(`http://127.0.0.1:${port}${path}`);
+      return {
+        text: await response.text(),
+        etag: response.headers.get("etag"),
+      };
+    };
+    const troubleshooting = await get("/troubleshooting.md");
+    assert.equal(
+      troubleshooting.text,
+      "- [Server](https://tilecast.org/troubleshooting/server/)\n\nThe end.\n",
+    );
+    assert.equal(troubleshooting.etag, null);
+    // A nested guide that shares its file name with a root page resolves
+    // against its own route.
+    assert.equal(
+      (await get("/developers/plugins/data-sources.md")).text,
+      "See [Bundle Widgets and Data Sources](https://tilecast.org/developers/plugins/static-content/).\n",
+    );
+  } finally {
+    server.close();
+  }
 });
