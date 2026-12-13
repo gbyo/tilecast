@@ -640,14 +640,20 @@ export function createUpload(
     folderId?: string | null;
   },
   csrfToken: string,
+  signal?: AbortSignal,
 ): Promise<UploadSession> {
-  return apiPost("/api/v1/uploads", { body: input, csrfToken });
+  return apiPost("/api/v1/uploads", { body: input, csrfToken, signal });
 }
 
-export function completeUpload(id: string, csrfToken: string): Promise<Asset> {
+export function completeUpload(
+  id: string,
+  csrfToken: string,
+  signal?: AbortSignal,
+): Promise<Asset> {
   return apiPost("/api/v1/uploads/{id}/complete", {
     params: { path: { id } },
     csrfToken,
+    signal,
   });
 }
 

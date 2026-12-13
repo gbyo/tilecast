@@ -759,22 +759,35 @@ func (s *Service) cancelUpload(ctx context.Context, id, userID uuid.UUID) (key s
 	return key, true, nil
 }
 
-// uploadCancelledCleanupPending marks a cancelled session whose temporary file
-// has not been removed yet. The cleanup worker and a repeated cancellation both
-// retry the removal until it succeeds.
+// uploadCancelledCleanupPending marks a cancelled session whose temporary or
+// journaled final file has not been removed yet. Both cleanup paths retry it.
 const uploadCancelledCleanupPending = "upload_cancelled_cleanup_pending"
 
-// removeCancelledUpload deletes a cancelled session's temporary file, then clears
-// the marker. A failed delete leaves the marker in place for a later retry.
+// removeCancelledUpload removes both possible locations of an unregistered
+// upload. Cancellation has already acquired the finalizer's lock and committed
+// a terminal state, so its journal cannot acquire a new final key.
 func (s *Service) removeCancelledUpload(ctx context.Context, id uuid.UUID, key string) error {
+	var finalKey *string
+	err := s.db.QueryRow(ctx, `SELECT final_storage_key FROM upload_sessions WHERE id=$1 AND status='cancelled' AND failure_code=$2`, id, uploadCancelledCleanupPending).Scan(&finalKey)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
 	if err := s.storage.Delete(key); err != nil {
 		return err
 	}
-	_, err := s.db.Exec(ctx, `UPDATE upload_sessions SET failure_code=NULL WHERE id=$1 AND status='cancelled' AND failure_code=$2`, id, uploadCancelledCleanupPending)
+	if finalKey != nil && *finalKey != "" && *finalKey != key {
+		if err := s.storage.Delete(*finalKey); err != nil {
+			return err
+		}
+	}
+	_, err = s.db.Exec(ctx, `UPDATE upload_sessions SET failure_code=NULL WHERE id=$1 AND status='cancelled' AND failure_code=$2`, id, uploadCancelledCleanupPending)
 	return err
 }
 
-// retryCancelledCleanup removes temporary files of cancelled uploads whose first
+// retryCancelledCleanup removes files of cancelled uploads whose first
 // removal failed. Cleanup runs periodically so an orphan is not kept indefinitely.
 func (s *Service) retryCancelledCleanup(ctx context.Context) error {
 	rows, err := s.db.Query(ctx, `SELECT id,temporary_storage_key FROM upload_sessions WHERE status='cancelled' AND failure_code=$1 ORDER BY created_at LIMIT 32`, uploadCancelledCleanupPending)

@@ -970,5 +970,11 @@
     "file": "00165_user_credentials_set_by.sql",
     "owner": "core",
     "sha256": "be5262b5912ea2c085930fe694b78e3c1352cf766a3dfba89eb9ea277f5ae934"
+  },
+  {
+    "version": 166,
+    "file": "00166_upload_finalization_cancel.sql",
+    "owner": "core",
+    "sha256": "645b16ea7004c9d800f65419ab004670996c1757f6c822750267fe6daccaacff"
   }
 ]
