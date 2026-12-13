@@ -29,7 +29,7 @@ import { UploadPublish } from "./UploadPublish";
 
 type ContentOption = "upload" | "existing" | "test";
 
-export function compatibilityProfileFor(
+function compatibilityProfileFor(
   screen: Screen,
 ): CompatibilityProfile | undefined {
   if (screenRunsBrowserPlayer(screen)) return "browser";
@@ -112,6 +112,124 @@ function ExistingContent({
   );
 }
 
+function ContentNeedsScreen({
+  onBack,
+  onContinue,
+}: {
+  onBack: () => void;
+  onContinue: () => void;
+}) {
+  const { t } = useTranslation(["setup", "system"]);
+  return (
+    <div className="grid gap-4">
+      <p>{t("content.needScreen")}</p>
+      <div className="flex flex-wrap justify-between gap-2">
+        <Button variant="outline" onClick={onBack}>
+          {t("system:onboarding.back")}
+        </Button>
+        <Button variant="secondary" onClick={onContinue}>
+          {t("content.skip")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function ContentOptions({
+  options,
+  selected,
+  disabled,
+  onSelect,
+}: {
+  options: readonly ContentOption[];
+  selected?: ContentOption;
+  disabled: boolean;
+  onSelect: (option: ContentOption) => void;
+}) {
+  const { t } = useTranslation("setup");
+  if (options.length === 0) return <p>{t("content.noPermission")}</p>;
+  return (
+    <RadioGroup
+      aria-label={t("content.optionsLabel")}
+      value={selected ?? ""}
+      disabled={disabled}
+      onValueChange={(value) => onSelect(value as ContentOption)}
+      className="grid gap-2 sm:grid-cols-3"
+    >
+      {options.map((item) => {
+        const Icon = optionIcon[item];
+        return (
+          <FieldLabel key={item} htmlFor={`setup-content-${item}`}>
+            <Field orientation="horizontal" className="items-start gap-3">
+              <Icon
+                aria-hidden="true"
+                className="mt-0.5 size-5 shrink-0 text-muted-foreground"
+              />
+              <FieldContent>
+                <FieldTitle>{t(`content.options.${item}.title`)}</FieldTitle>
+                <FieldDescription>
+                  {t(`content.options.${item}.body`)}
+                </FieldDescription>
+              </FieldContent>
+              <RadioGroupItem id={`setup-content-${item}`} value={item} />
+            </Field>
+          </FieldLabel>
+        );
+      })}
+    </RadioGroup>
+  );
+}
+
+function ContentPanel({
+  option,
+  journey,
+  screen,
+  csrfToken,
+  onContinue,
+  onBusyChange,
+}: {
+  option?: ContentOption;
+  journey: SetupJourney;
+  screen: Screen;
+  csrfToken: string;
+  onContinue: () => void;
+  onBusyChange: (busy: boolean) => void;
+}) {
+  switch (option) {
+    case "upload":
+      return (
+        <UploadPublish
+          screen={screen}
+          assignment={journey.assignment.data}
+          csrfToken={csrfToken}
+          onAssigned={onContinue}
+          onBusyChange={onBusyChange}
+        />
+      );
+    case "existing":
+      return (
+        <ExistingContent
+          journey={journey}
+          screen={screen}
+          csrfToken={csrfToken}
+          onAssigned={onContinue}
+        />
+      );
+    case "test":
+      return (
+        <DisplayTest
+          screen={screen}
+          csrfToken={csrfToken}
+          intent={journey.intent}
+          override={journey.override}
+          onStarted={onContinue}
+        />
+      );
+    default:
+      return null;
+  }
+}
+
 /**
  * The content stage: upload new media, choose published content, or show a
  * temporary test image. Each choice acts only on the setup screen.
@@ -137,45 +255,7 @@ export function SetupContentStep({
   const selected = option ?? (contentDone ? undefined : options[0]);
 
   if (!screen || target.state !== "ready")
-    return (
-      <div className="grid gap-4">
-        <p>{t("content.needScreen")}</p>
-        <div className="flex flex-wrap justify-between gap-2">
-          <Button variant="outline" onClick={onBack}>
-            {t("system:onboarding.back")}
-          </Button>
-          <Button variant="secondary" onClick={onContinue}>
-            {t("content.skip")}
-          </Button>
-        </div>
-      </div>
-    );
-
-  const panel =
-    selected === "upload" ? (
-      <UploadPublish
-        screen={screen}
-        assignment={journey.assignment.data}
-        csrfToken={csrfToken}
-        onAssigned={onContinue}
-        onBusyChange={setBusy}
-      />
-    ) : selected === "existing" ? (
-      <ExistingContent
-        journey={journey}
-        screen={screen}
-        csrfToken={csrfToken}
-        onAssigned={onContinue}
-      />
-    ) : selected === "test" ? (
-      <DisplayTest
-        screen={screen}
-        csrfToken={csrfToken}
-        intent={journey.intent}
-        override={journey.override}
-        onStarted={onContinue}
-      />
-    ) : null;
+    return <ContentNeedsScreen onBack={onBack} onContinue={onContinue} />;
 
   return (
     <div className="grid gap-5">
@@ -188,41 +268,20 @@ export function SetupContentStep({
           {t("content.current", { name: journey.intent.name })}
         </p>
       ) : null}
-      {options.length === 0 ? (
-        <p>{t("content.noPermission")}</p>
-      ) : (
-        <RadioGroup
-          aria-label={t("content.optionsLabel")}
-          value={selected ?? ""}
-          disabled={busy}
-          onValueChange={(value) => setOption(value as ContentOption)}
-          className="grid gap-2 sm:grid-cols-3"
-        >
-          {options.map((item) => {
-            const Icon = optionIcon[item];
-            return (
-              <FieldLabel key={item} htmlFor={`setup-content-${item}`}>
-                <Field orientation="horizontal" className="items-start gap-3">
-                  <Icon
-                    aria-hidden="true"
-                    className="mt-0.5 size-5 shrink-0 text-muted-foreground"
-                  />
-                  <FieldContent>
-                    <FieldTitle>
-                      {t(`content.options.${item}.title`)}
-                    </FieldTitle>
-                    <FieldDescription>
-                      {t(`content.options.${item}.body`)}
-                    </FieldDescription>
-                  </FieldContent>
-                  <RadioGroupItem id={`setup-content-${item}`} value={item} />
-                </Field>
-              </FieldLabel>
-            );
-          })}
-        </RadioGroup>
-      )}
-      {panel}
+      <ContentOptions
+        options={options}
+        selected={selected}
+        disabled={busy}
+        onSelect={setOption}
+      />
+      <ContentPanel
+        option={selected}
+        journey={journey}
+        screen={screen}
+        csrfToken={csrfToken}
+        onContinue={onContinue}
+        onBusyChange={setBusy}
+      />
       <div className="flex flex-wrap justify-between gap-2">
         <Button variant="ghost" disabled={busy} onClick={onBack}>
           {t("system:onboarding.back")}

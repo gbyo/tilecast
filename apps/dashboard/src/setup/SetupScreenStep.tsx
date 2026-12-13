@@ -102,6 +102,99 @@ function ReportingStatus({ journey }: { journey: SetupJourney }) {
   );
 }
 
+function ScreenListState({ screens }: { screens: SetupJourney["screens"] }) {
+  const { t } = useTranslation("common");
+  if (screens.isError)
+    return (
+      <Alert variant="destructive">
+        <AlertDescription>{apiErrorMessage(screens.error)}</AlertDescription>
+        <Button
+          variant="outline"
+          className="mt-2 w-fit"
+          disabled={screens.isFetching}
+          onClick={() => void screens.refetch()}
+        >
+          {t("actions.retry")}
+        </Button>
+      </Alert>
+    );
+  return (
+    <p role="status" className="flex items-center gap-2">
+      <Spinner aria-hidden="true" />
+      {t("status.loading")}
+    </p>
+  );
+}
+
+function ChooseScreen({
+  journey,
+  onAdd,
+}: {
+  journey: SetupJourney;
+  onAdd: () => void;
+}) {
+  const { t } = useTranslation("screens");
+  const { screens, target, record } = journey;
+  const items = screens.data?.items ?? [];
+  const enrolling = target.state === "enrolling";
+  return (
+    <>
+      <SetupTargetControl
+        target={target}
+        screens={items}
+        suggested={journey.suggested}
+        saving={record.saving}
+        onChoose={(id) => void journey.chooseScreen(id)}
+        onAdd={onAdd}
+      />
+      {!enrolling && !items.some(isSetupCandidate) ? (
+        <Button className="w-fit" onClick={onAdd}>
+          {t("setup.title")}
+        </Button>
+      ) : null}
+      {enrolling ? (
+        <EnrollmentStatus screenId={target.id} onPairAgain={onAdd} />
+      ) : null}
+      <ReportingStatus journey={journey} />
+    </>
+  );
+}
+
+function ScreenStepFooter({
+  journey,
+  hidden,
+  onBack,
+  onContinue,
+}: {
+  journey: SetupJourney;
+  hidden: boolean;
+  onBack: () => void;
+  onContinue: () => void;
+}) {
+  const { t } = useTranslation("system");
+  const enrolled = journey.target.state === "ready";
+  return (
+    <div className="flex flex-wrap justify-between gap-2">
+      <Button variant="ghost" onClick={onBack}>
+        {t("onboarding.back")}
+      </Button>
+      {hidden ? null : (
+        <Button
+          variant={enrolled ? "default" : "secondary"}
+          onClick={() => {
+            // Continuing with the only screen records it as the target.
+            if (journey.suggested && journey.screen)
+              void journey.chooseScreen(journey.screen.id);
+            onContinue();
+          }}
+        >
+          {enrolled ? t("onboarding.continue") : t("onboarding.screen.skip")}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 export function SetupScreenStep({
   journey,
   onBack,
@@ -111,105 +204,47 @@ export function SetupScreenStep({
   onBack: () => void;
   onContinue: () => void;
 }) {
-  const { t } = useTranslation(["setup", "system", "common", "screens"]);
   const auth = useAuth();
   const navigate = useNavigate();
   const { screens, target, record } = journey;
-  const candidates = (screens.data?.items ?? []).filter(isSetupCandidate);
   // A first installation opens straight into adding a screen.
   const [adding, setAdding] = useState<boolean>();
   // After an approval the embedded result offers Done; the footer waits.
   const [justPaired, setJustPaired] = useState(false);
   if (adding === undefined && screens.isSuccess && !record.loading)
-    setAdding(candidates.length === 0 && target.state === "none");
-  const enrolled = target.state === "ready";
-  let body: React.ReactNode;
-  if (adding)
-    body = (
-      <AddScreenFlow
-        embedded
-        canManage={canPairScreens(auth.status)}
-        onPaired={(id) => {
-          setJustPaired(true);
-          void journey.chooseScreen(id);
-        }}
-        onClose={() => {
-          setJustPaired(false);
-          setAdding(false);
-          void screens.refetch();
-        }}
-        onOpenScreen={(id) => void navigate(`/screens/${id}`)}
-      />
+    setAdding(
+      !(screens.data.items ?? []).some(isSetupCandidate) &&
+        target.state === "none",
     );
-  else if (screens.isPending || record.loading)
-    body = (
-      <p role="status" className="flex items-center gap-2">
-        <Spinner aria-hidden="true" />
-        {t("common:status.loading")}
-      </p>
-    );
-  else if (screens.isError)
-    body = (
-      <Alert variant="destructive">
-        <AlertDescription>{apiErrorMessage(screens.error)}</AlertDescription>
-        <Button
-          variant="outline"
-          className="mt-2 w-fit"
-          disabled={screens.isFetching}
-          onClick={() => void screens.refetch()}
-        >
-          {t("common:actions.retry")}
-        </Button>
-      </Alert>
-    );
-  else
-    body = (
-      <>
-        <SetupTargetControl
-          target={target}
-          screens={screens.data?.items ?? []}
-          suggested={journey.suggested}
-          saving={record.saving}
-          onChoose={(id) => void journey.chooseScreen(id)}
-          onAdd={() => setAdding(true)}
-        />
-        {candidates.length === 0 && target.state !== "enrolling" ? (
-          <Button className="w-fit" onClick={() => setAdding(true)}>
-            {t("screens:setup.title")}
-          </Button>
-        ) : null}
-        {target.state === "enrolling" ? (
-          <EnrollmentStatus
-            screenId={target.id}
-            onPairAgain={() => setAdding(true)}
-          />
-        ) : null}
-        <ReportingStatus journey={journey} />
-      </>
-    );
+  const loaded = !screens.isPending && !record.loading && !screens.isError;
   return (
     <div className="grid grid-cols-1 gap-5">
-      {body}
-      <div className="flex flex-wrap justify-between gap-2">
-        <Button variant="ghost" onClick={onBack}>
-          {t("system:onboarding.back")}
-        </Button>
-        {adding && justPaired ? null : (
-          <Button
-            variant={enrolled ? "default" : "secondary"}
-            onClick={() => {
-              // Continuing with the only screen records it as the target.
-              if (journey.suggested && journey.screen)
-                void journey.chooseScreen(journey.screen.id);
-              onContinue();
-            }}
-          >
-            {enrolled
-              ? t("system:onboarding.continue")
-              : t("system:onboarding.screen.skip")}
-          </Button>
-        )}
-      </div>
+      {adding ? (
+        <AddScreenFlow
+          embedded
+          canManage={canPairScreens(auth.status)}
+          onPaired={(id) => {
+            setJustPaired(true);
+            void journey.chooseScreen(id);
+          }}
+          onClose={() => {
+            setJustPaired(false);
+            setAdding(false);
+            void screens.refetch();
+          }}
+          onOpenScreen={(id) => void navigate(`/screens/${id}`)}
+        />
+      ) : loaded ? (
+        <ChooseScreen journey={journey} onAdd={() => setAdding(true)} />
+      ) : (
+        <ScreenListState screens={screens} />
+      )}
+      <ScreenStepFooter
+        journey={journey}
+        hidden={Boolean(adding && justPaired)}
+        onBack={onBack}
+        onContinue={onContinue}
+      />
     </div>
   );
 }

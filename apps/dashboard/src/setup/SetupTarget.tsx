@@ -57,6 +57,88 @@ function targetProblem(target: SetupTarget) {
   }
 }
 
+function TargetChoice({
+  candidates,
+  problem,
+  initial,
+  saving,
+  onChoose,
+  onCancel,
+  onAdd,
+}: {
+  candidates: readonly Screen[];
+  problem?: ReturnType<typeof targetProblem>;
+  initial: string;
+  saving: boolean;
+  onChoose: (id: string) => void;
+  onCancel?: () => void;
+  onAdd?: () => void;
+}) {
+  const { t } = useTranslation(["setup", "common", "screens"]);
+  const [selection, setSelection] = useState(initial);
+  return (
+    <div className="grid gap-3">
+      {problem ? (
+        <p role="alert" className="text-sm">
+          {t(problem)}
+        </p>
+      ) : null}
+      <RadioGroup
+        aria-label={t("target.choose")}
+        value={selection}
+        onValueChange={(value) => setSelection(String(value))}
+      >
+        <FieldGroup className="gap-2">
+          {candidates.map((item) => (
+            <FieldLabel key={item.id} htmlFor={`setup-target-${item.id}`}>
+              <Field orientation="horizontal" className="items-center gap-3">
+                <Monitor
+                  aria-hidden="true"
+                  className="size-5 shrink-0 text-muted-foreground"
+                />
+                <FieldContent className="min-w-0">
+                  <FieldTitle className="[overflow-wrap:anywhere]">
+                    {item.name}
+                  </FieldTitle>
+                  <FieldDescription>
+                    {t(`screens:status.${item.status}`)}
+                  </FieldDescription>
+                </FieldContent>
+                <RadioGroupItem
+                  id={`setup-target-${item.id}`}
+                  value={item.id}
+                />
+              </Field>
+            </FieldLabel>
+          ))}
+        </FieldGroup>
+      </RadioGroup>
+      <div className="flex flex-wrap justify-between gap-2">
+        {onAdd ? (
+          <Button variant="ghost" onClick={onAdd}>
+            {t("target.addAnother")}
+          </Button>
+        ) : (
+          <span />
+        )}
+        <div className="flex flex-wrap gap-2">
+          {onCancel ? (
+            <Button variant="outline" onClick={onCancel}>
+              {t("common:actions.cancel")}
+            </Button>
+          ) : null}
+          <Button
+            disabled={!selection || saving}
+            onClick={() => onChoose(selection)}
+          >
+            {t("target.use")}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /**
  * The screen setup acts on, with a way to change it. Choosing writes the
  * setup record; nothing else changes the target.
@@ -76,77 +158,26 @@ export function SetupTargetControl({
   onChoose: (id: string) => void;
   onAdd?: () => void;
 }) {
-  const { t } = useTranslation(["setup", "common", "screens"]);
+  const { t } = useTranslation("setup");
   const candidates = screens.filter(isSetupCandidate);
   const problem = targetProblem(target);
   const screen = "screen" in target ? target.screen : undefined;
   const [choosing, setChoosing] = useState(false);
-  const [selection, setSelection] = useState(screen?.id ?? "");
   const open = choosing || (!screen && candidates.length > 1) || !!problem;
   if (open && candidates.length > 0)
     return (
-      <div className="grid gap-3">
-        {problem ? (
-          <p role="alert" className="text-sm">
-            {t(problem)}
-          </p>
-        ) : null}
-        <RadioGroup
-          aria-label={t("target.choose")}
-          value={selection}
-          onValueChange={(value) => setSelection(String(value))}
-        >
-          <FieldGroup className="gap-2">
-            {candidates.map((item) => (
-              <FieldLabel key={item.id} htmlFor={`setup-target-${item.id}`}>
-                <Field orientation="horizontal" className="items-center gap-3">
-                  <Monitor
-                    aria-hidden="true"
-                    className="size-5 shrink-0 text-muted-foreground"
-                  />
-                  <FieldContent className="min-w-0">
-                    <FieldTitle className="[overflow-wrap:anywhere]">
-                      {item.name}
-                    </FieldTitle>
-                    <FieldDescription>
-                      {t(`screens:status.${item.status}`)}
-                    </FieldDescription>
-                  </FieldContent>
-                  <RadioGroupItem
-                    id={`setup-target-${item.id}`}
-                    value={item.id}
-                  />
-                </Field>
-              </FieldLabel>
-            ))}
-          </FieldGroup>
-        </RadioGroup>
-        <div className="flex flex-wrap justify-between gap-2">
-          {onAdd ? (
-            <Button variant="ghost" onClick={onAdd}>
-              {t("target.addAnother")}
-            </Button>
-          ) : (
-            <span />
-          )}
-          <div className="flex flex-wrap gap-2">
-            {choosing ? (
-              <Button variant="outline" onClick={() => setChoosing(false)}>
-                {t("common:actions.cancel")}
-              </Button>
-            ) : null}
-            <Button
-              disabled={!selection || saving}
-              onClick={() => {
-                onChoose(selection);
-                setChoosing(false);
-              }}
-            >
-              {t("target.use")}
-            </Button>
-          </div>
-        </div>
-      </div>
+      <TargetChoice
+        candidates={candidates}
+        problem={problem}
+        initial={screen?.id ?? ""}
+        saving={saving}
+        onChoose={(id) => {
+          onChoose(id);
+          setChoosing(false);
+        }}
+        onCancel={choosing ? () => setChoosing(false) : undefined}
+        onAdd={onAdd}
+      />
     );
   if (!screen) return null;
   return (
@@ -157,14 +188,7 @@ export function SetupTargetControl({
         <SetupScreenStatus screen={screen} />
       </div>
       {candidates.length > 1 || onAdd ? (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            setSelection(screen.id);
-            setChoosing(true);
-          }}
-        >
+        <Button variant="outline" size="sm" onClick={() => setChoosing(true)}>
           {t("target.change")}
         </Button>
       ) : null}

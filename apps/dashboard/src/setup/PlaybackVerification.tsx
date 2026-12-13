@@ -27,7 +27,8 @@ import {
   type StageState,
   type VerificationStage,
 } from "./setupJourney";
-import { displayTestRunning, RunningDisplayTest } from "./DisplayTest";
+import { RunningDisplayTest } from "./DisplayTest";
+import { displayTestRunning } from "./displayTestModel";
 import { SetupScreenStatus } from "./SetupTarget";
 import type { SetupJourney } from "./useSetupJourney";
 
@@ -167,6 +168,82 @@ function SetupDiagnostics({ journey }: { journey: SetupJourney }) {
   );
 }
 
+/** What the setup record and the live evidence say about playback. */
+function VerificationOutcome({
+  journey,
+  current,
+}: {
+  journey: SetupJourney;
+  current?: VerificationStage;
+}) {
+  const { t } = useTranslation("setup");
+  const { screen, intent, verified, record } = journey;
+  if (verified || record.firstPlayback === "reported")
+    return (
+      <Alert>
+        <AlertTitle>{t("verify.verifiedTitle")}</AlertTitle>
+        <AlertDescription>
+          {t("verify.verifiedBody", {
+            name: intent?.name || t("verify.content"),
+            screen: screen?.name ?? "",
+          })}
+        </AlertDescription>
+      </Alert>
+    );
+  if (record.firstPlayback === "confirmed")
+    return (
+      <Alert>
+        <AlertTitle>{t("verify.confirmedTitle")}</AlertTitle>
+        <AlertDescription>{t("verify.confirmedBody")}</AlertDescription>
+      </Alert>
+    );
+  if (current?.id !== "playing" || current.state !== "unavailable") return null;
+  return (
+    <div className="grid gap-2 rounded-xl border p-4">
+      <p className="text-sm">{t("verify.physicalBody")}</p>
+      <Button
+        variant="outline"
+        className="w-fit"
+        disabled={record.saving || !journey.canSave}
+        onClick={() => void journey.confirmPhysically()}
+      >
+        {t("verify.physicalConfirm")}
+      </Button>
+    </div>
+  );
+}
+
+function StageAnnouncement({ current }: { current?: VerificationStage }) {
+  const { t } = useTranslation("setup");
+  return (
+    <p role="status" aria-live="polite" className="sr-only">
+      {current
+        ? t("verify.announce", {
+            stage: t(`verify.stages.${current.id}`),
+            state: t(`verify.state.${current.state}`),
+          })
+        : t("verify.verifiedTitle")}
+    </p>
+  );
+}
+
+function PreviewLink({ intent }: { intent: SetupJourney["intent"] }) {
+  const { t } = useTranslation("setup");
+  if (intent?.source !== "assignment") return null;
+  const kind = intent.presentationType === "layout" ? "layouts" : "playlists";
+  return (
+    <p className="text-sm text-muted-foreground">
+      <Link
+        className="underline underline-offset-4"
+        to={`/${kind}/${intent.contentId}/preview`}
+      >
+        {t("verify.preview")}
+      </Link>{" "}
+      {t("verify.previewNote")}
+    </p>
+  );
+}
+
 /**
  * The playback stage: what the Server and the Player have reported for the
  * setup screen, in order, and the next step when something is missing.
@@ -186,17 +263,7 @@ export function PlaybackVerification({
   const { screen, stages, intent, verified, record, override } = journey;
   const auth = useAuth();
   const current = currentStage(stages);
-  const confirmed = record.firstPlayback === "confirmed";
-  const reported = verified || record.firstPlayback === "reported";
-  const needsConfirmation =
-    !reported &&
-    !confirmed &&
-    current?.id === "playing" &&
-    current.state === "unavailable";
-  const preview =
-    intent?.source === "assignment"
-      ? `/${intent.presentationType === "layout" ? "layouts" : "playlists"}/${intent.contentId}/preview`
-      : undefined;
+  const finished = verified || record.firstPlayback !== "none";
   return (
     <div className="grid gap-5">
       {screen ? (
@@ -221,65 +288,20 @@ export function PlaybackVerification({
           />
         ))}
       </ol>
-      <p role="status" aria-live="polite" className="sr-only">
-        {current
-          ? t("verify.announce", {
-              stage: t(`verify.stages.${current.id}`),
-              state: t(`verify.state.${current.state}`),
-            })
-          : t("verify.verifiedTitle")}
-      </p>
-      {reported ? (
-        <Alert>
-          <AlertTitle>{t("verify.verifiedTitle")}</AlertTitle>
-          <AlertDescription>
-            {t("verify.verifiedBody", {
-              name: intent?.name || t("verify.content"),
-              screen: screen?.name ?? "",
-            })}
-          </AlertDescription>
-        </Alert>
-      ) : confirmed ? (
-        <Alert>
-          <AlertTitle>{t("verify.confirmedTitle")}</AlertTitle>
-          <AlertDescription>{t("verify.confirmedBody")}</AlertDescription>
-        </Alert>
-      ) : null}
-      {needsConfirmation ? (
-        <div className="grid gap-2 rounded-xl border p-4">
-          <p className="text-sm">{t("verify.physicalBody")}</p>
-          <Button
-            variant="outline"
-            className="w-fit"
-            disabled={record.saving || !journey.canSave}
-            onClick={() => void journey.confirmPhysically()}
-          >
-            {t("verify.physicalConfirm")}
-          </Button>
-        </div>
-      ) : null}
+      <StageAnnouncement current={current} />
+      <VerificationOutcome journey={journey} current={current} />
       {current && contentReasons.has(current.reason ?? "") ? (
         <Button variant="outline" className="w-fit" onClick={onChooseContent}>
           {t("verify.chooseContent")}
         </Button>
       ) : null}
-      {preview ? (
-        <p className="text-sm text-muted-foreground">
-          <Link className="underline underline-offset-4" to={preview}>
-            {t("verify.preview")}
-          </Link>{" "}
-          {t("verify.previewNote")}
-        </p>
-      ) : null}
+      <PreviewLink intent={intent} />
       <SetupDiagnostics journey={journey} />
       <div className="flex flex-wrap justify-between gap-2">
         <Button variant="ghost" onClick={onBack}>
           {t("system:onboarding.back")}
         </Button>
-        <Button
-          variant={reported || confirmed ? "default" : "secondary"}
-          onClick={onFinish}
-        >
+        <Button variant={finished ? "default" : "secondary"} onClick={onFinish}>
           {t("verify.finish")}
         </Button>
       </div>

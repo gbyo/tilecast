@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
-import type { Asset, PresentationOverride, Screen } from "../api/types";
+import type { PresentationOverride, Screen } from "../api/types";
 import {
   uploadDestination,
   uploadFolders,
@@ -15,6 +15,14 @@ import { contentQueries } from "../data/content";
 import { screenKeys } from "../data/screens";
 import { apiErrorMessage, useFormatLocale } from "../i18n";
 import {
+  DISPLAY_TEST_MINUTES,
+  displayTestRunning,
+  reusableAsset,
+  testEnded,
+  uploadFile,
+  waitUntilReady,
+} from "./displayTestModel";
+import {
   clearSetupIntent,
   readTestAsset,
   saveSetupIntent,
@@ -23,82 +31,6 @@ import {
 import type { SetupIntent } from "./setupJourney";
 import { renderTestPattern, testPatternSize } from "./testPattern";
 
-/** Minutes a display test lasts before the screen resumes its content. */
-export const DISPLAY_TEST_MINUTES = 5;
-const CHUNK = 4 * 1024 * 1024;
-const POLL_MS = 1_000;
-const POLL_ATTEMPTS = 120;
-
-async function uploadFile(
-  file: File,
-  folderId: string | undefined,
-  csrfToken: string,
-): Promise<Asset> {
-  const session = await api.createUpload(
-    {
-      filename: file.name,
-      mimeType: file.type,
-      sizeBytes: file.size,
-      ...(folderId ? { folderId } : {}),
-    },
-    csrfToken,
-  );
-  let offset = session.offset;
-  while (offset < file.size)
-    offset = await api.uploadChunk(
-      session.id,
-      offset,
-      file.slice(offset, Math.min(file.size, offset + CHUNK)),
-      csrfToken,
-    );
-  return api.completeUpload(session.id, csrfToken);
-}
-
-async function waitUntilReady(asset: Asset): Promise<Asset> {
-  let current = asset;
-  for (let attempt = 0; attempt < POLL_ATTEMPTS; attempt += 1) {
-    if (current.processingStatus === "ready") return current;
-    if (
-      current.processingStatus === "failed" ||
-      current.processingStatus === "deleted"
-    )
-      throw new Error(current.errorMessage || "processing_failed");
-    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-    current = await api.asset(current.id);
-  }
-  throw new Error("processing_timeout");
-}
-
-/** The test image this browser made for the screen, if it is still usable. */
-async function reusableAsset(
-  screenId: string,
-  size: { width: number; height: number },
-) {
-  const stored = readTestAsset(screenId);
-  if (!stored || stored.width !== size.width || stored.height !== size.height)
-    return undefined;
-  try {
-    const asset = await api.asset(stored.assetId);
-    return asset.processingStatus === "ready" ? asset : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-export function testEnded(override: PresentationOverride | undefined) {
-  if (!override) return false;
-  return Boolean(
-    override.stoppedAt ||
-    (override.expiresAt && Date.parse(override.expiresAt) <= Date.now()),
-  );
-}
-
-/**
- * Shows a generated test image on the setup screen through Quick Present
- * for five minutes. It changes no assignment, does not wake the display,
- * and leaves one clearly named image in the media library that the Owner
- * may remove once the test ends.
- */
 function useRefreshPlayback(screenId: string) {
   const queryClient = useQueryClient();
   return () =>
@@ -111,19 +43,6 @@ function useRefreshPlayback(screenId: string) {
         queryKey: screenKeys.assignment(screenId),
       }),
     ]);
-}
-
-/** Whether the setup display test is the Quick Present showing now. */
-export function displayTestRunning(
-  intent: SetupIntent | undefined,
-  override: PresentationOverride | undefined,
-): override is PresentationOverride {
-  return (
-    intent?.source === "quick_present" &&
-    intent.contentType === "asset" &&
-    override?.id === intent.overrideId &&
-    !testEnded(override)
-  );
 }
 
 /** When the running display test ends, and the control that stops it. */
@@ -173,64 +92,71 @@ export function RunningDisplayTest({
   );
 }
 
-export function DisplayTest({
-  screen,
-  csrfToken,
-  intent,
-  override,
-  onStarted,
-}: {
-  screen: Screen;
-  csrfToken: string;
-  intent?: SetupIntent;
-  override?: PresentationOverride;
-  onStarted?: (intent: SetupIntent) => void;
-}) {
-  const { t } = useTranslation(["setup", "common"]);
+/** The folder a test image goes into: undefined for the root, null for none. */
+function useTestDestination() {
   const media = useMediaPermissions();
   const folders = useQuery({
     ...contentQueries.folders(),
     enabled: !media.libraryAll,
   });
-  const destination = media.libraryAll
-    ? undefined
-    : (uploadDestination(media, { folders: folders.data ?? [] }) ??
-      uploadFolders(media, folders.data ?? [])[0]?.id ??
-      null);
-  const [confirmRemove, setConfirmRemove] = useState(false);
-  const refresh = useRefreshPlayback(screen.id);
+  if (media.libraryAll) return undefined;
+  return (
+    uploadDestination(media, { folders: folders.data ?? [] }) ??
+    uploadFolders(media, folders.data ?? [])[0]?.id ??
+    null
+  );
+}
 
-  const start = useMutation({
+/** Makes or reuses the test image, then starts it through Quick Present. */
+function useStartDisplayTest({
+  screen,
+  csrfToken,
+  destination,
+  onStarted,
+}: {
+  screen: Screen;
+  csrfToken: string;
+  destination: string | null | undefined;
+  onStarted?: (intent: SetupIntent) => void;
+}) {
+  const { t } = useTranslation("setup");
+  const refresh = useRefreshPlayback(screen.id);
+  const makeImage = async (size: { width: number; height: number }) => {
+    const file = await renderTestPattern(
+      size,
+      {
+        title: t("test.patternTitle"),
+        screen: screen.name,
+        resolution: t("test.patternResolution", {
+          width: size.width,
+          height: size.height,
+        }),
+        safeArea: t("test.patternSafeArea"),
+      },
+      `tilecast-display-test-${size.width}x${size.height}.png`,
+    );
+    const uploaded = await uploadFile(
+      file,
+      destination ?? undefined,
+      csrfToken,
+    );
+    saveTestAsset(screen.id, { assetId: uploaded.id, ...size });
+    await api.updateAsset(
+      uploaded.id,
+      {
+        name: t("test.assetName", { screen: screen.name }),
+        description: t("test.assetDescription"),
+      },
+      csrfToken,
+    );
+    return waitUntilReady(uploaded);
+  };
+  return useMutation({
     mutationFn: async () => {
       if (destination === null) throw new Error(t("test.noFolder"));
       const size = testPatternSize(screen);
-      let asset = await reusableAsset(screen.id, size);
-      if (!asset) {
-        const file = await renderTestPattern(
-          size,
-          {
-            title: t("test.patternTitle"),
-            screen: screen.name,
-            resolution: t("test.patternResolution", {
-              width: size.width,
-              height: size.height,
-            }),
-            safeArea: t("test.patternSafeArea"),
-          },
-          `tilecast-display-test-${size.width}x${size.height}.png`,
-        );
-        const uploaded = await uploadFile(file, destination, csrfToken);
-        saveTestAsset(screen.id, { assetId: uploaded.id, ...size });
-        await api.updateAsset(
-          uploaded.id,
-          {
-            name: t("test.assetName", { screen: screen.name }),
-            description: t("test.assetDescription"),
-          },
-          csrfToken,
-        );
-        asset = await waitUntilReady(uploaded);
-      }
+      const asset =
+        (await reusableAsset(screen.id, size)) ?? (await makeImage(size));
       const started = await api.createPresentationOverride(
         {
           targetType: "screen",
@@ -245,7 +171,7 @@ export function DisplayTest({
       );
       // The manifest version after the test starts is the baseline the
       // Player must reach before its report counts.
-      const assignment = await api.playlistAssignment(screen.id);
+      const assignment = await api.playlistAssignment(started.targetId);
       const next: SetupIntent = {
         screenId: screen.id,
         source: "quick_present",
@@ -266,21 +192,100 @@ export function DisplayTest({
       onStarted?.(next);
     },
   });
+}
+
+/** Offers to remove the test image once its test has ended. */
+function RemoveTestImage({
+  screenId,
+  assetId,
+  csrfToken,
+}: {
+  screenId: string;
+  assetId: string;
+  csrfToken: string;
+}) {
+  const { t } = useTranslation(["setup", "common"]);
+  const queryClient = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
   const remove = useMutation({
-    mutationFn: (assetId: string) => api.deleteAsset(assetId, csrfToken),
-    onSuccess: () => {
-      saveTestAsset(screen.id, undefined);
-      clearSetupIntent(screen.id);
-      setConfirmRemove(false);
+    mutationFn: () => api.deleteAsset(assetId, csrfToken),
+    onSuccess: async () => {
+      saveTestAsset(screenId, undefined);
+      clearSetupIntent(screenId);
+      setConfirming(false);
+      await queryClient.invalidateQueries({ queryKey: ["assets"] });
     },
   });
+  if (!confirming)
+    return (
+      <Button
+        variant="ghost"
+        className="w-fit"
+        onClick={() => setConfirming(true)}
+      >
+        {t("test.removeOffer")}
+      </Button>
+    );
+  return (
+    <Alert>
+      <AlertDescription className="grid gap-2">
+        <p>{t("test.removeConfirm")}</p>
+        {remove.isError ? (
+          <p role="alert">{apiErrorMessage(remove.error)}</p>
+        ) : null}
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="destructive"
+            disabled={remove.isPending}
+            onClick={() => remove.mutate()}
+          >
+            {remove.isPending ? <Spinner aria-hidden="true" /> : null}
+            {t("test.remove")}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={remove.isPending}
+            onClick={() => setConfirming(false)}
+          >
+            {t("common:actions.cancel")}
+          </Button>
+        </div>
+      </AlertDescription>
+    </Alert>
+  );
+}
 
-  const running = displayTestRunning(intent, override);
-  const stored = readTestAsset(screen.id);
-  const ended =
-    intent?.source === "quick_present" && testEnded(override) && stored;
+/**
+ * Shows a generated test image on the setup screen through Quick Present
+ * for five minutes. It changes no assignment, does not wake the display,
+ * and leaves one clearly named image in the media library that the Owner
+ * may remove once the test ends.
+ */
+export function DisplayTest({
+  screen,
+  csrfToken,
+  intent,
+  override,
+  onStarted,
+}: {
+  screen: Screen;
+  csrfToken: string;
+  intent?: SetupIntent;
+  override?: PresentationOverride;
+  onStarted?: (intent: SetupIntent) => void;
+}) {
+  const { t } = useTranslation(["setup", "common"]);
+  const destination = useTestDestination();
+  const start = useStartDisplayTest({
+    screen,
+    csrfToken,
+    destination,
+    onStarted,
+  });
 
-  if (running)
+  if (displayTestRunning(intent, override))
     return (
       <RunningDisplayTest
         screenId={screen.id}
@@ -289,6 +294,8 @@ export function DisplayTest({
       />
     );
 
+  const stored = readTestAsset(screen.id);
+  const ended = intent?.source === "quick_present" && testEnded(override);
   return (
     <div className="grid gap-3">
       <p className="text-sm text-muted-foreground">
@@ -315,44 +322,13 @@ export function DisplayTest({
       {destination === null ? (
         <p className="text-sm text-muted-foreground">{t("test.noFolder")}</p>
       ) : null}
-      {ended ? (
-        confirmRemove ? (
-          <Alert>
-            <AlertDescription className="grid gap-2">
-              <p>{t("test.removeConfirm")}</p>
-              {remove.isError ? (
-                <p role="alert">{apiErrorMessage(remove.error)}</p>
-              ) : null}
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  disabled={remove.isPending}
-                  onClick={() => remove.mutate(ended.assetId)}
-                >
-                  {remove.isPending ? <Spinner aria-hidden="true" /> : null}
-                  {t("test.remove")}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={remove.isPending}
-                  onClick={() => setConfirmRemove(false)}
-                >
-                  {t("common:actions.cancel")}
-                </Button>
-              </div>
-            </AlertDescription>
-          </Alert>
-        ) : (
-          <Button
-            variant="ghost"
-            className="w-fit"
-            onClick={() => setConfirmRemove(true)}
-          >
-            {t("test.removeOffer")}
-          </Button>
-        )
+      {ended && stored ? (
+        <RemoveTestImage
+          key={stored.assetId}
+          screenId={screen.id}
+          assetId={stored.assetId}
+          csrfToken={csrfToken}
+        />
       ) : null}
     </div>
   );
