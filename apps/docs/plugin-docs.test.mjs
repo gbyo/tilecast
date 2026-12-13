@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   absoluteLinks,
+  coreCopyOfFile,
   coreCopyPath,
   pageMarkdown,
   pluginDocPages,
@@ -59,7 +60,7 @@ test("relative links in a Markdown copy resolve against the HTML page", () => {
       'See [takeover](../takeover/#start), [here](#top), [root](/players/), [web](https://example.com/a/) and <a href="setup/">setup</a>.\n\n```md\n[kept](../kept/)\n```\n',
       "/operations/emergency-alerts/",
     ),
-    'See [takeover](/operations/takeover/#start), [here](#top), [root](/players/), [web](https://example.com/a/) and <a href="/operations/emergency-alerts/setup/">setup</a>.\n\n```md\n[kept](../kept/)\n```\n',
+    'See [takeover](https://tilecast.org/operations/takeover/#start), [here](#top), [root](https://tilecast.org/players/), [web](https://example.com/a/) and <a href="https://tilecast.org/operations/emergency-alerts/setup/">setup</a>.\n\n```md\n[kept](../kept/)\n```\n',
   );
 });
 
@@ -80,6 +81,39 @@ test("every link in a plugin page copy goes where the page link goes", () => {
       .filter((link) => link !== undefined);
     assert.deepEqual(actual, expected, plugin.id);
   }
+});
+
+// A copy pasted into another site keeps its links on Tilecast.
+test("links in a Markdown copy name the Tilecast host", () => {
+  const copy = absoluteLinks(
+    "[Server](./server/), [root](/players/), [other](//example.com/x/) and [anchor](#top)",
+    "/troubleshooting/",
+  );
+  const links = [...copy.matchAll(/\]\(([^)]+)\)/g)].map((match) => match[1]);
+  // Resolved from a page on another host, as a pasted copy is.
+  assert.deepEqual(
+    links.map(
+      (link) => new URL(link, "https://github.com/gbyo/tilecast/issues/1").href,
+    ),
+    [
+      "https://tilecast.org/troubleshooting/server/",
+      "https://tilecast.org/players/",
+      "https://example.com/x/",
+      "https://github.com/gbyo/tilecast/issues/1#top",
+    ],
+  );
+});
+
+test("core page copies are found from Windows paths too", () => {
+  assert.equal(
+    coreCopyOfFile("src\\content\\docs\\edge\\hardware.mdx"),
+    "edge/hardware.md",
+  );
+  assert.equal(
+    coreCopyOfFile("src/content/docs/troubleshooting.mdx"),
+    "troubleshooting.md",
+  );
+  assert.equal(coreCopyOfFile("../../plugins/x/docs/index.mdx"), undefined);
 });
 
 test("core page copies have the file names the page actions plugin writes", () => {

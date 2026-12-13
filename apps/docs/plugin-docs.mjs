@@ -17,6 +17,9 @@ import { slug as githubSlug } from "github-slugger";
 // functions after they load.
 import { sourcePages } from "./scripts/docs-routes.mjs";
 
+/** The public origin of the docs, as `site` in astro.config.mjs. */
+export const docsOrigin = "https://tilecast.org";
+
 const repositoryRoot = fileURLToPath(new URL("../../", import.meta.url));
 const pluginsRoot = new URL("../../plugins/", import.meta.url);
 const coreDocs = "apps/docs/src/content/docs/";
@@ -160,19 +163,20 @@ export function pageMarkdown(source) {
 
 /**
  * A Markdown copy is served at `/a/b.md`, one folder above its HTML page at
- * `/a/b/`, so a relative link in it would resolve one folder too high. This
- * resolves each relative link target against the HTML page's route and
- * writes it as an absolute path. Fenced code stays as written.
+ * `/a/b/`, so a relative link in it would resolve one folder too high. A
+ * reader may also paste the copy into another site, where a site-root path
+ * would point at that site. This resolves each relative and site-root link
+ * target against the HTML page's URL and writes it as a full Tilecast URL.
+ * A bare anchor, a URL with a scheme, and a protocol-relative URL stay as
+ * written, and so does fenced code.
  * @param {string} markdown
  * @param {string} route route of the HTML page, such as `/operations/takeover/`
  */
 export function absoluteLinks(markdown, route) {
   const resolve = (/** @type {string} */ value) => {
-    // Keep an absolute path, a bare anchor, and a URL with a scheme.
-    if (value === "" || /^(?:[a-z][a-z0-9+.-]*:|[/#])/i.test(value))
+    if (value === "" || /^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i.test(value))
       return value;
-    const url = new URL(value, `https://tilecast.org${route}`);
-    return `${url.pathname}${url.search}${url.hash}`;
+    return new URL(value, `${docsOrigin}${route}`).href;
   };
   let fenced = false;
   return markdown
@@ -206,6 +210,33 @@ export function coreCopyPath(file) {
   const segments = file.replace(/\.[^./]+$/, "").split("/");
   if (segments.at(-1) === "index") segments.pop();
   return segments.length === 0 ? "index.md" : `${segments.join("/")}.md`;
+}
+
+/**
+ * The core pages whose Markdown copies the page actions plugin publishes:
+ * each copy's file name below the site root, such as `edge/hardware.md`, and
+ * its HTML page's route.
+ * @returns {{ copy: string, route: string }[]}
+ */
+export function coreCopies() {
+  return sourcePages().flatMap((page) => {
+    const copy = coreCopyOfFile(page.file);
+    return copy === undefined ? [] : [{ copy, route: page.route }];
+  });
+}
+
+/**
+ * The copy's file name for a source file below the docs workspace, or
+ * undefined for a page that is not a core page. sourcePages gives paths with
+ * the platform's separator, so Windows paths are accepted too.
+ * @param {string} file such as `src/content/docs/edge/hardware.mdx`
+ */
+export function coreCopyOfFile(file) {
+  const core = "src/content/docs/";
+  const path = file.replaceAll("\\", "/");
+  return path.startsWith(core)
+    ? coreCopyPath(path.slice(core.length))
+    : undefined;
 }
 
 /**
@@ -261,6 +292,55 @@ export function pluginPageCopy(page) {
 }
 
 /**
+ * Buffer what a later middleware writes to `response` and send it with
+ * absoluteLinks applied, if it is a successful Markdown copy.
+ * @param {import("node:http").ServerResponse} response
+ * @param {string} route route of the HTML page
+ */
+function absoluteLinksInResponse(response, route) {
+  /** @type {Buffer[]} */
+  const chunks = [];
+  const write = response.write.bind(response);
+  const end = response.end.bind(response);
+  /** @param {unknown[]} args @returns {(() => void) | undefined} */
+  const callbackIn = (args) =>
+    /** @type {(() => void) | undefined} */ (
+      args.find((value) => typeof value === "function")
+    );
+  /** @param {unknown} chunk @param {unknown} encoding */
+  const collect = (chunk, encoding) => {
+    if (typeof chunk === "string")
+      chunks.push(
+        Buffer.from(
+          chunk,
+          typeof encoding === "string"
+            ? /** @type {BufferEncoding} */ (encoding)
+            : "utf8",
+        ),
+      );
+    else if (chunk instanceof Uint8Array) chunks.push(Buffer.from(chunk));
+  };
+  // Node's overloads all reduce to (chunk?, encoding?, callback?).
+  /** @type {any} */ (response).write = (/** @type {unknown[]} */ ...args) => {
+    collect(args[0], args[1]);
+    callbackIn(args)?.();
+    return true;
+  };
+  /** @type {any} */ (response).end = (/** @type {unknown[]} */ ...args) => {
+    collect(args[0], args[1]);
+    let body = Buffer.concat(chunks);
+    if (response.statusCode === 200) {
+      body = Buffer.from(absoluteLinks(body.toString("utf8"), route));
+      if (!response.headersSent)
+        response.setHeader("Content-Length", body.length);
+    }
+    write(body);
+    const done = callbackIn(args);
+    return done ? end(done) : end();
+  };
+}
+
+/**
  * An Astro integration that publishes `<slug>.md` for each plugin page, at
  * build time and from the development server. At build time it also makes
  * the links in the core pages' copies absolute (see absoluteLinks).
@@ -278,9 +358,18 @@ export function pluginPageMarkdown() {
           const page = pluginDocPages().find((candidate) =>
             path.endsWith(`/${candidate.id}.md`),
           );
-          if (!page) return next();
-          response.setHeader("Content-Type", "text/markdown; charset=utf-8");
-          response.end(pluginPageCopy(page));
+          if (page) {
+            response.setHeader("Content-Type", "text/markdown; charset=utf-8");
+            response.end(pluginPageCopy(page));
+            return;
+          }
+          // The page actions plugin serves the core pages' copies with their
+          // links as written; make them absolute as the build does.
+          const core = coreCopies().find((candidate) =>
+            path.endsWith(`/${candidate.copy}`),
+          );
+          if (core) absoluteLinksInResponse(response, core.route);
+          next();
         });
       },
       "astro:build:done"({ dir }) {
@@ -291,17 +380,12 @@ export function pluginPageMarkdown() {
         }
         // The page actions plugin writes the core pages' copies before this
         // hook runs, with their links as written.
-        const core = "src/content/docs/";
-        for (const page of sourcePages()) {
-          if (!page.file.startsWith(core)) continue;
-          const target = new URL(
-            coreCopyPath(page.file.slice(core.length)),
-            dir,
-          );
+        for (const { copy, route } of coreCopies()) {
+          const target = new URL(copy, dir);
           if (!existsSync(target)) continue;
           writeFileSync(
             target,
-            absoluteLinks(readFileSync(target, "utf8"), page.route),
+            absoluteLinks(readFileSync(target, "utf8"), route),
           );
         }
       },
