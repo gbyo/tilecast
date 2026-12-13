@@ -1,20 +1,25 @@
-import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   Check,
-  Circle,
   Image,
   Monitor,
+  Network,
   Play,
+  Server,
   X,
 } from "lucide-react";
-import { useEffect, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { api } from "../../api/client";
-import type { Screen } from "../../api/types";
-import { contentKeys } from "../../data/content";
-import { useNativePairScreen } from "../../pairing/useNativePairScreen";
+import { SetupScreenStatus } from "../../setup/SetupTarget";
+import {
+  currentStage,
+  type SetupStage,
+  type SetupTarget,
+} from "../../setup/setupJourney";
+import {
+  useSetupJourney,
+  type SetupJourney,
+} from "../../setup/useSetupJourney";
 import { Button, buttonVariants } from "../ui/button";
 import {
   Card,
@@ -25,99 +30,95 @@ import {
 } from "../ui/card";
 import { Progress } from "../ui/progress";
 
-type GuidePreference = "started" | "dismissed" | "";
-const localFallback = new Map<string, GuidePreference>();
-const preferenceEvent = "tilecast-first-run-changed";
-function subscribe(listener: () => void) {
-  window.addEventListener("storage", listener);
-  window.addEventListener(preferenceEvent, listener);
-  return () => {
-    window.removeEventListener("storage", listener);
-    window.removeEventListener(preferenceEvent, listener);
-  };
-}
-function read(key: string): GuidePreference {
-  try {
-    const value = localStorage.getItem(key);
-    return value === "started" || value === "dismissed" ? value : "";
-  } catch {
-    return localFallback.get(key) ?? "";
-  }
-}
-function write(key: string, value: GuidePreference) {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    localFallback.set(key, value);
-  }
-  window.dispatchEvent(new Event(preferenceEvent));
+type GuideRow = {
+  stage: SetupStage;
+  Icon: typeof Check;
+  /** Optional stages are offered, never counted. */
+  optional?: boolean;
+  done: boolean;
+};
+
+function rows(journey: SetupJourney): GuideRow[] {
+  const content = journey.stages.find((stage) => stage.id === "content");
+  return [
+    { stage: "check", Icon: Server, done: true },
+    { stage: "network", Icon: Network, optional: true, done: false },
+    { stage: "screen", Icon: Monitor, done: journey.target.state === "ready" },
+    { stage: "content", Icon: Image, done: content?.state === "done" },
+    {
+      stage: "playback",
+      Icon: Play,
+      done: journey.recorded || journey.verified,
+    },
+  ];
 }
 
-/** This is a convenience preference, not a record of system completion.
- * Every milestone is re-derived from the live server when the guide is open.
+function targetText(target: SetupTarget) {
+  if (target.state === "missing") return "target.missing";
+  if (target.state === "revoked") return "target.revoked";
+  if (target.state === "disabled") return "target.disabled";
+  if (target.state === "enrolling") return "screen.enrollmentChecking";
+  return undefined;
+}
+
+function RowDetail({ row, journey }: { row: GuideRow; journey: SetupJourney }) {
+  const { t } = useTranslation("setup");
+  const problem = targetText(journey.target);
+  if (row.stage === "screen" && problem)
+    return <p className="text-xs">{t(problem)}</p>;
+  if (row.stage === "screen" && journey.screen)
+    return <SetupScreenStatus screen={journey.screen} />;
+  if (row.stage === "content" && row.done && journey.intent)
+    return (
+      <p className="text-xs text-muted-foreground">
+        {t("guide.showing", { name: journey.intent.name })}
+      </p>
+    );
+  if (row.stage === "playback" && journey.record.firstPlayback === "confirmed")
+    return (
+      <p className="text-xs text-muted-foreground">
+        {t("guide.confirmedByPerson")}
+      </p>
+    );
+  if (row.stage === "playback" && !row.done && journey.intent) {
+    const current = currentStage(journey.stages);
+    return (
+      <p role="status" className="text-xs">
+        {current?.reason
+          ? t(`verify.reasons.${current.reason}`, {
+              defaultValue: t("verify.reasons.unknown"),
+            })
+          : t(`verify.stages.${current?.id ?? "playing"}`)}
+      </p>
+    );
+  }
+  return (
+    <p className="text-xs text-muted-foreground">
+      {t(`guide.rows.${row.stage}`)}
+    </p>
+  );
+}
+
+function rowAction(row: GuideRow, next: SetupStage | undefined) {
+  if (row.optional) return "guide.review";
+  return next === row.stage ? "guide.continue" : "guide.open";
+}
+
+/**
+ * The Overview view of guided setup. It shows the same stages and the same
+ * setup screen as the wizard, and each open stage continues there.
  */
-export function useFirstRunGuide(
-  ownerId: string | undefined,
-  empty: boolean,
-  inventoryReady: boolean,
-) {
-  const key = `tilecast.first-run.v1.${ownerId ?? ""}`;
-  const preference = useSyncExternalStore(
-    subscribe,
-    () => (ownerId ? read(key) : ""),
-    () => "",
-  );
-  const visible = Boolean(
-    ownerId &&
-    inventoryReady &&
-    preference !== "dismissed" &&
-    (empty || preference === "started"),
-  );
-  useEffect(() => {
-    if (ownerId && inventoryReady && empty && preference === "")
-      write(key, "started");
-  }, [ownerId, inventoryReady, empty, preference, key]);
-  return { visible, dismiss: () => write(key, "dismissed") };
-}
-
-const readyFilter = new URLSearchParams({
-  status: "ready",
-  pageSize: "1",
-  page: "1",
-});
-
-export function FirstRunGuide({
-  screens,
-  playbackConfirmed,
-  onDismiss,
-}: {
-  screens: readonly Screen[];
-  playbackConfirmed: boolean;
-  onDismiss: () => void;
-}) {
-  const { t } = useTranslation(["activity", "screens"]);
-  const openPairScreen = useNativePairScreen();
-  const paired = screens.find(
-    (screen) =>
-      screen.hasActiveCredential && screen.status !== "awaiting_player",
-  );
-  const playing = Boolean(paired && playbackConfirmed);
-  const media = useQuery({
-    queryKey: [...contentKeys.assets, "first-run-ready"],
-    queryFn: () => api.assets(readyFilter),
-    enabled: !playing,
-    refetchInterval: 10_000,
+export function FirstRunGuide({ onDismiss }: { onDismiss: () => void }) {
+  const { t } = useTranslation(["setup", "activity"]);
+  const journey = useSetupJourney();
+  const list = rows(journey);
+  const required = list.filter((row) => !row.optional);
+  const count = required.filter((row) => row.done).length;
+  const next = required.find((row) => !row.done)?.stage;
+  const progress = t("activity:firstRun.progress", {
+    count,
+    total: required.length,
   });
-  const hasContent =
-    playing || (!media.isError && (media.data?.total ?? 0) > 0);
-  const steps = [
-    { key: "organization", done: true, Icon: Check },
-    { key: "screen", done: Boolean(paired), Icon: Monitor },
-    { key: "content", done: hasContent, Icon: Image },
-    { key: "playback", done: playing, Icon: Play },
-  ] as const;
-  const count = steps.filter((step) => step.done).length;
-  const next = steps.find((step) => !step.done)?.key;
   return (
     <Card
       role="region"
@@ -127,118 +128,97 @@ export function FirstRunGuide({
       <CardHeader className="grid-cols-[1fr_auto] items-start gap-2">
         <div className="space-y-1">
           <CardTitle id="first-run-title" className="text-lg tracking-tight">
-            {t("firstRun.title")}
+            {t("activity:firstRun.title")}
           </CardTitle>
-          <CardDescription>{t("firstRun.description")}</CardDescription>
+          <CardDescription>{t("guide.description")}</CardDescription>
         </div>
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={t("firstRun.dismiss")}
+          aria-label={t("activity:firstRun.dismiss")}
           onClick={onDismiss}
         >
           <X aria-hidden="true" />
         </Button>
       </CardHeader>
       <CardContent className="space-y-5">
-        <div className="space-y-2">
-          <div className="flex justify-between gap-2 text-xs text-muted-foreground">
-            <span>
-              {t("firstRun.progress", { count, total: steps.length })}
-            </span>
-            <span className="tabular-nums">
-              {Math.round((count / steps.length) * 100)}%
-            </span>
-          </div>
-          <Progress
-            value={(count / steps.length) * 100}
-            aria-label={t("firstRun.progress", { count, total: steps.length })}
-          />
+        <div className="grid gap-2">
+          <span className="text-xs text-muted-foreground">{progress}</span>
+          <Progress value={count} max={required.length} aria-label={progress} />
         </div>
         <ol className="divide-y">
-          {steps.map(({ key, done, Icon }) => (
+          {list.map((row) => (
             <li
-              key={key}
+              key={row.stage}
               className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0"
-              aria-current={next === key ? "step" : undefined}
+              aria-current={next === row.stage ? "step" : undefined}
             >
               <span
-                className={`flex size-9 shrink-0 items-center justify-center rounded-lg border ${done ? "bg-muted text-foreground" : "text-muted-foreground"}`}
+                className={`flex size-9 shrink-0 items-center justify-center rounded-lg border ${row.done ? "bg-muted text-foreground" : "text-muted-foreground"}`}
               >
-                {done ? (
+                {row.done ? (
                   <Check className="size-4" aria-hidden="true" />
                 ) : (
-                  <Icon className="size-4" aria-hidden="true" />
+                  <row.Icon className="size-4" aria-hidden="true" />
                 )}
               </span>
-              <div className="min-w-44 flex-1">
+              <div className="grid min-w-44 flex-1 gap-0.5">
                 <p className="text-sm font-medium">
-                  {t(`firstRun.steps.${key}.title`)}
+                  {t(`wizard.steps.${row.stage}`)}
+                  {row.optional ? (
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">
+                      {t("guide.optional")}
+                    </span>
+                  ) : null}
                 </p>
-                <p className="text-xs text-muted-foreground">
-                  {t(`firstRun.steps.${key}.description`)}
-                </p>
+                <RowDetail row={row} journey={journey} />
               </div>
-              {done ? (
+              {row.done ? (
                 <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                   <Check className="size-3" aria-hidden="true" />{" "}
-                  {t("firstRun.complete")}
+                  {t("activity:firstRun.complete")}
                 </span>
-              ) : key === "screen" ? (
-                <Link
-                  to="/screens/add"
-                  className={buttonVariants({
-                    variant: next === key ? "default" : "outline",
-                    size: "sm",
-                  })}
-                  onClick={(event) =>
-                    void openPairScreen(event, ["add-screen"], "/screens/add")
-                  }
-                >
-                  {t("screens:setup.title")} <ArrowRight aria-hidden="true" />
-                </Link>
-              ) : key === "content" ? (
-                <Link
-                  to="/assets"
-                  className={buttonVariants({
-                    variant: next === key ? "default" : "outline",
-                    size: "sm",
-                  })}
-                >
-                  {t("firstRun.upload")} <ArrowRight aria-hidden="true" />
-                </Link>
-              ) : paired ? (
-                <Link
-                  to={`/screens/${paired.id}`}
-                  className={buttonVariants({
-                    variant: next === key ? "default" : "outline",
-                    size: "sm",
-                  })}
-                >
-                  {t("firstRun.assign")} <ArrowRight aria-hidden="true" />
-                </Link>
               ) : (
-                <Circle
-                  className="size-4 text-muted-foreground"
-                  aria-hidden="true"
-                />
+                <Link
+                  to={`/welcome?step=${row.stage}`}
+                  className={buttonVariants({
+                    variant: next === row.stage ? "default" : "outline",
+                    size: "sm",
+                  })}
+                >
+                  {t(rowAction(row, next))}
+                  <ArrowRight aria-hidden="true" />
+                </Link>
               )}
             </li>
           ))}
         </ol>
-        {media.isError && !playing && (
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
-            {t("firstRun.contentUnavailable")}
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => void media.refetch()}
-            >
-              {t("firstRun.retry")}
-            </Button>
-          </div>
+        {next ? null : (
+          <section
+            aria-labelledby="first-run-unattended"
+            className="grid gap-2 rounded-xl bg-muted/40 p-4"
+          >
+            <h3 id="first-run-unattended" className="text-sm font-medium">
+              {t("guide.unattendedTitle")}
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              {t("guide.unattendedBody")}
+            </p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap gap-3 text-sm underline underline-offset-4">
+                <Link to="/settings/system">{t("guide.systemSettings")}</Link>
+                <a
+                  href="https://tilecast.org/setup/production-readiness/"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {t("activity:firstRun.readiness")}
+                </a>
+              </div>
+              <Button onClick={onDismiss}>{t("activity:firstRun.done")}</Button>
+            </div>
+          </section>
         )}
-        {!next && <Button onClick={onDismiss}>{t("firstRun.done")}</Button>}
       </CardContent>
     </Card>
   );

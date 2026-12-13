@@ -790,14 +790,16 @@ func (s *Service) PlayerTypedDataSourceConfiguration(ctx context.Context, id uui
 		records = append(records, TypedRecord{ID: record.ID, Values: values})
 	}
 	var selection *DateSelection
+	maxItems := 0
 	if config.DateSelection.Enabled {
 		copy := config.DateSelection
 		selection = &copy
+		maxItems = config.MaxItems
 	}
 	cachedAt, staleAt := prepared.CachedAt, prepared.StaleAt
 	return json.Marshal(TypedRecordData{
 		Fields: s.availableDataSourceFields(provider, raw), Records: records,
 		CachedAt: &cachedAt, StaleAt: &staleAt, UsingCachedData: prepared.UsingCachedData,
-		Unavailable: prepared.Unavailable, DateSelection: selection, DateField: "date",
+		Unavailable: prepared.Unavailable, DateSelection: selection, DateField: "date", MaxItems: maxItems,
 	})
 }

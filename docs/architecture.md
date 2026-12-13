@@ -49,7 +49,10 @@ Use the actual directory and its owning documentation as the source of truth. Th
 Tilecast Container runs the Server with an operator-owned container configuration.
 Tilecast Managed adds the separate Linux host Supervisor. The Supervisor owns
 deployment lifecycle and host maintenance through its restricted management API.
-It does not replace the Server as the authority for application data. Managed
+It does not replace the Server as the authority for application data. The
+Supervisor is the only component that calls the Cloudflare API, for
+automatic tunnel setup, with a temporary token that the Owner supplies. No
+Tilecast-operated service takes part. Managed
 is in development until its release gates pass. See [Managed](tilecast-managed.md),
 [release trust](tilecast-managed-release-trust.md), and [deployment](deployment.md).
 

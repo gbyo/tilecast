@@ -86,7 +86,7 @@ data-sources-check:
 # interaction is mocked, so this needs neither a Wi-Fi adapter nor a running
 # NetworkManager daemon.
 helper-check:
-	python3 -m unittest discover -s apps/player-linux/helper
+	python3 -m unittest discover -s apps/server/tests
 
 # Tilecast Edge (apps/edge). edge-linux and the renderer end-to-end run need
 # the tilecast-edge-dev image (apps/edge/README.md).
@@ -175,7 +175,7 @@ test:
 	npm test --workspace @gibsonmb71/tilecast-player-linux
 	cd apps/server && go test ./... $(PLUGIN_GO_PACKAGES)
 	cd apps/cli && go test ./...
-	python3 -m unittest discover -s apps/player-linux/helper
+	python3 -m unittest discover -s apps/server/tests
 
 docs-check:
 	bash scripts/check-docs-ste.sh

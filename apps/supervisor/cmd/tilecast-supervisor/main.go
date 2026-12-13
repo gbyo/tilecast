@@ -169,6 +169,11 @@ func run(parent context.Context, options *globalOptions, trust *initOptions) err
 	if err := service.RecoverNetwork(); err != nil {
 		logger.Error("recover uncommitted network change", "error", err)
 	}
+	// An automatic Cloudflare setup that the restart interrupted reports
+	// the resources that may remain. Its credential did not survive.
+	if err := service.RecoverCloudflare(); err != nil {
+		logger.Error("recover interrupted Cloudflare setup", "error", err)
+	}
 
 	serverSocketDir := ""
 	if options.serverSocket != "" {

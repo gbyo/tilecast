@@ -299,6 +299,23 @@ func (s *server) oauthIOSSession(w http.ResponseWriter, r *http.Request) {
 		s.revokeIOSGrant(w, r, grant)
 		return
 	}
+	// A Studio session carries the user's full authority and passes every
+	// scope check, so only a grant that holds every scope may start one. A
+	// narrower code is refused and its grant revoked, as for an inactive
+	// account. A narrower refresh keeps its rotated credential, without a
+	// session.
+	if issueSession && !grantCoversStudioSession(grant) {
+		if body.GrantType == "refresh_token" {
+			writeIOSCredential(w, tokens, false)
+			return
+		}
+		if err := s.oauth.RevokeGrant(r.Context(), grant.UserID, grant.ID); err != nil && !errors.Is(err, oauth.ErrGrantNotFound) {
+			s.internalError(w, r, err)
+			return
+		}
+		writeError(w, http.StatusBadRequest, "invalid_scope", "Tilecast for iOS needs the read, write, and admin scopes.")
+		return
+	}
 	if issueSession {
 		pending, err := s.enrollmentPending(r.Context(), user, s.mfaPolicy(r))
 		if err != nil {
@@ -334,6 +351,19 @@ func (s *server) oauthIOSSession(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 	writeIOSCredential(w, tokens, issueSession)
+}
+
+// grantCoversStudioSession reports whether grant holds every scope that a
+// Studio session implies. A session passes requireScope for any scope, so
+// a grant that lacks one must not start a session.
+func grantCoversStudioSession(grant oauth.Grant) bool {
+	principal := auth.Principal{CredentialKind: auth.CredentialKindGrant, Scopes: grant.Scopes}
+	for scope := range oauth.Scopes {
+		if !principal.GrantsScope(scope) {
+			return false
+		}
+	}
+	return true
 }
 
 // writeIOSCredential answers an iOS bootstrap with the grant's native

@@ -669,6 +669,11 @@
         "fallbackText": {
           "type": "string",
           "maxLength": 240
+        },
+        "maxItems": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000
         }
       }
     },

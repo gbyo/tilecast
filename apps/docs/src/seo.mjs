@@ -22,7 +22,7 @@ export function productSchema(description, stableTag) {
       "@id": projectId,
       name: "Tilecast",
       url: `${site}/`,
-      logo: `${site}/favicon.png`,
+      logo: `${site}/tilecast-mark-512.png`,
       sameAs: ["https://github.com/gbyo/tilecast"],
     },
     {

@@ -24,7 +24,8 @@ for (const entry of manifest.files) {
     throw new Error("Invalid runtime manifest path: " + entry.path);
   }
   const body = await fs.readFile(path.join(runtimeDir, entry.path));
-  if (body.length !== entry.bytes) throw new Error("Runtime file size mismatch");
+  if (body.length !== entry.bytes)
+    throw new Error("Runtime file size mismatch");
   runtimeFiles.set("/" + entry.path, body);
 }
 const types = {

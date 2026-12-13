@@ -6,7 +6,8 @@
 
 /// `MAJOR.MINOR.PATCH` with an optional `-prerelease` of plain
 /// characters: the server's envelope version pattern, mirrored exactly
-/// so the player refuses what the server refuses.
+/// so the player refuses what the server refuses. A core part has no leading
+/// zero, so `0.026.0` cannot take the version code of `0.26.0`.
 pub fn is_version_name(value: &str) -> bool {
     if value.is_empty() || value.len() > 64 {
         return false;
@@ -25,7 +26,10 @@ pub fn is_version_name(value: &str) -> bool {
     parts.next().is_none()
         && triple.into_iter().all(|part| {
             part.is_some_and(|digits| {
-                !digits.is_empty() && digits.len() <= 9 && digits.bytes().all(|b| b.is_ascii_digit())
+                !digits.is_empty()
+                    && digits.len() <= 9
+                    && digits.bytes().all(|b| b.is_ascii_digit())
+                    && (digits == "0" || !digits.starts_with('0'))
             })
         })
 }
@@ -232,6 +236,9 @@ mod tests {
         assert!(!is_version_name("1.2.3-rc_1"));
         assert!(!is_version_name("v1.2.3"));
         assert!(!is_version_name("1.2.3 "));
+        assert!(is_version_name("0.0.0"));
+        assert!(!is_version_name("0.026.0"), "a leading zero would share the code of 0.26.0");
+        assert!(!is_version_name("01.2.3-rc.1"));
         assert!(!is_version_name(&format!("1.2.{}-{}", "3".repeat(60), "x".repeat(10))));
     }
 }

@@ -7,6 +7,25 @@ import { hasCapability } from "../auth/capabilities";
 
 export const SCREEN_STATUS_REFRESH_MS = 10_000;
 
+/** A separate display cannot use the Server's own loopback address. */
+export function isLoopbackAddress(address: string) {
+  try {
+    const hostname = new URL(address).hostname.replace(/\.$/, "");
+    // The URL parser writes an IPv4-mapped address in hexadecimal, so
+    // [::ffff:127.0.0.1] arrives as [::ffff:7f00:1].
+    const mapped = /^\[::ffff:([0-9a-f]{1,4}):[0-9a-f]{1,4}\]$/i.exec(hostname);
+    return (
+      hostname === "localhost" ||
+      hostname.endsWith(".localhost") ||
+      hostname === "[::1]" ||
+      /^127(?:\.\d+){3}$/.test(hostname) ||
+      (mapped?.[1] !== undefined && Number.parseInt(mapped[1], 16) >> 8 === 127)
+    );
+  } catch {
+    return false;
+  }
+}
+
 /** The account may change screen settings, commands, and maintenance. */
 export const canManageScreens = (status?: AuthStatus) =>
   hasCapability(status, "screen.manage");

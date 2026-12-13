@@ -313,6 +313,27 @@ func TestProjectMultiDatasetDocument(t *testing.T) {
 	}
 }
 
+// A date-aware structured Source caches more records than it shows, so its maximum item
+// count travels with the date policy for the Player to apply after selection.
+func TestProjectDataDocumentCarriesDateSelectionMaxItems(t *testing.T) {
+	project := func(t *testing.T, maxItems string) *DocumentDateSelection {
+		t.Helper()
+		document, err := projectDataDocument(json.RawMessage(`{"fields":[{"key":"date","label":"Date","type":"date"}],"records":[{"id":"r1","values":{"date":"2026-11-30"}}],"dateSelection":{"enabled":true,"timezone":"UTC","mode":"today","excludePast":false,"noMatchBehavior":"empty"},"dateField":"date"` + maxItems + `}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return document.Datasets[0].DateSelection
+	}
+	if selection := project(t, `,"maxItems":20`); selection == nil || selection.MaxItems != 20 {
+		t.Fatalf("selection=%#v", selection)
+	}
+	selection := project(t, "")
+	encoded, _ := json.Marshal(selection)
+	if selection == nil || strings.Contains(string(encoded), "maxItems") {
+		t.Fatalf("a projection without a limit added one: %s", encoded)
+	}
+}
+
 func TestProjectDataDocumentRejectsInvalidSemanticRole(t *testing.T) {
 	for _, role := range []string{"Headline", "_headline", "news-role", strings.Repeat("a", 41)} {
 		t.Run(role, func(t *testing.T) {

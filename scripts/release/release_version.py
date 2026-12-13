@@ -15,6 +15,7 @@ all compare. The rule, in full:
   Beta 1, Beta 2, Stable, then the next version strictly increase, so a Beta
   can update to the next Beta or to Stable.
 * No code exceeds 2100000000, the Android versionCode ceiling.
+* No number in a name has a leading zero, so no two names share a code.
 
 packages/player-contracts/fixtures/release-versions.json is the corpus that
 every implementation of this rule runs: this file, the Go server
@@ -34,9 +35,11 @@ MAXIMUM_CODE = 2_100_000_000
 BETA_SLOT_MAXIMUM = 98
 STABLE_SLOT = 99
 
-VERSION_NAME = re.compile(r"[0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9}(?:-[0-9A-Za-z.]+)?")
+# A core part has no leading zero, so 0.026.0 cannot take the code of 0.26.0.
+CORE_PART = r"(?:0|[1-9][0-9]{0,8})"
+VERSION_NAME = re.compile(rf"{CORE_PART}\.{CORE_PART}\.{CORE_PART}(?:-[0-9A-Za-z.]+)?")
 BETA_SUFFIX = re.compile(r"beta\.([1-9][0-9]?)")
-TAG = re.compile(r"v(?P<version>[0-9]+\.[0-9]+\.[0-9]+(?:-beta\.[1-9][0-9]?)?)")
+TAG = re.compile(rf"v(?P<version>{CORE_PART}\.{CORE_PART}\.{CORE_PART}(?:-beta\.[1-9][0-9]?)?)")
 
 
 class Version:
@@ -95,7 +98,7 @@ def parse_tag(tag):
     """
     match = TAG.fullmatch(tag or "")
     if not match:
-        raise ValueError("release tag must use vX.Y.Z or vX.Y.Z-beta.N")
+        raise ValueError("release tag must use vX.Y.Z or vX.Y.Z-beta.N, with no leading zero in a number")
     parsed = parse_version(match.group("version"))
     if parsed is None or not parsed.unified:
         raise ValueError(

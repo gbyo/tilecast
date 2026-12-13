@@ -864,6 +864,9 @@
     "pairDetail_other": "{{count}} solicitudes de vinculación pendientes"
   },
   "firstRun": {
+    "checkDisplay": "Comprueba la pantalla y ábrela en Studio para ver el diagnóstico.",
+    "waiting": "Esperando a que este reproductor confirme la reproducción.",
+    "readiness": "Comprobar el inicio, las copias de seguridad y la recuperación",
     "title": "Empieza con Tilecast",
     "description": "Conecta tu primera pantalla y reproduce contenido.",
     "dismiss": "Ocultar guía de configuración",

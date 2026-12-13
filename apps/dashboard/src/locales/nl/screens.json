@@ -4,6 +4,7 @@
     "body": "Stuur dit Studio-adres naar het scherm. Je moet het scherm na verbinding nog goedkeuren.",
     "send": "Adres versturen",
     "sent": "Adres verstuurd. Wacht tot op het scherm een koppelcode van zes tekens verschijnt. Voer die hieronder in of scan de nieuwe QR-code.",
+    "notArrived": "Als het scherm in plaats daarvan een nieuwe installatiecode van acht tekens toont, is het adres niet aangekomen. Scan de nieuwe QR-code opnieuw of voer hieronder de koppelcode van zes tekens van het scherm in.",
     "expired": "Deze code is gebruikt of verlopen. Als het scherm een koppelcode toont, ga hieronder verder. Scan anders de huidige installatie-QR-code.",
     "failed": "Verzending kon niet worden bevestigd. Controleer het scherm voordat je opnieuw probeert of voer het adres op het scherm in.",
     "httpsRequired": "Instellen met de telefoon vereist HTTPS. Voer het adres in op het scherm.",
@@ -881,7 +882,7 @@
     "wrongServer": "Deze QR-code behoort toe aan een andere Tilecast-server."
   },
   "success": {
-    "title": "“{{name}}” gekoppeld",
+    "title": "‘{{name}}’ goedgekeurd",
     "body": "De speler kan nu verbinding maken met Tilecast.",
     "openScreen": "Scherm openen",
     "done": "Klaar"
@@ -1743,7 +1744,7 @@
     "connect": "Verbinden met deze server",
     "connectDescription": "Als Tilecast Player deze server niet vindt, voer dan het onderstaande adres in.",
     "copyServer": "Serveradres kopiëren",
-    "codeHint": "Ga door wanneer het scherm een koppelcode toont.",
+    "codeHint": "Stel in via de telefoon met HTTPS of rechtstreeks op het scherm. Ga verder met de koppelcode van zes tekens.",
     "migrateGuide": "Bestaande speler migreren",
     "haveCode": "Ik heb een koppelcode",
     "continue": "Doorgaan",
