@@ -2,7 +2,12 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { join } from "node:path";
 import { setupCode } from "./environment.mjs";
-import { stubManaged, stubRecovery, type ManagedState } from "./managed";
+import {
+  stubCloudflare,
+  stubManaged,
+  stubRecovery,
+  type ManagedState,
+} from "./managed";
 
 // Accessibility of the Tilecast Managed journeys in Studio: first-run setup
 // with a setup code, restore during setup, System overview, network,
@@ -259,6 +264,59 @@ test.describe("an installed Managed host", () => {
     await page.keyboard.press("Enter");
     await expect(heading).toBeHidden();
     await expect(open).toBeFocused();
+  });
+
+  test("automatic Cloudflare setup returns to first-run setup at the new address", async ({
+    page,
+  }) => {
+    await stubManaged(page, connected);
+    await stubCloudflare(page);
+    await page.goto("/welcome?step=network");
+    await page.getByRole("button", { name: "Set up remote access" }).click();
+    await expect(
+      page.getByRole("radio", { name: /Automatic Cloudflare setup/ }),
+    ).toBeChecked();
+    await expectAccessible(page, "Cloudflare choice");
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+
+    // Studio runs on a loopback address here, which is a secure context.
+    const token = page.getByLabel("API token");
+    await expect(token).toBeVisible();
+    await expectAccessible(page, "Cloudflare authorization");
+    await token.fill("cf-api-token-0123456789abcdefghijklmnopqrstuv");
+    await page.getByRole("button", { name: "Verify token" }).click();
+    await expect(page.getByLabel("Public name")).toHaveValue("signage");
+    await expectAccessible(page, "Cloudflare name");
+    await page.getByRole("button", { name: "Check name" }).click();
+    await expect(
+      page.getByRole("radio", {
+        name: /Screens at this site use the local network/,
+      }),
+    ).toBeChecked();
+    await page.getByRole("button", { name: "Check", exact: true }).click();
+    await expect(
+      page.getByText("tilecast-signage-example-org-1a2b3c4d"),
+    ).toBeVisible();
+    await expectAccessible(page, "Cloudflare review");
+    await page.getByRole("button", { name: "Start setup" }).click();
+
+    const confirm = page.getByRole("button", {
+      name: "Keep this address",
+    });
+    await expect(confirm).toBeVisible();
+    await expectAccessible(page, "Cloudflare confirmation");
+    await confirm.click();
+    await expect(
+      page.getByText("Remote access is ready at signage.example.org"),
+    ).toBeVisible();
+    await page.getByRole("link", { name: "Continue setup" }).click();
+    await expect(page).toHaveURL(/\/welcome\?step=network$/);
+    await expect(
+      page.getByText("https://signage.example.org").first(),
+    ).toBeVisible();
+    await expect(
+      page.getByText("http://192.168.1.10:8080").first(),
+    ).toBeVisible();
   });
 
   test("the update review dialog keeps focus and returns it", async ({

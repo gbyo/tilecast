@@ -50,6 +50,7 @@ var LinkOperations = []string{
 	"status", "diagnostics", "jobs", "resources", "logs",
 	"repair", "restart", "email-settings", "tuning-settings",
 	"network", "network-interfaces", "network-plan", "network-change", "network-confirm", "network-cancel",
+	"network-cloudflare",
 	"updates", "update-check", "update-plan", "update-install", "update-policy", "update-recover", "supervisor-update",
 	"backup-offsite", "backup-offsite-configure", "backup-offsite-host-key", "backup-offsite-copy",
 	"backup-offsite-check", "backup-offsite-snapshots", "backup-offsite-stage", "backup-offsite-prune",
@@ -67,6 +68,10 @@ var cooldowns = map[string]time.Duration{
 	// A plan resolves DNS and reads host listeners, but changes nothing.
 	"network-plan":   2 * time.Second,
 	"network-cancel": 5 * time.Second,
+	// Each Cloudflare request is a few API calls; the limits keep a
+	// client from turning Studio into a request loop against the API.
+	"network-cloudflare-authorize": 5 * time.Second,
+	"network-cloudflare-hostname":  time.Second,
 	// A release check refreshes signed metadata from the Internet.
 	"update-check":   60 * time.Second,
 	"update-plan":    10 * time.Second,
@@ -146,6 +151,15 @@ func (s *LinkServer) Handler() http.Handler {
 	mux.HandleFunc("POST /v1/network/changes", s.versioned(s.changeNetwork))
 	mux.HandleFunc("POST /v1/network/transaction/confirm", s.versioned(s.confirmNetwork))
 	mux.HandleFunc("POST /v1/network/transaction/cancel", s.versioned(s.cancelNetwork))
+	mux.HandleFunc("POST /v1/network/cloudflare/authorization", s.versioned(s.authorizeCloudflare))
+	mux.HandleFunc("GET /v1/network/cloudflare/authorization", s.versioned(s.getCloudflareAuthorization))
+	mux.HandleFunc("DELETE /v1/network/cloudflare/authorization", s.versioned(s.forgetCloudflareAuthorization))
+	mux.HandleFunc("POST /v1/network/cloudflare/hostname", s.versioned(s.checkCloudflareHostname))
+	mux.HandleFunc("POST /v1/network/cloudflare/plan", s.versioned(s.planCloudflare))
+	mux.HandleFunc("POST /v1/network/cloudflare/provision", s.versioned(s.provisionCloudflare))
+	mux.HandleFunc("POST /v1/network/cloudflare/cancel", s.versioned(s.cancelCloudflare))
+	mux.HandleFunc("POST /v1/network/cloudflare/cleanup", s.versioned(s.cleanupCloudflare))
+	mux.HandleFunc("POST /v1/network/cloudflare/dismiss", s.versioned(s.dismissCloudflare))
 	s.registerUpdateRoutes(mux)
 	s.registerRecoveryRoutes(mux)
 	// Everything else, including every management socket operation, does
