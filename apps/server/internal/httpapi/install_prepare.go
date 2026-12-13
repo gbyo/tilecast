@@ -98,12 +98,13 @@ func (s *server) setupPreparationState(ctx context.Context, device setupDevice, 
 	}
 	result := setupPreparation{ReleaseID: &candidate.ID, VersionName: candidate.VersionName, SizeBytes: candidate.SizeBytes}
 	switch {
-	case candidate.CacheStatus == "downloading":
+	case candidate.CacheStatus == "downloading" && !candidate.Abandoned:
 		result.State = preparationPreparing
 		result.DownloadedBytes = candidate.DownloadedBytes
 	case start && s.updates.ManifestKeyConfigured() && s.startPlayerReleaseCache(ctx, candidate.ID):
 		result.State = preparationPreparing
-	case candidate.VerificationStatus == "failed" || candidate.CacheStatus == "failed":
+	// A download the Server stopped during can be retried, so it fails.
+	case candidate.Abandoned || candidate.VerificationStatus == "failed" || candidate.CacheStatus == "failed":
 		result.State = preparationFailed
 	default:
 		result.State = preparationIdle

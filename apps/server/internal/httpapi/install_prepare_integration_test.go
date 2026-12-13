@@ -142,6 +142,27 @@ func TestSetupPreparationFetchesTheNewestStablePlayer(t *testing.T) {
 		default:
 		}
 
+		// A Server that stopped mid-download leaves a claim no worker holds.
+		// Progress reports it as failed so setup offers Retry, and Retry
+		// downloads again instead of waiting on the old claim.
+		if _, err := env.pool.Exec(context.Background(), `UPDATE player_releases SET cache_status='downloading',verification_status='verified_manifest',cache_downloaded_bytes=2,updated_at=now() - make_interval(secs => $2) WHERE id=$1`, stable, updates.AbandonedCacheAge.Seconds()+60); err != nil {
+			t.Fatal(err)
+		}
+		if code, got := state(false, android); code != http.StatusOK || got.State != preparationFailed {
+			t.Fatalf("abandoned download progress = %d %+v", code, got)
+		}
+		if code, got := state(true, android); code != http.StatusOK || got.State != preparationPreparing {
+			t.Fatalf("retrying an abandoned download = %d %+v", code, got)
+		}
+		select {
+		case url := <-provider.opened:
+			if url != "https://example.invalid/"+stable.String() {
+				t.Fatalf("retry downloaded %q", url)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatal("retrying an abandoned download did not download")
+		}
+
 		// A cached Stable release is ready without another download.
 		_ = insert(599999, "stable", "cached", "verified", true)
 		if code, got := state(true, android); code != http.StatusOK || got.State != preparationReady {

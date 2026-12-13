@@ -320,14 +320,15 @@ func (s *server) cachePlayerRelease(w http.ResponseWriter, r *http.Request) {
 
 // startPlayerReleaseCache claims a listed release for download and caches it
 // in the background. It returns false when the release is already cached,
-// already downloading, or unknown.
+// downloading in a live worker, or unknown. A claim left by a Server that
+// stopped mid-download is taken over, so the download can run again.
 func (s *server) startPlayerReleaseCache(ctx context.Context, id uuid.UUID) bool {
 	var status string
-	if err := s.db.QueryRow(ctx, `UPDATE player_releases SET cache_status='downloading',cache_downloaded_bytes=0,verification_status='verified_manifest',verification_error=NULL,updated_at=now() WHERE id=$1 AND verification_status IN('verified_manifest','failed') AND cache_status<>'downloading' RETURNING cache_status`, id).Scan(&status); err != nil {
+	if err := s.db.QueryRow(ctx, `UPDATE player_releases SET cache_status='downloading',cache_downloaded_bytes=0,verification_status='verified_manifest',verification_error=NULL,updated_at=now() WHERE id=$1 AND verification_status IN('verified_manifest','failed') AND (cache_status<>'downloading' OR updated_at < now() - make_interval(secs => $2)) RETURNING cache_status`, id, updates.AbandonedCacheAge.Seconds()).Scan(&status); err != nil {
 		return false
 	}
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
+		ctx, cancel := context.WithTimeout(context.Background(), updates.CacheTimeout)
 		defer cancel()
 		s.cachePlayerReleaseArtifact(ctx, id)
 	}()

@@ -3,6 +3,7 @@ package updates
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -11,6 +12,15 @@ import (
 // ErrNoSetupCandidate means the release list has no Stable Player for the
 // requested device.
 var ErrNoSetupCandidate = errors.New("no Stable Player release is listed for this device")
+
+// CacheTimeout bounds one release download, from claim to verified file.
+const CacheTimeout = 15 * time.Minute
+
+// AbandonedCacheAge is how long a download claim can go without progress
+// before no worker can still hold it. Progress writes refresh the claim, and
+// a worker gives up after CacheTimeout, so an older claim was left by a
+// Server that stopped mid-download and may be claimed again.
+const AbandonedCacheAge = CacheTimeout + time.Minute
 
 // SetupCandidate is the newest listed Stable release that setup can cache for
 // one device. Its cache state says whether a download is needed.
@@ -21,6 +31,8 @@ type SetupCandidate struct {
 	DownloadedBytes    int64
 	CacheStatus        string
 	VerificationStatus string
+	// Abandoned marks a download claim that no worker holds any more.
+	Abandoned bool
 }
 
 // SetupFamilyArchitectures lists the devices setup can prepare. Android has
@@ -49,11 +61,12 @@ func (s *Service) LatestSetupCandidate(ctx context.Context, family, architecture
 		return SetupCandidate{}, ErrNoSetupCandidate
 	}
 	var candidate SetupCandidate
-	err := s.db.QueryRow(ctx, `SELECT id,version_name,apk_size,cache_downloaded_bytes,cache_status,verification_status
+	err := s.db.QueryRow(ctx, `SELECT id,version_name,apk_size,cache_downloaded_bytes,cache_status,verification_status,
+			cache_status='downloading' AND updated_at < now() - make_interval(secs => $3)
 		FROM player_releases
 		WHERE channel='stable' AND player_family=$1 AND ($2='' OR architecture=$2)
-		ORDER BY version_code DESC, id LIMIT 1`, family, architecture).
-		Scan(&candidate.ID, &candidate.VersionName, &candidate.SizeBytes, &candidate.DownloadedBytes, &candidate.CacheStatus, &candidate.VerificationStatus)
+		ORDER BY version_code DESC, id LIMIT 1`, family, architecture, AbandonedCacheAge.Seconds()).
+		Scan(&candidate.ID, &candidate.VersionName, &candidate.SizeBytes, &candidate.DownloadedBytes, &candidate.CacheStatus, &candidate.VerificationStatus, &candidate.Abandoned)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return SetupCandidate{}, ErrNoSetupCandidate
 	}
