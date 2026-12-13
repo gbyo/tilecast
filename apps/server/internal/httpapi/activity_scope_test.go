@@ -477,3 +477,55 @@ func TestIncidentLabelsRespectScreenScope(t *testing.T) {
 		}
 	})
 }
+
+// An incident keeps the location id its screen had, and that id has no
+// foreign key, so it outlives the location. A whole-fleet breakdown keeps a
+// deleted location's incidents apart from incidents that never had a
+// location. A scoped account still cannot tell a hidden location apart.
+func TestIncidentAnalyticsKeepsDeletedLocationsApart(t *testing.T) {
+	withActivityDatabase(t, func(env activityTestEnvironment) {
+		ctx := context.Background()
+		inScope, _, scoped := scopedActivityFixture(t, env)
+		scoped = scopedAdministrator(t, env, scoped)
+		var org uuid.UUID
+		if err := env.pool.QueryRow(ctx, `SELECT organization_id FROM screens WHERE id=$1`, inScope).Scan(&org); err != nil {
+			t.Fatal(err)
+		}
+		gone := uuid.New()
+		if _, err := env.pool.Exec(ctx, `INSERT INTO locations(id,organization_id,name) VALUES($1,$2,'Building A')`, gone, org); err != nil {
+			t.Fatal(err)
+		}
+		for range 2 {
+			id := insertScopeIncident(t, env, &inScope, "playback", "At Building A")
+			if _, err := env.pool.Exec(ctx, `UPDATE incidents SET location_id=$2 WHERE id=$1`, id, gone); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for range 3 {
+			id := insertScopeIncident(t, env, &inScope, "playback", "Never had a location")
+			if _, err := env.pool.Exec(ctx, `UPDATE incidents SET location_id=NULL WHERE id=$1`, id); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, err := env.pool.Exec(ctx, `DELETE FROM locations WHERE id=$1`, gone); err != nil {
+			t.Fatal(err)
+		}
+
+		counts := func(session auth.Session) map[string]int {
+			t.Helper()
+			var data incidentAnalytics
+			decodeActivityData(t, callScopedActivity(t, env.server.incidentAnalytics, session, http.MethodGet, "/api/v1/activity/incidents/analytics?range=24h", nil), &data)
+			counts := map[string]int{}
+			for _, item := range data.ByLocation {
+				counts[item.Key] += int(item.Count)
+			}
+			return counts
+		}
+		if owner := counts(env.owner); owner[gone.String()] != 2 || owner[""] != 3 {
+			t.Fatalf("owner analytics locations=%v, want 2 at the deleted location and 3 with none", owner)
+		}
+		if narrowed := counts(scoped); narrowed[gone.String()] != 0 || narrowed[""] != 5 {
+			t.Fatalf("scoped analytics locations=%v, want all 5 in the empty bucket", narrowed)
+		}
+	})
+}
