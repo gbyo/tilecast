@@ -81,9 +81,24 @@ func (r rbacResponse) code() string {
 
 func withRBACEnvironment(t *testing.T, run func(*rbacEnvironment)) {
 	t.Helper()
+	withRBACEnvironmentPool(t, "", run)
+}
+
+// withRBACEnvironmentPool is withRBACEnvironment with extra connection
+// parameters, such as pool_max_conns=1, on the server's pool.
+func withRBACEnvironmentPool(t *testing.T, poolParameters string, run func(*rbacEnvironment)) {
+	t.Helper()
 	databaseURL := os.Getenv("TEST_DATABASE_URL")
 	if databaseURL == "" {
 		t.Skip("TEST_DATABASE_URL is not set")
+	}
+	serverURL := databaseURL
+	if poolParameters != "" {
+		separator := "?"
+		if strings.Contains(serverURL, "?") {
+			separator = "&"
+		}
+		serverURL += separator + poolParameters
 	}
 	ctx := context.Background()
 	lockPool, err := pgxpool.New(ctx, databaseURL)
@@ -103,7 +118,7 @@ func withRBACEnvironment(t *testing.T, run func(*rbacEnvironment)) {
 	if err = database.Migrate(ctx, databaseURL); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
-	pool, err := database.Open(ctx, databaseURL)
+	pool, err := database.Open(ctx, serverURL)
 	if err != nil {
 		t.Fatal(err)
 	}

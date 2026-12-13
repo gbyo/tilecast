@@ -9,6 +9,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
 )
 
@@ -389,8 +390,8 @@ func (s *server) resetUserFactors(w http.ResponseWriter, r *http.Request) {
 	}
 	// The reach check runs while the reset holds the account row, so an
 	// access change made meanwhile either waits for the reset or is seen here.
-	err = s.auth.ResetFactorsChecked(r.Context(), id, &actor.ID, func(context.Context) error {
-		refusal, err := s.accountOutsideReach(r, principal, id)
+	err = s.auth.ResetFactorsChecked(r.Context(), id, &actor.ID, func(_ context.Context, tx pgx.Tx) error {
+		refusal, err := s.accountOutsideReach(r, tx, principal, id)
 		if err == nil && refusal != nil {
 			return refusal
 		}

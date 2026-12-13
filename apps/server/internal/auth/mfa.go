@@ -300,8 +300,9 @@ func (s *Service) ResetFactors(ctx context.Context, userID uuid.UUID, actorID *u
 // ResetFactorsChecked is ResetFactors with an authorization check that runs
 // while the reset holds the account row. An access change to the account
 // waits for that row, so check sees the account's current access, and the
-// reset clears nothing when check returns an error, which it passes on.
-func (s *Service) ResetFactorsChecked(ctx context.Context, userID uuid.UUID, actorID *uuid.UUID, check func(context.Context) error) error {
+// reset clears nothing when check returns an error, which it passes on. check
+// reads through the reset's transaction, so it needs no second connection.
+func (s *Service) ResetFactorsChecked(ctx context.Context, userID uuid.UUID, actorID *uuid.UUID, check func(context.Context, pgx.Tx) error) error {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin factor reset: %w", err)
@@ -312,7 +313,7 @@ func (s *Service) ResetFactorsChecked(ctx context.Context, userID uuid.UUID, act
 		return fmt.Errorf("lock factor reset account: %w", err)
 	}
 	if check != nil {
-		if err := check(ctx); err != nil {
+		if err := check(ctx, tx); err != nil {
 			return err
 		}
 	}

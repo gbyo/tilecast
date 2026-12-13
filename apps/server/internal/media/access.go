@@ -90,8 +90,19 @@ func (s *Service) AccessFor(ctx context.Context, user uuid.UUID, owner bool) (Ac
 	return accessFor(ctx, s.db, user)
 }
 
-type queryRower interface {
+// RowQuerier is the single-row read side of a pool or transaction.
+type RowQuerier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+type queryRower = RowQuerier
+
+// AccessForIn is AccessFor reading through db, such as an open transaction.
+func AccessForIn(ctx context.Context, db RowQuerier, user uuid.UUID, owner bool) (Access, error) {
+	if owner {
+		return FullAccess(user), nil
+	}
+	return accessFor(ctx, db, user)
 }
 
 func accessFor(ctx context.Context, db queryRower, user uuid.UUID) (Access, error) {
@@ -373,11 +384,17 @@ func (s *Service) ContentAccessPolicyFor(ctx context.Context, user uuid.UUID) (C
 // actor holds it, and otherwise only folders inside the actor's access and
 // tags the actor may apply. A missing policy grants nothing.
 func (s *Service) AccessWithin(ctx context.Context, actorAccess Access, user uuid.UUID) (bool, error) {
+	return AccessWithinIn(ctx, s.db, actorAccess, user)
+}
+
+// AccessWithinIn is AccessWithin reading through db, such as an open
+// transaction.
+func AccessWithinIn(ctx context.Context, db RowQuerier, actorAccess Access, user uuid.UUID) (bool, error) {
 	if actorAccess.LibraryAll && actorAccess.TagsAll {
 		return true, nil
 	}
 	var library, tags string
-	err := s.db.QueryRow(ctx, `SELECT library_mode,tag_mode FROM user_content_access WHERE user_id=$1`, user).Scan(&library, &tags)
+	err := db.QueryRow(ctx, `SELECT library_mode,tag_mode FROM user_content_access WHERE user_id=$1`, user).Scan(&library, &tags)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return true, nil
 	}
@@ -389,7 +406,7 @@ func (s *Service) AccessWithin(ctx context.Context, actorAccess Access, user uui
 			return false, nil
 		}
 		var outside bool
-		if err := s.db.QueryRow(ctx, `SELECT EXISTS(
+		if err := db.QueryRow(ctx, `SELECT EXISTS(
 			SELECT 1 FROM user_content_folder_grants g
 			WHERE g.user_id=$1 AND g.folder_id NOT IN (`+AccessibleFoldersSQL("$2")+`))`,
 			user, actorAccess.UserID).Scan(&outside); err != nil {
@@ -404,7 +421,7 @@ func (s *Service) AccessWithin(ctx context.Context, actorAccess Access, user uui
 			return false, nil
 		}
 		var outside bool
-		if err := s.db.QueryRow(ctx, `SELECT EXISTS(
+		if err := db.QueryRow(ctx, `SELECT EXISTS(
 			SELECT 1 FROM user_content_tag_grants g
 			WHERE g.user_id=$1 AND g.tag_id NOT IN (SELECT tag_id FROM user_content_tag_grants WHERE user_id=$2))`,
 			user, actorAccess.UserID).Scan(&outside); err != nil {
@@ -484,7 +501,13 @@ func contentAccessDelegable(ctx context.Context, tx queryRower, actorAccess Acce
 // ContentAccessDelegable reports, as ReplaceContentAccess would, whether
 // actorAccess could grant input. It writes nothing.
 func (s *Service) ContentAccessDelegable(ctx context.Context, actorAccess Access, input ContentAccessInput) error {
-	_, _, err := contentAccessDelegable(ctx, s.db, actorAccess, input)
+	return ContentAccessDelegableIn(ctx, s.db, actorAccess, input)
+}
+
+// ContentAccessDelegableIn is ContentAccessDelegable reading through db, such
+// as an open transaction.
+func ContentAccessDelegableIn(ctx context.Context, db RowQuerier, actorAccess Access, input ContentAccessInput) error {
+	_, _, err := contentAccessDelegable(ctx, db, actorAccess, input)
 	return err
 }
 

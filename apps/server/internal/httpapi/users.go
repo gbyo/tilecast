@@ -267,7 +267,7 @@ func (s *server) updateUser(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
-	if !s.accountWithinReach(w, r, principal, id) {
+	if !s.accountWithinReach(w, r, tx, principal, id) {
 		return
 	}
 	lastOwner, err := removesLastActiveOwner(r.Context(), tx, id, body.Role != auth.RoleOwner || !active)
@@ -523,7 +523,7 @@ func (s *server) canManageBoth(w http.ResponseWriter, r *http.Request, principal
 			return false
 		}
 	}
-	return s.accountWithinReach(w, r, principal, target)
+	return s.accountWithinReach(w, r, s.db, principal, target)
 }
 
 // accountRefusal is why a manager may not manage an existing account.
@@ -537,27 +537,29 @@ func (refusal *accountRefusal) Error() string { return refusal.message }
 // its password and resetting its sign-in methods, which lets the manager act as
 // that account, so its role being delegable is not enough. A grant whose
 // location or Display Group no longer exists reaches nothing and does not
-// count. An account is always within its own reach.
-func (s *server) accountOutsideReach(r *http.Request, principal auth.Principal, target uuid.UUID) (*accountRefusal, error) {
+// count. An account is always within its own reach. It reads through db, the
+// pool or the caller's open transaction, so a caller that holds a connection
+// needs no second one.
+func (s *server) accountOutsideReach(r *http.Request, db authz.Querier, principal auth.Principal, target uuid.UUID) (*accountRefusal, error) {
 	if principal.User.ID == target {
 		return nil, nil
 	}
-	screens, err := authz.LivePolicyFor(r.Context(), s.db, target)
+	screens, err := authz.LivePolicyFor(r.Context(), db, target)
 	if err != nil {
 		return nil, err
 	}
-	err = s.authorizer().Delegable(r.Context(), authz.ActorFor(principal), authz.PolicyInput{Mode: screens.Mode, Grants: screens.Grants})
+	err = authz.New(db).Delegable(r.Context(), authz.ActorFor(principal), authz.PolicyInput{Mode: screens.Mode, Grants: screens.Grants})
 	switch {
 	case errors.Is(err, authz.ErrDelegation):
 		return &accountRefusal{"screen_scope_delegation", "You cannot manage that account because it reaches screens outside the access you can grant."}, nil
 	case err != nil:
 		return nil, err
 	}
-	actorAccess, err := s.contentAccess(r)
+	actorAccess, err := media.AccessForIn(r.Context(), db, principal.User.ID, principal.IsOwner())
 	if err != nil {
 		return nil, err
 	}
-	within, err := s.media.AccessWithin(r.Context(), actorAccess, target)
+	within, err := media.AccessWithinIn(r.Context(), db, actorAccess, target)
 	if err != nil {
 		return nil, err
 	}
@@ -568,9 +570,10 @@ func (s *server) accountOutsideReach(r *http.Request, principal auth.Principal, 
 }
 
 // accountWithinReach writes the response and returns false when
-// accountOutsideReach refuses principal the account target.
-func (s *server) accountWithinReach(w http.ResponseWriter, r *http.Request, principal auth.Principal, target uuid.UUID) bool {
-	refusal, err := s.accountOutsideReach(r, principal, target)
+// accountOutsideReach refuses principal the account target. db is the pool or
+// the caller's open transaction.
+func (s *server) accountWithinReach(w http.ResponseWriter, r *http.Request, db authz.Querier, principal auth.Principal, target uuid.UUID) bool {
+	refusal, err := s.accountOutsideReach(r, db, principal, target)
 	switch {
 	case err != nil:
 		s.internalError(w, r, err)
@@ -589,10 +592,15 @@ func (s *server) accountWithinReach(w http.ResponseWriter, r *http.Request, prin
 // the password could not grant. Otherwise the change waits until someone sets
 // a new password. Exactly one of screens and content is the new policy. It
 // returns false when it has already written the response.
+//
+// It holds the account row FOR NO KEY UPDATE until tx ends, so two access
+// changes for the account, or a change and a password set, run one after the
+// other, and each checks the policy the other left. Every read goes through
+// tx, so the check needs no second connection.
 func (s *server) delegatedCredentialsAllow(w http.ResponseWriter, r *http.Request, tx pgx.Tx, target uuid.UUID, screens *authz.PolicyInput, content *media.ContentAccessInput) bool {
 	ctx := r.Context()
 	var setter *uuid.UUID
-	if err := tx.QueryRow(ctx, `SELECT credentials_set_by FROM users WHERE id=$1 FOR SHARE`, target).Scan(&setter); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT credentials_set_by FROM users WHERE id=$1 FOR NO KEY UPDATE`, target).Scan(&setter); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			writeError(w, http.StatusNotFound, "user_not_found", "That account no longer exists.")
 			return false
@@ -605,17 +613,17 @@ func (s *server) delegatedCredentialsAllow(w http.ResponseWriter, r *http.Reques
 	}
 	grants := func(actor uuid.UUID, owner bool) (bool, error) {
 		if screens != nil {
-			err := s.authorizer().Delegable(ctx, authz.Actor{UserID: actor, Owner: owner}, *screens)
+			err := authz.New(tx).Delegable(ctx, authz.Actor{UserID: actor, Owner: owner}, *screens)
 			if errors.Is(err, authz.ErrDelegation) {
 				return false, nil
 			}
 			return err == nil, err
 		}
-		access, err := s.media.AccessFor(ctx, actor, owner)
+		access, err := media.AccessForIn(ctx, tx, actor, owner)
 		if err != nil {
 			return false, err
 		}
-		err = s.media.ContentAccessDelegable(ctx, access, *content)
+		err = media.ContentAccessDelegableIn(ctx, tx, access, *content)
 		var delegation *media.AccessDelegationError
 		if errors.As(err, &delegation) {
 			return false, nil
