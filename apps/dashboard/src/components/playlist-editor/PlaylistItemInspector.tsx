@@ -1,4 +1,5 @@
 import { AlertCircle, Info, Trash2, X } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PlaylistItem, PlaylistItemInput } from "../../api/types";
 import { useFormatLocale } from "../../i18n";
@@ -399,6 +400,7 @@ export function PlaylistItemInspectorBody({
           <FieldGroup className="gap-4">
             {item.assetType === "layout" ? (
               <SecondsField
+                key={item.id}
                 id="layout-duration"
                 label={t("inspector.layoutDuration")}
                 value={item.durationMs ?? 30_000}
@@ -445,6 +447,7 @@ export function PlaylistItemInspectorBody({
                 </Field>
                 {item.durationMs != null && (
                   <SecondsField
+                    key={item.id}
                     id="fixed-duration"
                     label={t("inspector.fixedDuration")}
                     value={item.durationMs}
@@ -455,6 +458,7 @@ export function PlaylistItemInspectorBody({
               </>
             ) : playlistItemUsesFixedDuration(item) ? (
               <SecondsField
+                key={item.id}
                 id={item.assetType === "image" ? "image-duration" : "duration"}
                 label={
                   item.assetType === "image"
@@ -472,13 +476,16 @@ export function PlaylistItemInspectorBody({
             ) : (
               <div className="grid grid-cols-2 gap-4">
                 <SecondsField
+                  key={item.id}
                   id="start"
                   label={t("inspector.startLabel")}
                   value={item.videoStartOffsetMs ?? 0}
                   disabled={!editable || usesPlayerDefaults}
                   onChange={(value) => set("videoStartOffsetMs", value)}
+                  allowZero
                 />
                 <SecondsField
+                  key={item.id}
                   id="end"
                   label={t("inspector.endLabel")}
                   value={item.videoEndOffsetMs}
@@ -516,27 +523,13 @@ export function PlaylistItemInspectorBody({
                   <FieldLabel htmlFor="inspector-volume">
                     {t("inspector.volumeLabel")}
                   </FieldLabel>
-                  <div className="flex items-center gap-3">
-                    <Slider
-                      id="inspector-volume"
-                      aria-label={t("inspector.volumeAria")}
-                      min={0}
-                      max={1}
-                      step={0.05}
-                      value={[item.volume]}
-                      disabled={!editable || usesPlayerDefaults}
-                      onValueChange={(next) =>
-                        set(
-                          "volume",
-                          Number(Array.isArray(next) ? (next[0] ?? 0) : next),
-                        )
-                      }
-                      className="flex-1"
-                    />
-                    <output className="w-12 shrink-0 text-right text-sm tabular-nums">
-                      {Math.round(item.volume * 100)}%
-                    </output>
-                  </div>
+                  <VolumeSlider
+                    key={item.id}
+                    value={item.volume}
+                    label={t("inspector.volumeAria")}
+                    disabled={!editable || usesPlayerDefaults}
+                    onChange={(value) => set("volume", value)}
+                  />
                 </Field>
               </FieldGroup>
             </FieldSet>
@@ -623,6 +616,53 @@ export function PlaylistItemInspectorBody({
   );
 }
 
+// VolumeSlider follows the thumb locally while it moves and saves once, when
+// the change is committed. The saved value shows again once it changes. Like
+// SecondsField, it is keyed by item.
+function VolumeSlider({
+  value,
+  label,
+  disabled,
+  onChange,
+}: {
+  value: number;
+  label: string;
+  disabled: boolean;
+  onChange: (value: number) => void;
+}) {
+  const [draft, setDraft] = useState({ base: value, volume: value });
+  const volume = draft.base === value ? draft.volume : value;
+  const read = (next: number | readonly number[]) =>
+    Number(Array.isArray(next) ? (next[0] ?? 0) : next);
+  return (
+    <div className="flex items-center gap-3">
+      <Slider
+        id="inspector-volume"
+        aria-label={label}
+        min={0}
+        max={1}
+        step={0.05}
+        value={[volume]}
+        disabled={disabled}
+        onValueChange={(next) => setDraft({ base: value, volume: read(next) })}
+        onValueCommitted={(next) => {
+          const committed = read(next);
+          if (committed !== value) onChange(committed);
+        }}
+        className="flex-1"
+      />
+      <output className="w-12 shrink-0 text-right text-sm tabular-nums">
+        {Math.round(volume * 100)}%
+      </output>
+    </div>
+  );
+}
+
+// SecondsField keeps the typed text locally and saves it on blur or Enter, so
+// a save in flight never replaces a half-typed value. A value the Server
+// rejects (empty where a value is required, or zero where it must be
+// positive) is not sent: the field shows the saved value again. Callers key
+// it by item, so a draft never carries over to another item.
 function SecondsField({
   id,
   label,
@@ -630,6 +670,7 @@ function SecondsField({
   disabled,
   readOnly = false,
   optional = false,
+  allowZero = false,
   onChange,
 }: {
   id: string;
@@ -638,10 +679,26 @@ function SecondsField({
   disabled: boolean;
   readOnly?: boolean;
   optional?: boolean;
+  allowZero?: boolean;
   onChange: (value: number | undefined) => void;
 }) {
   const { t } = useTranslation("playlists");
   const fieldId = `inspector-seconds-${id}`;
+  const saved = value == null ? "" : String(value / 1000);
+  const [draft, setDraft] = useState({ base: saved, text: saved });
+  const text = draft.base === saved ? draft.text : saved;
+  const commit = () => {
+    const typed = text.trim();
+    if (!typed) {
+      if (optional && value != null) onChange(undefined);
+      else setDraft({ base: saved, text: saved });
+      return;
+    }
+    const ms = Math.round(Number(typed) * 1000);
+    if (Number.isFinite(ms) && (allowZero ? ms >= 0 : ms > 0) && ms !== value)
+      onChange(ms);
+    else setDraft({ base: saved, text: saved });
+  };
   return (
     <Field>
       <FieldLabel htmlFor={fieldId}>
@@ -661,15 +718,15 @@ function SecondsField({
             min="0"
             step="0.1"
             disabled={disabled}
-            value={value == null ? "" : value / 1000}
-            onChange={(event) => {
-              if (!event.target.value) {
-                onChange(undefined);
-                return;
-              }
-              const seconds = Number(event.target.value);
-              if (Number.isFinite(seconds) && seconds >= 0) {
-                onChange(Math.round(seconds * 1000));
+            value={text}
+            onChange={(event) =>
+              setDraft({ base: saved, text: event.target.value })
+            }
+            onBlur={commit}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                event.currentTarget.blur();
               }
             }}
           />
