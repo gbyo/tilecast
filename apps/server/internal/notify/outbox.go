@@ -122,6 +122,11 @@ func categoryForIncidentType(incidentType string) string {
 	}
 }
 
+// incidentsStudioPath is the Studio page for incidents. Studio has one
+// Activity route and picks the tab from the query; it has no per-incident
+// page in the browser, so the link opens the Incidents tab.
+const incidentsStudioPath = "/activity?tab=incidents"
+
 func (t incidentTransition) event() Event {
 	where := t.screenName
 	if where != "" && t.locationName != "" {
@@ -149,7 +154,7 @@ func (t incidentTransition) event() Event {
 		"incidentId":   t.incidentID.String(),
 		"incidentType": t.incidentTyp,
 		"transition":   t.kind,
-		"studioPath":   "/activity/incidents",
+		"studioPath":   incidentsStudioPath,
 	}
 	if t.screenID != nil {
 		payload["screenId"] = t.screenID.String()
@@ -168,6 +173,6 @@ func (t incidentTransition) event() Event {
 		Body:          body,
 		OccurredAt:    t.at,
 		Payload:       payload,
-		URL:           "/activity/incidents",
+		URL:           incidentsStudioPath,
 	}
 }
