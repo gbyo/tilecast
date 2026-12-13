@@ -11,7 +11,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
 import { Spinner } from "../components/ui/spinner";
-import { contentQueries } from "../data/content";
+import { contentKeys, contentQueries } from "../data/content";
 import { screenKeys } from "../data/screens";
 import { apiErrorMessage, useFormatLocale } from "../i18n";
 import {
@@ -213,7 +213,7 @@ function RemoveTestImage({
       saveTestAsset(screenId, undefined);
       clearSetupIntent(screenId);
       setConfirming(false);
-      await queryClient.invalidateQueries({ queryKey: ["assets"] });
+      await queryClient.invalidateQueries({ queryKey: contentKeys.assets });
     },
   });
   if (!confirming)
