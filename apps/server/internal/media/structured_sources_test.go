@@ -62,6 +62,19 @@ func TestStructuredSourceParsers(t *testing.T) {
 	}
 }
 
+func TestCSVParserIgnoresLeadingByteOrderMark(t *testing.T) {
+	config := StructuredSourceConfig{MaxItems: 10, Sort: "source", Mapping: &StructuredMapping{Title: "Name", Subtitle: "Room"}}
+	for _, body := range []string{
+		"\ufeffName,Room\nLunch,Cafeteria\n",
+		"\ufeff\"Name\",\"Room\"\nLunch,Cafeteria\n",
+	} {
+		records, err := parseCSVRecords([]byte(body), config)
+		if err != nil || len(records) != 1 || records[0].Title != "Lunch" || records[0].Subtitle != "Cafeteria" {
+			t.Fatalf("body=%q records=%#v err=%v", body, records, err)
+		}
+	}
+}
+
 func TestFeedParserNormalizesAtomMediaAndDeduplicatesEntries(t *testing.T) {
 	config := StructuredSourceConfig{MaxItems: 10, Sort: "source"}
 	raw := []byte(`<?xml version="1.0"?>

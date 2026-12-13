@@ -422,12 +422,15 @@ func parseCSVRecords(body []byte, c StructuredSourceConfig) ([]StructuredRecord,
 	if !utf8.Valid(body) {
 		return nil, errors.New("CSV must use UTF-8 encoding")
 	}
-	reader := csv.NewReader(strings.NewReader(string(body)))
+	// Published spreadsheets commonly start with a UTF-8 byte order mark. Remove it
+	// so that the first header matches its mapping and a quoted first header parses.
+	text := strings.TrimPrefix(string(body), "\ufeff")
+	reader := csv.NewReader(strings.NewReader(text))
 	reader.FieldsPerRecord = -1
 	if c.Delimiter != "" {
 		reader.Comma = []rune(c.Delimiter)[0]
 	} else {
-		reader.Comma = detectDelimiter(string(body))
+		reader.Comma = detectDelimiter(text)
 	}
 	rows, err := reader.ReadAll()
 	if err != nil {
