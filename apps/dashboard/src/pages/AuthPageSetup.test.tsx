@@ -144,6 +144,8 @@ describe("guided first-install setup", () => {
     );
     expect(requests).toHaveLength(0);
     expect(screen.queryByDisplayValue("a very long password")).toBeNull();
+    // Review lists the answers, never the password as text.
+    expect(document.body.textContent).not.toContain("a very long password");
     await userEvent.click(
       screen.getByRole("button", { name: "Edit Organization" }),
     );
@@ -297,7 +299,8 @@ describe("guided first-install setup", () => {
       ownerName: "Ada Lovelace",
       username: "ada",
       password: "a very long password",
-      setupCode: "k7qm-4rtx-9wzc",
+      // The account request carries the code as the Server compares it.
+      setupCode: "K7QM4RTX9WZC",
     });
     expect(codeChecks).toEqual([
       { setupCode: "k7qm-4rtx-9wzd" },

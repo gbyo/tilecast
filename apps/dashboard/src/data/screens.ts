@@ -2,7 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { archivedScreens } from "../api/archivedScreens";
 import { getScreenPlaybackPlan } from "../api/domains/playbackPlan";
-import type { AuthStatus, Screen } from "../api/types";
+import type { AuthStatus } from "../api/types";
 import { hasCapability } from "../auth/capabilities";
 
 export const SCREEN_STATUS_REFRESH_MS = 10_000;
@@ -11,28 +11,19 @@ export const SCREEN_STATUS_REFRESH_MS = 10_000;
 export function isLoopbackAddress(address: string) {
   try {
     const hostname = new URL(address).hostname.replace(/\.$/, "");
+    // The URL parser writes an IPv4-mapped address in hexadecimal, so
+    // [::ffff:127.0.0.1] arrives as [::ffff:7f00:1].
+    const mapped = /^\[::ffff:([0-9a-f]{1,4}):[0-9a-f]{1,4}\]$/i.exec(hostname);
     return (
       hostname === "localhost" ||
       hostname.endsWith(".localhost") ||
       hostname === "[::1]" ||
-      /^127(?:\.\d+){3}$/.test(hostname)
+      /^127(?:\.\d+){3}$/.test(hostname) ||
+      (mapped?.[1] !== undefined && Number.parseInt(mapped[1], 16) >> 8 === 127)
     );
   } catch {
     return false;
   }
-}
-
-/** Approval can precede enrollment. Prefer a paired Player over a pending one. */
-export function firstSetupScreen(screens: readonly Screen[]) {
-  return (
-    screens.find(
-      (screen) =>
-        screen.hasActiveCredential &&
-        screen.status !== "awaiting_player" &&
-        screen.status !== "revoked" &&
-        screen.status !== "disabled",
-    ) ?? screens.find((screen) => screen.status === "awaiting_player")
-  );
 }
 
 /** The account may change screen settings, commands, and maintenance. */
