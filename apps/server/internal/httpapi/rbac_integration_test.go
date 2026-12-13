@@ -81,9 +81,24 @@ func (r rbacResponse) code() string {
 
 func withRBACEnvironment(t *testing.T, run func(*rbacEnvironment)) {
 	t.Helper()
+	withRBACEnvironmentPool(t, "", run)
+}
+
+// withRBACEnvironmentPool is withRBACEnvironment with extra connection
+// parameters, such as pool_max_conns=1, on the server's pool.
+func withRBACEnvironmentPool(t *testing.T, poolParameters string, run func(*rbacEnvironment)) {
+	t.Helper()
 	databaseURL := os.Getenv("TEST_DATABASE_URL")
 	if databaseURL == "" {
 		t.Skip("TEST_DATABASE_URL is not set")
+	}
+	serverURL := databaseURL
+	if poolParameters != "" {
+		separator := "?"
+		if strings.Contains(serverURL, "?") {
+			separator = "&"
+		}
+		serverURL += separator + poolParameters
 	}
 	ctx := context.Background()
 	lockPool, err := pgxpool.New(ctx, databaseURL)
@@ -103,7 +118,7 @@ func withRBACEnvironment(t *testing.T, run func(*rbacEnvironment)) {
 	if err = database.Migrate(ctx, databaseURL); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
-	pool, err := database.Open(ctx, databaseURL)
+	pool, err := database.Open(ctx, serverURL)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -813,11 +828,28 @@ func TestPrivilegeEscalationIsRefused(t *testing.T) {
 		// A restricted administrator can grant only inside its own access.
 		env.must("restrict admin", owner.put("/api/v1/users/"+adminID+"/content-access", map[string]any{"libraryMode": "restricted", "tagMode": "all", "folderIds": []string{room}}), http.StatusOK)
 		deskID := env.id(env.must("desk user", owner.post("/api/v1/users", map[string]any{"name": "Desk 2", "username": "desk2", "password": env.password, "role": mediaRole}), http.StatusCreated))
+		// Nor can it take over an account that reaches more of the library.
+		outOfReach := func(label string, response rbacResponse) {
+			t.Helper()
+			if response.status != http.StatusForbidden || response.code() != "content_access_delegation" {
+				t.Fatalf("%s = %d %s", label, response.status, response.raw)
+			}
+		}
+		deskPassword := map[string]any{"name": "Desk 2", "username": "desk2", "role": mediaRole, "password": "a-new-password-for-desk"}
+		outOfReach("restricted admin sets whole-library password", admin.patch("/api/v1/users/"+deskID, deskPassword))
+		outOfReach("restricted admin resets whole-library sign-in", admin.post("/api/v1/users/"+deskID+"/security/reset", nil))
 		if response := admin.put("/api/v1/users/"+deskID+"/content-access", map[string]any{"libraryMode": "all", "tagMode": "all"}); response.status != http.StatusForbidden || response.code() != "content_access_delegation" {
 			t.Fatalf("restricted admin grants all = %d %s", response.status, response.raw)
 		}
 		env.must("restricted admin grants other room", admin.put("/api/v1/users/"+deskID+"/content-access", map[string]any{"libraryMode": "restricted", "tagMode": "all", "folderIds": []string{other}}), http.StatusForbidden)
+		env.must("owner grants other room", owner.put("/api/v1/users/"+deskID+"/content-access", map[string]any{"libraryMode": "restricted", "tagMode": "all", "folderIds": []string{other}}), http.StatusOK)
+		outOfReach("restricted admin resets other-room sign-in", admin.post("/api/v1/users/"+deskID+"/security/reset", nil))
 		env.must("restricted admin grants own room", admin.put("/api/v1/users/"+deskID+"/content-access", map[string]any{"libraryMode": "restricted", "tagMode": "all", "folderIds": []string{room}}), http.StatusOK)
+		env.must("restricted admin resets own-room sign-in", admin.post("/api/v1/users/"+deskID+"/security/reset", nil), http.StatusNoContent)
+		env.must("restricted admin sets own-room password", admin.patch("/api/v1/users/"+deskID, deskPassword), http.StatusOK)
+		env.must("restrict admin tags", owner.put("/api/v1/users/"+adminID+"/content-access", map[string]any{"libraryMode": "restricted", "tagMode": "restricted", "folderIds": []string{room}}), http.StatusOK)
+		outOfReach("tag-restricted admin resets every-tag sign-in", admin.post("/api/v1/users/"+deskID+"/security/reset", nil))
+		env.must("restore admin tags", owner.put("/api/v1/users/"+adminID+"/content-access", map[string]any{"libraryMode": "restricted", "tagMode": "all", "folderIds": []string{room}}), http.StatusOK)
 
 		// A restricted account creates others restricted by default.
 		created := env.must("restricted admin creates", admin.post("/api/v1/users", map[string]any{"name": "Default", "username": "default", "password": env.password, "role": "viewer"}), http.StatusCreated)

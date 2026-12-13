@@ -22795,6 +22795,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description Another account set this account's password and could not grant this access (credentials_reset_required). Set a new password for the account first. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Mode missing (screen_access_mode_required), grants invalid (scope_invalid), or the account is an Owner (owner_not_scopable) */
       422: {
         headers: {
@@ -22900,6 +22907,13 @@ export interface operations {
       };
       /** @description User not found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Another account set this account's password and could not grant this access (credentials_reset_required). Set a new password for the account first. */
+      409: {
         headers: {
           [name: string]: unknown;
         };

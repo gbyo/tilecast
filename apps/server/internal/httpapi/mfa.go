@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -8,6 +9,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
 )
 
@@ -386,7 +388,21 @@ func (s *server) resetUserFactors(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusForbidden, "insufficient_role", "Only an Owner may reset sign-in security for an Owner or Administrator.")
 		return
 	}
-	if err := s.auth.ResetFactors(r.Context(), id, &actor.ID); err != nil {
+	// The reach check runs while the reset holds the account row, so an
+	// access change made meanwhile either waits for the reset or is seen here.
+	err = s.auth.ResetFactorsChecked(r.Context(), id, &actor.ID, func(_ context.Context, tx pgx.Tx) error {
+		refusal, err := s.accountOutsideReach(r, tx, principal, id)
+		if err == nil && refusal != nil {
+			return refusal
+		}
+		return err
+	})
+	var refusal *accountRefusal
+	switch {
+	case errors.As(err, &refusal):
+		writeError(w, http.StatusForbidden, refusal.code, refusal.message)
+		return
+	case err != nil:
 		s.internalError(w, r, err)
 		return
 	}

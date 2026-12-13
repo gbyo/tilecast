@@ -145,6 +145,21 @@ An account must not give another account more authority than it holds.
 - Only the Owner may assign the built-in Owner and Administrator roles.
 - An account may assign a role only when the role is within what the account
   may grant. The refusal code is `role_delegation`.
+- An account may edit, deactivate, or delete another account, or reset its
+  sign-in methods, only when that account's screen access and content access
+  are within what the account may grant. Otherwise the Server answers
+  `403 screen_scope_delegation` or `403 content_access_delegation`. Setting a
+  password or resetting sign-in methods lets the manager sign in as the
+  account, so an account with wider access must first be narrowed with the
+  screen-scopes or content-access endpoint. A grant whose location or Display
+  Group was deleted reaches nothing and does not count. The Server checks
+  again while it holds the account, so an access change made at the same time
+  either waits for the password change or reset, or refuses it.
+- The Server records which account last set another account's password. An
+  access change for that account must only narrow it, or give it nothing the
+  account that set the password could grant. Otherwise the Server answers
+  `409 credentials_reset_required`, and someone with the wider access first
+  sets a new password. Recovering the host password clears the record.
 - No account may change its own role (`cannot_change_own_role`), its own
   content access, or its own screen access (`cannot_scope_self`). This rule
   applies to Owners. To step down, an Owner asks another Owner to change the
