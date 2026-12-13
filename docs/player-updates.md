@@ -378,6 +378,7 @@ Studio disallows a canary selection that contains already-current screens.
 The server chooses canaries only among eligible screens, in screen ID order.
 Incompatible and already-current screens are never canaries.
 If the canary size is not smaller than the eligible count, the deployment rolls out to every target at once.
+The next cohort starts once every canary has installed, or, for a download-only rollout, once every canary has verified the download and reports ready.
 
 After creation, Studio closes the workflow and opens the new deployment.
 Players retrieve artifacts from their paired Tilecast Server.

@@ -47,7 +47,12 @@ func (f *edgeFixture) makeCurrent(t *testing.T, screen uuid.UUID) {
 
 func (f *edgeFixture) deployCanary(t *testing.T, release uuid.UUID, size int, screens ...uuid.UUID) canaryDeployment {
 	t.Helper()
-	body, _ := json.Marshal(deploymentInput{ReleaseID: release, Name: "Canary", Mode: "install_now", ScreenIDs: screens, CanarySize: size})
+	return f.deployCanaryMode(t, release, "install_now", size, screens...)
+}
+
+func (f *edgeFixture) deployCanaryMode(t *testing.T, release uuid.UUID, mode string, size int, screens ...uuid.UUID) canaryDeployment {
+	t.Helper()
+	body, _ := json.Marshal(deploymentInput{ReleaseID: release, Name: "Canary", Mode: mode, ScreenIDs: screens, CanarySize: size})
 	request := httptest.NewRequest(http.MethodPost, "/api/v1/update-deployments", bytes.NewReader(body))
 	request = requestWithTestPrincipal(request, auth.Session{User: auth.User{ID: f.user, Role: "owner"}})
 	response := httptest.NewRecorder()
@@ -166,5 +171,42 @@ func TestCanaryWithoutEnoughInstallableTargetsRollsOutFully(t *testing.T) {
 	}
 	if f.isCanary(t, created.ID, screens[1]) || f.state(t, created.ID, screens[1]) != "pending" {
 		t.Fatalf("only installable target: canary=%v state=%s", f.isCanary(t, created.ID, screens[1]), f.state(t, created.ID, screens[1]))
+	}
+}
+
+func TestDownloadOnlyCanaryReleasesHeldTargetsWhenReady(t *testing.T) {
+	f := newEdgeFixture(t)
+	release := f.edgeRelease(t, "x86_64")
+	screens := f.edgeScreensByID(t, 3)
+	f.makeCurrent(t, screens[0])
+	created := f.deployCanaryMode(t, release, "download_only", 1, screens...)
+	if !f.isCanary(t, created.ID, screens[1]) || f.state(t, created.ID, screens[2]) != "held" {
+		t.Fatalf("canary not chosen among installable targets: canary=%v held=%s", f.isCanary(t, created.ID, screens[1]), f.state(t, created.ID, screens[2]))
+	}
+	// A download-only canary stops at ready; that releases the held screen.
+	for _, body := range []string{`{"state":"downloading"}`, `{"state":"ready"}`} {
+		if code := f.report(t, created.ID, screens[1], body); code != http.StatusOK {
+			t.Fatalf("report %s status=%d", body, code)
+		}
+	}
+	if _, phase, _ := f.rollout(t, created.ID); phase != "full" {
+		t.Fatalf("ready download-only canary did not promote the rollout: %s", phase)
+	}
+	if state := f.state(t, created.ID, screens[2]); state != "pending" {
+		t.Fatalf("held target not released: %s", state)
+	}
+
+	// A ready report does not count for a rollout that installs.
+	screens = f.edgeScreensByID(t, 2)
+	created = f.deployCanary(t, release, 1, screens...)
+	if code := f.report(t, created.ID, screens[0], `{"state":"ready"}`); code != http.StatusOK {
+		t.Fatalf("ready report status=%d", code)
+	}
+	if _, phase, _ := f.rollout(t, created.ID); phase != "canary" {
+		t.Fatalf("install rollout promoted at ready: %s", phase)
+	}
+	f.server.advanceCanaryDeploymentsForScreen(f.ctx, screens[0])
+	if state := f.state(t, created.ID, screens[1]); state != "held" {
+		t.Fatalf("held target released at ready for an install rollout: %s", state)
 	}
 }

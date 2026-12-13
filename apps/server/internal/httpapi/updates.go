@@ -989,6 +989,11 @@ func (s *server) playerUpdateStatus(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"data": map[string]any{"state": body.State}})
 }
 
+// canaryDoneSQL is true when the canary row st of deployment d has finished:
+// installed, already current, or, for a download-only rollout, verified and
+// ready to install.
+const canaryDoneSQL = `(st.state IN('succeeded','already_current') OR (d.mode='download_only' AND st.state='ready'))`
+
 func (s *server) advanceCanaryDeployment(ctx context.Context, deployment uuid.UUID, failed bool) {
 	var phase string
 	if s.db.QueryRow(ctx, `SELECT rollout_phase FROM update_deployments WHERE id=$1 AND status='active'`, deployment).Scan(&phase) != nil || phase != "canary" {
@@ -998,8 +1003,10 @@ func (s *server) advanceCanaryDeployment(ctx context.Context, deployment uuid.UU
 		_, _ = s.db.Exec(ctx, `UPDATE update_deployments SET status='paused',rollout_phase='paused',paused_at=now(),pause_reason='A canary player reported an update failure.' WHERE id=$1 AND status='active'`, deployment)
 		return
 	}
+	// A download-only rollout never installs, so its canaries finish at a
+	// verified ready report rather than at succeeded.
 	var remaining int
-	_ = s.db.QueryRow(ctx, `SELECT count(*) FROM screen_update_states WHERE deployment_id=$1 AND is_canary AND state NOT IN('succeeded','already_current')`, deployment).Scan(&remaining)
+	_ = s.db.QueryRow(ctx, `SELECT count(*) FROM screen_update_states st JOIN update_deployments d ON d.id=st.deployment_id WHERE st.deployment_id=$1 AND st.is_canary AND NOT `+canaryDoneSQL, deployment).Scan(&remaining)
 	if remaining != 0 {
 		return
 	}
@@ -1033,7 +1040,7 @@ func (s *server) advanceCanaryDeployment(ctx context.Context, deployment uuid.UU
 }
 
 func (s *server) advanceCanaryDeploymentsForScreen(ctx context.Context, screen uuid.UUID) {
-	rows, err := s.db.Query(ctx, `SELECT DISTINCT d.id FROM update_deployments d JOIN screen_update_states current ON current.deployment_id=d.id AND current.screen_id=$1 AND current.is_canary WHERE d.status='active' AND d.rollout_phase='canary' AND current.state IN('succeeded','already_current') AND NOT EXISTS(SELECT 1 FROM screen_update_states remaining WHERE remaining.deployment_id=d.id AND remaining.is_canary AND remaining.state NOT IN('succeeded','already_current'))`, screen)
+	rows, err := s.db.Query(ctx, `SELECT DISTINCT d.id FROM update_deployments d JOIN screen_update_states st ON st.deployment_id=d.id AND st.screen_id=$1 AND st.is_canary WHERE d.status='active' AND d.rollout_phase='canary' AND `+canaryDoneSQL+` AND NOT EXISTS(SELECT 1 FROM screen_update_states st WHERE st.deployment_id=d.id AND st.is_canary AND NOT `+canaryDoneSQL+`)`, screen)
 	if err != nil {
 		return
 	}
