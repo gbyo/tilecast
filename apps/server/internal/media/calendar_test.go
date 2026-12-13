@@ -47,6 +47,38 @@ func TestParseCalendarSupportsAllDayEvents(t *testing.T) {
 	}
 }
 
+func TestParseCalendarSkipsEventWithInvalidRecurrence(t *testing.T) {
+	ics := "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n" +
+		"BEGIN:VEVENT\r\nUID:broken\r\nDTSTART:20261202T090000Z\r\nRRULE:FREQ=SOMETIMES\r\nSUMMARY:Broken\r\nEND:VEVENT\r\n" +
+		"BEGIN:VEVENT\r\nUID:assembly\r\nDTSTART:20261203T090000Z\r\nDTEND:20261203T100000Z\r\nSUMMARY:Assembly\r\nEND:VEVENT\r\n" +
+		"END:VCALENDAR\r\n"
+	events, err := ParseCalendar([]byte(ics), "District", time.UTC, time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC), time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC))
+	if err != nil || len(events) != 1 || events[0].Title != "Assembly" {
+		t.Fatalf("events=%#v err=%v", events, err)
+	}
+}
+
+func TestParseCalendarCapKeepsEarliestEvents(t *testing.T) {
+	// The busy recurring event comes first in the file and alone exceeds the cap.
+	ics := "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n" +
+		"BEGIN:VEVENT\r\nUID:later\r\nDTSTART:20270201T000000Z\r\nDURATION:PT1M\r\nRRULE:FREQ=MINUTELY;COUNT=2500\r\nSUMMARY:Later\r\nEND:VEVENT\r\n" +
+		"BEGIN:VEVENT\r\nUID:soon\r\nDTSTART:20261202T090000Z\r\nDTEND:20261202T100000Z\r\nSUMMARY:Soon\r\nEND:VEVENT\r\n" +
+		"END:VCALENDAR\r\n"
+	events, err := ParseCalendar([]byte(ics), "District", time.UTC, time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC), time.Date(2027, 3, 1, 0, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(events) != calendarMaxParsedEvents {
+		t.Fatalf("got %d events, want %d", len(events), calendarMaxParsedEvents)
+	}
+	if events[0].Title != "Soon" {
+		t.Fatalf("first event = %#v, want the earliest event", events[0])
+	}
+	if want := time.Date(2027, 2, 1, 0, calendarMaxParsedEvents-2, 0, 0, time.UTC); !events[len(events)-1].Start.Equal(want) {
+		t.Fatalf("last event starts %s, want %s", events[len(events)-1].Start, want)
+	}
+}
+
 func TestCalendarURLBlocksPrivateNetworksByDefault(t *testing.T) {
 	service := &Service{cfg: Config{SourceFetch: SourceFetchPolicy{Timeout: time.Second}}}
 	if _, err := service.validateSourceURL(context.Background(), "http://127.0.0.1/calendar.ics"); err == nil || !strings.Contains(err.Error(), "public Source URLs") {

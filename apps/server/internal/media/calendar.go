@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -28,6 +29,8 @@ const (
 	calendarWindowDays    = 90
 	calendarMaxFeeds      = 8
 	calendarMaxEvents     = 100
+	// calendarMaxParsedEvents bounds the occurrences kept from one feed.
+	calendarMaxParsedEvents = 2000
 )
 
 type SourceFetchPolicy struct {
@@ -295,7 +298,9 @@ func ParseCalendar(body []byte, calendarName string, loc *time.Location, windowS
 		if event.Props.Get(ical.PropRecurrenceRule) != nil {
 			set, recurrenceErr := event.RecurrenceSet(loc)
 			if recurrenceErr != nil {
-				return nil, recurrenceErr
+				// One unreadable recurrence must not discard the rest of the feed.
+				slog.Warn("calendar event skipped because its recurrence is invalid", "calendar", calendarName, "uid", uid, "error", recurrenceErr)
+				continue
 			}
 			occurrences = set.Between(windowStart, windowEnd, true)
 		}
@@ -318,18 +323,28 @@ func ParseCalendar(body []byte, calendarName string, loc *time.Location, windowS
 				Location:           sanitizeCalendarText(location, 300),
 				DescriptionExcerpt: sanitizeCalendarText(description, 500),
 			})
-			if len(result) >= 2000 {
-				return result, nil
+			if len(result) >= 2*calendarMaxParsedEvents {
+				result = earliestCalendarEvents(result)
 			}
 		}
 	}
-	sort.Slice(result, func(i, j int) bool {
-		if result[i].Start.Equal(result[j].Start) {
-			return result[i].ID < result[j].ID
+	return earliestCalendarEvents(result), nil
+}
+
+// earliestCalendarEvents sorts events by start and keeps the earliest ones up to
+// the parse cap, so the cap drops the events furthest in the future instead of
+// the events that come last in the file.
+func earliestCalendarEvents(events []CalendarEvent) []CalendarEvent {
+	sort.Slice(events, func(i, j int) bool {
+		if events[i].Start.Equal(events[j].Start) {
+			return events[i].ID < events[j].ID
 		}
-		return result[i].Start.Before(result[j].Start)
+		return events[i].Start.Before(events[j].Start)
 	})
-	return result, nil
+	if len(events) > calendarMaxParsedEvents {
+		events = events[:calendarMaxParsedEvents]
+	}
+	return events
 }
 
 var calendarTagPattern = regexp.MustCompile(`<[^>]{0,500}>`)
