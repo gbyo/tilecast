@@ -142,14 +142,26 @@ func (s *server) incidentAnalytics(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// The location join below shows only locations the account may see, so a
+	// scoped account groups by the joined id and a hidden location falls into
+	// the empty bucket. Whole-fleet access hides nothing and groups by the id
+	// the incident stored, which outlives a deleted location: its incidents
+	// stay apart from those that never had a location.
+	locationKey := "COALESCE(l.id::text,'')"
+	locationLabel := "COALESCE(l.name,'No location')"
+	if access.All {
+		locationKey = "COALESCE(i.location_id::text,'')"
+		// A deleted location gets its own label, with the start of its id so
+		// two deleted locations stay apart, instead of reading as no location.
+		locationLabel = "CASE WHEN l.id IS NOT NULL THEN l.name WHEN i.location_id IS NULL THEN 'No location' ELSE 'Deleted location ' || left(i.location_id::text,8) END"
+	}
 	breakdowns := []struct {
 		target *[]incidentBreakdown
 		key    string
 		label  string
 	}{
 		{&data.ByScreen, "COALESCE(i.primary_screen_id::text,'')", "COALESCE(s.name,'Unknown screen')"},
-		// The location join below shows only locations the account may see.
-		{&data.ByLocation, "COALESCE(l.id::text,'')", "COALESCE(l.name,'No location')"},
+		{&data.ByLocation, locationKey, locationLabel},
 		{&data.ByModel, "i.device_model", "COALESCE(NULLIF(i.device_model,''),'Unknown model')"},
 		{&data.ByVersion, "i.player_version", "COALESCE(NULLIF(i.player_version,''),'Unknown version')"},
 		{&data.ByFailure, "i.failure_code", "COALESCE(NULLIF(i.failure_code,''),'No failure code')"},
