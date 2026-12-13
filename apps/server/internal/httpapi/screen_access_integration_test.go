@@ -268,6 +268,30 @@ func TestScreenAccessMatrix(t *testing.T) {
 			}
 		})
 
+		t.Run("screen previews", func(t *testing.T) {
+			// The preview routes serve in front of the main router and decide
+			// the screen like every other screen route.
+			east := "/api/v1/screens/" + f.sEast.String()
+			for label, client := range map[string]*rbacClient{"admin-west": f.adminWest, "viewer-west": f.viewerWest} {
+				for _, response := range []rbacResponse{
+					client.get(east + "/preview"),
+					client.get(east + "/preview/image"),
+					client.post(east+"/preview-session", map[string]any{"forceCapture": true}),
+				} {
+					if response.status != http.StatusNotFound || response.code() != "screen_not_found" {
+						t.Errorf("%s out of reach preview = %d %s", label, response.status, response.raw)
+					}
+				}
+			}
+			if count(`SELECT count(*) FROM screen_previews WHERE screen_id=$1`, f.sEast) != 0 {
+				t.Error("a refused preview session reached the screen")
+			}
+			west := "/api/v1/screens/" + f.sWest.String()
+			env.must("in reach preview", f.viewerWest.get(west+"/preview"), http.StatusOK)
+			env.must("in reach preview session", f.viewerWest.post(west+"/preview-session", map[string]any{"forceCapture": true}), http.StatusOK)
+			env.must("whole fleet preview", f.adminAll.get(east+"/preview"), http.StatusOK)
+		})
+
 		t.Run("screen mutations", func(t *testing.T) {
 			env.must("out of reach rename", f.adminWest.patch("/api/v1/screens/"+f.sEast.String(), map[string]any{"name": "Renamed", "locationId": f.east}), http.StatusNotFound)
 			if count(`SELECT count(*) FROM screens WHERE id=$1 AND name='East Lobby'`, f.sEast) != 1 {

@@ -48,9 +48,14 @@ func (s *server) loginBackgroundRoutes(next http.Handler) http.Handler {
 	router := chi.NewRouter()
 	router.Get("/api/v1/auth/background", s.loginBackgroundImage)
 	router.Head("/api/v1/auth/background", s.loginBackgroundImage)
-	router.With(s.requireSession).Get("/api/v1/settings/login-background", s.getLoginBackground)
-	router.With(s.requireSession, s.requireCapability(auth.CapSettingsManage), s.requireCSRF).Put("/api/v1/settings/login-background", s.putLoginBackground)
-	router.With(s.requireSession, s.requireCapability(auth.CapSettingsManage), s.requireCSRF).Delete("/api/v1/settings/login-background", s.deleteLoginBackground)
+	// The settings routes sit in front of the main router, so they apply the
+	// dashboard group's enrollment and audit gates here.
+	router.Group(func(dashboard chi.Router) {
+		dashboard.Use(s.requireSession, s.requireEnrollment, s.withAuditContext)
+		dashboard.Get("/api/v1/settings/login-background", s.getLoginBackground)
+		dashboard.With(s.requireCapability(auth.CapSettingsManage), s.requireCSRF).Put("/api/v1/settings/login-background", s.putLoginBackground)
+		dashboard.With(s.requireCapability(auth.CapSettingsManage), s.requireCSRF).Delete("/api/v1/settings/login-background", s.deleteLoginBackground)
+	})
 	router.NotFound(next.ServeHTTP)
 	router.MethodNotAllowed(next.ServeHTTP)
 	return router
