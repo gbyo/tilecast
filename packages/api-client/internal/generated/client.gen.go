@@ -115920,6 +115920,9 @@ func ParsePutUserContentAccessResponse(rsp *http.Response) (*PutUserContentAcces
 	case rsp.StatusCode == 404:
 		break // No content-type
 
+	case rsp.StatusCode == 409:
+		break // No content-type
+
 	case rsp.StatusCode == 422:
 		break // No content-type
 
@@ -116014,6 +116017,9 @@ func ParsePutUserScreenScopesResponse(rsp *http.Response) (*PutUserScreenScopesR
 		break // No content-type
 
 	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
 		break // No content-type
 
 	case rsp.StatusCode == 422:

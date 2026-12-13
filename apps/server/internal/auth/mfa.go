@@ -294,6 +294,14 @@ func (s *Service) GenerateRecoveryCodes(ctx context.Context, userID uuid.UUID) (
 // ResetFactors clears every factor for a user and forces re-enrollment. It is
 // the administrator and break-glass recovery path.
 func (s *Service) ResetFactors(ctx context.Context, userID uuid.UUID, actorID *uuid.UUID) error {
+	return s.ResetFactorsChecked(ctx, userID, actorID, nil)
+}
+
+// ResetFactorsChecked is ResetFactors with an authorization check that runs
+// while the reset holds the account row. An access change to the account
+// waits for that row, so check sees the account's current access, and the
+// reset clears nothing when check returns an error, which it passes on.
+func (s *Service) ResetFactorsChecked(ctx context.Context, userID uuid.UUID, actorID *uuid.UUID, check func(context.Context) error) error {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin factor reset: %w", err)
@@ -302,6 +310,11 @@ func (s *Service) ResetFactors(ctx context.Context, userID uuid.UUID, actorID *u
 	// Order resets against session issuance before touching factor rows.
 	if _, err := tx.Exec(ctx, `SELECT id FROM users WHERE id=$1 FOR NO KEY UPDATE`, userID); err != nil {
 		return fmt.Errorf("lock factor reset account: %w", err)
+	}
+	if check != nil {
+		if err := check(ctx); err != nil {
+			return err
+		}
 	}
 	for _, statement := range []string{
 		`DELETE FROM user_totp_factors WHERE user_id=$1`,

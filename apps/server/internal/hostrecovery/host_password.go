@@ -31,7 +31,7 @@ func SetPasswordFromHost(ctx context.Context, db *pgxpool.Pool, userID uuid.UUID
 		return fmt.Errorf("begin password change: %w", err)
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	tag, err := tx.Exec(ctx, `UPDATE users SET password_hash=$2 WHERE id=$1`, userID, hash)
+	tag, err := tx.Exec(ctx, `UPDATE users SET password_hash=$2,credentials_set_by=NULL WHERE id=$1`, userID, hash)
 	if err != nil {
 		return fmt.Errorf("store password: %w", err)
 	}

@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -386,10 +387,21 @@ func (s *server) resetUserFactors(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusForbidden, "insufficient_role", "Only an Owner may reset sign-in security for an Owner or Administrator.")
 		return
 	}
-	if !s.accountWithinReach(w, r, principal, id) {
+	// The reach check runs while the reset holds the account row, so an
+	// access change made meanwhile either waits for the reset or is seen here.
+	err = s.auth.ResetFactorsChecked(r.Context(), id, &actor.ID, func(context.Context) error {
+		refusal, err := s.accountOutsideReach(r, principal, id)
+		if err == nil && refusal != nil {
+			return refusal
+		}
+		return err
+	})
+	var refusal *accountRefusal
+	switch {
+	case errors.As(err, &refusal):
+		writeError(w, http.StatusForbidden, refusal.code, refusal.message)
 		return
-	}
-	if err := s.auth.ResetFactors(r.Context(), id, &actor.ID); err != nil {
+	case err != nil:
 		s.internalError(w, r, err)
 		return
 	}

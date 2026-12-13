@@ -3862,6 +3862,9 @@ paths:
           description: >-
             Insufficient role, own account (cannot_scope_self), or screen access the caller may not delegate (screen_scope_delegation)
         "404": { description: User not found }
+        "409":
+          description: >-
+            Another account set this account's password and could not grant this access (credentials_reset_required). Set a new password for the account first.
         "422":
           description: >-
             Mode missing (screen_access_mode_required), grants invalid (scope_invalid), or the account is an Owner (owner_not_scopable)
@@ -3923,6 +3926,9 @@ paths:
             description: "Insufficient role, own account, or grant outside the caller's access",
           }
         "404": { description: User not found }
+        "409":
+          description: >-
+            Another account set this account's password and could not grant this access (credentials_reset_required). Set a new password for the account first.
         "422": { description: Policy invalid or account not restrictable }
   /api/v1/roles:
     get:

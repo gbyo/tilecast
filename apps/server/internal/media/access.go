@@ -438,14 +438,14 @@ func (s *Service) ReplaceContentAccess(ctx context.Context, actor uuid.UUID, act
 	return tx.Commit(ctx)
 }
 
-// ReplaceContentAccessTx is ReplaceContentAccess inside an open transaction,
-// so account creation can write the policy atomically with the account.
-func ReplaceContentAccessTx(ctx context.Context, tx pgx.Tx, actor uuid.UUID, actorAccess Access, user uuid.UUID, input ContentAccessInput) error {
+// contentAccessDelegable validates input and checks that actorAccess could grant
+// it. It returns the folders and tags the policy grants.
+func contentAccessDelegable(ctx context.Context, tx queryRower, actorAccess Access, input ContentAccessInput) ([]uuid.UUID, []uuid.UUID, error) {
 	if input.LibraryMode != AccessAll && input.LibraryMode != AccessRestricted {
-		return &ConfigurationError{Err: errors.New("libraryMode must be all or restricted")}
+		return nil, nil, &ConfigurationError{Err: errors.New("libraryMode must be all or restricted")}
 	}
 	if input.TagMode != AccessAll && input.TagMode != AccessRestricted {
-		return &ConfigurationError{Err: errors.New("tagMode must be all or restricted")}
+		return nil, nil, &ConfigurationError{Err: errors.New("tagMode must be all or restricted")}
 	}
 	folders, tags := uniqueIDs(input.FolderIDs), uniqueIDs(input.TagIDs)
 	if input.LibraryMode == AccessAll {
@@ -455,28 +455,50 @@ func ReplaceContentAccessTx(ctx context.Context, tx pgx.Tx, actor uuid.UUID, act
 		tags = nil
 	}
 	if len(folders) > 200 || len(tags) > 200 {
-		return &ConfigurationError{Err: errors.New("a policy may grant at most 200 folders and 200 tags")}
+		return nil, nil, &ConfigurationError{Err: errors.New("a policy may grant at most 200 folders and 200 tags")}
 	}
 	if input.LibraryMode == AccessAll && !actorAccess.LibraryAll {
-		return &AccessDelegationError{Reason: "you cannot grant the whole library because your own access is restricted"}
+		return nil, nil, &AccessDelegationError{Reason: "you cannot grant the whole library because your own access is restricted"}
 	}
 	if input.TagMode == AccessAll && !actorAccess.TagsAll {
-		return &AccessDelegationError{Reason: "you cannot grant every tag because your own tags are restricted"}
+		return nil, nil, &AccessDelegationError{Reason: "you cannot grant every tag because your own tags are restricted"}
 	}
 	for _, folder := range folders {
 		id := folder
 		if err := folderWritable(ctx, tx, actorAccess, &id); err != nil {
 			if errors.Is(err, ErrOutOfScope) {
-				return &AccessDelegationError{Reason: "one of the selected folders does not exist or is outside your own access"}
+				return nil, nil, &AccessDelegationError{Reason: "one of the selected folders does not exist or is outside your own access"}
 			}
-			return err
+			return nil, nil, err
 		}
 	}
 	if err := tagsAssignable(ctx, tx, actorAccess, tags); err != nil {
 		if errors.Is(err, ErrTagNotAssignable) {
-			return &AccessDelegationError{Reason: "one of the selected tags does not exist or is outside your own tags"}
+			return nil, nil, &AccessDelegationError{Reason: "one of the selected tags does not exist or is outside your own tags"}
 		}
+		return nil, nil, err
+	}
+	return folders, tags, nil
+}
+
+// ContentAccessDelegable reports, as ReplaceContentAccess would, whether
+// actorAccess could grant input. It writes nothing.
+func (s *Service) ContentAccessDelegable(ctx context.Context, actorAccess Access, input ContentAccessInput) error {
+	_, _, err := contentAccessDelegable(ctx, s.db, actorAccess, input)
+	return err
+}
+
+// ReplaceContentAccessTx is ReplaceContentAccess inside an open transaction,
+// so account creation can write the policy atomically with the account.
+func ReplaceContentAccessTx(ctx context.Context, tx pgx.Tx, actor uuid.UUID, actorAccess Access, user uuid.UUID, input ContentAccessInput) error {
+	folders, tags, err := contentAccessDelegable(ctx, tx, actorAccess, input)
+	if err != nil {
 		return err
+	}
+	// A password set or sign-in reset holds the account row while it checks
+	// the account's access, so the change waits for it, and it sees the change.
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM users WHERE id=$1 FOR SHARE`, user); err != nil {
+		return fmt.Errorf("lock content access account: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO user_content_access(user_id,library_mode,tag_mode,updated_by,updated_at)
