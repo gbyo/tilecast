@@ -279,15 +279,19 @@ export function wallToInstant(wall: string, timezone: string) {
     number,
   ];
   const local = Date.UTC(year, month - 1, day, hour, minute);
-  const first = zoneOffset(local, zone);
-  let guess = local - first;
-  const second = zoneOffset(guess, zone);
-  if (second !== first) {
-    guess -= second - first;
-    const third = zoneOffset(guess, zone);
-    if (third !== second) guess = local - Math.min(second, third);
-  }
-  return new Date(guess).toISOString();
+  // The offsets a day either side are the ones in force before and after any
+  // transition near this wall time. Each gives one candidate instant; keep
+  // those that show this wall time in the zone and take the earlier.
+  const oneDay = 24 * 60 * 60 * 1000;
+  const before = local - zoneOffset(local - oneDay, zone);
+  const after = local - zoneOffset(local + oneDay, zone);
+  const fits = [before, after].filter(
+    (ms) => ms + zoneOffset(ms, zone) === local,
+  );
+  // No fit means the clocks skipped this time: the offset from before the
+  // jump moves it forward by the length of the gap.
+  const instant = fits.length ? Math.min(...fits) : before;
+  return new Date(instant).toISOString();
 }
 
 /** Keep the same wall-clock event when the schedule's timezone changes. */

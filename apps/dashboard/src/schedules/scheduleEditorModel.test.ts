@@ -231,6 +231,35 @@ describe("Wall-clock time in a schedule's timezone", () => {
     );
   });
 
+  it("takes the earlier repeated instant in zones ahead of UTC too", () => {
+    // Clocks go back at 02:00 BST on 2026-10-25; 01:30 happens in BST and GMT.
+    expect(wallToInstant("2026-10-25T01:30", "Europe/London")).toBe(
+      "2026-10-25T00:30:00.000Z",
+    );
+    // Clocks go back at 03:00 CEST on 2026-10-25; 02:30 happens twice.
+    expect(wallToInstant("2026-10-25T02:30", "Europe/Berlin")).toBe(
+      "2026-10-25T00:30:00.000Z",
+    );
+    // Clocks go back at 03:00 AEDT on 2026-04-05; 02:30 happens twice.
+    expect(wallToInstant("2026-04-05T02:30", "Australia/Sydney")).toBe(
+      "2026-04-04T15:30:00.000Z",
+    );
+    // The hour after the repeat is ordinary.
+    expect(wallToInstant("2026-10-25T03:30", "Europe/Berlin")).toBe(
+      "2026-10-25T02:30:00.000Z",
+    );
+  });
+
+  it("moves a spring-forward time ahead in zones ahead of UTC", () => {
+    // 02:30 never happens on 2026-03-29 in Berlin or 2026-10-04 in Sydney.
+    expect(wallToInstant("2026-03-29T02:30", "Europe/Berlin")).toBe(
+      "2026-03-29T01:30:00.000Z",
+    );
+    expect(wallToInstant("2026-10-04T02:30", "Australia/Sydney")).toBe(
+      "2026-10-03T16:30:00.000Z",
+    );
+  });
+
   it("moves a nonexistent spring-forward time into the new hour", () => {
     // 02:30 never happens on 2026-03-08 in New York.
     expect(wallToInstant("2026-03-08T02:30", "America/New_York")).toBe(
