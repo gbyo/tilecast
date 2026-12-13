@@ -290,11 +290,12 @@ func inspectCSV(body []byte, c StructuredSourceConfig) (StructuredInspection, er
 	if !utf8.Valid(body) {
 		return StructuredInspection{}, errors.New("CSV must use UTF-8 encoding")
 	}
-	delimiter := detectDelimiter(string(body))
+	text, _ := csvText(body)
+	delimiter := detectDelimiter(text)
 	if c.Delimiter != "" {
 		delimiter = []rune(c.Delimiter)[0]
 	}
-	reader := csv.NewReader(strings.NewReader(string(body)))
+	reader := csv.NewReader(strings.NewReader(text))
 	reader.FieldsPerRecord = -1
 	reader.Comma = delimiter
 	// Rows are read one at a time and sampled in a single pass. Holding the whole file as

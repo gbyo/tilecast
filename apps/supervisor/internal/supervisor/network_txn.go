@@ -102,7 +102,16 @@ func (s *Supervisor) finishTransaction(record *transactionRecord, phase, code, m
 	if err := s.store.PutNetworkResult(record.View); err != nil {
 		s.logger.Warn("store network change result", "error", err)
 	}
-	return s.secrets.Remove(secrets.NetworkTransaction)
+	if err := s.secrets.Remove(secrets.NetworkTransaction); err != nil {
+		return err
+	}
+	// Cloudflare resources created for this change are kept when it
+	// commits. A rollback removes them once the previous configuration is
+	// applied, so that the connector has stopped.
+	if phase == PhaseCommitted {
+		s.cloudflareNetworkSettled(record.View.ID, true, "", "")
+	}
+	return nil
 }
 
 // pendingNetworkChange refuses other host changes while a network change
@@ -167,91 +176,98 @@ func (s *Supervisor) ChangeNetwork(origin Origin, change NetworkChange) (state.J
 		return state.Job{}, ErrNetworkPending
 	}
 	return s.jobs.Start(jobs.Request{Kind: JobNetworkChange, Requester: origin.Requester, Actor: origin.Actor, Generation: current.Number}, func(ctx context.Context, report *jobs.Reporter) error {
-		if err := s.requireRecoveredSettings(); err != nil {
-			return err
-		}
-		current, err := s.store.Desired()
-		if err != nil {
-			return err
-		}
-		if current.Number != change.Revision {
-			return &jobs.CodedError{Code: "revision_conflict", Message: "The installation configuration changed while this change was waiting"}
-		}
-		next, err := s.prepareNetwork(current, change)
-		if err != nil {
-			return &jobs.CodedError{Code: "invalid_setting", Message: "The network settings are not valid", Err: err}
-		}
-		report.Phase("preflight", 5)
-		checks := s.preflight(ctx, current.Desired, next)
-		now := time.Now().UTC()
-		record := &transactionRecord{
-			View: NetworkTransaction{
-				ID: uuid.NewString(), JobID: report.JobID(), Phase: PhaseApplying,
-				PreviousGeneration: current.Number, PreviousOrigin: current.Desired.PublicURL, CandidateOrigin: next.PublicURL,
-				RequiresConfirmation: requiresConfirmation(current.Desired, next), Checks: checks,
-				Actor: origin.Actor, CreatedAt: now,
-			},
-			Previous: current.Desired,
-		}
-		for _, check := range checks {
-			if check.Status == "fail" {
-				record.View.Phase, record.View.Code = PhaseRejected, check.Code
-				record.View.Message = check.Detail
-				if err := s.store.PutNetworkResult(record.View); err != nil {
-					s.logger.Warn("store network change result", "error", err)
-				}
-				return &jobs.CodedError{Code: "preflight_failed", Message: check.Detail}
-			}
-		}
-		expected := s.loopbackIdentity(ctx, current.Desired)
-
-		// The recovery record exists before the first host change.
-		if token, err := s.readOptionalSecret(secrets.TunnelToken); err != nil {
-			return &jobs.CodedError{Code: "secret_read_failed", Message: "The current tunnel token could not be read", Err: err}
-		} else {
-			record.PreviousToken = token
-		}
-		record.TokenTouched = change.TokenAction == TokenReplace || (next.Network.Remote.Mode != deployment.RemoteCloudflareTunnel && record.PreviousToken != nil)
-		if err := s.writeTransaction(record, true); err != nil {
-			return &jobs.CodedError{Code: "secret_write_failed", Message: "The recovery record could not be stored", Err: err}
-		}
-		if err := report.Checkpoint(CheckpointNetworkPrepared); err != nil {
-			return err
-		}
-
-		apply := func() (state.Generation, error) {
-			switch {
-			case change.TokenAction == TokenReplace:
-				if err := s.secrets.Replace(secrets.TunnelToken, []byte(change.Token)); err != nil {
-					return state.Generation{}, &jobs.CodedError{Code: "secret_write_failed", Message: "The tunnel token could not be stored", Err: err}
-				}
-			case next.Network.Remote.Mode != deployment.RemoteCloudflareTunnel && record.PreviousToken != nil:
-				if err := s.secrets.Remove(secrets.TunnelToken); err != nil {
-					return state.Generation{}, &jobs.CodedError{Code: "secret_write_failed", Message: "The tunnel token could not be removed", Err: err}
-				}
-			}
-			generation, err := s.store.PutDesiredAt(current.Number, next, "network settings changed")
-			if err != nil {
-				return state.Generation{}, &jobs.CodedError{Code: "state_write_failed", Message: "The new configuration could not be stored", Err: err}
-			}
-			record.View.CandidateGeneration = generation.Number
-			if err := s.writeTransaction(record, false); err != nil {
-				return generation, &jobs.CodedError{Code: "secret_write_failed", Message: "The recovery record could not be updated", Err: err}
-			}
-			if err := report.Generation(generation.Number); err != nil {
-				return generation, err
-			}
-			if err := report.Checkpoint(CheckpointNetworkApplied); err != nil {
-				return generation, err
-			}
-			return generation, nil
-		}
-		generation, err := apply()
-		if err != nil {
-			return s.rollbackNetwork(ctx, report, record, err)
-		}
-		return s.completeNetwork(ctx, report, record, generation, expected)
+		return s.runNetworkChange(ctx, report, origin, change, uuid.NewString())
 	})
+}
+
+// runNetworkChange is the body of a network change job. A Cloudflare
+// provisioning job runs it too, inside its own job, with a transaction ID
+// it recorded before.
+func (s *Supervisor) runNetworkChange(ctx context.Context, report *jobs.Reporter, origin Origin, change NetworkChange, transactionID string) error {
+	if err := s.requireRecoveredSettings(); err != nil {
+		return err
+	}
+	current, err := s.store.Desired()
+	if err != nil {
+		return err
+	}
+	if current.Number != change.Revision {
+		return &jobs.CodedError{Code: "revision_conflict", Message: "The installation configuration changed while this change was waiting"}
+	}
+	next, err := s.prepareNetwork(current, change)
+	if err != nil {
+		return &jobs.CodedError{Code: "invalid_setting", Message: "The network settings are not valid", Err: err}
+	}
+	report.Phase("preflight", 5)
+	checks := s.preflight(ctx, current.Desired, next)
+	now := time.Now().UTC()
+	record := &transactionRecord{
+		View: NetworkTransaction{
+			ID: transactionID, JobID: report.JobID(), Phase: PhaseApplying,
+			PreviousGeneration: current.Number, PreviousOrigin: current.Desired.PublicURL, CandidateOrigin: next.PublicURL,
+			RequiresConfirmation: requiresConfirmation(current.Desired, next), Checks: checks,
+			Actor: origin.Actor, CreatedAt: now,
+		},
+		Previous: current.Desired,
+	}
+	for _, check := range checks {
+		if check.Status == "fail" {
+			record.View.Phase, record.View.Code = PhaseRejected, check.Code
+			record.View.Message = check.Detail
+			if err := s.store.PutNetworkResult(record.View); err != nil {
+				s.logger.Warn("store network change result", "error", err)
+			}
+			return &jobs.CodedError{Code: "preflight_failed", Message: check.Detail}
+		}
+	}
+	expected := s.loopbackIdentity(ctx, current.Desired)
+
+	// The recovery record exists before the first host change.
+	if token, err := s.readOptionalSecret(secrets.TunnelToken); err != nil {
+		return &jobs.CodedError{Code: "secret_read_failed", Message: "The current tunnel token could not be read", Err: err}
+	} else {
+		record.PreviousToken = token
+	}
+	record.TokenTouched = change.TokenAction == TokenReplace || (next.Network.Remote.Mode != deployment.RemoteCloudflareTunnel && record.PreviousToken != nil)
+	if err := s.writeTransaction(record, true); err != nil {
+		return &jobs.CodedError{Code: "secret_write_failed", Message: "The recovery record could not be stored", Err: err}
+	}
+	if err := report.Checkpoint(CheckpointNetworkPrepared); err != nil {
+		return err
+	}
+
+	apply := func() (state.Generation, error) {
+		switch {
+		case change.TokenAction == TokenReplace:
+			if err := s.secrets.Replace(secrets.TunnelToken, []byte(change.Token)); err != nil {
+				return state.Generation{}, &jobs.CodedError{Code: "secret_write_failed", Message: "The tunnel token could not be stored", Err: err}
+			}
+		case next.Network.Remote.Mode != deployment.RemoteCloudflareTunnel && record.PreviousToken != nil:
+			if err := s.secrets.Remove(secrets.TunnelToken); err != nil {
+				return state.Generation{}, &jobs.CodedError{Code: "secret_write_failed", Message: "The tunnel token could not be removed", Err: err}
+			}
+		}
+		generation, err := s.store.PutDesiredAt(current.Number, next, "network settings changed")
+		if err != nil {
+			return state.Generation{}, &jobs.CodedError{Code: "state_write_failed", Message: "The new configuration could not be stored", Err: err}
+		}
+		record.View.CandidateGeneration = generation.Number
+		if err := s.writeTransaction(record, false); err != nil {
+			return generation, &jobs.CodedError{Code: "secret_write_failed", Message: "The recovery record could not be updated", Err: err}
+		}
+		if err := report.Generation(generation.Number); err != nil {
+			return generation, err
+		}
+		if err := report.Checkpoint(CheckpointNetworkApplied); err != nil {
+			return generation, err
+		}
+		return generation, nil
+	}
+	generation, err := apply()
+	if err != nil {
+		return s.rollbackNetwork(ctx, report, record, err)
+	}
+	return s.completeNetwork(ctx, report, record, generation, expected)
 }
 
 // completeNetwork applies, verifies, waits for confirmation, and commits a
@@ -411,6 +427,7 @@ func (s *Supervisor) rollbackNetwork(ctx context.Context, report *jobs.Reporter,
 	if err == nil {
 		err = s.reconcileWith(applyCtx, report, restored, true)
 	}
+	s.cloudflareNetworkSettled(record.View.ID, false, code, message)
 	if err != nil {
 		_ = report.Checkpoint(CheckpointRollbackFailed)
 		return &jobs.CodedError{Code: "rollback_failed", Message: "The previous network settings were restored but could not be applied yet. Run repair", Err: errors.Join(cause, err)}
@@ -487,7 +504,11 @@ func (s *Supervisor) RecoverNetwork() error {
 		return fmt.Errorf("restore the network settings of change %s: %w", record.View.ID, err)
 	}
 	s.logger.Warn("restored the previous network settings", "transaction", record.View.ID, "phase", record.View.Phase)
-	return s.finishTransaction(record, PhaseRolledBack, code, message)
+	if err := s.finishTransaction(record, PhaseRolledBack, code, message); err != nil {
+		return err
+	}
+	s.cloudflareNetworkSettled(record.View.ID, false, code, message)
+	return nil
 }
 
 // resumeNetwork starts the job that continues a change found at startup.
@@ -594,6 +615,7 @@ func (s *Supervisor) ResetNetworkContext(ctx context.Context, origin Origin, add
 			if err := s.finishTransaction(record, PhaseRolledBack, "cancelled", "A local administrator reset the network settings."); err != nil {
 				return err
 			}
+			s.cloudflareNetworkSettled(record.View.ID, false, "cancelled", "A local administrator reset the network settings.")
 		}
 		current, err := s.store.Desired()
 		if err != nil {

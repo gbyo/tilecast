@@ -24,6 +24,8 @@ Supported native Players default to **Set up your display**.
 
 The setup code is distinct from the six-character pairing code, which appears after the Player connects to your server.
 
+If the display shows a new eight-character setup code after Studio sent the address, the address did not reach the display. Scan the new QR code, or set up directly on the display and use the six-character pairing code. Tilecast Managed has its own setup code for the first Owner. It is not a display code.
+
 ## Pair the Player
 
 <Steps>
@@ -31,7 +33,7 @@ The setup code is distinct from the six-character pairing code, which appears af
 1. Open Tilecast Player on the display.
 2. Let the Player find Tilecast Server, or enter its address. Use HTTPS for a public hostname. For a private LAN, HTTP is allowed for a private IPv4 address, `localhost`, or a `.local` name. Enter only the server address and optional port, without a path. Tilecast Player verifies the installation identity before it sends an existing device credential.
 3. Leave the six-character pairing code visible on the display. The Player also shows a QR code with the same request.
-4. In Studio, open **Screens** > **Fleet** and select **Add screen**, then **I have a pairing code**.
+4. In Studio, select **I have a pairing code** during setup or under **Screens** > **Fleet** > **Add screen**.
 5. Enter the code and compare the request details with the physical display. In the [Tilecast iOS app](../../studio/ios-app/) you can select **Scan QR code** instead and point the camera at the QR code on the display. Studio shows the platform, device model, Player version, display resolution, locale, time zone, and network address when available.
 6. Select **Create new screen**, enter a screen name, and add location or room details if useful.
 7. Select **Approve and pair**.
@@ -44,7 +46,7 @@ The setup code is distinct from the six-character pairing code, which appears af
   alt="Pair screen review showing the pending Player hardware details, pairing choices, screen-name fields, and Approve and pair control."
 />
 
-The Player enrolls after approval and starts playback. With nothing assigned yet, it shows **No content assigned**.
+After approval, keep the Player open until it enrolls. Until then, guided setup shows that it waits for the Player, and the approval expires after ten minutes. If the Player shows **No content assigned**, [publish and assign content, then verify playback](../../getting-started/#show-something-and-check-playback).
 
 ## Replace or repair a Player
 

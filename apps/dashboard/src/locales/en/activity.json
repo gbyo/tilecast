@@ -816,6 +816,9 @@
     "pairDetail_other": "{{count}} pairing requests pending"
   },
   "firstRun": {
+    "checkDisplay": "Check the display and open the screen for diagnostics.",
+    "waiting": "Waiting for this Player to confirm playback.",
+    "readiness": "Check startup, backups and recovery",
     "title": "Get started with Tilecast",
     "description": "Connect your first display and get content playing.",
     "dismiss": "Hide setup guide",

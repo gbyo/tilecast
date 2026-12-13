@@ -4,6 +4,7 @@
     "body": "Envoyez cette adresse Studio à l’écran. Vous devrez encore approuver l’écran après sa connexion.",
     "send": "Envoyer l’adresse",
     "sent": "Adresse envoyée. Attendez le code d’association à six caractères sur l’écran, puis saisissez-le ci-dessous ou scannez le nouveau code QR.",
+    "notArrived": "Si l’écran affiche plutôt un nouveau code de configuration à huit caractères, l’adresse ne lui est pas parvenue. Scannez le nouveau code QR ou saisissez ci-dessous le code d’association à six caractères de l’écran.",
     "expired": "Ce code a déjà été utilisé ou a expiré. Si l’écran affiche un code d’association, continuez ci-dessous. Sinon, scannez le code QR de configuration actuel.",
     "failed": "Impossible de confirmer l’envoi. Vérifiez l’écran avant de réessayer ou saisissez l’adresse sur l’écran.",
     "httpsRequired": "La configuration par téléphone nécessite HTTPS. Saisissez plutôt l’adresse sur l’écran.",
@@ -896,7 +897,7 @@
     "wrongServer": "Ce code QR appartient à un autre serveur Tilecast."
   },
   "success": {
-    "title": "« {{name}} » couplé",
+    "title": "« {{name}} » approuvé",
     "body": "Le joueur peut désormais se connecter à Tilecast.",
     "openScreen": "Ouvrir l'écran",
     "done": "Terminé"
@@ -1780,7 +1781,7 @@
     "connect": "Se connecter à ce serveur",
     "connectDescription": "Si Tilecast Player ne trouve pas ce serveur, saisissez l’adresse ci-dessous.",
     "copyServer": "Copier l’adresse du serveur",
-    "codeHint": "Continuez lorsque l’écran affiche un code d’association.",
+    "codeHint": "Utilisez un téléphone avec HTTPS ou configurez directement l’écran. Continuez avec le code d’association à six caractères.",
     "migrateGuide": "Migrer un lecteur existant",
     "haveCode": "J’ai un code d’association",
     "continue": "Continuer",

@@ -311,7 +311,7 @@ test("restricted network and Windows cautions stay visible at the relevant steps
   assert.ok(
     byStep
       .get("install-windows")
-      ?.some((item) => item.id === "windows-preview"),
+      ?.some((item) => item.id === "windows-startup"),
   );
   assert.deepEqual(
     details.map((item) => item.id),
@@ -334,7 +334,7 @@ test("platform advice is deferred until the follow-up plan when no host exists",
   assert.ok(
     byStep
       .get("install-windows")
-      ?.some((item) => item.id === "windows-preview"),
+      ?.some((item) => item.id === "windows-startup"),
   );
 });
 
@@ -366,7 +366,7 @@ test("Player platform controls the install steps", () => {
   const windows = { ...local, platform: "windows" };
   assert.ok(stepIds(windows).includes("install-windows"));
   assert.ok(!stepIds(windows).includes("install-linux"));
-  assert.ok(considerationIds(windows).includes("windows-preview"));
+  assert.ok(considerationIds(windows).includes("windows-startup"));
   assert.deepEqual(normalizeFacts(windows).platforms, ["windows"]);
   assert.ok(
     considerationIds({ ...local, platform: "linux" }).includes("edge-hardware"),
@@ -380,7 +380,7 @@ test("Player platform controls the install steps", () => {
   );
 });
 
-test("Windows preview option survives the shareable URL round trip", () => {
+test("Windows option survives the shareable URL round trip", () => {
   const answers: Answers = {
     host: "yes",
     serverMethod: "container",
@@ -391,7 +391,9 @@ test("Windows preview option survives the shareable URL round trip", () => {
   };
   const encoded = encodeAnswers(answers);
   assert.deepEqual(decodeAnswers(encoded), effectiveAnswers(answers));
-  assert.match(buildSummary(answers), /Windows PC \(preview\)/);
+  assert.match(buildSummary(answers), /Windows PC/);
+  assert.doesNotMatch(buildSummary(answers), /preview/i);
+  assert.match(STEPS["install-windows"].summary, /signed MSIX/);
 });
 
 test("changing an earlier answer changes the final recommendation", () => {
@@ -606,14 +608,13 @@ test("Managed networking, backups and updates point to Supervisor-specific guide
     /TILECAST_PUBLIC_URL|Compose profile|no setting for two addresses/,
   );
   assert.equal(
-    dual.steps.filter((step) =>
-      step.href.includes("#network-setup-on-tilecast-managed"),
-    ).length,
+    dual.steps.filter((step) => step.href.startsWith("administration/system/#"))
+      .length,
     1,
   );
   assert.equal(
     dual.steps.find((step) => step.id === "local-and-remote")?.href,
-    "administration/system/#network-setup-on-tilecast-managed",
+    "administration/system/#automatic-cloudflare-setup",
   );
   assert.equal(
     dual.steps.find((step) => step.id === "backups")?.href,
@@ -628,6 +629,11 @@ test("Managed networking, backups and updates point to Supervisor-specific guide
       .byStep.get("local-and-remote")
       ?.some((item) => item.id === "access-policy"),
   );
+  assert.ok(
+    groupConsiderations(dual)
+      .byStep.get("local-and-remote")
+      ?.some((item) => item.id === "cloudflare-token-transport"),
+  );
   const remote = recommend(
     { ...managed, players: "elsewhere", domain: "yes" },
     options,
@@ -638,7 +644,27 @@ test("Managed networking, backups and updates point to Supervisor-specific guide
   );
   assert.equal(
     remote.steps.find((step) => step.id === "cloudflare-tunnel")?.href,
-    "administration/system/#network-setup-on-tilecast-managed",
+    "administration/system/#automatic-cloudflare-setup",
+  );
+  assert.ok(
+    groupConsiderations(remote)
+      .byStep.get("cloudflare-tunnel")
+      ?.some((item) => item.id === "cloudflare-token-transport"),
+  );
+  // A Container installation keeps the operator-managed tunnel guide.
+  const container = recommend({
+    ...base,
+    players: "elsewhere",
+    domain: "yes",
+  });
+  assert.equal(
+    container.steps.find((step) => step.id === "cloudflare-tunnel")?.href,
+    "setup/cloudflare-tunnel/",
+  );
+  assert.ok(
+    !container.considerations.some(
+      (item) => item.id === "cloudflare-token-transport",
+    ),
   );
   const local = recommend(
     { ...managed, players: "same", studio: "no", network: "flat" },

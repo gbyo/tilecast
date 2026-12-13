@@ -77,6 +77,11 @@
     "local_player_url_unavailable": "Esta instalación no tiene una dirección local para los reproductores.",
     "preflight_failed": "Las comprobaciones encontraron un problema. Revísalas e inténtalo de nuevo.",
     "content_not_approved": "Este contenido no se ha aprobado en su revisión actual. Apruébalo primero en Revisión de contenido.",
-    "playlist_managed": "Un paquete de extensión administra esta lista de reproducción. Cámbiala desde el paquete. Aún puedes asignarla y aprobarla en Revisión de contenido."
+    "playlist_managed": "Un paquete de extensión administra esta lista de reproducción. Cámbiala desde el paquete. Aún puedes asignarla y aprobarla en Revisión de contenido.",
+    "insecure_transport": "Abra Studio por HTTPS, en el host o por un túnel SSH para introducir un token de API de Cloudflare. También puede ejecutar tilecast-admin network cloudflare authorize en el host.",
+    "cloudflare_token_format": "Pegue el token de API que Cloudflare mostró al crearlo.",
+    "cloudflare_authorization_required": "Autorice Cloudflare de nuevo. La autorización caducó, ya se usó o se reemplazó.",
+    "cloudflare_operation_pending": "Hay una configuración automática de Cloudflare en curso o pendiente de limpieza.",
+    "cloudflare_operation_not_found": "No hay ninguna configuración automática de Cloudflare que coincida."
   }
 }

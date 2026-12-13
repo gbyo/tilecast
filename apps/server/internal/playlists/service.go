@@ -737,7 +737,10 @@ func (s *Service) validateItem(ctx context.Context, q interface {
 	if input.LayoutID != nil {
 		input = normalizeItemDefaults(input, "layout")
 		var published bool
-		err := q.QueryRow(ctx, `SELECT published_revision_id IS NOT NULL FROM layouts WHERE id=$1 AND deleted_at IS NULL`, *input.LayoutID).Scan(&published)
+		// Layout deletion explicitly takes FOR UPDATE. KEY SHARE fences it
+		// without blocking non-key draft/publication writes that may themselves
+		// hold a playlist dependency lock.
+		err := q.QueryRow(ctx, `SELECT published_revision_id IS NOT NULL FROM layouts WHERE id=$1 AND deleted_at IS NULL FOR KEY SHARE`, *input.LayoutID).Scan(&published)
 		if errors.Is(err, pgx.ErrNoRows) || !published {
 			return input, assetInfo{}, errors.New("Layout must be published before it can be added")
 		}
@@ -1329,7 +1332,7 @@ func (s *Service) AssignPresentation(ctx context.Context, screenID uuid.UUID, pl
 	}
 	if layoutID != nil {
 		var exists bool
-		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM layouts WHERE id=$1 AND deleted_at IS NULL AND published_revision_id IS NOT NULL)`, layoutID).Scan(&exists); err != nil {
+		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM layouts WHERE id=$1 AND deleted_at IS NULL AND published_revision_id IS NOT NULL FOR SHARE)`, layoutID).Scan(&exists); err != nil {
 			return Assignment{}, err
 		}
 		if !exists {
@@ -1487,7 +1490,7 @@ func (s *Service) AssignGroupPresentation(ctx context.Context, groupID uuid.UUID
 	if playlistID != nil {
 		err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM screen_groups g JOIN playlists p ON p.organization_id=g.organization_id WHERE g.id=$1 AND g.deleted_at IS NULL AND p.id=$2 AND p.deleted_at IS NULL)`, groupID, playlistID).Scan(&valid)
 	} else {
-		err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM screen_groups g JOIN layouts l ON l.organization_id=g.organization_id WHERE g.id=$1 AND g.deleted_at IS NULL AND l.id=$2 AND l.deleted_at IS NULL AND l.published_revision_id IS NOT NULL)`, groupID, layoutID).Scan(&valid)
+		err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM screen_groups g JOIN layouts l ON l.organization_id=g.organization_id WHERE g.id=$1 AND g.deleted_at IS NULL AND l.id=$2 AND l.deleted_at IS NULL AND l.published_revision_id IS NOT NULL FOR SHARE OF l)`, groupID, layoutID).Scan(&valid)
 	}
 	if err != nil {
 		return err
@@ -3196,6 +3199,9 @@ func (s *Service) projectDataSource(ctx context.Context, manifest *Manifest, ins
 		var err error
 		if manifest.SchemaVersion >= 12 {
 			projected, err = s.sources.PlayerTypedDataSourceConfiguration(ctx, dataSourceID, dataSource.Provider, raw)
+			if err == nil && manifest.SchemaVersion == 12 {
+				projected, err = legacyTypedRecordData(projected, time.Now())
+			}
 		} else {
 			projected, err = s.sources.PlayerDataSourceConfiguration(ctx, dataSourceID, dataSource.Provider, raw)
 		}

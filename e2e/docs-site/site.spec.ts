@@ -306,6 +306,11 @@ test("advisor offers both installation methods and changes the guide when the an
   const result = advisor.locator("[data-result]");
   await expect(
     result.getByRole("link", {
+      name: "Start here · Install Tilecast Container",
+    }),
+  ).toHaveAttribute("href", "/installation/");
+  await expect(
+    result.getByRole("link", {
       name: "Install Tilecast Container",
       exact: true,
     }),

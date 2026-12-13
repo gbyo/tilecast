@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/compose-spec/compose-go/v2/types"
+	"github.com/tilecast/tilecast/apps/supervisor/internal/cloudflare"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/deployment"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/discovery"
 	"github.com/tilecast/tilecast/apps/supervisor/internal/jobs"
@@ -112,6 +113,14 @@ type Supervisor struct {
 	certCacheGeneration uint64
 	identityCache       discoveryIdentity
 
+	// Automatic Cloudflare setup. Credentials live only in memory.
+	cloudflareClient func(cloudflare.Credential) CloudflareAPI
+	cloudflareMu     sync.Mutex
+	cfAuthorization  *CloudflareAuthorization
+	cfCredentials    map[string]cloudflare.Credential
+	cfCancel         context.CancelFunc
+	cfCancelID       string
+
 	// Updates and backups.
 	releases     ReleaseSource
 	maint        Maintenance
@@ -138,7 +147,7 @@ func New(store *state.Store, secretStore *secrets.Store, engine Engine, manager 
 		prober:     &hostProber{}, inspectInterfaces: netinfo.Inspect, proxyIssuer: proxy.IssuerPublic,
 		confirmWindow: DefaultConfirmationWindow, routeWait: 3 * time.Minute, routeRetry: 5 * time.Second,
 		releases: unconfiguredSource{}, maint: maintenanceOf(engine), hostPlatform: "linux/amd64",
-		startExecutor: defaultExecutorStarter,
+		startExecutor: defaultExecutorStarter, cloudflareClient: defaultCloudflareClient,
 	}
 }
 

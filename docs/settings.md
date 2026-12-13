@@ -21,9 +21,27 @@ the corresponding Server ceilings. The effective prefetch window is capped
 even when an inherited default or older override exceeds the ceiling.
 Other deployment settings remain read-only. See [Tilecast Managed](tilecast-managed.md).
 
-The organization setting `onboarding.state` stores the state of Managed
-guided setup: `pending`, `completed`, or `dismissed`. It does not change
-Container setup or installation detection.
+Three organization settings record guided setup. They are progress through
+setup, not authority. Screens, assignments and playback stay in their own
+Server state.
+
+| Key                         | Values                                        | Meaning                                                                                                                                                                          |
+| --------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `onboarding.state`          | `pending`, `active`, `completed`, `dismissed` | `pending` is the default, also for older installations. Studio writes `active` when an Owner opens setup.                                                                        |
+| `onboarding.screen_id`      | A screen UUID or empty                        | The screen that setup acts on. Studio writes it when the Owner selects, adds or pairs a screen. A different screen sets `onboarding.first_playback` to `none` in the same write. |
+| `onboarding.first_playback` | `none`, `reported`, `confirmed`               | `reported` means that a Player reported the setup content. `confirmed` means that a person confirmed it on the display.                                                          |
+
+Studio invites an Owner back to setup when the state is `active`. It also
+invites the Owner when the state is `pending` and the installation is
+Managed, or when this browser created the first Owner. Thus an older,
+upgraded, adopted or restored Container installation gets no invitation.
+An Owner can open setup from **Settings → System** at all times. Opening it
+resets no value. The tab stores the current step. The browser stores the
+Overview guide dismissal for each user and the last setup action for each
+screen. The setup action holds IDs and a manifest version, and no secret.
+See [first display setup](records/first-display-setup.md) for the evidence
+rule.
+
 Organization settings PATCH requests change only the specified keys at the
 requested revision. Reset and import can replace the stored settings.
 

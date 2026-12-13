@@ -2,11 +2,13 @@ package httpapi
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"sort"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/authz"
 )
 
 // Uptime is derived from the recorded screen state timeline rather than from a
@@ -44,6 +46,8 @@ type uptimeRow struct {
 
 // Bucket boundaries are aligned to the bucket size so repeated requests inside
 // one bucket return the same series and the newest bucket is the partial one.
+// The %s verb is the screen access predicate; $6 holds the caller's account
+// id.
 const uptimeRowsSQL = `
 WITH bounds AS (
 	SELECT $1::timestamptz AS from_ts, $2::timestamptz AS to_ts, $3::float8 AS bucket_seconds
@@ -55,6 +59,7 @@ WITH bounds AS (
 	FROM screens s
 	WHERE s.enabled = TRUE AND s.deleted_at IS NULL AND s.archived_at IS NULL
 	  AND EXISTS (SELECT 1 FROM device_credentials c WHERE c.screen_id = s.id AND c.revoked_at IS NULL)
+	  AND %s
 ), buckets AS (
 	SELECT b.from_ts + make_interval(secs => b.bucket_seconds * (n - 1)) AS bucket_start,
 	       LEAST(b.from_ts + make_interval(secs => b.bucket_seconds * n), b.to_ts) AS bucket_end
@@ -109,22 +114,27 @@ func (s *server) activityUptime(w http.ResponseWriter, r *http.Request) {
 	}
 	to := time.Now().UTC()
 	from := to.Truncate(spec.Bucket).Add(-spec.Bucket * time.Duration(spec.BucketCount-1))
-	rows, err := s.uptimeRows(r.Context(), from, to, spec.Bucket.Seconds(), spec.BucketCount)
+	access, ok := s.callerAccess(w, r)
+	if !ok {
+		return
+	}
+	rows, err := s.uptimeRows(r.Context(), access, from, to, spec.Bucket.Seconds(), spec.BucketCount)
 	if err != nil {
 		s.internalError(w, r, err)
 		return
 	}
 	report := buildUptimeReport(rows, spec, from, to)
 	span := to.Sub(from)
-	previous, err := s.uptimeRows(r.Context(), from.Add(-span), from, span.Seconds(), 1)
+	previous, err := s.uptimeRows(r.Context(), access, from.Add(-span), from, span.Seconds(), 1)
 	if err == nil {
 		report.PreviousUptimePercent = uptimeTotalsPercent(previous)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"data": report})
 }
 
-func (s *server) uptimeRows(ctx context.Context, from, to time.Time, bucketSeconds float64, bucketCount int) ([]uptimeRow, error) {
-	rows, err := s.db.Query(ctx, uptimeRowsSQL, from, to, bucketSeconds, bucketCount, uptimeHeartbeatGrace.Seconds())
+func (s *server) uptimeRows(ctx context.Context, access authz.ScreenAccess, from, to time.Time, bucketSeconds float64, bucketCount int) ([]uptimeRow, error) {
+	query := fmt.Sprintf(uptimeRowsSQL, access.ScreenSQL("s", "$6"))
+	rows, err := s.db.Query(ctx, query, from, to, bucketSeconds, bucketCount, uptimeHeartbeatGrace.Seconds(), access.UserID)
 	if err != nil {
 		return nil, err
 	}

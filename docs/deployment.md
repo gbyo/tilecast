@@ -25,7 +25,12 @@ container named `tilecast-install-lock` prevents concurrent installers on the
 same Docker daemon from creating the project. The installer removes this
 container when it exits. It checks for an existing project after address input,
 after lock acquisition, and again before service startup. Run subsequent
-Compose commands from the installation directory.
+Compose commands from the installation directory. If startup fails after
+the installer writes the files, keep `.env` and the volumes. Check
+`docker compose -p tilecast ps` and correct the fault before you retry
+`docker compose -p tilecast up -d --wait`. A loopback address works
+only on the host. For a separate display, check the published port and
+the public URL from the display network.
 
 `https://tilecast.org/install-container.sh` serves the same installer at a
 permanent address. `https://tilecast.org/install-managed.sh` is the Tilecast

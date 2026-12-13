@@ -8,7 +8,7 @@ Everything privileged is faked: `nmcli` is a recorded call list, and the keyfile
 and state directories are temporary. Nothing here requires a Wi-Fi adapter, a
 NetworkManager daemon, or root, so CI needs none of them.
 
-Run with:  python3 -m unittest discover -s apps/player-linux/helper
+Run with:  python3 -m unittest discover -s apps/server/tests
 """
 
 from __future__ import annotations

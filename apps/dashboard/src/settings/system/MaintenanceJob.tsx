@@ -41,6 +41,8 @@ const knownKinds = [
   "network-change",
   "network-confirm",
   "network-reset",
+  "cloudflare-provision",
+  "cloudflare-cleanup",
   "server-update",
   "update-recover",
   "supervisor-update",
@@ -111,6 +113,13 @@ const knownCheckpoints = [
 ] as const;
 
 const knownPhases = [
+  "cloudflare-check",
+  "cloudflare-tunnel",
+  "cloudflare-route",
+  "cloudflare-dns",
+  "cloudflare-rules",
+  "cloudflare-connector",
+  "cloudflare-cleanup",
   "prepare",
   "render",
   "apply",

@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import {
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+  rmSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parsePage, reachablePages, readPages } from "./seo-pages.mjs";
@@ -213,4 +219,20 @@ test("schema uses real ancestors, free software metadata and truthful retrospect
     }).get("/reference/api/endpoints/operations/listexamples/"),
     "Tilecast HTTP API: List examples (GET /api/v1/examples).",
   );
+});
+
+// Google ignores an Organization logo smaller than 112x112 pixels.
+test("the Organization logo is a public PNG of at least 112x112 pixels", () => {
+  const organization = productSchema("Open source")[0];
+  assert.equal(organization["@type"], "Organization");
+  assert.ok(organization.logo.startsWith(`${site}/`));
+  const png = readFileSync(
+    new URL(
+      `../public${organization.logo.slice(site.length)}`,
+      import.meta.url,
+    ),
+  );
+  assert.equal(png.subarray(12, 16).toString("latin1"), "IHDR");
+  assert.ok(png.readUInt32BE(16) >= 112, "width");
+  assert.ok(png.readUInt32BE(20) >= 112, "height");
 });

@@ -178,6 +178,19 @@ describe("guided Add screen", () => {
       screen.getByRole("textbox", { name: "Pairing code" }),
     ).toBeInTheDocument();
   });
+  it("warns when a separate Player cannot use the configured address", async () => {
+    const { user, options } = renderFlow();
+    options.mockResolvedValue({
+      serverUrl: "http://127.0.0.1:8080",
+      releases: [],
+    });
+    await user.click(screen.getByRole("radio", { name: /Windows/ }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(
+      await screen.findByText(/This address works only on the server/),
+    ).toBeVisible();
+    expect(screen.queryByDisplayValue("http://127.0.0.1:8080")).toBeNull();
+  });
   it("uses the signed Edge bootstrap and offers migration, not Legacy installation", async () => {
     const { user, options, edge } = renderFlow();
     await user.click(screen.getByRole("radio", { name: /Tilecast Edge/ }));

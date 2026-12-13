@@ -248,7 +248,10 @@ type TypedRecordData struct {
 	Unavailable     bool           `json:"unavailable"`
 	DateSelection   *DateSelection `json:"dateSelection,omitempty"`
 	DateField       string         `json:"dateField,omitempty"`
-	Attribution     string         `json:"attribution,omitempty"`
+	// MaxItems is how many records the Player keeps after date-aware selection.
+	// Only Player projections of a date-aware structured Source set it.
+	MaxItems    int    `json:"maxItems,omitempty"`
+	Attribution string `json:"attribution,omitempty"`
 }
 
 // TypedDatasetPayload is the cached provider-neutral boundary used by live
@@ -699,11 +702,14 @@ type StructuredPreparedData struct {
 }
 
 type StructuredPlayerConfig struct {
-	Presentation  string                 `json:"presentation"`
-	Fields        StructuredFields       `json:"fields"`
-	EmptyState    string                 `json:"emptyState"`
-	DateSelection DateSelection          `json:"dateSelection"`
-	Data          StructuredPreparedData `json:"data"`
+	Presentation  string           `json:"presentation"`
+	Fields        StructuredFields `json:"fields"`
+	EmptyState    string           `json:"emptyState"`
+	DateSelection DateSelection    `json:"dateSelection"`
+	// MaxItems is how many records the Player keeps after date-aware selection.
+	// Only the manifest projection of a date-aware Source sets it.
+	MaxItems int                    `json:"maxItems,omitempty"`
+	Data     StructuredPreparedData `json:"data"`
 }
 
 type StructuredPreview struct {

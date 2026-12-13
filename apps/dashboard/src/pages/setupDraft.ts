@@ -6,8 +6,6 @@ import {
 export type SetupAnswers = {
   ownerName: string;
   username: string;
-  password: string;
-  confirmPassword: string;
   organizationName: string;
   timezone: string;
 };

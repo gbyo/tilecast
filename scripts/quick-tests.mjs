@@ -74,6 +74,22 @@ if (paths.some((file) => file.startsWith("packages/player-runtime/"))) {
   ]);
 }
 
+if (
+  paths.some(
+    (file) =>
+      file === "apps/server/internal/httpapi/install/tilecast-networkd" ||
+      file.startsWith("apps/server/tests/"),
+  )
+) {
+  addTask("Presentation Network helper tests", "python3", [
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "apps/server/tests",
+  ]);
+}
+
 const goModules = [
   "apps/server",
   "apps/cli",

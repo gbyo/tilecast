@@ -272,8 +272,27 @@ func (s *server) putUserContentAccess(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
-	if err := s.media.ReplaceContentAccess(r.Context(), principal.User.ID, actorAccess, id, body); err != nil {
+	// Refuse what the actor could not grant before asking whether the account
+	// that set the password could, so the actor sees their own refusal.
+	if err := s.media.ContentAccessDelegable(r.Context(), actorAccess, body); err != nil {
 		s.writeContentAccessError(w, r, err)
+		return
+	}
+	tx, err := s.db.Begin(r.Context())
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	defer tx.Rollback(r.Context()) //nolint:errcheck
+	if !s.delegatedCredentialsAllow(w, r, tx, id, nil, &body) {
+		return
+	}
+	if err := media.ReplaceContentAccessTx(r.Context(), tx, principal.User.ID, actorAccess, id, body); err != nil {
+		s.writeContentAccessError(w, r, err)
+		return
+	}
+	if err := tx.Commit(r.Context()); err != nil {
+		s.internalError(w, r, err)
 		return
 	}
 	s.getUserContentAccess(w, r)

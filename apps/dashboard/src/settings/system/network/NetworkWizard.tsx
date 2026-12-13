@@ -19,6 +19,7 @@ import {
   Network,
   Router,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import { api } from "../../../api/client";
 import type {
@@ -64,7 +65,8 @@ import {
   TabsList,
   TabsTrigger,
 } from "../../../components/ui/tabs";
-import { Loading } from "../shared";
+import { Loading, useInstallationStatus } from "../shared";
+import { CloudflareSetup } from "./CloudflareSetup";
 import {
   PROXY_KINDS,
   REMOTE_MODES,
@@ -137,17 +139,24 @@ export function CopyBlock({
  */
 export function NetworkWizard({
   view,
+  remote = false,
   onClose,
   onStarted,
   onApplying,
 }: {
   view: ManagedNetworkView;
+  /** Opened to add remote access: automatic Cloudflare is preselected. */
+  remote?: boolean;
   onClose: () => void;
   onStarted: () => void;
   onApplying: (origin: string) => void;
 }) {
   const { t } = useTranslation("system");
   const interfaces = useQuery(installationQueries.interfaces());
+  const status = useInstallationStatus();
+  const automatic =
+    view.available.cloudflareTunnel &&
+    (status.data?.operations ?? []).includes("network-cloudflare");
   if (interfaces.isPending)
     return <Loading label={t("network.wizard.loadingInterfaces")} />;
   return (
@@ -155,12 +164,17 @@ export function NetworkWizard({
       view={view}
       report={interfaces.data}
       interfacesError={interfaces.error}
+      automaticAvailable={automatic}
+      remote={remote}
       onClose={onClose}
       onStarted={onStarted}
       onApplying={onApplying}
     />
   );
 }
+
+/** The radio value of automatic Cloudflare setup. */
+const AUTOMATIC = "cloudflare-automatic";
 
 type Errors = Partial<
   Record<
@@ -241,6 +255,8 @@ function WizardBody({
   view,
   report,
   interfacesError,
+  automaticAvailable,
+  remote,
   onClose,
   onStarted,
   onApplying,
@@ -248,6 +264,8 @@ function WizardBody({
   view: ManagedNetworkView;
   report: Parameters<typeof initialState>[1];
   interfacesError: unknown;
+  automaticAvailable: boolean;
+  remote: boolean;
   onClose: () => void;
   onStarted: () => void;
   onApplying: (origin: string) => void;
@@ -265,6 +283,11 @@ function WizardBody({
   const [state, setState] = useState<WizardState>(() =>
     initialState(view, report),
   );
+  // Automatic setup is recommended for remote access. It is preselected
+  // only when the Owner asked for remote access; changing other settings
+  // starts from the current setup.
+  const [automatic, setAutomatic] = useState(automaticAvailable && remote);
+  const [cloudflare, setCloudflare] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [acknowledged, setAcknowledged] = useState(false);
   const choices = useMemo(() => addressChoices(report), [report]);
@@ -316,6 +339,18 @@ function WizardBody({
     plan.mutate();
   };
 
+  if (cloudflare)
+    return (
+      <CloudflareSetup
+        view={view}
+        report={report}
+        onBack={() => setCloudflare(false)}
+        onClose={onClose}
+        onStarted={onStarted}
+        onApplying={onApplying}
+      />
+    );
+
   return (
     <Card>
       <CardContent className="grid gap-6 py-6">
@@ -347,7 +382,13 @@ function WizardBody({
         </header>
 
         {step === "choose" ? (
-          <ChooseStep state={state} set={set} view={view} />
+          <ChooseStep
+            state={state}
+            set={set}
+            view={view}
+            automatic={automaticAvailable ? automatic : undefined}
+            setAutomatic={setAutomatic}
+          />
         ) : null}
         {step === "details" ? (
           <DetailsStep
@@ -388,6 +429,7 @@ function WizardBody({
           plan={plan.data?.plan}
           passkeys={plan.data?.passkeys}
           acknowledged={acknowledged}
+          onNext={() => (automatic ? setCloudflare(true) : setStep("details"))}
           onApply={() => {
             if (!plan.data?.plan.ready) return;
             onApplying(plan.data.plan.studioOrigin);
@@ -421,6 +463,7 @@ function WizardActions({
   plan,
   passkeys,
   acknowledged,
+  onNext,
   onApply,
 }: {
   step: Step;
@@ -431,6 +474,7 @@ function WizardActions({
   plan: ManagedNetworkPlan | undefined;
   passkeys: ManagedPasskeyImpact | undefined;
   acknowledged: boolean;
+  onNext: () => void;
   onApply: () => void;
 }) {
   const { t } = useTranslation(["system", "common"]);
@@ -449,7 +493,7 @@ function WizardActions({
         <span />
       )}
       {step === "choose" ? (
-        <Button onClick={() => setStep("details")}>
+        <Button onClick={onNext}>
           {t("common:actions.next")}
           <ArrowRight aria-hidden="true" />
         </Button>
@@ -478,10 +522,15 @@ function ChooseStep({
   state,
   set,
   view,
+  automatic,
+  setAutomatic,
 }: {
   state: WizardState;
   set: <K extends keyof WizardState>(key: K, value: WizardState[K]) => void;
   view: ManagedNetworkView;
+  /** Undefined when this release cannot set up Cloudflare automatically. */
+  automatic: boolean | undefined;
+  setAutomatic: (value: boolean) => void;
 }) {
   const { t } = useTranslation("system");
   const available = (setup: Setup) => {
@@ -493,11 +542,41 @@ function ChooseStep({
   return (
     <div className="grid gap-4">
       <RadioGroup
-        value={state.setup}
-        onValueChange={(value) => set("setup", value as Setup)}
+        value={automatic ? AUTOMATIC : state.setup}
+        onValueChange={(value) => {
+          setAutomatic(value === AUTOMATIC);
+          if (value !== AUTOMATIC) set("setup", value as Setup);
+        }}
         aria-label={t("network.wizard.chooseTitle")}
         className="grid gap-2"
       >
+        {automatic !== undefined ? (
+          <FieldLabel
+            htmlFor={`network-setup-${AUTOMATIC}`}
+            className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 has-data-checked:border-primary has-data-checked:bg-primary/5"
+          >
+            <RadioGroupItem
+              value={AUTOMATIC}
+              id={`network-setup-${AUTOMATIC}`}
+              className="mt-0.5"
+            />
+            <Sparkles
+              aria-hidden="true"
+              className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+            />
+            <span className="grid gap-0.5">
+              <span className="text-sm font-medium">
+                {t("network.setups.automatic.title")}
+                <span className="ms-2 text-xs font-normal text-muted-foreground">
+                  {t("network.setups.recommended")}
+                </span>
+              </span>
+              <span className="text-sm font-normal text-muted-foreground">
+                {t("network.setups.automatic.description")}
+              </span>
+            </span>
+          </FieldLabel>
+        ) : null}
         {SETUPS.map((setup) => {
           const Icon = setupIcons[setup];
           const disabled = setup !== "mixed" && !available(setup);
@@ -536,7 +615,7 @@ function ChooseStep({
           );
         })}
       </RadioGroup>
-      {state.setup === "mixed" ? (
+      {state.setup === "mixed" && !automatic ? (
         <Field>
           <FieldLabel htmlFor="network-mixed-mode">
             {t("network.wizard.mixedMode")}

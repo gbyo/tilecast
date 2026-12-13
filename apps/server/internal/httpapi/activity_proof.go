@@ -32,9 +32,8 @@ func (s *server) listProofOfPlay(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, "activity_page_invalid", err.Error())
 		return
 	}
-	filter, err := proofFilterOf(r)
-	if err != nil {
-		writeError(w, http.StatusUnprocessableEntity, "proof_filter_invalid", err.Error())
+	filter, ok := s.proofFilterOf(w, r)
+	if !ok {
 		return
 	}
 	var after *keyset.After
@@ -95,10 +94,27 @@ func proofRecord(session activityreport.ProofSession, visibility activityVisibil
 	}
 }
 
-// proofFilterOf reads the proof filters of the Studio routes. The result
-// filter is not checked against the result vocabulary here: an unknown
-// value matches no session, which is what these routes have always done.
-func proofFilterOf(r *http.Request) (activityreport.ProofFilter, error) {
+// proofFilterOf reads the proof filters of the Studio routes and narrows
+// them to the caller's screen access. It returns false when it has already
+// written the response.
+func (s *server) proofFilterOf(w http.ResponseWriter, r *http.Request) (activityreport.ProofFilter, bool) {
+	filter, err := proofQueryFilter(r)
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "proof_filter_invalid", err.Error())
+		return filter, false
+	}
+	access, ok := s.callerAccess(w, r)
+	if !ok {
+		return filter, false
+	}
+	filter.Access = &access
+	return filter, true
+}
+
+// proofQueryFilter reads the proof filters of the query. The result filter
+// is not checked against the result vocabulary here: an unknown value
+// matches no session, which is what these routes have always done.
+func proofQueryFilter(r *http.Request) (activityreport.ProofFilter, error) {
 	filter := activityreport.ProofFilter{
 		Result:         queryValue(r, "result"),
 		SessionType:    queryValue(r, "sessionType"),
@@ -143,9 +159,8 @@ func (s *server) proofOfPlaySummary(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, "activity_range_invalid", err.Error())
 		return
 	}
-	filter, err := proofFilterOf(r)
-	if err != nil {
-		writeError(w, http.StatusUnprocessableEntity, "proof_filter_invalid", err.Error())
+	filter, ok := s.proofFilterOf(w, r)
+	if !ok {
 		return
 	}
 	// This route has always read an unknown dimension as the screen.
@@ -184,9 +199,8 @@ func (s *server) exportProofOfPlay(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, "activity_range_invalid", err.Error())
 		return
 	}
-	filter, err := proofFilterOf(r)
-	if err != nil {
-		writeError(w, http.StatusUnprocessableEntity, "proof_filter_invalid", err.Error())
+	filter, ok := s.proofFilterOf(w, r)
+	if !ok {
 		return
 	}
 	cursor, err := activityreport.New(s.db).OpenProof(r.Context(), filter, window, nil, proofExportLimit)
