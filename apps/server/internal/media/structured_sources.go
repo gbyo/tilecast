@@ -512,10 +512,16 @@ func applyStructuredOptions(records []StructuredRecord, c StructuredSourceConfig
 		case "title":
 			return strings.ToLower(result[i].Title) < strings.ToLower(result[j].Title)
 		case "oldest":
+			if iDated, jDated := structuredDateIsParsed(result[i].Date), structuredDateIsParsed(result[j].Date); iDated != jDated {
+				return iDated
+			}
 			return result[i].Date < result[j].Date
 		case "source":
 			return false
 		default:
+			if iDated, jDated := structuredDateIsParsed(result[i].Date), structuredDateIsParsed(result[j].Date); iDated != jDated {
+				return iDated
+			}
 			return result[i].Date > result[j].Date
 		}
 	})
@@ -656,6 +662,12 @@ func limitSelectedRecords(records []StructuredRecord, maxItems int) []Structured
 	}
 	return records
 }
+
+// structuredDateIsParsed reports whether a record date was normalized. Dates that
+// stay as text do not compare in time order, so date sorts place them last.
+func structuredDateIsParsed(value string) bool {
+	return recordDateInLocation(value, time.UTC) != ""
+}
 func structuredRecordIdentity(title, subtitle, date string, values map[string]string) string {
 	if identity := firstNonempty(title, subtitle, date); identity != "" {
 		return identity
@@ -742,21 +754,26 @@ func normalizeStructuredDate(value string, selection DateSelection) string {
 		"rfc3339":         {time.RFC3339, time.RFC3339Nano},
 	}
 	layouts := formats[selection.DateFormat]
+	input := value
 	if selection.DateFormat == "" || selection.DateFormat == "auto" {
 		// Automatic parsing accepts only slash dates whose order is unambiguous.
 		// Values such as 03/04/2026 remain text until the author selects a format.
 		if parsed, ok := parseUnambiguousSlashDate(value); ok {
 			return parsed
 		}
+		input = withNumericRFC822Zone(value)
 		layouts = []string{
 			time.RFC3339Nano, time.RFC3339, time.RFC1123Z, time.RFC1123,
+			// RFC 822 and RFC 2822 allow a one-digit day and omit the weekday.
+			"Mon, 2 Jan 2006 15:04:05 -0700", "Mon, 2 Jan 2006 15:04:05 MST",
+			"2 Jan 2006 15:04:05 -0700", "2 Jan 2006 15:04:05 MST",
 			time.RFC822Z, time.RFC822, "2006-01-02", "02-Jan-2006",
 			"Jan 2, 2006", "January 2, 2006", "2 January 2006",
 			"2006-01-02T15:04:05", "2006-01-02 15:04:05", "2006-01-02 15:04",
 		}
 	}
 	for _, layout := range layouts {
-		if parsed, err := time.Parse(layout, value); err == nil {
+		if parsed, err := time.Parse(layout, input); err == nil {
 			if isDateOnlyLayout(layout) {
 				return parsed.Format("2006-01-02")
 			}
@@ -764,6 +781,28 @@ func normalizeStructuredDate(value string, selection DateSelection) string {
 		}
 	}
 	return sanitizeCalendarText(value, 80)
+}
+
+// rfc822ZoneOffsets holds the named zones of RFC 822 section 5.1. Go parses a
+// zone name with a zero offset unless the server's local zone uses that name.
+var rfc822ZoneOffsets = map[string]string{
+	"UT": "+0000", "GMT": "+0000",
+	"EST": "-0500", "EDT": "-0400",
+	"CST": "-0600", "CDT": "-0500",
+	"MST": "-0700", "MDT": "-0600",
+	"PST": "-0800", "PDT": "-0700",
+}
+
+// withNumericRFC822Zone replaces a trailing RFC 822 zone name with its offset.
+func withNumericRFC822Zone(value string) string {
+	index := strings.LastIndexByte(value, ' ')
+	if index < 0 {
+		return value
+	}
+	if offset, ok := rfc822ZoneOffsets[strings.ToUpper(value[index+1:])]; ok {
+		return value[:index+1] + offset
+	}
+	return value
 }
 
 func isDateOnlyLayout(layout string) bool {

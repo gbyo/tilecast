@@ -180,6 +180,47 @@ func TestStructuredDateParsingSupportsExplicitOrderAndSafeAutoDetection(t *testi
 	}
 }
 
+func TestStructuredDateParsingAcceptsRFC822Variants(t *testing.T) {
+	cases := []struct{ value, want string }{
+		{value: "Thu, 03 Dec 2026 10:00:00 +0100", want: "2026-12-03T09:00:00Z"},
+		{value: "Thu, 03 Dec 2026 10:00:00 GMT", want: "2026-12-03T10:00:00Z"},
+		{value: "Thu, 3 Dec 2026 10:00:00 +0000", want: "2026-12-03T10:00:00Z"},
+		{value: "3 Dec 2026 10:00:00 -0230", want: "2026-12-03T12:30:00Z"},
+		{value: "Thu, 03 Dec 2026 10:00:00 EST", want: "2026-12-03T15:00:00Z"},
+		{value: "Thu, 3 Dec 2026 10:00:00 EDT", want: "2026-12-03T14:00:00Z"},
+		{value: "3 Dec 2026 10:00:00 CST", want: "2026-12-03T16:00:00Z"},
+		{value: "Thu, 3 Dec 2026 10:00:00 PDT", want: "2026-12-03T17:00:00Z"},
+		{value: "Thu, 3 Dec 2026 10:00:00 PST", want: "2026-12-03T18:00:00Z"},
+		{value: "03 Dec 26 10:00 MDT", want: "2026-12-03T16:00:00Z"},
+		{value: "Thu, 3 Dec 2026 10:00:00 UT", want: "2026-12-03T10:00:00Z"},
+		{value: "2026-12-03 10:00 EST", want: "2026-12-03 10:00 EST"},
+	}
+	for _, test := range cases {
+		if got := normalizeRecordDate(test.value); got != test.want {
+			t.Errorf("normalizeRecordDate(%q) = %q, want %q", test.value, got, test.want)
+		}
+	}
+}
+
+func TestStructuredDateSortsPlaceUnparsedDatesLast(t *testing.T) {
+	records := []StructuredRecord{
+		{ID: "text", Date: "sometime soon"},
+		{ID: "old", Date: "2026-12-01T10:00:00Z"},
+		{ID: "empty"},
+		{ID: "new", Date: "2026-12-03"},
+	}
+	for sortOrder, want := range map[string]string{"newest": "new,old,text,empty", "oldest": "old,new,empty,text"} {
+		result := applyStructuredOptions(append([]StructuredRecord(nil), records...), StructuredSourceConfig{MaxItems: 10, Sort: sortOrder})
+		ids := make([]string, 0, len(result))
+		for _, record := range result {
+			ids = append(ids, record.ID)
+		}
+		if got := strings.Join(ids, ","); got != want {
+			t.Errorf("sort %s = %s, want %s", sortOrder, got, want)
+		}
+	}
+}
+
 func TestStructuredCurrentWeekUsesRegionalFirstDay(t *testing.T) {
 	records := []StructuredRecord{
 		{ID: "sunday", Date: "2026-07-12"},
