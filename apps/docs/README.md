@@ -216,6 +216,10 @@ These outputs cover the same public pages as the site. Draft pages are
 excluded. Engineering documents in `docs/` are not public product
 documentation and are not included.
 
+The Markdown version of a page is at `/<page>.md`, one folder above the HTML
+page at `/<page>/`. Thus the build changes each relative link in it to an
+absolute path that goes to the same page as the HTML link.
+
 ## Theme
 
 `src/styles/tilecast.css` sets the documented Starlight color, font, and type

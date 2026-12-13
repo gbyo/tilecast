@@ -13,6 +13,9 @@ import {
 import { fileURLToPath } from "node:url";
 import { glob } from "astro/loaders";
 import { slug as githubSlug } from "github-slugger";
+// docs-routes.mjs imports this module too. Both only call the other's
+// functions after they load.
+import { sourcePages } from "./scripts/docs-routes.mjs";
 
 const repositoryRoot = fileURLToPath(new URL("../../", import.meta.url));
 const pluginsRoot = new URL("../../plugins/", import.meta.url);
@@ -156,6 +159,56 @@ export function pageMarkdown(source) {
 }
 
 /**
+ * A Markdown copy is served at `/a/b.md`, one folder above its HTML page at
+ * `/a/b/`, so a relative link in it would resolve one folder too high. This
+ * resolves each relative link target against the HTML page's route and
+ * writes it as an absolute path. Fenced code stays as written.
+ * @param {string} markdown
+ * @param {string} route route of the HTML page, such as `/operations/takeover/`
+ */
+export function absoluteLinks(markdown, route) {
+  const resolve = (/** @type {string} */ value) => {
+    // Keep an absolute path, a bare anchor, and a URL with a scheme.
+    if (value === "" || /^(?:[a-z][a-z0-9+.-]*:|[/#])/i.test(value))
+      return value;
+    const url = new URL(value, `https://tilecast.org${route}`);
+    return `${url.pathname}${url.search}${url.hash}`;
+  };
+  let fenced = false;
+  return markdown
+    .split("\n")
+    .map((line) => {
+      if (/^\s*(```|~~~)/.test(line)) {
+        fenced = !fenced;
+        return line;
+      }
+      if (fenced) return line;
+      return line
+        .replace(
+          /(\]\(\s*<?)([^)\s>]+)/g,
+          (_, before, value) => `${before}${resolve(value)}`,
+        )
+        .replace(
+          /(\b(?:href|link)=["'])([^"']+)/g,
+          (_, before, value) => `${before}${resolve(value)}`,
+        );
+    })
+    .join("\n");
+}
+
+/**
+ * The file name, below the build output, of the Markdown copy that the page
+ * actions plugin writes for a core page: `a/b.mdx` and `a/b/index.mdx` both
+ * become `a/b.md`.
+ * @param {string} file path of the page below src/content/docs
+ */
+export function coreCopyPath(file) {
+  const segments = file.replace(/\.[^./]+$/, "").split("/");
+  if (segments.at(-1) === "index") segments.pop();
+  return segments.length === 0 ? "index.md" : `${segments.join("/")}.md`;
+}
+
+/**
  * Remove HTML comments, and any comment opener or closer left over, until
  * nothing changes. One pass is not enough: removing `<!---->` from
  * `<!<!---->--` leaves a new `<!--`.
@@ -192,18 +245,28 @@ export function withoutHtmlComments(text) {
 }
 
 /**
- * An Astro integration that publishes `<slug>.md` for each plugin page, at
- * build time and from the development server.
- * @returns {import("astro").AstroIntegration}
+ * The Markdown copy of a plugin page, published at `/<slug>.md`.
+ * @param {PluginDocPage} page
  */
-export function pluginPageMarkdown() {
-  const read = (/** @type {PluginDocPage} */ page) =>
+export function pluginPageCopy(page) {
+  return absoluteLinks(
     pageMarkdown(
       readFileSync(
         new URL(page.source, new URL("../../", import.meta.url)),
         "utf8",
       ),
-    );
+    ),
+    `/${page.id}/`,
+  );
+}
+
+/**
+ * An Astro integration that publishes `<slug>.md` for each plugin page, at
+ * build time and from the development server. At build time it also makes
+ * the links in the core pages' copies absolute (see absoluteLinks).
+ * @returns {import("astro").AstroIntegration}
+ */
+export function pluginPageMarkdown() {
   return {
     name: "tilecast-plugin-page-markdown",
     hooks: {
@@ -217,14 +280,29 @@ export function pluginPageMarkdown() {
           );
           if (!page) return next();
           response.setHeader("Content-Type", "text/markdown; charset=utf-8");
-          response.end(read(page));
+          response.end(pluginPageCopy(page));
         });
       },
       "astro:build:done"({ dir }) {
         for (const page of pluginDocPages()) {
           const target = new URL(`${page.id}.md`, dir);
           mkdirSync(new URL(".", target), { recursive: true });
-          writeFileSync(target, read(page));
+          writeFileSync(target, pluginPageCopy(page));
+        }
+        // The page actions plugin writes the core pages' copies before this
+        // hook runs, with their links as written.
+        const core = "src/content/docs/";
+        for (const page of sourcePages()) {
+          if (!page.file.startsWith(core)) continue;
+          const target = new URL(
+            coreCopyPath(page.file.slice(core.length)),
+            dir,
+          );
+          if (!existsSync(target)) continue;
+          writeFileSync(
+            target,
+            absoluteLinks(readFileSync(target, "utf8"), page.route),
+          );
         }
       },
     },
