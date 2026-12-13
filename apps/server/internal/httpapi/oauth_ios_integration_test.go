@@ -330,10 +330,6 @@ func TestIOSBootstrapRefusesMismatchedExchanges(t *testing.T) {
 	withIOSHarness(t, func(h *iosHarness) {
 		callback := h.approve(oauth.ClientIOS, oauth.IOSRedirectURI, h.router.URL)
 		code := callback.Get("code")
-		if response := h.exchange(code, "wrong-verifier-wrong-verifier-wrong-verifier"); response.status != http.StatusBadRequest ||
-			response.errorCode() != "invalid_grant" || len(response.cookies) != 0 {
-			t.Fatalf("PKCE mismatch: %d %v", response.status, response.body)
-		}
 		for name, body := range map[string]map[string]string{
 			"another redirect": {"grant_type": "authorization_code", "client_id": oauth.ClientIOS, "code": code,
 				"redirect_uri": "tilecast-ios://oauth/other", "code_verifier": iosVerifier},
@@ -351,9 +347,20 @@ func TestIOSBootstrapRefusesMismatchedExchanges(t *testing.T) {
 		if response := h.exchange(cli.Get("code"), iosVerifier); response.status != http.StatusBadRequest || len(response.cookies) != 0 {
 			t.Fatalf("CLI code: %d %v", response.status, response.body)
 		}
-		// None of the refusals consumed the iOS code.
+		// None of the refusals above reached the iOS code, so it still works.
 		if response := h.exchange(code, iosVerifier); response.status != http.StatusOK {
 			t.Fatalf("exchange after refusals: %d %v", response.status, response.body)
+		}
+		// A wrong verifier reaches the code and spends it: the code is
+		// single-use even when its exchange fails.
+		spent := h.approve(oauth.ClientIOS, oauth.IOSRedirectURI, h.router.URL).Get("code")
+		if response := h.exchange(spent, "wrong-verifier-wrong-verifier-wrong-verifier"); response.status != http.StatusBadRequest ||
+			response.errorCode() != "invalid_grant" || len(response.cookies) != 0 {
+			t.Fatalf("PKCE mismatch: %d %v", response.status, response.body)
+		}
+		if response := h.exchange(spent, iosVerifier); response.status != http.StatusBadRequest ||
+			response.errorCode() != "invalid_grant" || len(response.cookies) != 0 {
+			t.Fatalf("exchange after a PKCE mismatch: %d %v", response.status, response.body)
 		}
 	})
 }
