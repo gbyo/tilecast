@@ -359,7 +359,11 @@ function OneTimeFields({
             aria-invalid={message ? true : undefined}
             aria-describedby={message ? "schedule-onetime-error" : undefined}
             onChange={(wall) =>
-              update({ oneTimeStart: wallToInstant(wall, draft.timezone) })
+              update({
+                oneTimeStart: wallToInstant(wall, draft.timezone, {
+                  editing: draft.oneTimeStart,
+                }),
+              })
             }
           />
         </Field>
@@ -376,7 +380,11 @@ function OneTimeFields({
             aria-invalid={message ? true : undefined}
             aria-describedby={message ? "schedule-onetime-error" : undefined}
             onChange={(wall) =>
-              update({ oneTimeEnd: wallToInstant(wall, draft.timezone) })
+              update({
+                oneTimeEnd: wallToInstant(wall, draft.timezone, {
+                  editing: draft.oneTimeEnd,
+                }),
+              })
             }
           />
         </Field>

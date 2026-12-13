@@ -264,11 +264,18 @@ export function instantToWall(instant: string, timezone: string) {
 
 /**
  * The instant a zone's wall time names. A time that happens twice when the
- * clocks go back takes the earlier one, or with `after`, the earlier one that
- * is later than that instant; a time that never happens when they go forward
- * lands an hour later, like the engine's own advance.
+ * clocks go back takes the earlier one, with two ways to choose the later:
+ * `after` takes the earlier one that is later than that instant, and
+ * `editing` takes the one with the same offset as the instant being edited,
+ * when that instant is on the same local date, so changing the minutes of a
+ * time in the second run stays in the second run. A time that never happens
+ * when they go forward lands an hour later, like the engine's own advance.
  */
-export function wallToInstant(wall: string, timezone: string, after?: number) {
+export function wallToInstant(
+  wall: string,
+  timezone: string,
+  prefer: { after?: number; editing?: string } = {},
+) {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(wall);
   if (!match) return "";
   const zone = usableZone(timezone);
@@ -286,18 +293,27 @@ export function wallToInstant(wall: string, timezone: string, after?: number) {
   const oneDay = 24 * 60 * 60 * 1000;
   const before = local - zoneOffset(local - oneDay, zone);
   const later = local - zoneOffset(local + oneDay, zone);
-  const fits = [before, later].filter(
+  let fits = [before, later].filter(
     (ms) => ms + zoneOffset(ms, zone) === local,
   );
-  const future = after === undefined ? fits : fits.filter((ms) => ms > after);
   // No fit means the clocks skipped this time: the offset from before the
   // jump moves it forward by the length of the gap.
-  const instant = future.length
-    ? Math.min(...future)
-    : fits.length
-      ? Math.min(...fits)
-      : before;
-  return new Date(instant).toISOString();
+  if (!fits.length) return new Date(before).toISOString();
+  const narrow = (keep: (ms: number) => boolean) => {
+    const kept = fits.filter(keep);
+    if (kept.length) fits = kept;
+  };
+  const { after, editing } = prefer;
+  if (after !== undefined) narrow((ms) => ms > after);
+  const edited = editing ? Date.parse(editing) : NaN;
+  if (
+    !Number.isNaN(edited) &&
+    instantToWall(editing!, timezone).slice(0, 10) === wall.slice(0, 10)
+  ) {
+    const offset = zoneOffset(edited, zone);
+    narrow((ms) => zoneOffset(ms, zone) === offset);
+  }
+  return new Date(Math.min(...fits)).toISOString();
 }
 
 /** Keep the same wall-clock event when the schedule's timezone changes. */
@@ -340,7 +356,7 @@ export function defaultOneTimeWindow(now: Date, timezone: string) {
   const start = wallToInstant(
     `${date}T${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`,
     timezone,
-    now.getTime(),
+    { after: now.getTime() },
   );
   return {
     start,

@@ -334,6 +334,26 @@ describe("Wall-clock time in a schedule's timezone", () => {
     ).toBe("2026-10-07T05:00:00.000Z");
   });
 
+  it("keeps the run of a repeated hour that the edited time is in", () => {
+    // 01:15Z is the second 02:15 in Berlin on 25 October 2026.
+    expect(
+      wallToInstant("2026-10-25T02:30", "Europe/Berlin", {
+        editing: "2026-10-25T01:15:00.000Z",
+      }),
+    ).toBe("2026-10-25T01:30:00.000Z");
+    expect(
+      wallToInstant("2026-10-25T02:30", "Europe/Berlin", {
+        editing: "2026-10-25T00:15:00.000Z",
+      }),
+    ).toBe("2026-10-25T00:30:00.000Z");
+    // A time typed on another date takes the earlier run as before.
+    expect(
+      wallToInstant("2026-10-25T02:30", "Europe/Berlin", {
+        editing: "2026-10-26T09:00:00.000Z",
+      }),
+    ).toBe("2026-10-25T00:30:00.000Z");
+  });
+
   it("starts after now in an hour the clocks repeat", () => {
     // Berlin repeats 02:00 to 03:00 on 25 October 2026. In the first run
     // (CEST) the next quarter hour is the first 02:15.
