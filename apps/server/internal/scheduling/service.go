@@ -1445,6 +1445,13 @@ type Preview struct {
 }
 
 func (s *Service) Preview(ctx context.Context, screen uuid.UUID, at time.Time, proposed *Input) (Preview, error) {
+	return s.PreviewExcluding(ctx, screen, at, proposed, nil)
+}
+
+// PreviewExcluding is Preview with the saved schedules in exclude left out,
+// for a proposal that replaces them, so it never overlaps its own previous
+// version.
+func (s *Service) PreviewExcluding(ctx context.Context, screen uuid.UUID, at time.Time, proposed *Input, exclude []uuid.UUID) (Preview, error) {
 	var screenOK bool
 	if err := s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM screens sc JOIN organization_settings o ON o.id=sc.organization_id AND o.singleton WHERE sc.id=$1)`, screen).Scan(&screenOK); err != nil {
 		return Preview{}, err
@@ -1455,6 +1462,15 @@ func (s *Service) Preview(ctx context.Context, screen uuid.UUID, at time.Time, p
 	records, err := s.Relevant(ctx, screen)
 	if err != nil {
 		return Preview{}, err
+	}
+	if len(exclude) > 0 {
+		kept := records[:0]
+		for _, r := range records {
+			if !slices.Contains(exclude, r.ID) {
+				kept = append(kept, r)
+			}
+		}
+		records = kept
 	}
 	if proposed != nil {
 		normalized, normalizeErr := s.normalizeSyncGroupTargets(ctx, *proposed)
