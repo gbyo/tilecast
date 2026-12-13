@@ -383,8 +383,8 @@ The migration `Down` section moves accounts on a custom role to Viewer.
 
 ## Known limitations
 
-- Historical Activity reporting is not scoped by content access or screen
-  access. See [Screen access](screen-scopes.md).
+- Activity reporting is not scoped by content access. Screen access narrows
+  it, except for the audit log. See [Screen access](screen-scopes.md#activity).
 - Content access scopes Media and Widgets in the asset library. It does not
   scope Data Sources, playlists, or Layouts. A role without the related
   capability has no access to those areas.

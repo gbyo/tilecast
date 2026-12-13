@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/tilecast/tilecast/apps/server/internal/authz"
 	"github.com/tilecast/tilecast/apps/server/internal/keyset"
 )
 
@@ -40,6 +41,9 @@ type ProofFilter struct {
 	Schedule     string
 	Takeover     string
 	Search       string
+	// Access narrows the sessions to screens within an account's screen
+	// access. Nil reads the whole installation.
+	Access *authz.ScreenAccess
 }
 
 // ProofSession is one playback session row. Metadata is the raw stored
@@ -123,6 +127,10 @@ func ProofClauses(filter ProofFilter, window Window, overlap bool) ([]string, []
 	add := func(expression string, value any) {
 		args = append(args, value)
 		clauses = append(clauses, fmt.Sprintf(expression, len(args)))
+	}
+	if filter.Access != nil && !filter.Access.All {
+		args = append(args, filter.Access.UserID)
+		clauses = append(clauses, filter.Access.ScreenSQL("s", "$"+strconv.Itoa(len(args))))
 	}
 	if filter.Screen != nil {
 		add("p.screen_id = $%d", *filter.Screen)

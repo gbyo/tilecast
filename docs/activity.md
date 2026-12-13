@@ -336,11 +336,11 @@ does not prove that the screen is operating correctly.
 
 Incidents are the grouped operational view and are readable by every role, because knowing a screen is broken is not privileged. Screen Events remains the raw diagnostic stream behind them and keeps its existing restriction, as does telemetry: both carry failure messages and device detail.
 
-Incident actions change operational state, so they require Owner or Administrator **and** pass CSRF protection, and every applied action is written to the audit log. An action that does not apply to the incident's current status returns 409 and records nothing.
+Incident actions change operational state, so they require Owner or Administrator **and** pass CSRF protection, and every applied action is written to the audit log. An action that does not apply to the incident's current status returns 409 and records nothing. An incident outside the caller's screen access returns 404.
 
 The per-screen timeline redacts by role rather than being withheld: an unprivileged reader sees the shape of the history without the diagnostic text.
 
-The API applies permissions independently of the Studio UI so future department-scoped access can add a scope predicate without changing the event model.
+The API applies permissions independently of the Studio UI. Screen access narrows every Activity route except the audit log. See [Screen access](screen-scopes.md#activity).
 
 ## Retention
 

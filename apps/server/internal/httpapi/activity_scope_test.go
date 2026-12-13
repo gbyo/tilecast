@@ -1,7 +1,9 @@
 package httpapi
 
 import (
+	"bytes"
 	"context"
+	"encoding/csv"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -142,6 +144,248 @@ func TestScreenTimelineRequiresScope(t *testing.T) {
 		}
 		if response := get(scoped, inScope); response.Code != http.StatusOK {
 			t.Fatalf("in-scope timeline status=%d body=%s, want 200", response.Code, response.Body.String())
+		}
+	})
+}
+
+// scopedAdministrator gives the fixture's scoped account the Administrator
+// role, which holds activity.manage, without changing its screen access.
+func scopedAdministrator(t *testing.T, env activityTestEnvironment, scoped auth.Session) auth.Session {
+	t.Helper()
+	if _, err := env.pool.Exec(context.Background(), `UPDATE users SET role=$2 WHERE id=$1`, scoped.User.ID, auth.RoleAdministrator); err != nil {
+		t.Fatal(err)
+	}
+	scoped.User.Role = auth.RoleAdministrator
+	return scoped
+}
+
+// callScopedActivity runs one Activity handler as session and returns the
+// response.
+func callScopedActivity(t *testing.T, handler http.HandlerFunc, session auth.Session, method, target string, body []byte) *httptest.ResponseRecorder {
+	t.Helper()
+	request := httptest.NewRequest(method, target, bytes.NewReader(body))
+	request = requestWithTestPrincipal(request, session)
+	response := httptest.NewRecorder()
+	handler(response, request)
+	return response
+}
+
+func decodeActivityData(t *testing.T, response *httptest.ResponseRecorder, target any) {
+	t.Helper()
+	if response.Code != http.StatusOK {
+		t.Fatalf("status=%d body=%s", response.Code, response.Body.String())
+	}
+	envelope := struct {
+		Data any `json:"data"`
+	}{Data: target}
+	if err := json.Unmarshal(response.Body.Bytes(), &envelope); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func insertScopeIncident(t *testing.T, env activityTestEnvironment, screen *uuid.UUID, incidentType, title string) uuid.UUID {
+	t.Helper()
+	id := uuid.New()
+	opened := time.Now().UTC().Add(-30 * time.Minute)
+	if _, err := env.pool.Exec(context.Background(), `
+		INSERT INTO incidents(id,incident_type,severity,status,title,opened_at,last_seen_at,primary_screen_id,dedupe_key)
+		VALUES($1,$2,'error','open',$3,$4,$4,$5,$6)`,
+		id, incidentType, title, opened, screen, "scope-test:"+id.String()); err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+func TestIncidentsRespectScreenScope(t *testing.T) {
+	withActivityDatabase(t, func(env activityTestEnvironment) {
+		inScope, outOfScope, scoped := scopedActivityFixture(t, env)
+		scoped = scopedAdministrator(t, env, scoped)
+		visible := insertScopeIncident(t, env, &inScope, "playback", "In-scope playback")
+		hidden := insertScopeIncident(t, env, &outOfScope, "playback", "Out-of-scope playback")
+		unanchored := insertScopeIncident(t, env, nil, "content", "Playlist has nothing to play")
+
+		list := func(session auth.Session) map[uuid.UUID]bool {
+			t.Helper()
+			var data struct {
+				Items []incidentRecord `json:"items"`
+			}
+			decodeActivityData(t, callScopedActivity(t, env.server.listIncidents, session, http.MethodGet, "/api/v1/activity/incidents?status=all", nil), &data)
+			ids := map[uuid.UUID]bool{}
+			for _, item := range data.Items {
+				ids[item.ID] = true
+			}
+			return ids
+		}
+		if owner := list(env.owner); !owner[visible] || !owner[hidden] || !owner[unanchored] {
+			t.Fatalf("owner incidents=%v, want all three", owner)
+		}
+		if narrowed := list(scoped); !narrowed[visible] || narrowed[hidden] || narrowed[unanchored] {
+			t.Fatalf("scoped incidents=%v, want only the in-scope incident", narrowed)
+		}
+
+		get := func(session auth.Session, id uuid.UUID) *httptest.ResponseRecorder {
+			return callScopedActivity(t, env.server.getIncident, session, http.MethodGet, "/api/v1/activity/incidents/"+id.String(), nil)
+		}
+		for _, id := range []uuid.UUID{hidden, unanchored} {
+			if response := get(scoped, id); response.Code != http.StatusNotFound || !strings.Contains(response.Body.String(), "incident_not_found") {
+				t.Fatalf("scoped get %s status=%d body=%s, want 404 incident_not_found", id, response.Code, response.Body.String())
+			}
+		}
+		if response := get(scoped, visible); response.Code != http.StatusOK {
+			t.Fatalf("scoped get in-scope status=%d body=%s", response.Code, response.Body.String())
+		}
+		if response := get(env.owner, hidden); response.Code != http.StatusOK {
+			t.Fatalf("owner get out-of-scope status=%d body=%s", response.Code, response.Body.String())
+		}
+
+		note, _ := json.Marshal(incidentActionInput{Action: "note", Notes: "Checked the cable."})
+		patch := func(session auth.Session, id uuid.UUID) *httptest.ResponseRecorder {
+			return callScopedActivity(t, env.server.updateIncident, session, http.MethodPatch, "/api/v1/activity/incidents/"+id.String(), note)
+		}
+		if response := patch(scoped, hidden); response.Code != http.StatusNotFound || !strings.Contains(response.Body.String(), "incident_not_found") {
+			t.Fatalf("scoped patch out-of-scope status=%d body=%s, want 404 incident_not_found", response.Code, response.Body.String())
+		}
+		var actions int
+		if err := env.pool.QueryRow(context.Background(), `SELECT count(*) FROM incident_events WHERE incident_id=$1`, hidden).Scan(&actions); err != nil {
+			t.Fatal(err)
+		}
+		if actions != 0 {
+			t.Fatalf("refused patch recorded %d incident events", actions)
+		}
+		if response := patch(scoped, visible); response.Code != http.StatusOK {
+			t.Fatalf("scoped patch in-scope status=%d body=%s", response.Code, response.Body.String())
+		}
+
+		analytics := func(session auth.Session) map[string]bool {
+			t.Helper()
+			var data incidentAnalytics
+			decodeActivityData(t, callScopedActivity(t, env.server.incidentAnalytics, session, http.MethodGet, "/api/v1/activity/incidents/analytics?range=24h", nil), &data)
+			keys := map[string]bool{}
+			for _, item := range data.ByScreen {
+				keys[item.Key] = true
+			}
+			return keys
+		}
+		if owner := analytics(env.owner); !owner[outOfScope.String()] || !owner[""] {
+			t.Fatalf("owner analytics screens=%v, want the out-of-scope and unanchored incidents", owner)
+		}
+		if narrowed := analytics(scoped); !narrowed[inScope.String()] || narrowed[outOfScope.String()] || narrowed[""] {
+			t.Fatalf("scoped analytics screens=%v, want only the in-scope screen", narrowed)
+		}
+	})
+}
+
+func TestProofOfPlayRespectsScreenScope(t *testing.T) {
+	withActivityDatabase(t, func(env activityTestEnvironment) {
+		inScope, outOfScope, scoped := scopedActivityFixture(t, env)
+		scoped = scopedAdministrator(t, env, scoped)
+		start := time.Now().UTC().Add(-20 * time.Minute).Truncate(time.Second)
+		if _, err := env.pool.Exec(context.Background(), `
+			INSERT INTO playback_sessions(id,screen_id,activity_session_id,started_at,ended_at,actual_duration_ms,result,session_type,terminal_reason)
+			VALUES($1,$2,'in-scope-play',$3,$4,60000,'completed','presentation','completed_duration')`,
+			uuid.New(), inScope, start, start.Add(time.Minute)); err != nil {
+			t.Fatal(err)
+		}
+
+		listed := func(session auth.Session) map[uuid.UUID]bool {
+			t.Helper()
+			var data proofOfPlayPage
+			decodeActivityData(t, callScopedActivity(t, env.server.listProofOfPlay, session, http.MethodGet, "/api/v1/activity/proof-of-play?range=24h", nil), &data)
+			screens := map[uuid.UUID]bool{}
+			for _, item := range data.Items {
+				screens[item.ScreenID] = true
+			}
+			return screens
+		}
+		if owner := listed(env.owner); !owner[inScope] || !owner[outOfScope] {
+			t.Fatalf("owner proof screens=%v, want both screens", owner)
+		}
+		if narrowed := listed(scoped); !narrowed[inScope] || narrowed[outOfScope] {
+			t.Fatalf("scoped proof screens=%v, want only the in-scope screen", narrowed)
+		}
+
+		var summary struct {
+			Items []proofSummaryItem `json:"items"`
+		}
+		decodeActivityData(t, callScopedActivity(t, env.server.proofOfPlaySummary, scoped, http.MethodGet, "/api/v1/activity/proof-of-play/summary?range=24h&dimension=screen", nil), &summary)
+		if len(summary.Items) != 1 || summary.Items[0].Key != inScope.String() {
+			t.Fatalf("scoped summary=%+v, want only the in-scope screen", summary.Items)
+		}
+
+		export := callScopedActivity(t, env.server.exportProofOfPlay, scoped, http.MethodGet, "/api/v1/activity/proof-of-play/export.csv?range=24h", nil)
+		if export.Code != http.StatusOK {
+			t.Fatalf("scoped export status=%d body=%s", export.Code, export.Body.String())
+		}
+		records, err := csv.NewReader(strings.NewReader(export.Body.String())).ReadAll()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(records) != 2 || records[1][2] != "Cafeteria TV" {
+			t.Fatalf("scoped export rows=%v, want the header and the in-scope session", records)
+		}
+	})
+}
+
+func TestActivityReportsRespectScreenScope(t *testing.T) {
+	withActivityDatabase(t, func(env activityTestEnvironment) {
+		inScope, outOfScope, scoped := scopedActivityFixture(t, env)
+		scoped = scopedAdministrator(t, env, scoped)
+		ctx := context.Background()
+		now := time.Now().UTC()
+		for index, screen := range []uuid.UUID{inScope, outOfScope} {
+			if _, err := env.pool.Exec(ctx, `INSERT INTO player_activity_events(id,screen_id,sequence,event_type,category,severity,occurred_at,player_timezone,result) VALUES($1,$2,$3,'player.connected','connectivity','info',$4,'UTC','success')`, uuid.New(), screen, index+1, now.Add(-15*time.Minute)); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := env.pool.Exec(ctx, `INSERT INTO expected_playback_windows(id,screen_id,expected_start,expected_end) VALUES($1,$2,$3,$4)`, uuid.New(), screen, now.Add(-40*time.Minute), now.Add(-30*time.Minute)); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := env.pool.Exec(ctx, `INSERT INTO screen_state_intervals(id,screen_id,state,started_at) VALUES($1,$2,'offline',$3)`, uuid.New(), screen, now.Add(-2*time.Hour)); err != nil {
+				t.Fatal(err)
+			}
+		}
+
+		events := func(session auth.Session) map[uuid.UUID]bool {
+			t.Helper()
+			var data screenEventPage
+			decodeActivityData(t, callScopedActivity(t, env.server.listScreenEvents, session, http.MethodGet, "/api/v1/activity/screen-events?range=24h", nil), &data)
+			screens := map[uuid.UUID]bool{}
+			for _, item := range data.Items {
+				screens[item.ScreenID] = true
+			}
+			return screens
+		}
+		if owner := events(env.owner); !owner[inScope] || !owner[outOfScope] {
+			t.Fatalf("owner event screens=%v, want both screens", owner)
+		}
+		if narrowed := events(scoped); !narrowed[inScope] || narrowed[outOfScope] {
+			t.Fatalf("scoped event screens=%v, want only the in-scope screen", narrowed)
+		}
+
+		compliance := func(session auth.Session) complianceReport {
+			t.Helper()
+			var data complianceReport
+			decodeActivityData(t, callScopedActivity(t, env.server.playbackCompliance, session, http.MethodGet, "/api/v1/activity/compliance?range=24h&dimension=screen", nil), &data)
+			return data
+		}
+		if owner := compliance(env.owner); owner.Windows != 2 {
+			t.Fatalf("owner compliance windows=%d, want both screens' windows", owner.Windows)
+		}
+		narrowed := compliance(scoped)
+		if narrowed.Windows != 1 || len(narrowed.Breakdown) != 1 || narrowed.Breakdown[0].Key != inScope.String() {
+			t.Fatalf("scoped compliance windows=%d breakdown=%+v, want only the in-scope screen", narrowed.Windows, narrowed.Breakdown)
+		}
+
+		uptime := func(session auth.Session) uptimeReport {
+			t.Helper()
+			var data uptimeReport
+			decodeActivityData(t, callScopedActivity(t, env.server.activityUptime, session, http.MethodGet, "/api/v1/activity/uptime?window=24h", nil), &data)
+			return data
+		}
+		if owner := uptime(env.owner); owner.ScreensTracked != 2 {
+			t.Fatalf("owner uptime tracked=%d, want both screens", owner.ScreensTracked)
+		}
+		if scopedUptime := uptime(scoped); scopedUptime.ScreensTracked != 1 {
+			t.Fatalf("scoped uptime tracked=%d, want only the in-scope screen", scopedUptime.ScreensTracked)
 		}
 	})
 }
