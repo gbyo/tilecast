@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, ExternalLink, KeyRound } from "lucide-react";
 import { api } from "../../../api/client";
 import type {
   CloudflareAuthorization,
+  CloudflareHostname,
   CloudflarePlan,
   CloudflareResource,
   ManagedInterfaceReport,
@@ -128,6 +129,9 @@ export function CloudflareSetup({
     ? cloudflareRequest(view, authorization.id, state)
     : undefined;
 
+  // Checking a name and planning read Cloudflare and change nothing, so no
+  // cached Server state goes stale.
+  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const hostname = useMutation({
     mutationFn: () =>
       api.checkCloudflareHostname(
@@ -142,6 +146,7 @@ export function CloudflareSetup({
       if (result.available) setStep("screens");
     },
   });
+  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const plan = useMutation({
     mutationFn: () => api.planCloudflare(request!, csrf),
   });
@@ -223,89 +228,14 @@ export function CloudflareSetup({
         />
       ) : null}
       {step === "domain" && authorization ? (
-        <FieldGroup>
-          <Field>
-            <FieldLabel htmlFor="cloudflare-zone">
-              {t("network.cloudflare.zone")}
-            </FieldLabel>
-            <NativeSelect
-              id="cloudflare-zone"
-              value={state.zoneId}
-              onChange={(event) => {
-                hostname.reset();
-                set("zoneId", event.target.value);
-              }}
-            >
-              {authorization.zones.map((item) => (
-                <NativeSelectOption
-                  key={item.id}
-                  value={item.id}
-                  disabled={!item.usable}
-                >
-                  {item.usable
-                    ? item.name
-                    : t("network.cloudflare.zoneUnusable", {
-                        name: item.name,
-                      })}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-            <FieldDescription>
-              {authorization.zones.some((item) => !item.usable)
-                ? t("network.cloudflare.zoneUnusableHint")
-                : t("network.cloudflare.zoneHint")}
-            </FieldDescription>
-          </Field>
-          <Field
-            data-invalid={
-              labelError || hostname.data?.available === false
-                ? true
-                : undefined
-            }
-          >
-            <FieldLabel htmlFor="cloudflare-label">
-              {t("network.cloudflare.name")}
-            </FieldLabel>
-            <div className="flex min-w-0 items-center gap-2">
-              <Input
-                id="cloudflare-label"
-                className="max-w-48"
-                autoComplete="off"
-                spellCheck={false}
-                value={state.label}
-                onChange={(event) => {
-                  hostname.reset();
-                  set("label", event.target.value);
-                }}
-              />
-              <span className="truncate text-sm text-muted-foreground">
-                .{zone?.name ?? ""}
-              </span>
-            </div>
-            <FieldDescription>
-              {t("network.cloudflare.nameHint")}
-            </FieldDescription>
-            <FieldError>
-              {labelError ??
-                (hostname.data && !hostname.data.available
-                  ? t("network.cloudflare.nameTaken", {
-                      hostname: hostname.data.hostname,
-                      types: (hostname.data.recordTypes ?? []).join(", "),
-                    })
-                  : undefined)}
-            </FieldError>
-          </Field>
-          {hostname.error ? (
-            <Alert variant="destructive">
-              <AlertDescription>{describe(hostname.error)}</AlertDescription>
-            </Alert>
-          ) : null}
-          {authorization.truncated ? (
-            <p className="text-sm text-muted-foreground">
-              {t("network.cloudflare.truncated")}
-            </p>
-          ) : null}
-        </FieldGroup>
+        <DomainStep
+          authorization={authorization}
+          state={state}
+          set={set}
+          zone={zone}
+          labelError={labelError}
+          check={hostname}
+        />
       ) : null}
       {step === "screens" ? (
         <ScreensStep
@@ -333,51 +263,182 @@ export function CloudflareSetup({
         </Alert>
       ) : null}
 
-      <footer className="flex flex-wrap justify-between gap-2">
-        <Button
-          variant="outline"
-          disabled={start.isPending}
-          onClick={() =>
-            step === "authorize"
-              ? onBack()
-              : setStep(STEPS[STEPS.indexOf(step) - 1] ?? "authorize")
-          }
-        >
-          <ArrowLeft aria-hidden="true" />
-          {t("common:actions.back")}
-        </Button>
-        {step === "domain" ? (
-          <Button
-            disabled={!zone?.usable || hostname.isPending}
-            onClick={checkName}
-          >
-            {t("network.cloudflare.checkName")}
-            <ArrowRight aria-hidden="true" />
-          </Button>
-        ) : null}
-        {step === "screens" ? (
-          <Button
-            disabled={state.displays === "local" && !state.localAddress}
-            onClick={review}
-          >
-            {t("network.wizard.check")}
-            <ArrowRight aria-hidden="true" />
-          </Button>
-        ) : null}
-        {step === "review" ? (
-          <Button
-            disabled={
-              plan.isPending ||
-              start.isPending ||
-              !canStart(plan.data?.plan, plan.data?.passkeys, acknowledged)
-            }
-            onClick={() => start.mutate()}
-          >
-            {t("network.cloudflare.start")}
-          </Button>
-        ) : null}
-      </footer>
+      <SetupFooter
+        step={step}
+        busy={start.isPending}
+        onBack={() =>
+          step === "authorize"
+            ? onBack()
+            : setStep(STEPS[STEPS.indexOf(step) - 1] ?? "authorize")
+        }
+        canCheckName={Boolean(zone?.usable) && !hostname.isPending}
+        onCheckName={checkName}
+        canReview={state.displays !== "local" || Boolean(state.localAddress)}
+        onReview={review}
+        startReady={
+          !plan.isPending &&
+          canStart(plan.data?.plan, plan.data?.passkeys, acknowledged)
+        }
+        onStart={() => start.mutate()}
+      />
     </WizardFrame>
+  );
+}
+
+/** Chooses the Cloudflare zone and the name the Server gets in it. */
+function DomainStep({
+  authorization,
+  state,
+  set,
+  zone,
+  labelError,
+  check,
+}: {
+  authorization: CloudflareAuthorization;
+  state: CloudflareState;
+  set: <K extends keyof CloudflareState>(
+    key: K,
+    value: CloudflareState[K],
+  ) => void;
+  zone: CloudflareAuthorization["zones"][number] | undefined;
+  labelError: string | undefined;
+  check: {
+    data: CloudflareHostname | undefined;
+    error: Error | null;
+    reset: () => void;
+  };
+}) {
+  const { t } = useTranslation("system");
+  const describe = useCloudflareError();
+  return (
+    <FieldGroup>
+      <Field>
+        <FieldLabel htmlFor="cloudflare-zone">
+          {t("network.cloudflare.zone")}
+        </FieldLabel>
+        <NativeSelect
+          id="cloudflare-zone"
+          value={state.zoneId}
+          onChange={(event) => {
+            check.reset();
+            set("zoneId", event.target.value);
+          }}
+        >
+          {authorization.zones.map((item) => (
+            <NativeSelectOption
+              key={item.id}
+              value={item.id}
+              disabled={!item.usable}
+            >
+              {item.usable
+                ? item.name
+                : t("network.cloudflare.zoneUnusable", {
+                    name: item.name,
+                  })}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+        <FieldDescription>
+          {authorization.zones.some((item) => !item.usable)
+            ? t("network.cloudflare.zoneUnusableHint")
+            : t("network.cloudflare.zoneHint")}
+        </FieldDescription>
+      </Field>
+      <Field
+        data-invalid={
+          labelError || check.data?.available === false ? true : undefined
+        }
+      >
+        <FieldLabel htmlFor="cloudflare-label">
+          {t("network.cloudflare.name")}
+        </FieldLabel>
+        <div className="flex min-w-0 items-center gap-2">
+          <Input
+            id="cloudflare-label"
+            className="max-w-48"
+            autoComplete="off"
+            spellCheck={false}
+            value={state.label}
+            onChange={(event) => {
+              check.reset();
+              set("label", event.target.value);
+            }}
+          />
+          <span className="truncate text-sm text-muted-foreground">
+            .{zone?.name ?? ""}
+          </span>
+        </div>
+        <FieldDescription>{t("network.cloudflare.nameHint")}</FieldDescription>
+        <FieldError>
+          {labelError ??
+            (check.data && !check.data.available
+              ? t("network.cloudflare.nameTaken", {
+                  hostname: check.data.hostname,
+                  types: (check.data.recordTypes ?? []).join(", "),
+                })
+              : undefined)}
+        </FieldError>
+      </Field>
+      {check.error ? (
+        <Alert variant="destructive">
+          <AlertDescription>{describe(check.error)}</AlertDescription>
+        </Alert>
+      ) : null}
+      {authorization.truncated ? (
+        <p className="text-sm text-muted-foreground">
+          {t("network.cloudflare.truncated")}
+        </p>
+      ) : null}
+    </FieldGroup>
+  );
+}
+
+function SetupFooter({
+  step,
+  busy,
+  onBack,
+  canCheckName,
+  onCheckName,
+  canReview,
+  onReview,
+  startReady,
+  onStart,
+}: {
+  step: Step;
+  busy: boolean;
+  onBack: () => void;
+  canCheckName: boolean;
+  onCheckName: () => void;
+  canReview: boolean;
+  onReview: () => void;
+  startReady: boolean;
+  onStart: () => void;
+}) {
+  const { t } = useTranslation(["system", "common"]);
+  return (
+    <footer className="flex flex-wrap justify-between gap-2">
+      <Button variant="outline" disabled={busy} onClick={onBack}>
+        <ArrowLeft aria-hidden="true" />
+        {t("common:actions.back")}
+      </Button>
+      {step === "domain" ? (
+        <Button disabled={!canCheckName} onClick={onCheckName}>
+          {t("network.cloudflare.checkName")}
+          <ArrowRight aria-hidden="true" />
+        </Button>
+      ) : null}
+      {step === "screens" ? (
+        <Button disabled={!canReview} onClick={onReview}>
+          {t("network.wizard.check")}
+          <ArrowRight aria-hidden="true" />
+        </Button>
+      ) : null}
+      {step === "review" ? (
+        <Button disabled={busy || !startReady} onClick={onStart}>
+          {t("network.cloudflare.start")}
+        </Button>
+      ) : null}
+    </footer>
   );
 }
 
@@ -416,13 +477,14 @@ export function CloudflareAuthorize({
 }) {
   const { t } = useTranslation(["system", "common"]);
   const auth = useAuth();
+  const client = useQueryClient();
   const locale = useFormatLocale();
   const describe = useCloudflareError();
   const secure = canEnterToken();
   const [token, setToken] = useState("");
   // An authorization made with tilecast-admin on the host appears here.
   const existing = useQuery({
-    queryKey: [...installationKeys.network, "cloudflare-authorization"],
+    queryKey: installationKeys.cloudflareAuthorization,
     queryFn: ({ signal }) => api.cloudflareAuthorization({ signal }),
     retry: false,
     refetchInterval: secure ? false : 3_000,
@@ -431,6 +493,10 @@ export function CloudflareAuthorize({
     mutationFn: () =>
       api.authorizeCloudflare(token.trim(), auth.status?.csrfToken ?? ""),
     onSuccess: (authorization) => {
+      client.setQueryData(
+        installationKeys.cloudflareAuthorization,
+        authorization,
+      );
       setToken("");
       onAuthorized(authorization);
     },

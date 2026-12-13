@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { Cloud, CloudOff, Undo2 } from "lucide-react";
 import { api } from "../../../api/client";
 import type {
@@ -49,12 +53,12 @@ export function CloudflareStatus({ view }: { view: ManagedNetworkView }) {
   return null;
 }
 
-function useRefresh() {
-  const client = useQueryClient();
-  return () => {
-    void client.invalidateQueries({ queryKey: installationKeys.network });
-    void client.invalidateQueries({ queryKey: installationKeys.jobs });
-  };
+/** The operation and its job change on the Server after every action. */
+function refreshOperation(client: QueryClient) {
+  return Promise.all([
+    client.invalidateQueries({ queryKey: installationKeys.network }),
+    client.invalidateQueries({ queryKey: installationKeys.jobs }),
+  ]);
 }
 
 function Running({
@@ -67,12 +71,12 @@ function Running({
   const { t } = useTranslation("system");
   const auth = useAuth();
   const { isOwner } = useCapabilities();
-  const refresh = useRefresh();
+  const client = useQueryClient();
   const describe = useCloudflareError();
   const cancel = useMutation({
     mutationFn: () =>
       api.cancelCloudflare(operation.id, auth.status?.csrfToken ?? ""),
-    onSettled: refresh,
+    onSettled: () => refreshOperation(client),
   });
   return (
     <div className="grid gap-4">
@@ -127,7 +131,6 @@ function CleanupRequired({
   const { t } = useTranslation("system");
   const auth = useAuth();
   const { isOwner } = useCapabilities();
-  const refresh = useRefresh();
   const client = useQueryClient();
   const describe = useCloudflareError();
   const [authorization, setAuthorization] = useState<CloudflareAuthorization>();
@@ -139,11 +142,11 @@ function CleanupRequired({
       rememberWatchedJob(job.id);
       client.setQueryData(installationKeys.job(job.id), job);
     },
-    onSettled: refresh,
+    onSettled: () => refreshOperation(client),
   });
   const dismiss = useMutation({
     mutationFn: () => api.dismissCloudflare(operation.id, csrf),
-    onSettled: refresh,
+    onSettled: () => refreshOperation(client),
   });
   const code = knownCode(operation.code);
   return (

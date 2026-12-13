@@ -43,7 +43,9 @@ whose signed channel disagrees with its GitHub kind.
 ## Versions and update ordering
 
 A coordinated version is `X.Y.Z` or `X.Y.Z-beta.N`, from `0.26.0` on. `N` is a
-number from 1 to 98 with no leading zero. Any other suffix is refused.
+number from 1 to 98 with no leading zero. Any other suffix is refused. `X`,
+`Y`, and `Z` also have no leading zero. For example, `0.026.0` is refused,
+because it would get the same code as `0.26.0`.
 
 Every platform compares one number, the update version code. The code is:
 
