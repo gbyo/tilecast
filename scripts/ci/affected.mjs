@@ -41,7 +41,6 @@ export const graph = {
   // Browser Player bundles the production Runtime, so a Runtime change
   // rebuilds it and reruns its end-to-end lifecycle.
   runtime: [
-    "linux",
     "edge_runtime",
     "edge_wpe",
     "edge_conformance",
@@ -55,8 +54,6 @@ export const graph = {
   // Mosaic's collector is a separate Cloudflare Worker. The Server embeds a
   // copy of its metric registry, so the contract selects both lanes below.
   mosaic: [],
-  // Legacy host edits use the dedicated Linux workflow, not Edge CI.
-  linux: [],
   protocol: ["server", "android", "runtime", "edge_rust", "edge_server"],
   activity: ["protocol", "edge_activity"],
   android: [],
@@ -128,12 +125,12 @@ const rules = [
   // active-hours cases are pinned against Player Core as well.
   [
     /^packages\/player-activity\//,
-    ["linux", "browser_player", "edge_activity"],
+    ["browser_player", "edge_activity"],
   ],
-  [/^packages\/player-active-hours\//, ["linux", "browser_player"]],
+  [/^packages\/player-active-hours\//, ["browser_player"]],
   [
     /^packages\/settings-schema\/active-hours-fixtures\.json$/,
-    ["player_core", "linux", "browser_player"],
+    ["player_core", "browser_player"],
   ],
   // The release version ordering is one rule written in Go (the server), Rust
   // (Edge, and the WebView host the Windows and macOS Players share) and
@@ -245,10 +242,6 @@ const rules = [
   [
     /^scripts\/(build-player-release|extract-apksigner-sha256)\.sh$/,
     ["android"],
-  ],
-  [
-    /^(apps\/player-linux\/|scripts\/(build-linux-player-release\.sh|verify-linux-player-release\.mjs)$)/,
-    ["linux"],
   ],
   // The Runtime's plugin-capability test pins the shared ABI constant and the
   // WPE bridge flag. It also scans the Windows and Android host sources; those
@@ -441,46 +434,6 @@ const rules = [
   ],
 ];
 
-const linuxReleaseContractRules = [
-  // Changes to the CI contract itself must exercise the full package path.
-  /^\.github\/workflows\//,
-  /^scripts\/ci\//,
-  /^(?:package\.json|package-lock\.json|Makefile)$/,
-  /^scripts\/(?:build-linux-player-release\.sh|verify-linux-player-release\.mjs)$/,
-  /^apps\/player-linux\/src\/core\/(?:autostart|identifiers|self-update)\.ts$/,
-  /^packages\/player-runtime\//,
-];
-
-export function linuxReleaseContractRequired(paths, { full = false } = {}) {
-  if (full) return true;
-
-  return paths.some((path) => {
-    if (/^apps\/player-linux\/README\.md$/.test(path)) return false;
-    if (
-      /^apps\/player-linux\/(?:conformance|helper)\//.test(path) ||
-      /^packages\/player-runtime\/(?:README\.md|conformance\/)/.test(path) ||
-      /^packages\/player-runtime\/.*\.test\.(?:[cm]?ts|tsx)$/.test(path)
-    )
-      return false;
-    if (linuxReleaseContractRules.some((pattern) => pattern.test(path)))
-      return true;
-
-    if (/^apps\/player-linux\//.test(path)) {
-      // Normal TypeScript implementation and test changes use the fast build.
-      // Update and installation code is kept on the packaged release contract.
-      if (/^apps\/player-linux\/src\//.test(path)) {
-        if (/\.test\.(?:[cm]?ts|tsx)$/.test(path)) return false;
-        if (/\.(?:[cm]?ts|tsx)$/.test(path)) return false;
-      }
-      // Package configuration and non-source files include Electron Builder
-      // inputs and any present or future static assets.
-      return true;
-    }
-
-    return false;
-  });
-}
-
 // The production Server embeds Browser Player. Track its actual build
 // inputs separately from the browser test lane (which includes Companion
 // extension tests and Runtime conformance fixtures).
@@ -580,8 +533,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
       process.env.GITHUB_OUTPUT,
       Object.entries(result)
         .map(([key, value]) => `${key}=${value}\n`)
-        .join("") +
-        `linux_release_contract=${linuxReleaseContractRequired(paths, { full: args.includes("--full") })}\n`,
+        .join(""),
     );
   }
   console.log(JSON.stringify(result, null, 2));
