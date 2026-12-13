@@ -421,6 +421,29 @@ describe("Timing", () => {
     });
   });
 
+  it("puts a shortened end after a start in the second run of a repeated hour", async () => {
+    // 02:15 to 03:15 CET on Berlin's 25 October 2026, the default window at
+    // the second 02:05.
+    const { api, user } = await open({
+      type: "one_time",
+      timezone: "Europe/Berlin",
+      oneTimeStart: "2026-10-25T01:15:00Z",
+      oneTimeEnd: "2026-10-25T02:15:00Z",
+      dailyStart: undefined,
+      dailyEnd: undefined,
+      daysOfWeek: undefined as never,
+    });
+    fireEvent.change(screen.getByLabelText("End time"), {
+      target: { value: "02:45" },
+    });
+    await save(api, user);
+    // The second 02:45, 30 minutes after the start, not the first one before it.
+    expect(saveInput(api)).toMatchObject({
+      oneTimeStart: "2026-10-25T01:15:00Z",
+      oneTimeEnd: "2026-10-25T01:45:00.000Z",
+    });
+  });
+
   it("says when the timezone is the organization's default, and when it is not", async () => {
     const { user } = await open({ timezone: "America/New_York" });
     expect(screen.queryByText("Organization default")).not.toBeInTheDocument();
