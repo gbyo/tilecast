@@ -386,6 +386,9 @@ func (s *server) resetUserFactors(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusForbidden, "insufficient_role", "Only an Owner may reset sign-in security for an Owner or Administrator.")
 		return
 	}
+	if !s.accountWithinReach(w, r, principal, id) {
+		return
+	}
 	if err := s.auth.ResetFactors(r.Context(), id, &actor.ID); err != nil {
 		s.internalError(w, r, err)
 		return

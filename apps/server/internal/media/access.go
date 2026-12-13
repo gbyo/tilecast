@@ -368,6 +368,55 @@ func (s *Service) ContentAccessPolicyFor(ctx context.Context, user uuid.UUID) (C
 	return policy, rows.Err()
 }
 
+// AccessWithin reports whether user's stored policy grants nothing that
+// actorAccess could not grant: the whole library or every tag only when the
+// actor holds it, and otherwise only folders inside the actor's access and
+// tags the actor may apply. A missing policy grants nothing.
+func (s *Service) AccessWithin(ctx context.Context, actorAccess Access, user uuid.UUID) (bool, error) {
+	if actorAccess.LibraryAll && actorAccess.TagsAll {
+		return true, nil
+	}
+	var library, tags string
+	err := s.db.QueryRow(ctx, `SELECT library_mode,tag_mode FROM user_content_access WHERE user_id=$1`, user).Scan(&library, &tags)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return true, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("read content access: %w", err)
+	}
+	if !actorAccess.LibraryAll {
+		if library == AccessAll {
+			return false, nil
+		}
+		var outside bool
+		if err := s.db.QueryRow(ctx, `SELECT EXISTS(
+			SELECT 1 FROM user_content_folder_grants g
+			WHERE g.user_id=$1 AND g.folder_id NOT IN (`+AccessibleFoldersSQL("$2")+`))`,
+			user, actorAccess.UserID).Scan(&outside); err != nil {
+			return false, fmt.Errorf("compare content folder grants: %w", err)
+		}
+		if outside {
+			return false, nil
+		}
+	}
+	if !actorAccess.TagsAll {
+		if tags == AccessAll {
+			return false, nil
+		}
+		var outside bool
+		if err := s.db.QueryRow(ctx, `SELECT EXISTS(
+			SELECT 1 FROM user_content_tag_grants g
+			WHERE g.user_id=$1 AND g.tag_id NOT IN (SELECT tag_id FROM user_content_tag_grants WHERE user_id=$2))`,
+			user, actorAccess.UserID).Scan(&outside); err != nil {
+			return false, fmt.Errorf("compare content tag grants: %w", err)
+		}
+		if outside {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
 // AccessDelegationError explains why an actor may not grant a policy.
 type AccessDelegationError struct{ Reason string }
 

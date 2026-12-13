@@ -41,7 +41,8 @@ type managedUserInput struct {
 // one the principal may delegate: the Owner may manage anyone, nobody else
 // may manage the protected Owner and Administrator identities, and a role is
 // otherwise manageable only when it grants nothing the principal could not
-// grant themselves.
+// grant themselves. Handlers that act on an existing account also check its
+// screen and content access with accountWithinReach.
 func (s *server) canManageAccount(ctx context.Context, principal auth.Principal, role string) (bool, error) {
 	if !principal.Can(auth.CapUsersManage) {
 		return false, nil
@@ -223,7 +224,7 @@ func (s *server) updateUser(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusForbidden, "cannot_change_own_role", "You cannot change your own role.")
 		return
 	}
-	if !s.canManageBoth(w, r, principal, target.Role, body.Role) {
+	if !s.canManageBoth(w, r, principal, target.ID, target.Role, body.Role) {
 		return
 	}
 	active := target.Active
@@ -358,7 +359,7 @@ func (s *server) deleteUser(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
-	if !s.canManageBoth(w, r, principal, target.Role, target.Role) {
+	if !s.canManageBoth(w, r, principal, target.ID, target.Role, target.Role) {
 		return
 	}
 	tx, err := s.db.Begin(r.Context())
@@ -426,7 +427,7 @@ func (s *server) permanentlyDeleteUser(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
-	if !s.canManageBoth(w, r, principal, target.Role, target.Role) {
+	if !s.canManageBoth(w, r, principal, target.ID, target.Role, target.Role) {
 		return
 	}
 	if target.Active {
@@ -491,10 +492,11 @@ func validateManagedUser(input managedUserInput, requirePassword bool) error {
 	return nil
 }
 
-// canManageBoth checks that principal may manage an account on its current
-// role and on the role it is moving to. It returns false when it has already
-// written the response.
-func (s *server) canManageBoth(w http.ResponseWriter, r *http.Request, principal auth.Principal, current, next string) bool {
+// canManageBoth checks that principal may manage the existing account target
+// on its current role and on the role it is moving to, and that the account
+// reaches nothing principal could not grant. It returns false when it has
+// already written the response.
+func (s *server) canManageBoth(w http.ResponseWriter, r *http.Request, principal auth.Principal, target uuid.UUID, current, next string) bool {
 	for _, role := range []string{current, next} {
 		allowed, err := s.canManageAccount(r.Context(), principal, role)
 		if err != nil {
@@ -505,6 +507,47 @@ func (s *server) canManageBoth(w http.ResponseWriter, r *http.Request, principal
 			writeError(w, http.StatusForbidden, "insufficient_role", "You cannot manage that account. Only an Owner may manage Owner or Administrator accounts or roles with more authority than your own.")
 			return false
 		}
+	}
+	return s.accountWithinReach(w, r, principal, target)
+}
+
+// accountWithinReach checks that the existing account target reaches no
+// screen and no content that principal could not grant. Managing an account
+// includes setting its password and resetting its sign-in methods, which lets
+// the manager act as that account, so its role being delegable is not
+// enough. An account is always within its own reach. It returns false when it
+// has already written the response.
+func (s *server) accountWithinReach(w http.ResponseWriter, r *http.Request, principal auth.Principal, target uuid.UUID) bool {
+	if principal.User.ID == target {
+		return true
+	}
+	screens, err := authz.PolicyFor(r.Context(), s.db, target)
+	if err != nil {
+		s.internalError(w, r, err)
+		return false
+	}
+	err = s.authorizer().Delegable(r.Context(), authz.ActorFor(principal), authz.PolicyInput{Mode: screens.Mode, Grants: screens.Grants})
+	switch {
+	case errors.Is(err, authz.ErrDelegation):
+		writeError(w, http.StatusForbidden, "screen_scope_delegation", "You cannot manage that account because it reaches screens outside the access you can grant.")
+		return false
+	case err != nil:
+		s.internalError(w, r, err)
+		return false
+	}
+	actorAccess, err := s.contentAccess(r)
+	if err != nil {
+		s.internalError(w, r, err)
+		return false
+	}
+	within, err := s.media.AccessWithin(r.Context(), actorAccess, target)
+	if err != nil {
+		s.internalError(w, r, err)
+		return false
+	}
+	if !within {
+		writeError(w, http.StatusForbidden, "content_access_delegation", "You cannot manage that account because it reaches content outside the access you can grant.")
+		return false
 	}
 	return true
 }
