@@ -390,6 +390,17 @@ section must not require Core to implement its field behavior.
 Preserve revision acceptance, binding, and previous valid configuration.
 Do not duplicate presentation-default calculations in Core.
 
+The configuration revision orders concurrent answers. It does not rank the
+Server's answer against the document in force. Core accepts the answer to a
+configuration fetch at a lower or equal revision when it differs from the
+document the fetch was made against. A Server that restores its database from
+a backup reports lower revisions, and the Player must converge to that answer
+without another Server change. A document that equals the one in force, apart
+from `generatedAt`, is a resend and changes nothing. If another reconciliation
+accepted a document while the fetch was in flight, the answer needs a strictly
+greater revision than that document. An answer that completes out of order
+cannot replace a newer one.
+
 ## Playback health
 
 Core decides whether the content on screen is doing what that content owes.
