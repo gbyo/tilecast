@@ -12,8 +12,9 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/database"
 )
 
-// A refresh of a date-aware Source caches every day of a two-month menu, and both
-// Player projections carry the maximum item count the Player applies after selection.
+// A refresh of a date-aware Source caches every day of a two-month menu. The typed
+// projection carries them all with the maximum item count the Player applies after
+// selection; the v11 projection carries only the records nearest to today.
 func TestDateAwareSourceProjectsCachedDaysAndPlayerLimit(t *testing.T) {
 	databaseURL := os.Getenv("TEST_DATABASE_URL")
 	if databaseURL == "" {
@@ -84,7 +85,9 @@ func TestDateAwareSourceProjectsCachedDaysAndPlayerLimit(t *testing.T) {
 	}
 
 	legacy, typed := project(t, DateSelection{Enabled: true, DateFormat: "iso_date", Timezone: "UTC", Mode: "today", NoMatchBehavior: "empty"})
-	if len(legacy.Data.Records) != 60 || legacy.MaxItems != 20 {
+	// A v11 Player may predate maxItems, so its projection carries only the 20 records
+	// nearest to today.
+	if len(legacy.Data.Records) != 20 || legacy.MaxItems != 20 {
 		t.Fatalf("v11 projection carried %d records and maxItems %d", len(legacy.Data.Records), legacy.MaxItems)
 	}
 	if len(typed.Records) != 60 || typed.MaxItems != 20 || typed.DateSelection == nil {

@@ -384,3 +384,57 @@ func TestDateSelectionAppliesMaxItemsAfterSelection(t *testing.T) {
 		t.Fatalf("custom range kept %d records, want the maximum of 20", len(ranged))
 	}
 }
+
+func TestNearestDatedRecordsBoundsTheDateAwareCache(t *testing.T) {
+	now := time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
+	records := make([]StructuredRecord, 0, 120)
+	for day := 119; day >= 0; day-- {
+		date := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC).AddDate(0, 0, day).Format("2006-01-02")
+		records = append(records, StructuredRecord{ID: date, Title: date, Date: date})
+	}
+	selection := DateSelection{Enabled: true, Timezone: "UTC", Mode: "today"}
+
+	// Small records all fit: every one is kept, in its sorted order.
+	if kept := nearestDatedRecords(records, selection, now, 20, structuredMaxItems, structuredDateCacheBytes); len(kept) != len(records) || kept[0].ID != records[0].ID {
+		t.Fatalf("kept %d records, first %q", len(kept), kept[0].ID)
+	}
+
+	// Larger records stop at the byte budget, nearest to today first, and keep their
+	// newest-first order.
+	for index := range records {
+		records[index].Description = strings.Repeat("x", 1000)
+	}
+	kept := nearestDatedRecords(records, selection, now, 20, structuredMaxItems, structuredDateCacheBytes)
+	encoded, _ := json.Marshal(kept)
+	if len(kept) <= 20 || len(kept) >= len(records) || len(encoded) > structuredDateCacheBytes+len(kept)+2 {
+		t.Fatalf("kept %d records in %d bytes", len(kept), len(encoded))
+	}
+	found := false
+	for index, record := range kept {
+		found = found || record.Date == "2026-11-30"
+		if index > 0 && kept[index-1].Date < record.Date {
+			t.Fatalf("kept records lost their newest-first order at %d", index)
+		}
+	}
+	if !found {
+		t.Fatal("today's record was dropped")
+	}
+
+	// Records too large for the budget still keep the maximum item count.
+	for index := range records {
+		records[index].Description = strings.Repeat("x", 8000)
+	}
+	if kept := nearestDatedRecords(records, selection, now, 20, structuredMaxItems, structuredDateCacheBytes); len(kept) != 20 {
+		t.Fatalf("oversized records kept %d, want the maximum of 20", len(kept))
+	}
+	if kept := nearestDatedRecords(records, selection, now, 20, 20, 0); len(kept) != 20 || kept[0].Date != "2026-12-10" || kept[19].Date != "2026-11-21" {
+		t.Fatalf("nearest 20 = %d records from %s to %s", len(kept), kept[0].Date, kept[len(kept)-1].Date)
+	}
+
+	// Records inside a custom range rank before nearer records outside it.
+	selection.Mode, selection.CustomStartDate, selection.CustomEndDate = "custom_range", "2026-10-01", "2026-10-05"
+	ranged := nearestDatedRecords(records, selection, now, 5, 5, 0)
+	if len(ranged) != 5 || ranged[0].Date != "2026-10-05" || ranged[4].Date != "2026-10-01" {
+		t.Fatalf("custom range kept %#v", ranged)
+	}
+}

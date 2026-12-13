@@ -516,20 +516,85 @@ func applyStructuredOptions(records []StructuredRecord, c StructuredSourceConfig
 			return result[i].Date > result[j].Date
 		}
 	})
-	if limit := structuredCacheLimit(c); len(result) > limit {
-		result = result[:limit]
+	if c.DateSelection.Enabled {
+		return nearestDatedRecords(result, c.DateSelection, time.Now(), c.MaxItems, structuredMaxItems, structuredDateCacheBytes)
+	}
+	if len(result) > c.MaxItems {
+		result = result[:c.MaxItems]
 	}
 	return result
 }
 
-// structuredCacheLimit is how many sorted records a refresh keeps. Date-aware selection
-// runs after the cache, on the Server preview and on the Player, so a date-aware Source
-// keeps up to the hard cap and its maximum item count applies to the selected records.
-func structuredCacheLimit(c StructuredSourceConfig) int {
-	if c.DateSelection.Enabled {
-		return structuredMaxItems
+// structuredDateCacheBytes bounds the encoded records that a date-aware Source caches.
+// Date-aware selection runs after the cache, on the Server preview and on the Player,
+// so the cache can hold more than the maximum item count. It always keeps that count,
+// and keeps more only while their total stays within this budget, so the wider cache
+// cannot push a layout past a renderer's projection budget.
+const structuredDateCacheBytes = 64 << 10
+
+// nearestDatedRecords keeps the records whose dates are nearest to now in the
+// selection's time zone: the keep nearest always, then more, up to limit, while
+// their encoded size stays within budget. Records inside a custom range count as
+// nearest, a future record wins a tie with a past one, and undated records come
+// last. The kept records stay in their sorted order.
+func nearestDatedRecords(records []StructuredRecord, selection DateSelection, now time.Time, keep, limit, budget int) []StructuredRecord {
+	dates := make([]string, len(records))
+	sizes := make([]int, len(records))
+	loc, err := time.LoadLocation(selection.Timezone)
+	if err != nil {
+		loc = time.UTC
 	}
-	return c.MaxItems
+	for i, record := range records {
+		dates[i] = recordDateInLocation(record.Date, loc)
+		if encoded, err := json.Marshal(record); err == nil {
+			sizes[i] = len(encoded)
+		}
+	}
+	kept := nearestDateIndexes(dates, sizes, selection, now.In(loc).Format("2006-01-02"), keep, limit, budget)
+	result := make([]StructuredRecord, 0, len(kept))
+	for _, i := range kept {
+		result = append(result, records[i])
+	}
+	return result
+}
+
+// nearestDateIndexes ranks records by how near their date (YYYY-MM-DD, or empty) is to
+// today and returns the indexes that nearestDatedRecords keeps, in ascending order.
+func nearestDateIndexes(dates []string, sizes []int, selection DateSelection, today string, keep, limit, budget int) []int {
+	todayAt, _ := time.Parse("2006-01-02", today)
+	type ranked struct{ index, distance, past int }
+	order := make([]ranked, len(dates))
+	for i, date := range dates {
+		item := ranked{index: i, distance: 1 << 30, past: 1}
+		if at, err := time.Parse("2006-01-02", date); err == nil {
+			days := int(at.Sub(todayAt).Hours() / 24)
+			item.distance, item.past = days, 0
+			if days < 0 {
+				item.distance, item.past = -days, 1
+			}
+			if selection.Mode == "custom_range" && date >= selection.CustomStartDate && date <= selection.CustomEndDate {
+				item.distance, item.past = -1, 0
+			}
+		}
+		order[i] = item
+	}
+	sort.SliceStable(order, func(i, j int) bool {
+		if order[i].distance != order[j].distance {
+			return order[i].distance < order[j].distance
+		}
+		return order[i].past < order[j].past
+	})
+	used := 0
+	kept := make([]int, 0, min(len(order), limit))
+	for _, item := range order {
+		if len(kept) >= limit || (len(kept) >= keep && used+sizes[item.index] > budget) {
+			break
+		}
+		used += sizes[item.index]
+		kept = append(kept, item.index)
+	}
+	sort.Ints(kept)
+	return kept
 }
 
 // limitSelectedRecords applies a Source's maximum item count after date-aware selection.

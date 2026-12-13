@@ -3199,6 +3199,9 @@ func (s *Service) projectDataSource(ctx context.Context, manifest *Manifest, ins
 		var err error
 		if manifest.SchemaVersion >= 12 {
 			projected, err = s.sources.PlayerTypedDataSourceConfiguration(ctx, dataSourceID, dataSource.Provider, raw)
+			if err == nil && manifest.SchemaVersion == 12 {
+				projected, err = legacyTypedRecordData(projected, time.Now())
+			}
 		} else {
 			projected, err = s.sources.PlayerDataSourceConfiguration(ctx, dataSourceID, dataSource.Provider, raw)
 		}
