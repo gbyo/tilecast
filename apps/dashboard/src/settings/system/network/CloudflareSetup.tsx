@@ -68,10 +68,14 @@ export function useCloudflareError() {
   const { t } = useTranslation("system");
   return (error: unknown) => {
     const code =
-      error instanceof Error && "code" in error && typeof error.code === "string"
+      error instanceof Error &&
+      "code" in error &&
+      typeof error.code === "string"
         ? knownCode(error.code)
         : undefined;
-    return code ? t(`network.cloudflare.codes.${code}`) : apiErrorMessage(error);
+    return code
+      ? t(`network.cloudflare.codes.${code}`)
+      : apiErrorMessage(error);
   };
 }
 
@@ -532,7 +536,9 @@ export function CloudflareAuthorize({
               {t("network.cloudflare.verify")}
             </Button>
           </div>
-          <FieldDescription>{t("network.cloudflare.tokenHint")}</FieldDescription>
+          <FieldDescription>
+            {t("network.cloudflare.tokenHint")}
+          </FieldDescription>
           <FieldError>
             {authorize.error ? describe(authorize.error) : undefined}
           </FieldError>
@@ -554,11 +560,17 @@ function InsecureAuthorization({ view }: { view: ManagedNetworkView }) {
         <p>{t("network.cloudflare.insecure")}</p>
         <div className="grid gap-1">
           <p className="font-medium">{t("network.cloudflare.hostOption")}</p>
-          <CopyBlock value={HOST_COMMAND} label={t("network.cloudflare.hostOption")} />
+          <CopyBlock
+            value={HOST_COMMAND}
+            label={t("network.cloudflare.hostOption")}
+          />
         </div>
         <div className="grid gap-1">
           <p className="font-medium">{t("network.cloudflare.sshOption")}</p>
-          <CopyBlock value={sshCommand(view)} label={t("network.cloudflare.sshOption")} />
+          <CopyBlock
+            value={sshCommand(view)}
+            label={t("network.cloudflare.sshOption")}
+          />
           <p>{t("network.cloudflare.sshThen")}</p>
           <CopyBlock
             value={loopbackSetupURL(view)}
@@ -613,9 +625,12 @@ function ScreensStep({
                   {t(`network.cloudflare.displayModes.${displays}.title`)}
                 </span>
                 <span className="text-sm font-normal text-muted-foreground">
-                  {t(`network.cloudflare.displayModes.${displays}.description`, {
-                    hostname,
-                  })}
+                  {t(
+                    `network.cloudflare.displayModes.${displays}.description`,
+                    {
+                      hostname,
+                    },
+                  )}
                 </span>
               </span>
             </FieldLabel>
@@ -667,7 +682,11 @@ function ScreensStep({
   );
 }
 
-export function ResourceList({ resources }: { resources: CloudflareResource[] }) {
+export function ResourceList({
+  resources,
+}: {
+  resources: CloudflareResource[];
+}) {
   const { t } = useTranslation("system");
   return (
     <dl className="divide-y divide-border rounded-xl bg-muted/40 px-4 text-sm">

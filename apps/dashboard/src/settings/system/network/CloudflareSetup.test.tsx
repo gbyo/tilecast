@@ -201,7 +201,11 @@ beforeEach(() => {
             ready: true,
             checks: [],
             resources: [
-              resource("tunnel", "tilecast-signage-example-org-1a2b3c4d", "planned"),
+              resource(
+                "tunnel",
+                "tilecast-signage-example-org-1a2b3c4d",
+                "planned",
+              ),
               {
                 ...resource("tunnel-route", "signage.example.org", "planned"),
                 target: "http://server:8080",
@@ -357,7 +361,9 @@ describe("automatic Cloudflare setup", () => {
     expect(
       await screen.findByText("tilecast-signage-example-org-1a2b3c4d"),
     ).toBeInTheDocument();
-    expect(screen.getByText("Points to http://server:8080")).toBeInTheDocument();
+    expect(
+      screen.getByText("Points to http://server:8080"),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Start setup" }));
     await waitFor(() =>
       expect(
@@ -442,7 +448,11 @@ describe("automatic Cloudflare setup", () => {
         compatibility: false,
         code: "interrupted",
         cleanupCode: "authorization_needed",
-        tunnel: resource("tunnel", "tilecast-signage-example-org-1a2b3c4d", "created"),
+        tunnel: resource(
+          "tunnel",
+          "tilecast-signage-example-org-1a2b3c4d",
+          "created",
+        ),
         route: resource("tunnel-route", "signage.example.org", "created"),
         dns: resource("dns-record", "signage.example.org", "unknown"),
         createdAt: now,
