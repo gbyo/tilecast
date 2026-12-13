@@ -264,10 +264,11 @@ export function instantToWall(instant: string, timezone: string) {
 
 /**
  * The instant a zone's wall time names. A time that happens twice when the
- * clocks go back takes the earlier one; a time that never happens when they
- * go forward lands an hour later, like the engine's own advance.
+ * clocks go back takes the earlier one, or with `after`, the earlier one that
+ * is later than that instant; a time that never happens when they go forward
+ * lands an hour later, like the engine's own advance.
  */
-export function wallToInstant(wall: string, timezone: string) {
+export function wallToInstant(wall: string, timezone: string, after?: number) {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(wall);
   if (!match) return "";
   const zone = usableZone(timezone);
@@ -284,13 +285,18 @@ export function wallToInstant(wall: string, timezone: string) {
   // those that show this wall time in the zone and take the earlier.
   const oneDay = 24 * 60 * 60 * 1000;
   const before = local - zoneOffset(local - oneDay, zone);
-  const after = local - zoneOffset(local + oneDay, zone);
-  const fits = [before, after].filter(
+  const later = local - zoneOffset(local + oneDay, zone);
+  const fits = [before, later].filter(
     (ms) => ms + zoneOffset(ms, zone) === local,
   );
+  const future = after === undefined ? fits : fits.filter((ms) => ms > after);
   // No fit means the clocks skipped this time: the offset from before the
   // jump moves it forward by the length of the gap.
-  const instant = fits.length ? Math.min(...fits) : before;
+  const instant = future.length
+    ? Math.min(...future)
+    : fits.length
+      ? Math.min(...fits)
+      : before;
   return new Date(instant).toISOString();
 }
 
@@ -329,9 +335,12 @@ export function defaultOneTimeWindow(now: Date, timezone: string) {
     .toISOString()
     .slice(0, 10);
   const minutes = rounded % 1440;
+  // In the second run of an hour the clocks repeat, the earlier instant of
+  // the next quarter hour can already be past, so take the first after now.
   const start = wallToInstant(
     `${date}T${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`,
     timezone,
+    now.getTime(),
   );
   return {
     start,

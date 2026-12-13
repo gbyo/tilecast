@@ -993,6 +993,43 @@ describe("PlaylistEditor item inspector inputs", () => {
     ).toHaveValue(10);
   });
 
+  it("drops an edit once a bulk change moves the saved duration back", async () => {
+    mockDesktop();
+    mockServer();
+    const edited = playlist();
+    edited.items = edited.items.map((item) =>
+      item.id === "item-a" ? { ...item, durationMs: 12_000 } : item,
+    );
+    const save = vi.spyOn(api, "updatePlaylistItem").mockResolvedValue(edited);
+    const bulk = vi
+      .spyOn(api, "bulkUpdatePlaylistItems")
+      .mockResolvedValue(playlist());
+    renderEditor();
+
+    const inspector = await inspect("Alpha");
+    const duration = within(inspector).getByLabelText(
+      "Image duration in seconds",
+    );
+    fireEvent.change(duration, { target: { value: "12" } });
+    fireEvent.blur(duration);
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(duration).toHaveValue(12));
+
+    const bar = screen.getByRole("toolbar", { name: "Playlist authoring" });
+    const all = within(bar).getByLabelText(
+      "Playlist image duration in seconds",
+    );
+    fireEvent.change(all, { target: { value: "10" } });
+    fireEvent.blur(all);
+    await waitFor(() => expect(bulk).toHaveBeenCalled());
+    await waitFor(() => expect(duration).toHaveValue(10));
+
+    // Passing through the field without typing saves nothing.
+    fireEvent.focus(duration);
+    fireEvent.blur(duration);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
   it("saves the duration on Enter", async () => {
     mockDesktop();
     mockServer();

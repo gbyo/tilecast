@@ -631,6 +631,9 @@ function VolumeSlider({
   onChange: (value: number) => void;
 }) {
   const [draft, setDraft] = useState({ base: value, volume: value });
+  // A saved change retires the local position, so the old position cannot
+  // come back if the saved value later returns to the old base.
+  if (draft.base !== value) setDraft({ base: value, volume: value });
   const volume = draft.base === value ? draft.volume : value;
   const read = (next: number | readonly number[]) =>
     Number(Array.isArray(next) ? (next[0] ?? 0) : next);
@@ -686,6 +689,10 @@ function SecondsField({
   const fieldId = `inspector-seconds-${id}`;
   const saved = value == null ? "" : String(value / 1000);
   const [draft, setDraft] = useState({ base: saved, text: saved });
+  // A saved change, this field's own or another edit such as a bulk duration,
+  // retires the draft. Otherwise stale text would come back, and be saved on
+  // the next blur, if the saved value later returned to the old base.
+  if (draft.base !== saved) setDraft({ base: saved, text: saved });
   const text = draft.base === saved ? draft.text : saved;
   const commit = () => {
     const typed = text.trim();

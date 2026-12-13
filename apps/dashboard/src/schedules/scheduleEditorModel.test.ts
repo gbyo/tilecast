@@ -333,6 +333,23 @@ describe("Wall-clock time in a schedule's timezone", () => {
         .start,
     ).toBe("2026-10-07T05:00:00.000Z");
   });
+
+  it("starts after now in an hour the clocks repeat", () => {
+    // Berlin repeats 02:00 to 03:00 on 25 October 2026. In the first run
+    // (CEST) the next quarter hour is the first 02:15.
+    expect(
+      defaultOneTimeWindow(new Date("2026-10-25T00:05:00Z"), "Europe/Berlin")
+        .start,
+    ).toBe("2026-10-25T00:15:00.000Z");
+    // In the second run (CET) the first 02:15 is already past, so the
+    // window opens at the second one.
+    expect(
+      defaultOneTimeWindow(new Date("2026-10-25T01:05:00Z"), "Europe/Berlin"),
+    ).toEqual({
+      start: "2026-10-25T01:15:00.000Z",
+      end: "2026-10-25T02:15:00.000Z",
+    });
+  });
 });
 
 describe("Schedule validation", () => {
