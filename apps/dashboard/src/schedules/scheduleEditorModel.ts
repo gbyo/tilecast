@@ -267,8 +267,9 @@ export function instantToWall(instant: string, timezone: string) {
  * clocks go back takes the earlier one, with two ways to choose the later:
  * `after` takes the earlier one that is later than that instant, and
  * `editing` takes the one with the same offset as the instant being edited,
- * when that instant is on the same local date, so changing the minutes of a
- * time in the second run stays in the second run. A time that never happens
+ * when that instant is itself in the repeated hour, so changing the minutes
+ * of a time in the second run stays in the second run. An instant outside
+ * the repeated hour says nothing about which run is meant. A time that never happens
  * when they go forward lands an hour later, like the engine's own advance.
  */
 export function wallToInstant(
@@ -287,15 +288,8 @@ export function wallToInstant(
     number,
   ];
   const local = Date.UTC(year, month - 1, day, hour, minute);
-  // The offsets a day either side are the ones in force before and after any
-  // transition near this wall time. Each gives one candidate instant; keep
-  // those that show this wall time in the zone and take the earlier.
-  const oneDay = 24 * 60 * 60 * 1000;
-  const before = local - zoneOffset(local - oneDay, zone);
-  const later = local - zoneOffset(local + oneDay, zone);
-  let fits = [before, later].filter(
-    (ms) => ms + zoneOffset(ms, zone) === local,
-  );
+  const { before, fits: candidates } = wallInstants(local, zone);
+  let fits = candidates;
   // No fit means the clocks skipped this time: the offset from before the
   // jump moves it forward by the length of the gap.
   if (!fits.length) return new Date(before).toISOString();
@@ -307,13 +301,30 @@ export function wallToInstant(
   if (after !== undefined) narrow((ms) => ms > after);
   const edited = editing ? Date.parse(editing) : NaN;
   if (
+    fits.length > 1 &&
     !Number.isNaN(edited) &&
-    instantToWall(editing!, timezone).slice(0, 10) === wall.slice(0, 10)
+    wallInstants(edited + zoneOffset(edited, zone), zone).fits.length > 1
   ) {
     const offset = zoneOffset(edited, zone);
     narrow((ms) => zoneOffset(ms, zone) === offset);
   }
   return new Date(Math.min(...fits)).toISOString();
+}
+
+/**
+ * The instants that show a local wall time, given as milliseconds as if it
+ * were UTC: two in an hour the clocks repeat, none in one they skip. The
+ * offsets a day either side are the ones in force before and after any
+ * transition near this wall time, and each gives one candidate.
+ */
+function wallInstants(local: number, zone: string) {
+  const oneDay = 24 * 60 * 60 * 1000;
+  const before = local - zoneOffset(local - oneDay, zone);
+  const later = local - zoneOffset(local + oneDay, zone);
+  const fits = [...new Set([before, later])].filter(
+    (ms) => ms + zoneOffset(ms, zone) === local,
+  );
+  return { before, fits };
 }
 
 /** Keep the same wall-clock event when the schedule's timezone changes. */

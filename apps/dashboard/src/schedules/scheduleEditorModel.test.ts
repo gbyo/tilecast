@@ -354,6 +354,19 @@ describe("Wall-clock time in a schedule's timezone", () => {
     ).toBe("2026-10-25T00:30:00.000Z");
   });
 
+  it("saves the same instant whichever of date and time is edited first", () => {
+    // Each edit converts the new wall time with the draft's current start,
+    // as the one-time fields do. The start moves from 24 October 03:15 to
+    // 25 October 02:15 in Berlin, an hour that happens twice.
+    const edit = (start: string, wall: string) =>
+      wallToInstant(wall, "Europe/Berlin", { editing: start });
+    const from = "2026-10-24T01:15:00.000Z"; // 03:15 CEST
+    const dateFirst = edit(edit(from, "2026-10-25T03:15"), "2026-10-25T02:15");
+    const timeFirst = edit(edit(from, "2026-10-24T02:15"), "2026-10-25T02:15");
+    expect(dateFirst).toBe("2026-10-25T00:15:00.000Z");
+    expect(timeFirst).toBe("2026-10-25T00:15:00.000Z");
+  });
+
   it("starts after now in an hour the clocks repeat", () => {
     // Berlin repeats 02:00 to 03:00 on 25 October 2026. In the first run
     // (CEST) the next quarter hour is the first 02:15.
