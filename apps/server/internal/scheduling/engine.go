@@ -186,7 +186,7 @@ func NextInterval(s Schedule, from time.Time) (Active, bool) {
 		}
 		start := resolveLocal(day, *s.DailyStart, loc, false)
 		endDate := day
-		if *s.DailyEnd <= *s.DailyStart {
+		if endsNextDay(*s.DailyStart, *s.DailyEnd) {
 			endDate = day.AddDate(0, 0, 1)
 		}
 		end := resolveLocal(endDate, *s.DailyEnd, loc, true)
@@ -221,7 +221,7 @@ func intervalAt(s Schedule, at time.Time) (*Active, []time.Time) {
 		}
 		start := resolveLocal(date, *s.DailyStart, loc, false)
 		endDate := date
-		if *s.DailyEnd <= *s.DailyStart {
+		if endsNextDay(*s.DailyStart, *s.DailyEnd) {
 			endDate = date.AddDate(0, 0, 1)
 		}
 		end := resolveLocal(endDate, *s.DailyEnd, loc, true)
@@ -279,6 +279,15 @@ func parseClock(v string) (time.Time, error) {
 		return t, errors.New("daily time must use HH:MM")
 	}
 	return t, nil
+}
+
+// endsNextDay reports whether a daily window ends on the following day. It
+// compares parsed clock times, not strings: Validate accepts "9:00", which
+// sorts after "17:00" as text.
+func endsNextDay(start, end string) bool {
+	startClock, _ := parseClock(start)
+	endClock, _ := parseClock(end)
+	return !endClock.After(startClock)
 }
 
 // resolveLocal scans timezone offsets so repeated times select earlier starts/later ends;

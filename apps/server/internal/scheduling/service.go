@@ -1445,6 +1445,13 @@ type Preview struct {
 }
 
 func (s *Service) Preview(ctx context.Context, screen uuid.UUID, at time.Time, proposed *Input) (Preview, error) {
+	return s.PreviewExcluding(ctx, screen, at, proposed, nil)
+}
+
+// PreviewExcluding is Preview with the saved schedules in exclude left out,
+// for a proposal that replaces them, so it never overlaps its own previous
+// version.
+func (s *Service) PreviewExcluding(ctx context.Context, screen uuid.UUID, at time.Time, proposed *Input, exclude []uuid.UUID) (Preview, error) {
 	var screenOK bool
 	if err := s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM screens sc JOIN organization_settings o ON o.id=sc.organization_id AND o.singleton WHERE sc.id=$1)`, screen).Scan(&screenOK); err != nil {
 		return Preview{}, err
@@ -1455,6 +1462,15 @@ func (s *Service) Preview(ctx context.Context, screen uuid.UUID, at time.Time, p
 	records, err := s.Relevant(ctx, screen)
 	if err != nil {
 		return Preview{}, err
+	}
+	if len(exclude) > 0 {
+		kept := records[:0]
+		for _, r := range records {
+			if !slices.Contains(exclude, r.ID) {
+				kept = append(kept, r)
+			}
+		}
+		records = kept
 	}
 	if proposed != nil {
 		normalized, normalizeErr := s.normalizeSyncGroupTargets(ctx, *proposed)
@@ -1481,14 +1497,36 @@ func (s *Service) Preview(ctx context.Context, screen uuid.UUID, at time.Time, p
 					specificity = 0
 				}
 			}
+			if t.Type == "location" {
+				// The same expansion as schedule_target_screens, so the draft
+				// reaches the screens its saved copy would.
+				var member bool
+				if err = s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM location_target_screens($1::uuid[]) WHERE screen_id=$2)`, []uuid.UUID{t.ID}, screen).Scan(&member); err != nil {
+					return Preview{}, err
+				}
+				if member && specificity < 0 {
+					specificity = 0
+				}
+			}
 		}
 		if specificity >= 0 {
 			records = append(records, Record{Schedule: Schedule{ID: uuid.Nil, PlaylistID: proposed.PlaylistID, LayoutID: proposed.LayoutID, DisplayAction: proposed.DisplayAction, Type: proposed.Type, Timezone: proposed.Timezone, Priority: proposed.Priority, Specificity: specificity, Enabled: proposed.Enabled, StartDate: proposed.StartDate, EndDate: proposed.EndDate, OneTimeStart: proposed.OneTimeStart, OneTimeEnd: proposed.OneTimeEnd, DailyStart: proposed.DailyStart, DailyEnd: proposed.DailyEnd, DaysOfWeek: proposed.DaysOfWeek}, Name: proposed.Name})
 		}
 	}
+	// The draft has no ID until it is saved, and a saved schedule can then
+	// sort either side of it. It ranks with the highest possible ID, as in
+	// preflight, so a full tie is never shown as a win the save may not get.
+	// The response still names the draft with the zero ID.
+	rankingID := func(id uuid.UUID) uuid.UUID {
+		if id == uuid.Nil {
+			return unsavedDraftID
+		}
+		return id
+	}
 	base := make([]Schedule, len(records))
 	for i := range records {
 		base[i] = records[i].Schedule
+		base[i].ID = rankingID(records[i].ID)
 	}
 	resolved := Resolve(at, base)
 	out := Preview{ScreenID: screen, At: at, Applicable: []Record{}, NextTransition: resolved.NextTransition, Conflicts: []string{}}
@@ -1499,7 +1537,7 @@ func (s *Service) Preview(ctx context.Context, screen uuid.UUID, at time.Time, p
 	}
 	for _, a := range resolved.Applicable {
 		for _, r := range records {
-			if r.ID == a.Schedule.ID {
+			if rankingID(r.ID) == a.Schedule.ID {
 				out.Applicable = append(out.Applicable, r)
 				break
 			}
@@ -1507,7 +1545,7 @@ func (s *Service) Preview(ctx context.Context, screen uuid.UUID, at time.Time, p
 	}
 	if resolved.Winner != nil {
 		for _, r := range records {
-			if r.ID == resolved.Winner.Schedule.ID {
+			if rankingID(r.ID) == resolved.Winner.Schedule.ID {
 				x := r
 				out.WinningSchedule = &x
 				out.WinningPlaylistID = &x.PlaylistID
