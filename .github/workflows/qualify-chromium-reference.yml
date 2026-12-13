@@ -3,11 +3,11 @@ name: Chromium reference qualification
 on:
   pull_request:
     paths:
-      - 'packages/player-runtime/**'
-      - 'apps/player-linux/conformance/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.github/workflows/qualify-chromium-reference.yml'
+      - "packages/player-runtime/**"
+      - "apps/player-linux/conformance/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/qualify-chromium-reference.yml"
   workflow_dispatch:
 
 permissions:

@@ -28,7 +28,13 @@ test("open-ended, clipped and suffix ranges", () => {
 });
 
 test("invalid ranges fail closed", () => {
-  for (const range of ["bytes=10-", "bytes=4-2", "bytes=-0", "bytes=0-2,5-7", "bytes=-"]) {
+  for (const range of [
+    "bytes=10-",
+    "bytes=4-2",
+    "bytes=-0",
+    "bytes=0-2,5-7",
+    "bytes=-",
+  ]) {
     const response = mediaResponse(object, range);
     assert.equal(response.status, 416);
     assert.equal(response.headers["content-range"], "bytes */10");
