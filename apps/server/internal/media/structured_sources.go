@@ -516,10 +516,28 @@ func applyStructuredOptions(records []StructuredRecord, c StructuredSourceConfig
 			return result[i].Date > result[j].Date
 		}
 	})
-	if len(result) > c.MaxItems {
-		result = result[:c.MaxItems]
+	if limit := structuredCacheLimit(c); len(result) > limit {
+		result = result[:limit]
 	}
 	return result
+}
+
+// structuredCacheLimit is how many sorted records a refresh keeps. Date-aware selection
+// runs after the cache, on the Server preview and on the Player, so a date-aware Source
+// keeps up to the hard cap and its maximum item count applies to the selected records.
+func structuredCacheLimit(c StructuredSourceConfig) int {
+	if c.DateSelection.Enabled {
+		return structuredMaxItems
+	}
+	return c.MaxItems
+}
+
+// limitSelectedRecords applies a Source's maximum item count after date-aware selection.
+func limitSelectedRecords(records []StructuredRecord, maxItems int) []StructuredRecord {
+	if maxItems > 0 && len(records) > maxItems {
+		return records[:maxItems]
+	}
+	return records
 }
 func structuredRecordIdentity(title, subtitle, date string, values map[string]string) string {
 	if identity := firstNonempty(title, subtitle, date); identity != "" {
@@ -713,7 +731,7 @@ func (s *Service) StructuredPreview(ctx context.Context, provider string, raw js
 		return StructuredPreview{}, err
 	}
 	if c.DateSelection.Enabled {
-		prepared.Records = selectStructuredRecords(prepared.Records, c.DateSelection, previewDate, s.organizationFirstDayOfWeek(ctx))
+		prepared.Records = limitSelectedRecords(selectStructuredRecords(prepared.Records, c.DateSelection, previewDate, s.organizationFirstDayOfWeek(ctx)), c.MaxItems)
 	}
 	fieldConfig, err := json.Marshal(c)
 	if err != nil {

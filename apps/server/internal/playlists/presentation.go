@@ -104,6 +104,9 @@ type DocumentDateSelection struct {
 	ExcludePast     bool   `json:"excludePast"`
 	NoMatchBehavior string `json:"noMatchBehavior,omitempty"`
 	FallbackText    string `json:"fallbackText,omitempty"`
+	// MaxItems is how many records the Player keeps after selection. It is additive:
+	// a Player that predates it keeps every selected record.
+	MaxItems int `json:"maxItems,omitempty"`
 }
 
 type WidgetPresentation struct {
@@ -215,6 +218,7 @@ type typedRecordProjection struct {
 		FallbackText    string `json:"fallbackText"`
 	} `json:"dateSelection"`
 	DateField   string `json:"dateField"`
+	MaxItems    int    `json:"maxItems"`
 	Attribution string `json:"attribution"`
 }
 
@@ -333,6 +337,9 @@ func projectDataDocument(raw json.RawMessage) (*DataDocument, error) {
 			CustomStartDate: projected.DateSelection.CustomStartDate, CustomEndDate: projected.DateSelection.CustomEndDate,
 			ExcludePast: projected.DateSelection.ExcludePast, NoMatchBehavior: projected.DateSelection.NoMatchBehavior,
 			FallbackText: projected.DateSelection.FallbackText,
+		}
+		if projected.MaxItems > 0 {
+			dataset.DateSelection.MaxItems = projected.MaxItems
 		}
 	}
 	return &DataDocument{SchemaVersion: DataDocumentSchemaVersion, Datasets: []DocumentDataset{dataset}}, nil

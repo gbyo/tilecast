@@ -355,7 +355,8 @@
         "customEndDate": { "type": "string", "format": "date" },
         "excludePast": { "type": "boolean" },
         "noMatchBehavior": { "type": "string", "maxLength": 40 },
-        "fallbackText": { "type": "string", "maxLength": 240 }
+        "fallbackText": { "type": "string", "maxLength": 240 },
+        "maxItems": { "type": "integer", "minimum": 1, "maximum": 2000 }
       }
     },
     "presentation": {

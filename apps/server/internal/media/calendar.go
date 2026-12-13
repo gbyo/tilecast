@@ -470,7 +470,11 @@ func (s *Service) PlayerDataSourceConfiguration(ctx context.Context, assetID uui
 		} else if errorCode != nil {
 			prepared.Unavailable = true
 		}
-		return json.Marshal(StructuredPlayerConfig{Presentation: config.Presentation, Fields: config.Fields, EmptyState: config.EmptyState, DateSelection: config.DateSelection, Data: prepared})
+		player := StructuredPlayerConfig{Presentation: config.Presentation, Fields: config.Fields, EmptyState: config.EmptyState, DateSelection: config.DateSelection, Data: prepared}
+		if config.DateSelection.Enabled {
+			player.MaxItems = config.MaxItems
+		}
+		return json.Marshal(player)
 	}
 	var config CalendarConfig
 	if err := json.Unmarshal(raw, &config); err != nil {

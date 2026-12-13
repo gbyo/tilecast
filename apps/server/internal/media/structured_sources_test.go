@@ -1,10 +1,12 @@
 package media
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
 )
@@ -323,5 +325,62 @@ func TestStructuredDatetimeValuesNormalizeBestEffort(t *testing.T) {
 	}
 	if records[0].Values["endTime"] != "first bell" {
 		t.Fatalf("endTime=%q", records[0].Values["endTime"])
+	}
+}
+
+// dailyMenuCSV is a two-month daily menu: one row a day from 2026-11-01.
+func dailyMenuCSV(days int) string {
+	var body strings.Builder
+	body.WriteString("title,date\n")
+	start := time.Date(2026, time.November, 1, 0, 0, 0, 0, time.UTC)
+	for day := 0; day < days; day++ {
+		date := start.AddDate(0, 0, day).Format("2006-01-02")
+		fmt.Fprintf(&body, "Menu %s,%s\n", date, date)
+	}
+	return body.String()
+}
+
+// A date-aware Source keeps every cached day until selection runs, so the newest-first
+// default and a 20-item limit cannot drop today's row from a two-month menu (#2365). The
+// maximum item count applies to the selected records instead.
+func TestDateSelectionAppliesMaxItemsAfterSelection(t *testing.T) {
+	body := dailyMenuCSV(60)
+	selection := DateSelection{Enabled: true, DateFormat: "iso_date", Timezone: "UTC", Mode: "today", NoMatchBehavior: "empty"}
+	config := StructuredSourceConfig{MaxItems: 20, Sort: "newest", Mapping: &StructuredMapping{Title: "title", Date: "date"}, DateSelection: selection}
+
+	cached, err := parseCSVRecords([]byte(body), config)
+	if err != nil || len(cached) != 60 {
+		t.Fatalf("date-aware cache kept %d records, err=%v", len(cached), err)
+	}
+
+	undated := config
+	undated.DateSelection = DateSelection{}
+	limited, err := parseCSVRecords([]byte(body), undated)
+	if err != nil || len(limited) != 20 || limited[0].Date != "2026-12-30" || limited[19].Date != "2026-12-11" {
+		t.Fatalf("a Source without date selection keeps the 20 newest records, got %d err=%v", len(limited), err)
+	}
+
+	service := NewService(nil, nil, Config{SourceFetch: SourceFetchPolicy{MaximumBytes: 1 << 20, MinimumRefresh: 5 * time.Minute, MaximumRefresh: 24 * time.Hour}})
+	preview := func(t *testing.T, selection DateSelection, previewDate string) []StructuredRecord {
+		t.Helper()
+		raw, _ := json.Marshal(StructuredSourceConfig{
+			UploadedContent: body, MaxItems: 20, Sort: "newest",
+			Mapping: &StructuredMapping{Title: "title", Date: "date"}, DateSelection: selection,
+		})
+		result, err := service.StructuredPreview(context.Background(), "csv", raw, previewDate)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result.Configuration.Data.Records
+	}
+
+	today := preview(t, selection, "2026-11-30")
+	if len(today) != 1 || today[0].Title != "Menu 2026-11-30" {
+		t.Fatalf("today selected %#v", today)
+	}
+	selection.Mode = "custom_range"
+	selection.CustomStartDate, selection.CustomEndDate = "2026-11-01", "2026-12-30"
+	if ranged := preview(t, selection, "2026-11-30"); len(ranged) != 20 {
+		t.Fatalf("custom range kept %d records, want the maximum of 20", len(ranged))
 	}
 }
