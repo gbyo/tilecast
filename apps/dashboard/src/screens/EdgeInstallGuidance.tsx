@@ -104,6 +104,12 @@ function EdgeReleaseAvailability({
   const { t } = useTranslation(["screens", "common"]);
   const { can } = useCapabilities();
   const native = useNativePresentation();
+  // The installer asks for the build of the display's own CPU, so every
+  // build the display might need is fetched, even when another is cached.
+  const missing = edgeSetupDevices(architecture).filter(
+    (device) =>
+      !matches?.some((match) => match.architecture === device.architecture),
+  );
   return (
     <div aria-live="polite" className="space-y-2">
       {pending && <p>{t("edgeInstall.loading")}</p>}
@@ -115,53 +121,52 @@ function EdgeReleaseAvailability({
           </Button>
         </div>
       )}
-      {matches &&
-        supportedArch &&
-        (matches.length > 0 ? (
-          <p>
-            {t("edgeInstall.available", {
-              releases: matches
-                .map(
-                  ({ architecture, versionName }) =>
-                    `${architecture} · ${versionName}`,
-                )
-                .join(", "),
-            })}
-          </p>
-        ) : (
-          <PlayerPreparation
-            key={architecture}
-            devices={edgeSetupDevices(architecture)}
-            fallback={
-              firstRun ? (
-                <p className="text-muted-foreground">
-                  {t("edgeInstall.noReleaseGuide")}
-                </p>
-              ) : (
-                <div className="space-y-1">
-                  <p>{t("edgeInstall.noRelease")}</p>
-                  {can("player.releases") ? (
-                    <Link
-                      to={releaseLibrary}
-                      className="text-primary underline underline-offset-2"
-                      onClick={(event) => {
-                        if (!native) return;
-                        event.preventDefault();
-                        native.navigate(releaseLibrary);
-                      }}
-                    >
-                      {t("edgeInstall.releaseLibrary")}
-                    </Link>
-                  ) : (
-                    <p className="text-muted-foreground">
-                      {t("edgeInstall.askAdministrator")}
-                    </p>
-                  )}
-                </div>
+      {matches && supportedArch && matches.length > 0 ? (
+        <p>
+          {t("edgeInstall.available", {
+            releases: matches
+              .map(
+                ({ architecture, versionName }) =>
+                  `${architecture} · ${versionName}`,
               )
-            }
-          />
-        ))}
+              .join(", "),
+          })}
+        </p>
+      ) : null}
+      {matches && supportedArch && missing.length > 0 ? (
+        <PlayerPreparation
+          key={missing.map((device) => device.architecture).join()}
+          devices={missing}
+          fallback={
+            matches.length > 0 ? null : firstRun ? (
+              <p className="text-muted-foreground">
+                {t("edgeInstall.noReleaseGuide")}
+              </p>
+            ) : (
+              <div className="space-y-1">
+                <p>{t("edgeInstall.noRelease")}</p>
+                {can("player.releases") ? (
+                  <Link
+                    to={releaseLibrary}
+                    className="text-primary underline underline-offset-2"
+                    onClick={(event) => {
+                      if (!native) return;
+                      event.preventDefault();
+                      native.navigate(releaseLibrary);
+                    }}
+                  >
+                    {t("edgeInstall.releaseLibrary")}
+                  </Link>
+                ) : (
+                  <p className="text-muted-foreground">
+                    {t("edgeInstall.askAdministrator")}
+                  </p>
+                )}
+              </div>
+            )
+          }
+        />
+      ) : null}
     </div>
   );
 }

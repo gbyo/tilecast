@@ -201,7 +201,7 @@ describe("guided Add screen", () => {
     expect(screen.queryByDisplayValue("http://127.0.0.1:8080")).toBeNull();
   });
   it("uses the signed Edge bootstrap and offers migration, not Legacy installation", async () => {
-    const { user, options, edge } = renderFlow();
+    const { user, options, edge, prepare } = renderFlow();
     await user.click(screen.getByRole("radio", { name: /Tilecast Edge/ }));
     await user.click(screen.getByRole("button", { name: "Continue" }));
     expect(
@@ -212,6 +212,11 @@ describe("guided Add screen", () => {
     ).toBeVisible();
     expect(edge).toHaveBeenCalledTimes(1);
     expect(options).not.toHaveBeenCalled();
+    // Only x86_64 is cached, and the display may be ARM.
+    expect(prepare).toHaveBeenCalledWith(
+      { playerFamily: "edge", architecture: "aarch64" },
+      expect.anything(),
+    );
     expect(
       screen.queryByRole("link", { name: "Download" }),
     ).not.toBeInTheDocument();

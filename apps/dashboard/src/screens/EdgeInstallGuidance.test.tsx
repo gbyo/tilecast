@@ -137,7 +137,7 @@ it("fetches Edge for a new installation and then shows the command", async () =>
     })
     .mockResolvedValue({
       serverUrl: "https://player-network.example",
-      releases: [release],
+      releases: [release, armRelease],
     });
   const downloading = {
     state: "preparing" as const,
@@ -297,6 +297,32 @@ it("does not let a cached ARM release enable migration for a reported x86 host",
   ).toBeVisible();
   expect(screen.queryByRole("combobox")).toBeNull();
   expect(screen.queryByRole("button", { name: "Copy command" })).toBeNull();
+});
+
+it("fetches the missing Edge build when the other one is cached", async () => {
+  access.releaseManagement = true;
+  vi.spyOn(api, "edgeInstallAvailability").mockResolvedValue({
+    serverUrl: "https://player-network.example",
+    releases: [release],
+  });
+  const prepare = vi.spyOn(api, "prepareSetupPlayer").mockResolvedValue({
+    state: "failed",
+    downloadedBytes: 0,
+    sizeBytes: 0,
+  });
+  const user = userEvent.setup();
+  mount();
+  await user.click(
+    screen.getByRole("button", { name: "Install a Linux Player" }),
+  );
+  expect(
+    await screen.findByText("Cached Stable releases: x86_64 · 0.27.0"),
+  ).toBeVisible();
+  // A failed ARM download stays retryable next to the cached x86 build.
+  expect(await screen.findByRole("button", { name: "Retry" })).toBeVisible();
+  expect(prepare.mock.calls.map(([device]) => device)).toEqual([
+    { playerFamily: "edge", architecture: "aarch64" },
+  ]);
 });
 
 it("keeps the fresh install wildcard for ARM-only caches over HTTPS", async () => {

@@ -49,8 +49,12 @@ function PreparationStatus({
   const client = useQueryClient();
   const key = ["setup-preparation", devices];
   // Once nothing is downloading, the setup catalog shows the cached Player.
+  // Only a finished download changes the catalog.
   const settle = (items: Preparation[]) => {
-    if (!items.some((item) => item.state === "preparing"))
+    if (
+      !items.some((item) => item.state === "preparing") &&
+      items.some((item) => item.state === "ready")
+    )
       for (const queryKey of READY_QUERIES)
         void client.invalidateQueries({ queryKey });
     return items;
