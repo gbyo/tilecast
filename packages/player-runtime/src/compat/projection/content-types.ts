@@ -159,6 +159,8 @@ export interface DocumentDateSelection {
   excludePast?: boolean;
   noMatchBehavior?: string;
   fallbackText?: string;
+  /** Records kept after selection; absent keeps every selected record. */
+  maxItems?: number;
 }
 
 export interface DataDocument {

@@ -470,7 +470,17 @@ func (s *Service) PlayerDataSourceConfiguration(ctx context.Context, assetID uui
 		} else if errorCode != nil {
 			prepared.Unavailable = true
 		}
-		return json.Marshal(StructuredPlayerConfig{Presentation: config.Presentation, Fields: config.Fields, EmptyState: config.EmptyState, DateSelection: config.DateSelection, Data: prepared})
+		if config.DateSelection.Enabled {
+			// A Player that predates maxItems keeps every record it is sent, so the v11
+			// projection carries only the maximum item count, the records the
+			// selection shows today first.
+			prepared.Records = nearestDatedRecords(prepared.Records, config.DateSelection, time.Now(), config.MaxItems, config.MaxItems, 0, s.organizationFirstDayOfWeek(ctx))
+		}
+		player := StructuredPlayerConfig{Presentation: config.Presentation, Fields: config.Fields, EmptyState: config.EmptyState, DateSelection: config.DateSelection, Data: prepared}
+		if config.DateSelection.Enabled {
+			player.MaxItems = config.MaxItems
+		}
+		return json.Marshal(player)
 	}
 	var config CalendarConfig
 	if err := json.Unmarshal(raw, &config); err != nil {
