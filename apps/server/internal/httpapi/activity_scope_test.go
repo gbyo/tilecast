@@ -511,21 +511,32 @@ func TestIncidentAnalyticsKeepsDeletedLocationsApart(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		counts := func(session auth.Session) map[string]int {
+		counts := func(session auth.Session) (map[string]int, map[string]string) {
 			t.Helper()
 			var data incidentAnalytics
 			decodeActivityData(t, callScopedActivity(t, env.server.incidentAnalytics, session, http.MethodGet, "/api/v1/activity/incidents/analytics?range=24h", nil), &data)
-			counts := map[string]int{}
+			counts, labels := map[string]int{}, map[string]string{}
 			for _, item := range data.ByLocation {
 				counts[item.Key] += int(item.Count)
+				labels[item.Key] = item.Label
 			}
-			return counts
+			return counts, labels
 		}
-		if owner := counts(env.owner); owner[gone.String()] != 2 || owner[""] != 3 {
+		owner, ownerLabels := counts(env.owner)
+		if owner[gone.String()] != 2 || owner[""] != 3 {
 			t.Fatalf("owner analytics locations=%v, want 2 at the deleted location and 3 with none", owner)
 		}
-		if narrowed := counts(scoped); narrowed[gone.String()] != 0 || narrowed[""] != 5 {
+		// Studio shows only labels and counts, so the two buckets need
+		// different labels.
+		if want := "Deleted location " + gone.String()[:8]; ownerLabels[gone.String()] != want || ownerLabels[""] != "No location" {
+			t.Fatalf("owner analytics labels=%v, want %q and \"No location\"", ownerLabels, want)
+		}
+		narrowed, narrowedLabels := counts(scoped)
+		if narrowed[gone.String()] != 0 || narrowed[""] != 5 {
 			t.Fatalf("scoped analytics locations=%v, want all 5 in the empty bucket", narrowed)
+		}
+		if len(narrowedLabels) != 1 || narrowedLabels[""] != "No location" {
+			t.Fatalf("scoped analytics labels=%v, want one \"No location\" bucket", narrowedLabels)
 		}
 	})
 }
