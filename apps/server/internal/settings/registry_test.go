@@ -264,3 +264,39 @@ func TestPreferenceDocumentIsAlwaysSavable(t *testing.T) {
 		t.Fatalf("the preference document a client is given must be savable: %v", err)
 	}
 }
+
+func TestOnboardingSettingsAreTypedAndKeepTheLegacyDefault(t *testing.T) {
+	values, err := Validate(map[string]any{
+		"onboarding.state":          "active",
+		"onboarding.screen_id":      " 2f6d3a1c-7c1b-4f0e-9a43-5b8f7c3d2e10 ",
+		"onboarding.first_playback": "confirmed",
+	}, ScopeOrganization)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if values["onboarding.screen_id"] != "2f6d3a1c-7c1b-4f0e-9a43-5b8f7c3d2e10" {
+		t.Fatalf("screen_id = %#v", values["onboarding.screen_id"])
+	}
+	if _, err := Validate(map[string]any{"onboarding.screen_id": ""}, ScopeOrganization); err != nil {
+		t.Fatalf("empty screen_id: %v", err)
+	}
+	for _, invalid := range []map[string]any{
+		{"onboarding.screen_id": "../screens"},
+		{"onboarding.first_playback": "healthy"},
+		{"onboarding.state": "started"},
+	} {
+		if _, err := Validate(invalid, ScopeOrganization); err == nil {
+			t.Fatalf("accepted %v", invalid)
+		}
+	}
+	// Installations from before guided setup read "pending", which Studio
+	// must not treat as an invitation to a Container Owner.
+	for _, definition := range definitions {
+		if definition.Key == "onboarding.state" && definition.Default != "pending" {
+			t.Fatalf("onboarding.state default = %v", definition.Default)
+		}
+		if definition.Key == "onboarding.first_playback" && definition.Default != "none" {
+			t.Fatalf("onboarding.first_playback default = %v", definition.Default)
+		}
+	}
+}

@@ -4,6 +4,7 @@ import {
   getIncident,
   getIncidentAnalytics,
   getPlaybackCompliance,
+  getScreenTimeline,
   listIncidents,
   normalizeScreenEvent,
   type ActivityRange,
@@ -17,6 +18,8 @@ export const activityKeys = {
   all: ["activity"] as const,
   overview: (range: ActivityRange) =>
     [...activityKeys.all, "overview", range.from, range.to] as const,
+  screenStatus: (id: string) =>
+    [...activityKeys.all, "screen-status", id] as const,
   incidents: ["activity", "incidents"] as const,
   incidentList: (filters: IncidentFilters) =>
     [...activityKeys.incidents, "list", filters] as const,
@@ -28,6 +31,22 @@ export const activityKeys = {
 };
 
 export const activityQueries = {
+  screenStatus: (id: string) =>
+    queryOptions({
+      queryKey: activityKeys.screenStatus(id),
+      queryFn: async () => {
+        const to = new Date();
+        const from = new Date(to.getTime() - 60_000);
+        return (
+          await getScreenTimeline(id, {
+            from: from.toISOString(),
+            to: to.toISOString(),
+          })
+        ).status;
+      },
+      enabled: Boolean(id),
+      refetchInterval: 30_000,
+    }),
   overview: ({ from, to }: ActivityRange) =>
     queryOptions({
       queryKey: activityKeys.overview({ from, to }),

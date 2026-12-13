@@ -159,6 +159,8 @@ test("new noninteractive installation is loopback-only with private configuratio
   );
   assert.ok(!result.stdout.includes(config.POSTGRES_PASSWORD));
   assert.match(result.stdout, /Tilecast Server is ready/);
+  assert.match(result.stdout, /separate display cannot reach localhost/);
+  assert.match(result.stdout, /Keep access restricted/);
   assert.equal(existsSync(f.lock), false);
   assert.match(
     readFileSync(f.log, "utf8"),
@@ -270,6 +272,11 @@ test("startup failure keeps configuration for recovery instead of claiming succe
   assert.equal(existsSync(join(f.directory, ".env")), true);
   assert.doesNotMatch(result.stdout, /Tilecast Server is ready/);
   assert.match(result.stderr, /configuration and any data have been preserved/);
+  assert.match(
+    result.stderr,
+    /docker compose -p tilecast up -d --wait --wait-timeout 180 server postgres/,
+  );
+  assert.ok(!result.stderr.includes(f.config().POSTGRES_PASSWORD));
   assert.equal(existsSync(f.lock), false);
   assert.doesNotMatch(readFileSync(f.log, "utf8"), /down|volume rm/);
 });

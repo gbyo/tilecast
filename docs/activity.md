@@ -111,6 +111,8 @@ The report shows expected, confirmed and missed screen-minutes, the compliance p
 
 `GET /api/v1/activity/screens/{id}/timeline` merges one screen's whole history into a single ordered stream: state intervals, playback sessions, reported events, incident lifecycle, and administrative changes. It is filterable by domain and carries a current-status header — presentation, item, incident, last healthy playback, last manifest activation, last heartbeat, Player version, and the same four-state health classification the fleet-health section uses, so the two pages cannot disagree about one screen.
 
+The status header also gives the active and pending manifest versions from the last Player status, and `presentationSession`: the open root presentation session (`sessionType` `presentation`) that the Player last started. It names the presentation type and ID, the start time, the manifest version at start, the trigger and the takeover. A closed session or a child item session is never reported there. Guided setup uses these fields for its [playback evidence rule](records/first-display-setup.md#playback-evidence-rule).
+
 ## Player telemetry
 
 Telemetry is bounded in three ways, because the failure mode of fleet telemetry is unbounded growth.
@@ -336,11 +338,11 @@ does not prove that the screen is operating correctly.
 
 Incidents are the grouped operational view and are readable by every role, because knowing a screen is broken is not privileged. Screen Events remains the raw diagnostic stream behind them and keeps its existing restriction, as does telemetry: both carry failure messages and device detail.
 
-Incident actions change operational state, so they require Owner or Administrator **and** pass CSRF protection, and every applied action is written to the audit log. An action that does not apply to the incident's current status returns 409 and records nothing.
+Incident actions change operational state, so they require Owner or Administrator **and** pass CSRF protection, and every applied action is written to the audit log. An action that does not apply to the incident's current status returns 409 and records nothing. An incident outside the caller's screen access returns 404.
 
 The per-screen timeline redacts by role rather than being withheld: an unprivileged reader sees the shape of the history without the diagnostic text.
 
-The API applies permissions independently of the Studio UI so future department-scoped access can add a scope predicate without changing the event model.
+The API applies permissions independently of the Studio UI. Screen access narrows every Activity route except the audit log. See [Screen access](screen-scopes.md#activity).
 
 ## Retention
 

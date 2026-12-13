@@ -3,6 +3,8 @@ package httpapi
 import (
 	"net/http"
 	"time"
+
+	"github.com/tilecast/tilecast/apps/server/internal/authz"
 )
 
 type incidentAnalytics struct {
@@ -53,14 +55,17 @@ type incidentRecurrence struct {
 
 // Recovery duration is measured to whichever came first: the condition ending
 // on its own, or a person closing it. Using resolved_at alone would blame the
-// operator's response time on the fleet.
-const incidentRecoveryDurationSQL = `
-	SELECT EXTRACT(EPOCH FROM (LEAST(COALESCE(recovered_at,resolved_at),COALESCE(resolved_at,recovered_at)) - opened_at))::float8
-	FROM incidents
-	WHERE opened_at < $2 AND COALESCE(recovered_at,resolved_at) >= $1
-	  AND COALESCE(recovered_at,resolved_at) IS NOT NULL
-	  AND COALESCE(recovered_at,resolved_at) > opened_at
-	  AND status <> 'ignored'`
+// operator's response time on the fleet. $3 holds the caller's account id
+// for the screen access predicate.
+func incidentRecoveryDurationSQL(access authz.ScreenAccess) string {
+	return `
+	SELECT EXTRACT(EPOCH FROM (LEAST(COALESCE(i.recovered_at,i.resolved_at),COALESCE(i.resolved_at,i.recovered_at)) - i.opened_at))::float8
+	FROM incidents i
+	WHERE i.opened_at < $2 AND COALESCE(i.recovered_at,i.resolved_at) >= $1
+	  AND COALESCE(i.recovered_at,i.resolved_at) IS NOT NULL
+	  AND COALESCE(i.recovered_at,i.resolved_at) > i.opened_at
+	  AND i.status <> 'ignored' AND ` + access.IncidentSQL("i", "$3")
+}
 
 func (s *server) incidentAnalytics(w http.ResponseWriter, r *http.Request) {
 	window, err := parseActivityWindow(r)
@@ -72,6 +77,13 @@ func (s *server) incidentAnalytics(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
+	access, ok := s.callerAccess(w, r)
+	if !ok {
+		return
+	}
+	// Every query below reads $3 as the caller's account id. The predicate
+	// is constant for whole-fleet access.
+	scope := access.IncidentSQL("i", "$3")
 	var data incidentAnalytics
 	data.Range.From, data.Range.To = window.From, window.To
 	data.Recurring = []incidentRecurrence{}
@@ -88,7 +100,7 @@ func (s *server) incidentAnalytics(w http.ResponseWriter, r *http.Request) {
 			count(*) FILTER (WHERE resolved_at>=$1 AND resolved_at<$2),
 			count(*) FILTER (WHERE recovery_mode='automatic' AND COALESCE(recovered_at,resolved_at)>=$1 AND COALESCE(recovered_at,resolved_at)<$2),
 			count(*) FILTER (WHERE recovery_mode='manual' AND COALESCE(recovered_at,resolved_at)>=$1 AND COALESCE(recovered_at,resolved_at)<$2)
-		FROM incidents`, window.From, window.To).Scan(
+		FROM incidents i WHERE `+scope, window.From, window.To, access.UserID).Scan(
 		&data.Active, &data.Opened, &data.Resolved, &data.AutomaticRecoveries, &data.ManualRecoveries,
 	); err != nil {
 		s.internalError(w, r, err)
@@ -99,27 +111,27 @@ func (s *server) incidentAnalytics(w http.ResponseWriter, r *http.Request) {
 	// pair tells an operator whether the typical case matches the average.
 	if err := s.db.QueryRow(r.Context(), `
 		SELECT avg(seconds),percentile_cont(0.5) WITHIN GROUP (ORDER BY seconds),max(seconds)
-		FROM (`+incidentRecoveryDurationSQL+`) AS durations(seconds)`,
-		window.From, window.To).Scan(
+		FROM (`+incidentRecoveryDurationSQL(access)+`) AS durations(seconds)`,
+		window.From, window.To, access.UserID).Scan(
 		&data.MeanTimeToRecoverSeconds, &data.MedianTimeToRecoverSeconds, &data.LongestIncidentSeconds,
 	); err != nil {
 		s.internalError(w, r, err)
 		return
 	}
 	_ = s.db.QueryRow(r.Context(), `
-		SELECT title FROM incidents
-		WHERE opened_at < $2 AND COALESCE(recovered_at,resolved_at) >= $1
-		  AND COALESCE(recovered_at,resolved_at) IS NOT NULL AND status <> 'ignored'
-		ORDER BY COALESCE(recovered_at,resolved_at) - opened_at DESC LIMIT 1`,
-		window.From, window.To).Scan(&data.LongestIncidentTitle)
+		SELECT i.title FROM incidents i
+		WHERE i.opened_at < $2 AND COALESCE(i.recovered_at,i.resolved_at) >= $1
+		  AND COALESCE(i.recovered_at,i.resolved_at) IS NOT NULL AND i.status <> 'ignored' AND `+scope+`
+		ORDER BY COALESCE(i.recovered_at,i.resolved_at) - i.opened_at DESC LIMIT 1`,
+		window.From, window.To, access.UserID).Scan(&data.LongestIncidentTitle)
 
 	recurringRows, err := s.db.Query(r.Context(), `
 		SELECT COALESCE(i.primary_screen_id::text,''),COALESCE(s.name,'Unknown screen'),i.incident_type,
 		       count(*),sum(i.occurrence_count)
 		FROM incidents i LEFT JOIN screens s ON s.id=i.primary_screen_id
-		WHERE i.opened_at>=$1 AND i.opened_at<$2 AND i.status<>'ignored'
+		WHERE i.opened_at>=$1 AND i.opened_at<$2 AND i.status<>'ignored' AND `+scope+`
 		GROUP BY 1,2,3 HAVING count(*)>1 OR sum(i.occurrence_count)>2
-		ORDER BY count(*) DESC,sum(i.occurrence_count) DESC LIMIT 20`, window.From, window.To)
+		ORDER BY count(*) DESC,sum(i.occurrence_count) DESC LIMIT 20`, window.From, window.To, access.UserID)
 	if err == nil {
 		defer recurringRows.Close()
 		for recurringRows.Next() {
@@ -130,13 +142,26 @@ func (s *server) incidentAnalytics(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// The location join below shows only locations the account may see, so a
+	// scoped account groups by the joined id and a hidden location falls into
+	// the empty bucket. Whole-fleet access hides nothing and groups by the id
+	// the incident stored, which outlives a deleted location: its incidents
+	// stay apart from those that never had a location.
+	locationKey := "COALESCE(l.id::text,'')"
+	locationLabel := "COALESCE(l.name,'No location')"
+	if access.All {
+		locationKey = "COALESCE(i.location_id::text,'')"
+		// A deleted location gets its own label, with the start of its id so
+		// two deleted locations stay apart, instead of reading as no location.
+		locationLabel = "CASE WHEN l.id IS NOT NULL THEN l.name WHEN i.location_id IS NULL THEN 'No location' ELSE 'Deleted location ' || left(i.location_id::text,8) END"
+	}
 	breakdowns := []struct {
 		target *[]incidentBreakdown
 		key    string
 		label  string
 	}{
 		{&data.ByScreen, "COALESCE(i.primary_screen_id::text,'')", "COALESCE(s.name,'Unknown screen')"},
-		{&data.ByLocation, "COALESCE(i.location_id::text,'')", "COALESCE(l.name,'No location')"},
+		{&data.ByLocation, locationKey, locationLabel},
 		{&data.ByModel, "i.device_model", "COALESCE(NULLIF(i.device_model,''),'Unknown model')"},
 		{&data.ByVersion, "i.player_version", "COALESCE(NULLIF(i.player_version,''),'Unknown version')"},
 		{&data.ByFailure, "i.failure_code", "COALESCE(NULLIF(i.failure_code,''),'No failure code')"},
@@ -147,9 +172,9 @@ func (s *server) incidentAnalytics(w http.ResponseWriter, r *http.Request) {
 			SELECT `+breakdown.key+`,`+breakdown.label+`,count(*)
 			FROM incidents i
 			LEFT JOIN screens s ON s.id=i.primary_screen_id
-			LEFT JOIN locations l ON l.id=i.location_id
-			WHERE i.opened_at>=$1 AND i.opened_at<$2 AND i.status<>'ignored'
-			GROUP BY 1,2 ORDER BY 3 DESC,2 LIMIT 20`, window.From, window.To)
+			LEFT JOIN locations l ON l.id=i.location_id AND `+access.LocationVisibleSQL("l", "$3")+`
+			WHERE i.opened_at>=$1 AND i.opened_at<$2 AND i.status<>'ignored' AND `+scope+`
+			GROUP BY 1,2 ORDER BY 3 DESC,2 LIMIT 20`, window.From, window.To, access.UserID)
 		if err != nil {
 			continue
 		}

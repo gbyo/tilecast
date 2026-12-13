@@ -184,6 +184,7 @@ main() {
     # Without a terminal the local-only default is safe for unattended runs.
     if ( : </dev/tty ) 2>/dev/null; then
       printf '%s\n' 'Tilecast Server' 'Enter the address Studio and Players will use.' \
+        'Press Enter only for this computer. A separate display cannot reach localhost.' \
         'For a trusted LAN, use this host’s private IPv4 address (for example http://192.168.1.10:8080).' \
         'For remote access, use your HTTPS hostname and configure a reverse proxy.' >&2
       printf 'Server address [%s]: ' "$default_url" >&2
@@ -225,7 +226,7 @@ main() {
   local compose password
   compose=$(write_compose)
   [[ $compose == 'name: tilecast'* && $compose != *'@TILECAST_COMPOSE_YAML@'* ]] ||
-    fail 'The installer package is incomplete. Download it from https://tilecast.org/install.sh.'
+    fail 'The installer package is incomplete. Download it from https://tilecast.org/install-container.sh.'
   password=$(openssl rand -hex 32) || fail 'Could not generate a database password.'
   [[ $password =~ ^[a-f0-9]{64}$ ]] || fail 'Could not generate a valid database password.'
 
@@ -261,7 +262,10 @@ main() {
   fi
   if [[ $started != true ]]; then
     printf 'Tilecast could not start or did not become ready. Your configuration and any data have been preserved.\n' >&2
-    printf 'Inspect the logs: cd %q && docker compose logs\n' "$directory" >&2
+    printf 'Check the service status and logs locally. Keep .env and logs private.\n' >&2
+    printf '  cd %q && docker compose -p tilecast ps -a && docker compose -p tilecast logs --tail 50 server postgres\n' "$directory" >&2
+    printf 'After fixing the error, retry from this installation directory without running the installer again.\n' >&2
+    printf '  cd %q && docker compose -p tilecast up -d --wait --wait-timeout 180 server postgres\n' "$directory" >&2
     exit 1
   fi
 
@@ -269,10 +273,11 @@ main() {
   if [[ $scheme == https ]]; then
     printf 'Configure your TLS reverse proxy to forward to http://127.0.0.1:%s before visiting Studio.\n' "$port"
   elif [[ $bind == 127.0.0.1 ]]; then
-    printf 'Studio is accessible only on this host. For network access, configure a reachable address or HTTPS proxy.\n'
+    printf 'Only this host can reach Studio. A separate display cannot reach localhost. See https://tilecast.org/setup/local-network/ before pairing.\n'
   else
     printf 'HTTP is unencrypted. Keep this address on a trusted LAN; do not forward the port to the internet.\n'
   fi
+  printf 'Keep access restricted until the first Owner account exists.\n'
   printf 'Open %s to create your organization and first Owner account.\n' "$url"
   printf 'Configuration: %s/.env (keep this file private and back it up securely).\n' "$directory"
   printf 'Manage the services: cd %q && docker compose ps\n' "$directory"

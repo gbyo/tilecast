@@ -170,7 +170,10 @@ export class CommandRunner {
     if (!handler && this.capabilities) {
       // A provider-backed command (for example a Companion display
       // operation) runs through the registry, with the same
-      // store-before-report durability as a static handler.
+      // store-before-run and store-before-report durability as a static
+      // handler: a reload while the provider works is reported as
+      // interrupted instead of invoking the provider a second time.
+      await this.store.put({ ...base, status: "running" });
       const routed = await this.capabilities.invokeCommand(
         command.type,
         command.payload,

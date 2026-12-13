@@ -86,7 +86,11 @@ func (s *server) playbackCompliance(w http.ResponseWriter, r *http.Request) {
 			"Dimension must be screen, location, group, presentation, schedule, date, or reason.")
 		return
 	}
-	filter := activityreport.ComplianceFilter{Schedule: queryValue(r, "schedule")}
+	access, ok := s.callerAccess(w, r)
+	if !ok {
+		return
+	}
+	filter := activityreport.ComplianceFilter{Schedule: queryValue(r, "schedule"), Access: &access}
 	if value := queryValue(r, "screen"); value != "" {
 		id, err := uuid.Parse(value)
 		if err != nil {

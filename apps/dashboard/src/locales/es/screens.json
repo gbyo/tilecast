@@ -4,6 +4,7 @@
     "body": "Envía esta dirección de Studio a la pantalla. Aún tendrás que aprobar la pantalla cuando se conecte.",
     "send": "Enviar dirección",
     "sent": "Dirección enviada. Espera a que aparezca un código de vinculación de seis caracteres; introdúcelo abajo o escanea el nuevo código QR.",
+    "notArrived": "Si en cambio la pantalla muestra un código de configuración nuevo de ocho caracteres, la dirección no llegó. Escanee de nuevo el nuevo código QR o introduzca abajo el código de emparejamiento de seis caracteres de la pantalla.",
     "expired": "Este código ya se usó o caducó. Si la pantalla muestra un código de vinculación, continúa abajo. Si no, escanea el código QR de configuración actual.",
     "failed": "No se pudo confirmar el envío. Comprueba la pantalla antes de volver a intentarlo o introduce la dirección en ella.",
     "httpsRequired": "La configuración con el teléfono requiere HTTPS. Introduce la dirección en la pantalla.",
@@ -896,7 +897,7 @@
     "wrongServer": "Este código QR pertenece a otro servidor de Tilecast."
   },
   "success": {
-    "title": "«{{name}}» conectado",
+    "title": "«{{name}}» aprobado",
     "body": "El reproductor ya puede conectarse a Tilecast.",
     "openScreen": "Abrir pantalla",
     "done": "Listo"
@@ -1780,7 +1781,7 @@
     "connect": "Conectar a este servidor",
     "connectDescription": "Si Tilecast Player no encuentra este servidor, introduce la dirección de abajo.",
     "copyServer": "Copiar dirección del servidor",
-    "codeHint": "Continúa cuando aparezca un código de vinculación.",
+    "codeHint": "Usa el teléfono con HTTPS o configura la pantalla directamente. Continúa con el código de vinculación de seis caracteres.",
     "migrateGuide": "Migrar un reproductor existente",
     "haveCode": "Tengo un código de vinculación",
     "continue": "Continuar",
