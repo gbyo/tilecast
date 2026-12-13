@@ -133,7 +133,7 @@ func TestPluginChannelFollowsNotificationPolicy(t *testing.T) {
 	}
 	got := e.channel.Received()
 	if len(got) != 1 || got[0].Channel != "push" || got[0].EventKey != "incident:"+id.String()+":opened" ||
-		got[0].Category != "incident" || got[0].Severity != "error" || got[0].StudioURL != pluginharness.PublicURL+"/activity/incidents" {
+		got[0].Category != "incident" || got[0].Severity != "error" || got[0].StudioURL != pluginharness.PublicURL+"/activity?tab=incidents" {
 		t.Fatalf("notification %+v", got)
 	}
 	if !e.channel.RanWithoutOperator() {
