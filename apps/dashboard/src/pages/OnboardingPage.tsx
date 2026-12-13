@@ -1,8 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../auth/AuthProvider";
+import { authReturnTo } from "../auth/returnTo";
 import { useCapabilities } from "../auth/capabilities";
 import { Brand } from "../components/Brand";
 import { Button } from "../components/ui/button";
@@ -46,6 +53,7 @@ export function OnboardingPage() {
   const auth = useAuth();
   const { isOwner } = useCapabilities();
   const { t } = useTranslation(["system", "auth"]);
+  const location = useLocation();
   const installation = useQuery({
     ...installationQueries.status(),
     enabled: auth.status?.authenticated === true && isOwner,
@@ -60,8 +68,15 @@ export function OnboardingPage() {
         <Spinner aria-label={t("auth:status.loading")} />
       </div>
     );
+  // Keep the step: confirming a network change signs in again at the new
+  // address and must land on the network step, not where setup resumes.
   if (!auth.status?.authenticated)
-    return <Navigate to="/login?returnTo=%2Fwelcome" replace />;
+    return (
+      <Navigate
+        to={`/login?returnTo=${encodeURIComponent(authReturnTo(location))}`}
+        replace
+      />
+    );
   if (!isOwner) return <Navigate to="/" replace />;
   if (!installation.data)
     return (
