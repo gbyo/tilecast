@@ -1157,6 +1157,7 @@
     "saveFailed": "无法保存设置进度。",
     "timezoneSaveFailed": "无法保存所选时区。请重试，或稍后在常规设置中更改。",
     "network": {
+      "hostOnly": "此地址只能在服务器本机使用。要连接其他显示屏，请配置局域网私有地址或 HTTPS 代理。",
       "title": "选择访问 Tilecast 的方式",
       "description": "仅限局域网的访问现已可用。如果员工需要在本地点以外使用 Studio，请添加远程访问。",
       "loading": "正在读取网络设置…",

@@ -1,6 +1,6 @@
 ---
 title: Getting started
-description: The shortest path from a new Tilecast installation to a paired display.
+description: Install Tilecast, pair one display, publish a Playlist and check playback.
 ---
 
 import Screenshot from "../../components/Screenshot.astro";
@@ -8,8 +8,6 @@ import screenshot from "../../assets/screenshots/fleet.png";
 import darkScreenshot from "../../assets/screenshots/fleet-dark.png";
 
 import { LinkButton, Steps } from "@astrojs/starlight/components";
-
-Follow this path to start Tilecast Server and pair one display. After that, use Studio to assign content.
 
 One Tilecast installation represents one organization. Find the Server and Player installation options on the [download page](../download/).
 
@@ -23,24 +21,37 @@ If you still need to choose a TV, PC, or other Player device, see the [hardware 
 - A display that can run Tilecast Player on Android TV, Google TV, Fire TV, Linux (x86_64 or aarch64), or Windows.
 - A network path between the display and the server.
 
-Windows 10/11 (x64 or ARM64) also runs a native Player. See [Install Tilecast Player on Windows](../players/install-windows/) for prerequisites.
-
 Use an HTTPS address when a Player connects over the public internet. A private LAN can use a local address over HTTP.
 
 ## Set up the first display
 
 <Steps>
 
-1. [Choose an installation method](../setup/installation-methods/) and install Tilecast Server. Follow the setup instructions to create the first Owner account.
-2. [Install Tilecast Player](../players/). Choose the Android or Linux guide for a production setup. Every Stable release also includes the Windows Player, which has not finished hardware qualification. Test it on your own PC before you leave a screen unattended.
-3. [Pair the display](../players/pair-a-display/). An Owner or Administrator approves the request in **Screens** > **Fleet**.
-4. [Put content on a screen](../studio/). A new screen waits for a playlist or published Layout assignment.
+1. [Choose an installation method](../setup/installation-methods/) and install Tilecast Server. Use an address the display can reach. `localhost` works only on the server itself.
+2. Open the installer’s address in a browser. On Container, keep access restricted while you create the first Owner. On Managed, enter the [installer’s setup code](../administration/managed/#finish-setup-in-studio) first.
+3. Studio opens guided setup. Check the database, media storage and network address. Managed also checks the Supervisor and release. Use **Finish later** to return to Overview. **Continue** on the Overview guide resumes at the same step, in any browser.
+4. Choose [Android TV or Fire TV](../players/install-android/), [Tilecast Edge for Linux](../edge/install/) or [Windows](../players/install-windows/) and install the Player. Stable releases include Windows. Hardware qualification is still in progress, so test the PC before leaving it unattended. If the display already shows six characters, select **I have a pairing code**.
+5. [Pair the display](../players/pair-a-display/). Check the device details before approving. Keep the Player running while it enrolls. Setup shows the screen name and waits until the Player connects. If you have more than one screen, choose the one to set up. Setup uses that screen until you change it.
 
 </Steps>
 
 A pairing code expires after ten minutes. If it expires before approval, request a new code from the Player.
 
-The Android Player starts playback right after approval. The [Android Player guide](../players/install-android/) covers optional permissions and the maintenance menu.
+## Show something and check playback
+
+The content step offers three choices for the setup screen:
+
+- **Upload photos or videos** uploads your files, puts them in order and publishes them as a Playlist. Photos use the Playlist’s default duration. If your role needs content review, setup sends the Playlist for review and assigns it after an approver publishes it.
+- **Choose published content** assigns a Playlist or Layout that is already published. Setup does not publish drafts.
+- **Test the display** shows a test image with crop marks and safe areas for five minutes, with Quick Present. It does not change the assignment or schedules, and it does not turn on the display. **Stop test** ends it early. You can delete the test image after the test.
+
+If the screen belongs to a Display Group, setup asks whether to change the screen alone or the whole group.
+
+The playback step lists each stage from approval to playback. A stage is complete only when the Server or the Player reports it. Playback is confirmed when the Player reports the content that setup put on that screen. A preview, an **Online** status or a finished download does not confirm playback. If the Player sends no playback report, setup asks you to confirm what you see on the display, and records that you confirmed it.
+
+If a stage needs attention, open **Details for support** to copy a summary without codes, passwords or links, or open the screen’s [Playback card](../screens/explain-playback/). Use [Activity](../operations/activity/) to check what the Player reported.
+
+Owners can open guided setup again from **Settings → System**. Opening it changes nothing that you already set up. Screens without content also offer **Upload and publish** on their Playback card.
 
 <Screenshot
   src={screenshot}

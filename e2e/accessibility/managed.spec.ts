@@ -140,6 +140,7 @@ test.describe("first run", () => {
   test("setup with a setup code is accessible and keyboard operable", async ({
     page,
   }) => {
+    await stubManaged(page, { connected: true });
     await page.goto("/");
     await expect(
       page.getByRole("heading", { name: "Tilecast is installed" }),
@@ -193,7 +194,21 @@ test.describe("first run", () => {
       .getByLabel("Organization name")
       .fill("Springfield Public Library");
     await page.getByRole("button", { name: "Create installation" }).click();
-    await expect(page).not.toHaveURL(/\/setup/);
+    await expect(page).toHaveURL(/\/welcome$/);
+    await expect(
+      page.getByText("Tilecast Supervisor", { exact: true }),
+    ).toBeVisible();
+    await expectAccessible(page, "system check");
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Set up remote access" }),
+    ).toBeEnabled();
+    await expectAccessible(page, "network");
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(page.getByRole("radio", { name: /Windows/ })).toBeVisible();
+    await expectAccessible(page, "first device");
+    await page.setViewportSize({ width: 375, height: 812 });
+    await expectFits(page, "first device");
     await page.context().storageState({ path: session });
   });
 });

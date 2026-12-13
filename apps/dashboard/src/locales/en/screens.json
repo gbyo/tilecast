@@ -4,6 +4,7 @@
     "body": "Send this Studio address to the screen. You will still need to approve the screen after it connects.",
     "send": "Send address",
     "sent": "Address sent. Wait for a six-character pairing code to appear on the display, then enter it below or scan the new QR code.",
+    "notArrived": "If the display shows a new eight-character setup code instead, the address did not reach it. Scan the new QR code again, or enter the display's six-character pairing code below.",
     "expired": "This setup code was already used or expired. If the display now shows a pairing code, continue below. Otherwise, scan the current setup QR code.",
     "failed": "Could not confirm delivery. Check the display before trying again, or enter the server address on the display.",
     "httpsRequired": "Phone setup requires HTTPS. Enter the address on the screen instead.",
@@ -881,7 +882,7 @@
     "wrongServer": "This QR code belongs to another Tilecast server."
   },
   "success": {
-    "title": "“{{name}}” paired",
+    "title": "“{{name}}” approved",
     "body": "The player can now connect to Tilecast.",
     "openScreen": "Open screen",
     "done": "Done"
@@ -1743,7 +1744,7 @@
     "connect": "Connect to this server",
     "connectDescription": "If Tilecast Player does not find this server, enter the address below.",
     "copyServer": "Copy server address",
-    "codeHint": "Continue when the display shows a pairing code.",
+    "codeHint": "Use phone setup with HTTPS, or set up directly on the display. Continue with the six-character pairing code.",
     "migrateGuide": "Migrate an existing player",
     "haveCode": "I have a pairing code",
     "continue": "Continue",

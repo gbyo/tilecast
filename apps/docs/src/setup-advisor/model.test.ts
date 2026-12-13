@@ -311,7 +311,7 @@ test("restricted network and Windows cautions stay visible at the relevant steps
   assert.ok(
     byStep
       .get("install-windows")
-      ?.some((item) => item.id === "windows-preview"),
+      ?.some((item) => item.id === "windows-startup"),
   );
   assert.deepEqual(
     details.map((item) => item.id),
@@ -334,7 +334,7 @@ test("platform advice is deferred until the follow-up plan when no host exists",
   assert.ok(
     byStep
       .get("install-windows")
-      ?.some((item) => item.id === "windows-preview"),
+      ?.some((item) => item.id === "windows-startup"),
   );
 });
 
@@ -366,7 +366,7 @@ test("Player platform controls the install steps", () => {
   const windows = { ...local, platform: "windows" };
   assert.ok(stepIds(windows).includes("install-windows"));
   assert.ok(!stepIds(windows).includes("install-linux"));
-  assert.ok(considerationIds(windows).includes("windows-preview"));
+  assert.ok(considerationIds(windows).includes("windows-startup"));
   assert.deepEqual(normalizeFacts(windows).platforms, ["windows"]);
   assert.ok(
     considerationIds({ ...local, platform: "linux" }).includes("edge-hardware"),
@@ -380,7 +380,7 @@ test("Player platform controls the install steps", () => {
   );
 });
 
-test("Windows preview option survives the shareable URL round trip", () => {
+test("Windows option survives the shareable URL round trip", () => {
   const answers: Answers = {
     host: "yes",
     serverMethod: "container",
@@ -391,7 +391,9 @@ test("Windows preview option survives the shareable URL round trip", () => {
   };
   const encoded = encodeAnswers(answers);
   assert.deepEqual(decodeAnswers(encoded), effectiveAnswers(answers));
-  assert.match(buildSummary(answers), /Windows PC \(preview\)/);
+  assert.match(buildSummary(answers), /Windows PC/);
+  assert.doesNotMatch(buildSummary(answers), /preview/i);
+  assert.match(STEPS["install-windows"].summary, /signed MSIX/);
 });
 
 test("changing an earlier answer changes the final recommendation", () => {

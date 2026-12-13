@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { ExternalLink, Settings2 } from "lucide-react";
 import type {
   ManagedNetworkTransaction,
   ManagedNetworkView,
 } from "../../api/domains/installation";
 import { useCapabilities } from "../../auth/capabilities";
+import { useOnboardingState } from "../../pages/onboardingState";
 import { installationQueries } from "../../data/installation";
 import { apiErrorMessage, useFormatLocale } from "../../i18n";
 import { formatDateTime } from "../../lib/dateTime";
@@ -213,6 +214,7 @@ function useNetworkEditing(
   view: ManagedNetworkView | undefined,
 ) {
   const [params, setParams] = useSearchParams();
+  const state: unknown = useLocation().state;
   const [editing, setEditing] = useState(false);
   // Onboarding links here with ?setup=1 to open the guided setup.
   const requested =
@@ -222,8 +224,8 @@ function useNetworkEditing(
     if (!requested) return;
     const next = new URLSearchParams(params);
     next.delete("setup");
-    setParams(next, { replace: true });
-  }, [requested, params, setParams]);
+    setParams(next, { replace: true, state });
+  }, [requested, params, setParams, state]);
   return [editing, setEditing] as const;
 }
 
@@ -244,6 +246,10 @@ function ManagedNetwork() {
   const { isOwner } = useCapabilities();
   const status = useInstallationStatus();
   const network = useQuery(installationQueries.network());
+  // Guided setup in progress is recorded on the Server, so this link also
+  // appears when the network change was confirmed in another tab.
+  const setup = useOnboardingState(isOwner);
+  const inSetup = setup.state === "active" || setup.state === "pending";
   const [editing, setEditing] = useNetworkEditing(isOwner, network.data);
   const [proposed, setProposed] = useProposedAddress(network.data?.lastResult);
   const view = network.data;
@@ -262,6 +268,15 @@ function ManagedNetwork() {
   return (
     <div className="grid gap-8 pt-2">
       <ConnectionNotice status={status.data} error={status.error} />
+      {isOwner && inSetup && !editing && view && !transaction ? (
+        <Link
+          to="/welcome?step=network"
+          replace
+          className={buttonVariants({ className: "w-fit" })}
+        >
+          {t("onboarding.card.continue")}
+        </Link>
+      ) : null}
       <NetworkNotices view={view} error={network.error} proposed={proposed} />
       <SystemSection
         title={t("network.overviewTitle")}

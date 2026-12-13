@@ -1165,6 +1165,7 @@
     "saveFailed": "Não foi possível salvar o progresso da configuração.",
     "timezoneSaveFailed": "Não foi possível salvar o fuso horário selecionado. Tente novamente ou altere-o depois nas configurações gerais.",
     "network": {
+      "hostOnly": "Este endereço só funciona no servidor. Para outra tela, configure um endereço de rede local privada ou um proxy HTTPS.",
       "title": "Escolha como o Tilecast é acessado",
       "description": "O acesso somente pela rede local já funciona. Adicione acesso remoto se a equipe precisar do Studio fora deste local.",
       "loading": "Lendo a configuração de rede…",

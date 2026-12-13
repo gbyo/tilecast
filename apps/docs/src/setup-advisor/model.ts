@@ -210,7 +210,7 @@ export const QUESTIONS: Question[] = [
     id: "platform",
     stage: "Players",
     text: "What will your displays run?",
-    help: "Tilecast Player runs on Android TV, Google TV, Fire TV, and Linux computers. A native Windows Player preview is in preparation. Apple TV is not supported.",
+    help: "Tilecast Player runs on Android TV, Google TV, Fire TV, dedicated Linux computers, and Windows 10 or 11 PCs. Apple TV is not supported.",
     summaryLabel: "Players",
     choices: [
       {
@@ -230,8 +230,8 @@ export const QUESTIONS: Question[] = [
       },
       {
         value: "windows",
-        label: "A Windows 10 or 11 computer (preview in preparation)",
-        summary: "Windows PC (preview)",
+        label: "A Windows 10 or 11 PC (x64 or ARM64)",
+        summary: "Windows PC",
       },
       {
         value: "unsure",
@@ -447,31 +447,31 @@ export const STEPS = {
   },
   "install-windows": {
     id: "install-windows",
-    title: "Prepare Tilecast Player on Windows (preview)",
+    title: "Install Tilecast Player on Windows",
     summary:
-      "Check Windows 10/11 requirements, package availability, WebView2 and MSIX certificate trust before testing.",
+      "Choose the signed MSIX for x64 or ARM64 from a Stable release. Check WebView2, publisher trust and startup at sign-in.",
     href: "players/install-windows/",
   },
   "choose-player": {
     id: "choose-player",
     title: "Choose a Player for your display",
     summary:
-      "Compare Android, Linux, and the Windows preview before buying or assigning hardware.",
+      "Compare Android, Tilecast Edge for Linux, and Windows before buying or assigning hardware.",
     href: "players/capabilities/",
   },
   pair: {
     id: "pair",
     title: "Pair your first display",
     summary:
-      "Enter the server address on the Player, then approve its code in Studio.",
+      "Use phone setup or enter the server address on the display. Approve the six-character pairing code in Studio.",
     href: "players/pair-a-display/",
   },
   "assign-content": {
     id: "assign-content",
     title: "Put content on the screen",
     summary:
-      "A new screen has nothing to play until you assign a playlist or Layout.",
-    href: "studio/",
+      "Publish a Playlist, assign it to the display and check playback in Studio and on the screen.",
+    href: "getting-started/#show-something-and-check-playback",
   },
   "production-readiness": {
     id: "production-readiness",
@@ -995,7 +995,7 @@ function considerations(
   }
   if (f.platforms.includes("windows")) {
     items.push({
-      id: "windows-preview",
+      id: "windows-startup",
       placement: "install-windows",
       text: "Download the Windows Player for your PC's architecture. Test playback, startup, and recovery on the actual hardware before leaving the display unattended.",
     });
@@ -1011,7 +1011,7 @@ function considerations(
     items.push({
       id: "player-undecided",
       placement: "choose-player",
-      text: "Pick a Player platform before you buy displays. Android TV, Google TV, Fire TV, and Linux are documented production setup paths. Windows preview is being prepared; Apple TV is not supported.",
+      text: "Pick a Player platform before you buy displays. Compare Android TV, Google TV, Fire TV, dedicated Linux computers and Windows PCs. Apple TV is not supported.",
     });
   }
   return items;

@@ -15402,6 +15402,16 @@ type ScreenPresentationNetworkInput struct {
 	PresentationNetworkId openapi_types.UUID `json:"presentationNetworkId"`
 }
 
+// ScreenPresentationSession The open root presentation session that the Player reports. The Player keeps one root session while a later manifest preserves the same presentation, so manifestVersion is the version at which this presentation started, not necessarily the active manifest.
+type ScreenPresentationSession struct {
+	ManifestVersion  *int64    `json:"manifestVersion,omitempty"`
+	PresentationId   string    `json:"presentationId"`
+	PresentationType string    `json:"presentationType"`
+	StartedAt        time.Time `json:"startedAt"`
+	TakeoverId       *string   `json:"takeoverId,omitempty"`
+	Trigger          *string   `json:"trigger,omitempty"`
+}
+
 // ScreenPreviewMetadata defines model for ScreenPreviewMetadata.
 type ScreenPreviewMetadata struct {
 	CaptureFailureStatus *string                     `json:"captureFailureStatus,omitempty"`
@@ -15509,6 +15519,8 @@ type ScreenTimelineEntry struct {
 
 // ScreenTimelineStatus defines model for ScreenTimelineStatus.
 type ScreenTimelineStatus struct {
+	// ActiveManifestVersion The manifest version the Player last reported as active.
+	ActiveManifestVersion  *int64              `json:"activeManifestVersion,omitempty"`
 	CurrentIncident        *string             `json:"currentIncident,omitempty"`
 	CurrentIncidentId      *openapi_types.UUID `json:"currentIncidentId,omitempty"`
 	CurrentItem            *string             `json:"currentItem,omitempty"`
@@ -15518,7 +15530,13 @@ type ScreenTimelineStatus struct {
 	LastHealthyPlayback    *time.Time          `json:"lastHealthyPlayback,omitempty"`
 	LastHeartbeatAt        *time.Time          `json:"lastHeartbeatAt,omitempty"`
 	LastManifestActivation *time.Time          `json:"lastManifestActivation,omitempty"`
-	PlayerVersion          *string             `json:"playerVersion,omitempty"`
+
+	// PendingManifestVersion The manifest version the Player last reported as preparing.
+	PendingManifestVersion *int64  `json:"pendingManifestVersion,omitempty"`
+	PlayerVersion          *string `json:"playerVersion,omitempty"`
+
+	// PresentationSession The open root presentation session that the Player reports. The Player keeps one root session while a later manifest preserves the same presentation, so manifestVersion is the version at which this presentation started, not necessarily the active manifest.
+	PresentationSession *ScreenPresentationSession `json:"presentationSession,omitempty"`
 }
 
 // SecurityStatus defines model for SecurityStatus.

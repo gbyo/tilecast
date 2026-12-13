@@ -36,8 +36,11 @@ Follow [Start Tilecast Server](../../installation/#start-tilecast-server) and en
 
 ```dotenv title="deploy/docker/.env"
 TILECAST_PUBLIC_URL=http://192.168.1.10:8080
+TILECAST_BIND_ADDRESS=192.168.1.10
 TILECAST_COOKIE_SECURE=false
 ```
+
+If the Container installer used `localhost`, change both the public URL and the bind address in your installation’s `.env`. Run `docker compose up -d --wait` from that directory. Check the new address from a second device on the same network.
 
 `TILECAST_COOKIE_SECURE=false` lets Studio sign in over plain HTTP. Set it to `true` only when the public URL is HTTPS.
 
@@ -53,7 +56,7 @@ Never expose PostgreSQL. Compose doesn't publish its port, and you shouldn't add
 
 The Player needs the server's address typed in, or found by discovery.
 
-- **Manual entry always works.** Enter the address as you set it in `TILECAST_PUBLIC_URL`, without a path. Include `http://`: the Android Player assumes HTTPS when you leave the scheme out.
+- **Manual entry always works.** Enter the address as you set it in `TILECAST_PUBLIC_URL`, without a path. Include `http://` for a private LAN address.
 - **Discovery is optional.** The Compose file turns off mDNS (`TILECAST_MDNS_ENABLED=false`) because multicast doesn't pass through Docker's default networking on every system. Multicast can also be blocked by VLANs, guest Wi-Fi, and access-point isolation. See [Check that Players can reach the server](../network-readiness/).
 
 Then [install the Player](../../players/) on each display and [pair it](../../players/pair-a-display/).
