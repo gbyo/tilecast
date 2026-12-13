@@ -2,9 +2,22 @@ name: Chromium reference qualification
 
 on:
   pull_request:
+    # Everything the job builds into either engine: the Runtime and the
+    # packages and bundled plugins it compiles in, the Linux Player protocol
+    # the Electron runner loads, and the image it runs in.
     paths:
       - "packages/player-runtime/**"
+      - "packages/plugin-sdk/**"
+      - "packages/presentation-model/**"
+      - "packages/widget-kit/**"
+      - "packages/widget-sdk/**"
+      - "plugins/**"
       - "apps/player-linux/conformance/**"
+      - "apps/player-linux/src/main/runtime-protocol.ts"
+      - "apps/player-linux/package.json"
+      - "apps/player-linux/tsconfig.json"
+      - ".github/actions/edge-images/**"
+      - "scripts/ci/edge-images.hcl"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/qualify-chromium-reference.yml"
