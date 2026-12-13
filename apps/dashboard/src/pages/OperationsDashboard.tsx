@@ -17,6 +17,7 @@ import {
   summarizeFleet,
 } from "../components/overview/attention";
 import { FirstRunGuide } from "../components/overview/FirstRunGuide";
+import { ResumeOnboarding, useSetupInvitation } from "./ResumeOnboarding";
 import { useNativePairScreen } from "../pairing/useNativePairScreen";
 import { ContentHealthSection } from "../components/overview/ContentHealthSection";
 import {
@@ -251,12 +252,16 @@ export function OperationsDashboard() {
 
   // Only the account created at installation has an organization-wide first
   // run. Restricted operators still get the scoped, guided Add screen action.
+  const owner = canPair && auth.status?.user?.role === "owner";
+  const invitation = useSetupInvitation(owner);
+  const setup = invitation.onboarding;
+  // A finished setup with a recorded first playback no longer needs the
+  // guide; the Owner can reopen setup from Settings.
   const firstRun = useFirstRunGuide(
-    canPair && auth.status?.user?.role === "owner"
-      ? auth.status.user.id
-      : undefined,
+    owner ? auth.status?.user?.id : undefined,
     emptyInstallation,
     screens.isSuccess,
+    setup.state === "completed" && setup.firstPlayback !== "none",
   );
 
   return (
@@ -289,8 +294,10 @@ export function OperationsDashboard() {
         skeleton={<FleetStatusSkeleton />}
       >
         <div className="space-y-4">
-          {firstRun.visible && (
-            <FirstRunGuide screens={allScreens} onDismiss={firstRun.dismiss} />
+          {firstRun.visible ? (
+            <FirstRunGuide onDismiss={firstRun.dismiss} />
+          ) : (
+            invitation.invited && <ResumeOnboarding />
           )}
           {emptyInstallation
             ? !firstRun.visible && <EmptyFleet canPair={canPair} />

@@ -32,7 +32,6 @@ import {
 import { ContextualGuidance } from "../guidance/ContextualGuidance";
 import { OperationsDashboard } from "./OperationsDashboard";
 import { EnrollmentWizard } from "./EnrollmentWizard";
-import { ResumeOnboarding } from "./ResumeOnboarding";
 
 const sidebarOpenKey = "tilecast.sidebar.open";
 const legacySidebarCompactKey = "tilecast.sidebar.compact";
@@ -255,10 +254,5 @@ function StudioChrome({
 }
 
 export function FoundationPage() {
-  return (
-    <>
-      <ResumeOnboarding />
-      <OperationsDashboard />
-    </>
-  );
+  return <OperationsDashboard />;
 }

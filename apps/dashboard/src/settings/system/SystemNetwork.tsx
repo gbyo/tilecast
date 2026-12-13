@@ -8,6 +8,7 @@ import type {
   ManagedNetworkView,
 } from "../../api/domains/installation";
 import { useCapabilities } from "../../auth/capabilities";
+import { useOnboardingState } from "../../pages/onboardingState";
 import { installationQueries } from "../../data/installation";
 import { apiErrorMessage, useFormatLocale } from "../../i18n";
 import { formatDateTime } from "../../lib/dateTime";
@@ -245,7 +246,10 @@ function ManagedNetwork() {
   const { isOwner } = useCapabilities();
   const status = useInstallationStatus();
   const network = useQuery(installationQueries.network());
-  const state = useLocation().state as { fromOnboarding?: boolean } | null;
+  // Guided setup in progress is recorded on the Server, so this link also
+  // appears when the network change was confirmed in another tab.
+  const setup = useOnboardingState(isOwner);
+  const inSetup = setup.state === "active" || setup.state === "pending";
   const [editing, setEditing] = useNetworkEditing(isOwner, network.data);
   const [proposed, setProposed] = useProposedAddress(network.data?.lastResult);
   const view = network.data;
@@ -264,9 +268,9 @@ function ManagedNetwork() {
   return (
     <div className="grid gap-8 pt-2">
       <ConnectionNotice status={status.data} error={status.error} />
-      {isOwner && state?.fromOnboarding && !editing && view && !transaction ? (
+      {isOwner && inSetup && !editing && view && !transaction ? (
         <Link
-          to="/welcome"
+          to="/welcome?step=network"
           replace
           className={buttonVariants({ className: "w-fit" })}
         >

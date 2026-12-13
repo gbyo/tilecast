@@ -5,25 +5,54 @@ import { ApiError } from "../api/errors";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthProvider";
 import { settingsKeys, settingsQueries } from "../data/settings";
+import { isUuid } from "../setup/setupJourney";
 
 /** The organization setting that records the guided setup. */
 export const ONBOARDING_KEY = "onboarding.state";
+/** The screen guided setup works on, as the Owner chose it. */
+export const SETUP_SCREEN_KEY = "onboarding.screen_id";
+/** Whether the setup screen's first playback was reported or confirmed. */
+export const FIRST_PLAYBACK_KEY = "onboarding.first_playback";
 
-export type OnboardingState = "pending" | "completed" | "dismissed";
+/**
+ * `pending` is also the value of installations from before guided setup, so
+ * it invites only a Managed Owner or the Owner who just created a Container
+ * installation. `active` records that setup started on this installation.
+ */
+export type OnboardingState = "pending" | "active" | "completed" | "dismissed";
+export type FirstPlayback = "none" | "reported" | "confirmed";
+
+export type SetupValues = {
+  [ONBOARDING_KEY]?: OnboardingState;
+  [SETUP_SCREEN_KEY]?: string;
+  [FIRST_PLAYBACK_KEY]?: FirstPlayback;
+};
 
 function readState(
   values: Record<string, unknown> | undefined,
 ): OnboardingState | undefined {
   const value = values?.[ONBOARDING_KEY];
-  return value === "pending" || value === "completed" || value === "dismissed"
+  return value === "pending" ||
+    value === "active" ||
+    value === "completed" ||
+    value === "dismissed"
     ? value
     : undefined;
 }
 
+function readFirstPlayback(
+  values: Record<string, unknown> | undefined,
+): FirstPlayback {
+  const value = values?.[FIRST_PLAYBACK_KEY];
+  return value === "reported" || value === "confirmed" ? value : "none";
+}
+
 /**
- * The guided setup state of the installation, stored as an organization
- * setting so it follows the Owner to another browser. Writes use the
- * settings revision; a conflict reloads and tries once more.
+ * The guided setup record of the installation, stored as organization
+ * settings so it follows the Owner to another browser and Studio address.
+ * Writes use the settings revision; a conflict reloads and tries once more.
+ * This record is progress through setup. Screens, assignments and playback
+ * stay authoritative in their own Server state.
  */
 export function useOnboardingState(enabled = true) {
   const { t } = useTranslation("system");
@@ -32,7 +61,7 @@ export function useOnboardingState(enabled = true) {
   const settings = useQuery({ ...settingsQueries.organization(), enabled });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
-  const complete = async (state: Exclude<OnboardingState, "pending">) => {
+  const save = async (values: SetupValues) => {
     setSaving(true);
     setError(undefined);
     try {
@@ -41,7 +70,7 @@ export function useOnboardingState(enabled = true) {
         try {
           const updated = await api.updateSettings(
             current.revision,
-            { [ONBOARDING_KEY]: state },
+            values,
             auth.status?.csrfToken ?? "",
           );
           client.setQueryData(settingsKeys.organization, updated);
@@ -63,11 +92,19 @@ export function useOnboardingState(enabled = true) {
       setSaving(false);
     }
   };
+  const values = settings.data?.values;
+  const screenId = values?.[SETUP_SCREEN_KEY];
   return {
-    state: readState(settings.data?.values),
+    state: readState(values),
+    screenId: isUuid(screenId) ? screenId : undefined,
+    firstPlayback: readFirstPlayback(values),
     loading: settings.isPending,
-    complete,
+    complete: (state: "completed" | "dismissed") =>
+      save({ [ONBOARDING_KEY]: state }),
+    save,
     saving,
     error,
   };
 }
+
+export type SetupRecord = ReturnType<typeof useOnboardingState>;

@@ -42,6 +42,7 @@ export function useFirstRunGuide(
   ownerId: string | undefined,
   empty: boolean,
   inventoryReady: boolean,
+  finished = false,
 ) {
   const key = guideKey(ownerId ?? "");
   const preference = useSyncExternalStore(
@@ -52,6 +53,7 @@ export function useFirstRunGuide(
   const visible = Boolean(
     ownerId &&
     inventoryReady &&
+    !finished &&
     preference !== "dismissed" &&
     (empty || preference === "started"),
   );

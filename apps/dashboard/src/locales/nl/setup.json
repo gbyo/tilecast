@@ -1,0 +1,205 @@
+{
+  "wizard": {
+    "loading": "Installatie laden…",
+    "steps": {
+      "check": "Systeemcontrole",
+      "network": "Netwerk",
+      "screen": "Scherm",
+      "content": "Inhoud",
+      "playback": "Afspelen"
+    },
+    "content": {
+      "title": "Kies wat u wilt tonen",
+      "description": "Upload foto's of video's, kies gepubliceerde inhoud of toon vijf minuten een testbeeld."
+    },
+    "playback": {
+      "title": "Afspelen controleren",
+      "description": "Elke fase is klaar zodra de server of de Player die meldt."
+    }
+  },
+  "target": {
+    "label": "Scherm voor de installatie",
+    "choose": "Kies het scherm dat u wilt instellen",
+    "use": "Dit scherm gebruiken",
+    "change": "Wijzigen",
+    "addAnother": "Nog een scherm toevoegen",
+    "suggested": "Dit is het enige scherm. De installatie gebruikt het als u verdergaat.",
+    "missing": "Het scherm dat voor de installatie is gekozen, is verwijderd of gearchiveerd. Kies een ander scherm of voeg er een toe.",
+    "revoked": "Het scherm dat voor de installatie is gekozen, heeft geen Player-referentie meer. Koppel het apparaat opnieuw of kies een ander scherm.",
+    "disabled": "Het scherm dat voor de installatie is gekozen, is uitgeschakeld. Schakel het in op de schermpagina of kies een ander scherm."
+  },
+  "screen": {
+    "enrollmentWaiting": "Goedgekeurd. Wachten tot de Player klaar is met verbinden. De goedkeuring verloopt om {{time}}.",
+    "enrollmentChecking": "Goedgekeurd. Wachten tot de Player klaar is met verbinden.",
+    "enrollmentExpired": "De Player was niet klaar met verbinden voordat de goedkeuring verliep. Start op het apparaat opnieuw met koppelen om een nieuwe code te tonen.",
+    "pairAgain": "Opnieuw koppelen",
+    "connected": "De Player is verbonden.",
+    "stoppedReporting": "De Player had om {{time}} voor het laatst contact met de server. Controleer of het apparaat aan staat en met het netwerk is verbonden.",
+    "neverReported": "De Player heeft sinds de goedkeuring geen contact gehad met de server. Controleer of het apparaat aan staat en deze server kan bereiken."
+  },
+  "content": {
+    "target": "Inhoud gaat naar",
+    "current": "{{name}} is ingesteld om op dit scherm af te spelen.",
+    "optionsLabel": "Wat u wilt tonen",
+    "options": {
+      "upload": {
+        "title": "Foto's of video's uploaden",
+        "body": "Maakt en publiceert een afspeellijst."
+      },
+      "existing": {
+        "title": "Gepubliceerde inhoud kiezen",
+        "body": "Een afspeellijst of Layout uit de bibliotheek."
+      },
+      "test": {
+        "title": "Het scherm testen",
+        "body": "Een testbeeld gedurende vijf minuten."
+      }
+    },
+    "existingBody": "Alleen gepubliceerde inhoud kan afspelen. Concepten blijven ongewijzigd.",
+    "chooseExisting": "Inhoud kiezen",
+    "pickerDescription": "Dit wordt de standaardinhoud van {{screen}}.",
+    "needScreen": "Kies of voeg eerst een scherm toe.",
+    "noPermission": "Uw rol kan geen inhoud aan schermen toewijzen. Vraag het een eigenaar of beheerder.",
+    "skip": "Nu overslaan"
+  },
+  "publish": {
+    "title": "Uploaden en publiceren",
+    "description": "Upload foto's of video's, zet ze op volgorde en publiceer ze als standaardinhoud van {{screen}}.",
+    "descriptionGeneric": "Upload foto's of video's, zet ze op volgorde en publiceer ze als standaardinhoud van dit scherm.",
+    "openFromScreen": "Uploaden en publiceren",
+    "order": "Volgorde van de afspeellijst",
+    "moveUp": "{{name}} omhoog",
+    "moveDown": "{{name}} omlaag",
+    "leaveOut": "{{name}} uit de afspeellijst laten",
+    "itemProcessing": "Bezig met verwerken",
+    "itemFailed": "Kon niet worden verwerkt",
+    "nameLabel": "Naam van de afspeellijst",
+    "defaultName": "Afspeellijst {{screen}}",
+    "durationNote": "Foto's worden getoond gedurende de standaardduur van de afspeellijst. Video's spelen tot het einde. U kunt beide wijzigen in de afspeellijsteditor.",
+    "waitingForMedia": "Wachten tot de uploads klaar zijn met verwerken.",
+    "publishAndShow": "Publiceren en tonen op {{screen}}",
+    "submitAndShow": "Indienen voor beoordeling",
+    "failed": "De afspeellijst is niet gepubliceerd",
+    "inReviewTitle": "Ingediend voor beoordeling",
+    "inReviewBody": "{{name}} speelt af nadat een beoordelaar de lijst publiceert. De lijst is nog niet toegewezen.",
+    "stillInReview": "Hij wacht nog op beoordeling.",
+    "checkReview": "Opnieuw controleren en toewijzen",
+    "openReview": "Beoordeling openen"
+  },
+  "test": {
+    "body": "Toont {{minutes}} minuten een testbeeld op dit scherm, daarna keert het scherm terug naar zijn inhoud. Toewijzingen en planningen veranderen niet en het scherm wordt niet ingeschakeld.",
+    "start": "Testbeeld tonen op {{screen}}",
+    "preparing": "Testbeeld voorbereiden…",
+    "failed": "De test is niet gestart",
+    "running": "Het testbeeld wordt getoond tot {{time}}.",
+    "runningUntilStopped": "Het testbeeld wordt getoond tot u het stopt.",
+    "stop": "Test stoppen",
+    "noFolder": "Uw rol kan alleen naar mappen uploaden en er is geen map beschikbaar. Vraag een eigenaar of beheerder om een map.",
+    "assetName": "Schermtest – {{screen}}",
+    "assetDescription": "Testbeeld gemaakt door de begeleide installatie. U kunt het verwijderen.",
+    "patternTitle": "Dit scherm werkt",
+    "patternResolution": "{{width}} × {{height}}",
+    "patternSafeArea": "Veilige zones: 90% en 80%",
+    "removeOffer": "Testbeeld verwijderen",
+    "removeConfirm": "Het testbeeld uit de mediabibliotheek verwijderen?",
+    "remove": "Testbeeld verwijderen"
+  },
+  "verify": {
+    "label": "Fasen van het afspelen",
+    "target": "Controleren",
+    "content": "de inhoud",
+    "announce": "{{stage}}: {{state}}",
+    "state": {
+      "done": "voltooid",
+      "active": "bezig",
+      "waiting": "wachten",
+      "problem": "aandacht nodig",
+      "unavailable": "niet gemeld"
+    },
+    "stages": {
+      "approved": "Scherm goedgekeurd",
+      "enrolled": "Player ingeschreven",
+      "reporting": "Player verbonden",
+      "content": "Inhoud ingesteld voor dit scherm",
+      "synchronized": "Inhoud ontvangen door de Player",
+      "activated": "Inhoud geactiveerd",
+      "playing": "Player meldt dat het afspeelt"
+    },
+    "reasons": {
+      "choose": "Kies inhoud voor dit scherm.",
+      "test_ended": "De test is afgelopen. Start hem opnieuw of kies inhoud.",
+      "superseded_takeover": "Op dit scherm wordt een overname getoond.",
+      "superseded_schedule": "Een planning kiest nu andere inhoud.",
+      "superseded_assignment": "De standaardinhoud van het scherm is gewijzigd.",
+      "superseded_quick_present": "Er wordt een andere Quick Present-sessie getoond.",
+      "not_selected": "De server kiest deze inhoud nu niet voor het scherm.",
+      "enrollment_pending": "Wachten tot de Player klaar is met verbinden.",
+      "revoked": "De Player-referentie is ingetrokken.",
+      "disabled": "Het scherm is uitgeschakeld.",
+      "stopped_reporting": "De Player meldt niets meer. Controleer de stroom en het netwerk van het apparaat.",
+      "never_reported": "De Player heeft geen contact gehad met de server.",
+      "not_received": "De Player heeft de nieuwe inhoud nog niet ontvangen.",
+      "downloading": "De Player downloadt de inhoud.",
+      "sync_error": "De Player meldde een synchronisatiefout.",
+      "activation_failed": "De Player heeft de inhoud ontvangen maar kon die niet activeren en hield de vorige inhoud aan.",
+      "playback_disabled": "Afspelen is uitgeschakeld voor dit scherm.",
+      "no_activity": "Uw rol kan Activiteit niet lezen, dus afspeelmeldingen worden niet getoond.",
+      "other_presentation": "De Player meldt andere inhoud. Wachten tot hij overschakelt.",
+      "not_reported": "De Player heeft de inhoud geactiveerd maar geen afspelen gemeld. Kijk naar het scherm.",
+      "not_expected": "De Player meldt dat er nu niets hoeft af te spelen, bijvoorbeeld buiten de actieve uren.",
+      "safe_mode": "De Player staat in de veilige modus.",
+      "playback_error": "De Player meldde een afspeelfout.",
+      "not_in_foreground": "Tilecast Player staat niet op de voorgrond van het apparaat.",
+      "storage_pressure": "Het apparaat heeft weinig opslagruimte.",
+      "unknown": "Wachten op de Player."
+    },
+    "progress": "{{downloaded}} van {{required}}",
+    "verifiedTitle": "Afspelen bevestigd",
+    "verifiedBody": "De Player meldt {{name}} op {{screen}}.",
+    "confirmedTitle": "Bevestigd op het scherm",
+    "confirmedBody": "U hebt bevestigd dat de inhoud op het scherm staat. De Player heeft het niet gemeld.",
+    "physicalBody": "Als u de inhoud op het scherm ziet, kunt u dat hier bevestigen. Dit wordt vastgelegd als uw bevestiging, niet als melding van de Player.",
+    "physicalConfirm": "Ik zie het op het scherm",
+    "chooseContent": "Inhoud kiezen",
+    "preview": "Voorbeeld openen",
+    "previewNote": "Een voorbeeld toont de inhoud in Studio. Het toont niet wat het scherm toont.",
+    "finish": "Installatie voltooien"
+  },
+  "diagnostics": {
+    "toggle": "Details voor ondersteuning",
+    "body": "Wat de server en de Player hebben gemeld. Bevat geen codes, wachtwoorden, referenties of links. Studio verstuurt dit nergens heen.",
+    "summaryLabel": "Samenvatting van de installatie",
+    "copy": "Samenvatting kopiëren",
+    "copied": "Samenvatting gekopieerd",
+    "copyFailed": "Kopiëren mislukt. Selecteer de tekst en kopieer die.",
+    "openScreen": "Schermdiagnose openen"
+  },
+  "guide": {
+    "description": "Dezelfde stappen als de begeleide installatie. Elke stap gaat verder waar u was gebleven.",
+    "optional": "Optioneel",
+    "review": "Bekijken",
+    "continue": "Doorgaan",
+    "open": "Openen",
+    "showing": "{{name}} is ingesteld om af te spelen.",
+    "confirmedByPerson": "Op het scherm bevestigd door een persoon.",
+    "rows": {
+      "check": "Tilecast Server is actief.",
+      "network": "Controleer hoe schermen en telefoons Tilecast bereiken.",
+      "screen": "Koppel een scherm en kies het voor de installatie.",
+      "content": "Upload media, kies inhoud of test het scherm.",
+      "playback": "Bevestig dat de Player het afspeelt."
+    },
+    "unattendedTitle": "Voordat u het laat draaien",
+    "unattendedBody": "Stel back-ups, e-mailmeldingen en externe toegang in en bekijk de checklist voor productiegebruik.",
+    "systemSettings": "Systeeminstellingen"
+  },
+  "settings": {
+    "title": "Begeleide installatie",
+    "description": "Opent de installatiestappen opnieuw. Er wordt niets teruggezet.",
+    "open": "Begeleide installatie openen",
+    "reported": "Het eerste afspelen is gemeld door een Player.",
+    "confirmed": "Het eerste afspelen is op het scherm bevestigd door een persoon.",
+    "finished": "De installatie is voltooid zonder afspeelmelding.",
+    "notFinished": "De installatie is niet voltooid."
+  }
+}

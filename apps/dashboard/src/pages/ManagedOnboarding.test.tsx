@@ -15,13 +15,15 @@ import {
 } from "./onboardingHandoff";
 import "../i18n";
 
-const user = vi.hoisted(() => ({ role: "owner" }));
+// Each test has its own Owner, so the new-Owner handoff of one test is
+// never read by another.
+const user = vi.hoisted(() => ({ id: "owner-1", role: "owner" }));
 vi.mock("../auth/AuthProvider", () => ({
   useAuth: () => ({
     isLoading: false,
     status: {
       authenticated: true,
-      user: { id: "owner-1", role: user.role },
+      user: { id: user.id, role: user.role },
       capabilities: ["screen.read", "screen.pair"],
       csrfToken: "csrf",
     },
@@ -30,7 +32,7 @@ vi.mock("../auth/AuthProvider", () => ({
 
 const now = "2026-01-01T00:00:00Z";
 let method: "managed" | "container";
-let state: "pending" | "completed" | "dismissed";
+let state: "pending" | "active" | "completed" | "dismissed";
 let failSave: boolean;
 let disconnected: boolean;
 // A setup PATCH must leave unrelated settings to the Server.
@@ -62,6 +64,7 @@ function setup(path = "/welcome") {
   );
 }
 beforeEach(() => {
+  user.id = `owner-${crypto.randomUUID()}`;
   user.role = "owner";
   state = "pending";
   method = "managed";
@@ -82,7 +85,13 @@ beforeEach(() => {
       save(revision, values, csrf);
       if (failSave) return Promise.reject(new Error("write failed"));
       const next = values["onboarding.state"];
-      if (next === "completed" || next === "dismissed") state = next;
+      if (
+        next === "pending" ||
+        next === "active" ||
+        next === "completed" ||
+        next === "dismissed"
+      )
+        state = next;
       return Promise.resolve({
         revision: 4,
         schemaVersion: 1,
@@ -168,12 +177,19 @@ afterEach(() => {
 });
 
 describe("Managed onboarding", () => {
-  it("uses actual readiness and can finish later, then resume the saved step", async () => {
+  it("uses actual readiness, resumes the saved step and finishes", async () => {
     disconnected = true;
     setup();
     expect(
       await screen.findByText("System management is unavailable right now"),
     ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith(
+        3,
+        { "onboarding.state": "active" },
+        "csrf",
+      ),
+    );
     await userEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(
       await screen.findByText("The Tilecast Supervisor is not reachable."),
@@ -194,12 +210,6 @@ describe("Managed onboarding", () => {
     expect(
       await screen.findByRole("heading", { name: "Choose your player device" }),
     ).toBeVisible();
-    await userEvent.click(
-      screen.getByRole("button", { name: "I have a pairing code" }),
-    );
-    expect(
-      await screen.findByRole("button", { name: "Skip for now" }),
-    ).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Finish later" }));
     await userEvent.click(
       await screen.findByRole("button", { name: "Continue setup" }),
@@ -208,9 +218,15 @@ describe("Managed onboarding", () => {
       await screen.findByRole("heading", { name: "Add your first screen" }),
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Skip for now" }));
-    await userEvent.click(
-      screen.getByRole("button", { name: "Open Tilecast Studio" }),
-    );
+    expect(
+      await screen.findByRole("heading", { name: "Choose what to show" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Choose or add a screen first.")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Skip for now" }));
+    expect(
+      await screen.findByRole("heading", { name: "Check playback" }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Finish setup" }));
     expect(
       await screen.findByRole("heading", { name: "Home" }),
     ).toBeInTheDocument();
@@ -224,25 +240,31 @@ describe("Managed onboarding", () => {
       screen.queryByRole("button", { name: "Continue setup" }),
     ).not.toBeInTheDocument();
   });
-  it("stays on the finish step when the persistent write fails", async () => {
-    sessionStorage.setItem("tilecast.onboarding.step", "finish");
+  it("opens a named step from a link", async () => {
+    state = "active";
+    setup("/welcome?step=content");
+    expect(
+      await screen.findByRole("heading", { name: "Choose what to show" }),
+    ).toBeInTheDocument();
+  });
+  it("stays on the playback step when the persistent write fails", async () => {
+    state = "active";
+    sessionStorage.setItem("tilecast.onboarding.step", "playback");
     failSave = true;
     setup();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Open Tilecast Studio" }),
+      await screen.findByRole("button", { name: "Finish setup" }),
     );
     expect(
       await screen.findByText("The setup progress could not be saved."),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Start playing content" }),
+      screen.getByRole("heading", { name: "Check playback" }),
     ).toBeInTheDocument();
-    expect(sessionStorage.getItem("tilecast.onboarding.step")).toBe("finish");
+    expect(sessionStorage.getItem("tilecast.onboarding.step")).toBe("playback");
     expect(save).toHaveBeenCalledTimes(1);
     failSave = false;
-    await userEvent.click(
-      screen.getByRole("button", { name: "Open Tilecast Studio" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Finish setup" }));
     expect(
       await screen.findByRole("heading", { name: "Home" }),
     ).toBeInTheDocument();
@@ -254,19 +276,35 @@ describe("Managed onboarding", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("redirects existing Container installations without a new Owner handoff", async () => {
+  it("does not invite an existing Container installation, but opens when asked", async () => {
     method = "container";
-    setup();
+    const view = setup("/");
     expect(
       await screen.findByRole("heading", { name: "Home" }),
     ).toBeInTheDocument();
+    await waitFor(() => expect(api.settings).toHaveBeenCalled());
     expect(
       screen.queryByRole("button", { name: "Continue setup" }),
     ).not.toBeInTheDocument();
+    view.unmount();
+    setup("/welcome");
+    expect(
+      await screen.findByRole("heading", {
+        name: "Check that Tilecast is ready",
+      }),
+    ).toBeInTheDocument();
+  });
+  it("invites the Owner on another address once setup is active", async () => {
+    method = "container";
+    state = "active";
+    setup("/");
+    expect(
+      await screen.findByRole("button", { name: "Continue setup" }),
+    ).toBeVisible();
   });
   it("offers new Container Owners the shared steps without Supervisor operations", async () => {
     method = "container";
-    beginOnboarding("owner-1");
+    beginOnboarding(user.id);
     setup("/");
     await userEvent.click(
       await screen.findByRole("button", { name: "Continue setup" }),
@@ -310,6 +348,7 @@ describe("Managed onboarding", () => {
     ).not.toBeInTheDocument();
   });
   it("consumes the setup timezone only after saving", async () => {
+    state = "active";
     setPendingOrganizationTimezone("America/New_York");
     failSave = true;
     const view = setup();

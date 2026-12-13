@@ -473,11 +473,14 @@ export function AddScreenFlow({
   canManage,
   onClose,
   onOpenScreen,
+  onPaired,
 }: {
   embedded?: boolean;
   canManage: boolean;
   onClose: () => void;
   onOpenScreen: (id: string) => void;
+  /** Called with the ID of the screen an approval or Browser Player creates. */
+  onPaired?: (screenId: string) => void;
 }) {
   const { t } = useTranslation(["screens", "common"]);
   const [stage, setStage] = useState<Stage>("device");
@@ -524,6 +527,7 @@ export function AddScreenFlow({
           canManage={canManage}
           onClose={onClose}
           onOpenScreen={onOpenScreen}
+          onPaired={(screen) => onPaired?.(screen.id)}
           onBack={() => setStage(device ? "install" : "device")}
         />
       );
@@ -532,7 +536,11 @@ export function AddScreenFlow({
       content = (
         <>
           <StageTitle>{t("setup.devices.browser.name")}</StageTitle>
-          <BrowserPlayerSetup onOpenScreen={onOpenScreen} onBack={back} />
+          <BrowserPlayerSetup
+            onOpenScreen={onOpenScreen}
+            onCreated={(id) => onPaired?.(id)}
+            onBack={back}
+          />
           <Button variant="ghost" onClick={onClose}>
             {t("common:actions.close")}
           </Button>

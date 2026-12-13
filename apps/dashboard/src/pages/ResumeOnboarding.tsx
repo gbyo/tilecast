@@ -3,28 +3,37 @@ import { useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Sparkles } from "lucide-react";
 import { useAuth } from "../auth/AuthProvider";
-import { createdHere } from "./onboardingHandoff";
 import { useCapabilities } from "../auth/capabilities";
 import { installationQueries } from "../data/installation";
 import { Button } from "../components/ui/button";
+import { createdHere } from "./onboardingHandoff";
 import { useOnboardingState } from "./onboardingState";
+import { setupInvites } from "./setupInvitation";
+
+export function useSetupInvitation(enabled = true) {
+  const { isOwner } = useCapabilities();
+  const { status } = useAuth();
+  const installation = useQuery({
+    ...installationQueries.status(),
+    enabled: enabled && isOwner,
+  });
+  const onboarding = useOnboardingState(enabled && isOwner);
+  const invited =
+    isOwner &&
+    installation.isSuccess &&
+    setupInvites({
+      state: onboarding.state,
+      managed: installation.data.method === "managed",
+      createdInThisBrowser: createdHere(status?.user?.id),
+    });
+  return { invited, onboarding };
+}
 
 export function ResumeOnboarding() {
   const { t } = useTranslation("system");
   const navigate = useNavigate();
-  const { isOwner } = useCapabilities();
-  const installation = useQuery({
-    ...installationQueries.status(),
-    enabled: isOwner,
-  });
-  const { status } = useAuth();
-  const eligible =
-    isOwner &&
-    (installation.data?.method === "managed" ||
-      (installation.data?.method === "container" &&
-        createdHere(status?.user?.id)));
-  const onboarding = useOnboardingState(eligible);
-  if (!eligible || onboarding.state !== "pending") return null;
+  const { invited, onboarding } = useSetupInvitation();
+  if (!invited) return null;
   return (
     <section
       aria-labelledby="resume-onboarding-title"
