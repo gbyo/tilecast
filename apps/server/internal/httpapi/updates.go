@@ -468,7 +468,17 @@ func (s *server) createUpdateDeployment(w http.ResponseWriter, r *http.Request) 
 			return
 		}
 	}
-	canarySize := normalizedCanarySize(input.CanarySize, len(targets))
+	// Canaries are chosen only among screens that will install: an
+	// incompatible canary never succeeds, so the rollout would never be
+	// promoted, and an already-current canary would promote it before any
+	// canary installed.
+	installable := 0
+	for _, target := range targets {
+		if installableUpdateState(target.state) {
+			installable++
+		}
+	}
+	canarySize := normalizedCanarySize(input.CanarySize, installable)
 	if input.CanarySize > 0 && canarySize == 0 {
 		rolloutMode = "full"
 		rolloutPhase = "full"
@@ -477,17 +487,20 @@ func (s *server) createUpdateDeployment(w http.ResponseWriter, r *http.Request) 
 			return
 		}
 	}
-	for index, target := range targets {
-		isCanary := canarySize > 0 && index < canarySize
+	canaries := 0
+	for _, target := range targets {
 		state := target.state
-		if canarySize > 0 && !isCanary && (state == "pending" || state == "offline") {
+		isCanary := installableUpdateState(state) && canaries < canarySize
+		if isCanary {
+			canaries++
+		} else if canarySize > 0 && installableUpdateState(state) {
 			state = "held"
 		}
 		if _, err = tx.Exec(r.Context(), `INSERT INTO screen_update_states(deployment_id,screen_id,previous_version_code,expected_version_code,permission_status,state,completed_at,is_canary,safe_error)VALUES($1,$2,$3,$4,$5,$6,CASE WHEN $6 IN('already_current','incompatible') THEN now() END,$7,$8)`, id, target.ID, target.Current, release.versionCode, target.permission, state, isCanary, target.Reason); err != nil {
 			s.internalError(w, r, err)
 			return
 		}
-		if state == "pending" || state == "offline" {
+		if installableUpdateState(state) {
 			payload, _ := json.Marshal(updateCommandPayload(id, input.ReleaseID, release.family, release.versionCode, release.hash, input.Mode, input.MaintenanceWindowStart))
 			commandID := uuid.New()
 			if _, err = tx.Exec(r.Context(), `INSERT INTO player_commands(id,organization_id,screen_id,type,payload,idempotency_key,created_by,expires_at) SELECT $1,organization_id,id,'install_player_update',$2::jsonb,$1,$3,now()+interval '7 days' FROM screens WHERE id=$4`, commandID, string(payload), user.ID, target.ID); err != nil {
@@ -534,6 +547,12 @@ func familyLabel(family string) string {
 // fetches anything.
 func updateCommandPayload(deployment, release uuid.UUID, family string, versionCode int64, hash, mode string, window *time.Time) map[string]any {
 	return map[string]any{"deploymentId": deployment, "releaseId": release, "playerFamily": family, "expectedVersionCode": versionCode, "expectedApkSha256": hash, "expectedArtifactSha256": hash, "installationMode": mode, "maintenanceWindowStart": window}
+}
+
+// installableUpdateState reports whether a newly resolved target will be sent
+// the update, now or once its screen reconnects.
+func installableUpdateState(state string) bool {
+	return state == "pending" || state == "offline"
 }
 
 func normalizedCanarySize(requested, targetCount int) int {
