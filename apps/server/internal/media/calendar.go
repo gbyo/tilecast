@@ -547,6 +547,9 @@ func (s *Service) PlayerDataSourceConfiguration(ctx context.Context, assetID uui
 		if unmarshalErr := json.Unmarshal(payload, &prepared); unmarshalErr != nil {
 			return nil, unmarshalErr
 		}
+		// The cache was filtered when it was refreshed. A filter saved since then
+		// must hold even while refreshes fail and the cache is still served.
+		prepared.Events = filterCalendarEvents(prepared.Events, config)
 		prepared.UsingCachedData = usingCache
 	} else if errorCode != nil {
 		prepared.Unavailable = true
