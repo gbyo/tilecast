@@ -8,6 +8,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
@@ -21,7 +22,14 @@ vi.mock("../auth/AuthProvider", () => ({
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  Reflect.deleteProperty(navigator, "credentials");
 });
+
+// input-otp probes a password-manager overlay using this browser API.
+if (!document.elementFromPoint) {
+  document.elementFromPoint = () => null;
+}
 
 const tabs = [
   "Authenticator app",
@@ -118,5 +126,73 @@ describe("SecurityPanels sections", () => {
       fireEvent.click(screen.getByRole("tab", { name }));
       expect(panel(name)).toBeVisible();
     }
+  });
+});
+
+// Removing a factor already needs the password. Adding one does too, so a
+// borrowed session cannot add a factor that outlives it.
+describe("adding a factor", () => {
+  it("sends the password with the authenticator code", async () => {
+    vi.spyOn(api, "beginTotpEnrollment").mockResolvedValue({
+      provisioningUri: "otpauth://totp/Tilecast:owner?secret=ABCDEF",
+      secret: "ABCDEF",
+    });
+    const confirm = vi
+      .spyOn(api, "confirmTotpEnrollment")
+      .mockResolvedValue({} as SecurityStatus);
+    renderPanels();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: "Set up" }));
+    await user.type(await screen.findByLabelText("Six-digit code"), "123456");
+    const submit = screen.getByRole("button", { name: "Confirm" });
+    expect(submit).toBeDisabled();
+    await user.type(
+      screen.getByLabelText("Account password"),
+      "correct horse battery staple",
+    );
+    await user.click(submit);
+
+    expect(confirm).toHaveBeenCalledWith(
+      "123456",
+      "correct horse battery staple",
+      "csrf",
+    );
+  });
+
+  it("asks for the password before it starts a passkey", async () => {
+    vi.stubGlobal("PublicKeyCredential", function PublicKeyCredential() {});
+    Object.defineProperty(navigator, "credentials", {
+      configurable: true,
+      value: { create: vi.fn().mockResolvedValue(null), get: vi.fn() },
+    });
+    const options = vi
+      .spyOn(api, "passkeyRegistrationOptions")
+      .mockResolvedValue({
+        challengeToken: "challenge",
+        options: {},
+      });
+    renderPanels({ passkeysAvailable: true, passkeysUnavailableReason: "" });
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("tab", { name: "Passkeys" }));
+    await user.click(screen.getByRole("button", { name: "Add a passkey" }));
+    // The dialog asks first; nothing reaches the server without a password.
+    const dialog = await screen.findByRole("dialog");
+    expect(options).not.toHaveBeenCalled();
+    const submit = within(dialog).getByRole("button", {
+      name: "Add a passkey",
+    });
+    expect(submit).toBeDisabled();
+    await user.type(
+      within(dialog).getByLabelText("Account password"),
+      "correct horse battery staple",
+    );
+    await user.click(submit);
+
+    expect(options).toHaveBeenCalledWith(
+      "correct horse battery staple",
+      "csrf",
+    );
   });
 });

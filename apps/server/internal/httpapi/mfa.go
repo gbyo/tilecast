@@ -194,8 +194,10 @@ func (s *server) listFactors(w http.ResponseWriter, r *http.Request) {
 	}})
 }
 
-// reverifyPassword guards the destructive security operations. Removing a
-// factor from a borrowed session should not be possible with the cookie alone.
+// reverifyPassword guards the security operations that a borrowed session
+// must not be able to perform with the cookie alone: removing a factor, and
+// adding one. A factor added from a stolen session would let the thief sign
+// in again after that session is revoked.
 func (s *server) reverifyPassword(w http.ResponseWriter, r *http.Request, password string) bool {
 	session := r.Context().Value(sessionContextKey).(auth.Session)
 	if s.auth.VerifyCurrentPassword(r.Context(), session.User.ID, password) {
@@ -215,14 +217,21 @@ func (s *server) beginTOTPEnrollment(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{"provisioningUri": uri, "secret": secret}})
 }
 
-type codeRequest struct {
-	Code string `json:"code"`
+type confirmTOTPRequest struct {
+	Code     string `json:"code"`
+	Password string `json:"password"`
 }
 
+// confirmTOTPEnrollment is the step that makes the authenticator a factor, so
+// the password is checked here. Starting enrollment only stores an unconfirmed
+// secret, which signs nobody in.
 func (s *server) confirmTOTPEnrollment(w http.ResponseWriter, r *http.Request) {
-	var body codeRequest
+	var body confirmTOTPRequest
 	if err := decodeJSON(w, r, &body); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		return
+	}
+	if !s.reverifyPassword(w, r, body.Password) {
 		return
 	}
 	session := r.Context().Value(sessionContextKey).(auth.Session)
@@ -272,7 +281,19 @@ func (s *server) regenerateRecoveryCodes(w http.ResponseWriter, r *http.Request)
 	writeJSON(w, http.StatusCreated, map[string]any{"data": map[string]any{"codes": codes}})
 }
 
+// beginPasskeyRegistration checks the password before it issues the
+// registration challenge. The finishing request carries the raw WebAuthn
+// credential instead of a JSON body, and it is accepted only with a challenge
+// from this step for the same user, so the check cannot be skipped.
 func (s *server) beginPasskeyRegistration(w http.ResponseWriter, r *http.Request) {
+	var body passwordRequest
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		return
+	}
+	if !s.reverifyPassword(w, r, body.Password) {
+		return
+	}
 	session := r.Context().Value(sessionContextKey).(auth.Session)
 	creation, token, err := s.auth.BeginPasskeyRegistration(r.Context(), session.User)
 	if err != nil {

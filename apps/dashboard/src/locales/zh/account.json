@@ -136,6 +136,7 @@
       "title": "通行密钥",
       "description": "使用指纹、人脸、屏幕锁定或安全密钥登录。通行密钥可单独登录，并计作两步验证。",
       "add": "添加通行密钥",
+      "addDescription": "确认密码以向此账户添加通行密钥。",
       "unavailableTitle": "此安装无法使用通行密钥。",
       "browserUnsupported": "此浏览器不支持通行密钥。",
       "empty": "没有通行密钥",

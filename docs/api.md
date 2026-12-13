@@ -219,15 +219,15 @@ When `security.mfa_required_scope` covers a user's role and that user has no fac
 
 ### Managing your own factors
 
-These endpoints require the session cookie, and mutations require `X-CSRF-Token`. Removing a factor and generating recovery codes additionally require the account password in the body, so a borrowed session cannot weaken sign-in security on its own.
+These endpoints require the session cookie, and mutations require `X-CSRF-Token`. Adding a factor, removing a factor, and generating recovery codes additionally require the account password in the body, so a borrowed session cannot change sign-in security on its own. A borrowed session that could add a factor could use it to sign in again after the session is revoked.
 
 - `GET /api/v1/me/security` — enrollment state, passkey list, remaining recovery codes, passkey availability, and the `relyingPartyId` and `userHandle` the browser needs to report accepted credentials back to the user's passkey provider.
 - `POST /api/v1/me/security/totp` — returns a provisioning URI and typed secret for a new, unconfirmed authenticator.
-- `POST /api/v1/me/security/totp/confirm` — activates it with `{ "code": "123456" }`.
+- `POST /api/v1/me/security/totp/confirm` — activates it with `{ "code": "123456", "password": "…" }`.
 - `POST /api/v1/me/security/totp/remove` — requires `{ "password": "…" }`.
 - `POST /api/v1/me/security/recovery-codes` — replaces every unused code and returns the ten new ones exactly once.
-- `POST /api/v1/me/security/passkeys/options` — begins WebAuthn registration.
-- `POST /api/v1/me/security/passkeys` — posts the raw credential with `X-MFA-Challenge`. The passkey is named from the authenticator's AAGUID; no name is accepted.
+- `POST /api/v1/me/security/passkeys/options` — requires `{ "password": "…" }` and begins WebAuthn registration.
+- `POST /api/v1/me/security/passkeys` — posts the raw credential with `X-MFA-Challenge`. Only the challenge token from the options request is accepted, so this step does not ask for the password again. The passkey is named from the authenticator's AAGUID; no name is accepted.
 - `PATCH /api/v1/me/security/passkeys/{id}` — renames a passkey.
 - `POST /api/v1/me/security/passkeys/{id}/remove` — requires `{ "password": "…" }`.
 - `GET /api/v1/me/security/grants` — lists this account's OAuth authorization grants newest first, revoked included.

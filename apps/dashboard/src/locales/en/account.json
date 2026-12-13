@@ -136,6 +136,7 @@
       "title": "Passkeys",
       "description": "Sign in with a fingerprint, face, screen lock, or security key. A passkey signs you in on its own and counts as two-step verification.",
       "add": "Add a passkey",
+      "addDescription": "Confirm your password to add a passkey to this account.",
       "unavailableTitle": "Passkeys are unavailable on this installation.",
       "browserUnsupported": "This browser does not support passkeys.",
       "empty": "No passkeys",

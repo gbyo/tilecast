@@ -8514,6 +8514,9 @@ type AuthUser struct {
 type AuthenticatorCodeRequest struct {
 	// Code The six-digit authenticator code.
 	Code string `json:"code"`
+
+	// Password The account password, reverified so a borrowed session cannot add a factor on its own.
+	Password string `json:"password"`
 }
 
 // BackupArchive defines model for BackupArchive.
@@ -13131,7 +13134,7 @@ type PasskeySummary struct {
 
 // PasswordConfirmation defines model for PasswordConfirmation.
 type PasswordConfirmation struct {
-	// Password The account password, reverified so a borrowed session cannot weaken sign-in security on its own.
+	// Password The account password, reverified so a borrowed session cannot change sign-in security on its own.
 	Password string `json:"password"`
 }
 
@@ -19685,6 +19688,9 @@ type UpdatePreferencesJSONRequestBody = SettingsUpdate
 // RegisterPasskeyJSONRequestBody defines body for RegisterPasskey for application/json ContentType.
 type RegisterPasskeyJSONRequestBody = WebAuthnCredential
 
+// PasskeyRegistrationOptionsJSONRequestBody defines body for PasskeyRegistrationOptions for application/json ContentType.
+type PasskeyRegistrationOptionsJSONRequestBody = PasswordConfirmation
+
 // RenamePasskeyJSONRequestBody defines body for RenamePasskey for application/json ContentType.
 type RenamePasskeyJSONRequestBody = PasskeyRenameRequest
 
@@ -22423,10 +22429,17 @@ type ClientInterface interface {
 	// The passkey is named from the authenticator's AAGUID; no name is accepted here. Use the rename endpoint to change it.
 	RegisterPasskey(ctx context.Context, params *RegisterPasskeyParams, body RegisterPasskeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// PasskeyRegistrationOptions performs a POST /api/v1/me/security/passkeys/options (the `PasskeyRegistrationOptions` operationId) request.
+	// PasskeyRegistrationOptionsWithBody performs a POST /api/v1/me/security/passkeys/options (the `PasskeyRegistrationOptions` operationId) request,
+	// with any type of body and a specified content type.
 	//
-	// Passkey registration options. Requires an enrolled dashboard session.
-	PasskeyRegistrationOptions(ctx context.Context, params *PasskeyRegistrationOptionsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// Passkey registration options. Requires an enrolled dashboard session and the account password in the body. The registration request accepts only the challenge token that this request returns.
+	PasskeyRegistrationOptionsWithBody(ctx context.Context, params *PasskeyRegistrationOptionsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeyRegistrationOptions performs a POST /api/v1/me/security/passkeys/options (the `PasskeyRegistrationOptions` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Passkey registration options. Requires an enrolled dashboard session and the account password in the body. The registration request accepts only the challenge token that this request returns.
+	PasskeyRegistrationOptions(ctx context.Context, params *PasskeyRegistrationOptionsParams, body PasskeyRegistrationOptionsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// RenamePasskeyWithBody performs a PATCH /api/v1/me/security/passkeys/{id} (the `RenamePasskey` operationId) request,
 	// with any type of body and a specified content type.
@@ -22483,19 +22496,19 @@ type ClientInterface interface {
 
 	// BeginAuthenticatorEnrollment performs a POST /api/v1/me/security/totp (the `BeginAuthenticatorEnrollment` operationId) request.
 	//
-	// Begin authenticator enrollment. Requires an enrolled dashboard session.
+	// Begin authenticator enrollment. Requires an enrolled dashboard session. The secret is not a factor until the confirm request, which requires the account password, activates it.
 	BeginAuthenticatorEnrollment(ctx context.Context, params *BeginAuthenticatorEnrollmentParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ConfirmAuthenticatorEnrollmentWithBody performs a POST /api/v1/me/security/totp/confirm (the `ConfirmAuthenticatorEnrollment` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Confirm authenticator enrollment. Requires an enrolled dashboard session.
+	// Confirm authenticator enrollment. Requires an enrolled dashboard session and the account password in the body.
 	ConfirmAuthenticatorEnrollmentWithBody(ctx context.Context, params *ConfirmAuthenticatorEnrollmentParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ConfirmAuthenticatorEnrollment performs a POST /api/v1/me/security/totp/confirm (the `ConfirmAuthenticatorEnrollment` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Confirm authenticator enrollment. Requires an enrolled dashboard session.
+	// Confirm authenticator enrollment. Requires an enrolled dashboard session and the account password in the body.
 	ConfirmAuthenticatorEnrollment(ctx context.Context, params *ConfirmAuthenticatorEnrollmentParams, body ConfirmAuthenticatorEnrollmentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// RemoveAuthenticatorWithBody performs a POST /api/v1/me/security/totp/remove (the `RemoveAuthenticator` operationId) request,
@@ -29191,11 +29204,28 @@ func (c *Client) RegisterPasskey(ctx context.Context, params *RegisterPasskeyPar
 	return c.Client.Do(req)
 }
 
-// PasskeyRegistrationOptions performs a POST /api/v1/me/security/passkeys/options (the `PasskeyRegistrationOptions` operationId) request.
+// PasskeyRegistrationOptionsWithBody performs a POST /api/v1/me/security/passkeys/options (the `PasskeyRegistrationOptions` operationId) request,
+// with any type of body and a specified content type.
 //
-// Passkey registration options. Requires an enrolled dashboard session.
-func (c *Client) PasskeyRegistrationOptions(ctx context.Context, params *PasskeyRegistrationOptionsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPasskeyRegistrationOptionsRequest(c.Server, params)
+// Passkey registration options. Requires an enrolled dashboard session and the account password in the body. The registration request accepts only the challenge token that this request returns.
+func (c *Client) PasskeyRegistrationOptionsWithBody(ctx context.Context, params *PasskeyRegistrationOptionsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeyRegistrationOptionsRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PasskeyRegistrationOptions performs a POST /api/v1/me/security/passkeys/options (the `PasskeyRegistrationOptions` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Passkey registration options. Requires an enrolled dashboard session and the account password in the body. The registration request accepts only the challenge token that this request returns.
+func (c *Client) PasskeyRegistrationOptions(ctx context.Context, params *PasskeyRegistrationOptionsParams, body PasskeyRegistrationOptionsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeyRegistrationOptionsRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -29351,7 +29381,7 @@ func (c *Client) GenerateRecoveryCodes(ctx context.Context, params *GenerateReco
 
 // BeginAuthenticatorEnrollment performs a POST /api/v1/me/security/totp (the `BeginAuthenticatorEnrollment` operationId) request.
 //
-// Begin authenticator enrollment. Requires an enrolled dashboard session.
+// Begin authenticator enrollment. Requires an enrolled dashboard session. The secret is not a factor until the confirm request, which requires the account password, activates it.
 func (c *Client) BeginAuthenticatorEnrollment(ctx context.Context, params *BeginAuthenticatorEnrollmentParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewBeginAuthenticatorEnrollmentRequest(c.Server, params)
 	if err != nil {
@@ -29367,7 +29397,7 @@ func (c *Client) BeginAuthenticatorEnrollment(ctx context.Context, params *Begin
 // ConfirmAuthenticatorEnrollmentWithBody performs a POST /api/v1/me/security/totp/confirm (the `ConfirmAuthenticatorEnrollment` operationId) request,
 // with any type of body and a specified content type.
 //
-// Confirm authenticator enrollment. Requires an enrolled dashboard session.
+// Confirm authenticator enrollment. Requires an enrolled dashboard session and the account password in the body.
 func (c *Client) ConfirmAuthenticatorEnrollmentWithBody(ctx context.Context, params *ConfirmAuthenticatorEnrollmentParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewConfirmAuthenticatorEnrollmentRequestWithBody(c.Server, params, contentType, body)
 	if err != nil {
@@ -29383,7 +29413,7 @@ func (c *Client) ConfirmAuthenticatorEnrollmentWithBody(ctx context.Context, par
 // ConfirmAuthenticatorEnrollment performs a POST /api/v1/me/security/totp/confirm (the `ConfirmAuthenticatorEnrollment` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Confirm authenticator enrollment. Requires an enrolled dashboard session.
+// Confirm authenticator enrollment. Requires an enrolled dashboard session and the account password in the body.
 func (c *Client) ConfirmAuthenticatorEnrollment(ctx context.Context, params *ConfirmAuthenticatorEnrollmentParams, body ConfirmAuthenticatorEnrollmentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewConfirmAuthenticatorEnrollmentRequest(c.Server, params, body)
 	if err != nil {
@@ -46703,8 +46733,19 @@ func NewRegisterPasskeyRequestWithBody(server string, params *RegisterPasskeyPar
 	return req, nil
 }
 
-// NewPasskeyRegistrationOptionsRequest constructs an http.Request for the PasskeyRegistrationOptions method
-func NewPasskeyRegistrationOptionsRequest(server string, params *PasskeyRegistrationOptionsParams) (*http.Request, error) {
+// NewPasskeyRegistrationOptionsRequest calls the generic PasskeyRegistrationOptions builder with application/json body
+func NewPasskeyRegistrationOptionsRequest(server string, params *PasskeyRegistrationOptionsParams, body PasskeyRegistrationOptionsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPasskeyRegistrationOptionsRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewPasskeyRegistrationOptionsRequestWithBody constructs an http.Request for the PasskeyRegistrationOptions method, with any body, and a specified content type
+func NewPasskeyRegistrationOptionsRequestWithBody(server string, params *PasskeyRegistrationOptionsParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -46722,10 +46763,12 @@ func NewPasskeyRegistrationOptionsRequest(server string, params *PasskeyRegistra
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	if params != nil {
 
@@ -64673,12 +64716,19 @@ type ClientWithResponsesInterface interface {
 	// The passkey is named from the authenticator's AAGUID; no name is accepted here. Use the rename endpoint to change it.
 	RegisterPasskeyWithResponse(ctx context.Context, params *RegisterPasskeyParams, body RegisterPasskeyJSONRequestBody, reqEditors ...RequestEditorFn) (*RegisterPasskeyResponse, error)
 
-	// PasskeyRegistrationOptionsWithResponse performs a POST /api/v1/me/security/passkeys/options (the `PasskeyRegistrationOptions` operationId) request.
+	// PasskeyRegistrationOptionsWithBodyWithResponse performs a POST /api/v1/me/security/passkeys/options (the `PasskeyRegistrationOptions` operationId) request,
+	// with any type of body and a specified content type.
 	//
-	// Passkey registration options. Requires an enrolled dashboard session.
+	// Passkey registration options. Requires an enrolled dashboard session and the account password in the body. The registration request accepts only the challenge token that this request returns.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	PasskeyRegistrationOptionsWithResponse(ctx context.Context, params *PasskeyRegistrationOptionsParams, reqEditors ...RequestEditorFn) (*PasskeyRegistrationOptionsResponse, error)
+	PasskeyRegistrationOptionsWithBodyWithResponse(ctx context.Context, params *PasskeyRegistrationOptionsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PasskeyRegistrationOptionsResponse, error)
+
+	// PasskeyRegistrationOptionsWithResponse performs a POST /api/v1/me/security/passkeys/options (the `PasskeyRegistrationOptions` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Passkey registration options. Requires an enrolled dashboard session and the account password in the body. The registration request accepts only the challenge token that this request returns.
+	PasskeyRegistrationOptionsWithResponse(ctx context.Context, params *PasskeyRegistrationOptionsParams, body PasskeyRegistrationOptionsJSONRequestBody, reqEditors ...RequestEditorFn) (*PasskeyRegistrationOptionsResponse, error)
 
 	// RenamePasskeyWithBodyWithResponse performs a PATCH /api/v1/me/security/passkeys/{id} (the `RenamePasskey` operationId) request,
 	// with any type of body and a specified content type.
@@ -64745,7 +64795,7 @@ type ClientWithResponsesInterface interface {
 
 	// BeginAuthenticatorEnrollmentWithResponse performs a POST /api/v1/me/security/totp (the `BeginAuthenticatorEnrollment` operationId) request.
 	//
-	// Begin authenticator enrollment. Requires an enrolled dashboard session.
+	// Begin authenticator enrollment. Requires an enrolled dashboard session. The secret is not a factor until the confirm request, which requires the account password, activates it.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	BeginAuthenticatorEnrollmentWithResponse(ctx context.Context, params *BeginAuthenticatorEnrollmentParams, reqEditors ...RequestEditorFn) (*BeginAuthenticatorEnrollmentResponse, error)
@@ -64753,7 +64803,7 @@ type ClientWithResponsesInterface interface {
 	// ConfirmAuthenticatorEnrollmentWithBodyWithResponse performs a POST /api/v1/me/security/totp/confirm (the `ConfirmAuthenticatorEnrollment` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Confirm authenticator enrollment. Requires an enrolled dashboard session.
+	// Confirm authenticator enrollment. Requires an enrolled dashboard session and the account password in the body.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	ConfirmAuthenticatorEnrollmentWithBodyWithResponse(ctx context.Context, params *ConfirmAuthenticatorEnrollmentParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ConfirmAuthenticatorEnrollmentResponse, error)
@@ -64761,7 +64811,7 @@ type ClientWithResponsesInterface interface {
 	// ConfirmAuthenticatorEnrollmentWithResponse performs a POST /api/v1/me/security/totp/confirm (the `ConfirmAuthenticatorEnrollment` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Confirm authenticator enrollment. Requires an enrolled dashboard session.
+	// Confirm authenticator enrollment. Requires an enrolled dashboard session and the account password in the body.
 	ConfirmAuthenticatorEnrollmentWithResponse(ctx context.Context, params *ConfirmAuthenticatorEnrollmentParams, body ConfirmAuthenticatorEnrollmentJSONRequestBody, reqEditors ...RequestEditorFn) (*ConfirmAuthenticatorEnrollmentResponse, error)
 
 	// RemoveAuthenticatorWithBodyWithResponse performs a POST /api/v1/me/security/totp/remove (the `RemoveAuthenticator` operationId) request,
@@ -95152,13 +95202,26 @@ func (c *ClientWithResponses) RegisterPasskeyWithResponse(ctx context.Context, p
 	return ParseRegisterPasskeyResponse(rsp)
 }
 
-// PasskeyRegistrationOptionsWithResponse performs a POST /api/v1/me/security/passkeys/options (the `PasskeyRegistrationOptions` operationId) request.
+// PasskeyRegistrationOptionsWithBodyWithResponse performs a POST /api/v1/me/security/passkeys/options (the `PasskeyRegistrationOptions` operationId) request,
+// with any type of body and a specified content type.
 //
-// Passkey registration options. Requires an enrolled dashboard session.
+// Passkey registration options. Requires an enrolled dashboard session and the account password in the body. The registration request accepts only the challenge token that this request returns.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) PasskeyRegistrationOptionsWithResponse(ctx context.Context, params *PasskeyRegistrationOptionsParams, reqEditors ...RequestEditorFn) (*PasskeyRegistrationOptionsResponse, error) {
-	rsp, err := c.PasskeyRegistrationOptions(ctx, params, reqEditors...)
+func (c *ClientWithResponses) PasskeyRegistrationOptionsWithBodyWithResponse(ctx context.Context, params *PasskeyRegistrationOptionsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PasskeyRegistrationOptionsResponse, error) {
+	rsp, err := c.PasskeyRegistrationOptionsWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeyRegistrationOptionsResponse(rsp)
+}
+
+// PasskeyRegistrationOptionsWithResponse performs a POST /api/v1/me/security/passkeys/options (the `PasskeyRegistrationOptions` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Passkey registration options. Requires an enrolled dashboard session and the account password in the body. The registration request accepts only the challenge token that this request returns.
+func (c *ClientWithResponses) PasskeyRegistrationOptionsWithResponse(ctx context.Context, params *PasskeyRegistrationOptionsParams, body PasskeyRegistrationOptionsJSONRequestBody, reqEditors ...RequestEditorFn) (*PasskeyRegistrationOptionsResponse, error) {
+	rsp, err := c.PasskeyRegistrationOptions(ctx, params, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -95284,7 +95347,7 @@ func (c *ClientWithResponses) GenerateRecoveryCodesWithResponse(ctx context.Cont
 
 // BeginAuthenticatorEnrollmentWithResponse performs a POST /api/v1/me/security/totp (the `BeginAuthenticatorEnrollment` operationId) request.
 //
-// Begin authenticator enrollment. Requires an enrolled dashboard session.
+// Begin authenticator enrollment. Requires an enrolled dashboard session. The secret is not a factor until the confirm request, which requires the account password, activates it.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) BeginAuthenticatorEnrollmentWithResponse(ctx context.Context, params *BeginAuthenticatorEnrollmentParams, reqEditors ...RequestEditorFn) (*BeginAuthenticatorEnrollmentResponse, error) {
@@ -95298,7 +95361,7 @@ func (c *ClientWithResponses) BeginAuthenticatorEnrollmentWithResponse(ctx conte
 // ConfirmAuthenticatorEnrollmentWithBodyWithResponse performs a POST /api/v1/me/security/totp/confirm (the `ConfirmAuthenticatorEnrollment` operationId) request,
 // with any type of body and a specified content type.
 //
-// Confirm authenticator enrollment. Requires an enrolled dashboard session.
+// Confirm authenticator enrollment. Requires an enrolled dashboard session and the account password in the body.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) ConfirmAuthenticatorEnrollmentWithBodyWithResponse(ctx context.Context, params *ConfirmAuthenticatorEnrollmentParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ConfirmAuthenticatorEnrollmentResponse, error) {
@@ -95312,7 +95375,7 @@ func (c *ClientWithResponses) ConfirmAuthenticatorEnrollmentWithBodyWithResponse
 // ConfirmAuthenticatorEnrollmentWithResponse performs a POST /api/v1/me/security/totp/confirm (the `ConfirmAuthenticatorEnrollment` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Confirm authenticator enrollment. Requires an enrolled dashboard session.
+// Confirm authenticator enrollment. Requires an enrolled dashboard session and the account password in the body.
 func (c *ClientWithResponses) ConfirmAuthenticatorEnrollmentWithResponse(ctx context.Context, params *ConfirmAuthenticatorEnrollmentParams, body ConfirmAuthenticatorEnrollmentJSONRequestBody, reqEditors ...RequestEditorFn) (*ConfirmAuthenticatorEnrollmentResponse, error) {
 	rsp, err := c.ConfirmAuthenticatorEnrollment(ctx, params, body, reqEditors...)
 	if err != nil {
@@ -106928,6 +106991,9 @@ func ParsePasskeyRegistrationOptionsResponse(rsp *http.Response) (*PasskeyRegist
 		}
 		response.JSON200 = &dest
 
+	case rsp.StatusCode == 403:
+		break // No content-type
+
 	case rsp.StatusCode == 409:
 		break // No content-type
 
@@ -107122,6 +107188,9 @@ func ParseConfirmAuthenticatorEnrollmentResponse(rsp *http.Response) (*ConfirmAu
 		response.JSON200 = &dest
 
 	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
 		break // No content-type
 
 	case rsp.StatusCode == 404:

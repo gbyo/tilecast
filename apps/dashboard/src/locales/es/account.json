@@ -136,6 +136,7 @@
       "title": "Llaves de acceso",
       "description": "Inicia sesión con tu huella, tu rostro, el bloqueo de pantalla o una llave de seguridad. Una llave de acceso inicia sesión por sí sola y cuenta como verificación en dos pasos.",
       "add": "Agregar una llave de acceso",
+      "addDescription": "Confirma tu contraseña para agregar una llave de acceso a esta cuenta.",
       "unavailableTitle": "Las llaves de acceso no están disponibles en esta instalación.",
       "browserUnsupported": "Este navegador no admite llaves de acceso.",
       "empty": "Sin llaves de acceso",

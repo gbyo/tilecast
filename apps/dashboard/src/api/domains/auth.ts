@@ -77,9 +77,13 @@ export function beginTotpEnrollment(csrfToken: string) {
   return apiPost("/api/v1/me/security/totp", { csrfToken });
 }
 
-export function confirmTotpEnrollment(code: string, csrfToken: string) {
+export function confirmTotpEnrollment(
+  code: string,
+  password: string,
+  csrfToken: string,
+) {
   return apiPost("/api/v1/me/security/totp/confirm", {
-    body: { code },
+    body: { code, password },
     csrfToken,
   });
 }
@@ -99,9 +103,13 @@ export function regenerateRecoveryCodes(password: string, csrfToken: string) {
 }
 
 export function getPasskeyRegistrationOptions(
+  password: string,
   csrfToken: string,
 ): Promise<PasskeyCeremony> {
-  return apiPost("/api/v1/me/security/passkeys/options", { csrfToken });
+  return apiPost("/api/v1/me/security/passkeys/options", {
+    body: { password },
+    csrfToken,
+  });
 }
 
 export function registerPasskey(

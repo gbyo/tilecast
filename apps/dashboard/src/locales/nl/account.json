@@ -136,6 +136,7 @@
       "title": "Wachtwoorden",
       "description": "Log in met een vingerafdruk, gezicht, schermvergrendeling of beveiligingssleutel. Met een toegangssleutel logt u automatisch in en geldt als tweestapsverificatie.",
       "add": "Voeg een toegangssleutel toe",
+      "addDescription": "Bevestig uw wachtwoord om een toegangssleutel aan dit account toe te voegen.",
       "unavailableTitle": "Er zijn geen toegangscodes beschikbaar voor deze installatie.",
       "browserUnsupported": "Deze browser ondersteunt geen wachtwoordsleutels.",
       "empty": "Geen toegangscodes",
