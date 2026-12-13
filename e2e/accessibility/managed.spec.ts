@@ -272,13 +272,13 @@ test.describe("an installed Managed host", () => {
     await expect(open).toBeFocused();
   });
 
-  test("automatic Cloudflare setup returns to first-run setup at the new address", async ({
+  test("automatic Cloudflare setup finishes inside first-run setup", async ({
     page,
   }) => {
     await stubManaged(page, connected);
     await stubCloudflare(page);
     await page.goto("/welcome?step=network");
-    await page.getByRole("button", { name: "Set up remote access" }).click();
+    await page.getByRole("radio", { name: /Also away from this site/ }).click();
     await expect(
       page.getByRole("radio", { name: /Automatic Cloudflare setup/ }),
     ).toBeChecked();
@@ -291,7 +291,9 @@ test.describe("an installed Managed host", () => {
     await expectAccessible(page, "Cloudflare authorization");
     await token.fill("cf-api-token-0123456789abcdefghijklmnopqrstuv");
     await page.getByRole("button", { name: "Verify token" }).click();
-    await expect(page.getByLabel("Public name")).toHaveValue("signage");
+    await expect(page.getByLabel("Public name", { exact: true })).toHaveValue(
+      "signage",
+    );
     await expectAccessible(page, "Cloudflare name");
     await page.getByRole("button", { name: "Check name" }).click();
     await expect(
@@ -315,7 +317,7 @@ test.describe("an installed Managed host", () => {
     await expect(
       page.getByText("Remote access is ready at signage.example.org"),
     ).toBeVisible();
-    await page.getByRole("link", { name: "Continue setup" }).click();
+    // Setup runs inside the first-run step, so it finishes where it began.
     await expect(page).toHaveURL(/\/welcome\?step=network$/);
     await expect(
       page.getByText("https://signage.example.org").first(),
