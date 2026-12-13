@@ -2,6 +2,7 @@
 /**
  * Runs the Player Runtime conformance fixtures on one engine.
  *
+ *   node conformance/run.mjs --engine chromium --out DIR [--only a,b]
  *   node conformance/run.mjs --engine electron --out DIR [--only a,b]
  *   node conformance/run.mjs --engine wpe --out DIR --wpe-runner BIN \
  *     --gst-plugin-dir DIR [--only a,b]
@@ -52,12 +53,17 @@ const fixtures =
       ? widgetPerfScenarios()
       : conformanceFixtures;
 if (
-  !["electron", "electron-legacy", "wpe", "webview2", "android"].includes(
-    engine,
-  )
+  ![
+    "chromium",
+    "electron",
+    "electron-legacy",
+    "wpe",
+    "webview2",
+    "android",
+  ].includes(engine)
 ) {
   console.error(
-    "run: --engine electron|electron-legacy|wpe|webview2|android is required",
+    "run: --engine chromium|electron|electron-legacy|wpe|webview2|android is required",
   );
   process.exit(64);
 }
@@ -207,7 +213,22 @@ if (engine === "android") {
     );
     const started = Date.now();
     let child;
-    if (engine === "electron" || engine === "electron-legacy") {
+    if (engine === "chromium") {
+      if (perf)
+        throw new Error("Chromium performance sampling is not implemented");
+      child = spawnSync(
+        process.execPath,
+        [
+          path.join(here, "chromium-runner.mjs"),
+          fixtureFile,
+          runtimeDir,
+          hostScript,
+          mediaDir,
+          dir,
+        ],
+        { env, stdio: "inherit" },
+      );
+    } else if (engine === "electron" || engine === "electron-legacy") {
       const electron = electronExecutable(process.env.TILECAST_ELECTRON);
       const runner = path.join(
         repo,
