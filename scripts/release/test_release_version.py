@@ -73,6 +73,9 @@ class Tags(unittest.TestCase):
             "v0.26.0-beta.0",
             "v0.26.0-beta.99",
             "v0.26.0-beta.01",
+            "v0.026.0",  # a leading zero would share the code of v0.26.0
+            "v00.26.0",
+            "v0.26.00-beta.1",
             "v0.26.0-rc.1",
             "v21.0.0",
             "v0.26.0 ",
