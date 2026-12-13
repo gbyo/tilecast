@@ -15,12 +15,16 @@ import { api } from "../api/client";
 import type { SecurityStatus } from "../api/types";
 import { SecurityPanels } from "./SecurityPage";
 
+const authStatus: { csrfToken: string; demoMode?: boolean } = {
+  csrfToken: "csrf",
+};
 vi.mock("../auth/AuthProvider", () => ({
-  useAuth: () => ({ status: { csrfToken: "csrf" } }),
+  useAuth: () => ({ status: authStatus }),
 }));
 
 afterEach(() => {
   cleanup();
+  delete authStatus.demoMode;
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   Reflect.deleteProperty(navigator, "credentials");
@@ -194,5 +198,69 @@ describe("adding a factor", () => {
       "correct horse battery staple",
       "csrf",
     );
+  });
+
+  it("stops a passkey registration when the dialog is cancelled", async () => {
+    vi.stubGlobal("PublicKeyCredential", function PublicKeyCredential() {});
+    const create = vi.fn().mockResolvedValue({});
+    Object.defineProperty(navigator, "credentials", {
+      configurable: true,
+      value: { create, get: vi.fn() },
+    });
+    let answerOptions: (value: {
+      challengeToken: string;
+      options: Record<string, unknown>;
+    }) => void = () => {};
+    vi.spyOn(api, "passkeyRegistrationOptions").mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answerOptions = resolve;
+        }),
+    );
+    const save = vi.spyOn(api, "registerPasskey");
+    renderPanels({ passkeysAvailable: true, passkeysUnavailableReason: "" });
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("tab", { name: "Passkeys" }));
+    await user.click(screen.getByRole("button", { name: "Add a passkey" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(
+      within(dialog).getByLabelText("Account password"),
+      "correct horse battery staple",
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "Add a passkey" }),
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    answerOptions({
+      challengeToken: "challenge",
+      options: { challenge: "AAAA", user: { id: "AAAA", name: "owner" } },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(create).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("offers no new factor in Demo Mode, which has no password to enter", () => {
+    authStatus.demoMode = true;
+    vi.stubGlobal("PublicKeyCredential", function PublicKeyCredential() {});
+    Object.defineProperty(navigator, "credentials", {
+      configurable: true,
+      value: { create: vi.fn(), get: vi.fn() },
+    });
+    renderPanels({ passkeysAvailable: true, passkeysUnavailableReason: "" });
+
+    expect(
+      screen.queryByRole("button", { name: "Set up" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add a passkey", hidden: true }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(panel("Authenticator app")).getByText(
+        /Demo Mode can't add sign-in methods/,
+      ),
+    ).toBeInTheDocument();
   });
 });

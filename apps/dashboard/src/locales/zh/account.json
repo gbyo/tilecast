@@ -119,6 +119,7 @@
   "security": {
     "loading": "正在加载登录安全设置…",
     "loadError": "无法加载登录安全设置。",
+    "demoNoNewFactor": "演示模式无法添加登录方式，因为演示账户没有可供输入的密码。",
     "authenticator": {
       "title": "身份验证器应用",
       "description": "来自 Aegis、Google Authenticator 或 1Password 等应用的六位数代码。",

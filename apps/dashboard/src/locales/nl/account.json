@@ -119,6 +119,7 @@
   "security": {
     "loading": "Inlogbeveiliging laden…",
     "loadError": "Aanmeldingsbeveiliging kan niet worden geladen.",
+    "demoNoNewFactor": "De demomodus kan geen aanmeldmethoden toevoegen, omdat het demo-account geen wachtwoord heeft dat u kunt invoeren.",
     "authenticator": {
       "title": "Authenticator-app",
       "description": "Een zescijferige code van een app zoals Aegis, Google Authenticator of 1Password.",

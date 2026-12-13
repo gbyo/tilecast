@@ -119,6 +119,7 @@
   "security": {
     "loading": "Cargando seguridad de inicio de sesión…",
     "loadError": "No se pudo cargar la seguridad de inicio de sesión.",
+    "demoNoNewFactor": "El modo de demostración no puede agregar métodos de inicio de sesión, porque la cuenta de demostración no tiene una contraseña que puedas introducir.",
     "authenticator": {
       "title": "App de autenticación",
       "description": "Un código de seis dígitos de una app como Aegis, Google Authenticator o 1Password.",

@@ -119,6 +119,7 @@
   "security": {
     "loading": "Carregando segurança de login…",
     "loadError": "A segurança de login não pôde ser carregada.",
+    "demoNoNewFactor": "O modo de demonstração não pode adicionar métodos de login, porque a conta de demonstração não tem uma senha que você possa digitar.",
     "authenticator": {
       "title": "Aplicativo autenticador",
       "description": "Um código de seis dígitos de um aplicativo como Aegis, Google Authenticator ou 1Password.",

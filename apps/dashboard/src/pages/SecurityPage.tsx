@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { api, ApiError } from "../api/client";
 import type { Passkey, SecurityStatus } from "../api/types";
@@ -171,6 +171,9 @@ function AuthenticatorBlock({ status }: { status: SecurityStatus }) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [removing, setRemoving] = useState(false);
   const [password, setPassword] = useState("");
+  // Demo Mode signs visitors in without a password, and adding a factor asks
+  // for one, so setup is not offered there.
+  const demo = Boolean(auth?.demoMode);
 
   const begin = useMutation({
     mutationFn: () => api.beginTotpEnrollment(csrfToken),
@@ -208,7 +211,7 @@ function AuthenticatorBlock({ status }: { status: SecurityStatus }) {
             <Button variant="destructive" onClick={() => setRemoving(true)}>
               {t("common:actions.remove")}
             </Button>
-          ) : (
+          ) : demo ? null : (
             <Button
               variant="default"
               disabled={begin.isPending}
@@ -240,6 +243,11 @@ function AuthenticatorBlock({ status }: { status: SecurityStatus }) {
           </ItemContent>
         </Item>
       </ItemGroup>
+      {demo && !status.totpEnrolled && (
+        <Alert>
+          <AlertDescription>{t("security.demoNoNewFactor")}</AlertDescription>
+        </Alert>
+      )}
       {errorNotice(
         begin.error ?? confirm.error ?? remove.error,
         t("security.errors.requestFailed"),
@@ -342,7 +350,11 @@ function PasskeyBlock({ status }: { status: SecurityStatus }) {
   const [password, setPassword] = useState("");
   const [adding, setAdding] = useState(false);
   const [addPassword, setAddPassword] = useState("");
+  // Cancel stops a registration already under way: it aborts the browser
+  // prompt and keeps a credential the browser already made from being saved.
+  const addAbort = useRef<AbortController | null>(null);
   const supported = passkeysSupported();
+  const demo = Boolean(auth?.demoMode);
 
   // Once the list settles, tell the user's passkey provider which credentials
   // are still valid here, so anything removed in Studio stops being offered.
@@ -359,14 +371,17 @@ function PasskeyBlock({ status }: { status: SecurityStatus }) {
   // The password is asked for first: the server will not start registration
   // without it, so a borrowed session cannot add its own passkey.
   const register = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (signal: AbortSignal) => {
       const ceremony = await api.passkeyRegistrationOptions(
         addPassword,
         csrfToken,
       );
+      signal.throwIfAborted();
       const credential = (await navigator.credentials.create({
         publicKey: toCreationOptions(ceremony.options),
+        signal,
       })) as PublicKeyCredential | null;
+      signal.throwIfAborted();
       if (!credential) throw new Error(t("security.passkeys.notCreated"));
       return api.registerPasskey(
         ceremony.challengeToken,
@@ -411,7 +426,8 @@ function PasskeyBlock({ status }: { status: SecurityStatus }) {
         description={t("security.passkeys.description")}
         actions={
           status.passkeysAvailable &&
-          supported && (
+          supported &&
+          !demo && (
             <Button variant="default" onClick={() => setAdding(true)}>
               {t("security.passkeys.add")}
             </Button>
@@ -431,6 +447,11 @@ function PasskeyBlock({ status }: { status: SecurityStatus }) {
           <AlertDescription>
             {t("security.passkeys.browserUnsupported")}
           </AlertDescription>
+        </Alert>
+      )}
+      {status.passkeysAvailable && supported && demo && (
+        <Alert>
+          <AlertDescription>{t("security.demoNoNewFactor")}</AlertDescription>
         </Alert>
       )}
       {errorNotice(rename.error, t("security.errors.requestFailed"))}
@@ -516,7 +537,14 @@ function PasskeyBlock({ status }: { status: SecurityStatus }) {
         open={adding}
         onOpenChange={(open) => {
           setAdding(open);
-          if (!open) setAddPassword("");
+          if (!open) {
+            addAbort.current?.abort(
+              new DOMException("Passkey registration cancelled", "AbortError"),
+            );
+            addAbort.current = null;
+            setAddPassword("");
+            register.reset();
+          }
         }}
         title={t("security.passkeys.add")}
         description={t("security.passkeys.addDescription")}
@@ -526,7 +554,11 @@ function PasskeyBlock({ status }: { status: SecurityStatus }) {
         pending={register.isPending}
         error={isPasskeyCancellation(register.error) ? null : register.error}
         confirmLabel={t("security.passkeys.add")}
-        onConfirm={() => register.mutate()}
+        onConfirm={() => {
+          const controller = new AbortController();
+          addAbort.current = controller;
+          register.mutate(controller.signal);
+        }}
       />
 
       <PasswordDialog

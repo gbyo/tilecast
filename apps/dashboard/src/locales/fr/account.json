@@ -119,6 +119,7 @@
   "security": {
     "loading": "Chargement de la sécurité de connexion…",
     "loadError": "La sécurité de connexion n'a pas pu être chargée.",
+    "demoNoNewFactor": "Le mode démo ne peut pas ajouter de méthodes de connexion, car le compte de démo n’a pas de mot de passe que vous pouvez saisir.",
     "authenticator": {
       "title": "Application d'authentification",
       "description": "Un code à six chiffres provenant d'une application telle que Aegis, Google Authenticator ou 1Password.",
