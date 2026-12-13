@@ -502,6 +502,11 @@ export function PairScreenFlow({
                 : "phoneSetup.check",
             )}
           </p>
+          {phoneSetupProgress === "sent" ? (
+            <p className="text-sm text-muted-foreground">
+              {t("phoneSetup.notArrived")}
+            </p>
+          ) : null}
         </div>
       )}
       {phoneSetup === null && (

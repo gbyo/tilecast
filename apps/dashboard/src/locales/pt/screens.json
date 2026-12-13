@@ -4,6 +4,7 @@
     "body": "Envie este endereço do Studio ao ecrã. Ainda terá de aprovar o ecrã após a ligação.",
     "send": "Enviar endereço",
     "sent": "Endereço enviado. Aguarde o código de emparelhamento de seis caracteres no ecrã e introduza-o abaixo ou leia o novo código QR.",
+    "notArrived": "Se a tela mostrar um novo código de configuração de oito caracteres, o endereço não chegou. Leia o novo código QR novamente ou digite abaixo o código de pareamento de seis caracteres da tela.",
     "expired": "O código já foi usado ou expirou. Se o ecrã mostrar um código de emparelhamento, continue abaixo. Caso contrário, leia o código QR de configuração atual.",
     "failed": "Não foi possível confirmar o envio. Verifique o ecrã antes de tentar novamente ou introduza nele o endereço.",
     "httpsRequired": "A configuração pelo telefone requer HTTPS. Introduza o endereço no ecrã.",
