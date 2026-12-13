@@ -98,6 +98,8 @@ export function useSetupAssignment({
   };
 }
 
+export type SetupAssignmentState = ReturnType<typeof useSetupAssignment>;
+
 /**
  * The Display Group scope confirmation, shown in place instead of as a
  * second dialog, so a setup step never opens a dialog over a dialog.

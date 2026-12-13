@@ -51,6 +51,7 @@ function commitDefaultChange(
  * A screen's default content change. A screen whose default comes from a
  * Display Group changes every member screen, so the change waits for an
  * explicit scope confirmation; a standalone screen commits immediately.
+ * Group membership decides, not whether a default exists.
  * The Screen page and guided setup both use this, so neither can assign to
  * more screens than the Owner confirmed.
  */
@@ -74,7 +75,10 @@ export function useDefaultContentChange({
   const queryClient = useQueryClient();
   const [pending, setPending] = useState<DefaultContentChange | null>(null);
   const content = defaultContent(assignment);
-  const group = content.state === "assigned" ? content.group : undefined;
+  // The Server writes a default to every member of the screen's Display
+  // Group, also when the screen has no default yet, so membership alone
+  // decides the scope.
+  const group = assignment?.groups?.[0];
   const groupDetail = useQuery({
     queryKey: ["screen-groups", group?.id ?? ""],
     queryFn: () => api.screenGroup(group?.id ?? ""),
@@ -107,7 +111,8 @@ export function useDefaultContentChange({
     },
   });
   const request = (change: DefaultContentChange) => {
-    if (commit.isPending) return;
+    // Until the assignment loads, the scope is unknown.
+    if (commit.isPending || !assignment) return;
     if (!group) {
       commit.mutate(change);
       return;

@@ -25,11 +25,11 @@ Three organization settings record guided setup. They are progress through
 setup, not authority. Screens, assignments and playback stay in their own
 Server state.
 
-| Key | Values | Meaning |
-| --- | --- | --- |
-| `onboarding.state` | `pending`, `active`, `completed`, `dismissed` | `pending` is the default, also for older installations. Studio writes `active` when an Owner opens setup. |
-| `onboarding.screen_id` | A screen UUID or empty | The screen that setup acts on. Studio writes it when the Owner selects, adds or pairs a screen. |
-| `onboarding.first_playback` | `none`, `reported`, `confirmed` | `reported` means that a Player reported the setup content. `confirmed` means that a person confirmed it on the display. |
+| Key                         | Values                                        | Meaning                                                                                                                                                                          |
+| --------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `onboarding.state`          | `pending`, `active`, `completed`, `dismissed` | `pending` is the default, also for older installations. Studio writes `active` when an Owner opens setup.                                                                        |
+| `onboarding.screen_id`      | A screen UUID or empty                        | The screen that setup acts on. Studio writes it when the Owner selects, adds or pairs a screen. A different screen sets `onboarding.first_playback` to `none` in the same write. |
+| `onboarding.first_playback` | `none`, `reported`, `confirmed`               | `reported` means that a Player reported the setup content. `confirmed` means that a person confirmed it on the display.                                                          |
 
 Studio invites an Owner back to setup when the state is `active`. It also
 invites the Owner when the state is `pending` and the installation is

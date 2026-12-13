@@ -409,3 +409,17 @@ export function playbackVerified(stages: readonly VerificationStage[]) {
 export function currentStage(stages: readonly VerificationStage[]) {
   return stages.find((stage) => stage.state !== "done");
 }
+
+/**
+ * The setup record written when the Owner chooses a screen. A playback
+ * result belongs to the screen that produced it, so choosing another screen
+ * clears it in the same write.
+ */
+export function screenChoice(current: string | undefined, id: string) {
+  return id === current
+    ? { "onboarding.screen_id": id }
+    : {
+        "onboarding.screen_id": id,
+        "onboarding.first_playback": "none" as const,
+      };
+}

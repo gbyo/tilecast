@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
+import type { Screen } from "../api/types";
 import { useCapabilities } from "../auth/capabilities";
 import { activityQueries } from "../data/activity";
 import { screenQueries } from "../data/screens";
@@ -15,6 +16,7 @@ import {
   intentFromPlan,
   playbackVerified,
   resolveSetupTarget,
+  screenChoice,
   verificationStages,
 } from "./setupJourney";
 
@@ -29,54 +31,90 @@ function useScreenEvidence(screenId: string, enabled: boolean, fast: boolean) {
   });
 }
 
-/**
- * Everything setup knows about its screen, derived from the Server. The
- * setup record names the screen; the stages come from the screen, its
- * assignment, its playback plan and the Player's Activity reports.
- */
-export function useSetupJourney({
-  enabled = true,
-}: { enabled?: boolean } = {}) {
-  const { can } = useCapabilities();
-  const record = useOnboardingState(enabled);
-  const [watching, setWatching] = useState(true);
-  const screens = useQuery({
-    ...screenQueries.list(),
-    enabled,
-    refetchInterval: watching ? VERIFY_REFRESH_MS * 2 : false,
-  });
-  // The screen list leaves out an approved screen until its Player enrolls,
-  // so a recorded target that is not listed is read on its own.
-  const listedTarget = resolveSetupTarget(record.screenId, screens.data?.items);
-  const unlistedId = listedTarget.state === "missing" ? listedTarget.id : "";
-  const pairings = useQuery({
-    ...screenQueries.pendingPairings(),
-    enabled: enabled && Boolean(unlistedId) && can("screen.pair"),
-    refetchInterval: watching ? VERIFY_REFRESH_MS : false,
-  });
-  const approved = new Set(
-    (pairings.data?.items ?? []).flatMap((item) =>
+type OnboardingRecord = ReturnType<typeof useOnboardingState>;
+type Can = ReturnType<typeof useCapabilities>["can"];
+
+/** Screen IDs whose approved pairing is waiting for the Player to enroll. */
+function approvedScreenIds(
+  items: readonly { status: string; existingScreenId?: string }[] = [],
+) {
+  return new Set(
+    items.flatMap((item) =>
       item.status === "approved" && item.existingScreenId
         ? [item.existingScreenId]
         : [],
     ),
   );
-  const unlisted = useQuery({
-    ...screenQueries.detail(unlistedId),
-    enabled: enabled && Boolean(unlistedId),
+}
+
+/**
+ * A recorded target the screen list leaves out: an approved screen stays
+ * out of the list until its Player enrolls, so it is read on its own.
+ */
+function useUnlistedTarget({
+  id,
+  enabled,
+  watching,
+  can,
+}: {
+  id: string;
+  enabled: boolean;
+  watching: boolean;
+  can: Can;
+}) {
+  const pairings = useQuery({
+    ...screenQueries.pendingPairings(),
+    enabled: enabled && Boolean(id) && can("screen.pair"),
+    refetchInterval: watching ? VERIFY_REFRESH_MS : false,
+  });
+  const approved = approvedScreenIds(pairings.data?.items);
+  const detail = useQuery({
+    ...screenQueries.detail(id),
+    enabled: enabled && Boolean(id),
     retry: false,
     refetchInterval: watching ? VERIFY_REFRESH_MS * 2 : false,
   });
-  const items =
-    unlisted.data &&
-    (unlisted.data.status === "awaiting_player" ||
-      approved.has(unlisted.data.id))
-      ? [...(screens.data?.items ?? []), unlisted.data]
-      : screens.data?.items;
-  const chosen =
-    unlistedId && unlisted.isPending
-      ? ({ state: "loading", id: unlistedId } as const)
-      : resolveSetupTarget(record.screenId, items, approved);
+  const waiting =
+    detail.data?.status === "awaiting_player" ||
+    approved.has(detail.data?.id ?? "");
+  return {
+    approved,
+    loading: Boolean(id) && detail.isPending,
+    screen: waiting ? detail.data : undefined,
+  };
+}
+
+/** The screen setup acts on: the recorded one, or a single suggestion. */
+function useTargetScreen({
+  enabled,
+  record,
+  watching,
+  can,
+}: {
+  enabled: boolean;
+  record: OnboardingRecord;
+  watching: boolean;
+  can: Can;
+}) {
+  const screens = useQuery({
+    ...screenQueries.list(),
+    enabled,
+    refetchInterval: watching ? VERIFY_REFRESH_MS * 2 : false,
+  });
+  const listed = resolveSetupTarget(record.screenId, screens.data?.items);
+  const unlistedId = listed.state === "missing" ? listed.id : "";
+  const unlisted = useUnlistedTarget({
+    id: unlistedId,
+    enabled,
+    watching,
+    can,
+  });
+  const items = unlisted.screen
+    ? [...(screens.data?.items ?? []), unlisted.screen]
+    : screens.data?.items;
+  const chosen = unlisted.loading
+    ? ({ state: "loading", id: unlistedId } as const)
+    : resolveSetupTarget(record.screenId, items, unlisted.approved);
   // With no recorded choice, a single screen is offered, not saved. The
   // first action that affects it records it, so a later screen cannot
   // become the target by being added.
@@ -85,25 +123,41 @@ export function useSetupJourney({
       ? adoptableTarget(items)
       : undefined;
   const target = suggested
-    ? resolveSetupTarget(suggested.id, items, approved)
+    ? resolveSetupTarget(suggested.id, items, unlisted.approved)
     : chosen;
   const screen = "screen" in target ? target.screen : undefined;
+  return { screens, target, suggested: Boolean(suggested), screen };
+}
+
+/** The assignment, plan, Activity status and Quick Present of the target. */
+function useTargetEvidence({
+  enabled,
+  screen,
+  enrolled,
+  watching,
+  activityAvailable,
+}: {
+  enabled: boolean;
+  screen: Screen | undefined;
+  enrolled: boolean;
+  watching: boolean;
+  activityAvailable: boolean;
+}) {
   const screenId = screen?.id ?? "";
-  const enrolled = target.state === "ready" || target.state === "disabled";
+  const live = enabled && enrolled;
   const storedIntent = useSetupIntent(screen?.id);
   const assignment = useQuery({
     ...screenQueries.assignment(screenId),
-    enabled: enabled && enrolled,
+    enabled: live,
     refetchInterval: watching ? VERIFY_REFRESH_MS : false,
   });
   const plan = useQuery({
     ...screenQueries.playbackPlan(screenId),
-    enabled: enabled && enrolled,
+    enabled: live,
   });
-  const activityAvailable = can("activity.read");
   const status = useScreenEvidence(
     screenId,
-    enabled && enrolled && activityAvailable,
+    live && activityAvailable,
     watching,
   );
   const intent =
@@ -117,48 +171,63 @@ export function useSetupJourney({
   const override = overrides.data?.items.find(
     (item) => item.id === intent?.overrideId,
   );
-  const [activeSince, setActiveSince] = useState<{
-    key: string;
-    at: number;
-  }>();
-  const base = verificationStages({
-    screen,
-    intent,
-    assignment: assignment.data,
-    plan: plan.data,
-    status: status.isError ? undefined : status.data,
-    activityAvailable: activityAvailable && !status.isError,
-    override,
-  });
-  // How long the intended manifest has been active without a playback
-  // report. A Player with limited reporting gets physical confirmation.
-  const activeKey =
-    base.find((stage) => stage.id === "activated")?.state === "done"
-      ? `${screenId}:${intent?.presentationId ?? ""}`
-      : "";
-  if ((activeSince?.key ?? "") !== activeKey)
-    setActiveSince(activeKey ? { key: activeKey, at: Date.now() } : undefined);
-  const stages = activeSince
-    ? verificationStages({
-        screen,
-        intent,
-        assignment: assignment.data,
-        plan: plan.data,
-        status: status.isError ? undefined : status.data,
-        activityAvailable: activityAvailable && !status.isError,
-        override,
-        activeWithoutReportMs: Date.now() - activeSince.at,
-      })
-    : base;
-  const verified = playbackVerified(stages);
-  const recorded = record.firstPlayback !== "none";
-  if (watching === recorded) setWatching(!recorded);
+  return { assignment, plan, status, intent, override };
+}
 
-  const canSave = can("settings.manage");
-  const save = record.save;
-  // Recorded once per screen and page view; a failed write is not retried
-  // on every refresh, and the stages keep showing the evidence regardless.
+/** When `key` last became non-empty, in this page view. */
+function useActiveSince(key: string) {
+  const [since, setSince] = useState<{ key: string; at: number }>();
+  if ((since?.key ?? "") !== key)
+    setSince(key ? { key, at: Date.now() } : undefined);
+  return since?.at;
+}
+
+/**
+ * The verification stages. How long the intended manifest has been active
+ * without a playback report decides when a Player with limited reporting
+ * gets physical confirmation.
+ */
+function useVerificationStages(
+  evidence: Parameters<typeof verificationStages>[0],
+) {
+  const base = verificationStages(evidence);
+  const activated =
+    base.find((stage) => stage.id === "activated")?.state === "done";
+  const activeSince = useActiveSince(
+    activated
+      ? `${evidence.screen?.id ?? ""}:${evidence.intent?.presentationId ?? ""}`
+      : "",
+  );
+  if (activeSince === undefined) return base;
+  return verificationStages({
+    ...evidence,
+    activeWithoutReportMs: Date.now() - activeSince,
+  });
+}
+
+/**
+ * Records reported playback once per screen and page view. A failed write
+ * is not retried on every refresh; the stages keep showing the evidence.
+ */
+function useRecordReportedPlayback({
+  screen,
+  verified,
+  recorded,
+  canSave,
+  save,
+}: {
+  screen: Screen | undefined;
+  verified: boolean;
+  recorded: boolean;
+  canSave: boolean;
+  save: OnboardingRecord["save"];
+}) {
   const attempted = useRef("");
+  // A new target gets its own attempt, also when setup returns to a screen.
+  const targetId = screen?.id;
+  useEffect(() => {
+    attempted.current = "";
+  }, [targetId]);
   useEffect(() => {
     if (!verified || recorded || !canSave || !screen) return;
     if (attempted.current === screen.id) return;
@@ -168,12 +237,63 @@ export function useSetupJourney({
       [SETUP_SCREEN_KEY]: screen.id,
     });
   }, [verified, recorded, canSave, screen, save]);
+}
+
+function confirmOn(screen: Screen | undefined, save: OnboardingRecord["save"]) {
+  if (!screen) return Promise.resolve(false);
+  return save({
+    [FIRST_PLAYBACK_KEY]: "confirmed",
+    [SETUP_SCREEN_KEY]: screen.id,
+  });
+}
+
+/**
+ * Everything setup knows about its screen, derived from the Server. The
+ * setup record names the screen; the stages come from the screen, its
+ * assignment, its playback plan and the Player's Activity reports.
+ */
+export function useSetupJourney({
+  enabled = true,
+}: { enabled?: boolean } = {}) {
+  const { can } = useCapabilities();
+  const record = useOnboardingState(enabled);
+  const [watching, setWatching] = useState(true);
+  const { screens, target, suggested, screen } = useTargetScreen({
+    enabled,
+    record,
+    watching,
+    can,
+  });
+  const activityAvailable = can("activity.read");
+  const { assignment, plan, status, intent, override } = useTargetEvidence({
+    enabled,
+    screen,
+    enrolled: target.state === "ready" || target.state === "disabled",
+    watching,
+    activityAvailable,
+  });
+  const stages = useVerificationStages({
+    screen,
+    intent,
+    assignment: assignment.data,
+    plan: plan.data,
+    status: status.isError ? undefined : status.data,
+    activityAvailable: activityAvailable && !status.isError,
+    override,
+  });
+  const verified = playbackVerified(stages);
+  const recorded = record.firstPlayback !== "none";
+  if (watching === recorded) setWatching(!recorded);
+
+  const canSave = can("settings.manage");
+  const save = record.save;
+  useRecordReportedPlayback({ screen, verified, recorded, canSave, save });
 
   return {
     record,
     screens,
     target,
-    suggested: Boolean(suggested),
+    suggested,
     screen,
     intent,
     assignment,
@@ -185,15 +305,9 @@ export function useSetupJourney({
     recorded,
     canSave,
     /** Records the screen setup works on; it never changes on its own. */
-    chooseScreen: (id: string) => save({ [SETUP_SCREEN_KEY]: id }),
+    chooseScreen: (id: string) => save(screenChoice(record.screenId, id)),
     /** A person confirmed the presentation on the display itself. */
-    confirmPhysically: () =>
-      screen
-        ? save({
-            [FIRST_PLAYBACK_KEY]: "confirmed",
-            [SETUP_SCREEN_KEY]: screen.id,
-          })
-        : Promise.resolve(false),
+    confirmPhysically: () => confirmOn(screen, save),
   };
 }
 

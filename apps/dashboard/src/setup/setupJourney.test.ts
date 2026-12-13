@@ -7,6 +7,7 @@ import {
   playbackVerified,
   presentationConfirmed,
   resolveSetupTarget,
+  screenChoice,
   verificationStages,
   type ScreenStatusEvidence,
   type SetupIntent,
@@ -438,6 +439,20 @@ describe("first playback verification", () => {
     expect(stateOf(failed, "activated")).toMatchObject({
       state: "problem",
       reason: "activation_failed",
+    });
+  });
+});
+
+describe("choosing the setup screen", () => {
+  it("clears the playback result of another screen in the same write", () => {
+    expect(screenChoice(TARGET, OTHER)).toEqual({
+      "onboarding.screen_id": OTHER,
+      "onboarding.first_playback": "none",
+    });
+  });
+  it("keeps the result when the same screen is chosen again", () => {
+    expect(screenChoice(TARGET, TARGET)).toEqual({
+      "onboarding.screen_id": TARGET,
     });
   });
 });
