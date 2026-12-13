@@ -62,6 +62,36 @@ func TestStructuredSourceParsers(t *testing.T) {
 	}
 }
 
+func TestCSVParserIgnoresLeadingByteOrderMark(t *testing.T) {
+	config := StructuredSourceConfig{MaxItems: 10, Sort: "source", Mapping: &StructuredMapping{Title: "Name", Subtitle: "Room"}}
+	for _, body := range []string{
+		"\ufeffName,Room\nLunch,Cafeteria\n",
+		"\ufeff\"Name\",\"Room\"\nLunch,Cafeteria\n",
+	} {
+		records, err := parseCSVRecords([]byte(body), config)
+		if err != nil || len(records) != 1 || records[0].Title != "Lunch" || records[0].Subtitle != "Cafeteria" {
+			t.Fatalf("body=%q records=%#v err=%v", body, records, err)
+		}
+	}
+}
+
+func TestCSVBOMHeaderMatchesNewAndSavedMappings(t *testing.T) {
+	body := []byte("\ufeffName,Room\nLunch,Cafeteria\n")
+	inspection, err := inspectCSV(body, StructuredSourceConfig{})
+	if err != nil || len(inspection.Fields) == 0 || inspection.Fields[0].Key != "Name" {
+		t.Fatalf("inspection=%#v err=%v", inspection, err)
+	}
+	// A mapping saved before the mark was removed names the first header with
+	// the mark attached; it must keep working.
+	for _, title := range []string{"Name", "\ufeffName"} {
+		config := StructuredSourceConfig{MaxItems: 10, Sort: "source", Mapping: &StructuredMapping{Title: title, Subtitle: "Room"}}
+		records, err := parseCSVRecords(body, config)
+		if err != nil || len(records) != 1 || records[0].Title != "Lunch" {
+			t.Fatalf("title mapping %q: records=%#v err=%v", title, records, err)
+		}
+	}
+}
+
 func TestFeedParserNormalizesAtomMediaAndDeduplicatesEntries(t *testing.T) {
 	config := StructuredSourceConfig{MaxItems: 10, Sort: "source"}
 	raw := []byte(`<?xml version="1.0"?>
@@ -164,6 +194,47 @@ func TestStructuredDateParsingSupportsExplicitOrderAndSafeAutoDetection(t *testi
 				t.Fatalf("normalizeStructuredDate(%q, %q) = %q, want %q", test.value, test.format, got, test.want)
 			}
 		})
+	}
+}
+
+func TestStructuredDateParsingAcceptsRFC822Variants(t *testing.T) {
+	cases := []struct{ value, want string }{
+		{value: "Thu, 03 Dec 2026 10:00:00 +0100", want: "2026-12-03T09:00:00Z"},
+		{value: "Thu, 03 Dec 2026 10:00:00 GMT", want: "2026-12-03T10:00:00Z"},
+		{value: "Thu, 3 Dec 2026 10:00:00 +0000", want: "2026-12-03T10:00:00Z"},
+		{value: "3 Dec 2026 10:00:00 -0230", want: "2026-12-03T12:30:00Z"},
+		{value: "Thu, 03 Dec 2026 10:00:00 EST", want: "2026-12-03T15:00:00Z"},
+		{value: "Thu, 3 Dec 2026 10:00:00 EDT", want: "2026-12-03T14:00:00Z"},
+		{value: "3 Dec 2026 10:00:00 CST", want: "2026-12-03T16:00:00Z"},
+		{value: "Thu, 3 Dec 2026 10:00:00 PDT", want: "2026-12-03T17:00:00Z"},
+		{value: "Thu, 3 Dec 2026 10:00:00 PST", want: "2026-12-03T18:00:00Z"},
+		{value: "03 Dec 26 10:00 MDT", want: "2026-12-03T16:00:00Z"},
+		{value: "Thu, 3 Dec 2026 10:00:00 UT", want: "2026-12-03T10:00:00Z"},
+		{value: "2026-12-03 10:00 EST", want: "2026-12-03 10:00 EST"},
+	}
+	for _, test := range cases {
+		if got := normalizeRecordDate(test.value); got != test.want {
+			t.Errorf("normalizeRecordDate(%q) = %q, want %q", test.value, got, test.want)
+		}
+	}
+}
+
+func TestStructuredDateSortsPlaceUnparsedDatesLast(t *testing.T) {
+	records := []StructuredRecord{
+		{ID: "text", Date: "sometime soon"},
+		{ID: "old", Date: "2026-12-01T10:00:00Z"},
+		{ID: "empty"},
+		{ID: "new", Date: "2026-12-03"},
+	}
+	for sortOrder, want := range map[string]string{"newest": "new,old,text,empty", "oldest": "old,new,empty,text"} {
+		result := applyStructuredOptions(append([]StructuredRecord(nil), records...), StructuredSourceConfig{MaxItems: 10, Sort: sortOrder})
+		ids := make([]string, 0, len(result))
+		for _, record := range result {
+			ids = append(ids, record.ID)
+		}
+		if got := strings.Join(ids, ","); got != want {
+			t.Errorf("sort %s = %s, want %s", sortOrder, got, want)
+		}
 	}
 }
 
