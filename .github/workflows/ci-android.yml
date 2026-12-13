@@ -142,22 +142,16 @@ jobs:
         run: |
           yes | sdkmanager --licenses >/dev/null
           sdkmanager --install "ndk;29.0.14206865"
-      - name: Build the shared runtime and Electron reference host
-        # The Linux Player workspace prebuilds Player Runtime, then emits the
-        # runtime-protocol module imported by the Electron conformance runner.
-        run: npm run build --workspace @gibsonmb71/tilecast-player-linux
-      - name: Build Electron image (reference engine)
-        uses: ./.github/actions/edge-images
-        with:
-          targets: electron
-      - name: Electron reference run
+      - name: Build the shared runtime
+        run: npm run build --workspace @tilecast/player-runtime
+      - name: Install Chromium and fixture media tools
         run: |
-          # Keep the shared output root owned by the runner. Docker writes only
-          # the Electron subdirectory; the emulator runner creates android/.
-          mkdir -p "$RUNNER_TEMP/conformance"
-          docker run --rm -v "$PWD:/src" -v "$RUNNER_TEMP/conformance:/results" \
-            tilecast-conformance-electron \
-            node /src/packages/player-runtime/conformance/run.mjs --engine electron --out /results
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Chromium reference run
+        run: |
+          node packages/player-runtime/conformance/run.mjs --engine chromium --out "$RUNNER_TEMP/conformance"
+          node -e 'if (!require(process.argv[1]).video) process.exit(1)' "$RUNNER_TEMP/conformance/chromium/media/media.json"
       # Required by android-emulator-runner: without KVM group permission the
       # action disables hardware acceleration and the emulator never boots
       # under software emulation before adb gives up.
@@ -212,11 +206,11 @@ jobs:
             adb shell wm size 1280x720
             adb shell wm density 160
             mkdir -p "$RUNNER_TEMP/conformance"
-            node packages/player-runtime/conformance/run.mjs --engine android --out "$RUNNER_TEMP/conformance" --media-dir "$RUNNER_TEMP/conformance/electron/media"
+            node packages/player-runtime/conformance/run.mjs --engine android --out "$RUNNER_TEMP/conformance" --media-dir "$RUNNER_TEMP/conformance/chromium/media"
       - name: Compare with the reference engine
         run: |
           node packages/player-runtime/conformance/compare.mjs \
-            --a "$RUNNER_TEMP/conformance/electron" --b "$RUNNER_TEMP/conformance/android" \
+            --a "$RUNNER_TEMP/conformance/chromium" --b "$RUNNER_TEMP/conformance/android" \
             --report "$RUNNER_TEMP/conformance/report"
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}

@@ -294,13 +294,13 @@ RenderNode is not the Player Runtime's permanent widget API. Widgets V2 ([widget
 
 ## 8. Conformance suite
 
-The standalone Playwright Chromium runner is a candidate reference engine for
-removing the retired Linux host. It uses the same Runtime artifact and fixture
+The standalone Playwright Chromium runner is the reference engine for Android
+and Windows conformance. It uses the same Runtime artifact and fixture
 host, with intercepted HTTPS requests for fixture CAS bytes. The test document
 adds its own origin to `media-src`; the production artifact and its CSP remain
 unchanged. Native protocol, sandbox, and media transport coverage remains in
-the native runners. Qualify the candidate against the existing Electron
-reference before changing Android or Windows comparison jobs.
+the native runners. The Chromium reference was qualified against Electron
+across all 21 fixtures, including video, without relaxing comparison budgets.
 
 ```sh
 npm run build --workspace @tilecast/player-runtime
@@ -311,7 +311,7 @@ node packages/player-runtime/conformance/run.mjs --engine chromium --out /tmp/ti
 `packages/player-runtime/conformance` runs one fixture host and a set of deterministic fixtures under every engine:
 
 - `conformance/host/conformance-host.ts` is a `TilecastRuntimeHostV1` that plays a fixture script (host messages, clock steps, evidence waits, checkpoints) into the runtime on a manual clock with instant transitions.
-- The Electron runner (`apps/player-linux/conformance/runner.cjs`) loads the runtime through the player's own `tilecast://runtime/` protocol module.
+- The Chromium runner (`conformance/chromium-runner.mjs`) runs the shared runtime without a native host. The retired Electron runner remains temporarily for historical parity checks.
 - The WPE runner (`apps/edge/renderer-wpe/tests/conformance.c`) loads it through the renderer's own path validation and `tcmediasrc` media source on WPEPlatform headless.
 - The Android runner (`apps/player-android/app/src/androidTest/.../PlayerRuntimeConformanceTest.kt`, driven by `apps/player-android/conformance/run-android.sh`) loads the exact packaged runtime asset through the same app-owned origin production uses, injects the same fixture host, serves `tcmedia:` bytes from the pushed fixture store, and captures per-checkpoint screenshots with UiAutomation. Its `@JavascriptInterface` bridge is test-only surface that never ships. Remote web fixtures run with the default null `remoteWeb` capability, exactly as on WPE: host-owned Android WebViews get Android-specific host tests instead of pixel comparison.
 - The WebView2 runner (`apps/player-windows/src/bin/tilecast-runtime-conformance.rs`) loads the exact production runtime artifact through the player's own `tilecast://runtime/` origin and scheme handlers. It imports fixture media through the verified CAS commit path, mints the same generation-scoped `tcmedia://cap/` grants production sends, and serves them with the same range semantics. It injects the same fixture host instead of the product bridge and captures per-checkpoint PNG screenshots. Its harness message channel is test-only surface that never ships. It runs only on Windows with the WebView2 Runtime installed, at 100% display scaling. Remote web fixtures run with the default null `remoteWeb` capability, exactly as on WPE and Android: host-layer WebView2 views get Windows host qualification instead of pixel comparison (see `tilecast-windows-qualification.md`).
@@ -322,30 +322,30 @@ The fixtures cover setup and discovery, pairing, idle, offline, disabled and saf
 Run it locally:
 
 ```sh
-npm run build --workspace @gibsonmb71/tilecast-player-linux
+npm run build --workspace @tilecast/player-runtime
+npx playwright install chromium
 docker run --rm -v "$PWD:/src" -v "$RESULTS:/results" tilecast-edge-dev \
   /src/apps/edge/renderer-wpe/ci/run-conformance.sh
-docker run --rm -v "$PWD:/src" -v "$RESULTS:/results" tilecast-conformance-electron \
-  node /src/packages/player-runtime/conformance/run.mjs --engine electron --out /results
-node packages/player-runtime/conformance/compare.mjs --a "$RESULTS/electron" --b "$RESULTS/wpe" --report "$RESULTS/report"
+node packages/player-runtime/conformance/run.mjs --engine chromium --out "$RESULTS" --media-dir "$RESULTS/wpe/media"
+node packages/player-runtime/conformance/compare.mjs --a "$RESULTS/chromium" --b "$RESULTS/wpe" --report "$RESULTS/report"
 ```
 
 Android needs one attached device (or a running emulator, API 34+, UTC timezone, mdpi 1280x720 display for scale-1 screenshots). The wrapper never boots or manages the emulator itself:
 
 ```sh
-node packages/player-runtime/conformance/run.mjs --engine android --out "$RESULTS"
-node packages/player-runtime/conformance/compare.mjs --a "$RESULTS/electron" --b "$RESULTS/android" --report "$RESULTS/report-android"
+node packages/player-runtime/conformance/run.mjs --engine android --out "$RESULTS" --media-dir "$RESULTS/chromium/media"
+node packages/player-runtime/conformance/compare.mjs --a "$RESULTS/chromium" --b "$RESULTS/android" --report "$RESULTS/report-android"
 ```
 
 WebView2 runs on a Windows host with the Evergreen runtime installed:
 
 ```sh
 cargo build -p tilecast-windows --bin tilecast-runtime-conformance
-node packages/player-runtime/conformance/run.mjs --engine webview2 --out "$RESULTS" --windows-runner target/debug/tilecast-runtime-conformance.exe
-node packages/player-runtime/conformance/compare.mjs --a "$RESULTS/electron" --b "$RESULTS/webview2" --report "$RESULTS/report-webview2"
+node packages/player-runtime/conformance/run.mjs --engine webview2 --out "$RESULTS" --media-dir "$RESULTS/chromium/media" --windows-runner target/debug/tilecast-runtime-conformance.exe
+node packages/player-runtime/conformance/compare.mjs --a "$RESULTS/chromium" --b "$RESULTS/webview2" --report "$RESULTS/report-webview2"
 ```
 
-Compare Chromium screenshots from Linux. On macOS, Electron captures the window in the display's colour space, so pixel results there are not meaningful.
+Run the Chromium reference on the same CI operating system used for comparison, with FFmpeg available to generate video fixture media.
 
 ### 8.1 Recorded results
 
