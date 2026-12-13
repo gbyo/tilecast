@@ -8,20 +8,32 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
 import type { SecurityStatus } from "../api/types";
 import { SecurityPanels } from "./SecurityPage";
 
+const authStatus: { csrfToken: string; demoMode?: boolean } = {
+  csrfToken: "csrf",
+};
 vi.mock("../auth/AuthProvider", () => ({
-  useAuth: () => ({ status: { csrfToken: "csrf" } }),
+  useAuth: () => ({ status: authStatus }),
 }));
 
 afterEach(() => {
   cleanup();
+  delete authStatus.demoMode;
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  Reflect.deleteProperty(navigator, "credentials");
 });
+
+// input-otp probes a password-manager overlay using this browser API.
+if (!document.elementFromPoint) {
+  document.elementFromPoint = () => null;
+}
 
 const tabs = [
   "Authenticator app",
@@ -64,7 +76,7 @@ function renderPanels(status?: Partial<SecurityStatus>) {
 
 function panel(name: string) {
   const heading = screen.getByRole("heading", { name, hidden: true });
-  const tabpanel = heading.closest('[role="tabpanel"]');
+  const tabpanel = heading.closest<HTMLElement>('[role="tabpanel"]');
   expect(tabpanel).not.toBeNull();
   return tabpanel!;
 }
@@ -118,5 +130,137 @@ describe("SecurityPanels sections", () => {
       fireEvent.click(screen.getByRole("tab", { name }));
       expect(panel(name)).toBeVisible();
     }
+  });
+});
+
+// Removing a factor already needs the password. Adding one does too, so a
+// borrowed session cannot add a factor that outlives it.
+describe("adding a factor", () => {
+  it("sends the password with the authenticator code", async () => {
+    vi.spyOn(api, "beginTotpEnrollment").mockResolvedValue({
+      provisioningUri: "otpauth://totp/Tilecast:owner?secret=ABCDEF",
+      secret: "ABCDEF",
+    });
+    const confirm = vi
+      .spyOn(api, "confirmTotpEnrollment")
+      .mockResolvedValue({} as SecurityStatus);
+    renderPanels();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: "Set up" }));
+    await user.type(await screen.findByLabelText("Six-digit code"), "123456");
+    const submit = screen.getByRole("button", { name: "Confirm" });
+    expect(submit).toBeDisabled();
+    await user.type(
+      screen.getByLabelText("Account password"),
+      "correct horse battery staple",
+    );
+    await user.click(submit);
+
+    expect(confirm).toHaveBeenCalledWith(
+      "123456",
+      "correct horse battery staple",
+      "csrf",
+    );
+  });
+
+  it("asks for the password before it starts a passkey", async () => {
+    vi.stubGlobal("PublicKeyCredential", function PublicKeyCredential() {});
+    Object.defineProperty(navigator, "credentials", {
+      configurable: true,
+      value: { create: vi.fn().mockResolvedValue(null), get: vi.fn() },
+    });
+    const options = vi
+      .spyOn(api, "passkeyRegistrationOptions")
+      .mockResolvedValue({
+        challengeToken: "challenge",
+        options: {},
+      });
+    renderPanels({ passkeysAvailable: true, passkeysUnavailableReason: "" });
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("tab", { name: "Passkeys" }));
+    await user.click(screen.getByRole("button", { name: "Add a passkey" }));
+    // The dialog asks first; nothing reaches the server without a password.
+    const dialog = await screen.findByRole("dialog");
+    expect(options).not.toHaveBeenCalled();
+    const submit = within(dialog).getByRole("button", {
+      name: "Add a passkey",
+    });
+    expect(submit).toBeDisabled();
+    await user.type(
+      within(dialog).getByLabelText("Account password"),
+      "correct horse battery staple",
+    );
+    await user.click(submit);
+
+    expect(options).toHaveBeenCalledWith(
+      "correct horse battery staple",
+      "csrf",
+    );
+  });
+
+  it("stops a passkey registration when the dialog is cancelled", async () => {
+    vi.stubGlobal("PublicKeyCredential", function PublicKeyCredential() {});
+    const create = vi.fn().mockResolvedValue({});
+    Object.defineProperty(navigator, "credentials", {
+      configurable: true,
+      value: { create, get: vi.fn() },
+    });
+    let answerOptions: (value: {
+      challengeToken: string;
+      options: Record<string, unknown>;
+    }) => void = () => {};
+    vi.spyOn(api, "passkeyRegistrationOptions").mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answerOptions = resolve;
+        }),
+    );
+    const save = vi.spyOn(api, "registerPasskey");
+    renderPanels({ passkeysAvailable: true, passkeysUnavailableReason: "" });
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("tab", { name: "Passkeys" }));
+    await user.click(screen.getByRole("button", { name: "Add a passkey" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(
+      within(dialog).getByLabelText("Account password"),
+      "correct horse battery staple",
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "Add a passkey" }),
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    answerOptions({
+      challengeToken: "challenge",
+      options: { challenge: "AAAA", user: { id: "AAAA", name: "owner" } },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(create).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("offers no new factor in Demo Mode, which has no password to enter", () => {
+    authStatus.demoMode = true;
+    vi.stubGlobal("PublicKeyCredential", function PublicKeyCredential() {});
+    Object.defineProperty(navigator, "credentials", {
+      configurable: true,
+      value: { create: vi.fn(), get: vi.fn() },
+    });
+    renderPanels({ passkeysAvailable: true, passkeysUnavailableReason: "" });
+
+    expect(
+      screen.queryByRole("button", { name: "Set up" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add a passkey", hidden: true }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(panel("Authenticator app")).getByText(
+        /Demo Mode can't add sign-in methods/,
+      ),
+    ).toBeInTheDocument();
   });
 });

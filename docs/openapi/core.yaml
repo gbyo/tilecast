@@ -914,6 +914,8 @@ paths:
       operationId: beginAuthenticatorEnrollment
       description: >-
         Begin authenticator enrollment. Requires an enrolled dashboard session.
+        The secret is not a factor until the confirm request, which requires
+        the account password, activates it.
       parameters:
         - in: header
           name: X-CSRF-Token
@@ -934,7 +936,8 @@ paths:
     post:
       operationId: confirmAuthenticatorEnrollment
       description: >-
-        Confirm authenticator enrollment. Requires an enrolled dashboard session.
+        Confirm authenticator enrollment. Requires an enrolled dashboard session
+        and the account password in the body.
       parameters:
         - in: header
           name: X-CSRF-Token
@@ -957,6 +960,7 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/SecurityStatus" }
         "401": { description: Incorrect code }
+        "403": { description: The password was not correct }
         "404": { description: No pending enrollment }
   /api/v1/me/security/totp/remove:
     post:
@@ -1009,12 +1013,20 @@ paths:
     post:
       operationId: passkeyRegistrationOptions
       description: >-
-        Passkey registration options. Requires an enrolled dashboard session.
+        Passkey registration options. Requires an enrolled dashboard session
+        and the account password in the body. The registration request accepts
+        only the challenge token that this request returns.
       parameters:
         - in: header
           name: X-CSRF-Token
           required: true
           schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordConfirmation"
       responses:
         "200":
           description: Creation options and a challenge token
@@ -1026,6 +1038,7 @@ paths:
                 properties:
                   data:
                     { $ref: "#/components/schemas/PasskeyRegistrationOptions" }
+        "403": { description: The password was not correct }
         "409": { description: Passkeys are unavailable on this installation }
   /api/v1/me/security/passkeys:
     post:
@@ -21165,9 +21178,14 @@ components:
     AuthenticatorCodeRequest:
       type: object
       additionalProperties: false
-      required: [code]
+      required: [code, password]
       properties:
         code: { type: string, description: The six-digit authenticator code. }
+        password:
+          type: string
+          description: >-
+            The account password, reverified so a borrowed session cannot add
+            a factor on its own.
     PasswordConfirmation:
       type: object
       additionalProperties: false
@@ -21177,7 +21195,7 @@ components:
           type: string
           description: >-
             The account password, reverified so a borrowed session cannot
-            weaken sign-in security on its own.
+            change sign-in security on its own.
     PasskeyRenameRequest:
       type: object
       additionalProperties: false

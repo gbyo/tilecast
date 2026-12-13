@@ -44,7 +44,7 @@ That enrollment screen is a wizard, not the Sign-in security section of My Accou
 Two behaviors in it are load-bearing:
 
 - **Confirming the authenticator does not end the wizard.** Both `POST /me/security/totp/confirm` and passkey registration clear the session's enrollment flag server-side, which is what admits the user to the rest of Studio. The wizard therefore refreshes only `/me/security` between steps and re-reads the auth status once, at the end — otherwise the shell would replace the wizard the moment the first factor existed, and recovery codes would never be offered.
-- **Recovery codes still require the password.** Issuing codes re-verifies the account password like every other change to sign-in security, so the step asks for it. It can be skipped; a person who skips it has an authenticator and no way back if they lose it, which is what the copy on the step says.
+- **Every step asks for the password.** Confirming the authenticator, issuing recovery codes, and adding a passkey re-verify the account password like every other change to sign-in security. A session that owes a factor comes from a password sign-in, so the person knows the password. The recovery code step can be skipped; a person who skips it has an authenticator and no way back if they lose it, which is what the copy on the step says.
 
 While a policy covers a role, the last remaining factor on such an account cannot be removed. Add the replacement first.
 

@@ -581,7 +581,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Begin authenticator enrollment. Requires an enrolled dashboard session. */
+    /** @description Begin authenticator enrollment. Requires an enrolled dashboard session. The secret is not a factor until the confirm request, which requires the account password, activates it. */
     post: operations["beginAuthenticatorEnrollment"];
     delete?: never;
     options?: never;
@@ -598,7 +598,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Confirm authenticator enrollment. Requires an enrolled dashboard session. */
+    /** @description Confirm authenticator enrollment. Requires an enrolled dashboard session and the account password in the body. */
     post: operations["confirmAuthenticatorEnrollment"];
     delete?: never;
     options?: never;
@@ -649,7 +649,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Passkey registration options. Requires an enrolled dashboard session. */
+    /** @description Passkey registration options. Requires an enrolled dashboard session and the account password in the body. The registration request accepts only the challenge token that this request returns. */
     post: operations["passkeyRegistrationOptions"];
     delete?: never;
     options?: never;
@@ -12626,9 +12626,11 @@ export interface components {
     AuthenticatorCodeRequest: {
       /** @description The six-digit authenticator code. */
       code: string;
+      /** @description The account password, reverified so a borrowed session cannot add a factor on its own. */
+      password: string;
     };
     PasswordConfirmation: {
-      /** @description The account password, reverified so a borrowed session cannot weaken sign-in security on its own. */
+      /** @description The account password, reverified so a borrowed session cannot change sign-in security on its own. */
       password: string;
     };
     PasskeyRenameRequest: {
@@ -17936,6 +17938,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description The password was not correct */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description No pending enrollment */
       404: {
         headers: {
@@ -18027,7 +18036,11 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PasswordConfirmation"];
+      };
+    };
     responses: {
       /** @description Creation options and a challenge token */
       200: {
@@ -18039,6 +18052,13 @@ export interface operations {
             data: components["schemas"]["PasskeyRegistrationOptions"];
           };
         };
+      };
+      /** @description The password was not correct */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Passkeys are unavailable on this installation */
       409: {

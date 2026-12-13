@@ -119,6 +119,7 @@
   "security": {
     "loading": "Inlogbeveiliging laden…",
     "loadError": "Aanmeldingsbeveiliging kan niet worden geladen.",
+    "demoNoNewFactor": "De demomodus kan geen aanmeldmethoden toevoegen, omdat het demo-account geen wachtwoord heeft dat u kunt invoeren.",
     "authenticator": {
       "title": "Authenticator-app",
       "description": "Een zescijferige code van een app zoals Aegis, Google Authenticator of 1Password.",
@@ -136,6 +137,7 @@
       "title": "Wachtwoorden",
       "description": "Log in met een vingerafdruk, gezicht, schermvergrendeling of beveiligingssleutel. Met een toegangssleutel logt u automatisch in en geldt als tweestapsverificatie.",
       "add": "Voeg een toegangssleutel toe",
+      "addDescription": "Bevestig uw wachtwoord om een toegangssleutel aan dit account toe te voegen.",
       "unavailableTitle": "Er zijn geen toegangscodes beschikbaar voor deze installatie.",
       "browserUnsupported": "Deze browser ondersteunt geen wachtwoordsleutels.",
       "empty": "Geen toegangscodes",

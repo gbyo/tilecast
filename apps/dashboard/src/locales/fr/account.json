@@ -119,6 +119,7 @@
   "security": {
     "loading": "Chargement de la sécurité de connexion…",
     "loadError": "La sécurité de connexion n'a pas pu être chargée.",
+    "demoNoNewFactor": "Le mode démo ne peut pas ajouter de méthodes de connexion, car le compte de démo n’a pas de mot de passe que vous pouvez saisir.",
     "authenticator": {
       "title": "Application d'authentification",
       "description": "Un code à six chiffres provenant d'une application telle que Aegis, Google Authenticator ou 1Password.",
@@ -136,6 +137,7 @@
       "title": "Mots-clés",
       "description": "Connectez-vous avec une empreinte digitale, un visage, un verrouillage d'écran ou une clé de sécurité. Un mot de passe vous connecte seul et compte comme une vérification en deux étapes.",
       "add": "Ajouter un mot de passe",
+      "addDescription": "Confirmez votre mot de passe pour ajouter une clé d’accès à ce compte.",
       "unavailableTitle": "Les clés d'accès ne sont pas disponibles sur cette installation.",
       "browserUnsupported": "Ce navigateur ne prend pas en charge les mots de passe.",
       "empty": "Pas de mot de passe",

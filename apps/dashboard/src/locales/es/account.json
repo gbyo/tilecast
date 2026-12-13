@@ -119,6 +119,7 @@
   "security": {
     "loading": "Cargando seguridad de inicio de sesión…",
     "loadError": "No se pudo cargar la seguridad de inicio de sesión.",
+    "demoNoNewFactor": "El modo de demostración no puede agregar métodos de inicio de sesión, porque la cuenta de demostración no tiene una contraseña que puedas introducir.",
     "authenticator": {
       "title": "App de autenticación",
       "description": "Un código de seis dígitos de una app como Aegis, Google Authenticator o 1Password.",
@@ -136,6 +137,7 @@
       "title": "Llaves de acceso",
       "description": "Inicia sesión con tu huella, tu rostro, el bloqueo de pantalla o una llave de seguridad. Una llave de acceso inicia sesión por sí sola y cuenta como verificación en dos pasos.",
       "add": "Agregar una llave de acceso",
+      "addDescription": "Confirma tu contraseña para agregar una llave de acceso a esta cuenta.",
       "unavailableTitle": "Las llaves de acceso no están disponibles en esta instalación.",
       "browserUnsupported": "Este navegador no admite llaves de acceso.",
       "empty": "Sin llaves de acceso",
