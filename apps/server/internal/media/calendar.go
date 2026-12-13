@@ -472,8 +472,9 @@ func (s *Service) PlayerDataSourceConfiguration(ctx context.Context, assetID uui
 		}
 		if config.DateSelection.Enabled {
 			// A Player that predates maxItems keeps every record it is sent, so the v11
-			// projection carries only the maximum item count, nearest to today.
-			prepared.Records = nearestDatedRecords(prepared.Records, config.DateSelection, time.Now(), config.MaxItems, config.MaxItems, 0)
+			// projection carries only the maximum item count, the records the
+			// selection shows today first.
+			prepared.Records = nearestDatedRecords(prepared.Records, config.DateSelection, time.Now(), config.MaxItems, config.MaxItems, 0, s.organizationFirstDayOfWeek(ctx))
 		}
 		player := StructuredPlayerConfig{Presentation: config.Presentation, Fields: config.Fields, EmptyState: config.EmptyState, DateSelection: config.DateSelection, Data: prepared}
 		if config.DateSelection.Enabled {

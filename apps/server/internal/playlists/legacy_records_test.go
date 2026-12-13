@@ -40,6 +40,25 @@ func TestLegacyTypedRecordDataKeepsTheNearestMaximum(t *testing.T) {
 		t.Fatalf("kept %d records: %s", len(kept), fmt.Sprint(kept))
 	}
 
+	// A one-item Tomorrow projection keeps tomorrow's record, which the selection
+	// shows, over today's.
+	tomorrow, _ := json.Marshal(map[string]any{
+		"fields": []any{}, "records": records, "usingCachedData": false, "unavailable": false,
+		"dateSelection": map[string]any{"enabled": true, "timezone": "UTC", "mode": "tomorrow", "noMatchBehavior": "empty"},
+		"dateField":     "date", "maxItems": 1,
+	})
+	out, err = legacyTypedRecordData(tomorrow, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(out, &document); err != nil {
+		t.Fatal(err)
+	}
+	kept = nil
+	if err := json.Unmarshal(document["records"], &kept); err != nil || len(kept) != 1 || kept[0].ID != "2026-12-01" {
+		t.Fatalf("Tomorrow kept %s, err=%v", fmt.Sprint(kept), err)
+	}
+
 	// A projection without maxItems passes through unchanged.
 	plain, _ := json.Marshal(map[string]any{"fields": []any{}, "records": records})
 	if out, err := legacyTypedRecordData(plain, now); err != nil || string(out) != string(plain) {

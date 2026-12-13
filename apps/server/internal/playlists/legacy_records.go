@@ -2,15 +2,16 @@ package playlists
 
 import (
 	"encoding/json"
-	"sort"
 	"strings"
 	"time"
+
+	"github.com/tilecast/tilecast/apps/server/internal/media"
 )
 
 // legacyTypedRecordData prepares a date-aware typed-record projection for a v12
 // Player. The v12 schema has no maxItems, and a v12 Player applies no item count
-// after date selection. So the projection keeps only the maxItems records whose
-// dates are nearest to now, in their sorted order, and drops the key. A v13 Player
+// after date selection. So the projection keeps only maxItems records, the ones the
+// selection shows today first, in their sorted order, and drops the key. A v13 Player
 // gets the wider cache instead and applies the count after selection.
 func legacyTypedRecordData(raw json.RawMessage, now time.Time) (json.RawMessage, error) {
 	var document map[string]json.RawMessage
@@ -33,12 +34,7 @@ func legacyTypedRecordData(raw json.RawMessage, now time.Time) (json.RawMessage,
 		}
 	}
 	if maxItems > 0 && len(records) > maxItems {
-		var selection struct {
-			Timezone        string `json:"timezone"`
-			Mode            string `json:"mode"`
-			CustomStartDate string `json:"customStartDate"`
-			CustomEndDate   string `json:"customEndDate"`
-		}
+		var selection media.DateSelection
 		var dateField string
 		if rawSelection, ok := document["dateSelection"]; ok {
 			_ = json.Unmarshal(rawSelection, &selection)
@@ -50,39 +46,15 @@ func legacyTypedRecordData(raw json.RawMessage, now time.Time) (json.RawMessage,
 		if err != nil {
 			loc = time.UTC
 		}
-		todayAt, _ := time.Parse("2006-01-02", now.In(loc).Format("2006-01-02"))
-		type ranked struct{ index, distance, past int }
-		order := make([]ranked, len(records))
+		dates := make([]string, len(records))
 		for i, rawRecord := range records {
 			var record struct {
 				Values map[string]string `json:"values"`
 			}
 			_ = json.Unmarshal(rawRecord, &record)
-			date := legacyRecordDate(record.Values[dateField], loc)
-			item := ranked{index: i, distance: 1 << 30, past: 1}
-			if at, err := time.Parse("2006-01-02", date); err == nil {
-				days := int(at.Sub(todayAt).Hours() / 24)
-				item.distance, item.past = days, 0
-				if days < 0 {
-					item.distance, item.past = -days, 1
-				}
-				if selection.Mode == "custom_range" && date >= selection.CustomStartDate && date <= selection.CustomEndDate {
-					item.distance, item.past = -1, 0
-				}
-			}
-			order[i] = item
+			dates[i] = legacyRecordDate(record.Values[dateField], loc)
 		}
-		sort.SliceStable(order, func(i, j int) bool {
-			if order[i].distance != order[j].distance {
-				return order[i].distance < order[j].distance
-			}
-			return order[i].past < order[j].past
-		})
-		kept := make([]int, 0, maxItems)
-		for _, item := range order[:maxItems] {
-			kept = append(kept, item.index)
-		}
-		sort.Ints(kept)
+		kept := media.SelectionNearestIndexes(dates, make([]int, len(records)), selection, now, maxItems, maxItems, 0)
 		trimmed := make([]json.RawMessage, 0, len(kept))
 		for _, i := range kept {
 			trimmed = append(trimmed, records[i])

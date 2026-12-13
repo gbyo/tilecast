@@ -438,3 +438,73 @@ func TestNearestDatedRecordsBoundsTheDateAwareCache(t *testing.T) {
 		t.Fatalf("custom range kept %#v", ranged)
 	}
 }
+
+// The pruned cache and the v11 projection keep the records that the selection shows,
+// before nearer records it cannot show: Tomorrow keeps tomorrow's row over today's, and
+// Next available keeps an upcoming event that many recent past rows would crowd out.
+func TestNearestDatedRecordsKeepsTheSelectedRecords(t *testing.T) {
+	now := time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
+	lunch := []StructuredRecord{{ID: "tue", Title: "Tuesday", Date: "2026-12-01"}, {ID: "mon", Title: "Monday", Date: "2026-11-30"}}
+	tomorrow := DateSelection{Enabled: true, Timezone: "UTC", Mode: "tomorrow", NoMatchBehavior: "empty"}
+	if kept := nearestDatedRecords(lunch, tomorrow, now, 1, 1, 0); len(kept) != 1 || kept[0].ID != "tue" {
+		t.Fatalf("a one-item Tomorrow projection kept %#v", kept)
+	}
+
+	records := []StructuredRecord{}
+	for day := 1; day <= 200; day++ {
+		date := now.AddDate(0, 0, -day).Format("2006-01-02")
+		records = append(records, StructuredRecord{ID: date, Title: date, Description: strings.Repeat("x", 2500), Date: date})
+	}
+	records = append([]StructuredRecord{{ID: "event", Title: "Open house", Description: strings.Repeat("x", 2500), Date: "2026-12-30"}}, records...)
+	next := DateSelection{Enabled: true, Timezone: "UTC", Mode: "next_available", NoMatchBehavior: "empty"}
+	kept := nearestDatedRecords(records, next, now, 20, structuredMaxItems, structuredDateCacheBytes)
+	if len(kept) >= len(records) {
+		t.Fatalf("the byte budget kept all %d records", len(kept))
+	}
+	if kept[0].ID != "event" {
+		t.Fatalf("Next available lost the upcoming event; first kept %q", kept[0].ID)
+	}
+	if shown := selectStructuredRecords(kept, next, "2026-11-30"); len(shown) != 1 || shown[0].ID != "event" {
+		t.Fatalf("the Player would show %#v", shown)
+	}
+}
+
+// A preview selects from every parsed record, so a date far from today still shows its
+// row when larger rows fill the cache budget long before it.
+func TestStructuredPreviewSelectsBeforeTheCacheBudget(t *testing.T) {
+	var body strings.Builder
+	body.WriteString("title,date,a,b,c,d,e,f\n")
+	start := time.Date(2027, time.March, 1, 0, 0, 0, 0, time.UTC)
+	filler := strings.Repeat("y", 400)
+	for day := 0; day < 60; day++ {
+		date := start.AddDate(0, 0, day).Format("2006-01-02")
+		fmt.Fprintf(&body, "Menu %s,%s,%s,%s,%s,%s,%s,%s\n", date, date, filler, filler, filler, filler, filler, filler)
+	}
+	columns := map[string]string{"A": "a", "B": "b", "C": "c", "D": "d", "E": "e", "F": "f"}
+	selection := DateSelection{Enabled: true, DateFormat: "iso_date", Timezone: "UTC", Mode: "today", NoMatchBehavior: "empty"}
+	config := StructuredSourceConfig{
+		UploadedContent: body.String(), MaxItems: 20, Sort: "newest",
+		Mapping: &StructuredMapping{Title: "title", Date: "date", ValueFields: columns}, DateSelection: selection,
+	}
+	if pruned := nearestDatedRecords(mustParseCSV(t, config), selection, time.Now(), 20, structuredMaxItems, structuredDateCacheBytes); len(pruned) >= 60 {
+		t.Fatalf("the cache budget kept all %d rows, so the test proves nothing", len(pruned))
+	}
+	raw, _ := json.Marshal(config)
+	service := NewService(nil, nil, Config{SourceFetch: SourceFetchPolicy{MaximumBytes: 1 << 20, MinimumRefresh: 5 * time.Minute, MaximumRefresh: 24 * time.Hour}})
+	result, err := service.StructuredPreview(context.Background(), "csv", raw, "2027-04-29")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if records := result.Configuration.Data.Records; len(records) != 1 || records[0].Title != "Menu 2027-04-29" {
+		t.Fatalf("the preview of the last day showed %d records", len(records))
+	}
+}
+
+func mustParseCSV(t *testing.T, config StructuredSourceConfig) []StructuredRecord {
+	t.Helper()
+	records, err := parseCSVRecords([]byte(config.UploadedContent), config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return records
+}

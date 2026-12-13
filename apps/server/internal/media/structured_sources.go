@@ -517,7 +517,9 @@ func applyStructuredOptions(records []StructuredRecord, c StructuredSourceConfig
 		}
 	})
 	if c.DateSelection.Enabled {
-		return nearestDatedRecords(result, c.DateSelection, time.Now(), c.MaxItems, structuredMaxItems, structuredDateCacheBytes)
+		// Date-aware selection runs later, so refreshStructured prunes the cache and
+		// a preview selects from every parsed record.
+		return result
 	}
 	if len(result) > c.MaxItems {
 		result = result[:c.MaxItems]
@@ -532,12 +534,10 @@ func applyStructuredOptions(records []StructuredRecord, c StructuredSourceConfig
 // cannot push a layout past a renderer's projection budget.
 const structuredDateCacheBytes = 64 << 10
 
-// nearestDatedRecords keeps the records whose dates are nearest to now in the
-// selection's time zone: the keep nearest always, then more, up to limit, while
-// their encoded size stays within budget. Records inside a custom range count as
-// nearest, a future record wins a tie with a past one, and undated records come
-// last. The kept records stay in their sorted order.
-func nearestDatedRecords(records []StructuredRecord, selection DateSelection, now time.Time, keep, limit, budget int) []StructuredRecord {
+// nearestDatedRecords keeps the records that SelectionNearestIndexes ranks first,
+// in their sorted order. Records carry their own dates, read in the selection's time
+// zone.
+func nearestDatedRecords(records []StructuredRecord, selection DateSelection, now time.Time, keep, limit, budget int, firstDays ...time.Weekday) []StructuredRecord {
 	dates := make([]string, len(records))
 	sizes := make([]int, len(records))
 	loc, err := time.LoadLocation(selection.Timezone)
@@ -550,7 +550,7 @@ func nearestDatedRecords(records []StructuredRecord, selection DateSelection, no
 			sizes[i] = len(encoded)
 		}
 	}
-	kept := nearestDateIndexes(dates, sizes, selection, now.In(loc).Format("2006-01-02"), keep, limit, budget)
+	kept := SelectionNearestIndexes(dates, sizes, selection, now, keep, limit, budget, firstDays...)
 	result := make([]StructuredRecord, 0, len(kept))
 	for _, i := range kept {
 		result = append(result, records[i])
@@ -558,27 +558,71 @@ func nearestDatedRecords(records []StructuredRecord, selection DateSelection, no
 	return result
 }
 
-// nearestDateIndexes ranks records by how near their date (YYYY-MM-DD, or empty) is to
-// today and returns the indexes that nearestDatedRecords keeps, in ascending order.
-func nearestDateIndexes(dates []string, sizes []int, selection DateSelection, today string, keep, limit, budget int) []int {
-	todayAt, _ := time.Parse("2006-01-02", today)
-	type ranked struct{ index, distance, past int }
+// SelectionNearestIndexes ranks records for a date-aware cache or projection and
+// returns the indexes to keep, in ascending order. dates holds each record's date as
+// YYYY-MM-DD in the selection's time zone, or "" when it has none.
+//
+// The records that the selection shows on now's day rank first, so a pruned set can
+// never lose them. The rest rank by how near their date is to the day the selection
+// looks for (tomorrow for a Tomorrow selection), a future record winning a tie; a
+// selection that looks ahead ranks every upcoming record before any past one, and
+// undated records come last. It always keeps the keep best, then more, up to limit,
+// while their sizes stay within budget. Without firstDays, a current week selection
+// keeps every record that any first day of the week would show.
+func SelectionNearestIndexes(dates []string, sizes []int, selection DateSelection, now time.Time, keep, limit, budget int, firstDays ...time.Weekday) []int {
+	loc, err := time.LoadLocation(selection.Timezone)
+	if err != nil {
+		loc = time.UTC
+	}
+	day := now.In(loc)
+	today := day.Format("2006-01-02")
+	target := today
+	if selection.Mode == "tomorrow" {
+		target = day.AddDate(0, 0, 1).Format("2006-01-02")
+	}
+	if len(firstDays) == 0 {
+		firstDays = []time.Weekday{time.Monday}
+		if selection.Mode == "current_week" {
+			firstDays = []time.Weekday{time.Sunday, time.Monday, time.Tuesday, time.Wednesday, time.Thursday, time.Friday, time.Saturday}
+		}
+	}
+	stubs := make([]StructuredRecord, len(dates))
+	for i, date := range dates {
+		stubs[i] = StructuredRecord{ID: strconv.Itoa(i), Date: date}
+	}
+	shown := make(map[int]bool)
+	for _, firstDay := range firstDays {
+		for _, record := range selectStructuredRecords(stubs, selection, today, firstDay) {
+			if i, err := strconv.Atoi(record.ID); err == nil {
+				shown[i] = true
+			}
+		}
+	}
+	ahead := selection.Mode == "next_available" || selection.NoMatchBehavior == "next_available"
+	targetAt, _ := time.Parse("2006-01-02", target)
+	type ranked struct{ index, tier, distance, past int }
 	order := make([]ranked, len(dates))
 	for i, date := range dates {
-		item := ranked{index: i, distance: 1 << 30, past: 1}
+		item := ranked{index: i, tier: 3, distance: 1 << 30, past: 1}
 		if at, err := time.Parse("2006-01-02", date); err == nil {
-			days := int(at.Sub(todayAt).Hours() / 24)
-			item.distance, item.past = days, 0
+			days := int(at.Sub(targetAt).Hours() / 24)
+			item.tier, item.distance, item.past = 1, days, 0
 			if days < 0 {
 				item.distance, item.past = -days, 1
+				if ahead {
+					item.tier = 2
+				}
 			}
-			if selection.Mode == "custom_range" && date >= selection.CustomStartDate && date <= selection.CustomEndDate {
-				item.distance, item.past = -1, 0
-			}
+		}
+		if shown[i] {
+			item.tier = 0
 		}
 		order[i] = item
 	}
 	sort.SliceStable(order, func(i, j int) bool {
+		if order[i].tier != order[j].tier {
+			return order[i].tier < order[j].tier
+		}
 		if order[i].distance != order[j].distance {
 			return order[i].distance < order[j].distance
 		}
@@ -759,6 +803,17 @@ func firstNonempty(values ...string) string {
 }
 
 func (s *Service) refreshStructured(ctx context.Context, assetID uuid.UUID, provider string, c StructuredSourceConfig) (StructuredPreparedData, DataSourceDiagnostics, error) {
+	prepared, diagnostics, err := s.loadStructured(ctx, assetID, provider, c)
+	if err == nil && c.DateSelection.Enabled {
+		prepared.Records = nearestDatedRecords(prepared.Records, c.DateSelection, time.Now(), c.MaxItems, structuredMaxItems, structuredDateCacheBytes, s.organizationFirstDayOfWeek(ctx))
+		diagnostics.AvailableItemCount = len(prepared.Records)
+	}
+	return prepared, diagnostics, err
+}
+
+// loadStructured fetches and parses a Source. A date-aware Source keeps every parsed
+// record here: refreshStructured bounds the cache, and a preview selects first.
+func (s *Service) loadStructured(ctx context.Context, assetID uuid.UUID, provider string, c StructuredSourceConfig) (StructuredPreparedData, DataSourceDiagnostics, error) {
 	body, category, err := s.fetchStructured(ctx, provider, c)
 	diagnostics := DataSourceDiagnostics{DataSourceID: assetID, HTTPResultCategory: &category, ParseStatus: "failed"}
 	if err != nil {
@@ -791,7 +846,7 @@ func (s *Service) StructuredPreview(ctx context.Context, provider string, raw js
 		return StructuredPreview{}, err
 	}
 	c := normalized.(StructuredSourceConfig)
-	prepared, diagnostics, err := s.refreshStructured(ctx, uuid.Nil, provider, c)
+	prepared, diagnostics, err := s.loadStructured(ctx, uuid.Nil, provider, c)
 	if err != nil {
 		return StructuredPreview{}, err
 	}
