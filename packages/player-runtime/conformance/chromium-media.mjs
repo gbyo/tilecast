@@ -9,7 +9,8 @@ export function mediaResponse({ body, type }, range) {
     headers: { ...headers, "content-range": "bytes */" + size },
   };
   if (!match || (!match[1] && !match[2])) return invalid;
-  const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
+  const suffixStart = Math.max(0, size - Number(match[2]));
+  const start = match[1] ? Number(match[1]) : suffixStart;
   const end =
     match[1] && match[2] ? Math.min(size - 1, Number(match[2])) : size - 1;
   if (
@@ -17,8 +18,9 @@ export function mediaResponse({ body, type }, range) {
     !Number.isSafeInteger(end) ||
     start >= size ||
     end < start
-  )
+  ) {
     return invalid;
+  }
   return {
     status: 206,
     headers: {

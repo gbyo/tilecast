@@ -17,13 +17,10 @@ const media = JSON.parse(
   await fs.readFile(path.join(mediaDir, "media.json"), "utf8"),
 );
 const runtimeFiles = new Map();
+const manifestPath =
+  /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}(\/[A-Za-z0-9][A-Za-z0-9._-]{0,63})?$/;
 for (const entry of manifest.files) {
-  if (
-    !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}(\/[A-Za-z0-9][A-Za-z0-9._-]{0,63})?$/.test(
-      entry.path,
-    ) ||
-    entry.path.includes("..")
-  ) {
+  if (!manifestPath.test(entry.path) || entry.path.includes("..")) {
     throw new Error("Invalid runtime manifest path: " + entry.path);
   }
   const body = await fs.readFile(path.join(runtimeDir, entry.path));
@@ -49,7 +46,9 @@ for (const [name, entry] of Object.entries(media.media)) {
   const body = await fs.readFile(
     path.join(mediaDir, "cas", "sha256", hex.slice(0, 2), hex),
   );
-  if (body.length !== entry.bytes) throw new Error("Fixture media size mismatch");
+  if (body.length !== entry.bytes) {
+    throw new Error("Fixture media size mismatch");
+  }
   mediaFiles.set(url, { body, type: entry.mimeType });
   fixture.media[name] = url;
 }
@@ -94,10 +93,10 @@ try {
     const url = new URL(route.request().url());
     if (url.origin !== origin || url.search || url.hash) return route.abort();
     const object = mediaFiles.get(url.pathname);
-    if (object)
-      return route.fulfill(
-        mediaResponse(object, route.request().headers().range),
-      );
+    if (object) {
+      const range = route.request().headers().range;
+      return route.fulfill(mediaResponse(object, range));
+    }
     const body = runtimeFiles.get(url.pathname);
     if (!body) return route.fulfill({ status: 404 });
     return route.fulfill({
@@ -126,8 +125,9 @@ try {
     });
   });
   await page.exposeBinding("__tcFixtureFinish", ({ frame }, value) => {
-    if (frame !== page.mainFrame())
+    if (frame !== page.mainFrame()) {
       throw new Error("Invalid fixture result frame");
+    }
     resolveResult(value);
   });
   page.on("console", (message) => console.log("[page] " + message.text()));

@@ -12,6 +12,36 @@ permissions:
   checks: write
 
 jobs:
+  lockfile:
+    name: Verify npm lockfile and format
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Verify canonical npm lockfile
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          git diff --stat -- package-lock.json
+          git diff -- package-lock.json
+          git diff --exit-code -- package-lock.json
+      - run: npm ci
+      - name: Diagnose formatting on changed files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git diff --name-only --diff-filter=ACM -z "$BASE_SHA"...HEAD |
+            xargs -0 -r npx prettier --write --ignore-unknown --
+          git diff --stat
+          git diff
+          git diff --exit-code
+
   android:
     uses: ./.github/workflows/ci-android.yml
     with:
