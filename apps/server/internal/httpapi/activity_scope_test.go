@@ -389,3 +389,91 @@ func TestActivityReportsRespectScreenScope(t *testing.T) {
 		}
 	})
 }
+
+// An incident keeps the location and Display Group its screen had when it opened.
+// After the screen moves into a scoped account's reach, the account sees the
+// incident but not the names of a location or group outside its reach.
+func TestIncidentLabelsRespectScreenScope(t *testing.T) {
+	withActivityDatabase(t, func(env activityTestEnvironment) {
+		ctx := context.Background()
+		inScope, _, scoped := scopedActivityFixture(t, env)
+		scoped = scopedAdministrator(t, env, scoped)
+		var org, mainBuilding uuid.UUID
+		if err := env.pool.QueryRow(ctx, `SELECT organization_id,location_id FROM screens WHERE id=$1`, inScope).Scan(&org, &mainBuilding); err != nil {
+			t.Fatal(err)
+		}
+		lab, team := uuid.New(), uuid.New()
+		if _, err := env.pool.Exec(ctx, `INSERT INTO locations(id,organization_id,name) VALUES($1,$2,'Secret Lab')`, lab, org); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := env.pool.Exec(ctx, `INSERT INTO screen_groups(id,organization_id,name) VALUES($1,$2,'Secret Team')`, team, org); err != nil {
+			t.Fatal(err)
+		}
+		moved := insertScopeIncident(t, env, &inScope, "playback", "Opened before the move")
+		current := insertScopeIncident(t, env, &inScope, "playback", "Opened after the move")
+		if _, err := env.pool.Exec(ctx, `UPDATE incidents SET location_id=$2,group_id=$3 WHERE id=$1`, moved, lab, team); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := env.pool.Exec(ctx, `UPDATE incidents SET location_id=$2 WHERE id=$1`, current, mainBuilding); err != nil {
+			t.Fatal(err)
+		}
+
+		list := func(session auth.Session) map[uuid.UUID]incidentRecord {
+			t.Helper()
+			var data struct {
+				Items []incidentRecord `json:"items"`
+			}
+			decodeActivityData(t, callScopedActivity(t, env.server.listIncidents, session, http.MethodGet, "/api/v1/activity/incidents?status=all", nil), &data)
+			items := map[uuid.UUID]incidentRecord{}
+			for _, item := range data.Items {
+				items[item.ID] = item
+			}
+			return items
+		}
+		if owner := list(env.owner)[moved]; owner.LocationName != "Secret Lab" || owner.GroupName != "Secret Team" {
+			t.Fatalf("owner sees location %q and group %q", owner.LocationName, owner.GroupName)
+		}
+		items := list(scoped)
+		if item, ok := items[moved]; !ok || item.LocationName != "" || item.GroupName != "" {
+			t.Fatalf("scoped list shows location %q and group %q (listed=%v)", item.LocationName, item.GroupName, ok)
+		}
+		if item := items[current]; item.LocationName != "Main Building" {
+			t.Fatalf("scoped list hides its own location: %q", item.LocationName)
+		}
+
+		var detail incidentRecord
+		decodeActivityData(t, callScopedActivity(t, env.server.getIncident, scoped, http.MethodGet, "/api/v1/activity/incidents/"+moved.String(), nil), &detail)
+		if detail.LocationName != "" || detail.GroupName != "" {
+			t.Fatalf("scoped detail shows location %q and group %q", detail.LocationName, detail.GroupName)
+		}
+		note, _ := json.Marshal(incidentActionInput{Action: "note", Notes: "Checked the cable."})
+		var updated incidentRecord
+		decodeActivityData(t, callScopedActivity(t, env.server.updateIncident, scoped, http.MethodPatch, "/api/v1/activity/incidents/"+moved.String(), note), &updated)
+		if updated.LocationName != "" || updated.GroupName != "" {
+			t.Fatalf("scoped update shows location %q and group %q", updated.LocationName, updated.GroupName)
+		}
+
+		locations := func(session auth.Session) map[string]string {
+			t.Helper()
+			var data incidentAnalytics
+			decodeActivityData(t, callScopedActivity(t, env.server.incidentAnalytics, session, http.MethodGet, "/api/v1/activity/incidents/analytics?range=24h", nil), &data)
+			labels := map[string]string{}
+			for _, item := range data.ByLocation {
+				labels[item.Key] = item.Label
+			}
+			return labels
+		}
+		if owner := locations(env.owner); owner[lab.String()] != "Secret Lab" {
+			t.Fatalf("owner analytics locations=%v", owner)
+		}
+		narrowed := locations(scoped)
+		for key, label := range narrowed {
+			if key == lab.String() || label == "Secret Lab" {
+				t.Fatalf("scoped analytics locations=%v name the hidden location", narrowed)
+			}
+		}
+		if narrowed[mainBuilding.String()] != "Main Building" {
+			t.Fatalf("scoped analytics locations=%v lost its own location", narrowed)
+		}
+	})
+}

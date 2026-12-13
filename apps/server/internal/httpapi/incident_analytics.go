@@ -148,7 +148,8 @@ func (s *server) incidentAnalytics(w http.ResponseWriter, r *http.Request) {
 		label  string
 	}{
 		{&data.ByScreen, "COALESCE(i.primary_screen_id::text,'')", "COALESCE(s.name,'Unknown screen')"},
-		{&data.ByLocation, "COALESCE(i.location_id::text,'')", "COALESCE(l.name,'No location')"},
+		// The location join below shows only locations the account may see.
+		{&data.ByLocation, "COALESCE(l.id::text,'')", "COALESCE(l.name,'No location')"},
 		{&data.ByModel, "i.device_model", "COALESCE(NULLIF(i.device_model,''),'Unknown model')"},
 		{&data.ByVersion, "i.player_version", "COALESCE(NULLIF(i.player_version,''),'Unknown version')"},
 		{&data.ByFailure, "i.failure_code", "COALESCE(NULLIF(i.failure_code,''),'No failure code')"},
@@ -159,7 +160,7 @@ func (s *server) incidentAnalytics(w http.ResponseWriter, r *http.Request) {
 			SELECT `+breakdown.key+`,`+breakdown.label+`,count(*)
 			FROM incidents i
 			LEFT JOIN screens s ON s.id=i.primary_screen_id
-			LEFT JOIN locations l ON l.id=i.location_id
+			LEFT JOIN locations l ON l.id=i.location_id AND `+access.LocationVisibleSQL("l", "$3")+`
 			WHERE i.opened_at>=$1 AND i.opened_at<$2 AND i.status<>'ignored' AND `+scope+`
 			GROUP BY 1,2 ORDER BY 3 DESC,2 LIMIT 20`, window.From, window.To, access.UserID)
 		if err != nil {

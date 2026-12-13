@@ -215,6 +215,11 @@ reaches:
 - `GET` and `PATCH /api/v1/activity/incidents/{id}` answer
   `404 incident_not_found` for an incident that the account does not reach.
   The detail lists only the reachable screens of the incident.
+- An incident keeps the location and Display Group that its screen had when
+  the incident opened. After the screen moves, an incident record and the
+  analytics by location show those names only to an account that can see
+  that location or reaches that Display Group. Otherwise the names are empty,
+  and the analytics count the incident under "No location".
 - The per-screen Activity routes answer `404 screen_not_found` for a screen
   that the account does not reach.
 

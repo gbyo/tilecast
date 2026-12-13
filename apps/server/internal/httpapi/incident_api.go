@@ -78,7 +78,12 @@ type incidentScreenRef struct {
 	ScreenName string    `json:"screenName"`
 }
 
-const incidentSelectSQL = `
+// incidentSelectSQL names an incident's location and Display Group only where
+// the account may see them. An incident keeps the location and group its screen
+// had when it opened, so once the screen moves into a restricted account's reach
+// they can be outside it; the record then shows empty names.
+func incidentSelectSQL(access authz.ScreenAccess, userParam string) string {
+	return `
 	SELECT i.id,i.incident_type,i.severity,i.status,i.title,i.description,
 	       i.opened_at,i.last_seen_at,i.recovered_at,i.resolved_at,i.acknowledged_at,
 	       COALESCE(ack.name,''),i.assigned_to,COALESCE(assignee.name,''),
@@ -91,8 +96,9 @@ const incidentSelectSQL = `
 	LEFT JOIN users ack ON ack.id=i.acknowledged_by
 	LEFT JOIN users assignee ON assignee.id=i.assigned_to
 	LEFT JOIN screens s ON s.id=i.primary_screen_id
-	LEFT JOIN locations l ON l.id=i.location_id
-	LEFT JOIN screen_groups g ON g.id=i.group_id`
+	LEFT JOIN locations l ON l.id=i.location_id AND ` + access.LocationVisibleSQL("l", userParam) + `
+	LEFT JOIN screen_groups g ON g.id=i.group_id AND ` + access.GroupSQL("g", userParam)
+}
 
 func scanIncident(scan proofScanner) (incidentRecord, error) {
 	var item incidentRecord
@@ -123,12 +129,10 @@ func (s *server) listIncidents(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	clauses := []string{"TRUE"}
-	args := []any{}
-	if !access.All {
-		args = append(args, access.UserID)
-		clauses = append(clauses, access.IncidentSQL("i", fmt.Sprintf("$%d", len(args))))
-	}
+	// $1 is the caller's account id; the predicates are constant for
+	// whole-fleet access.
+	clauses := []string{access.IncidentSQL("i", "$1")}
+	args := []any{access.UserID}
 	// Placeholder numbering is derived from the argument list, so filters can
 	// be added in any order without renumbering by hand.
 	add := func(format string, value any) {
@@ -218,7 +222,7 @@ func (s *server) listIncidents(w http.ResponseWriter, r *http.Request) {
 		add(column+" < $%d", window.To)
 	}
 
-	rows, err := s.db.Query(r.Context(), incidentSelectSQL+` WHERE `+strings.Join(clauses, " AND ")+`
+	rows, err := s.db.Query(r.Context(), incidentSelectSQL(access, "$1")+` WHERE `+strings.Join(clauses, " AND ")+`
 		ORDER BY CASE WHEN i.status IN('open','acknowledged') THEN 0 ELSE 1 END,
 		         CASE i.severity WHEN 'critical' THEN 0 WHEN 'error' THEN 1 WHEN 'warning' THEN 2 ELSE 3 END,
 		         i.opened_at,
@@ -258,7 +262,7 @@ func (s *server) getIncident(w http.ResponseWriter, r *http.Request) {
 	}
 	// An incident outside the caller's screen access answers like one that
 	// does not exist.
-	record, err := scanIncident(s.db.QueryRow(r.Context(), incidentSelectSQL+` WHERE i.id=$1 AND `+access.IncidentSQL("i", "$2"), id, access.UserID).Scan)
+	record, err := scanIncident(s.db.QueryRow(r.Context(), incidentSelectSQL(access, "$2")+` WHERE i.id=$1 AND `+access.IncidentSQL("i", "$2"), id, access.UserID).Scan)
 	if errors.Is(err, pgx.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "incident_not_found", "Incident was not found.")
 		return
@@ -468,7 +472,7 @@ func (s *server) updateIncident(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
-	record, err := scanIncident(tx.QueryRow(r.Context(), incidentSelectSQL+` WHERE i.id=$1`, id).Scan)
+	record, err := scanIncident(tx.QueryRow(r.Context(), incidentSelectSQL(access, "$2")+` WHERE i.id=$1`, id, access.UserID).Scan)
 	if err != nil {
 		s.internalError(w, r, err)
 		return
