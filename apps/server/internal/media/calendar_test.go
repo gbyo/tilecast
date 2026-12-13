@@ -2,9 +2,14 @@ package media
 
 import (
 	"context"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 func TestParseCalendarExpandsRecurrenceAcrossDST(t *testing.T) {
@@ -93,5 +98,65 @@ func TestCalendarURLAllowsPrivateNetworkOnlyWhenConfigured(t *testing.T) {
 	service := &Service{cfg: Config{SourceFetch: SourceFetchPolicy{AllowPrivateNetworks: true, Timeout: time.Second}}}
 	if _, err := service.validateSourceURL(context.Background(), "http://127.0.0.1/calendar.ics"); err != nil {
 		t.Fatalf("configured private URL was rejected: %v", err)
+	}
+}
+
+func TestParseCalendarFailsWhenEveryRecurrenceIsInvalid(t *testing.T) {
+	ics := "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n" +
+		"BEGIN:VEVENT\r\nUID:broken-a\r\nDTSTART:20261202T090000Z\r\nRRULE:FREQ=SOMETIMES\r\nSUMMARY:Broken A\r\nEND:VEVENT\r\n" +
+		"BEGIN:VEVENT\r\nUID:broken-b\r\nDTSTART:20261203T090000Z\r\nRRULE:FREQ=NEVER\r\nSUMMARY:Broken B\r\nEND:VEVENT\r\n" +
+		"END:VCALENDAR\r\n"
+	events, err := ParseCalendar([]byte(ics), "District", time.UTC, time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC), time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC))
+	if err == nil {
+		t.Fatalf("a feed with no readable event succeeded with %#v", events)
+	}
+}
+
+func TestParseCalendarKeepsEmptyAnswersThatAreReal(t *testing.T) {
+	window := []time.Time{time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC), time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)}
+	for name, ics := range map[string]string{
+		"empty calendar": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nEND:VCALENDAR\r\n",
+		"valid event outside the window": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n" +
+			"BEGIN:VEVENT\r\nUID:broken\r\nDTSTART:20261202T090000Z\r\nRRULE:FREQ=SOMETIMES\r\nSUMMARY:Broken\r\nEND:VEVENT\r\n" +
+			"BEGIN:VEVENT\r\nUID:spring\r\nDTSTART:20270401T090000Z\r\nDTEND:20270401T100000Z\r\nSUMMARY:Spring\r\nEND:VEVENT\r\n" +
+			"END:VCALENDAR\r\n",
+	} {
+		events, err := ParseCalendar([]byte(ics), "District", time.UTC, window[0], window[1])
+		if err != nil || len(events) != 0 {
+			t.Fatalf("%s: events=%#v err=%v", name, events, err)
+		}
+	}
+}
+
+func TestCalendarRefreshFailsWhenEveryRecurrenceIsInvalid(t *testing.T) {
+	feed := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/calendar")
+		_, _ = io.WriteString(w, "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"+
+			"BEGIN:VEVENT\r\nUID:broken\r\nDTSTART:20261202T090000Z\r\nRRULE:FREQ=SOMETIMES\r\nSUMMARY:Broken\r\nEND:VEVENT\r\n"+
+			"END:VCALENDAR\r\n")
+	}))
+	defer feed.Close()
+	service := &Service{cfg: Config{SourceFetch: SourceFetchPolicy{AllowPrivateNetworks: true, Timeout: 5 * time.Second, MaximumBytes: 1 << 20}}}
+	config := CalendarConfig{Timezone: "UTC", Calendars: []CalendarFeed{{Name: "District", URL: feed.URL}}}
+	// An error leaves the cached events in place; an empty success would
+	// replace them with nothing.
+	if _, _, err := service.refreshCalendar(context.Background(), uuid.Nil, config); err == nil {
+		t.Fatal("a refresh with no readable event succeeded")
+	}
+}
+
+func TestCalendarFilterRunsBeforeTheParseCap(t *testing.T) {
+	// The non-matching recurring event comes first and alone exceeds the cap.
+	ics := "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n" +
+		"BEGIN:VEVENT\r\nUID:noise\r\nDTSTART:20261201T000000Z\r\nDURATION:PT1M\r\nRRULE:FREQ=MINUTELY;COUNT=5000\r\nSUMMARY:Bus duty\r\nEND:VEVENT\r\n" +
+		"BEGIN:VEVENT\r\nUID:board\r\nDTSTART:20261220T180000Z\r\nDTEND:20261220T190000Z\r\nSUMMARY:Board meeting\r\nEND:VEVENT\r\n" +
+		"END:VCALENDAR\r\n"
+	matches := calendarEventMatcher(CalendarConfig{FilterKeyword: "board"})
+	events, err := parseCalendarMatching([]byte(ics), "District", time.UTC, time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC), time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC), matches)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(events) != 1 || events[0].Title != "Board meeting" {
+		t.Fatalf("events=%#v, want only the board meeting", events)
 	}
 }

@@ -75,6 +75,23 @@ func TestCSVParserIgnoresLeadingByteOrderMark(t *testing.T) {
 	}
 }
 
+func TestCSVBOMHeaderMatchesNewAndSavedMappings(t *testing.T) {
+	body := []byte("\ufeffName,Room\nLunch,Cafeteria\n")
+	inspection, err := inspectCSV(body, StructuredSourceConfig{})
+	if err != nil || len(inspection.Fields) == 0 || inspection.Fields[0].Key != "Name" {
+		t.Fatalf("inspection=%#v err=%v", inspection, err)
+	}
+	// A mapping saved before the mark was removed names the first header with
+	// the mark attached; it must keep working.
+	for _, title := range []string{"Name", "\ufeffName"} {
+		config := StructuredSourceConfig{MaxItems: 10, Sort: "source", Mapping: &StructuredMapping{Title: title, Subtitle: "Room"}}
+		records, err := parseCSVRecords(body, config)
+		if err != nil || len(records) != 1 || records[0].Title != "Lunch" {
+			t.Fatalf("title mapping %q: records=%#v err=%v", title, records, err)
+		}
+	}
+}
+
 func TestFeedParserNormalizesAtomMediaAndDeduplicatesEntries(t *testing.T) {
 	config := StructuredSourceConfig{MaxItems: 10, Sort: "source"}
 	raw := []byte(`<?xml version="1.0"?>

@@ -422,9 +422,7 @@ func parseCSVRecords(body []byte, c StructuredSourceConfig) ([]StructuredRecord,
 	if !utf8.Valid(body) {
 		return nil, errors.New("CSV must use UTF-8 encoding")
 	}
-	// Published spreadsheets commonly start with a UTF-8 byte order mark. Remove it
-	// so that the first header matches its mapping and a quoted first header parses.
-	text := strings.TrimPrefix(string(body), "\ufeff")
+	text, hadByteOrderMark := csvText(body)
 	reader := csv.NewReader(strings.NewReader(text))
 	reader.FieldsPerRecord = -1
 	if c.Delimiter != "" {
@@ -443,6 +441,13 @@ func parseCSVRecords(body []byte, c StructuredSourceConfig) ([]StructuredRecord,
 	lookup := map[string]int{}
 	for i, h := range headers {
 		lookup[strings.TrimSpace(h)] = i
+	}
+	if hadByteOrderMark && len(headers) > 0 {
+		// Field detection once reported the first header with the mark still
+		// attached, so a mapping saved then still names it that way.
+		if _, taken := lookup[csvByteOrderMark+strings.TrimSpace(headers[0])]; !taken {
+			lookup[csvByteOrderMark+strings.TrimSpace(headers[0])] = 0
+		}
 	}
 	field := func(row []string, name string) (string, error) {
 		index, ok := lookup[name]
@@ -661,6 +666,17 @@ func limitSelectedRecords(records []StructuredRecord, maxItems int) []Structured
 		return records[:maxItems]
 	}
 	return records
+}
+
+const csvByteOrderMark = "\ufeff"
+
+// csvText returns a CSV body without the UTF-8 byte order mark that published
+// spreadsheets commonly start with, so the first header matches its mapping
+// and a quoted first header parses. It also reports whether the mark was there.
+func csvText(body []byte) (string, bool) {
+	text := string(body)
+	trimmed := strings.TrimPrefix(text, csvByteOrderMark)
+	return trimmed, len(trimmed) != len(text)
 }
 
 // structuredDateIsParsed reports whether a record date was normalized. Dates that

@@ -245,12 +245,24 @@ func bytesContainsCalendar(body []byte) bool {
 	return strings.Contains(prefix, "BEGIN:VCALENDAR")
 }
 
+// errCalendarRecurrences reports a feed whose every event has an unreadable
+// recurrence rule, so the refresh fails and the last good events stay cached.
+var errCalendarRecurrences = errors.New("no calendar event could be read: every recurrence rule is invalid")
+
 func ParseCalendar(body []byte, calendarName string, loc *time.Location, windowStart, windowEnd time.Time) ([]CalendarEvent, error) {
+	return parseCalendarMatching(body, calendarName, loc, windowStart, windowEnd, nil)
+}
+
+// parseCalendarMatching parses a feed and keeps only the occurrences that keep
+// accepts. The parse cap applies after keep, so events that a filter would
+// drop cannot push matching events out of the result.
+func parseCalendarMatching(body []byte, calendarName string, loc *time.Location, windowStart, windowEnd time.Time, keep func(CalendarEvent) bool) ([]CalendarEvent, error) {
 	calendar, err := ical.NewDecoder(strings.NewReader(string(body))).Decode()
 	if err != nil {
 		return nil, err
 	}
 	result := []CalendarEvent{}
+	readable, unreadableRecurrences := 0, 0
 	events := calendar.Events()
 	overridden := map[string]bool{}
 	for _, event := range events {
@@ -265,6 +277,7 @@ func ParseCalendar(body []byte, calendarName string, loc *time.Location, windowS
 	for _, event := range events {
 		status, statusErr := event.Status()
 		if statusErr == nil && status == ical.EventCancelled {
+			readable++
 			continue
 		}
 		start, err := event.DateTimeStart(loc)
@@ -300,10 +313,12 @@ func ParseCalendar(body []byte, calendarName string, loc *time.Location, windowS
 			if recurrenceErr != nil {
 				// One unreadable recurrence must not discard the rest of the feed.
 				slog.Warn("calendar event skipped because its recurrence is invalid", "calendar", calendarName, "uid", uid, "error", recurrenceErr)
+				unreadableRecurrences++
 				continue
 			}
 			occurrences = set.Between(windowStart, windowEnd, true)
 		}
+		readable++
 		for _, occurrence := range occurrences {
 			if event.Props.Get(ical.PropRecurrenceID) == nil && overridden[uid+"\x00"+occurrence.UTC().Format(time.RFC3339Nano)] {
 				continue
@@ -313,7 +328,7 @@ func ParseCalendar(body []byte, calendarName string, loc *time.Location, windowS
 				continue
 			}
 			hash := sha256.Sum256([]byte(uid + "\x00" + calendarName + "\x00" + occurrence.UTC().Format(time.RFC3339Nano)))
-			result = append(result, CalendarEvent{
+			parsed := CalendarEvent{
 				ID:                 hex.EncodeToString(hash[:12]),
 				Calendar:           sanitizeCalendarText(calendarName, 120),
 				Title:              sanitizeCalendarText(title, 300),
@@ -322,11 +337,21 @@ func ParseCalendar(body []byte, calendarName string, loc *time.Location, windowS
 				AllDay:             allDay,
 				Location:           sanitizeCalendarText(location, 300),
 				DescriptionExcerpt: sanitizeCalendarText(description, 500),
-			})
+			}
+			if keep != nil && !keep(parsed) {
+				continue
+			}
+			result = append(result, parsed)
 			if len(result) >= 2*calendarMaxParsedEvents {
 				result = earliestCalendarEvents(result)
 			}
 		}
+	}
+	// A feed with events left, even outside the window, or with no events at
+	// all, is a real answer. A feed whose every event failed only on its
+	// recurrence rule is not, and must not replace the cached events.
+	if readable == 0 && unreadableRecurrences > 0 {
+		return nil, errCalendarRecurrences
 	}
 	return earliestCalendarEvents(result), nil
 }
@@ -365,21 +390,29 @@ func sanitizeCalendarText(value string, maximum int) string {
 	return strings.TrimSpace(string(runes[:maximum]))
 }
 
-func filterCalendarEvents(events []CalendarEvent, config CalendarConfig) []CalendarEvent {
+// calendarEventMatcher reports whether an event passes the configured calendar
+// and keyword filters.
+func calendarEventMatcher(config CalendarConfig) func(CalendarEvent) bool {
 	keyword := strings.ToLower(config.FilterKeyword)
 	calendars := map[string]bool{}
 	for _, name := range config.FilterCalendars {
 		calendars[strings.ToLower(name)] = true
 	}
+	return func(event CalendarEvent) bool {
+		if len(calendars) > 0 && !calendars[strings.ToLower(event.Calendar)] {
+			return false
+		}
+		return keyword == "" || strings.Contains(strings.ToLower(event.Title+" "+event.Location+" "+event.DescriptionExcerpt), keyword)
+	}
+}
+
+func filterCalendarEvents(events []CalendarEvent, config CalendarConfig) []CalendarEvent {
+	matches := calendarEventMatcher(config)
 	filtered := make([]CalendarEvent, 0, len(events))
 	for _, event := range events {
-		if len(calendars) > 0 && !calendars[strings.ToLower(event.Calendar)] {
-			continue
+		if matches(event) {
+			filtered = append(filtered, event)
 		}
-		if keyword != "" && !strings.Contains(strings.ToLower(event.Title+" "+event.Location+" "+event.DescriptionExcerpt), keyword) {
-			continue
-		}
-		filtered = append(filtered, event)
 	}
 	return filtered
 }
@@ -411,7 +444,7 @@ func (s *Service) refreshCalendar(ctx context.Context, assetID uuid.UUID, config
 			httpCategory = category
 			continue
 		}
-		events, err := ParseCalendar(body, feed.Name, loc, windowStart, windowEnd)
+		events, err := parseCalendarMatching(body, feed.Name, loc, windowStart, windowEnd, calendarEventMatcher(config))
 		if err != nil {
 			parseStatus = "failed"
 			continue
