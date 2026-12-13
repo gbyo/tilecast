@@ -91,7 +91,7 @@ List operations that must stay out of automation under `exclusions`, each with a
 
 The CLI and MCP server read the resolved mappings from Tilecast Server at run time. Nothing about the plugin is written into the CLI, so no CLI change ships with the plugin. `npm run plugins:generate` derives parameter and body metadata into the plugin's generated `automation.gen.json`, and `npm run plugins:check` rejects a mapping that doesn't match the OpenAPI fragment.
 
-The schema lives in `@tilecast/plugin-sdk` (`./automation`, plus the portable `schema/tilecast-automation.schema.json`). Countdown Bar's [`automation.yaml`](https://github.com/gbyo/tilecast/blob/main/plugins/countdown-bar/automation.yaml) is the worked example. For the exact contract, see the [programmable control plane reference](https://github.com/gbyo/tilecast/blob/main/docs/programmable-control-plane.md).
+The schema lives in `@tilecast/plugin-sdk` (`./automation`, plus the portable `schema/tilecast-automation.schema.json`). Countdown Bar's [`automation.gen.json`](https://github.com/gbyo/tilecast/blob/main/plugins/countdown-bar/automation.gen.json) is the worked example. For the exact contract, see the [programmable control plane reference](https://github.com/gbyo/tilecast/blob/main/docs/programmable-control-plane.md).
 
 ## Widgets and plugins
 

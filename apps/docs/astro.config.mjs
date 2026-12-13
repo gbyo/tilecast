@@ -82,8 +82,9 @@ export default defineConfig({
         // Engineering documents outside apps/docs are never included.
         starlightLlmsTxt({
           projectName: "Tilecast",
-          // Content collection IDs include the file extension.
-          exclude: ["404.md"],
+          // Entry IDs have no file extension (see docsCollectionLoader).
+          // This option applies only to llms-small.txt.
+          exclude: ["404"],
           optionalLinks: [
             {
               label: "Plugins",

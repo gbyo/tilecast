@@ -216,6 +216,12 @@ These outputs cover the same public pages as the site. Draft pages are
 excluded. Engineering documents in `docs/` are not public product
 documentation and are not included.
 
+The Markdown version of a page is at `/<page>.md`, one folder above the HTML
+page at `/<page>/`, and readers may paste it into another site. Thus the build
+and the development server change each relative or site-root link in it to a
+full `https://tilecast.org` URL that goes to the same page as the HTML link.
+The link check fails if a copy has a link that is not a full URL.
+
 ## Theme
 
 `src/styles/tilecast.css` sets the documented Starlight color, font, and type
