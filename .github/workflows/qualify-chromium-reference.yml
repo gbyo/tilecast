@@ -27,6 +27,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: node --test packages/player-runtime/conformance/chromium-media.test.mjs
       - run: npm run build --workspace @gibsonmb71/tilecast-player-linux
       - name: Install Chromium and media tools
         run: |

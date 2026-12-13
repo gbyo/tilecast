@@ -53,7 +53,14 @@ const fixtures =
       ? widgetPerfScenarios()
       : conformanceFixtures;
 if (
-  !["chromium", "electron", "electron-legacy", "wpe", "webview2", "android"].includes(engine)
+  ![
+    "chromium",
+    "electron",
+    "electron-legacy",
+    "wpe",
+    "webview2",
+    "android",
+  ].includes(engine)
 ) {
   console.error(
     "run: --engine chromium|electron|electron-legacy|wpe|webview2|android is required",
@@ -207,10 +214,18 @@ if (engine === "android") {
     const started = Date.now();
     let child;
     if (engine === "chromium") {
-      if (perf) throw new Error("Chromium performance sampling is not implemented");
+      if (perf)
+        throw new Error("Chromium performance sampling is not implemented");
       child = spawnSync(
         process.execPath,
-        [path.join(here, "chromium-runner.mjs"), fixtureFile, runtimeDir, hostScript, mediaDir, dir],
+        [
+          path.join(here, "chromium-runner.mjs"),
+          fixtureFile,
+          runtimeDir,
+          hostScript,
+          mediaDir,
+          dir,
+        ],
         { env, stdio: "inherit" },
       );
     } else if (engine === "electron" || engine === "electron-legacy") {

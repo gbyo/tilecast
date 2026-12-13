@@ -294,6 +294,20 @@ RenderNode is not the Player Runtime's permanent widget API. Widgets V2 ([widget
 
 ## 8. Conformance suite
 
+The standalone Playwright Chromium runner is a candidate reference engine for
+removing the retired Linux host. It uses the same Runtime artifact and fixture
+host, with intercepted HTTPS requests for fixture CAS bytes. The test document
+adds its own origin to `media-src`; the production artifact and its CSP remain
+unchanged. Native protocol, sandbox, and media transport coverage remains in
+the native runners. Qualify the candidate against the existing Electron
+reference before changing Android or Windows comparison jobs.
+
+```sh
+npm run build --workspace @tilecast/player-runtime
+npx playwright install chromium
+node packages/player-runtime/conformance/run.mjs --engine chromium --out /tmp/tilecast-conformance
+```
+
 `packages/player-runtime/conformance` runs one fixture host and a set of deterministic fixtures under every engine:
 
 - `conformance/host/conformance-host.ts` is a `TilecastRuntimeHostV1` that plays a fixture script (host messages, clock steps, evidence waits, checkpoints) into the runtime on a manual clock with instant transitions.
