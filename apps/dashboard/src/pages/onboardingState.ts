@@ -5,7 +5,7 @@ import { ApiError } from "../api/errors";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthProvider";
 import { settingsKeys, settingsQueries } from "../data/settings";
-import { isUuid } from "../setup/setupJourney";
+import { isUuid, screenChoice } from "../setup/setupJourney";
 
 /** The organization setting that records the guided setup. */
 export const ONBOARDING_KEY = "onboarding.state";
@@ -47,6 +47,30 @@ function readFirstPlayback(
   return value === "reported" || value === "confirmed" ? value : "none";
 }
 
+/** The setup screen recorded in settings values, if it is a valid ID. */
+export function setupScreenId(
+  values: Record<string, unknown> | undefined,
+): string | undefined {
+  const value = values?.[SETUP_SCREEN_KEY];
+  return isUuid(value) ? value : undefined;
+}
+
+/**
+ * Values to write, or a function that derives them from the settings document
+ * read for the write, so a change computed against stale settings is not sent.
+ */
+export type SetupChange =
+  SetupValues | ((current: Record<string, unknown>) => SetupValues);
+
+/**
+ * Chooses the setup screen. The previous screen is read from the settings
+ * fetched for the write, so choosing the screen that another session already
+ * chose and confirmed keeps its playback result.
+ */
+export function chooseSetupScreen(id: string): SetupChange {
+  return (current) => screenChoice(setupScreenId(current), id);
+}
+
 /**
  * The guided setup record of the installation, stored as organization
  * settings so it follows the Owner to another browser and Studio address.
@@ -61,12 +85,14 @@ export function useOnboardingState(enabled = true) {
   const settings = useQuery({ ...settingsQueries.organization(), enabled });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
-  const save = async (values: SetupValues) => {
+  const save = async (change: SetupChange) => {
     setSaving(true);
     setError(undefined);
     try {
       for (let attempt = 0; attempt < 2; attempt += 1) {
         const current = await api.settings();
+        const values =
+          typeof change === "function" ? change(current.values) : change;
         try {
           const updated = await api.updateSettings(
             current.revision,
@@ -93,10 +119,9 @@ export function useOnboardingState(enabled = true) {
     }
   };
   const values = settings.data?.values;
-  const screenId = values?.[SETUP_SCREEN_KEY];
   return {
     state: readState(values),
-    screenId: isUuid(screenId) ? screenId : undefined,
+    screenId: setupScreenId(values),
     firstPlayback: readFirstPlayback(values),
     loading: settings.isPending,
     complete: (state: "completed" | "dismissed") =>
