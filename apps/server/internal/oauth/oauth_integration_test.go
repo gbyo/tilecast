@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
+	"errors"
 	"os"
 	"testing"
 	"time"
@@ -169,6 +170,41 @@ func TestApproveExchangeRefreshReuseRevoke(t *testing.T) {
 	}
 	if _, err := service.RevokeCredential(ctx, rotated.RefreshToken); err != nil {
 		t.Fatalf("revoke after reuse: %v", err)
+	}
+}
+
+// TestFailedExchangeConsumesTheCode proves a code is single-use even when
+// its exchange fails: a wrong client, redirect URI, or verifier is refused
+// with its own error, and the code is gone afterwards.
+func TestFailedExchangeConsumesTheCode(t *testing.T) {
+	service, userID := testService(t)
+	ctx := context.Background()
+	verifier, challenge := pkce(t)
+	const redirect = "http://127.0.0.1:8471/callback"
+	for _, tc := range []struct {
+		name             string
+		client, redirect string
+		verifier         string
+		want             error
+	}{
+		{"another client", ClientMCP, redirect, verifier, ErrClientMismatch},
+		{"another redirect", ClientCLI, "http://127.0.0.1:9999/callback", verifier, ErrRedirectMismatch},
+		{"wrong verifier", ClientCLI, redirect, "wrong-verifier", ErrPKCEFailed},
+	} {
+		req, err := service.ValidateAuthorize(ctx, ClientCLI, redirect, "read", "s", challenge, "S256")
+		if err != nil {
+			t.Fatal(err)
+		}
+		code, err := service.Approve(ctx, userID, req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := service.Exchange(ctx, tc.client, code, tc.redirect, tc.verifier); !errors.Is(err, tc.want) {
+			t.Fatalf("%s: err = %v, want %v", tc.name, err, tc.want)
+		}
+		if _, _, err := service.Exchange(ctx, ClientCLI, code, redirect, verifier); !errors.Is(err, ErrCodeExpired) {
+			t.Fatalf("%s: correct exchange after a failure: err = %v, want %v", tc.name, err, ErrCodeExpired)
+		}
 	}
 }
 
