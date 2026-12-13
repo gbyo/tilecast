@@ -111,6 +111,8 @@ The report shows expected, confirmed and missed screen-minutes, the compliance p
 
 `GET /api/v1/activity/screens/{id}/timeline` merges one screen's whole history into a single ordered stream: state intervals, playback sessions, reported events, incident lifecycle, and administrative changes. It is filterable by domain and carries a current-status header — presentation, item, incident, last healthy playback, last manifest activation, last heartbeat, Player version, and the same four-state health classification the fleet-health section uses, so the two pages cannot disagree about one screen.
 
+The status header also gives the active and pending manifest versions from the last Player status, and `presentationSession`: the open root presentation session (`sessionType` `presentation`) that the Player last started. It names the presentation type and ID, the start time, the manifest version at start, the trigger and the takeover. A closed session or a child item session is never reported there. Guided setup uses these fields for its [playback evidence rule](records/first-display-setup.md#playback-evidence-rule).
+
 ## Player telemetry
 
 Telemetry is bounded in three ways, because the failure mode of fleet telemetry is unbounded growth.

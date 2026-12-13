@@ -471,7 +471,7 @@ export const STEPS = {
     title: "Put content on the screen",
     summary:
       "Publish a Playlist, assign it to the display and check playback in Studio and on the screen.",
-    href: "getting-started/#verify-the-first-playback",
+    href: "getting-started/#show-something-and-check-playback",
   },
   "production-readiness": {
     id: "production-readiness",

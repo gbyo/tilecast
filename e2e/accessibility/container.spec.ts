@@ -1,16 +1,98 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Page,
+} from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
-import { csrfToken } from "../support/demo";
 
-// The test acts as a Player only for the pairing protocol. No renderer
-// runs here, so the guide must never report confirmed playback.
-test("fresh Container installation through assignment and manifest delivery", async ({
-  page,
-  request,
-}) => {
-  await page.setViewportSize({ width: 375, height: 812 });
+// A fresh Container installation, set up through guided setup in Studio up to
+// confirmed playback. No Player Runtime runs here. The test speaks the Player
+// protocol itself: it pairs, enrolls, downloads the manifest, and posts
+// heartbeats and Activity events with its device credential. That evidence
+// is SIMULATED. It shows how Studio and the Server judge Player reports, not
+// that a Player shows anything on a display.
+
+const WCAG = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"];
+
+async function audit(page: Page) {
+  const result = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  expect(result.violations.map((item) => item.id)).toEqual([]);
+}
+
+/** The simulated Player. It keeps the device credential only in memory. */
+class SimulatedPlayer {
+  private sequence = 0;
+  constructor(
+    private readonly request: APIRequestContext,
+    private readonly credential: string,
+  ) {}
+
+  private get headers() {
+    return { Authorization: "Bearer " + this.credential };
+  }
+
+  async manifest() {
+    const response = await this.request.get("/api/v1/player/manifest", {
+      headers: this.headers,
+    });
+    expect(response.ok()).toBe(true);
+    return (await response.json()).data as { manifestVersion: number };
+  }
+
+  async heartbeat(status: Record<string, unknown>) {
+    const response = await this.request.post("/api/v1/player/heartbeat", {
+      headers: this.headers,
+      data: {
+        screenWidth: 1920,
+        screenHeight: 1080,
+        playerVersion: "1.0.0",
+        ...status,
+      },
+    });
+    expect(response.ok()).toBe(true);
+  }
+
+  async presentation(
+    eventType: "presentation.started" | "presentation.stopped",
+    session: string,
+    presentationId: string,
+    manifestVersion: number,
+  ) {
+    this.sequence += 1;
+    const started = eventType === "presentation.started";
+    const response = await this.request.post("/api/v1/player/activity-events", {
+      headers: this.headers,
+      data: {
+        events: [
+          {
+            id: randomUUID(),
+            sequence: this.sequence,
+            eventType,
+            occurredAt: new Date().toISOString(),
+            playerTimezone: "America/Chicago",
+            sessionType: "presentation",
+            presentationType: "playlist",
+            presentationId,
+            activitySessionId: session,
+            manifestVersion,
+            ...(started
+              ? { trigger: "direct", result: "playing" }
+              : {
+                  terminalReason: "direct_assignment_change",
+                  result: "partial",
+                }),
+          },
+        ],
+      },
+    });
+    expect(response.status()).toBe(202);
+  }
+}
+
+async function createInstallation(page: Page) {
   await page.goto("/");
   await page.getByLabel("Organization name").fill("Community Library");
   await page.keyboard.press("Enter");
@@ -23,26 +105,14 @@ test("fresh Container installation through assignment and manifest delivery", as
   await expect(
     page.getByRole("heading", { name: "Review and create" }),
   ).toBeFocused();
-  const audit = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect(audit.violations.map((item) => item.id)).toEqual([]);
+  await audit(page);
   await page.getByRole("button", { name: "Create installation" }).click();
   await expect(page).toHaveURL(/\/welcome$/);
-  await expect(page.getByText("Database")).toBeVisible();
-  await expect(page.getByText("Tilecast Supervisor")).toHaveCount(0);
-  const next = page.getByRole("button", { name: "Continue", exact: true });
-  await next.click();
-  await expect(
-    page.getByText(/This address works only on the server/),
-  ).toBeVisible();
-  await next.click();
-  await page.reload();
-  await expect(page.getByRole("radio", { name: /Android TV/ })).toBeVisible();
-  await page.getByRole("button", { name: "Finish later" }).click();
-  await page.getByRole("button", { name: "Continue setup" }).click();
-  await page.getByRole("button", { name: "I have a pairing code" }).click();
+}
 
+async function pairAndEnroll(page: Page, request: APIRequestContext) {
+  await page.getByRole("radio", { name: /Android TV/ }).check();
+  await page.getByRole("button", { name: "I have a pairing code" }).click();
   const identity = (await (await request.get("/api/v1/system/identity")).json())
     .data;
   const sessions = "/api/v1/player/pairing-sessions";
@@ -71,9 +141,11 @@ test("fresh Container installation through assignment and manifest delivery", as
   await page.getByRole("button", { name: "Approve and pair" }).click();
   await expect(page.getByRole("heading", { name: /approved/ })).toBeVisible();
   await page.getByRole("button", { name: "Done", exact: true }).click();
+  // Approved but not enrolled: the step says so and keeps the screen.
   await expect(
-    page.getByText("Awaiting player", { exact: true }),
+    page.getByText(/Approved\. Waiting for the Player to finish connecting/),
   ).toBeVisible();
+
   const claim = await request.get(sessions + "/" + pairing.id, {
     headers: { Authorization: "Pairing " + pairing.pollSecret },
   });
@@ -85,76 +157,180 @@ test("fresh Container installation through assignment and manifest delivery", as
     },
   });
   expect(enrolled.status()).toBe(201);
-  await expect(page.getByText("Awaiting player", { exact: true })).toHaveCount(
-    0,
-  );
-  await expect(page.getByRole("button", { name: "Open screen" })).toBeVisible();
-  await next.click();
-  await page.getByRole("button", { name: "Open Tilecast Studio" }).click();
-  await expect(page.getByText("2 of 4 steps complete")).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Open media library" }),
-  ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Open screen" })).toBeVisible();
-  await expect(page.getByText("4 of 4 steps complete")).toHaveCount(0);
+  return (await enrolled.json()).data as {
+    screenId: string;
+    deviceCredential: string;
+  };
+}
 
-  await page.getByRole("link", { name: "Open media library" }).click();
+const stage = (page: Page, name: string) =>
+  page
+    .getByRole("list", { name: "Playback stages" })
+    .getByRole("listitem")
+    .filter({ hasText: name });
+
+async function settingValues(page: Page) {
+  const data = (await (await page.request.get("/api/v1/settings")).json()).data;
+  return (data.values ?? data) as Record<string, unknown>;
+}
+
+async function assignedPlaylist(page: Page, screenId: string) {
+  const response = await page.request.get(
+    `/api/v1/screens/${screenId}/playlist-assignment`,
+  );
+  return (await response.json()).data as {
+    playlistId: string;
+    manifestVersion: number;
+  };
+}
+
+test("fresh Container installation through confirmed playback", async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await createInstallation(page);
+
+  await expect(page.getByText("Database")).toBeVisible();
+  await expect(page.getByText("Tilecast Supervisor")).toHaveCount(0);
+  const next = page.getByRole("button", { name: "Continue", exact: true });
+  await next.click();
+  await expect(
+    page.getByText(/This address works only on the server/),
+  ).toBeVisible();
+  await next.click();
+
+  // Reloading resumes at the screen step.
+  await page.reload();
+  await expect(page.getByRole("radio", { name: /Android TV/ })).toBeVisible();
+  const { screenId, deviceCredential } = await pairAndEnroll(page, request);
+  const player = new SimulatedPlayer(request, deviceCredential);
+  await player.heartbeat({ playbackState: "idle" });
+  await expect(page.getByText("The Player is connected.")).toBeVisible({
+    timeout: 20_000,
+  });
+  const screen = (
+    await (await page.request.get(`/api/v1/screens/${screenId}`)).json()
+  ).data as { name: string };
+  await audit(page);
+  await next.click();
+
+  // Content: upload a photo, name the playlist, publish and assign it.
+  await expect(
+    page.getByRole("heading", { name: "Choose what to show" }),
+  ).toBeVisible();
+  await expect(page.getByText(screen.name).first()).toBeVisible();
+  await page.getByRole("radio", { name: /Upload photos or videos/ }).check();
   await page
-    .getByLabel("Choose media files")
+    .locator('input[type="file"]')
+    .first()
     .setInputFiles(
       join(__dirname, "../../apps/dashboard/public/apple-touch-icon.png"),
     );
-  await expect
-    .poll(
-      async () => {
-        const assets = await page.request.get("/api/v1/assets?status=ready");
-        return (await assets.json()).data.total;
-      },
-      { timeout: 30_000 },
-    )
-    .toBe(1);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/");
-  await expect(page.getByText("3 of 4 steps complete")).toBeVisible();
-  await page.goto("/playlists?create=1");
-  const create = page.getByRole("dialog", {
-    name: "Create playlist",
-    exact: true,
+  const publish = page.getByRole("button", {
+    name: `Publish and show on ${screen.name}`,
   });
-  await create.getByLabel("Name", { exact: true }).fill("First display");
-  await create
-    .getByRole("button", { name: "Create playlist", exact: true })
-    .click();
-  await expect(page).toHaveURL(/\/playlists\/[0-9a-f-]+$/);
-  const playlistId = new URL(page.url()).pathname.split("/").at(-1);
-  await page.getByRole("button", { name: "Add content", exact: true }).click();
-  const picker = page.getByRole("dialog", {
-    name: "Choose content",
-    exact: true,
-  });
-  await picker.getByRole("checkbox", { name: /apple-touch-icon/ }).check();
-  await picker.getByRole("button", { name: "Add to playlist (1)" }).click();
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
-  await expect(page.getByText("Published", { exact: true })).toBeVisible();
+  await expect(publish).toBeEnabled({ timeout: 30_000 });
+  await page.getByLabel("Playlist name").fill("First display");
+  await audit(page);
+  await publish.click();
+  await expect(
+    page.getByRole("heading", { name: "Check playback" }),
+  ).toBeVisible();
 
-  const { screenId, deviceCredential } = (await enrolled.json()).data;
-  const assigned = await page.request.put(
-    `/api/v1/screens/${screenId}/playlist-assignment`,
-    {
-      headers: { "X-CSRF-Token": await csrfToken(page.request) },
-      data: { playlistId },
-    },
+  const assignment = await assignedPlaylist(page, screenId);
+  expect(assignment.playlistId).toMatch(/^[0-9a-f-]{36}$/);
+  await expect(stage(page, "Content set for this screen")).toContainText(
+    "complete",
   );
-  expect(assigned.ok()).toBe(true);
-  const manifest = await request.get("/api/v1/player/manifest", {
-    headers: { Authorization: "Bearer " + deviceCredential },
+
+  // Downloading the manifest is not synchronization.
+  const manifest = await player.manifest();
+  expect(manifest.manifestVersion).toBeGreaterThanOrEqual(
+    assignment.manifestVersion,
+  );
+  await expect(stage(page, "Content received by the Player")).not.toContainText(
+    "complete",
+  );
+
+  // Activation without a playback report is not playback.
+  await player.heartbeat({
+    activeManifestVersion: manifest.manifestVersion,
+    playbackState: "playing",
   });
-  expect(manifest.ok()).toBe(true);
-  const { directFallbackPlaylist, assets } = (await manifest.json()).data;
-  expect(directFallbackPlaylist?.id).toBe(playlistId);
-  expect(directFallbackPlaylist.items).toHaveLength(1);
-  expect(assets).toHaveLength(1);
-  await page.goto("/");
-  await expect(page.getByText("3 of 4 steps complete")).toBeVisible();
-  await expect(page.getByText("4 of 4 steps complete")).toHaveCount(0);
+  await expect(stage(page, "Content activated")).toContainText("complete", {
+    timeout: 20_000,
+  });
+  await expect(page.getByText("Playback confirmed")).toHaveCount(0);
+
+  // A report for other content is not playback of this playlist.
+  const other = randomUUID();
+  await player.presentation(
+    "presentation.started",
+    "root-other",
+    other,
+    manifest.manifestVersion,
+  );
+  await expect(
+    page.getByText(
+      "The Player reports different content. Waiting for it to switch.",
+    ),
+  ).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("Playback confirmed")).toHaveCount(0);
+
+  await player.presentation(
+    "presentation.stopped",
+    "root-other",
+    other,
+    manifest.manifestVersion,
+  );
+  await player.presentation(
+    "presentation.started",
+    "root-first",
+    assignment.playlistId,
+    manifest.manifestVersion,
+  );
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Playback confirmed" }),
+  ).toBeVisible({ timeout: 20_000 });
+  await audit(page);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await audit(page);
+  await page.emulateMedia({ colorScheme: "light" });
+
+  await page.getByRole("button", { name: "Finish setup" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  const values = await settingValues(page);
+  expect(values["onboarding.state"]).toBe("completed");
+  expect(values["onboarding.screen_id"]).toBe(screenId);
+  expect(values["onboarding.first_playback"]).toBe("reported");
+  await expect(page.getByText(/of 4 steps complete/)).toHaveCount(0);
+
+  // The display test uses Quick Present and leaves the assignment alone.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/welcome?step=content");
+  await page.getByRole("radio", { name: /Test the display/ }).check();
+  const start = page.getByRole("button", {
+    name: `Show test image on ${screen.name}`,
+  });
+  await start.click();
+  await expect(page.getByText(/The test image is showing until/)).toBeVisible({
+    timeout: 30_000,
+  });
+  expect((await assignedPlaylist(page, screenId)).playlistId).toBe(
+    assignment.playlistId,
+  );
+  // The playback step shows the running test and stops it.
+  await expect(
+    page.getByRole("heading", { name: "Check playback" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Stop test" }).click();
+  await expect(page.getByRole("button", { name: "Stop test" })).toHaveCount(0);
+  await page.goto("/welcome?step=content");
+  await page.getByRole("radio", { name: /Test the display/ }).check();
+  await expect(start).toBeVisible();
+  // Opening setup again does not reset the finished record.
+  expect((await settingValues(page))["onboarding.first_playback"]).toBe(
+    "reported",
+  );
 });

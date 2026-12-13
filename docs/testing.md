@@ -172,13 +172,25 @@ TILECAST_A11Y_DATABASE_URL='postgres://localhost:5432/postgres?sslmode=disable' 
 ```
 
 Run the same command with `TILECAST_A11Y_CONTAINER=1` for Container.
-This test uses a separate empty database and no setup code. It creates the
-Owner, reloads Studio, resumes setup, and approves a pairing request.
-The test client uses the Player API to enroll. Studio uploads an image
-and publishes a Playlist. The test assigns it through the API and checks
-the Player manifest. Playback must stay unconfirmed. Run the suites in
-sequence because they use the same ports. The Dashboard workflow runs
-both. See the [first display audit](records/first-display-setup.md).
+This test uses a separate empty database and no setup code. Demo Mode is
+off. The test creates the Owner, reloads Studio and resumes setup at the
+screen step. It approves a pairing request in Studio. Studio uploads an
+image, names a Playlist, publishes it and assigns it to the setup screen.
+A simulated Player then uses the Player API with its device credential.
+It enrolls, downloads the manifest, and sends heartbeats and Activity
+events. The test checks that a manifest download, an activation without a
+playback report, and a report for other content do not confirm playback.
+Then the Player reports the assigned Playlist and setup confirms playback.
+The test finishes setup and checks the three setup settings. It starts the
+display test and checks that the assignment does not change. Then it stops
+the display test from the playback step. axe-core checks each step, and the
+playback step in light and dark themes. Traces and screenshots are off
+because the test handles pairing secrets.
+
+The simulated Player is not a Player Runtime. The test does not show that
+content appears on a display. Run the suites in sequence because they use
+the same ports. The Dashboard workflow runs both. See the
+[first display audit](records/first-display-setup.md).
 
 The database role must be able to create and drop a database. The suite needs `psql` and Go.
 
