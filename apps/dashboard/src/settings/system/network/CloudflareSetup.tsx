@@ -119,6 +119,12 @@ export function CloudflareSetup({
       report?.recommendation?.address ?? choices[0]?.address ?? "",
     ),
   );
+  // First-run setup adds remote access for staff and promised that screens
+  // at the site keep the local network, so it never offers to turn that off.
+  const keptOrigin =
+    guided && view.network.local.enabled
+      ? view.playerOrigins.find((origin) => origin.kind === "local")?.url
+      : undefined;
   const [acknowledged, setAcknowledged] = useState(false);
   const set = <K extends keyof CloudflareState>(
     key: K,
@@ -243,6 +249,7 @@ export function CloudflareSetup({
           set={set}
           choices={choices}
           hostname={hostname.data?.hostname ?? ""}
+          keptOrigin={keptOrigin}
         />
       ) : null}
       {step === "review" ? (
@@ -656,6 +663,7 @@ function ScreensStep({
   set,
   choices,
   hostname,
+  keptOrigin,
 }: {
   state: CloudflareState;
   set: <K extends keyof CloudflareState>(
@@ -664,8 +672,16 @@ function ScreensStep({
   ) => void;
   choices: ReturnType<typeof addressChoices>;
   hostname: string;
+  /** Local access stays exactly as it is, at this origin. */
+  keptOrigin?: string;
 }) {
   const { t } = useTranslation("system");
+  if (keptOrigin)
+    return (
+      <p className="text-sm text-muted-foreground">
+        {t("network.wizard.localKept", { origin: keptOrigin })}
+      </p>
+    );
   return (
     <FieldGroup>
       <FieldSet>

@@ -296,11 +296,12 @@ test.describe("an installed Managed host", () => {
     );
     await expectAccessible(page, "Cloudflare name");
     await page.getByRole("button", { name: "Check name" }).click();
+    // Screens keep the local network: first-run setup never offers to drop it.
     await expect(
-      page.getByRole("radio", {
-        name: /Screens at this site use the local network/,
-      }),
-    ).toBeChecked();
+      page.getByText(
+        "Screens at this site keep using http://192.168.1.10:8080.",
+      ),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Check", exact: true }).click();
     await expect(
       page.getByText("tilecast-signage-example-org-1a2b3c4d"),
