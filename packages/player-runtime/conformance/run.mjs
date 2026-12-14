@@ -52,9 +52,7 @@ const fixtures =
       ? widgetPerfScenarios()
       : conformanceFixtures;
 if (!["chromium", "wpe", "webview2", "android"].includes(engine)) {
-  console.error(
-    "run: --engine chromium|wpe|webview2|android is required",
-  );
+  console.error("run: --engine chromium|wpe|webview2|android is required");
   process.exit(64);
 }
 
