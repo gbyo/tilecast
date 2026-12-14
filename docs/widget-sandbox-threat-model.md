@@ -112,7 +112,13 @@ Evidence by engine:
 - **Android WebView and WebView2: header pinned, engine run outstanding.**
   Their headers equal the contract and are unit tested, but no run has yet
   shown that the engine enforces the header inside an opaque-origin frame
-  loaded from a custom scheme.
+  loaded from a custom scheme. Android therefore does not report
+  `widget.external-runtime@2` (`externalWidgetRuntime.qualified` is `false`
+  in `apps/player-android/renderer-profile.json`), although it reports
+  component presentation schema 3 for built-in and bundled-plugin Widgets.
+  The Server sends it no executable external Widget, and Android preparation
+  refuses a stored manifest that claims one. Change the flag only together
+  with the evidence this section requires.
 
 Remaining limits:
 

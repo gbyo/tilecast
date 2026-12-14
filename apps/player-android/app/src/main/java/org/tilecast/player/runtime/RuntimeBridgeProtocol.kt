@@ -8,6 +8,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import org.tilecast.player.core.RendererProfile
 
 /** Typed subset of `TilecastRuntimeHostV1` messages crossing the Android bridge.
  *
@@ -156,7 +157,8 @@ object RuntimeBridgeProtocol {
               // Verified sandbox frames are intercepted from the
               // activation's frame grants; the runtime keeps its default
               // iframe-sandbox attribute on top of the served headers.
-              externalFrames:true},
+              // Third-party execution has its own qualification gate.
+              externalFrames:${RendererProfile.EXTERNAL_WIDGET_RUNTIME_QUALIFIED}},
             subscribe:function(listener){
               if(typeof listener!=="function")throw new TypeError("listener must be a function");
               return function(){};
@@ -196,7 +198,8 @@ object RuntimeBridgeProtocol {
         "setup" to false,
         "discovery" to false,
         // Mirrors the bootstrap: verified sandbox frames are intercepted
-        // from the activation's frame grants.
-        "externalFrames" to true,
+        // from the activation's frame grants, once third-party execution
+        // is qualified.
+        "externalFrames" to RendererProfile.EXTERNAL_WIDGET_RUNTIME_QUALIFIED,
     )
 }

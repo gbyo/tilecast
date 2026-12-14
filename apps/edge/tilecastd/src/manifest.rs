@@ -1545,8 +1545,11 @@ mod tests {
                 })
                 .is_ok()
         );
-        assert!(profile::PRESENTATION_SCHEMAS.contains(&2));
-        assert!(profile::PRESENTATION_SCHEMAS.contains(&3));
+        // Baseline schema 1, then every component schema the bundled runtime
+        // applies: a schema the Widget contract adds fails here until Edge
+        // advertises it.
+        assert_eq!(profile::PRESENTATION_SCHEMAS[0], 1);
+        assert_eq!(&profile::PRESENTATION_SCHEMAS[1..], crate::widget_capabilities::COMPONENT_PRESENTATION_SCHEMAS);
         for (kind, version) in [("tilecast.clock", 3), ("tilecast.hologram", 1)] {
             value["widgets"] = component(kind, version);
             let candidate = parse(value.clone()).unwrap();
