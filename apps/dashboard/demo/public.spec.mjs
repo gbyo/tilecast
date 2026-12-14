@@ -259,6 +259,10 @@ test("edit an existing Playlist and reject a stale second tab", async ({
   await other.close();
 });
 test("explain memory-only storage and missing workers", async ({ page }) => {
+  // Let the current document's mocked requests finish before replacing it.
+  // WebKit can reject in-flight Service Worker requests during navigation.
+  // This test exercises storage fallback, not interruption of a request.
+  await page.waitForLoadState("networkidle");
   await page.addInitScript(() =>
     Object.defineProperty(window, "indexedDB", { value: undefined }),
   );
@@ -267,9 +271,11 @@ test("explain memory-only storage and missing workers", async ({ page }) => {
   expect(
     (await api(page, "playlists", "POST", { name: "temporary" })).status,
   ).toBe(201);
+  await page.waitForLoadState("networkidle");
   await page.reload();
   await expect(page.getByText("Interactive demo")).toBeVisible();
   expect((await api(page, "playlists?search=temporary")).data.total).toBe(0);
+  await page.waitForLoadState("networkidle");
   await page.addInitScript(() =>
     Object.defineProperty(navigator, "serviceWorker", { value: undefined }),
   );
