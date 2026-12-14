@@ -53,8 +53,9 @@ The Android host contributes its packaged renderer profile: the
 declarative presentation capabilities from the shared contracts
 generator, the widget capabilities from `widgetctl`, presentation
 schemas 1 and 2, and the packaged feature set. Components with
-schema 3 or unknown capabilities, bundled web widgets, the brand
-bug plugin, and malformed sync or span geometry are incompatible.
+schema 3 or unknown capabilities, bundled web widgets,
+and malformed sync or span geometry are incompatible. Player Core skips
+retired plugins in cached manifests and rejects unknown plugin kinds.
 The one-shot `syncManifest` reconciles the target, prepares its
 verified content, and pins the pending manifest; the instrumented
 `ManifestSyncDeviceTest` proves prepare-once, conditional refetch,

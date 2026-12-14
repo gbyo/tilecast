@@ -61,7 +61,6 @@ pub mod profile {
         "layout-v1",
         "synchronized-playback-v1",
         "span-viewport-v1",
-        "plugin.brand_bug",
         "plugin.countdown_bar",
         "plugin.alert_ticker",
         // Remote web in the isolated tilecast-web-renderer-wpe
@@ -504,7 +503,7 @@ impl Candidate {
             (Some(value), None) | (None, Some(value)) => Some(value),
             (None, None) => None,
         };
-        let (plugins, plugin_aliases, plugin_content) = self.plugins(now_ms)?;
+        let (plugins, plugin_aliases, plugin_content) = self.plugins()?;
         let frames = self.frame_refs()?;
         let finish = |document: PresentationDocument,
                       mut content: Vec<ContentRef>,
@@ -822,7 +821,7 @@ impl Candidate {
 
     /// Supported built-in plugins, their media aliases and content.
     #[allow(clippy::type_complexity)]
-    fn plugins(&self, now_ms: i64) -> Result<(Vec<Value>, Vec<MediaAlias>, Vec<ContentRef>), ManifestError> {
+    fn plugins(&self) -> Result<(Vec<Value>, Vec<MediaAlias>, Vec<ContentRef>), ManifestError> {
         let mut plugins = Vec::new();
         let mut aliases = Vec::new();
         let mut content = Vec::new();
@@ -857,26 +856,8 @@ impl Candidate {
             if !profile::FEATURES.contains(&format!("plugin.{kind}").as_str()) {
                 return Err(ManifestError::Incompatible(Incompatibility::Plugin(kind.chars().take(32).collect())));
             }
-            if kind == "brand_bug"
-                && let Some(config) = plugin.get("config")
-                && let (Some(asset_id), Some(variant_id)) = (
-                    config.get("imageAssetId").and_then(Value::as_str),
-                    config.get("imageVariantId").and_then(Value::as_str),
-                )
-            {
-                let asset = self.asset(asset_id, variant_id).ok_or(ManifestError::Reference)?;
-                aliases.push(MediaAlias {
-                    asset_id: asset.asset_id,
-                    variant_id: asset.variant_id,
-                    uri: text(&content_uri(&asset.digest))?,
-                });
-                if !content.iter().any(|existing: &ContentRef| existing.sha256 == asset.digest) {
-                    content.push(Self::content_ref(asset)?);
-                }
-            }
             plugins.push(plugin.clone());
         }
-        let _ = now_ms;
         Ok((plugins, aliases, content))
     }
 }
@@ -1533,15 +1514,15 @@ mod tests {
     }
 
     #[test]
-    fn brand_bug_media_is_aliased_and_part_of_the_activation() {
+    fn retired_brand_bug_never_gets_a_media_grant() {
         let mut value = manifest();
         value["plugins"] = serde_json::json!([{"id": ITEM, "type": "brand_bug", "version": 1,
             "config": {"corner": "top-right", "imageAssetId": ASSET, "imageVariantId": VARIANT}}]);
         let candidate = parse(value).unwrap();
         let resolved = candidate.presentation(1_000).unwrap();
-        assert_eq!(resolved.plugins.len(), 1);
-        assert_eq!(resolved.plugin_aliases.len(), 1);
-        assert_eq!(resolved.plugin_aliases[0].asset_id.to_string(), ASSET);
+        assert!(!profile::FEATURES.contains(&"plugin.brand_bug"));
+        assert!(resolved.plugins.is_empty());
+        assert!(resolved.plugin_aliases.is_empty());
     }
 
     #[test]

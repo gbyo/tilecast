@@ -485,11 +485,11 @@ mod tests {
     }
 
     #[test]
-    fn brand_bug_plugin_is_incompatible_but_siblings_pass() {
+    fn unknown_plugin_is_incompatible_but_siblings_pass() {
         let mut document = manifest();
-        document["plugins"] = json!([{"id": "p1", "type": "brand_bug", "version": 1, "config": {}}]);
+        document["plugins"] = json!([{"id": "p1", "type": "unknown_plugin", "version": 1, "config": {}}]);
         let found = check(document);
-        assert_eq!(found, vec![Incompatibility::Plugin("brand_bug".to_owned())]);
+        assert_eq!(found, vec![Incompatibility::Plugin("unknown_plugin".to_owned())]);
         assert_eq!(found[0].code(), "presentation_incompatible_plugin");
 
         let mut document = manifest();
@@ -906,7 +906,7 @@ mod tests {
         let dir = tempfile::tempdir().expect("tempdir");
         let (core, store) = scratch_parts(dir.path()).await;
         let mut document = manifest();
-        document["plugins"] = json!([{"id": "p1", "type": "brand_bug", "version": 1, "config": {}}]);
+        document["plugins"] = json!([{"id": "p1", "type": "unknown_plugin", "version": 1, "config": {}}]);
         let unreachable = json!({"error": {"code": "not_found", "message": "unused"}});
         let (base, task) = canned_server(document, unreachable).await;
         let server = verified(&base).await;
@@ -981,7 +981,7 @@ mod tests {
         let dir = tempfile::tempdir().expect("tempdir");
         let (core, store) = scratch_parts(dir.path()).await;
         let mut document = manifest();
-        document["plugins"] = json!([{"id": "p1", "type": "brand_bug", "version": 1, "config": {}}]);
+        document["plugins"] = json!([{"id": "p1", "type": "unknown_plugin", "version": 1, "config": {}}]);
         let unreachable = json!({"error": {"code": "not_found", "message": "unused"}});
         let (base, task) = canned_server(document, unreachable).await;
         let server = verified(&base).await;
