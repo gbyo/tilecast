@@ -919,6 +919,14 @@ pub async fn prepare<P: SourcePlan>(
 mod tests {
     use super::*;
 
+    /// Whether an activation of `document` requires the renderer `feature`.
+    fn requires_feature(document: &PresentationDocument, feature: &str) -> bool {
+        let value = serde_json::to_value(document).expect("document");
+        player_core::presentation_requirements(&value, None).expect("requirements").into_iter().any(|requirement| {
+            matches!(requirement, player_core::RendererRequirement::Feature(name) if name.as_str() == feature)
+        })
+    }
+
     const SCREEN: &str = "c791e841-b6ab-4e3f-a9f5-3b763cb47bd9";
     const ASSET: &str = "844f4a48-a47c-4fbd-8a84-f8d61cc64b6a";
     const VARIANT: &str = "46784d73-3daf-45cf-8ff0-7cb4a3d12852";
@@ -1207,8 +1215,9 @@ mod tests {
         // The fallback image travels as content, like any other media.
         assert_eq!(website["fallbackSrc"], format!("tcmedia://sha256/{DIGEST}"));
         assert!(resolved.content.iter().any(|reference| reference.sha256.to_hex() == DIGEST));
-        let features = resolved.document.required_features();
-        assert!(features.contains(&"website") && features.contains(&"remote-web-v1"));
+        assert!(
+            requires_feature(&resolved.document, "website") && requires_feature(&resolved.document, "remote-web-v1")
+        );
     }
 
     #[test]
@@ -1247,9 +1256,8 @@ mod tests {
             requires,
             &vec![PresentationFeature::RemoteWebV1, PresentationFeature::Website, PresentationFeature::Youtube]
         );
-        let features = resolved.document.required_features();
         for feature in ["remote-web-v1", "website", "youtube"] {
-            assert!(features.contains(&feature), "{feature}");
+            assert!(requires_feature(&resolved.document, feature), "{feature}");
         }
         assert!(resolved.projection.is_some(), "the runtime projects the Widgets");
     }
@@ -1279,7 +1287,7 @@ mod tests {
             requires,
             &vec![PresentationFeature::SpanViewportV1, PresentationFeature::RemoteWebV1, PresentationFeature::Youtube]
         );
-        assert!(resolved.document.required_features().contains(&"span-viewport-v1"));
+        assert!(requires_feature(&resolved.document, "span-viewport-v1"));
     }
 
     #[test]
@@ -1348,7 +1356,7 @@ mod tests {
             Some(serde_json::json!({"x": 1920, "y": 0, "width": 1920, "height": 1080, "rotation": 0, "order": 2,
                 "canvasWidth": 3840, "canvasHeight": 1080, "bezelLeft": 12}))
         );
-        assert!(resolved.document.required_features().contains(&"span-viewport-v1"));
+        assert!(requires_feature(&resolved.document, "span-viewport-v1"));
 
         for (key, bad) in [
             (

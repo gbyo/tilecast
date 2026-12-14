@@ -127,7 +127,53 @@ impl ConnectedRendererProfile {
     pub fn widget_components(&self) -> Vec<(String, u32)> {
         self.0.widget_components.iter().map(|(name, version)| (name.as_str().to_owned(), *version)).collect()
     }
+
+    /// This connection's support inside the installed release. A live
+    /// process cannot extend release support, so anything the release does
+    /// not ship is dropped, and a capability version above the release's is
+    /// lowered to the release's version. This is what a host advertises.
+    pub fn within(&self, packaged: &PackagedRendererProfile) -> Self {
+        let clip = |live: &BTreeMap<ShortToken, u32>, release: &BTreeMap<ShortToken, u32>| {
+            live.iter()
+                .filter_map(|(name, version)| release.get(name).map(|ceiling| (name.clone(), (*version).min(*ceiling))))
+                .collect()
+        };
+        let release = &packaged.0;
+        Self(RendererSupport {
+            features: self.0.features.intersection(&release.features).cloned().collect(),
+            presentation_schemas: self
+                .0
+                .presentation_schemas
+                .intersection(&release.presentation_schemas)
+                .copied()
+                .collect(),
+            declarative: clip(&self.0.declarative, &release.declarative),
+            widget_components: clip(&self.0.widget_components, &release.widget_components),
+        })
+    }
+
+    /// The heartbeat's single capability table: the declarative
+    /// capabilities with the Widget components on top of them. `web.remote`
+    /// is not in it, because the heartbeat reports remote web as
+    /// `webRuntimeVersion`.
+    pub fn capability_table(&self) -> BTreeMap<String, u32> {
+        self.0
+            .declarative
+            .iter()
+            .chain(&self.0.widget_components)
+            .filter(|(name, _)| name.as_str() != WEB_REMOTE_CAPABILITY)
+            .map(|(name, version)| (name.as_str().to_owned(), *version))
+            .collect()
+    }
+
+    /// The `web.remote` version this connection supports, if any.
+    pub fn web_remote_version(&self) -> Option<u32> {
+        self.0.declarative.iter().find(|(name, _)| name.as_str() == WEB_REMOTE_CAPABILITY).map(|(_, version)| *version)
+    }
 }
+
+/// The declarative capability of remote web in an isolated helper or view.
+pub const WEB_REMOTE_CAPABILITY: &str = "web.remote";
 
 #[cfg(test)]
 mod tests {
@@ -184,5 +230,41 @@ mod tests {
             RendererSupport::new(BTreeSet::new(), (1..=257).collect(), BTreeMap::new(), BTreeMap::new()),
             Err(RendererProfileError::TooLarge)
         );
+    }
+
+    #[test]
+    fn advertised_support_stays_inside_the_release() {
+        let token = |name: &str| ShortToken::new(name).unwrap();
+        let release = PackagedRendererProfile(
+            RendererSupport::new(
+                BTreeSet::from([token("image"), token("video")]),
+                BTreeSet::from([1, 2]),
+                BTreeMap::from([(token("content.text"), 1), (token("web.remote"), 3)]),
+                BTreeMap::from([(name(), 2)]),
+            )
+            .unwrap(),
+        );
+        let live = ConnectedRendererProfile(
+            RendererSupport::new(
+                BTreeSet::from([token("image"), token("youtube")]),
+                BTreeSet::from([1, 2, 99]),
+                BTreeMap::from([(token("content.text"), 4), (token("web.remote"), 3), (token("future"), 1)]),
+                BTreeMap::from([(name(), 1)]),
+            )
+            .unwrap(),
+        );
+        let advertised = live.within(&release);
+        assert!(advertised.0.supports_feature("image") && !advertised.0.supports_feature("youtube"));
+        assert_eq!(advertised.presentation_schemas(), vec![1, 2]);
+        // A newer live version is lowered to the release; an older one stays.
+        assert_eq!(advertised.declarative_capabilities(), vec![("content.text".into(), 1), ("web.remote".into(), 3)]);
+        assert_eq!(advertised.widget_components(), vec![(name().as_str().to_owned(), 1)]);
+        // The heartbeat reports remote web on its own.
+        assert_eq!(
+            advertised.capability_table(),
+            BTreeMap::from([("content.text".to_owned(), 1), (name().as_str().to_owned(), 1)])
+        );
+        assert_eq!(advertised.web_remote_version(), Some(3));
+        assert_eq!(ConnectedRendererProfile(RendererSupport::default()).web_remote_version(), None);
     }
 }

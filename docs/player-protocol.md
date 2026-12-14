@@ -8,6 +8,15 @@ A heartbeat that omits all presentation capability fields keeps the last report.
 An explicit empty schema list or capability map clears that part of the report.
 A reduced WebSocket status must not clear the stored presentation capabilities.
 
+Edge and Android report the support of their last Runtime ready report, inside
+the installed release. A capability that the release does not ship is not
+reported, and a version above the release's version is lowered to it. A
+renderer restart or a WebView reconnect does not change the report, because
+renderer health is reported separately. `web.remote` is reported as
+`webRuntimeVersion`, never in `nativePresentationCapabilities`. Before a
+Runtime is ready for the first time, Edge reports its installed release and
+Android reports schema 1 with its earlier capability table.
+
 ## Website URL variables (`web.remote` 3)
 
 A Player that reports `webRuntimeVersion` 3 can expand URL variables in a Website.
