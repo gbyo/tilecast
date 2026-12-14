@@ -27,7 +27,7 @@ var browserCapabilities = []BrowserCapability{
 	{ID: "install.pwa", Label: "Installed app", Status: "supported", Note: "Chrome and Microsoft Edge can install each Browser Player as its own app."},
 	{ID: "playback.synchronized", Label: "Synchronized playback", Status: "conditional", Note: "Display Groups require a foreground tab and a valid Server playback time. Span video requires prepared panels."},
 	{ID: "capture.watch_live", Label: "Watch Live and screenshots", Status: "unsupported", Note: "A browser cannot capture its own display without a user prompt."},
-	{ID: "website.privileged", Label: "Websites and YouTube", Status: "unsupported", Note: "Browser Player v1 has no isolated Website surface. The browser frame boundary is not weakened."},
+	{ID: "website.privileged", Label: "Websites and YouTube", Status: "conditional", Note: "Each surface is a sandboxed frame that can go only to its approved hosts. The disabled and first-party cookie policies need credentialless frames, which Chrome and Microsoft Edge provide. The Player refuses a custom user agent and a scroll position. YouTube uses the IFrame Player API from an isolated frame."},
 	{ID: "display.cec_ddc", Label: "Display control (CEC and DDC)", Status: "unsupported", Note: "A web page cannot control the display."},
 	{ID: "device.reboot", Label: "Device restart", Status: "unsupported", Note: "A web page cannot restart the device."},
 	{ID: "updates.native", Label: "Player updates", Status: "not_applicable", Note: "The server supplies the Browser Player. Update targeting excludes it."},

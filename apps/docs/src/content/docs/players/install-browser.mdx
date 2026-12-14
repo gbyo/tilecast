@@ -48,6 +48,18 @@ Only one tab can actively own a Browser Player slot. If the same Screen is opene
 
 Keep the Player in the foreground on every Screen. A Browser Player joins the current position in a Display Group when it starts or resumes. For a Span video wall, wait for the Server to prepare the video for each panel. Check the timing on your displays before you use a wall in production.
 
+## Websites and YouTube
+
+A Browser Player plays Website Apps and YouTube in Chrome and Microsoft Edge, fullscreen or in a Layout zone, up to four at a time. Each page runs in a locked-down frame that can't open popups, download files, or leave the hosts you allowed.
+
+Some Website settings can't be enforced by a browser, so a Browser Player refuses them and shows the Website's failure behavior instead:
+
+- A custom user agent
+- A scroll position
+- **Disabled** or **First-party** cookies in a browser that can't keep the page's data out of the browser profile. Firefox and Safari can't. Use Chrome or Edge, or choose **First-party and third-party**.
+
+A Browser Player can't tell when a site refuses to be embedded. The page area shows the browser's error page while the item plays. Open each site on the Browser Player before you rely on it. **Clear website data** isn't available for a Browser Screen; clear site data in the browser's settings instead.
+
 ## What a Browser Player can't do
 
 A web page can't control the computer or the TV, so these are unavailable:
@@ -55,7 +67,6 @@ A web page can't control the computer or the TV, so these are unavailable:
 - Watch Live and screenshots
 - Display control (CEC and DDC)
 - Restart the device
-- Websites and YouTube
 - Player updates. Tilecast Server supplies the Player, so a Browser Screen isn't part of Player update targeting.
 
 The optional [Browser Companion](../browser-companion/) extension is the future path for capabilities a tab cannot reach alone. It currently contributes no capabilities, so a Browser Player stays limited to the list above.

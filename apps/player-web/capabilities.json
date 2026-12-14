@@ -95,8 +95,8 @@
     {
       "id": "website.privileged",
       "label": "Websites and YouTube",
-      "status": "unsupported",
-      "note": "Browser Player v1 has no isolated Website surface. The browser frame boundary is not weakened."
+      "status": "conditional",
+      "note": "Each surface is a sandboxed frame that can go only to its approved hosts. The disabled and first-party cookie policies need credentialless frames, which Chrome and Microsoft Edge provide. The Player refuses a custom user agent and a scroll position. YouTube uses the IFrame Player API from an isolated frame."
     },
     {
       "id": "display.cec_ddc",

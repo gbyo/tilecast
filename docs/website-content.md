@@ -2,7 +2,7 @@
 
 Website assets are configuration records. They are not uploaded or downloadable media.
 
-Website content may play fullscreen as a timed playlist item or appear inside a Layout zone. Its playback follows assignment, group, schedule, and precedence rules. The shared Player Runtime owns presentation; each platform's remote-web host enforces its security boundary. Browser Player does not currently support Website content.
+Website content may play fullscreen as a timed playlist item or appear inside a Layout zone. Its playback follows assignment, group, schedule, and precedence rules. The shared Player Runtime owns presentation; each platform's remote-web host enforces its security boundary. Browser Player supports Website content with the limits in [Browser Player](#browser-player).
 
 Website pages do not operate offline. Downloaded images and videos continue to play when a website is not available.
 
@@ -59,6 +59,8 @@ Android WebView shares cookies and DOM storage in the Tilecast Player applicatio
 
 The Edge Player shows remote pages in an isolated renderer process. See `tilecast-edge-remote-web-threat-review.md` for the isolation design.
 
+Browser Player data rules are in [Browser Player](#browser-player).
+
 The Windows Player shows remote pages in child views of a separate WebView2 environment. The remote environment never registers the `tilecast` or `tcmedia` schemes. Surfaces with `disabled` cookies use a private profile for each surface. Surfaces without DOM storage use a separate profile for each surface. Other surfaces share one profile for each policy.
 
 WebView2 has no file-chooser event. The Windows Player cannot cancel a file dialog from a remote page. Do not assign pages with file inputs to Windows screens.
@@ -70,6 +72,43 @@ Tilecast also does not support OAuth imports, session imports, or JavaScript int
 Owners and Administrators can send a clear-data command from the screen details. The command expires after ten minutes.
 
 The command removes cookies, HTTP cache, DOM storage, history, and temporary WebView state. A complete player reset also removes website data.
+
+## Browser Player
+
+Browser Player shows each Website surface in a single-use container document at `/player/remote-web/<token>` on the Player origin. The Player page registers the container plan with its service worker. The worker serves the container one time and then refuses the path. The Server never serves this path. A Widget or Plugin frame that opens this path gets `404`.
+
+The container response policy sets `frame-src` to the exact approved hosts with the configured scheme. The browser then refuses every navigation and redirect of the page to another host. The browser does not send the refused request. The container reports the refusal as `blocked_navigation`.
+
+The page frame has these limits:
+
+- The frame is sandboxed. The sandbox never contains `allow-popups`, `allow-modals`, `allow-downloads`, or a top-navigation token.
+- `allow-scripts` is set only when JavaScript is enabled.
+- `allow-same-origin` is set only when DOM storage is enabled. Without it, the page has an opaque origin and no cookies or storage.
+- The frame has an empty permissions policy and sends no `Referer`.
+- The page cannot read the container or the Player page.
+
+The browser cannot enforce all native settings. Browser Player refuses these configurations. It does not show them with weaker rules:
+
+| Configuration                                                                  | Failure code              |
+| ------------------------------------------------------------------------------ | ------------------------- |
+| A custom user agent                                                            | `unsupported_user_agent`  |
+| A scroll position other than zero                                              | `unsupported_scroll`      |
+| `disabled` or `first_party` cookies in a browser without credentialless frames | `unsupported_data_policy` |
+
+Cookie policies on Browser Player:
+
+- `disabled` and `first_party`: the page frame is credentialless. The page starts with no browser data. Its data does not go into the browser profile. The browser discards the data when the Player page closes. This is stricter than `first_party` on native Players.
+- `first_and_third_party`: the browser uses its normal rules. Data persists in the browser profile, partitioned by the Player origin.
+
+Browser Player does not run the clear-data command. Clear browser data from the browser settings.
+
+Zoom is a CSS scale of the page frame.
+
+A page that refuses framing with `X-Frame-Options` or `frame-ancestors` cannot be detected. The browser shows its own error document and reports a normal load. Test each page in the browser before assignment.
+
+YouTube plays in the same container type. The container embeds `www.youtube-nocookie.com` with the IFrame Player API (`enablejsapi=1`) and the Player origin. The container sends the API messages itself. No YouTube script runs at the Player origin. The embed gets `autoplay` and `encrypted-media`, and sends the Player origin as its `Referer`. YouTube controls, attribution, and advertisements stay as YouTube shows them. When the browser blocks audible autoplay, the video continues muted.
+
+Browser Player supports four remote web surfaces at the same time.
 
 ## Reliability and offline behavior
 
