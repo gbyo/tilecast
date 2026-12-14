@@ -88,6 +88,26 @@ pub enum RendererProfileMismatch {
 }
 
 impl PackagedRendererProfile {
+    /// The installed release's support as a stable JSON document: sorted
+    /// lists and maps in the four contract namespaces. Hosts compare it with
+    /// the committed cross-player snapshot that the support matrix is
+    /// generated from, so the documentation cannot drift from the code.
+    pub fn describe(&self) -> serde_json::Value {
+        let support = &self.0;
+        let table = |entries: &BTreeMap<ShortToken, u32>| {
+            entries
+                .iter()
+                .map(|(name, version)| (name.as_str().to_owned(), serde_json::Value::from(*version)))
+                .collect::<serde_json::Map<_, _>>()
+        };
+        serde_json::json!({
+            "features": support.features.iter().map(ShortToken::as_str).collect::<Vec<_>>(),
+            "presentationSchemas": support.presentation_schemas.iter().copied().collect::<Vec<_>>(),
+            "declarativeCapabilities": table(&support.declarative),
+            "widgetComponents": table(&support.widget_components),
+        })
+    }
+
     pub fn check(&self, requirement: &RendererRequirement) -> Result<(), RendererProfileMismatch> {
         self.0.supports(requirement).then_some(()).ok_or(RendererProfileMismatch::Packaged)
     }
@@ -162,6 +182,28 @@ mod tests {
         assert_eq!(
             packaged.check_connected(&ConnectedRendererProfile(RendererSupport::default()), &requirement),
             Err(RendererProfileMismatch::Connected)
+        );
+    }
+
+    #[test]
+    fn release_description_is_sorted_and_keeps_namespaces_apart() {
+        let packaged = PackagedRendererProfile(
+            RendererSupport::new(
+                BTreeSet::from([ShortToken::new("video").unwrap(), ShortToken::new("image").unwrap()]),
+                BTreeSet::from([2, 1]),
+                BTreeMap::from([(ShortToken::new("content.text").unwrap(), 1)]),
+                BTreeMap::from([(name(), 2)]),
+            )
+            .unwrap(),
+        );
+        assert_eq!(
+            packaged.describe(),
+            serde_json::json!({
+                "features": ["image", "video"],
+                "presentationSchemas": [1, 2],
+                "declarativeCapabilities": {"content.text": 1},
+                "widgetComponents": {"widget.tilecast.clock": 2},
+            })
         );
     }
 
