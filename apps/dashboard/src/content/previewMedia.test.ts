@@ -5,7 +5,9 @@ describe("previewMediaBlob", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("reads a granted API path with the Studio session", async () => {
-    const fetchMock = vi.fn(async () => new Response(new Blob(["png"])));
+    const fetchMock = vi.fn(() =>
+      Promise.resolve(new Response(new Blob(["png"]))),
+    );
     vi.stubGlobal("fetch", fetchMock);
     const blob = await previewMediaBlob("/api/v1/assets/a/preview");
     expect(await blob?.text()).toBe("png");
@@ -30,14 +32,12 @@ describe("previewMediaBlob", () => {
   it("gives nothing for a failed read", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => new Response(null, { status: 404 })),
+      vi.fn(() => Promise.resolve(new Response(null, { status: 404 }))),
     );
     expect(await previewMediaBlob("/api/v1/assets/a/preview")).toBeNull();
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => {
-        throw new TypeError("offline");
-      }),
+      vi.fn(() => Promise.reject(new TypeError("offline"))),
     );
     expect(await previewMediaBlob("/api/v1/assets/a/preview")).toBeNull();
   });
