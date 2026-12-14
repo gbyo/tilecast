@@ -243,9 +243,10 @@ async function setup(
     validUntilMs: null,
     clockOffsetMs: 0,
   };
-  const reconcile = () =>
+  const reconcile = (reanchor = false) =>
     reconcileSelection(
       {
+        reanchor,
         api: remote.api,
         database,
         files: memory.files,
@@ -271,6 +272,35 @@ beforeEach(() => {
 });
 
 describe("exact-closure reconciliation", () => {
+  it("reanchors unchanged playback after a clock step without rotating grants", async () => {
+    const h = await setup(PLAYLIST_A);
+    await h.reconcile();
+    const previous = await loadActivation(h.database, "slot");
+    h.remote.downloads.length = 0;
+    const offset = 3_600_000;
+    h.remote.manifestSequence([
+      { ...manifest(), serverTime: new Date(clock.ms + offset).toISOString() },
+    ]);
+    const refresh = await h.reconcile(true);
+    expect(refresh.changed && refresh.pluginOnly).toBe(true);
+    const current = await loadActivation(h.database, "slot");
+    expect(current?.activationId).toEqual(previous?.activationId);
+    expect(current?.presentation).toEqual(previous?.presentation);
+    expect(current?.plugins.clockOffsetMs).toBe(offset);
+    expect(current?.policy?.clockOffsetMs).toBe(offset);
+    expect(h.memoryState.clockOffsetMs).toBe(offset);
+    expect(h.remote.downloads).toEqual([]);
+  });
+
+  it("rejects an invalid clock sample before replacing the current policy", async () => {
+    const h = await setup(PLAYLIST_A);
+    await h.reconcile();
+    const previous = await loadActivation(h.database, "slot");
+    h.remote.manifestSequence([{ ...manifest(), serverTime: "invalid" }]);
+    await expect(h.reconcile(true)).rejects.toThrow("Invalid Server time");
+    expect(await loadActivation(h.database, "slot")).toEqual(previous);
+  });
+
   it("downloads only the resources the selected content needs", async () => {
     const h = await setup(PLAYLIST_A);
     const result = await h.reconcile();

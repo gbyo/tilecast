@@ -58,6 +58,8 @@ export interface ReconcileDependencies {
   support(): RuntimeSupportV1 | undefined;
   signal: AbortSignal;
   storeOptions: StoreOptions;
+  /** A clock step or resume invalidated the last accepted offset. */
+  reanchor?: boolean;
   /** The profile-wide lock that serializes preparation and restoration. */
   exclusively<T>(run: () => Promise<T>): Promise<T>;
   now?(): number;
@@ -94,12 +96,14 @@ export async function reconcileSelection(
     // The manifest request establishes the Screen's manifest state, which the
     // selection read depends on, so it cannot run in parallel with it.
     const manifest = await api.request<Manifest>("/api/v1/player/manifest");
+    // Only the manifest round trip brackets its server timestamp.
+    const clockOffsetMs =
+      Date.parse(manifest.serverTime) - (before + now()) / 2;
+    if (!Number.isFinite(clockOffsetMs)) throw new Error("Invalid Server time");
     const [config, selection] = await Promise.all([
       api.request<PlayerConfig>("/api/v1/player/config"),
       api.request<ServerSelection>("/api/v1/player/browser/selection"),
     ]);
-    const clockOffsetMs =
-      Date.parse(manifest.serverTime) - (before + now()) / 2;
     return { manifest, config, selection, clockOffsetMs };
   };
   const isConsistent = ({
@@ -140,6 +144,7 @@ export async function reconcileSelection(
   ]);
   const correctedNow = now() + clockOffsetMs;
   if (
+    !dependencies.reanchor &&
     key === memory.key &&
     (memory.validUntilMs === null || correctedNow < memory.validUntilMs)
   ) {

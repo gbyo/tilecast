@@ -112,6 +112,10 @@ The Browser Host holds an exclusive Web Lock for the active slot.
 A second tab must not connect as a Player.
 Hidden, frozen, unreconciled, or revoked instances cannot report meaningful playback evidence.
 A wall-clock or monotonic-clock discontinuity requires reconciliation and a new timing anchor.
+After a clock change or resume, the Host samples Server time on the manifest
+request. It updates active hours, Activity, Widgets and Plugins even when
+the selection and manifest revision stay the same. The Runtime keeps the
+playing video and its media grants when only the offset changes.
 Timer delay alone does not establish a clock discontinuity.
 
 ### Startup and offline cold start

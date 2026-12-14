@@ -10,7 +10,9 @@ import {
   expectPixel,
   hex,
   launch,
+  nudge,
   pixel,
+  storage,
   Studio,
   type RGB,
 } from "./support";
@@ -149,6 +151,116 @@ test("a video plays from the verified local copy", async ({ page }) => {
     await element.evaluate((node: HTMLVideoElement) => node.currentSrc),
   ).toMatch(/\/player\/media\/\d+\/[a-f0-9-]{36}$/);
 });
+
+test(
+  "installing, revising and removing an overlay keeps the playing video",
+  { tag: "@continuity" },
+  async ({ page }) => {
+    test.setTimeout(150_000);
+    const slot = await screen(page);
+    const video = await studio.uploadAsset(
+      colorVideo("parity-continuity", "0000FF", 120),
+      "video/mp4",
+    );
+    await studio.assign(slot.screenId, {
+      playlistId: await studio.playlist("Continuous video", [
+        { assetId: video, durationMs: 120_000 },
+      ]),
+    });
+    await expectPixel(page, CENTER, BLUE, { tolerance: 40 });
+    const element = await page.locator("video").first().elementHandle();
+    const playback = () =>
+      element.evaluate((node: HTMLVideoElement) => ({
+        connected: node.isConnected,
+        time: node.currentTime,
+        source: node.currentSrc,
+        playing: !node.paused && !node.ended,
+      }));
+    const initial = await playback();
+    const [activation] = (await storage(page)).activations;
+    expect(activation?.activationId).toBeTruthy();
+    let previous = initial.time;
+    const expectContinuity = async () => {
+      await expect
+        .poll(async () => (await playback()).time)
+        .toBeGreaterThan(previous);
+      const current = await playback();
+      expect(current).toMatchObject({
+        connected: true,
+        source: initial.source,
+        playing: true,
+      });
+      previous = current.time;
+      expect((await storage(page)).activations[0]).toMatchObject({
+        activationId: activation!.activationId,
+        generation: activation!.generation,
+      });
+      await expectPixel(page, CENTER, BLUE, { tolerance: 40 });
+    };
+
+    await studio.call("post", "/api/v1/plugins/countdown_bar/install");
+    const path = "/api/v1/plugins/countdown-bar/instances";
+    const document = {
+      name: "Video overlay",
+      message: "Doors open in",
+      scheduleType: "one_time",
+      oneTimeAt: new Date(Date.now() + 600_000).toISOString(),
+      timezone: "UTC",
+      leadTimeSeconds: 900,
+      displayMode: "overlay",
+      targetScope: "screens",
+      targetIds: [slot.screenId],
+    };
+    const instance = await studio.call<{ id: string; revision: number }>(
+      "post",
+      path,
+      document,
+    );
+    await nudge(page);
+    await expect(
+      page.getByText(document.message, { exact: true }),
+    ).toBeVisible();
+    await expectContinuity();
+
+    // Step only the device wall clock. The Server and monotonic clock
+    // continue normally, and no presentation or plugin revision changes.
+    const jumpMs = 3_600_000;
+    await page.evaluate((jump) => {
+      const now = Date.now;
+      Date.now = () => now() + jump;
+    }, jumpMs);
+    await nudge(page);
+    await expect
+      .poll(async () => {
+        const [current] = (await storage(page)).activations;
+        return Math.abs((current?.policy?.clockOffsetMs ?? 0) + jumpMs);
+      })
+      .toBeLessThan(5_000);
+    await expect(
+      page.getByText(document.message, { exact: true }),
+    ).toBeVisible();
+    await expectContinuity();
+
+    const message = "Program starts in";
+    await studio.call("put", `${path}/${instance.id}`, {
+      ...document,
+      expectedRevision: instance.revision,
+      message,
+    });
+    await nudge(page);
+    await expect(page.getByText(message, { exact: true })).toBeVisible();
+    await expect(page.getByText(document.message, { exact: true })).toHaveCount(
+      0,
+    );
+    await expectContinuity();
+
+    await studio.call("delete", `${path}/${instance.id}`);
+    await studio.call("delete", "/api/v1/plugins/countdown_bar/installation");
+    await nudge(page);
+    await expect(page.getByText(message, { exact: true })).toHaveCount(0);
+    await expectContinuity();
+  },
+);
 
 test("a Layout composes an asset zone and a native text element", async ({
   page,
