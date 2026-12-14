@@ -15,7 +15,9 @@ describe("slotShell", () => {
       `<link href="/player/${SLOT}/manifest.webmanifest">`,
     );
     expect(response.status).toBe(200);
-    expect(response.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
+    expect(response.headers.get("Content-Type")).toBe(
+      "text/html; charset=utf-8",
+    );
   });
 
   it("drops headers that describe the original bytes", async () => {
@@ -26,7 +28,7 @@ describe("slotShell", () => {
           "Content-Length": "13",
           "Content-Encoding": "br",
           "Content-Range": "bytes 0-12/13",
-          "ETag": '"original"',
+          ETag: '"original"',
           "Content-Security-Policy": "frame-ancestors 'none'",
           "X-Frame-Options": "DENY",
           "Permissions-Policy": "camera=()",

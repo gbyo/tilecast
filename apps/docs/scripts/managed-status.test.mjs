@@ -91,7 +91,11 @@ test("public installer availability and host support are separate from qualifica
 
 test("approved availability does not grant qualification", () => {
   const approved = { ...launch, decision: "maintainer-approved" };
-  const status = managedStatus({ ...model, stage: "enabled", launch: approved });
+  const status = managedStatus({
+    ...model,
+    stage: "enabled",
+    launch: approved,
+  });
   assert.equal(status.enabled, true);
   assert.ok(status.platforms.every((p) => !p.qualified));
   assert.deepEqual(
