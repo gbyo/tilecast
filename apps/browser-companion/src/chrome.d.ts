@@ -19,6 +19,7 @@ declare namespace chrome {
       tab?: tabs.Tab;
       url?: string;
       origin?: string;
+      frameId?: number;
     }
     type MessageListener = (
       message: unknown,

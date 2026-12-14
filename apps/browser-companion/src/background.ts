@@ -128,7 +128,13 @@ export async function handleBridgeMessage(
   senderTabId: number | undefined,
   request: BridgeRequest,
 ): Promise<BridgeAnswer | undefined> {
-  if (senderUrl === undefined || !isPlayerUrl(senderUrl)) return undefined;
+  if (
+    senderTabId === undefined ||
+    senderUrl === undefined ||
+    !isPlayerUrl(senderUrl)
+  ) {
+    return undefined;
+  }
   const origin = new URL(senderUrl).origin;
   if (!state.origins.includes(origin)) return undefined;
   const parsed = parseCompanionMessage(request.message);
@@ -141,9 +147,19 @@ export async function handleBridgeMessage(
   );
   if (parsed.kind === "companion-handshake") {
     if (parsed.player !== "tilecast-browser-player") return undefined;
-    if (senderTabId === undefined) return undefined;
+    // A different tab must not take over an existing connection ID.
+    if (
+      state.connections.some(
+        (entry) =>
+          entry.connectionId === request.connectionId &&
+          (entry.tabId !== senderTabId || entry.origin !== origin),
+      )
+    ) {
+      return undefined;
+    }
+    // A new document in this tab replaces its previous connection.
     const connections = state.connections.filter(
-      (entry) => entry.connectionId !== request.connectionId,
+      (entry) => entry.tabId !== senderTabId,
     );
     connections.push({
       connectionId: request.connectionId,
@@ -165,7 +181,7 @@ export async function handleBridgeMessage(
     };
   }
   if (!live) return undefined;
-  if (senderTabId !== undefined && senderTabId !== live.tabId) return undefined;
+  if (senderTabId !== live.tabId) return undefined;
   switch (parsed.kind) {
     case "companion-describe":
       return {
@@ -252,6 +268,9 @@ export async function handleBridgeMessage(
 // Synchronous listener registration: the worker may wake for a message
 // with no other module state alive.
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  // The page bridge is registered in the top frame only. Do not accept
+  // requests relayed by extension pages or a nested frame.
+  if (sender.frameId !== 0 || sender.tab?.id === undefined) return;
   void (async () => {
     const state = await loadState();
     const answer = await handleBridgeMessage(

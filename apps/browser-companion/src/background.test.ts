@@ -201,6 +201,56 @@ describe("companion worker", () => {
     ).toBeUndefined();
   });
 
+  it("requires a tab and refuses a cross-tab handshake takeover", async () => {
+    const state = stateWith(fakeProvider());
+    const handshake = (connectionId: string) => ({
+      connectionId,
+      message: {
+        source: "tilecast-companion",
+        kind: "companion-handshake",
+        protocol: 1,
+        connectionId,
+        player: "tilecast-browser-player",
+        hostVersion: "1.0",
+      },
+    });
+    expect(
+      await background.handleBridgeMessage(
+        state, PLAYER_URL, undefined, handshake("c1"),
+      ),
+    ).toBeUndefined();
+    expect(
+      await background.handleBridgeMessage(
+        state, PLAYER_URL, 7, handshake("c1"),
+      ),
+    ).toBeDefined();
+    expect(
+      await background.handleBridgeMessage(
+        state, PLAYER_URL, 8, handshake("c1"),
+      ),
+    ).toBeUndefined();
+    expect(
+      await background.handleBridgeMessage(
+        state, PLAYER_URL, 7, handshake("c2"),
+      ),
+    ).toBeDefined();
+    expect(state.connections.map((entry) => entry.connectionId)).toEqual([
+      "c2",
+    ]);
+    expect(
+      await background.handleBridgeMessage(state, PLAYER_URL, undefined, {
+        connectionId: "c2",
+        message: {
+          source: "tilecast-companion",
+          kind: "companion-describe",
+          protocol: 1,
+          connectionId: "c2",
+          id: "r1",
+        },
+      }),
+    ).toBeUndefined();
+  });
+
   it("drops connections on bye", async () => {
     const state = stateWith(fakeProvider());
     state.connections.push({
