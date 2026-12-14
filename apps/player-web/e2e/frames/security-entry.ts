@@ -5,3 +5,4 @@ export {
   createTestContext,
   fixtureResources,
 } from "../../../../packages/widget-sdk/src/testing.ts";
+export { previewMediaBlob } from "../../../dashboard/src/content/previewMedia.ts";

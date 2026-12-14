@@ -997,3 +997,18 @@ test("the docs build consumes the server installer and canonical Compose file", 
     assert.equal(result.container, true, path);
   }
 });
+
+test("the Studio preview security adapter selects the Browser Player lane", () => {
+  for (const path of [
+    "apps/server/internal/httpapi/preview_frame.go",
+    "apps/server/internal/httpapi/middleware.go",
+    "apps/dashboard/src/content/previewMedia.ts",
+    "apps/dashboard/src/content/WidgetPreviewHost.tsx",
+  ])
+    assert.ok(selected([path]).includes("browser_player"), path);
+  assert.ok(
+    !selected(["apps/server/internal/httpapi/media.go"]).includes(
+      "browser_player",
+    ),
+  );
+});

@@ -16,21 +16,20 @@ import (
 // previewFramePolicy is the response Content-Security-Policy for
 // sandboxed Widget frame documents. The document runs external code,
 // so the policy sandboxes it to an opaque origin even when opened
-// top-level: no allow-same-origin, no network beyond credentialless
-// image/media/font loads, no workers, no forms. Scripts and styles are
-// inline by design (the bootstrap plus the verified bundle); the
-// bundle interpolation escapes script closers, and the iframe element
-// repeats the sandbox flags as defense in depth.
+// top-level: no allow-same-origin, no network, no workers, no forms.
+// Scripts and styles are inline by design (the bootstrap plus the
+// verified bundle); the bundle interpolation escapes script closers,
+// and the iframe element repeats the sandbox flags as defense in depth.
 //
-// Image, media, and font sources stay scheme-wide because Studio
-// preview grants are same-origin server URLs and an opaque origin
-// cannot use 'self'. The grant list stays the real boundary: the
-// Widget only receives host-authorized URIs over the bridge. Pinning
-// these sources to the exact granted URIs through the iframe csp
-// attribute is recorded future hardening.
+// Image, media, and font sources are data: and blob: only. Studio reads
+// each granted preview URI in its own document and sends the bytes over
+// the bridge, so the frame holds object URLs it minted itself and cannot
+// make any request. Any user who can read a Widget, Playlist, or Layout
+// can open a preview, so this policy, not the route's capability, is
+// the containment.
 const previewFramePolicy = "sandbox allow-scripts; default-src 'none'; " +
 	"script-src 'unsafe-inline'; style-src 'unsafe-inline'; " +
-	"img-src data: https: http:; media-src data: https: http:; font-src data: https: http:; " +
+	"img-src data: blob:; media-src data: blob:; font-src data: blob:; " +
 	"connect-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';"
 
 // previewWidgetFrame serves one installed Widget contribution's
