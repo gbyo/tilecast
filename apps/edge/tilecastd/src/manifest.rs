@@ -187,42 +187,9 @@ impl From<player_core::NativeManifestError> for ManifestError {
     }
 }
 
-/// A precise reason a presentation cannot run on this renderer.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Incompatibility {
-    SynchronizedPlayback,
-    SpanViewport,
-    Plugin(String),
-    WidgetCapability(String),
-    ContentType(String),
-    Requirement(String),
-}
-
-impl Incompatibility {
-    pub fn code(&self) -> &'static str {
-        match self {
-            Self::SynchronizedPlayback => "presentation_incompatible_synchronized_playback",
-            Self::SpanViewport => "presentation_incompatible_span",
-            Self::Plugin(_) => "presentation_incompatible_plugin",
-            Self::WidgetCapability(_) => "presentation_incompatible_widget_capability",
-            Self::ContentType(_) => "presentation_incompatible_content_type",
-            Self::Requirement(_) => "presentation_incompatible_requirement",
-        }
-    }
-}
-
-impl std::fmt::Display for Incompatibility {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::SynchronizedPlayback => f.write_str("synchronized group playback is not supported by this renderer"),
-            Self::SpanViewport => f.write_str("the Span canvas or panel geometry is malformed"),
-            Self::Plugin(kind) => write!(f, "the {kind} plugin is not supported by this renderer"),
-            Self::WidgetCapability(name) => write!(f, "a widget needs renderer capability {name}"),
-            Self::ContentType(kind) => write!(f, "content type {kind} is not supported by this renderer"),
-            Self::Requirement(name) => write!(f, "the presentation requires {name}"),
-        }
-    }
-}
+/// A precise reason a presentation cannot run on this renderer (shared
+/// with every native host; see `player_core::manifest_incompatibilities`).
+pub use player_core::ManifestIncompatibility as Incompatibility;
 
 /// The shape check of a Website URL: http or https, a host, no user
 /// information, printable ASCII, at most 2048 bytes. The runtime, the
@@ -281,12 +248,7 @@ fn available_at(value: &Value, now_ms: i64) -> Result<bool, ManifestError> {
     Ok(from.is_none_or(|from| now_ms >= from) && until.is_none_or(|until| now_ms < until))
 }
 
-fn playlists_of(document: &Value) -> impl Iterator<Item = &Value> {
-    ["playlist", "directFallbackPlaylist"]
-        .into_iter()
-        .filter_map(|key| document.get(key).filter(|value| !value.is_null()))
-        .chain(document.get("playlists").and_then(Value::as_array).into_iter().flatten())
-}
+use player_core::manifest_playlists as playlists_of;
 
 fn next_availability_transition(document: &Value, now_ms: i64) -> Result<Option<i64>, ManifestError> {
     let mut next = None;
@@ -320,150 +282,21 @@ fn text<const N: usize>(value: &str) -> Result<SafeText<N>, ManifestError> {
     SafeText::new(value.to_owned()).map_err(|_| ManifestError::Structure)
 }
 
+/// This screen's panel of a Span canvas, or `None` for a Mirror screen.
+pub use player_core::span_viewport;
+
 /// Everything in `document` this renderer cannot safely provide. An empty
-/// list means compatible.
-/// This screen's panel of a Span canvas, in the runtime's `RuntimeViewport`
-/// shape (the Electron player's `spanViewport`), or `None` for a Mirror
-/// screen. Both objects must be present and the panel must lie inside the
-/// canvas; the server validates the same geometry.
-pub fn span_viewport(document: &Value) -> Result<Option<Value>, Incompatibility> {
-    const MAX_EDGE: u64 = 65_536;
-    let present = |key: &str| document.get(key).filter(|value| !value.is_null());
-    let (canvas, viewport) = match (present("canvas"), present("viewport")) {
-        (None, None) => return Ok(None),
-        (Some(canvas), Some(viewport)) => (canvas, viewport),
-        _ => return Err(Incompatibility::SpanViewport),
-    };
-    let field = |value: &Value, key: &str, max: u64| {
-        value.get(key).and_then(Value::as_u64).filter(|n| *n <= max).ok_or(Incompatibility::SpanViewport)
-    };
-    let (canvas_width, canvas_height) = (field(canvas, "width", MAX_EDGE)?, field(canvas, "height", MAX_EDGE)?);
-    let (x, y) = (field(viewport, "x", MAX_EDGE)?, field(viewport, "y", MAX_EDGE)?);
-    let (width, height) = (field(viewport, "width", MAX_EDGE)?, field(viewport, "height", MAX_EDGE)?);
-    let rotation = field(viewport, "rotation", 270)?;
-    let order = field(viewport, "order", 1_024)?;
-    if width == 0 || height == 0 || x + width > canvas_width || y + height > canvas_height || rotation % 90 != 0 {
-        return Err(Incompatibility::SpanViewport);
-    }
-    let mut out = serde_json::json!({"x": x, "y": y, "width": width, "height": height, "rotation": rotation,
-        "order": order, "canvasWidth": canvas_width, "canvasHeight": canvas_height});
-    for key in ["bezelLeft", "bezelTop", "bezelRight", "bezelBottom"] {
-        if let Some(value) = viewport.get(key).filter(|value| !value.is_null()) {
-            out[key] =
-                serde_json::json!(value.as_u64().filter(|n| *n <= MAX_EDGE).ok_or(Incompatibility::SpanViewport)?);
-        }
-    }
-    Ok(Some(out))
-}
-
+/// list means compatible. Edge prepares against the installed release; the
+/// connected renderer's support is checked at activation.
 pub fn incompatibilities(document: &Value, assets: &[Asset]) -> Vec<Incompatibility> {
-    let packaged = crate::renderer_adapter::packaged_profile();
-    let mut out = Vec::new();
-    let mut push = |reason: Incompatibility| {
-        if !out.contains(&reason) {
-            out.push(reason);
-        }
-    };
-    for widget in document.get("widgets").and_then(Value::as_array).into_iter().flatten() {
-        if let Some(presentation) = widget.get("presentation").filter(|value| !value.is_null()) {
-            match presentation.get("kind").and_then(Value::as_str) {
-                Some("native") => {}
-                // The runtime mounts the component; its required
-                // `widget.<type>` capability is checked below.
-                Some("component") => {}
-                // Only remote pages run in the isolated helper; a bundled web
-                // Widget needs a verified package runtime Edge does not have.
-                Some("web")
-                    if presentation.get("web").and_then(|web| web.get("mode")).and_then(Value::as_str)
-                        == Some("remote") => {}
-                Some("web") => push(Incompatibility::Requirement("web bundle".to_owned())),
-                _ => push(Incompatibility::WidgetCapability("presentation kind".to_owned())),
-            }
-            if let Some(required) = presentation.get("requiredCapabilities").and_then(Value::as_object) {
-                for (name, version) in required {
-                    let requirement = version
-                        .as_u64()
-                        .and_then(|v| u32::try_from(v).ok())
-                        .filter(|v| *v > 0)
-                        .zip(ShortToken::new(name).ok())
-                        .map(|(version, name)| {
-                            if name.as_str().starts_with("widget.") {
-                                player_core::RendererRequirement::WidgetComponent { name, version }
-                            } else {
-                                player_core::RendererRequirement::Declarative { name, version }
-                            }
-                        });
-                    if requirement.as_ref().is_none_or(|required| packaged.check(required).is_err()) {
-                        push(Incompatibility::WidgetCapability(name.chars().take(64).collect()));
-                    }
-                }
-            }
-        }
-    }
-    let by_variant: BTreeMap<(uuid::Uuid, uuid::Uuid), &Asset> =
-        assets.iter().map(|asset| ((asset.asset_id, asset.variant_id), asset)).collect();
-    for playlist in playlists_of(document) {
-        for item in playlist.get("items").and_then(Value::as_array).into_iter().flatten() {
-            let kind = item.get("assetType").and_then(Value::as_str).unwrap_or("");
-            if item.get("layoutId").is_some_and(|id| !id.is_null()) || kind == "widget" {
-                continue;
-            }
-            match kind {
-                "website" => continue,
-                "image" | "video" => {}
-                other => push(Incompatibility::ContentType(other.chars().take(32).collect())),
-            }
-            let variant = item.get("variantId").and_then(Value::as_str).and_then(|v| v.parse().ok());
-            let asset = item.get("assetId").and_then(Value::as_str).and_then(|a| a.parse().ok());
-            let Some(asset) = asset.zip(variant).and_then(|key| by_variant.get(&key)) else { continue };
-            if !(asset.mime_type.starts_with("image/") || asset.mime_type.starts_with("video/")) {
-                push(Incompatibility::ContentType(asset.mime_type.chars().take(32).collect()));
-            }
-            // `stream` and `automatic` delivery need no incompatibility:
-            // Edge verifies every byte before use (docs/tilecast-edge.md
-            // §2), so it downloads such items into the store like any
-            // other. One too large for the store fails preparation with the
-            // store's typed reason and the committed presentation stays.
-        }
-    }
-    if document.get("syncGroup").is_some_and(|group| {
-        !group.is_null()
-            && (group.get("id").and_then(Value::as_str).is_none_or(|id| id.is_empty() || id.len() > 64)
-                || group
-                    .get("playbackEpoch")
-                    .and_then(Value::as_str)
-                    .and_then(|epoch| epoch.parse::<jiff::Timestamp>().ok())
-                    .is_none())
-    }) {
-        push(Incompatibility::SynchronizedPlayback);
-    }
-    if span_viewport(document).is_err() {
-        push(Incompatibility::SpanViewport);
-    }
-    // A schedule's `displayAction` is not a presentation requirement: the
-    // display task applies it when a provider exists and reports the typed
-    // reason when none does, as the reference Linux player does.
-    for plugin in document.get("plugins").and_then(Value::as_array).into_iter().flatten() {
-        if player_core::is_runtime_plugin_data(plugin) {
-            continue;
-        }
-        let kind = plugin.get("type").and_then(Value::as_str).unwrap_or("unknown");
-        if is_retired_plugin(kind) {
-            continue;
-        }
-        if !profile::FEATURES.contains(&format!("plugin.{kind}").as_str()) {
-            push(Incompatibility::Plugin(kind.chars().take(32).collect()));
-        }
-    }
-    out
+    player_core::manifest_incompatibilities(
+        document,
+        assets,
+        player_core::CompatibilityProfiles::Packaged(&crate::renderer_adapter::packaged_profile()),
+    )
 }
 
-/// Plugin kinds the catalog retired. The reference Linux player ignores
-/// their manifest entries and plays on; Edge does the same so a stale
-/// cached manifest never blocks activation. Unknown kinds still reject.
-fn is_retired_plugin(kind: &str) -> bool {
-    matches!(kind, "noise_meter")
-}
+use player_core::is_retired_plugin;
 
 impl Candidate {
     pub(crate) fn from_native(candidate: player_core::NativeManifest) -> Self {
@@ -1768,5 +1601,26 @@ mod tests {
         assert_eq!(activation_grace_ms(&serde_json::json!({"activationGraceSeconds": 0.5})), 30_000);
         assert_eq!(activation_grace_ms(&serde_json::json!({"activationGraceSeconds": 9_000})), 3_600_000);
         assert_eq!(activation_grace_ms(&serde_json::json!({"activationGraceSeconds": 1})), 1_000);
+    }
+
+    /// The shared native corpus: every native host accepts and rejects the
+    /// same documents with its installed release profile.
+    #[test]
+    fn shared_native_compatibility_corpus_holds_on_edge() {
+        let corpus: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../crates/player-core/tests/fixtures/manifest-compatibility.json"
+        ))
+        .expect("corpus");
+        let conformance = &corpus["hostConformance"];
+        for case in conformance["acceptedByEveryNativeHost"].as_array().expect("accepted") {
+            assert_eq!(incompatibilities(&case["document"], &[]), vec![], "{}", case["name"]);
+        }
+        for case in conformance["rejectedByEveryNativeHost"].as_array().expect("rejected") {
+            let codes: Vec<&str> =
+                incompatibilities(&case["document"], &[]).iter().map(Incompatibility::code).collect();
+            let expected: Vec<&str> =
+                case["expect"].as_array().expect("expect").iter().filter_map(|pair| pair[0].as_str()).collect();
+            assert_eq!(codes, expected, "{}", case["name"]);
+        }
     }
 }

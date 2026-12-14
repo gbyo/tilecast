@@ -665,9 +665,12 @@ The baseline remains in the existing Edge tests:
 | Offline playback, superseded preparation, renderer recovery, capture | `tilecastd/tests/playback.rs`, `daemon.rs`, `media_channel.rs`                             |
 | Command redelivery and restart                                       | `player-core/tests/commands.rs`, `tilecastd/tests/commands.rs`, and `playback.rs`          |
 | Native schedule selection                                            | `player-core/tests/schedule_contract.rs` and shared schedule fixtures                      |
+| Native manifest compatibility                                        | `player-core/tests/manifest_compatibility.rs` and the host conformance corpus              |
 | Activity outage and restart parity                                   | Core and Edge `tests/activity_parity.rs` and Activity parity fixtures                      |
 | Update and migration power-loss behavior                             | `tilecast-edge-update`, `tilecast-edge-migrate`, `tilecastd/tests/updates.rs`, systemd E2E |
 
 The existing implementation ledger is [`tilecast-edge-next.md`](tilecast-edge-next.md).
+The [native projection ownership map](records/native-projection-ownership.md)
+lists the host copies of projection rules and their owners.
 These tests must keep exercising the implementation after it moves.
 Architecture documentation does not establish physical hardware qualification.
