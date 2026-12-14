@@ -1,15 +1,15 @@
 # Tilecast Player Runtime
 
 **Package:** `packages/player-runtime` (`@tilecast/player-runtime`)
-**Hosts:** the WPE renderer (`apps/edge/renderer-wpe`), the WebView2 renderer host (`apps/player-windows`), the legacy Electron Linux player (`apps/player-linux`), and the Android trusted local WebView as Android convergence lands (`apps/player-android`)
+**Hosts:** the WPE renderer (`apps/edge/renderer-wpe`), the WebView2 renderer host (`apps/player-windows`), and the Android trusted local WebView as Android convergence lands (`apps/player-android`)
 **Host contract:** `TilecastRuntimeHostV1` (contract version 1)
 
-The Player Runtime is the one trusted playback document and engine for Tilecast screens. WPE and WebView2 host the same built artifact from the same runtime sources, and Android's convergence loads that same runtime behind its trusted local WebView boundary, so presentation behavior does not acquire a host-specific Widget renderer. The Electron Linux player is legacy and migration-oriented: it keeps existing Linux screens running, but new Linux investment goes to Tilecast Edge. Edge CI runs the WPE fixture suite without Electron; the historical comparison can still be run manually and the Windows and Android conformance jobs retain their reference engine during the migration period.
+The Player Runtime is the one trusted playback document and engine for Tilecast screens. WPE and WebView2 host the same built artifact from the same runtime sources, and Android's convergence loads that same runtime behind its trusted local WebView boundary, so presentation behavior does not acquire a host-specific Widget renderer. Tilecast Edge replaces the retired Electron Linux player. Existing Legacy screens remain supported for migration and recovery. Edge CI runs the WPE fixture suite; Android and Windows compare against standalone Chromium.
 
 Studio is deliberately **not** another host of this complete runtime. Studio shares the **Widget renderer** only: the Widget runtime module plus `WidgetMount` from `@tilecast/widget-sdk`. Authoring preview provides its own preview `WidgetContext`, resources, locally edited configuration, and geometry; it does not run the XState playback engine, occurrence staging, evidence, synchronization, or playback host bridge.
 
 ```text
-host process (tilecastd/WPE, Windows/WebView2, legacy Electron, or Android trusted WebView host)
+host process (tilecastd/WPE, Windows/WebView2, or Android trusted WebView host)
         │  TilecastRuntimeHostV1 (typed members only)
         ▼
 @tilecast/player-runtime  ── Lit views ── Stage + item surfaces ── DOM / <video> / <img>
@@ -311,7 +311,7 @@ node packages/player-runtime/conformance/run.mjs --engine chromium --out /tmp/ti
 `packages/player-runtime/conformance` runs one fixture host and a set of deterministic fixtures under every engine:
 
 - `conformance/host/conformance-host.ts` is a `TilecastRuntimeHostV1` that plays a fixture script (host messages, clock steps, evidence waits, checkpoints) into the runtime on a manual clock with instant transitions.
-- The Chromium runner (`conformance/chromium-runner.mjs`) runs the shared runtime without a native host. The retired Electron runner remains temporarily for historical parity checks.
+- The Chromium runner (`conformance/chromium-runner.mjs`) runs the shared runtime without a native host. Historical Electron parity can be reproduced from the [pre-removal source tree](https://github.com/gbyo/tilecast/tree/48cb33e4f133a68347d999f3ad5025183eef96f2).
 - The WPE runner (`apps/edge/renderer-wpe/tests/conformance.c`) loads it through the renderer's own path validation and `tcmediasrc` media source on WPEPlatform headless.
 - The Android runner (`apps/player-android/app/src/androidTest/.../PlayerRuntimeConformanceTest.kt`, driven by `apps/player-android/conformance/run-android.sh`) loads the exact packaged runtime asset through the same app-owned origin production uses, injects the same fixture host, serves `tcmedia:` bytes from the pushed fixture store, and captures per-checkpoint screenshots with UiAutomation. Its `@JavascriptInterface` bridge is test-only surface that never ships. Remote web fixtures run with the default null `remoteWeb` capability, exactly as on WPE: host-owned Android WebViews get Android-specific host tests instead of pixel comparison.
 - The WebView2 runner (`apps/player-windows/src/bin/tilecast-runtime-conformance.rs`) loads the exact production runtime artifact through the player's own `tilecast://runtime/` origin and scheme handlers. It imports fixture media through the verified CAS commit path, mints the same generation-scoped `tcmedia://cap/` grants production sends, and serves them with the same range semantics. It injects the same fixture host instead of the product bridge and captures per-checkpoint PNG screenshots. Its harness message channel is test-only surface that never ships. It runs only on Windows with the WebView2 Runtime installed, at 100% display scaling. Remote web fixtures run with the default null `remoteWeb` capability, exactly as on WPE and Android: host-layer WebView2 views get Windows host qualification instead of pixel comparison (see `tilecast-windows-qualification.md`).

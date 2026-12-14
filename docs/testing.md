@@ -26,12 +26,11 @@ The graph selects these contracts:
 | Change                  | Selected contracts                                                                     |
 | ----------------------- | -------------------------------------------------------------------------------------- |
 | Studio component        | Studio, production image, Demo Mode functional tests                                   |
-| Linux Player source     | Linux tests and TypeScript build; package contract only for release-sensitive inputs   |
 | CLI or MCP              | CLI and API client                                                                     |
 | Widget or Widget SDK    | Widget conformance and visuals, Studio, server catalog, runtime and renderer consumers |
 | Plugin Studio code      | Plugin conformance, Studio and Demo Mode                                               |
 | Plugin runtime code     | Plugin conformance, runtime and renderer consumers                                     |
-| Player Runtime          | Runtime, Electron, WPE and renderer conformance                                        |
+| Player Runtime          | Runtime, WPE and renderer conformance                                                  |
 | Edge installer or units | Rust and migration under systemd                                                       |
 | Server player protocol  | Server, Android, runtime and real-server Edge tests                                    |
 | Activity contract       | Player protocol contracts and activity parity                                          |
@@ -45,19 +44,13 @@ Detection runs the dependency-free affected-area graph tests before classificati
 
 Dashboard formatting and lint, the production build, and two coverage-enabled Vitest shards run as independent jobs. Each shard publishes its JUnit report. The coverage job merges the Vitest blob reports before it writes the coverage summary and artifact. The required Dashboard workflow does not pass if a selected job fails.
 
-Node CI jobs use the root `package-lock.json` with a workspace filter when one application is sufficient. Dashboard CI installs `@tilecast/dashboard` and the root tools used by formatting. Linux Player CI installs `@gibsonmb71/tilecast-player-linux` and its linked workspace dependencies, including Player Runtime. A full local workspace install still uses `npm ci`.
+Node CI jobs use the root `package-lock.json` with a workspace filter when one application is sufficient. Dashboard CI installs `@tilecast/dashboard` and the root tools used by formatting. A full local workspace install still uses `npm ci`.
 
 HTTP rules identify files with Player endpoints and shared routing or authentication. The Player configuration, manifest, and media delivery handlers have separate files. Settings, users, dashboard authentication, backups, notifications, and content administration select server and production browser validation. They do not select Players. A source contract test requires each Player handler to retain its consumer mapping.
 
 Manifest, layout, and Player configuration JSON schemas select Player consumers. The activity fixtures select activity parity. Reserved schema package metadata selects server, Studio, and CLI contracts. Schema package README files select documentation only. New API schema files and unknown shared packages select all areas until their consumers have a rule.
 
 The Demo Mode browser job builds and starts the production server image. It also validates the production Compose file. This job satisfies container validation when browser tests are selected. A separate container job runs only when the browser job does not run.
-
-## Linux Player validation
-
-Every Linux Player change runs its unit tests and TypeScript build. Pull requests run the packaged release contract when a change can affect Electron packaging, release signing or verification, Player updates or installation, packaged assets, package metadata or dependencies, the shared Player Runtime, or the CI contract. Linux Player source and test changes outside those paths use the fast validation job.
-
-Changes to the Linux Player on `main` always run the packaged release contract. The reusable Linux workflow reports success only after fast validation and any selected package job pass. The aggregate PR check accepts a skipped package job when the path classifier did not select it.
 
 ## Verification entrypoints
 
@@ -91,7 +84,7 @@ workspace dependencies of Studio and Browser Player.
 
 Run `make dev` to start the local PostgreSQL service, the Go server with reload, and the Vite dashboard. Press Ctrl-C to stop them. See [development setup](development.md) for ports, database settings, and the FFmpeg requirement.
 
-Run `make quick` to run tests selected from changed paths. It uses Vitest's changed-file mode for Studio, Linux Player, and Player Runtime tests. It runs Go tests for changed packages. It also checks Android unit tests, CI contracts, or documentation when those paths change. Set `TILECAST_DEV_BASE` when the comparison ref is not `origin/main`.
+Run `make quick` to run tests selected from changed paths. It uses Vitest's changed-file mode for Studio and Player Runtime tests. It runs Go tests for changed packages. It also checks Android unit tests, CI contracts, or documentation when those paths change. Set `TILECAST_DEV_BASE` when the comparison ref is not `origin/main`.
 
 Use `make test` for the full unit suites. Use `make check` for merge-grade validation. The quick command does not replace either command.
 
@@ -136,7 +129,7 @@ git merge-base origin/main HEAD >/dev/null 2>&1 || {
   exit 1
 }
 npm test --workspace @tilecast/dashboard -- --changed=origin/main --passWithNoTests
-npm test --workspace @gibsonmb71/tilecast-player-linux -- --changed=origin/main --passWithNoTests
+npm test --workspace @tilecast/player-runtime -- --changed=origin/main --passWithNoTests
 cd apps/server
 go test ./internal/devices
 ```
@@ -367,13 +360,7 @@ To run these checks on your branch, open Actions, choose `Extended validation`, 
 
 Edge PRs select Rust, WPE, runtime, conformance, real-server, migration, and activity parity jobs from the same graph. Relevant changes on `main` run the full Edge suite. Dispatch and twice-weekly scheduled runs also run the full suite. Documentation-only changes do not start platform images.
 
-Windows PRs select the `windows` area: native Rust unit tests on Windows x64 and Windows ARM64 (including the MSIX, envelope, package-identity, and version-mapping contract tests), a Windows-only code cross-check on Linux, and, on `main`, the WebView2 conformance engine against the Electron reference. A weekly scheduled run exercises the current Evergreen WebView2. Shared Player crate changes also select Windows validation through the `player_core` graph edge. Run `make windows-check` and `make windows-test` locally; unit tests run on any host.
-
-The conformance runner resolves the Electron executable through the installed
-`electron` package. Electron 42 downloads its binary on first use. A direct
-`dist/electron.exe` path skips that installation step on a clean runner.
-`TILECAST_ELECTRON` can select an existing executable. The runner records process
-startup errors, termination signals, and exit failures in the engine summary.
+Windows PRs select the `windows` area: native Rust unit tests on Windows x64 and Windows ARM64 (including the MSIX, envelope, package-identity, and version-mapping contract tests), a Windows-only code cross-check on Linux, and, on `main`, the WebView2 conformance engine against the Chromium reference. A weekly scheduled run exercises the current Evergreen WebView2. Shared Player crate changes also select Windows validation through the `player_core` graph edge. Run `make windows-check` and `make windows-test` locally; unit tests run on any host.
 
 The image dependency chain is in `scripts/ci/edge-images.hcl`. Bake uses explicit parent targets and separate GHA cache scopes. Run a selected image build locally:
 
