@@ -59,3 +59,11 @@ export function studioPolicies(root: string): {
     ),
   };
 }
+
+/** Evidence of a branded browser channel gets its own file. */
+export function evidenceSuffix(testInfo: {
+  project: { use: { channel?: string } };
+}): string {
+  const channel = testInfo.project.use.channel;
+  return channel ? `-${channel}` : "";
+}

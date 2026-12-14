@@ -295,10 +295,11 @@ checks these results:
 
 Unit tests cover the grant kinds, the Plugin response policy, the plugin-only
 refresh, the removal of a surface, and the refusal of a refresh when the
-active activation changed. The Browser Player is experimental. These checks
-ran on Chromium only. Google Chrome and Microsoft Edge stable releases, a real
-installed package, and a video playlist through a plugin-only refresh are not
-yet qualified. The Browser Player does not support synchronized playback, so
+active activation changed. The Browser Player is experimental. The `Browser
+Player` CI lane runs the adapter in Playwright Chromium, Google Chrome stable,
+and Microsoft Edge stable on Linux, and writes one evidence file for each. Google
+Chrome 158 on macOS also passed locally. A real installed package and a video
+playlist through a plugin-only refresh are not yet qualified. The Browser Player does not support synchronized playback, so
 the synchronized playlist check does not apply to it.
 
 ### Windows and Android qualification
