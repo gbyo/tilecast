@@ -31,7 +31,11 @@ async function loadLayoutPreviewData(
     ),
   );
   const playlistResults = await Promise.allSettled(
-    playlistIds.map((playlistId) => api.playlist(playlistId)),
+    playlistIds.map((playlistId) =>
+      __PUBLIC_DEMO__
+        ? api.playlist(playlistId, "published")
+        : api.playlist(playlistId),
+    ),
   );
   const playlists = playlistResults.flatMap((result) =>
     result.status === "fulfilled" ? [result.value] : [],

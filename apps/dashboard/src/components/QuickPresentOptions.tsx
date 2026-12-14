@@ -1,3 +1,4 @@
+import { screenKeys } from "../data/screens";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -45,6 +46,8 @@ export function useQuickPresent({
       await queryClient.invalidateQueries({
         queryKey: ["presentation-overrides"],
       });
+      if (__PUBLIC_DEMO__)
+        await queryClient.invalidateQueries({ queryKey: screenKeys.all });
       onStarted();
     },
   });
@@ -99,13 +102,15 @@ export function QuickPresentOptions({
           </SelectContent>
         </Select>
       </div>
-      <label className="flex items-center gap-2 text-sm">
-        <Checkbox
-          checked={wakeDisplay}
-          onCheckedChange={(checked) => setWakeDisplay(checked === true)}
-        />
-        {t("quickPresent.wakeDisplay")}
-      </label>
+      {!__PUBLIC_DEMO__ && (
+        <label className="flex items-center gap-2 text-sm">
+          <Checkbox
+            checked={wakeDisplay}
+            onCheckedChange={(checked) => setWakeDisplay(checked === true)}
+          />
+          {t("quickPresent.wakeDisplay")}
+        </label>
+      )}
     </>
   );
 }

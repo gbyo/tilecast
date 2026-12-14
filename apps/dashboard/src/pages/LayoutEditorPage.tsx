@@ -2601,7 +2601,7 @@ export function LayoutEditorPage() {
       }
       const date = localDateInputValue();
       popup.location.replace(
-        "/layouts/" +
+        (__PUBLIC_DEMO__ ? "/demo/#/layouts/" : "/layouts/") +
           encodeURIComponent(id) +
           "/preview?date=" +
           encodeURIComponent(date),

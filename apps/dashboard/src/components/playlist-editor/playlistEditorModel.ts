@@ -28,7 +28,8 @@ export function canManagePlaylists(status?: AuthStatus) {
 
 export function openPlaylistPreview(id: string) {
   const popup = window.open(
-    `/playlists/${encodeURIComponent(id)}/preview`,
+    (__PUBLIC_DEMO__ ? "/demo/#" : "") +
+      `/playlists/${encodeURIComponent(id)}/preview`,
     `tilecast-playlist-preview-${id}`,
     "popup=yes,width=1280,height=800,resizable=yes,scrollbars=no",
   );
