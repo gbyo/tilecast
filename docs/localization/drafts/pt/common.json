@@ -52,6 +52,18 @@
     "title": "Filtros"
   },
   "demo": {
+    "stop": "Parar apresentação",
+    "interactive": "Demonstração interativa",
+    "local": "As telas e a atividade são simuladas. As alterações ficam neste navegador.",
+    "temporary": "Telas simuladas. As alterações se perdem ao recarregar.",
+    "install": "Instalar Tilecast",
+    "reset": "Redefinir demonstração",
+    "confirmReset": "Excluir os arquivos locais e restaurar os exemplos?",
+    "add": "Adicionar tela simulada",
+    "simulated": "Tela simulada",
+    "retry": "Recarregue a demonstração e tente novamente.",
+    "limits": "PNG, JPEG, WebP, MP4 ou WebM · 32 MiB por arquivo · 96 MiB no total · Sem transcodificação",
+    "unavailable": "Permita os service workers e recarregue a demonstração por HTTPS ou localhost.",
     "title": "Modo de demonstração",
     "description": "Esta instalação contém dados de exemplo e pode ser redefinida automaticamente.",
     "badge": "Demonstração"

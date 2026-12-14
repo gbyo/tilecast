@@ -223,7 +223,10 @@ export function readPages(dist) {
   };
   return new Map(
     walk(dist)
-      .filter((file) => file.endsWith(".html"))
+      .filter(
+        (file) =>
+          file.endsWith(".html") && !relative(dist, file).startsWith("demo/"),
+      )
       .map((file) => {
         const route = `/${relative(dist, file)
           .split("\\")
