@@ -339,14 +339,16 @@
       "no_widget_presentation_requirements": "此选择没有 Widget 演示要求。",
       "manifest_v13_capabilities_not_reported": "此内容需要清单 v13 支持，但 Player 尚未报告功能。",
       "data_expiry_unsupported": "此内容使用会过期的数据。请将 Player 更新到可在离线时移除过期数据的版本。",
-      "widget_requirements_unsupported": "至少一项 Widget 要求不能使用此 Player 报告的配置文件。"
+      "widget_requirements_unsupported": "至少一项 Widget 要求不能使用此 Player 报告的配置文件。",
+      "layout_playlist_widgets_unsupported": "此内容在 Layout 的播放列表区域中显示 Widget。请将 Player 更新到支持在播放列表区域中显示 Widget 的版本。"
     },
     "widgetReasons": {
       "player_capabilities_not_reported": "Player尚未报告其演示功能。",
       "component_capabilities_not_reported": "此仅组件 Widget 需要报告的 Player 配置文件。",
       "no_presentation_requirements": "此Widget没有演示要求。",
       "presentation_requirements_unsupported": "报告的配置文件不支持所选渲染器的要求。",
-      "reported_requirements_supported": "报告的配置文件支持此 Widget 选定的渲染器。"
+      "reported_requirements_supported": "报告的配置文件支持此 Widget 选定的渲染器。",
+      "layout_playlist_widgets_unsupported": "此 Widget 位于 Layout 的播放列表区域中，而此 Player 无法在该区域显示 Widget。"
     }
   },
   "playback": {
