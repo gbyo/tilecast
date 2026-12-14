@@ -3,6 +3,9 @@ import {
   COMPANION_PROTOCOL,
   COMPANION_SOURCE,
   parseCompanionMessage,
+  parseScreenshotMessage,
+  SCREENSHOT_SOURCE,
+  type ScreenshotPayload,
   type CompanionCapabilities,
   type CompanionMessage,
 } from "@tilecast/companion-protocol";
@@ -47,6 +50,11 @@ export class CompanionBridge {
   private described: CompanionCapabilities = {};
   private pending = new Map<string, Pending>();
   private counter = 0;
+  private pendingScreenshot: {
+    id: string;
+    resolve: (value: ScreenshotPayload | null) => void;
+    timer: ReturnType<typeof setTimeout>;
+  } | undefined;
   private refreshTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly provider: BrowserCapabilityProvider;
   private registered = false;
@@ -88,6 +96,20 @@ export class CompanionBridge {
 
   private onMessage(event: MessageEvent): void {
     if (!this.eligible(event)) return;
+    const screenshot = parseScreenshotMessage(event.data);
+    if (screenshot) {
+      const pending = this.pendingScreenshot;
+      if (
+        screenshot.kind === "result" &&
+        screenshot.connectionId === this.connection &&
+        pending?.id === screenshot.id
+      ) {
+        clearTimeout(pending.timer);
+        this.pendingScreenshot = undefined;
+        pending.resolve(screenshot.screenshot);
+      }
+      return;
+    }
     const parsed = parseCompanionMessage(event.data);
     if (!parsed || parsed.protocol !== COMPANION_PROTOCOL) return;
     if (parsed.kind === "companion-hello") {
@@ -197,6 +219,28 @@ export class CompanionBridge {
     });
   }
 
+  /** Separate, bounded JPEG data path. The caller must hold a valid preview
+   * lease and recheck the actual presentation before uploading the result. */
+  captureScreenshot(): Promise<ScreenshotPayload | null> {
+    if (!this.connection || this.pendingScreenshot) return Promise.resolve(null);
+    const id = this.nextId();
+    const connectionId = this.connection;
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        this.pendingScreenshot = undefined;
+        resolve(null);
+      }, INVOKE_TIMEOUT_MS);
+      this.pendingScreenshot = { id, resolve, timer };
+      window.postMessage({
+        source: SCREENSHOT_SOURCE,
+        protocol: COMPANION_PROTOCOL,
+        connectionId,
+        id,
+        kind: "request",
+      }, window.location.origin);
+    });
+  }
+
   private resolveInvoke(
     parsed: Extract<CompanionMessage, { kind: "companion-result" }>,
   ): void {
@@ -222,6 +266,11 @@ export class CompanionBridge {
   /** Drops the connection: pending invokes fail, the provider leaves. */
   disconnect(): void {
     this.clearRefreshTimer();
+    if (this.pendingScreenshot) {
+      clearTimeout(this.pendingScreenshot.timer);
+      this.pendingScreenshot.resolve(null);
+      this.pendingScreenshot = undefined;
+    }
     for (const [, pending] of this.pending) {
       clearTimeout(pending.timer);
       pending.resolve({

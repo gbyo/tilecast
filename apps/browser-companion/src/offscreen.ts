@@ -1,10 +1,11 @@
 import { OffscreenCaptureSession, type CaptureBinding } from "./capture-session";
+import { validScreenshotPayload, type ScreenshotPayload } from "@tilecast/companion-protocol";
 
 /**
  * Extension-internal transport only. The Player/content bridge cannot send
  * these messages. No stream IDs or JPEG bytes enter the page protocol.
  * Only the worker can arm a source after the user explicitly authorizes it.
- * This change deliberately does not expose JPEG delivery or advertise capture.
+ * The internal data plane returns only one validated JPEG per request.
  */
 const session = new OffscreenCaptureSession();
 
@@ -46,6 +47,25 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
         return;
       }
       void session.start(binding, request.streamId).then((ready) => respond({ ready }));
+      return true;
+    case "snapshot":
+      void (async () => {
+        try {
+          const { image, ...metadata } = await session.snapshot(binding);
+          const bytes = new Uint8Array(await image.arrayBuffer());
+          let binary = "";
+          for (let offset = 0; offset < bytes.length; offset += 8192) {
+            binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
+          }
+          const screenshot: ScreenshotPayload = {
+            ...metadata,
+            jpegBase64: btoa(binary),
+          };
+          respond(session.ready(binding) && validScreenshotPayload(screenshot) ? screenshot : null);
+        } catch {
+          respond(null);
+        }
+      })();
       return true;
     case "status":
       respond({ ready: session.ready(binding) });

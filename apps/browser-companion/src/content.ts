@@ -3,6 +3,7 @@ import {
   COMPANION_PROTOCOL,
   COMPANION_SOURCE,
   parseCompanionMessage,
+  parseScreenshotMessage,
   type CompanionMessage,
 } from "@tilecast/companion-protocol";
 
@@ -54,6 +55,35 @@ if (eligible()) {
   window.addEventListener("message", (event: MessageEvent) => {
     if (event.source !== window) return;
     if (event.origin !== window.location.origin) return;
+    const screenshot = parseScreenshotMessage(event.data);
+    if (screenshot) {
+      if (
+        screenshot.kind !== "request" ||
+        screenshot.connectionId !== connection ||
+        !handshook ||
+        !eligible()
+      ) return;
+      void (async () => {
+        try {
+          const answer = await chrome.runtime.sendMessage({
+            connectionId: connection,
+            message: screenshot,
+          });
+          const result = parseScreenshotMessage(
+            (answer as { message?: unknown } | null)?.message,
+          );
+          if (
+            result?.kind === "result" &&
+            result.connectionId === connection &&
+            result.id === screenshot.id &&
+            eligible()
+          ) window.postMessage(result, window.location.origin);
+        } catch {
+          // The caller times out; never retain screenshot bytes.
+        }
+      })();
+      return;
+    }
     const parsed = parseCompanionMessage(event.data);
     if (!parsed || parsed.connectionId !== connection) return;
     if (parsed.kind === "companion-handshake") {

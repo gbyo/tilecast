@@ -1,4 +1,9 @@
-import { isPlayerUrl, originPattern } from "@tilecast/companion-protocol";
+import {
+  isPlayerUrl,
+  originPattern,
+  validScreenshotPayload,
+  type ScreenshotPayload,
+} from "@tilecast/companion-protocol";
 import type { CaptureBinding } from "./capture-session";
 
 export const CAPTURE_PERMISSIONS = ["tabCapture", "offscreen"];
@@ -76,7 +81,7 @@ export class CaptureController {
     return value as Grant | undefined;
   }
 
-  private async send(kind: "start" | "status" | "stop", grant: Grant, streamId?: string) {
+  private async send(kind: "start" | "status" | "stop" | "snapshot", grant: Grant, streamId?: string) {
     return chrome.runtime.sendMessage({
       target: "tilecast-screenshot-offscreen",
       kind,
@@ -229,6 +234,51 @@ export class CaptureController {
     } finally {
       this.startingTab = undefined;
     }
+  }
+
+  /** One bounded frame for the exact locally armed document. No credentials,
+   * arbitrary URLs or stream handles are accepted from the Player page. */
+  snapshot(
+    tabId: number,
+    documentId: string,
+    connectionId: string,
+    url: string,
+  ): Promise<ScreenshotPayload | null> {
+    return this.serial(async () => {
+      const epoch = this.epoch;
+      this.startingTab = tabId;
+      try {
+        const grant = await this.grant();
+        if (
+          !grant ||
+          grant.binding.tabId !== tabId ||
+          grant.binding.documentId !== documentId ||
+          grant.binding.connectionId !== connectionId ||
+          grant.url !== url
+        ) {
+          return null;
+        }
+        if (!(await this.current(grant, false)) || epoch !== this.epoch) {
+          await this.close();
+          return null;
+        }
+        const result = await this.send("snapshot", grant);
+        if (
+          epoch !== this.epoch ||
+          !(await this.current(grant, false)) ||
+          epoch !== this.epoch
+        ) {
+          await this.close();
+          return null;
+        }
+        return validScreenshotPayload(result) ? result : null;
+      } catch {
+        await this.close().catch(() => undefined);
+        return null;
+      } finally {
+        this.startingTab = undefined;
+      }
+    });
   }
 
   /** Stop on navigation, closed/replaced tabs, or permission revocation. */

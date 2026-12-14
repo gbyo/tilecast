@@ -1,3 +1,5 @@
+import { validScreenshotPayload, type ScreenshotPayload } from "@tilecast/companion-protocol";
+
 /** Same-server transport. Cookies stay in the browser's HTTP boundary. */
 export class PlayerAPIError extends Error {
   constructor(
@@ -80,6 +82,38 @@ export class PlayerAPI {
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
+  }
+
+  /** The existing preview endpoint accepts multipart and returns 204. Keep
+   * the Player's slot cookie in the same-origin page, not the extension. */
+  async uploadPreview(
+    screenshot: ScreenshotPayload,
+    playerVersion: string,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    if (!this.slotId || !validScreenshotPayload(screenshot)) {
+      throw new PlayerAPIError(0, "invalid_preview");
+    }
+    const bytes = Uint8Array.from(atob(screenshot.jpegBase64), (char) => char.charCodeAt(0));
+    const body = new FormData();
+    body.set("playerVersion", playerVersion);
+    body.set("capturedAt", screenshot.capturedAt);
+    body.set("width", String(screenshot.width));
+    body.set("height", String(screenshot.height));
+    body.set("preview", new Blob([bytes], { type: "image/jpeg" }), "preview.jpg");
+    const response = await this.transport("/api/v1/player/preview", {
+      method: "POST",
+      credentials: "same-origin",
+      cache: "no-store",
+      redirect: "error",
+      referrerPolicy: "no-referrer",
+      signal,
+      headers: { "X-Tilecast-Player-Slot": this.slotId },
+      body,
+    });
+    if (response.status !== 204) {
+      throw new PlayerAPIError(response.status, "preview_upload_failed");
+    }
   }
 
   media(path: string, signal?: AbortSignal): Promise<Response> {

@@ -256,3 +256,87 @@ export function originPattern(url: string): string | undefined {
   }
   return `${parsed.origin}/*`;
 }
+
+
+/** Preview data has its own bounded, single-frame channel. The 32 KiB
+ * Companion control plane never carries image bytes. */
+export const PREVIEW_MAX_WIDTH = 960;
+export const PREVIEW_MAX_HEIGHT = 540;
+export const PREVIEW_MAX_BYTES = 500 * 1024;
+const MAX_PREVIEW_BASE64 = Math.ceil(PREVIEW_MAX_BYTES / 3) * 4;
+
+export interface ScreenshotPayload {
+  jpegBase64: string;
+  width: number;
+  height: number;
+  capturedAt: string;
+}
+
+export function validScreenshotPayload(value: unknown): value is ScreenshotPayload {
+  if (!isRecord(value) || Object.keys(value).length !== 4) return false;
+  const { jpegBase64, width, height, capturedAt } = value;
+  if (
+    typeof jpegBase64 !== "string" ||
+    jpegBase64.length < 4 ||
+    jpegBase64.length > MAX_PREVIEW_BASE64 ||
+    jpegBase64.length % 4 !== 0 ||
+    !/^[A-Za-z0-9+/]+={0,2}$/.test(jpegBase64)
+  ) {
+    return false;
+  }
+  const padding = jpegBase64.endsWith("==") ? 2 : jpegBase64.endsWith("=") ? 1 : 0;
+  if (jpegBase64.length / 4 * 3 - padding > PREVIEW_MAX_BYTES) return false;
+  return (
+    typeof width === "number" &&
+    Number.isInteger(width) &&
+    width > 0 &&
+    width <= PREVIEW_MAX_WIDTH &&
+    typeof height === "number" &&
+    Number.isInteger(height) &&
+    height > 0 &&
+    height <= PREVIEW_MAX_HEIGHT &&
+    typeof capturedAt === "string" &&
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(capturedAt) &&
+    Number.isFinite(Date.parse(capturedAt))
+  );
+}
+
+export const SCREENSHOT_SOURCE = "tilecast-companion-screenshot";
+
+type ScreenshotEnvelope = {
+  source: typeof SCREENSHOT_SOURCE;
+  protocol: typeof COMPANION_PROTOCOL;
+  connectionId: string;
+  id: string;
+};
+
+export type ScreenshotMessage = ScreenshotEnvelope &
+  (
+    | { kind: "request" }
+    | { kind: "result"; screenshot: ScreenshotPayload | null }
+  );
+
+export function parseScreenshotMessage(value: unknown): ScreenshotMessage | undefined {
+  if (
+    !isRecord(value) ||
+    value.source !== SCREENSHOT_SOURCE ||
+    value.protocol !== COMPANION_PROTOCOL ||
+    typeof value.connectionId !== "string" ||
+    !ID_PATTERN.test(value.connectionId) ||
+    typeof value.id !== "string" ||
+    !ID_PATTERN.test(value.id)
+  ) {
+    return undefined;
+  }
+  if (value.kind === "request" && Object.keys(value).length === 5) {
+    return value as ScreenshotMessage;
+  }
+  if (
+    value.kind === "result" &&
+    Object.keys(value).length === 6 &&
+    (value.screenshot === null || validScreenshotPayload(value.screenshot))
+  ) {
+    return value as ScreenshotMessage;
+  }
+  return undefined;
+}

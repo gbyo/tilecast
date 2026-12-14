@@ -84,6 +84,21 @@ describe("screenshot authorization controller", () => {
     expect(await controller.popup(status)).toEqual({ ready: false });
   });
 
+  it("returns only a validated screenshot for the exact armed document", async () => {
+    await controller.popup(start);
+    const image = {
+      jpegBase64: "YWJj",
+      width: 2,
+      height: 2,
+      capturedAt: "2026-12-14T00:00:00.000Z",
+    };
+    relay.mockResolvedValueOnce(image);
+    expect(await controller.snapshot(7, "other", "conn", url)).toBeNull();
+    expect(await controller.snapshot(7, "doc", "conn", url)).toEqual(image);
+    relay.mockResolvedValueOnce({ ...image, width: 961 });
+    expect(await controller.snapshot(7, "doc", "conn", url)).toBeNull();
+  });
+
   it("fails closed when the bound content document disappears", async () => {
     await controller.popup(start);
     ping.mockRejectedValueOnce(new Error("document replaced"));

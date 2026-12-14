@@ -8,9 +8,12 @@
  */
 
 // Existing Server preview limits (internal/previews/service.go).
-export const PREVIEW_MAX_WIDTH = 960;
-export const PREVIEW_MAX_HEIGHT = 540;
-export const PREVIEW_MAX_BYTES = 500 * 1024;
+import {
+  PREVIEW_MAX_WIDTH,
+  PREVIEW_MAX_HEIGHT,
+  PREVIEW_MAX_BYTES,
+} from "@tilecast/companion-protocol";
+export { PREVIEW_MAX_WIDTH, PREVIEW_MAX_HEIGHT, PREVIEW_MAX_BYTES };
 
 export type ScreenshotFailure =
   | "protected_state"

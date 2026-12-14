@@ -4,6 +4,7 @@ import {
   MAX_INPUT_BYTES,
   isPlayerUrl,
   parseCompanionMessage,
+  parseScreenshotMessage,
   type CompanionCapabilities,
 } from "@tilecast/companion-protocol";
 import { shippedProviders, type CompanionProvider } from "./providers";
@@ -328,6 +329,25 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     !sender.documentId
   ) {
     return;
+  }
+  const relay = message as BridgeRequest | null;
+  const screenshot = parseScreenshotMessage(relay?.message);
+  if (screenshot) {
+    if (
+      screenshot.kind !== "request" ||
+      relay?.connectionId !== screenshot.connectionId ||
+      !sender.url ||
+      sender.id !== chrome.runtime.id
+    ) return;
+    void capture.snapshot(
+      sender.tab.id,
+      sender.documentId,
+      screenshot.connectionId,
+      sender.url,
+    ).then((image) => sendResponse({
+      message: { ...screenshot, kind: "result", screenshot: image },
+    }));
+    return true;
   }
   void (async () => {
     const state = await loadState();
