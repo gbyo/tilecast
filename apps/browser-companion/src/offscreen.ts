@@ -1,0 +1,61 @@
+import { OffscreenCaptureSession, type CaptureBinding } from "./capture-session";
+
+/**
+ * Extension-internal transport only. The Player/content bridge cannot send
+ * these messages. No stream IDs or JPEG bytes enter the page protocol.
+ * Until the worker and authenticated preview path are integrated, no
+ * production caller creates this document or enables capture permissions.
+ */
+const session = new OffscreenCaptureSession();
+
+function isBinding(value: unknown): value is CaptureBinding {
+  if (typeof value !== "object" || value === null) return false;
+  const row = value as Record<string, unknown>;
+  return (
+    Object.keys(row).length === 4 &&
+    Number.isSafeInteger(row.tabId) &&
+    (row.tabId as number) >= 0 &&
+    [row.documentId, row.connectionId, row.grantId].every(
+      (id) => typeof id === "string" && id.length > 0 && id.length <= 128,
+    )
+  );
+}
+
+chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (
+    sender.id !== chrome.runtime.id ||
+    sender.tab !== undefined ||
+    sender.url !== chrome.runtime.getURL("background.js") ||
+    typeof message !== "object" ||
+    message === null
+  ) {
+    return;
+  }
+  const request = message as Record<string, unknown>;
+  if (request.target !== "tilecast-screenshot-offscreen") return;
+  if (!isBinding(request.binding)) return;
+  const binding = request.binding;
+  switch (request.kind) {
+    case "start":
+      if (
+        typeof request.streamId !== "string" ||
+        request.streamId.length === 0 ||
+        request.streamId.length > 4096
+      ) {
+        return;
+      }
+      void session.start(binding, request.streamId).then((ready) => respond({ ready }));
+      return true;
+    case "status":
+      respond({ ready: session.ready(binding) });
+      return;
+    case "stop":
+      session.stop(binding);
+      respond({ ready: false });
+      return;
+    default:
+      return;
+  }
+});
+
+window.addEventListener("pagehide", () => session.stop());

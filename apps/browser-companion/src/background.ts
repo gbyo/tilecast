@@ -27,6 +27,8 @@ interface StoredConnection {
   origin: string;
   tabId: number;
   connectedAt: number;
+  documentId?: string;
+  url?: string;
 }
 
 export interface WorkerState {
@@ -127,6 +129,7 @@ export async function handleBridgeMessage(
   senderUrl: string | undefined,
   senderTabId: number | undefined,
   request: BridgeRequest,
+  senderDocumentId?: string,
 ): Promise<BridgeAnswer | undefined> {
   if (
     senderTabId === undefined ||
@@ -152,7 +155,9 @@ export async function handleBridgeMessage(
       state.connections.some(
         (entry) =>
           entry.connectionId === request.connectionId &&
-          (entry.tabId !== senderTabId || entry.origin !== origin),
+          (entry.tabId !== senderTabId ||
+            entry.origin !== origin ||
+            entry.documentId !== senderDocumentId),
       )
     ) {
       return undefined;
@@ -166,6 +171,8 @@ export async function handleBridgeMessage(
       origin,
       tabId: senderTabId,
       connectedAt: Date.now(),
+      documentId: senderDocumentId,
+      url: senderUrl,
     });
     await saveConnections(connections);
     state.connections = connections;
@@ -181,7 +188,12 @@ export async function handleBridgeMessage(
     };
   }
   if (!live) return undefined;
-  if (senderTabId !== live.tabId) return undefined;
+  if (
+    senderTabId !== live.tabId ||
+    live.documentId !== senderDocumentId
+  ) {
+    return undefined;
+  }
   switch (parsed.kind) {
     case "companion-describe":
       return {
@@ -270,7 +282,13 @@ export async function handleBridgeMessage(
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   // The page bridge is registered in the top frame only. Do not accept
   // requests relayed by extension pages or a nested frame.
-  if (sender.frameId !== 0 || sender.tab?.id === undefined) return;
+  if (
+    sender.frameId !== 0 ||
+    sender.tab?.id === undefined ||
+    !sender.documentId
+  ) {
+    return;
+  }
   void (async () => {
     const state = await loadState();
     const answer = await handleBridgeMessage(
@@ -278,6 +296,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       sender.url,
       sender.tab?.id,
       message as BridgeRequest,
+      sender.documentId,
     );
     sendResponse(answer ?? null);
   })();

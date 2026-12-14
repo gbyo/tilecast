@@ -251,6 +251,50 @@ describe("companion worker", () => {
     ).toBeUndefined();
   });
 
+  it("rejects messages from a replacement document in the same tab", async () => {
+    const state = stateWith(fakeProvider());
+    const request = {
+      connectionId: "c1",
+      message: {
+        source: "tilecast-companion",
+        kind: "companion-handshake",
+        protocol: 1,
+        connectionId: "c1",
+        player: "tilecast-browser-player",
+        hostVersion: "1.0",
+      },
+    };
+    await background.handleBridgeMessage(
+      state, PLAYER_URL, 7, request, "document-a",
+    );
+    expect(state.connections[0]?.documentId).toBe("document-a");
+    expect(
+      await background.handleBridgeMessage(
+        state, PLAYER_URL, 7, request, "document-b",
+      ),
+    ).toBeUndefined();
+    const describe = {
+      connectionId: "c1",
+      message: {
+        source: "tilecast-companion",
+        kind: "companion-describe",
+        protocol: 1,
+        connectionId: "c1",
+        id: "r1",
+      },
+    };
+    expect(
+      await background.handleBridgeMessage(
+        state, PLAYER_URL, 7, describe, "document-b",
+      ),
+    ).toBeUndefined();
+    expect(
+      await background.handleBridgeMessage(
+        state, PLAYER_URL, 7, describe, "document-a",
+      ),
+    ).toBeDefined();
+  });
+
   it("drops connections on bye", async () => {
     const state = stateWith(fakeProvider());
     state.connections.push({

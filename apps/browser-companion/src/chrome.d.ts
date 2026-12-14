@@ -20,6 +20,8 @@ declare namespace chrome {
       url?: string;
       origin?: string;
       frameId?: number;
+      documentId?: string;
+      id?: string;
     }
     type MessageListener = (
       message: unknown,
@@ -30,6 +32,8 @@ declare namespace chrome {
     const lastError: { message?: string } | undefined;
     function sendMessage(message: unknown): Promise<unknown>;
     function getManifest(): { version: string };
+    function getURL(path: string): string;
+    const id: string;
   }
 
   namespace tabs {

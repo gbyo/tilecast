@@ -12,7 +12,7 @@ mkdirSync(dist, { recursive: true });
 // node_modules, so workspace imports must be inlined. IIFE keeps the
 // dynamically registered content script loadable as a classic script.
 const esbuild = join(root, "..", "..", "node_modules", ".bin", "esbuild");
-for (const entry of ["background", "content", "popup"]) {
+for (const entry of ["background", "content", "popup", "offscreen"]) {
   execFileSync(
     esbuild,
     [
@@ -27,7 +27,7 @@ for (const entry of ["background", "content", "popup"]) {
     { stdio: "inherit" },
   );
 }
-for (const file of ["manifest.json", "popup.html"]) {
+for (const file of ["manifest.json", "popup.html", "offscreen.html"]) {
   copyFileSync(join(root, file), join(dist, file));
 }
 console.log("companion built");
