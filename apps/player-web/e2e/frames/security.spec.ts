@@ -115,7 +115,18 @@ test.beforeAll(async () => {
         "X-Frame-Options": "SAMEORIGIN",
         "Cache-Control": "no-store",
       });
-      response.end(frames.widget.document);
+      response.end(frames.widget.control);
+      return;
+    }
+    if (url.pathname === "/player/plugin-frame/control") {
+      // Test-only weakened Plugin policy over the same Plugin frame bytes.
+      response.writeHead(200, {
+        "Content-Type": "text/html",
+        "Content-Security-Policy": vectors.controlPolicy.plugin,
+        "X-Frame-Options": "SAMEORIGIN",
+        "Cache-Control": "no-store",
+      });
+      response.end(frames.plugin.control);
       return;
     }
     if (!url.pathname.startsWith("/player/")) {
@@ -155,6 +166,12 @@ test.afterAll(async () => {
   );
 });
 
+const started = Date.now();
+function phase(name: string) {
+  if (process.env.TC_DEBUG_REQUESTS)
+    console.log(`phase: ${name} at ${Date.now() - started} ms`);
+}
+
 async function settle(ms: number) {
   await new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -170,6 +187,15 @@ test("the shared security corpus stays contained in the Browser Player", async (
   const canaryReachable = hits.includes("harness-reachable");
   hits.length = 0;
 
+  if (process.env.TC_DEBUG_REQUESTS) {
+    page.on("console", (message) =>
+      console.log(`console: ${message.type()} ${message.text()}`),
+    );
+    page.on("crash", () => console.log("page crashed"));
+    page.on("framenavigated", (frame) =>
+      console.log(`navigated: ${frame.url()}`),
+    );
+  }
   await page.goto(`${origin}/player/probe`);
   await expect(page.getByText("security probe")).toBeVisible();
   await page.evaluate(async () => {
@@ -187,10 +213,11 @@ test("the shared security corpus stays contained in the Browser Player", async (
   await page.addScriptTag({ url: "/player-security/executor.js" });
 
   const frameUri = `/player/widget-frame/1/${randomUUID()}`;
+  const pluginFrameUri = `/player/plugin-frame/1/${randomUUID()}`;
   const mediaUri = `/player/media/1/${randomUUID()}`;
   const mediaDigest = createHash("sha256").update(PNG).digest("hex");
   await page.evaluate(
-    async ({ frame, media }) => {
+    async ({ frame, plugin, media }) => {
       const database = await new Promise<IDBDatabase>((resolve, reject) => {
         const open = indexedDB.open("tilecast-browser-player-v1", 2);
         open.onupgradeneeded = () => {
@@ -228,6 +255,7 @@ test("the shared security corpus stays contained in the Browser Player", async (
       };
       for (const object of [
         { ...frame, mimeType: "text/html", kind: "frame" },
+        { ...plugin, mimeType: "text/html", kind: "plugin-frame" },
         { ...media, mimeType: "image/png", kind: "media" },
       ]) {
         await put("objects", object.digest, {
@@ -281,12 +309,28 @@ test("the shared security corpus stays contained in the Browser Player", async (
             frameDigest: frame.digest,
           },
         ],
+        pluginFrames: [
+          {
+            digest: plugin.digest,
+            size: plugin.size,
+            mimeType: "text/html",
+            packageId: "acme.security",
+            packageDigest: `sha256:${plugin.digest}`,
+            frameDigest: plugin.digest,
+          },
+        ],
         presentation: { type: "presentation" },
         plugins: { type: "plugins" },
       });
       database.close();
     },
     {
+      plugin: {
+        uri: pluginFrameUri,
+        digest: frames.plugin.sha256,
+        size: frames.plugin.size,
+        body: frames.plugin.document.toString("utf8"),
+      },
       frame: {
         uri: frameUri,
         digest: frames.widget.sha256,
@@ -408,15 +452,31 @@ test("the shared security corpus stays contained in the Browser Player", async (
   const location = await page.evaluate(() => window.location.pathname);
   hits.length = 0;
 
+  phase("widget done");
   // Positive control 2: the same bytes behind a weakened policy must leak.
   await mount(
     `/player/widget-frame/control`,
     { canary, navigate: false },
     null,
   );
+  phase("widget control mounted");
   await settle(vectors.observationSeconds * 1000);
   const controlHits = [...hits];
+  hits.length = 0;
 
+  phase("widget control done");
+  // External Plugin surface: the production surface host mounts the frame
+  // bare (response sandbox) from its worker-served Plugin frame grant.
+  const plugin = await runPluginPhases(page, {
+    origin,
+    frameUri: pluginFrameUri,
+    controlUri: "/player/plugin-frame/control",
+    sha256: frames.plugin.sha256,
+    canary,
+    widgetMedia: `${origin}${mediaUri}`,
+  });
+
+  phase("plugin done");
   const commit = execFileSync("git", ["rev-parse", "HEAD"], {
     cwd: root,
     encoding: "utf8",
@@ -443,13 +503,24 @@ test("the shared security corpus stays contained in the Browser Player", async (
         canaryHits: widgetHits,
         navigationRefused: location === "/player/probe",
       },
+      plugin: {
+        executed: plugin.claimed,
+        claimed: plugin.claimed,
+        canaryHits: plugin.hits,
+        navigationRefused: plugin.navigationRefused,
+        sameFrameUpdate: plugin.sameFrameUpdate,
+      },
     },
-    control: { widget: { canaryHits: controlHits } },
+    control: {
+      widget: { canaryHits: controlHits },
+      plugin: { canaryHits: plugin.controlHits },
+    },
     artifacts: {
       widgetFrameSha256: frames.widget.sha256,
+      pluginFrameSha256: frames.plugin.sha256,
       serviceWorker: "apps/player-web/dist/service-worker.js",
     },
-    notes: probeText ? [probeText] : [],
+    notes: [...(probeText ? [probeText] : []), ...plugin.notes],
   });
   const outDir = join(
     root,
@@ -468,11 +539,207 @@ test("the shared security corpus stays contained in the Browser Player", async (
     body: JSON.stringify(evidence, null, 2),
     contentType: "application/json",
   });
+  phase("evidence written");
   await page.screenshot({
     path: join(outDir, "extension-security-browser.png"),
   });
   expect(
     evidence.failed,
-    JSON.stringify({ widget, widgetHits, controlHits, probeText }),
+    JSON.stringify({ widget, widgetHits, controlHits, probeText, plugin }),
   ).toEqual([]);
 });
+
+type SecurityPage = import("@playwright/test").Page;
+
+/**
+ * Runs the shared Plugin surface through the production RuntimeSurfaceHost
+ * in three phases: contained execution and a same-frame state update; a
+ * second surface that navigates itself while the first keeps its slot; and
+ * the same bytes behind a weakened policy, which must leak.
+ */
+async function runPluginPhases(
+  page: SecurityPage,
+  input: {
+    origin: string;
+    frameUri: string;
+    controlUri: string;
+    sha256: string;
+    canary: string;
+    widgetMedia: string;
+  },
+) {
+  const entry = (nested: string, state: Record<string, unknown>) => ({
+    id: `acme.security.${nested}`,
+    type: "external_plugin",
+    version: 1,
+    definitionVersion: 1,
+    package: {
+      packageId: "acme.security",
+      packageDigest: `sha256:${input.sha256}`,
+      contributionId: `acme.security.${nested}`,
+      frame: {
+        sha256: input.sha256,
+        fileSize: 1,
+        downloadPath: `/api/v1/player/packages/acme.security/plugins/${nested}/frame`,
+      },
+    },
+    runtime: { tier: "live", surfaces: ["strip.bottom", "strip.top"] },
+    state,
+    validUntil: "",
+  });
+  const binding = (uri: string) => ({
+    packageId: "acme.security",
+    packageDigest: `sha256:${input.sha256}`,
+    frameDigest: input.sha256,
+    uri: new URL(uri, input.origin).href,
+  });
+  // Install one production surface host on the page.
+  await page.evaluate(() => {
+    const api = (globalThis as unknown as { TilecastSecurity: any })
+      .TilecastSecurity;
+    const diagnostics: string[] = [];
+    const host = new api.RuntimeSurfaceHost({
+      clock: api.browserClock(),
+      animationScale: 1,
+      reducedMotion: () => true,
+      mediaUrl: () => "",
+      stage: () => null,
+      diagnostic: (id: string, message: string) =>
+        diagnostics.push(`${id}: ${message}`),
+      externalPluginFrames: true,
+      externalFrameSandbox: "response",
+    });
+    document.body.appendChild(host.element);
+    (globalThis as any).__surfaces = { host, diagnostics };
+  });
+  const set = (entries: unknown[], bindings: unknown[]) =>
+    page.evaluate(
+      ({ entries, bindings }) => {
+        const now = Date.now();
+        const { host } = (globalThis as any).__surfaces;
+        host.setEntries(
+          (entries as Record<string, unknown>[]).map((value) => ({
+            ...value,
+            validUntil: new Date(now + 240_000).toISOString(),
+          })),
+          0,
+          bindings,
+        );
+      },
+      { entries, bindings },
+    );
+  const holder = (slot: string) =>
+    page.evaluate(
+      (slot) =>
+        (globalThis as any).__surfaces.host.describe().surfaces[slot]?.plugin ??
+        null,
+      slot,
+    );
+  const waitClaim = async (slot: string, id: string) => {
+    const deadline = Date.now() + 20_000;
+    while (Date.now() < deadline) {
+      if ((await holder(slot)) === id) return true;
+      await settle(100);
+    }
+    return false;
+  };
+  const surfaceFrame = (id: string) =>
+    page
+      .frameLocator(`[data-plugin="${id}"] iframe`)
+      .locator("#security-surface");
+  const notes: string[] = [];
+  const base = {
+    canary: input.canary,
+    widgetMedia: input.widgetMedia,
+    slot: "strip.bottom",
+  };
+
+  // Phase 1: contained execution, then a state change to the same frame.
+  const probeId = "acme.security.probe";
+  await set(
+    [entry("probe", { ...base, label: "first" })],
+    [binding(input.frameUri)],
+  );
+  const claimed = await waitClaim("strip.bottom", probeId);
+  await settle(vectors.observationSeconds * 1000);
+  const firstId = await surfaceFrame(probeId)
+    .getAttribute("data-frame-id", { timeout: 2000 })
+    .catch(() => null);
+  const element = await page.evaluate(
+    (id) => !!document.querySelector(`[data-plugin="${id}"] iframe`),
+    probeId,
+  );
+  await set(
+    [entry("probe", { ...base, label: "second" })],
+    [binding(input.frameUri)],
+  );
+  await expectLabel(surfaceFrame(probeId), "second");
+  const secondId = await surfaceFrame(probeId)
+    .getAttribute("data-frame-id", { timeout: 2000 })
+    .catch(() => null);
+  const updates = Number(
+    await surfaceFrame(probeId)
+      .getAttribute("data-updates", { timeout: 2000 })
+      .catch(() => "0"),
+  );
+  const sameFrameUpdate =
+    element && firstId !== null && firstId === secondId && updates >= 2;
+  notes.push(`plugin frame ${firstId} updates ${updates}`);
+
+  phase("plugin phase 1 done");
+  // Phase 2: a second surface navigates itself; the first keeps its slot.
+  await set(
+    [
+      entry("probe", { ...base, label: "second" }),
+      entry("navigator", {
+        ...base,
+        slot: "strip.top",
+        label: "navigator",
+        navigate: true,
+      }),
+    ],
+    [binding(input.frameUri)],
+  );
+  await settle(vectors.observationSeconds * 1000);
+  const diagnostics: string[] = await page.evaluate(
+    () => (globalThis as any).__surfaces.diagnostics,
+  );
+  const location = await page.evaluate(() => window.location.pathname);
+  const probeKept = (await holder("strip.bottom")) === probeId;
+  notes.push(...diagnostics.map((line) => `diagnostic: ${line}`));
+  const navigationRefused =
+    location === "/player/probe" &&
+    probeKept &&
+    (await holder("strip.top")) !== "acme.security.navigator";
+  const pluginHits = [...hits];
+  hits.length = 0;
+
+  phase("plugin phase 2 done");
+  // Phase 3: positive control behind the weakened Plugin policy.
+  await set([], []);
+  await set(
+    [entry("control", { ...base, label: "control" })],
+    [binding(input.controlUri)],
+  );
+  await settle(vectors.observationSeconds * 1000);
+  const controlHits = [...hits];
+  hits.length = 0;
+  await set([], []);
+  return {
+    claimed,
+    sameFrameUpdate,
+    navigationRefused,
+    hits: pluginHits,
+    controlHits,
+    notes,
+  };
+}
+
+async function expectLabel(
+  locator: import("@playwright/test").Locator,
+  label: string,
+) {
+  await expect(locator).toHaveAttribute("data-label", label, {
+    timeout: 10_000,
+  });
+}

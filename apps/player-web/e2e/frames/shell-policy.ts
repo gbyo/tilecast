@@ -12,11 +12,16 @@ export function playerShellPolicy(root: string): (host: string) => string {
     "utf8",
   );
   const base = /const playerPolicyBase = "([^"]*)"/.exec(source)?.[1];
-  const frames = /frames = "frame-src " \+ host \+ "([^"]*)"/.exec(source)?.[1];
-  if (!base || !frames) throw new Error("playerPolicy moved in player.go");
+  const paths = /playerFramePaths = \[\]string\{([^}]*)\}/
+    .exec(source)?.[1]
+    ?.split(",")
+    .map((path) => path.trim().replace(/^"|"$/g, ""));
+  if (!base || !paths?.length)
+    throw new Error("playerPolicy moved in player.go");
   if (base.includes("frame-src"))
     throw new Error(`playerPolicyBase must not carry frame-src: ${base}`);
-  return (host) => `${base}; frame-src ${host}${frames}`;
+  return (host) =>
+    `${base}; frame-src ${paths.map((path) => `${host}${path}`).join(" ")}`;
 }
 
 /** A Go string constant, joined across `+` continuation lines. */

@@ -6,3 +6,5 @@ export {
   fixtureResources,
 } from "../../../../packages/widget-sdk/src/testing.ts";
 export { previewMediaBlob } from "../../../dashboard/src/content/previewMedia.ts";
+export { RuntimeSurfaceHost } from "../../../../packages/player-runtime/src/plugins/host.ts";
+export { browserClock } from "../../../../packages/player-runtime/src/clock/scheduler.ts";

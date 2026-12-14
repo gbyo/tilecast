@@ -245,6 +245,80 @@ describe("exact resource closure", () => {
     );
   });
 
+  it("plans the frames of valid external Plugin entries apart from the presentation", () => {
+    const external = (
+      nested: string,
+      digest: string,
+      extra: Record<string, unknown> = {},
+    ) => ({
+      id: `acme.presence.${nested}`,
+      type: "external_plugin",
+      version: 1,
+      definitionVersion: 1,
+      package: {
+        packageId: "acme.presence",
+        packageDigest: `sha256:${"a".repeat(64)}`,
+        contributionId: `acme.presence.${nested}`,
+        frame: {
+          sha256: digest.repeat(64),
+          fileSize: 2000,
+          downloadPath: `/api/v1/player/packages/acme.presence/plugins/${nested}/frame`,
+        },
+      },
+      runtime: { tier: "live", surfaces: ["strip.bottom"] },
+      state: { count: 1 },
+      validUntil: "2026-10-01T12:01:00Z",
+      ...extra,
+    });
+    const plan = planPresentation(
+      base({
+        manifest: manifest({
+          plugins: [
+            external("badge", "b"),
+            // Same package and frame: one requirement.
+            external("badge", "b", { id: "acme.presence.badge" }),
+            external("ticker", "c"),
+            // Expired at the plan instant: the Runtime would refuse it.
+            external("late", "d", { validUntil: "2026-10-01T11:59:00Z" }),
+            // A frame path outside its own contribution is not prepared.
+            {
+              ...external("other", "e"),
+              package: {
+                ...external("other", "e").package,
+                frame: {
+                  sha256: "e".repeat(64),
+                  fileSize: 2000,
+                  downloadPath:
+                    "/api/v1/player/packages/acme.presence/plugins/badge/frame",
+                },
+              },
+            },
+          ],
+        }),
+      }),
+    );
+    expect(plan.pluginFrameRequirements).toEqual([
+      {
+        packageId: "acme.presence",
+        packageDigest: `sha256:${"a".repeat(64)}`,
+        frameDigest: "b".repeat(64),
+        size: 2000,
+        downloadPath:
+          "/api/v1/player/packages/acme.presence/plugins/badge/frame",
+      },
+      {
+        packageId: "acme.presence",
+        packageDigest: `sha256:${"a".repeat(64)}`,
+        frameDigest: "c".repeat(64),
+        size: 2000,
+        downloadPath:
+          "/api/v1/player/packages/acme.presence/plugins/ticker/frame",
+      },
+    ]);
+    // Plugin frames never become presentation frames.
+    expect(plan.frameRequirements).toEqual([]);
+  });
+
   it("requires the font files of a plugin_state entry's library families", () => {
     const plan = planPresentation(
       base({

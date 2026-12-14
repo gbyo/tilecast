@@ -127,7 +127,7 @@ test.beforeAll(async () => {
         // Test-only weakened policy over the same bytes. The Server never
         // serves this.
         response.writeHead(200, frameHeaders(vectors.controlPolicy.widget));
-        response.end(frames.widget.document);
+        response.end(frames.widget.control);
         return;
       case MEDIA: {
         const cookie = (request.headers.cookie ?? "")
