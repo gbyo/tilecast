@@ -69,15 +69,15 @@ an activation.
 
 ## Capability advertisement
 
-| Stage                             | Finding                                                                                              | Category |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------- | -------- |
-| Windows connected profile         | Uses the packaged feature list in place of Runtime features                                          | Drifted  |
-| Android ready report              | Built in Kotlin; the Runtime's own support report is not used                                        | Drifted  |
-| Edge and Windows heartbeat        | Built from packaged constants, not from the connected profile (Edge also adds `media-streaming@1`)   | Drifted  |
-| Android heartbeat during recovery | Falls back to a fresh profile with schema 1 only, so advertised capabilities change on each recovery | Drifted  |
-| `widget.external-runtime@2`       | Windows and Android offer it with no qualification gate (#2412 adds the Android gate)                | Drifted  |
-| Browser `web.remote`              | The server reads `web.remote` only from `web_runtime_version`, which the Browser never sends         | Drifted  |
-| Server capability storage         | An empty report and an absent report have the same effect on stored capabilities                     | Drifted  |
+| Stage                             | Finding                                                                                                                                                              | Category |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| Windows connected profile         | Uses the packaged feature list in place of Runtime features                                                                                                          | Drifted  |
+| Android ready report              | Built in Kotlin; the Runtime's own support report is not used                                                                                                        | Drifted  |
+| Edge and Windows heartbeat        | Built from packaged constants, not from the connected profile (Edge also adds `media-streaming@1`)                                                                   | Drifted  |
+| Android heartbeat during recovery | Falls back to a fresh profile with schema 1 only, so advertised capabilities change on each recovery                                                                 | Drifted  |
+| `widget.external-runtime@2`       | Windows and Android offer it with no qualification gate (#2412 adds the Android gate)                                                                                | Drifted  |
+| Browser `web.remote`              | The server reads `web.remote` only from `web_runtime_version`, which the Browser never sends                                                                         | Drifted  |
+| Server capability storage         | An absent block keeps the last report and an explicit empty report clears it, but the stored row cannot show whether a Player sent an empty report or never reported | Drifted  |
 
 ## Evidence
 
