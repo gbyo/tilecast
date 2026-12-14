@@ -178,10 +178,20 @@ pub fn frame_response_headers(size_bytes: u64) -> String {
 }
 
 pub fn frame_response_headers_for(size_bytes: u64, kind: player_types::frames::FrameKind) -> String {
+    frame_headers(size_bytes, kind.response_policy())
+}
+
+/// Conformance only: the frame headers with the weakened policy of a
+/// positive-control frame ([`crate::ui::ConformanceUi::control_frame_policies`]).
+/// `None` for a policy that could break out of its header line.
+pub fn control_frame_response_headers(size_bytes: u64, policy: &str) -> Option<String> {
+    (!policy.is_empty() && !policy.contains(['\r', '\n', '\0'])).then(|| frame_headers(size_bytes, policy))
+}
+
+fn frame_headers(size_bytes: u64, policy: &str) -> String {
     format!(
-        "Content-Type: {}\r\nContent-Length: {size_bytes}\r\nContent-Security-Policy: {}\r\nX-Content-Type-Options: nosniff\r\nAccept-Ranges: none\r\nCache-Control: no-store\r\n",
+        "Content-Type: {}\r\nContent-Length: {size_bytes}\r\nContent-Security-Policy: {policy}\r\nX-Content-Type-Options: nosniff\r\nAccept-Ranges: none\r\nCache-Control: no-store\r\n",
         player_types::frames::FRAME_MIME_TYPE,
-        kind.response_policy(),
     )
 }
 
@@ -362,6 +372,16 @@ mod tests {
             assert!(headers.contains(&format!("{name}: {value}\r\n")), "{name} in {headers}");
         }
         assert_eq!(fixture["rangesRefused"], true);
+    }
+
+    #[test]
+    fn control_frame_headers_refuse_header_breaks() {
+        let headers = control_frame_response_headers(7, "sandbox allow-scripts; img-src http:").expect("valid");
+        assert!(headers.contains("Content-Security-Policy: sandbox allow-scripts; img-src http:\r\n"), "{headers}");
+        assert!(control_frame_response_headers(7, "a\r\nSet-Cookie: x").is_none());
+        assert!(control_frame_response_headers(7, "").is_none());
+        // Production headers are unchanged by the control path.
+        assert_eq!(frame_response_headers(7), frame_headers(7, player_types::frames::FRAME_RESPONSE_POLICY));
     }
 
     #[test]

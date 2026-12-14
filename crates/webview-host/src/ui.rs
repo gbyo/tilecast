@@ -84,6 +84,11 @@ pub struct ConformanceUi {
     /// The fixture viewport: the window's exact client size.
     pub width: i32,
     pub height: i32,
+    /// Positive-control frames for the extension security corpus: frame
+    /// capability → the weakened response policy served for it instead of
+    /// the production policy. Every other frame keeps the production
+    /// policy. A product window never has a `ConformanceUi`.
+    pub control_frame_policies: std::collections::HashMap<String, String>,
 }
 
 #[derive(Debug, Clone, thiserror::Error, PartialEq, Eq)]

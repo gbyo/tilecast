@@ -194,6 +194,64 @@ jobs:
             ${{ runner.temp }}/conformance/*/*/result.json
           if-no-files-found: ignore
 
+  # The shared extension security corpus in real WebView2, through the
+  # production scheme handlers, frame grants and navigation guard. It is
+  # deterministic, so it runs on pull requests. windows-11-arm is a Windows
+  # 11 client image; windows-latest is Windows Server. No hosted runner is a
+  # Windows 10 client.
+  security:
+    needs: changes
+    if: needs.changes.outputs.windows == 'true'
+    name: WebView2 extension security (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+          - runner: windows-11-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: rustup show active-toolchain
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: player-windows-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - run: npm ci
+      - run: npm run build --workspace @tilecast/player-runtime
+      - run: cargo build --locked -p tilecast-windows --bin tilecast-runtime-conformance
+      - name: Record the Windows and WebView2 versions
+        run: |
+          cmd //c ver
+          ls /c/'Program Files (x86)'/'Microsoft'/'EdgeWebView'/'Application' 2>/dev/null || true
+      - name: Shared extension security corpus in WebView2
+        run: |
+          node packages/player-runtime/conformance/security.mjs --engine webview2 \
+            --out "$RUNNER_TEMP/security" \
+            --windows-runner "$PWD/target/debug/tilecast-runtime-conformance.exe"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: windows-extension-security-${{ matrix.runner }}
+          path: |
+            ${{ runner.temp }}/security/extension-security-*.json
+            ${{ runner.temp }}/security/webview2/**
+          if-no-files-found: ignore
+          retention-days: 90
+
   required:
     name: Required Windows validation
     if: always()
@@ -202,6 +260,7 @@ jobs:
       - rust
       - gnu
       - conformance
+      - security
     runs-on: ubuntu-latest
     steps:
       - name: Require every selected job to pass
@@ -213,6 +272,8 @@ jobs:
           GNU_RESULT: ${{ needs.gnu.result }}
           CONFORMANCE_SELECTED: ${{ needs.changes.outputs.windows == 'true' && github.event_name != 'pull_request' }}
           CONFORMANCE_RESULT: ${{ needs.conformance.result }}
+          SECURITY_SELECTED: ${{ needs.changes.outputs.windows == 'true' }}
+          SECURITY_RESULT: ${{ needs.security.result }}
         run: |
           set -euo pipefail
           if [ "$CHANGES_RESULT" != "success" ]; then
@@ -235,3 +296,4 @@ jobs:
           check rust "$RUST_SELECTED" "$RUST_RESULT"
           check gnu "$GNU_SELECTED" "$GNU_RESULT"
           check conformance "$CONFORMANCE_SELECTED" "$CONFORMANCE_RESULT"
+          check security "$SECURITY_SELECTED" "$SECURITY_RESULT"

@@ -271,8 +271,15 @@ impl Host {
                     media.resolve_frame(self.services.session, &request.capability, now_ms()).cloned()
                 };
                 // Media capabilities presented here resolve to nothing:
-                // grant usage is pinned at mint time.
-                serve_frame(&self.services.cas, &self.runtime, grant, range, head_only)
+                // grant usage is pinned at mint time. Only a conformance
+                // window has control frames; the product never does.
+                let control = self
+                    .services
+                    .conformance
+                    .as_ref()
+                    .and_then(|conformance| conformance.control_frame_policies.get(&request.capability))
+                    .cloned();
+                serve_frame(&self.services.cas, &self.runtime, grant, range, head_only, control.as_deref())
             }
             None => text_response(404, "Not Found", "text/plain", b"not found".to_vec()),
         }
@@ -355,6 +362,7 @@ fn serve_frame(
     grant: Option<crate::media::MediaGrant>,
     range: Option<String>,
     head_only: bool,
+    control_policy: Option<&str>,
 ) -> (i32, &'static str, String, windows::Win32::System::Com::IStream) {
     use crate::streams::MemStream;
     let empty = || MemStream::new(Vec::new());
@@ -389,7 +397,13 @@ fn serve_frame(
     } else {
         player_types::frames::FrameKind::Widget
     };
-    let headers = crate::schemes::frame_response_headers_for(grant.size_bytes, kind);
+    let headers = match control_policy {
+        None => crate::schemes::frame_response_headers_for(grant.size_bytes, kind),
+        Some(policy) => match crate::schemes::control_frame_response_headers(grant.size_bytes, policy) {
+            Some(headers) => headers,
+            None => return missing(),
+        },
+    };
     if head_only {
         (200, "OK", headers, empty())
     } else {
