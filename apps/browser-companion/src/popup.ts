@@ -1,5 +1,6 @@
 import { isPlayerUrl, originPattern } from "@tilecast/companion-protocol";
 import { syncBridgeRegistration } from "./bridge-registration";
+import { CAPTURE_PERMISSIONS } from "./capture-control";
 
 /**
  * Action popup: the setup UX. The user opens the Browser Player, invokes
@@ -89,6 +90,26 @@ async function disconnect(origin: string): Promise<void> {
     } catch {
       // Chrome keeps the prompt state; the worker grant is already gone.
     }
+  }
+}
+
+/**
+ * The screenshot flow remains gated until the authenticated preview path is
+ * integrated. This is the local opt-in handler used by that next slice.
+ */
+export async function requestScreenshotAccess(tabId: number): Promise<boolean> {
+  try {
+    if (!(await chrome.permissions.request({ permissions: CAPTURE_PERMISSIONS }))) {
+      return false;
+    }
+    const result = await chrome.runtime.sendMessage({
+      target: "tilecast-screenshot-worker",
+      kind: "start",
+      tabId,
+    });
+    return (result as { ready?: unknown } | null)?.ready === true;
+  } catch {
+    return false;
   }
 }
 

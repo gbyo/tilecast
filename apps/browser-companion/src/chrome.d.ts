@@ -12,6 +12,8 @@ declare namespace chrome {
       remove(keys: string[]): Promise<void>;
     }
     const local: Local;
+    const session: Local;
+    const onChanged: { addListener(listener: (changes: Record<string, { oldValue?: unknown; newValue?: unknown }>, area: string) => void): void };
   }
 
   namespace runtime {
@@ -41,7 +43,14 @@ declare namespace chrome {
       id?: number;
       url?: string;
       active?: boolean;
+      pendingUrl?: string;
+      status?: string;
     }
+    function get(tabId: number): Promise<Tab>;
+    function sendMessage(tabId: number, message: unknown, options: { documentId: string }): Promise<unknown>;
+    const onUpdated: { addListener(listener: (tabId: number, changes: { status?: string; url?: string }) => void): void };
+    const onRemoved: { addListener(listener: (tabId: number) => void): void };
+    const onReplaced: { addListener(listener: (addedTabId: number, removedTabId: number) => void): void };
     function query(query: {
       active?: boolean;
       currentWindow?: boolean;
@@ -49,9 +58,10 @@ declare namespace chrome {
   }
 
   namespace permissions {
-    function request(permissions: { origins?: string[] }): Promise<boolean>;
-    function contains(permissions: { origins?: string[] }): Promise<boolean>;
-    function remove(permissions: { origins?: string[] }): Promise<boolean>;
+    function request(permissions: { origins?: string[]; permissions?: string[] }): Promise<boolean>;
+    function contains(permissions: { origins?: string[]; permissions?: string[] }): Promise<boolean>;
+    const onRemoved: { addListener(listener: () => void): void };
+    function remove(permissions: { origins?: string[]; permissions?: string[] }): Promise<boolean>;
   }
 
   namespace scripting {
@@ -75,6 +85,15 @@ declare namespace chrome {
     function updateContentScripts(
       scripts: RegisteredContentScript[],
     ): Promise<void>;
+  }
+
+  namespace tabCapture {
+    function getMediaStreamId(options: { targetTabId: number }): Promise<string>;
+  }
+
+  namespace offscreen {
+    function createDocument(options: { url: string; reasons: string[]; justification: string }): Promise<void>;
+    function closeDocument(): Promise<void>;
   }
 
   namespace action {

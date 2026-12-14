@@ -1,0 +1,93 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CaptureController, popupRequest } from "./capture-control";
+
+const url = "https://signage.example.org/player/lobby";
+const origin = new URL(url).origin;
+
+let stored: Record<string, unknown>;
+let current: { id: number; url: string; active: boolean; status: string };
+let permission: boolean;
+let stream: ReturnType<typeof vi.fn>;
+let close: ReturnType<typeof vi.fn>;
+let relay: ReturnType<typeof vi.fn>;
+let ping: ReturnType<typeof vi.fn>;
+let controller: CaptureController;
+const start = { target: "tilecast-screenshot-worker", kind: "start", tabId: 7 } as const;
+const status = { ...start, kind: "status" } as const;
+
+beforeEach(() => {
+  stored = {};
+  current = { id: 7, url, active: true, status: "complete" };
+  permission = true;
+  stream = vi.fn(async () => "opaque");
+  close = vi.fn(async () => undefined);
+  relay = vi.fn(async () => ({ ready: true }));
+  ping = vi.fn(async () => ({ ready: true }));
+  vi.stubGlobal("chrome", {
+    storage: {
+      session: {
+        get: async () => stored,
+        set: async (value: Record<string, unknown>) => Object.assign(stored, value),
+        remove: async (keys: string[]) => { for (const key of keys) delete stored[key]; },
+      },
+    },
+    tabs: { get: async () => current, sendMessage: ping },
+    permissions: { contains: async () => permission },
+    offscreen: { createDocument: async () => undefined, closeDocument: close },
+    tabCapture: { getMediaStreamId: stream },
+    runtime: { sendMessage: relay },
+  });
+  controller = new CaptureController(async () => ({
+    origins: [origin],
+    connections: [{ tabId: 7, url, origin, documentId: "doc", connectionId: "conn" }],
+  }));
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("screenshot authorization controller", () => {
+  it("rejects malformed local requests", () => {
+    expect(popupRequest({ ...start, streamId: "injected" })).toBeUndefined();
+    expect(popupRequest({ ...start, tabId: -1 })).toBeUndefined();
+    expect(popupRequest(start)).toEqual(start);
+  });
+
+  it("arms only the exact granted document, retaining no stream ID", async () => {
+    expect(await controller.popup(start)).toEqual({ ready: true });
+    expect(stream).toHaveBeenCalledWith({ targetTabId: 7 });
+    expect(ping).toHaveBeenCalledWith(
+      7, { target: "tilecast-screenshot-content", connectionId: "conn" },
+      { documentId: "doc" },
+    );
+    expect(JSON.stringify(stored)).not.toContain("opaque");
+    expect(await controller.popup(status)).toEqual({ ready: true });
+    expect(await controller.popup({ ...status, tabId: 8 })).toEqual({ ready: false });
+  });
+
+  it("refuses an inactive tab, a navigation, or a revoked permission", async () => {
+    current.active = false;
+    expect(await controller.popup(start)).toEqual({ ready: false });
+    current.active = true;
+    current.url = "https://other.example/";
+    expect(await controller.popup(start)).toEqual({ ready: false });
+    current.url = url;
+    permission = false;
+    expect(await controller.popup(start)).toEqual({ ready: false });
+    expect(stream).not.toHaveBeenCalled();
+  });
+
+  it("closes the source on navigation and stops reporting readiness", async () => {
+    await controller.popup(start);
+    await controller.invalidate(7);
+    expect(stored).toEqual({});
+    expect(close).toHaveBeenCalled();
+    expect(await controller.popup(status)).toEqual({ ready: false });
+  });
+
+  it("fails closed when the bound content document disappears", async () => {
+    await controller.popup(start);
+    ping.mockRejectedValueOnce(new Error("document replaced"));
+    expect(await controller.popup(status)).toEqual({ ready: false });
+    expect(stored).toEqual({});
+  });
+});

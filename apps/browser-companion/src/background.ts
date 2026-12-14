@@ -7,6 +7,7 @@ import {
   type CompanionCapabilities,
 } from "@tilecast/companion-protocol";
 import { shippedProviders, type CompanionProvider } from "./providers";
+import { CaptureController, popupRequest } from "./capture-control";
 
 /**
  * MV3 service worker. Ephemeral by design: connection and origin
@@ -277,9 +278,48 @@ export async function handleBridgeMessage(
   }
 }
 
+const capture = new CaptureController(loadState);
+const invalidate = (tabId?: number) => {
+  void capture.invalidate(tabId).catch(() => undefined);
+};
+
+// Capture can survive top-level navigation in Chromium. Explicitly terminate
+// the source for any navigation, closed or replaced tab, or removed grant.
+chrome.tabs.onUpdated.addListener((tabId, changes) => {
+  if (changes.status === "loading" || changes.url !== undefined) {
+    invalidate(tabId);
+  }
+});
+chrome.tabs.onRemoved.addListener((tabId) => invalidate(tabId));
+chrome.tabs.onReplaced.addListener((_added, removed) => invalidate(removed));
+chrome.permissions.onRemoved.addListener(() => invalidate());
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes[STORE_ORIGINS]) {
+    const { oldValue, newValue } = changes[STORE_ORIGINS]!;
+    if (
+      Array.isArray(oldValue) &&
+      oldValue.some((origin) => !Array.isArray(newValue) || !newValue.includes(origin))
+    ) {
+      invalidate();
+    }
+  }
+});
+
 // Synchronous listener registration: the worker may wake for a message
 // with no other module state alive.
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  const request = popupRequest(message);
+  if (request) {
+    if (
+      sender.id !== chrome.runtime.id ||
+      sender.tab !== undefined ||
+      sender.url !== chrome.runtime.getURL("popup.html")
+    ) {
+      return;
+    }
+    void capture.popup(request).then(sendResponse);
+    return true;
+  }
   // The page bridge is registered in the top frame only. Do not accept
   // requests relayed by extension pages or a nested frame.
   if (

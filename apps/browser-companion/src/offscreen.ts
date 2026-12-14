@@ -3,8 +3,8 @@ import { OffscreenCaptureSession, type CaptureBinding } from "./capture-session"
 /**
  * Extension-internal transport only. The Player/content bridge cannot send
  * these messages. No stream IDs or JPEG bytes enter the page protocol.
- * Until the worker and authenticated preview path are integrated, no
- * production caller creates this document or enables capture permissions.
+ * Only the worker can arm a source after the user explicitly authorizes it.
+ * This change deliberately does not expose JPEG delivery or advertise capture.
  */
 const session = new OffscreenCaptureSession();
 
@@ -25,7 +25,8 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (
     sender.id !== chrome.runtime.id ||
     sender.tab !== undefined ||
-    sender.url !== chrome.runtime.getURL("background.js") ||
+    (sender.url !== undefined &&
+      sender.url !== chrome.runtime.getURL("background.js")) ||
     typeof message !== "object" ||
     message === null
   ) {

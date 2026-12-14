@@ -63,3 +63,13 @@ npm run test --workspace @tilecast/browser-companion
 ```
 
 Load `apps/browser-companion/dist/` as an unpacked extension.
+
+### Screenshot development
+
+The screenshot draft adds a locally authorized video-only tab source, an offscreen
+JPEG engine, and exact document binding. Optional `tabCapture` and `offscreen`
+permissions are reserved for the explicit screenshot opt-in. The public popup does
+not enable these permissions and the provider remains unadvertised until the
+same-origin preview delivery and protected-presentation checks are integrated.
+The source must close on navigation, tab closure/replacement or permission
+revocation. No audio, video recording, Watch Live, or generic capture RPC ships.

@@ -13,6 +13,7 @@
     "type": "module"
   },
   "permissions": ["storage", "scripting", "activeTab"],
+  "optional_permissions": ["tabCapture", "offscreen"],
   "optional_host_permissions": ["http://*/*", "https://*/*"],
   "content_scripts": []
 }

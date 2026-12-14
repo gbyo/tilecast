@@ -37,6 +37,20 @@ if (eligible()) {
   const connection = connectionId();
   let handshook = false;
 
+  // The extension worker probes the exact document before arming capture.
+  // This is not a page API and never returns pixels or privileged handles.
+  chrome.runtime.onMessage.addListener((message, sender, respond) => {
+    if (sender.id !== chrome.runtime.id || sender.tab !== undefined) return;
+    if (
+      message &&
+      typeof message === "object" &&
+      (message as { target?: unknown }).target === "tilecast-screenshot-content" &&
+      (message as { connectionId?: unknown }).connectionId === connection
+    ) {
+      respond({ ready: handshook && eligible() });
+    }
+  });
+
   window.addEventListener("message", (event: MessageEvent) => {
     if (event.source !== window) return;
     if (event.origin !== window.location.origin) return;

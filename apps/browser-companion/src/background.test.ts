@@ -35,6 +35,7 @@ beforeEach(async () => {
   const listeners: ((...args: never[]) => unknown)[] = [];
   (globalThis as Record<string, unknown>).chrome = {
     storage: {
+      onChanged: { addListener: vi.fn() },
       local: {
         get: async (keys: string[]) =>
           Object.fromEntries(keys.map((key) => [key, store[key]])),
@@ -46,6 +47,12 @@ beforeEach(async () => {
         },
       },
     },
+    tabs: {
+      onUpdated: { addListener: vi.fn() },
+      onRemoved: { addListener: vi.fn() },
+      onReplaced: { addListener: vi.fn() },
+    },
+    permissions: { onRemoved: { addListener: vi.fn() } },
     runtime: {
       onMessage: {
         addListener: (listener: (...args: never[]) => unknown) => {
