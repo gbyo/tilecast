@@ -21,7 +21,9 @@ The Android host only reports the schemas and checks them at activation.
   now owns the empty policy, so the limit was removed.
 - The external Widget frame ABI (`widget.external-runtime@2`) has its own gate,
   `externalWidgetRuntime.qualified` in `apps/player-android/renderer-profile.json`.
-  The value is `false`. Schema 3 does not enable external Widget execution.
+  The production WebView channel, Kotlin ready report and native profile
+  use this gate. The default WebView has no grant interceptor and always
+  reports no frame support. Schema 3 does not enable external Widgets.
 
 ## Coverage
 
