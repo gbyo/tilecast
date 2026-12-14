@@ -81,7 +81,7 @@ Runtime receives and the projection manifest.
 | Android heartbeat during recovery | Now keeps the last ready report while a WebView restarts or reconnects. `webRuntimeVersion` follows the report, not the live connection.                                            | Resolved                |
 | `widget.external-runtime@2`       | Windows and Android offer it with no qualification gate. #1942 offers it only on a host that confines frames, and #2412 adds the Android gate.                                      | Open in #1942 and #2412 |
 | Browser `web.remote`              | The server reads `web.remote` only from `web_runtime_version`, which the Browser never sends                                                                                        | Drifted                 |
-| Server capability storage         | An empty report and an absent report have the same effect on stored capabilities                                                                                                    | Drifted                 |
+| Server capability storage         | An absent block keeps the last report and an explicit empty report clears it, but the stored row cannot show whether a Player sent an empty report or never reported                | Drifted                 |
 
 ## Evidence
 
