@@ -123,3 +123,26 @@ func agendaSegments(ctx context.Context, from, to time.Time, selectAt func(conte
 	}
 	return segments, nil
 }
+
+// The Player receives only the winning intervals. The limit also bounds
+// the additional override and takeover reads on a heartbeat cycle.
+func upcomingSelections(ctx context.Context, at, next time.Time, selectAt func(context.Context, time.Time) (CurrentPlan, error)) ([]AgendaSegment, error) {
+	until := at.Add(30 * time.Minute)
+	if !next.After(at) || !next.Before(until) {
+		return nil, nil
+	}
+	remaining := 16
+	segments, err := agendaSegments(ctx, next, until, func(ctx context.Context, instant time.Time) (CurrentPlan, error) {
+		if remaining == 0 {
+			return CurrentPlan{}, ErrAgendaTooManyChanges
+		}
+		remaining--
+		plan, err := selectAt(ctx, instant)
+		plan.Candidates = nil
+		return plan, err
+	})
+	if errors.Is(err, ErrAgendaTooManyChanges) {
+		return nil, nil
+	}
+	return segments, err
+}

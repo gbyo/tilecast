@@ -4508,7 +4508,7 @@ paths:
     get:
       operationId: getBrowserPlayerSelection
       security: [{ browserPlayerSession: [] }]
-      description: Read the Server's current playback selection for this session's own Screen. No future offline schedule evaluation is delegated to the browser.
+      description: Read the current selection and optional upcoming Server decisions for this session's own Screen.
       responses:
         "200":
           description: Current Server selection
@@ -21995,6 +21995,11 @@ components:
       additionalProperties: false
       required: [candidates, synchronization, capabilities]
       properties:
+        upcoming:
+          type: array
+          description: Browser selection only. Contiguous Server-selected intervals from nextEvaluationAt through at most 30 minutes after evaluation, for the same manifest version.
+          maxItems: 16
+          items: { $ref: "#/components/schemas/PlaybackAgendaSegment" }
         selected: { $ref: "#/components/schemas/PlaybackPlanSelection" }
         candidates:
           type: array

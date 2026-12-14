@@ -143,7 +143,7 @@ Startup order is the same online and offline:
 
 If the Server is unreachable, the Host stops at step 4.
 The Runtime continues the last fully prepared activation.
-The Host does not evaluate a future schedule.
+The Host follows prepared Server decisions when their start time arrives.
 The Host does not report meaningful playback evidence.
 It retries step 5 after 2 seconds, then after longer intervals up to 15 seconds.
 A browser `online` event or a visible page ends the wait at once.
@@ -158,10 +158,23 @@ A restored activation must match the saved server installation, slot, and bindin
 One missing, resized, or corrupt resource discards the whole activation.
 If no valid activation exists, the Host shows the connection surface.
 
-During an outage, Browser Player continues the last verified activation.
-Runtime continues local playlist advancement.
-Browser Player does not evaluate future schedules offline.
-The Server selects the current presentation when connection resumes.
+### Prepared Server decisions
+
+The Server can include upcoming selections in the next 30 minutes. It uses
+the current selection snapshot and the same schedule, override and takeover
+rules. It omits the forecast if more than 16 evaluations are necessary.
+The Host checks the manifest version, interval order and time limits.
+It uses the Runtime planner to split intervals at availability changes,
+with a maximum of 32 prepared intervals.
+
+The Host pins the required objects after it verifies them. It grants access
+only when the selected interval starts. The active and future objects must
+fit in the cache together. A failed preparation keeps the active content.
+At startup and during an outage, the Host can activate the current interval
+with the same grant transaction as an online selection. It checks the
+objects again before activation. A missing object, an expired forecast or
+an invalid clock prevents a switch. The last verified activation continues
+until the Server supplies a new decision. Active hours still apply.
 
 ## Local media
 
@@ -271,7 +284,7 @@ The unmanaged `/player/` route keeps its own manifest and identity.
 | Takeovers                                 | Supported         | The server selects a Takeover like any other content.                                                                                                                 |
 | Active hours and rest                     | Supported         | The shared active-hours policy runs in the browser, including while the server is unreachable. The browser shows the rest surface. It does not power off the display. |
 | Last verified content offline             | Supported         | The last completely prepared activation continues while the server is unreachable.                                                                                    |
-| Choosing future content schedules offline | Not supported     | The server chooses content. The Browser Player waits for the server to choose again.                                                                                  |
+| Choosing future content schedules offline | Conditional       | The browser can follow up to 30 minutes of Server decisions if it has verified and stored the required content.                                                       |
 | Persistent media cache                    | Conditional       | Supported when the browser grants persistent storage. Otherwise the browser can remove downloaded content.                                                            |
 | Activity and proof of play                | Supported         | The Browser Player reports the same Activity events as other Players. It keeps them in a durable local queue until the server accepts them.                           |
 | Identify, retry, skip, sync and reload    | Supported         | The Browser Player runs the commands listed under Commands.                                                                                                           |

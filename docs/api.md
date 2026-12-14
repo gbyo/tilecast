@@ -47,6 +47,9 @@ single-use key challenges, session renewal, session metadata, and current Server
 They require same-origin HTTPS requests.
 The session cookie is independent from Studio authentication.
 Shared Player endpoints accept this cookie only for the Browser Player route allowlist.
+`GET /api/v1/player/browser/selection` can return `current.upcoming` for the
+bound Screen. Each interval contains the Server decision for its start time.
+The synchronization record identifies the manifest version for all intervals.
 Native platform administration and update endpoints do not accept it.
 See [Browser Player architecture](browser-player.md) and the OpenAPI contract.
 
