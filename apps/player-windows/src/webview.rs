@@ -692,10 +692,12 @@ fn create_environment(cell: &SharedHost) {
     let conformance = cell.borrow().as_ref().is_some_and(|host| host.services.conformance.is_some());
     // SAFETY: as in `scheme_registration`.
     unsafe {
-        options_impl.set_scheme_registrations(vec![
-            Some(scheme_registration(crate::schemes::RUNTIME_SCHEME)),
-            Some(scheme_registration(crate::schemes::MEDIA_SCHEME)),
-        ]);
+        // Every scheme the resource handler serves must be registered:
+        // WebView2 never routes a navigation to an unregistered custom
+        // scheme to the handler, so a `tcwidget` frame would never load.
+        options_impl.set_scheme_registrations(
+            crate::schemes::SERVED_SCHEMES.iter().map(|scheme| Some(scheme_registration(scheme))).collect(),
+        );
         if conformance {
             options_impl.set_additional_browser_arguments(CONFORMANCE_BROWSER_ARGS.to_string());
             options_impl.set_language("en-US".to_string());

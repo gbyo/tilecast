@@ -14,6 +14,11 @@ pub const MEDIA_SCHEME: &str = "tcmedia";
 pub const WIDGET_SCHEME: &str = "tcwidget";
 pub const MEDIA_HOST: &str = "cap";
 
+/// Every custom scheme [`parse_request_url`] accepts. A WebView host must
+/// register each one with its engine: WebView2 never hands a navigation to
+/// an unregistered custom scheme to the resource handler.
+pub const SERVED_SCHEMES: [&str; 3] = [RUNTIME_SCHEME, MEDIA_SCHEME, WIDGET_SCHEME];
+
 /// A validated request for a packaged runtime file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RuntimeRequest {
@@ -281,6 +286,23 @@ mod tests {
             "tcmedia://cap/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb".to_string(),
         ] {
             assert_eq!(parse_widget_url(&bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn every_parsed_request_uses_a_served_scheme() {
+        let token = "a".repeat(64);
+        let asset = uuid::Uuid::new_v4();
+        let variant = uuid::Uuid::new_v4();
+        for url in [
+            RUNTIME_ENTRY_URL.to_string(),
+            format!("{MEDIA_SCHEME}://{MEDIA_HOST}/{token}"),
+            format!("{MEDIA_SCHEME}://variant/{asset}/{variant}"),
+            format!("{WIDGET_SCHEME}://{MEDIA_HOST}/{token}"),
+        ] {
+            assert!(parse_request_url(&url).is_some(), "{url} is a served request");
+            let scheme = url.split_once("://").expect("scheme").0;
+            assert!(SERVED_SCHEMES.contains(&scheme), "{scheme} must be registered with the engine");
         }
     }
 
