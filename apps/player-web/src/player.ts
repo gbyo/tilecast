@@ -79,6 +79,7 @@ import {
 } from "./storage/persistence";
 import { VerifiedStore } from "./storage/verified-store";
 import { ShellUpdate } from "./shell-update";
+import { BrowserRemoteWeb, workerRegistration } from "./remote-web/host";
 
 declare const __HOST_VERSION__: string;
 
@@ -156,6 +157,7 @@ export class BrowserPlayer {
   private integrityCheckedAt = -Infinity;
   private preparing = false;
   private activeHoursState: "active" | "off_hours" = "active";
+  private readonly remoteWeb: BrowserRemoteWeb | null;
 
   constructor(environment: PlayerEnvironment) {
     this.database = environment.database;
@@ -166,7 +168,16 @@ export class BrowserPlayer {
       !document.hidden,
       (document as { wasDiscarded?: boolean }).wasDiscarded === true,
     );
+    // Remote pages need the worker's single-use container documents. Boot
+    // guarantees a controller before the Runtime loads.
+    this.remoteWeb = navigator.serviceWorker?.controller
+      ? new BrowserRemoteWeb(
+          (event) => this.bridge.send({ type: "remote-web", event }),
+          workerRegistration(),
+        )
+      : null;
     this.bridge = runtimeHost({
+      ...(this.remoteWeb ? { remoteWeb: this.remoteWeb.members() } : {}),
       info: {
         host: "browser",
         hostVersion: __HOST_VERSION__,
@@ -193,6 +204,7 @@ export class BrowserPlayer {
   /** The Player stops: its page is going away or the host is shutting down. */
   stop(): void {
     this.abort.abort();
+    this.remoteWeb?.stop();
   }
 
   // ----------------------------------------------------------- Runtime reports

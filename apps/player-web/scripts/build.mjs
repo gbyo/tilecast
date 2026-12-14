@@ -46,6 +46,25 @@ await build({
     modulePreload: false,
   },
 });
+// The remote web container's script: a cached shell file, so a container
+// document runs only code of this build.
+await build({
+  root,
+  configFile: false,
+  publicDir: false,
+  build: {
+    outDir: "dist",
+    emptyOutDir: false,
+    target: "es2022",
+    sourcemap: false,
+    lib: {
+      entry: join(root, "src/remote-web/entry.ts"),
+      formats: ["iife"],
+      name: "TilecastRemoteWeb",
+      fileName: () => "remote-web.js",
+    },
+  },
+});
 await cp(runtime, join(root, "dist/runtime", runtimeVersion), {
   recursive: true,
 });

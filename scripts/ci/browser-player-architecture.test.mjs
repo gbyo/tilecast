@@ -130,9 +130,13 @@ test("Browser Host never selects behavior by browser or platform name", () => {
     ),
   );
   assert.ok(behavior.length >= 8);
+  // A Website's configured user agent is content, not the browser's: the
+  // remote web planner reads that one field only to refuse it.
+  const withoutWebsiteField = (path) =>
+    text(path).replaceAll("content.userAgent", "");
   for (const path of behavior)
     assert.doesNotMatch(
-      text(path),
+      withoutWebsiteField(path),
       /browserName|userAgent|navigator\.platform|\bplatform\s*[=!]==?|["']browser["']\s*[=!]==?|[=!]==?\s*["']browser["']/,
       `${path}: behavior follows capabilities, never a browser or platform name`,
     );
@@ -140,7 +144,7 @@ test("Browser Host never selects behavior by browser or platform name", () => {
     (value) => !/\/(?:diagnostics|player)\.ts$/.test(value),
   ))
     assert.doesNotMatch(
-      text(path),
+      withoutWebsiteField(path),
       /\buserAgent\b|userAgentData/,
       `${path}: only diagnostics reads the user agent`,
     );
