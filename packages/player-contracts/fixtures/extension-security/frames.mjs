@@ -34,7 +34,10 @@ export const vectors = JSON.parse(
 );
 
 function template(file, constant) {
-  const source = fs.readFileSync(path.join(sandbox, file), "utf8");
+  // A CRLF checkout must not change the template or its digest.
+  const source = fs
+    .readFileSync(path.join(sandbox, file), "utf8")
+    .replaceAll("\r\n", "\n");
   const match = new RegExp(`const ${constant} = "(.*)"\\n`, "s").exec(source);
   if (!match) throw new Error(`${file}: ${constant} not found`);
   const literal = match[1];
@@ -64,7 +67,8 @@ function assemble(kind, bundle) {
 
 /** The bundle text for one frame kind: the probe, then the definition. */
 export function bundle(kind) {
-  const read = (name) => fs.readFileSync(path.join(here, name), "utf8");
+  const read = (name) =>
+    fs.readFileSync(path.join(here, name), "utf8").replaceAll("\r\n", "\n");
   return `${read("probe.js")}\n${read(kind === "plugin" ? "plugin.js" : "widget.js")}`;
 }
 
