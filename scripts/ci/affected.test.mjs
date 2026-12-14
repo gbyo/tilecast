@@ -399,6 +399,23 @@ test("the native registry and the event fixture reach their consumers", () => {
   for (const area of ["player_core", "plugins", "runtime", "windows"])
     assert.equal(events[area], true, area);
 });
+test("the support snapshot reaches every native host and the matrix", () => {
+  for (const path of [
+    "packages/player-contracts/fixtures/packaged-renderer-profiles.json",
+    "scripts/generate-player-support-matrix.mjs",
+  ]) {
+    const result = affected([path]);
+    for (const area of [
+      "player_core",
+      "edge_rust",
+      "windows",
+      "android",
+      "docs",
+      "ci",
+    ])
+      assert.equal(result[area], true, `${path}: ${area}`);
+  }
+});
 test("the shared ABI constant and WPE bridge select the Runtime lane", () => {
   for (const path of [
     "crates/player-types/src/frames.rs",
