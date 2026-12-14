@@ -480,12 +480,52 @@ describe("plugin-only refresh", () => {
     expect((after!.plugins.plugins[0] as { state: unknown }).state).toEqual({
       count: 2,
     });
+    expect(after!.policy?.manifestVersion).toBe(2);
     expect(h.memoryState.manifestVersion).toBe(2);
     expect(h.memoryState.generation).toBe(1);
     for (const binding of before!.presentation.projection!.media)
       expect(await activeGrant(h.database, binding.uri)).toMatchObject({
         kind: "media",
       });
+  });
+
+  it("repairs evicted media before committing a plugin-only revision", async () => {
+    const h = await setup(PLAYLIST_A);
+    const update = withPlugins(2, [externalPlugin({ count: 2 })]);
+    h.remote.manifestSequence([
+      withPlugins(1, [externalPlugin({ count: 1 })]),
+      update,
+      update,
+    ]);
+    await h.reconcile();
+    const before = await loadActivation(h.database, "slot");
+    h.memory.bytes.delete(digestOf(1));
+    h.remote.fail(id(1));
+    await expect(h.reconcile()).rejects.toThrow();
+    expect(await loadActivation(h.database, "slot")).toEqual(before);
+    expect(h.memoryState.manifestVersion).toBe(1);
+    h.remote.fail(undefined);
+    h.remote.downloads.length = 0;
+    const repaired = await h.reconcile();
+    expect(repaired.changed && repaired.pluginOnly).toBe(true);
+    expect(h.remote.downloads).toEqual([asset(1).downloadPath]);
+    expect(h.memory.bytes.has(digestOf(1))).toBe(true);
+    expect(repaired.changed && repaired.activation.presentation).toEqual(
+      before!.presentation,
+    );
+  });
+
+  it("never uses a plugin refresh to reauthorize an invalidated activation", async () => {
+    const h = await setup(PLAYLIST_A);
+    await h.reconcile();
+    const before = await loadActivation(h.database, "slot");
+    h.memoryState.key = "";
+    const next = await h.reconcile();
+    expect(next.changed).toBe(true);
+    expect(next.changed && next.pluginOnly).toBeFalsy();
+    expect(next.changed && next.activation.activationId).not.toBe(
+      before!.activationId,
+    );
   });
 
   it("removes a surface without a new activation and revokes its frame grant", async () => {
