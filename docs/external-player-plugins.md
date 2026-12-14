@@ -207,7 +207,7 @@ other. The Server checks `plugin.external-runtime` only.
 | Edge (WPE) | Implemented              | Yes                                 | Enabled. Software and WPE qualification passed. See below.          |
 | Windows    | Implemented              | No                                  | Gated until real WebView2 qualification passes.                     |
 | Android    | Implemented              | No                                  | Gated until real WebView qualification on a physical device passes. |
-| Browser    | Not implemented          | No                                  | No external Plugin surface.                                         |
+| Browser    | Implemented              | Yes, under a service worker         | Experimental. Chromium corpus run passed. See below.                |
 
 A gated host fails closed. It does not set `externalPluginFrames` in its Runtime
 host capabilities. Its heartbeat does not include `plugin.external-runtime`.
@@ -270,6 +270,36 @@ a renderer built without the opt-out.
 Physical display hardware and DRM output are a separate qualification. It is a
 manual canary on one Edge screen after the coordinated release exists. Windows
 and Android need their own qualification before they report the capability.
+
+### Browser enablement
+
+The Browser host sets `externalPluginFrames` while a service worker controls
+the page, the same condition as for Widget frames. The heartbeat reports the
+Runtime support, so it includes `plugin.external-runtime@1` only then. See
+[Browser Player](browser-player.md#external-plugin-surfaces) for preparation,
+grants, and the plugin-only refresh.
+
+`apps/player-web/e2e/frames/security.spec.ts` runs the shared Plugin surface
+from the shared security corpus in Chromium. It uses the production service
+worker, the production surface host, and the production shell policy. It
+checks these results:
+
+- The worker serves the verified frame from its Plugin grant with the Plugin
+  response policy, and the surface claims its slot only after the probe
+  found no escape.
+- No request reaches the canary.
+- A state change reaches the same frame document.
+- A second surface that navigates itself is retired. The first surface keeps
+  its slot and the page stays on the Player.
+- The same bytes with a weakened meta policy and header leak to the canary.
+
+Unit tests cover the grant kinds, the Plugin response policy, the plugin-only
+refresh, the removal of a surface, and the refusal of a refresh when the
+active activation changed. The Browser Player is experimental. These checks
+ran on Chromium only. Google Chrome and Microsoft Edge stable releases, a real
+installed package, and a video playlist through a plugin-only refresh are not
+yet qualified. The Browser Player does not support synchronized playback, so
+the synchronized playlist check does not apply to it.
 
 ### Windows and Android qualification
 

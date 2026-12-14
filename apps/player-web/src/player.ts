@@ -646,7 +646,13 @@ export class BrowserPlayer {
       if (result.changed) {
         this.active = result.activation;
         this.state.localActivationAuthorized = true;
-        if (!this.state.resting) this.publish(this.active);
+        // A plugin-only refresh keeps the presented activation: only the
+        // plugin snapshot goes to the Runtime, so playback and the proof
+        // of play continue.
+        if (!this.state.resting) {
+          if (result.pluginOnly) this.bridge.send(this.active.plugins);
+          else this.publish(this.active);
+        }
       }
       markReconciled(this.state);
       this.lastSyncAtMs = this.correctedNow();

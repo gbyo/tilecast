@@ -57,19 +57,26 @@ const playerPolicyBase = "default-src 'none'; script-src 'self'; style-src 'self
 // address, each with an optional port: nothing that could end a CSP source.
 var playerFrameHost = regexp.MustCompile(`^(?:[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?|\[[0-9A-Fa-f:.]{2,45}\])(?::[0-9]{1,5})?$`)
 
+// playerFramePaths are the service worker's sandbox frame grant routes:
+// Widget frames and external Plugin surface frames.
+var playerFramePaths = []string{"/player/widget-frame/", "/player/plugin-frame/"}
+
 // playerPolicy builds the shell policy for one request. The shell frames
 // only the Runtime's sandbox frame grants, which the service worker serves
-// below /player/widget-frame/ on this origin. CSP fetch directives do not
+// below playerFramePaths on this origin. CSP fetch directives do not
 // govern navigation, so a sandbox frame's own navigation (location, meta
-// refresh) is checked only against this frame-src. A path-scoped source
-// keeps it on the grant route: a frame cannot navigate itself to another
+// refresh) is checked only against this frame-src. Path-scoped sources
+// keep it on the grant routes: a frame cannot navigate itself to another
 // origin or to any other path here. The host-source has no scheme, so it
 // matches the document's own scheme (LAN installs serve plain HTTP). An
 // unusable Host header frames nothing.
 func playerPolicy(host string) string {
 	frames := "frame-src 'none'"
 	if playerFrameHost.MatchString(host) {
-		frames = "frame-src " + host + "/player/widget-frame/"
+		frames = "frame-src"
+		for _, path := range playerFramePaths {
+			frames += " " + host + path
+		}
 	}
 	return playerPolicyBase + "; " + frames
 }
@@ -109,7 +116,7 @@ func PlayerHandler() http.Handler {
 		}
 		if r.URL.Path == "/player" || r.URL.Path == "/player/" || slot != "" {
 			name = "index.html"
-		} else if !strings.HasPrefix(r.URL.Path, "/player/") || strings.HasPrefix(name, "media/") || strings.HasPrefix(name, "widget-frame/") {
+		} else if !strings.HasPrefix(r.URL.Path, "/player/") || strings.HasPrefix(name, "media/") || strings.HasPrefix(name, "widget-frame/") || strings.HasPrefix(name, "plugin-frame/") {
 			http.NotFound(w, r)
 			return
 		}
