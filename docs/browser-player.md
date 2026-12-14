@@ -305,6 +305,9 @@ The end-to-end tests cover authentication, replaced and revoked bindings, single
 The same command runs the shared external extension security corpus (`security.spec.ts`) and writes its evidence to `e2e/frames/test-results/extension-security-browser.json`.
 That run mounts the shared Widget through the production sandbox executor and the shared Plugin surface through the production surface host.
 It checks containment, a state update to the same Plugin frame, a second surface that navigates itself, and a weakened-policy control for each frame kind.
+Set `TC_BROWSER_CHANNELS=chrome,msedge` to run the frame specs also in the installed Google Chrome and Microsoft Edge.
+Each channel writes its own evidence file, for example `extension-security-browser-msedge.json`.
+CI runs all three.
 The Activity tests read proof of play back from the Server.
 They cover an image playlist, a video that ends by itself, a manual skip, and a Layout that a takeover replaces.
 A Go test verifies a WebCrypto signature from `apps/server/internal/devices/testdata/browser_webcrypto_golden.json`.

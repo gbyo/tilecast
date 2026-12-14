@@ -27,7 +27,7 @@ import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
-import { playerShellPolicy } from "./shell-policy";
+import { evidenceSuffix, playerShellPolicy } from "./shell-policy";
 import {
   buildFrames,
   canaryVector,
@@ -483,7 +483,11 @@ test("the shared security corpus stays contained in the Browser Player", async (
   }).trim();
   const evidence = evaluate({
     host: "browser-player",
-    engine: { name: browser.browserType().name(), version: browser.version() },
+    engine: {
+      name: browser.browserType().name(),
+      channel: testInfo.project.use.channel ?? null,
+      version: browser.version(),
+    },
     os: process.platform,
     arch: process.arch,
     commit,
@@ -532,7 +536,7 @@ test("the shared security corpus stays contained in the Browser Player", async (
   );
   mkdirSync(outDir, { recursive: true });
   writeFileSync(
-    join(outDir, "extension-security-browser.json"),
+    join(outDir, `extension-security-browser${evidenceSuffix(testInfo)}.json`),
     `${JSON.stringify(evidence, null, 2)}\n`,
   );
   await testInfo.attach("extension-security-evidence", {
@@ -541,7 +545,10 @@ test("the shared security corpus stays contained in the Browser Player", async (
   });
   phase("evidence written");
   await page.screenshot({
-    path: join(outDir, "extension-security-browser.png"),
+    path: join(
+      outDir,
+      `extension-security-browser${evidenceSuffix(testInfo)}.png`,
+    ),
   });
   expect(
     evidence.failed,
