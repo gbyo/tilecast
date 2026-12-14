@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 // No routing or request interception in the test harness. A page listener
 // alone cannot see every request made by a Service Worker.
@@ -71,6 +71,13 @@ const api = (page, path, method = "GET", body) =>
   );
 
 test("scope, navigation, privacy, and narrow layout", async ({ page }) => {
+  const root = "/managed-tuf/metadata/1.root.json";
+  if (existsSync("../docs/dist" + root)) {
+    const response = await page.request.get(root);
+    expect(await response.body()).toEqual(
+      readFileSync("../supervisor/internal/release/trust/root.json"),
+    );
+  }
   await page.setViewportSize({ width: 390, height: 844 });
   expect(
     await page.evaluate(
@@ -200,6 +207,15 @@ test("Layout draft and schedule editor", async ({ page }) => {
   await page.reload();
   await button(page, "Layout settings").click();
   await expect(width).toHaveValue("2000");
+  await button(page, "Publish").click();
+  await expect
+    .poll(
+      async () =>
+        (await api(page, "layouts")).data.items.find(
+          (l) => l.name === "Browser layout",
+        )?.publishedRevision,
+    )
+    .toBe(1);
   await page.goto("/demo/");
   await open(page, "schedules/new");
   await page.getByLabel("Name", { exact: true }).fill("Browser schedule");

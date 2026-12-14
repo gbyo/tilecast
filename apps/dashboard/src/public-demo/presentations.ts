@@ -228,34 +228,32 @@ export async function presentations(c: Context) {
   }
   if (method === "GET" && action === "revisions") {
     const live = published.find((r) => r.id === id);
-    return page(
-      live
-        ? [
-            "items" in live
-              ? {
-                  name: live.name,
-                  revision: live.revision,
-                  itemCount: live.itemCount,
-                  sourceType: "static",
-                  createdAt: live.updatedAt,
-                  isCurrent: true,
-                  restorable: false,
-                  missingReferences: 0,
-                }
-              : {
-                  id: live.publishedRevisionId,
-                  layoutId: id,
-                  revision: live.publishedRevision,
-                  document: live.draft,
-                  documentSha256: await digest(
-                    new TextEncoder().encode(JSON.stringify(live.draft)),
-                  ),
-                  publishedAt: live.publishedAt,
-                },
-          ]
-        : [],
-      q,
-    );
+    const items = live
+      ? [
+          "items" in live
+            ? {
+                name: live.name,
+                revision: live.revision,
+                itemCount: live.itemCount,
+                sourceType: "static",
+                createdAt: live.updatedAt,
+                isCurrent: true,
+                restorable: false,
+                missingReferences: 0,
+              }
+            : {
+                id: live.publishedRevisionId,
+                layoutId: id,
+                revision: live.publishedRevision,
+                document: live.draft,
+                documentSha256: await digest(
+                  new TextEncoder().encode(JSON.stringify(live.draft)),
+                ),
+                publishedAt: live.publishedAt,
+              },
+        ]
+      : [];
+    return playlist ? ok({ items, kept: 1 }) : page(items, q);
   }
   if (method === "DELETE" && !action) {
     if (referenced(s, id)) inUse();

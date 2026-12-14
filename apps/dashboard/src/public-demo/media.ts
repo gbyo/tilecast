@@ -326,17 +326,29 @@ function organize({ s, domain, id, method, body, now }: Context) {
     return remove(list, id);
   }
   if ((!id && method === "POST") || (id && method === "PATCH")) {
-    const row = id
-      ? find(list, id)
-      : { id: uid(), name: "", assetCount: 0, createdAt: now };
-    Object.assign(row, {
-      name: name(body.name),
-      updatedAt: now,
-      description: text(body.description),
-      color: text(body.color) || "#64748B",
-      assignable: true,
-      parentId: text(body.parentId) || undefined,
-    });
+    const row = id ? find(list, id) : { id: uid(), name: "", assetCount: 0 };
+    row.name = name(body.name);
+    if (rows === s.tags) {
+      const color = text(body.color) || "#64748B";
+      check(/^#[a-f0-9]{6}$/i.test(color));
+      Object.assign(row, { color, assignable: true });
+    } else {
+      if (rows === s.folders) {
+        const parentId = text(body.parentId) || undefined;
+        for (
+          let ancestor = parentId;
+          ancestor;
+          ancestor = find(s.folders, ancestor).parentId
+        )
+          check(ancestor !== id, "A folder cannot contain itself.");
+        Object.assign(row, { parentId });
+      }
+      Object.assign(row, {
+        updatedAt: now,
+        description: text(body.description),
+        ...(!id && { createdAt: now }),
+      });
+    }
     if (!id) list.push(row);
     if (rows === s.tags)
       for (const a of s.assets)
@@ -387,7 +399,35 @@ export async function media(c: Context) {
             bindingUsage: [],
           };
         });
-      return id ? ok(find(rows, id)) : page(rows, q);
+      if (id) return ok(find(rows, id));
+      return page(
+        rows.map(
+          ({
+            id,
+            provider,
+            name,
+            description,
+            configVersion,
+            configuration,
+            createdAt,
+            updatedAt,
+            status,
+            cachedRecordCount,
+          }) => ({
+            id,
+            provider,
+            name,
+            description,
+            configVersion,
+            configuration,
+            createdAt,
+            updatedAt,
+            status,
+            cachedRecordCount,
+          }),
+        ),
+        q,
+      );
     }
     if (method === "DELETE") {
       if (

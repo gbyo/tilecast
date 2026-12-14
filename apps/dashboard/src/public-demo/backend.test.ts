@@ -70,6 +70,60 @@ describe("public Studio", () => {
       );
     }
   });
+  it("projects revision lists, organization metadata and previews onto the wire contract", async () => {
+    const s = fresh();
+    async function validate(path: string, type: keyof Schema, body?: object) {
+      const r = await call(s, path, body ? "POST" : "GET", body);
+      expect(r.ok).toBe(true);
+      const { data } = (await r.json()) as { data: unknown };
+      contract(type, data);
+    }
+    await validate(
+      "playlists/" + s.playlists[0]!.id + "/revisions",
+      "PlaylistRevisionList",
+    );
+    await validate(
+      "layouts/" + s.layouts[0]!.id + "/revisions",
+      "LayoutRevisionList",
+    );
+    await validate("content-tags", "ContentTag", {
+      name: "Test",
+      color: "#abcdef",
+    });
+    await validate("content-folders", "ContentFolder", { name: "Events" });
+    await validate("content-collections", "ContentCollection", {
+      name: "Events",
+    });
+    await validate("assets/bulk-organize", "BulkAssetResult", {
+      assetIds: [s.assets[0]!.id],
+      addTagIds: [s.tags.at(-1)!.id],
+      addCollectionIds: [s.collections.at(-1)!.id],
+    });
+    expect(s.assets[0]!.tags.at(-1)?.name).toBe("Test");
+    expect(
+      (await call(s, "content-tags/" + s.tags.at(-1)!.id, "DELETE")).status,
+    ).toBe(409);
+    await validate("assets", "AssetList");
+    await validate("data-sources", "DataSource", {
+      provider: "events",
+      name: "Events",
+      configuration: { records: [{ title: s.screens[0]!.name }] },
+    });
+    await validate("data-sources", "DataSourceListResult");
+    await validate("data-sources/" + s.sources[0]!.id, "DataSourceDetail");
+    await validate(
+      "data-sources/" + s.sources[0]!.id + "/preview",
+      "TypedRecordData",
+    );
+    expect(
+      (
+        await call(s, "data-sources", "POST", {
+          provider: "json",
+          configuration: { url: "https://example.invalid" },
+        })
+      ).status,
+    ).toBe(501);
+  });
   it("publishes immutable snapshots and propagates group assignments", async () => {
     const s = fresh();
     s.schedules = [];
