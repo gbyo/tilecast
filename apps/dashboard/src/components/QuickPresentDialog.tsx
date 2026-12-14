@@ -292,7 +292,9 @@ export function QuickPresentDialog({
           selectionOnly
           mode="single"
           csrf={csrfToken}
-          allowedTypes={["image", "video", "widget"]}
+          allowedTypes={
+            __PUBLIC_DEMO__ ? ["image", "video"] : ["image", "video", "widget"]
+          }
           selectedIds={contentType === "asset" && contentId ? [contentId] : []}
           title={t("quickPresent.assetPicker.title")}
           description={t("quickPresent.assetPicker.description")}

@@ -1,0 +1,4744 @@
+{
+  "scenario": "ninety-six",
+  "apiVersion": "0.10.0",
+  "user": {
+    "id": "de300001-0000-4000-8000-000000000001",
+    "name": "Dana Whitfield",
+    "username": "demo",
+    "role": "owner",
+    "active": true,
+    "createdAt": "2024-01-01T00:00:00.000Z",
+    "lastLoginAt": "2024-01-01T00:00:00.000Z"
+  },
+  "settings": {
+    "schemaVersion": 1,
+    "revision": 2,
+    "values": {
+      "organization.date_format": "locale",
+      "organization.locale": "en-US",
+      "organization.name": "Ninety Six Sample District",
+      "organization.time_format": "locale",
+      "organization.timezone": "America/New_York"
+    },
+    "definitions": [],
+    "updatedAt": "2024-01-01T00:00:00.000Z"
+  },
+  "preferences": {
+    "schemaVersion": 1,
+    "revision": 1,
+    "values": {},
+    "definitions": [],
+    "updatedAt": "2024-01-01T00:00:00.000Z"
+  },
+  "screens": [
+    {
+      "id": "de300003-0000-4000-8000-000000000001",
+      "name": "High School — Cafeteria Left",
+      "description": "Above the left serving line.",
+      "location": "Ninety Six High School",
+      "locationId": "de300002-0000-4000-8000-000000000001",
+      "locationDetails": {
+        "id": "de300002-0000-4000-8000-000000000001",
+        "name": "Ninety Six High School",
+        "addressLine1": "",
+        "addressLine2": "",
+        "city": "Ninety Six",
+        "state": "SC",
+        "postalCode": "29666",
+        "country": "United States",
+        "screenCount": 0,
+        "createdAt": "2024-01-01T00:00:00.000Z",
+        "updatedAt": "2024-01-01T00:00:00.000Z"
+      },
+      "roomName": "Cafeteria",
+      "roomNumber": "",
+      "syncGroupId": "de300004-0000-4000-8000-000000000001",
+      "syncGroupName": "Cafeterias",
+      "platform": "linux",
+      "deviceManufacturer": "hs-cafe-left",
+      "deviceModel": "Linux x86_64",
+      "androidVersion": "6.12.48+deb13-amd64",
+      "playerVersion": "1.4.0",
+      "playerVersionCode": 100400099,
+      "playerFamily": "edge",
+      "playerArchitecture": "x86_64",
+      "screenWidth": 1920,
+      "screenHeight": 1080,
+      "density": 1,
+      "locale": "en-US",
+      "timezone": "America/New_York",
+      "availableStorageBytes": 19327352832,
+      "uptimeSeconds": 259200,
+      "enabled": true,
+      "pairedAt": "2024-01-01T00:00:00.000Z",
+      "status": "online",
+      "hasActiveCredential": true,
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "de300003-0000-4000-8000-000000000002",
+      "name": "High School — Cafeteria Right",
+      "description": "Above the right serving line.",
+      "location": "Ninety Six High School",
+      "locationId": "de300002-0000-4000-8000-000000000001",
+      "locationDetails": {
+        "id": "de300002-0000-4000-8000-000000000001",
+        "name": "Ninety Six High School",
+        "addressLine1": "",
+        "addressLine2": "",
+        "city": "Ninety Six",
+        "state": "SC",
+        "postalCode": "29666",
+        "country": "United States",
+        "screenCount": 0,
+        "createdAt": "2024-01-01T00:00:00.000Z",
+        "updatedAt": "2024-01-01T00:00:00.000Z"
+      },
+      "roomName": "Cafeteria",
+      "roomNumber": "",
+      "syncGroupId": "de300004-0000-4000-8000-000000000001",
+      "syncGroupName": "Cafeterias",
+      "platform": "linux",
+      "deviceManufacturer": "hs-cafe-right",
+      "deviceModel": "Linux x86_64",
+      "androidVersion": "6.12.48+deb13-amd64",
+      "playerVersion": "1.4.0",
+      "playerVersionCode": 100400099,
+      "playerFamily": "edge",
+      "playerArchitecture": "x86_64",
+      "screenWidth": 1920,
+      "screenHeight": 1080,
+      "density": 1,
+      "locale": "en-US",
+      "timezone": "America/New_York",
+      "availableStorageBytes": 19327352832,
+      "uptimeSeconds": 259200,
+      "enabled": true,
+      "pairedAt": "2024-01-01T00:00:00.000Z",
+      "status": "online",
+      "hasActiveCredential": true,
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "de300003-0000-4000-8000-000000000005",
+      "name": "High School — Front Office",
+      "description": "Facing the visitor check-in window.",
+      "location": "Ninety Six High School",
+      "locationId": "de300002-0000-4000-8000-000000000001",
+      "locationDetails": {
+        "id": "de300002-0000-4000-8000-000000000001",
+        "name": "Ninety Six High School",
+        "addressLine1": "",
+        "addressLine2": "",
+        "city": "Ninety Six",
+        "state": "SC",
+        "postalCode": "29666",
+        "country": "United States",
+        "screenCount": 0,
+        "createdAt": "2024-01-01T00:00:00.000Z",
+        "updatedAt": "2024-01-01T00:00:00.000Z"
+      },
+      "roomName": "Front office",
+      "roomNumber": "",
+      "platform": "linux",
+      "deviceManufacturer": "hs-front-office",
+      "deviceModel": "Linux x86_64",
+      "androidVersion": "6.12.57+deb13-amd64",
+      "playerVersion": "1.4.0",
+      "playerVersionCode": 100400099,
+      "playerFamily": "edge",
+      "playerArchitecture": "x86_64",
+      "screenWidth": 1920,
+      "screenHeight": 1080,
+      "density": 1,
+      "locale": "en-US",
+      "timezone": "America/New_York",
+      "availableStorageBytes": 19327352832,
+      "uptimeSeconds": 259200,
+      "enabled": true,
+      "pairedAt": "2024-01-01T00:00:00.000Z",
+      "status": "online",
+      "hasActiveCredential": true,
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "de300003-0000-4000-8000-00000000000a",
+      "name": "High School — Gym Lobby",
+      "description": "Opposite the ticket table.",
+      "location": "Ninety Six High School",
+      "locationId": "de300002-0000-4000-8000-000000000001",
+      "locationDetails": {
+        "id": "de300002-0000-4000-8000-000000000001",
+        "name": "Ninety Six High School",
+        "addressLine1": "",
+        "addressLine2": "",
+        "city": "Ninety Six",
+        "state": "SC",
+        "postalCode": "29666",
+        "country": "United States",
+        "screenCount": 0,
+        "createdAt": "2024-01-01T00:00:00.000Z",
+        "updatedAt": "2024-01-01T00:00:00.000Z"
+      },
+      "roomName": "Gym lobby",
+      "roomNumber": "",
+      "syncGroupId": "de300004-0000-4000-8000-000000000004",
+      "syncGroupName": "Athletics",
+      "platform": "linux",
+      "deviceManufacturer": "hs-gym-lobby",
+      "deviceModel": "Linux x86_64",
+      "androidVersion": "6.12.57+deb13-amd64",
+      "playerVersion": "1.4.0",
+      "playerVersionCode": 100400099,
+      "playerFamily": "edge",
+      "playerArchitecture": "x86_64",
+      "screenWidth": 1920,
+      "screenHeight": 1080,
+      "density": 1,
+      "locale": "en-US",
+      "timezone": "America/New_York",
+      "availableStorageBytes": 19327352832,
+      "uptimeSeconds": 259200,
+      "enabled": true,
+      "pairedAt": "2024-01-01T00:00:00.000Z",
+      "status": "online",
+      "hasActiveCredential": true,
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "de300003-0000-4000-8000-000000000004",
+      "name": "High School — Library",
+      "description": "Beside the circulation desk.",
+      "location": "Ninety Six High School",
+      "locationId": "de300002-0000-4000-8000-000000000001",
+      "locationDetails": {
+        "id": "de300002-0000-4000-8000-000000000001",
+        "name": "Ninety Six High School",
+        "addressLine1": "",
+        "addressLine2": "",
+        "city": "Ninety Six",
+        "state": "SC",
+        "postalCode": "29666",
+        "country": "United States",
+        "screenCount": 0,
+        "createdAt": "2024-01-01T00:00:00.000Z",
+        "updatedAt": "2024-01-01T00:00:00.000Z"
+      },
+      "roomName": "Media center",
+      "roomNumber": "104",
+      "platform": "linux",
+      "deviceManufacturer": "hs-library",
+      "deviceModel": "Linux x86_64",
+      "androidVersion": "6.12.57+deb13-amd64",
+      "playerVersion": "1.4.0",
+      "playerVersionCode": 100400099,
+      "playerFamily": "edge",
+      "playerArchitecture": "x86_64",
+      "screenWidth": 1920,
+      "screenHeight": 1080,
+      "density": 1,
+      "locale": "en-US",
+      "timezone": "America/New_York",
+      "availableStorageBytes": 19327352832,
+      "uptimeSeconds": 259200,
+      "enabled": true,
+      "pairedAt": "2024-01-01T00:00:00.000Z",
+      "status": "online",
+      "hasActiveCredential": true,
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "de300003-0000-4000-8000-000000000003",
+      "name": "High School — Main Hallway",
+      "description": "Above the trophy case at the main entrance.",
+      "location": "Ninety Six High School",
+      "locationId": "de300002-0000-4000-8000-000000000001",
+      "locationDetails": {
+        "id": "de300002-0000-4000-8000-000000000001",
+        "name": "Ninety Six High School",
+        "addressLine1": "",
+        "addressLine2": "",
+        "city": "Ninety Six",
+        "state": "SC",
+        "postalCode": "29666",
+        "country": "United States",
+        "screenCount": 0,
+        "createdAt": "2024-01-01T00:00:00.000Z",
+        "updatedAt": "2024-01-01T00:00:00.000Z"
+      },
+      "roomName": "Main hallway",
+      "roomNumber": "",
+      "platform": "linux",
+      "deviceManufacturer": "hs-main-hallway",
+      "deviceModel": "Linux x86_64",
+      "androidVersion": "6.12.57+deb13-amd64",
+      "playerVersion": "1.4.0",
+      "playerVersionCode": 100400099,
+      "playerFamily": "edge",
+      "playerArchitecture": "x86_64",
+      "screenWidth": 1920,
+      "screenHeight": 1080,
+      "density": 1,
+      "locale": "en-US",
+      "timezone": "America/New_York",
+      "availableStorageBytes": 19327352832,
+      "uptimeSeconds": 259200,
+      "enabled": true,
+      "pairedAt": "2024-01-01T00:00:00.000Z",
+      "status": "online",
+      "hasActiveCredential": true,
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "de300003-0000-4000-8000-000000000007",
+      "name": "Middle School — Cafeteria",
+      "description": "Above the serving line.",
+      "location": "Ninety Six Middle School",
+      "locationId": "de300002-0000-4000-8000-000000000002",
+      "locationDetails": {
+        "id": "de300002-0000-4000-8000-000000000002",
+        "name": "Ninety Six Middle School",
+        "addressLine1": "",
+        "addressLine2": "",
+        "city": "Ninety Six",
+        "state": "SC",
+        "postalCode": "29666",
+        "country": "United States",
+        "screenCount": 0,
+        "createdAt": "2024-01-01T00:00:00.000Z",
+        "updatedAt": "2024-01-01T00:00:00.000Z"
+      },
+      "roomName": "Cafeteria",
+      "roomNumber": "",
+      "syncGroupId": "de300004-0000-4000-8000-000000000001",
+      "syncGroupName": "Cafeterias",
+      "platform": "linux",
+      "deviceManufacturer": "ms-cafeteria",
+      "deviceModel": "Linux x86_64",
+      "androidVersion": "6.12.48+deb13-amd64",
+      "playerVersion": "1.4.0",
+      "playerVersionCode": 100400099,
+      "playerFamily": "edge",
+      "playerArchitecture": "x86_64",
+      "screenWidth": 1920,
+      "screenHeight": 1080,
+      "density": 1,
+      "locale": "en-US",
+      "timezone": "America/New_York",
+      "availableStorageBytes": 19327352832,
+      "uptimeSeconds": 259200,
+      "enabled": true,
+      "pairedAt": "2024-01-01T00:00:00.000Z",
+      "status": "online",
+      "hasActiveCredential": true,
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "de300003-0000-4000-8000-000000000009",
+      "name": "Middle School — Main Hallway",
+      "description": "At the sixth-grade wing.",
+      "location": "Ninety Six Middle School",
+      "locationId": "de300002-0000-4000-8000-000000000002",
+      "locationDetails": {
+        "id": "de300002-0000-4000-8000-000000000002",
+        "name": "Ninety Six Middle School",
+        "addressLine1": "",
+        "addressLine2": "",
+        "city": "Ninety Six",
+        "state": "SC",
+        "postalCode": "29666",
+        "country": "United States",
+        "screenCount": 0,
+        "createdAt": "2024-01-01T00:00:00.000Z",
+        "updatedAt": "2024-01-01T00:00:00.000Z"
+      },
+      "roomName": "Main hallway",
+      "roomNumber": "",
+      "platform": "linux",
+      "deviceManufacturer": "ms-main-hallway",
+      "deviceModel": "Linux x86_64",
+      "androidVersion": "6.12.48+deb13-amd64",
+      "playerVersion": "1.4.0",
+      "playerVersionCode": 100400099,
+      "playerFamily": "edge",
+      "playerArchitecture": "x86_64",
+      "screenWidth": 1920,
+      "screenHeight": 1080,
+      "density": 1,
+      "locale": "en-US",
+      "timezone": "America/New_York",
+      "availableStorageBytes": 19327352832,
+      "uptimeSeconds": 259200,
+      "enabled": true,
+      "pairedAt": "2024-01-01T00:00:00.000Z",
+      "status": "online",
+      "hasActiveCredential": true,
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "de300003-0000-4000-8000-00000000000b",
+      "name": "Wildcat Stadium — Concessions",
+      "description": "Under the home bleachers.",
+      "location": "Wildcat Stadium",
+      "locationId": "de300002-0000-4000-8000-000000000004",
+      "locationDetails": {
+        "id": "de300002-0000-4000-8000-000000000004",
+        "name": "Wildcat Stadium",
+        "addressLine1": "",
+        "addressLine2": "",
+        "city": "Ninety Six",
+        "state": "SC",
+        "postalCode": "29666",
+        "country": "United States",
+        "screenCount": 0,
+        "createdAt": "2024-01-01T00:00:00.000Z",
+        "updatedAt": "2024-01-01T00:00:00.000Z"
+      },
+      "roomName": "Concession stand",
+      "roomNumber": "",
+      "syncGroupId": "de300004-0000-4000-8000-000000000004",
+      "syncGroupName": "Athletics",
+      "platform": "linux",
+      "deviceManufacturer": "stadium-concessions",
+      "deviceModel": "Linux x86_64",
+      "androidVersion": "6.12.57+deb13-amd64",
+      "playerVersion": "1.4.0",
+      "playerVersionCode": 100400099,
+      "playerFamily": "edge",
+      "playerArchitecture": "x86_64",
+      "screenWidth": 1920,
+      "screenHeight": 1080,
+      "density": 1,
+      "locale": "en-US",
+      "timezone": "America/New_York",
+      "availableStorageBytes": 19327352832,
+      "uptimeSeconds": 259200,
+      "enabled": true,
+      "pairedAt": "2024-01-01T00:00:00.000Z",
+      "status": "online",
+      "hasActiveCredential": true,
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    }
+  ],
+  "assignments": [
+    {
+      "screenId": "de300003-0000-4000-8000-000000000001",
+      "playlistId": "de300005-0000-4000-8000-000000000105"
+    },
+    {
+      "screenId": "de300003-0000-4000-8000-000000000002",
+      "playlistId": "de300005-0000-4000-8000-000000000105"
+    },
+    {
+      "screenId": "de300003-0000-4000-8000-000000000005",
+      "layoutId": "de300006-0000-4000-8000-000000000101"
+    },
+    {
+      "screenId": "de300003-0000-4000-8000-00000000000a",
+      "playlistId": "de300005-0000-4000-8000-000000000003"
+    },
+    {
+      "screenId": "de300003-0000-4000-8000-000000000004",
+      "playlistId": "de300005-0000-4000-8000-000000000102"
+    },
+    {
+      "screenId": "de300003-0000-4000-8000-000000000003",
+      "layoutId": "de300006-0000-4000-8000-000000000001"
+    },
+    {
+      "screenId": "de300003-0000-4000-8000-000000000007",
+      "playlistId": "de300005-0000-4000-8000-000000000105"
+    },
+    {
+      "screenId": "de300003-0000-4000-8000-000000000009",
+      "playlistId": "de300005-0000-4000-8000-000000000103"
+    },
+    {
+      "screenId": "de300003-0000-4000-8000-00000000000b",
+      "playlistId": "de300005-0000-4000-8000-000000000003"
+    }
+  ],
+  "locations": [
+    {
+      "id": "de300002-0000-4000-8000-000000000001",
+      "name": "Ninety Six High School",
+      "addressLine1": "",
+      "addressLine2": "",
+      "city": "Ninety Six",
+      "state": "SC",
+      "postalCode": "29666",
+      "country": "United States",
+      "screenCount": 6,
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "de300002-0000-4000-8000-000000000002",
+      "name": "Ninety Six Middle School",
+      "addressLine1": "",
+      "addressLine2": "",
+      "city": "Ninety Six",
+      "state": "SC",
+      "postalCode": "29666",
+      "country": "United States",
+      "screenCount": 2,
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "de300002-0000-4000-8000-000000000004",
+      "name": "Wildcat Stadium",
+      "addressLine1": "",
+      "addressLine2": "",
+      "city": "Ninety Six",
+      "state": "SC",
+      "postalCode": "29666",
+      "country": "United States",
+      "screenCount": 1,
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    }
+  ],
+  "groups": [
+    {
+      "id": "de300004-0000-4000-8000-000000000004",
+      "name": "Athletics",
+      "description": "Gym lobby and stadium screens.",
+      "displayMode": "mirror",
+      "playlistId": "de300005-0000-4000-8000-000000000003",
+      "playlistName": "Wildcat Athletics",
+      "presentationType": "playlist",
+      "playbackEpoch": "2024-01-01T00:00:00.000Z",
+      "membershipCount": 2,
+      "screens": [
+        {
+          "id": "de300003-0000-4000-8000-00000000000a",
+          "name": "High School — Gym Lobby",
+          "location": "Ninety Six High School"
+        },
+        {
+          "id": "de300003-0000-4000-8000-00000000000b",
+          "name": "Wildcat Stadium — Concessions",
+          "location": "Wildcat Stadium"
+        }
+      ],
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "de300004-0000-4000-8000-000000000001",
+      "name": "Cafeterias",
+      "description": "Menu boards in both cafeterias.",
+      "displayMode": "mirror",
+      "playlistId": "de300005-0000-4000-8000-000000000105",
+      "playlistName": "Around Campus",
+      "presentationType": "playlist",
+      "playbackEpoch": "2024-01-01T00:00:00.000Z",
+      "membershipCount": 3,
+      "screens": [
+        {
+          "id": "de300003-0000-4000-8000-000000000001",
+          "name": "High School — Cafeteria Left",
+          "location": "Ninety Six High School"
+        },
+        {
+          "id": "de300003-0000-4000-8000-000000000002",
+          "name": "High School — Cafeteria Right",
+          "location": "Ninety Six High School"
+        },
+        {
+          "id": "de300003-0000-4000-8000-000000000007",
+          "name": "Middle School — Cafeteria",
+          "location": "Ninety Six Middle School"
+        }
+      ],
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    }
+  ],
+  "playlists": [
+    {
+      "id": "de300005-0000-4000-8000-000000000106",
+      "name": "Homecoming",
+      "description": "Spirit week and homecoming games.",
+      "revision": 2,
+      "draftRevision": 4,
+      "publishedRevision": 2,
+      "hasUnpublishedChanges": false,
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "items": [
+        {
+          "id": "de390000-0000-4000-8000-000000000001",
+          "assetId": "de30000a-0000-4000-8000-000000000103",
+          "position": 0,
+          "durationMs": 12000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Homecoming Spirit Week",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000103/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000002",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000003",
+          "assetId": "00000000-0000-0000-0000-000000000000",
+          "layoutId": "de300006-0000-4000-8000-000000000102",
+          "position": 1,
+          "durationMs": 12000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": false,
+          "volume": 0,
+          "deliveryPolicy": "stream",
+          "usePlayerDefaults": false,
+          "assetName": "Game Night",
+          "assetType": "layout",
+          "assetStatus": "ready",
+          "thumbnailUrl": "",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000004",
+          "assetId": "de30000a-0000-4000-8000-000000000105",
+          "position": 2,
+          "durationMs": 10000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Basketball Home Opener",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000105/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000005",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        }
+      ],
+      "itemCount": 3,
+      "warnings": [],
+      "layoutUsage": [],
+      "usage": {
+        "screens": [],
+        "schedules": [
+          {
+            "id": "de300007-0000-4000-8000-000000000102",
+            "name": "Homecoming Week"
+          }
+        ],
+        "campaigns": []
+      },
+      "dataSourceIds": [],
+      "sourceType": "static"
+    },
+    {
+      "id": "de300005-0000-4000-8000-000000000105",
+      "name": "Around Campus",
+      "description": "Community events and the toy drive.",
+      "revision": 2,
+      "draftRevision": 6,
+      "publishedRevision": 2,
+      "hasUnpublishedChanges": false,
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "items": [
+        {
+          "id": "de390000-0000-4000-8000-000000000006",
+          "assetId": "de30000a-0000-4000-8000-00000000010f",
+          "position": 0,
+          "durationMs": 12000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Harvest Family Night",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-00000000010f/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000007",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000008",
+          "assetId": "de30000a-0000-4000-8000-000000000110",
+          "position": 1,
+          "durationMs": 12000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Toys for Tots Drive",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000110/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000009",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000010",
+          "assetId": "de30000a-0000-4000-8000-00000000010c",
+          "position": 2,
+          "durationMs": 10000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Winter Concert",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-00000000010c/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000011",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000012",
+          "assetId": "de30000a-0000-4000-8000-000000000102",
+          "position": 3,
+          "durationMs": 10000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "This Week at Ninety Six",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000102/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000013",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000014",
+          "assetId": "de30000a-0000-4000-8000-00000000010d",
+          "position": 4,
+          "durationMs": 10000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Find Your People",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-00000000010d/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000015",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        }
+      ],
+      "itemCount": 5,
+      "warnings": [],
+      "layoutUsage": [],
+      "usage": {
+        "screens": [
+          {
+            "id": "de300003-0000-4000-8000-000000000001",
+            "name": "High School — Cafeteria Left"
+          },
+          {
+            "id": "de300003-0000-4000-8000-000000000002",
+            "name": "High School — Cafeteria Right"
+          },
+          {
+            "id": "de300003-0000-4000-8000-000000000007",
+            "name": "Middle School — Cafeteria"
+          }
+        ],
+        "schedules": [
+          {
+            "id": "de300007-0000-4000-8000-000000000103",
+            "name": "Evening Community Events"
+          },
+          {
+            "id": "de390000-0000-4000-8000-000000000016",
+            "name": "Toy drive reminders"
+          }
+        ],
+        "campaigns": [
+          {
+            "id": "de300008-0000-4000-8000-000000000101",
+            "name": "Season of Giving"
+          }
+        ]
+      },
+      "dataSourceIds": [],
+      "sourceType": "static"
+    },
+    {
+      "id": "de300005-0000-4000-8000-000000000103",
+      "name": "Middle School Daily",
+      "description": "Announcements for the middle school.",
+      "revision": 2,
+      "draftRevision": 6,
+      "publishedRevision": 2,
+      "hasUnpublishedChanges": false,
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "items": [
+        {
+          "id": "de390000-0000-4000-8000-000000000017",
+          "assetId": "de30000a-0000-4000-8000-00000000010e",
+          "position": 0,
+          "durationMs": 12000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Middle School Science Night",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-00000000010e/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000018",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000019",
+          "assetId": "de30000a-0000-4000-8000-000000000102",
+          "position": 1,
+          "durationMs": 12000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "This Week at Ninety Six",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000102/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000013",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000020",
+          "assetId": "de30000a-0000-4000-8000-00000000010d",
+          "position": 2,
+          "durationMs": 10000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Find Your People",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-00000000010d/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000015",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000021",
+          "assetId": "de30000a-0000-4000-8000-000000000109",
+          "position": 3,
+          "durationMs": 10000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Fresh Picks",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000109/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000022",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000023",
+          "assetId": "de30000a-0000-4000-8000-00000000010f",
+          "position": 4,
+          "durationMs": 10000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Harvest Family Night",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-00000000010f/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000007",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        }
+      ],
+      "itemCount": 5,
+      "warnings": [],
+      "layoutUsage": [],
+      "usage": {
+        "screens": [
+          {
+            "id": "de300003-0000-4000-8000-000000000009",
+            "name": "Middle School — Main Hallway"
+          }
+        ],
+        "schedules": [],
+        "campaigns": []
+      },
+      "dataSourceIds": [],
+      "sourceType": "static"
+    },
+    {
+      "id": "de300005-0000-4000-8000-000000000003",
+      "name": "Wildcat Athletics",
+      "description": "Game days and the basketball home opener.",
+      "revision": 2,
+      "draftRevision": 5,
+      "publishedRevision": 2,
+      "hasUnpublishedChanges": false,
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "items": [
+        {
+          "id": "de390000-0000-4000-8000-000000000024",
+          "assetId": "00000000-0000-0000-0000-000000000000",
+          "layoutId": "de300006-0000-4000-8000-000000000102",
+          "position": 0,
+          "durationMs": 15000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": false,
+          "volume": 0,
+          "deliveryPolicy": "stream",
+          "usePlayerDefaults": false,
+          "assetName": "Game Night",
+          "assetType": "layout",
+          "assetStatus": "ready",
+          "thumbnailUrl": "",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000025",
+          "assetId": "de30000a-0000-4000-8000-000000000105",
+          "position": 1,
+          "durationMs": 12000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Basketball Home Opener",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000105/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000005",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000026",
+          "assetId": "de30000a-0000-4000-8000-000000000103",
+          "position": 2,
+          "durationMs": 10000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Homecoming Spirit Week",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000103/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000002",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000027",
+          "assetId": "de30000a-0000-4000-8000-000000000102",
+          "position": 3,
+          "durationMs": 10000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "This Week at Ninety Six",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000102/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000013",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        }
+      ],
+      "itemCount": 4,
+      "warnings": [],
+      "layoutUsage": [],
+      "usage": {
+        "screens": [
+          {
+            "id": "de300003-0000-4000-8000-00000000000a",
+            "name": "High School — Gym Lobby"
+          },
+          {
+            "id": "de300003-0000-4000-8000-00000000000b",
+            "name": "Wildcat Stadium — Concessions"
+          }
+        ],
+        "schedules": [
+          {
+            "id": "de300007-0000-4000-8000-000000000002",
+            "name": "Friday Night Lights"
+          }
+        ],
+        "campaigns": []
+      },
+      "dataSourceIds": [],
+      "sourceType": "static"
+    },
+    {
+      "id": "de300005-0000-4000-8000-000000000102",
+      "name": "Media Center",
+      "description": "Library hours, new arrivals, and campus events.",
+      "revision": 2,
+      "draftRevision": 6,
+      "publishedRevision": 2,
+      "hasUnpublishedChanges": false,
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "items": [
+        {
+          "id": "de390000-0000-4000-8000-000000000028",
+          "assetId": "de30000a-0000-4000-8000-00000000010a",
+          "position": 0,
+          "durationMs": 15000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Find Your Next Great Read",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-00000000010a/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000029",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000030",
+          "assetId": "de30000a-0000-4000-8000-000000000102",
+          "position": 1,
+          "durationMs": 12000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "This Week at Ninety Six",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000102/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000013",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000031",
+          "assetId": "de30000a-0000-4000-8000-00000000010d",
+          "position": 2,
+          "durationMs": 10000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Find Your People",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-00000000010d/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000015",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000032",
+          "assetId": "de30000a-0000-4000-8000-00000000010c",
+          "position": 3,
+          "durationMs": 10000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Winter Concert",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-00000000010c/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000011",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000033",
+          "assetId": "de30000a-0000-4000-8000-000000000110",
+          "position": 4,
+          "durationMs": 10000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Toys for Tots Drive",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000110/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000009",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        }
+      ],
+      "itemCount": 5,
+      "warnings": [],
+      "layoutUsage": [],
+      "usage": {
+        "screens": [
+          {
+            "id": "de300003-0000-4000-8000-000000000004",
+            "name": "High School — Library"
+          }
+        ],
+        "schedules": [],
+        "campaigns": []
+      },
+      "dataSourceIds": [],
+      "sourceType": "static"
+    },
+    {
+      "id": "de300005-0000-4000-8000-000000000101",
+      "name": "Cafeteria Menu",
+      "description": "Today's lunch and weekly favorites.",
+      "revision": 2,
+      "draftRevision": 5,
+      "publishedRevision": 2,
+      "hasUnpublishedChanges": false,
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "items": [
+        {
+          "id": "de390000-0000-4000-8000-000000000034",
+          "assetId": "de30000a-0000-4000-8000-000000000106",
+          "position": 0,
+          "durationMs": 15000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Today's Lunch",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000106/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000035",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000036",
+          "assetId": "de30000a-0000-4000-8000-000000000107",
+          "position": 1,
+          "durationMs": 10000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Taco Tuesday",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000107/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000037",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000038",
+          "assetId": "de30000a-0000-4000-8000-000000000108",
+          "position": 2,
+          "durationMs": 10000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Pizza Friday",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000108/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000039",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000040",
+          "assetId": "de30000a-0000-4000-8000-000000000109",
+          "position": 3,
+          "durationMs": 10000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Fresh Picks",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000109/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000022",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        }
+      ],
+      "itemCount": 4,
+      "warnings": [],
+      "layoutUsage": [],
+      "usage": {
+        "screens": [],
+        "schedules": [
+          {
+            "id": "de300007-0000-4000-8000-000000000001",
+            "name": "Lunch Service"
+          }
+        ],
+        "campaigns": []
+      },
+      "dataSourceIds": [],
+      "sourceType": "static"
+    },
+    {
+      "id": "de300005-0000-4000-8000-000000000104",
+      "name": "Front Office Highlights",
+      "description": "What visitors should know this week.",
+      "revision": 2,
+      "draftRevision": 6,
+      "publishedRevision": 2,
+      "hasUnpublishedChanges": false,
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "items": [
+        {
+          "id": "de390000-0000-4000-8000-000000000041",
+          "assetId": "de30000a-0000-4000-8000-000000000102",
+          "position": 0,
+          "durationMs": 12000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "This Week at Ninety Six",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000102/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000013",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000042",
+          "assetId": "de30000a-0000-4000-8000-000000000110",
+          "position": 1,
+          "durationMs": 10000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Toys for Tots Drive",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000110/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000009",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000043",
+          "assetId": "de30000a-0000-4000-8000-00000000010c",
+          "position": 2,
+          "durationMs": 10000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Winter Concert",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-00000000010c/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000011",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000044",
+          "assetId": "de30000a-0000-4000-8000-00000000010f",
+          "position": 3,
+          "durationMs": 10000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Harvest Family Night",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-00000000010f/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000007",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000045",
+          "assetId": "de30000a-0000-4000-8000-000000000105",
+          "position": 4,
+          "durationMs": 10000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Basketball Home Opener",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000105/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000005",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        }
+      ],
+      "itemCount": 5,
+      "warnings": [],
+      "layoutUsage": [
+        {
+          "id": "de300006-0000-4000-8000-000000000101",
+          "name": "Front Office Welcome",
+          "published": true
+        }
+      ],
+      "usage": {
+        "screens": [],
+        "schedules": [],
+        "campaigns": []
+      },
+      "dataSourceIds": [],
+      "sourceType": "static"
+    },
+    {
+      "id": "de300005-0000-4000-8000-000000000001",
+      "name": "Wildcat Daily",
+      "description": "Morning announcements and the week ahead.",
+      "revision": 2,
+      "draftRevision": 7,
+      "publishedRevision": 2,
+      "hasUnpublishedChanges": false,
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "items": [
+        {
+          "id": "de390000-0000-4000-8000-000000000046",
+          "assetId": "de30000a-0000-4000-8000-000000000101",
+          "position": 0,
+          "durationMs": 15000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Wildcat Daily",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000101/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000047",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000048",
+          "assetId": "de30000a-0000-4000-8000-000000000102",
+          "position": 1,
+          "durationMs": 12000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "This Week at Ninety Six",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000102/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000013",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000049",
+          "assetId": "de30000a-0000-4000-8000-000000000103",
+          "position": 2,
+          "durationMs": 10000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Homecoming Spirit Week",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000103/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000002",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000050",
+          "assetId": "de30000a-0000-4000-8000-00000000010d",
+          "position": 3,
+          "durationMs": 10000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Find Your People",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-00000000010d/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000015",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000051",
+          "assetId": "de30000a-0000-4000-8000-00000000010c",
+          "position": 4,
+          "durationMs": 10000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Winter Concert",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-00000000010c/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000011",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        },
+        {
+          "id": "de390000-0000-4000-8000-000000000052",
+          "assetId": "de30000a-0000-4000-8000-000000000110",
+          "position": 5,
+          "durationMs": 10000,
+          "fitMode": "cover",
+          "transition": "fade",
+          "audioEnabled": true,
+          "volume": 1,
+          "deliveryPolicy": "download",
+          "usePlayerDefaults": false,
+          "assetName": "Toys for Tots Drive",
+          "assetType": "image",
+          "assetStatus": "ready",
+          "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000110/thumbnail",
+          "variantId": "de390000-0000-4000-8000-000000000009",
+          "createdAt": "2024-01-01T00:00:00.000Z",
+          "updatedAt": "2024-01-01T00:00:00.000Z",
+          "dynamic": false
+        }
+      ],
+      "itemCount": 6,
+      "warnings": [],
+      "layoutUsage": [
+        {
+          "id": "de300006-0000-4000-8000-000000000001",
+          "name": "Wildcat Hallway",
+          "published": true
+        }
+      ],
+      "usage": {
+        "screens": [],
+        "schedules": [
+          {
+            "id": "de300007-0000-4000-8000-000000000003",
+            "name": "Morning Announcements"
+          }
+        ],
+        "campaigns": []
+      },
+      "dataSourceIds": [],
+      "sourceType": "static"
+    }
+  ],
+  "layouts": [
+    {
+      "id": "de300006-0000-4000-8000-000000000102",
+      "name": "Game Night",
+      "description": "Friday football promotion for the gym and stadium.",
+      "orientation": "landscape",
+      "canvasWidth": 1920,
+      "canvasHeight": 1080,
+      "draft": {
+        "schemaVersion": 2,
+        "canvas": {
+          "width": 1920,
+          "height": 1080,
+          "orientation": "landscape",
+          "backgroundColor": "#0E141B",
+          "safeAreaPercent": 5
+        },
+        "placements": [
+          {
+            "id": "de390000-0000-4000-8000-000000000053",
+            "type": "asset",
+            "name": "Stadium photo",
+            "x": 0,
+            "y": 0,
+            "width": 1920,
+            "height": 1080,
+            "layer": 1,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "assetId": "de30000a-0000-4000-8000-000000000113",
+            "playback": {
+              "fit": "cover"
+            }
+          },
+          {
+            "id": "de390000-0000-4000-8000-000000000054",
+            "type": "primitive",
+            "name": "Shade",
+            "x": 0,
+            "y": 0,
+            "width": 1180,
+            "height": 1080,
+            "layer": 2,
+            "opacity": 0.72,
+            "visible": true,
+            "locked": false,
+            "primitive": {
+              "kind": "rectangle",
+              "fillColor": "#0A060A"
+            }
+          },
+          {
+            "id": "de390000-0000-4000-8000-000000000055",
+            "type": "primitive",
+            "name": "Kicker",
+            "x": 110,
+            "y": 120,
+            "width": 900,
+            "height": 50,
+            "layer": 3,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "primitive": {
+              "kind": "text",
+              "text": "WILDCAT FOOTBALL",
+              "fontFamily": "Inter",
+              "fontSize": 30,
+              "fontWeight": 700,
+              "verticalAlign": "center",
+              "color": "#F2D78F",
+              "letterSpacing": 6
+            }
+          },
+          {
+            "id": "de390000-0000-4000-8000-000000000056",
+            "type": "primitive",
+            "name": "Title",
+            "x": 110,
+            "y": 190,
+            "width": 1000,
+            "height": 360,
+            "layer": 4,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "primitive": {
+              "kind": "text",
+              "text": "FRIDAY NIGHT LIGHTS",
+              "fontFamily": "Inter",
+              "fontId": "de390000-0000-4000-8000-000000000057",
+              "fontSize": 168,
+              "fontWeight": 700,
+              "verticalAlign": "top",
+              "color": "#F7F0E3",
+              "lineHeight": 0.92
+            }
+          },
+          {
+            "id": "de390000-0000-4000-8000-000000000058",
+            "type": "primitive",
+            "name": "Rule",
+            "x": 110,
+            "y": 600,
+            "width": 160,
+            "height": 8,
+            "layer": 5,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "primitive": {
+              "kind": "rectangle",
+              "fillColor": "#E3B448"
+            }
+          },
+          {
+            "id": "de390000-0000-4000-8000-000000000059",
+            "type": "primitive",
+            "name": "Matchup",
+            "x": 110,
+            "y": 640,
+            "width": 1000,
+            "height": 80,
+            "layer": 6,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "primitive": {
+              "kind": "text",
+              "text": "Wildcats vs. Ridgeline Hawks",
+              "fontFamily": "Inter",
+              "fontSize": 54,
+              "fontWeight": 600,
+              "verticalAlign": "center",
+              "color": "#F7F0E3"
+            }
+          },
+          {
+            "id": "de390000-0000-4000-8000-000000000060",
+            "type": "primitive",
+            "name": "Details",
+            "x": 110,
+            "y": 730,
+            "width": 1000,
+            "height": 70,
+            "layer": 7,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "primitive": {
+              "kind": "text",
+              "text": "Kickoff 7:30 PM · Wildcat Stadium",
+              "fontFamily": "Inter",
+              "fontSize": 40,
+              "fontWeight": 500,
+              "verticalAlign": "center",
+              "color": "#E3B448"
+            }
+          }
+        ]
+      },
+      "draftRevision": 2,
+      "publishedRevisionId": "de390000-0000-4000-8000-000000000061",
+      "publishedRevision": 1,
+      "publishedAt": "2024-01-01T00:00:00.000Z",
+      "hasUnpublishedChanges": false,
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "dependencies": [
+        {
+          "type": "asset",
+          "id": "de30000a-0000-4000-8000-000000000113"
+        }
+      ],
+      "usage": {
+        "screens": [],
+        "schedules": [],
+        "campaigns": []
+      }
+    },
+    {
+      "id": "de300006-0000-4000-8000-000000000101",
+      "name": "Front Office Welcome",
+      "description": "Visitor check-in with a rotation of campus highlights.",
+      "orientation": "landscape",
+      "canvasWidth": 1920,
+      "canvasHeight": 1080,
+      "draft": {
+        "schemaVersion": 2,
+        "canvas": {
+          "width": 1920,
+          "height": 1080,
+          "orientation": "landscape",
+          "backgroundColor": "#0E141B",
+          "safeAreaPercent": 5
+        },
+        "placements": [
+          {
+            "id": "de390000-0000-4000-8000-000000000062",
+            "type": "asset",
+            "name": "Welcome panel",
+            "x": 0,
+            "y": 0,
+            "width": 608,
+            "height": 1080,
+            "layer": 1,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "assetId": "de30000a-0000-4000-8000-000000000111",
+            "playback": {
+              "fit": "cover"
+            }
+          },
+          {
+            "id": "de390000-0000-4000-8000-000000000063",
+            "type": "primitive",
+            "name": "Background",
+            "x": 608,
+            "y": 0,
+            "width": 1312,
+            "height": 1080,
+            "layer": 2,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "primitive": {
+              "kind": "rectangle",
+              "fillColor": "#FBF7EF"
+            }
+          },
+          {
+            "id": "de390000-0000-4000-8000-000000000064",
+            "type": "primitive",
+            "name": "Welcome title",
+            "x": 680,
+            "y": 64,
+            "width": 1170,
+            "height": 110,
+            "layer": 3,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "primitive": {
+              "kind": "text",
+              "text": "Welcome to Ninety Six High School",
+              "fontFamily": "Inter",
+              "fontId": "de390000-0000-4000-8000-000000000065",
+              "fontSize": 66,
+              "fontWeight": 600,
+              "verticalAlign": "center",
+              "color": "#6B1D33"
+            }
+          },
+          {
+            "id": "de390000-0000-4000-8000-000000000066",
+            "type": "primitive",
+            "name": "Check-in note",
+            "x": 680,
+            "y": 172,
+            "width": 1170,
+            "height": 60,
+            "layer": 4,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "primitive": {
+              "kind": "text",
+              "text": "Please check in at the front desk. Office hours are 7:30 AM to 4:00 PM.",
+              "fontFamily": "Inter",
+              "fontSize": 30,
+              "fontWeight": 500,
+              "verticalAlign": "center",
+              "color": "#4B3A35"
+            }
+          },
+          {
+            "id": "de390000-0000-4000-8000-000000000067",
+            "type": "playlistZone",
+            "name": "Campus highlights",
+            "x": 680,
+            "y": 262,
+            "width": 1170,
+            "height": 658,
+            "layer": 5,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "playlistId": "de300005-0000-4000-8000-000000000104"
+          },
+          {
+            "id": "de390000-0000-4000-8000-000000000068",
+            "type": "primitive",
+            "name": "Footer",
+            "x": 680,
+            "y": 950,
+            "width": 1170,
+            "height": 70,
+            "layer": 6,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "primitive": {
+              "kind": "text",
+              "text": "GO WILDCATS",
+              "fontFamily": "Inter",
+              "fontId": "de390000-0000-4000-8000-000000000057",
+              "fontSize": 40,
+              "fontWeight": 600,
+              "verticalAlign": "center",
+              "color": "#B8860B",
+              "letterSpacing": 6
+            }
+          }
+        ]
+      },
+      "draftRevision": 2,
+      "publishedRevisionId": "de390000-0000-4000-8000-000000000069",
+      "publishedRevision": 1,
+      "publishedAt": "2024-01-01T00:00:00.000Z",
+      "hasUnpublishedChanges": false,
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "dependencies": [
+        {
+          "type": "asset",
+          "id": "de30000a-0000-4000-8000-000000000111"
+        },
+        {
+          "type": "playlist",
+          "id": "de300005-0000-4000-8000-000000000104"
+        }
+      ],
+      "usage": {
+        "screens": [
+          {
+            "id": "de300003-0000-4000-8000-000000000005",
+            "name": "High School — Front Office"
+          }
+        ],
+        "schedules": [],
+        "campaigns": []
+      }
+    },
+    {
+      "id": "de300006-0000-4000-8000-000000000001",
+      "name": "Wildcat Hallway",
+      "description": "Daily announcements with a school spirit sidebar.",
+      "orientation": "landscape",
+      "canvasWidth": 1920,
+      "canvasHeight": 1080,
+      "draft": {
+        "schemaVersion": 2,
+        "canvas": {
+          "width": 1920,
+          "height": 1080,
+          "orientation": "landscape",
+          "backgroundColor": "#0E141B",
+          "safeAreaPercent": 5
+        },
+        "placements": [
+          {
+            "id": "de390000-0000-4000-8000-000000000070",
+            "type": "playlistZone",
+            "name": "Daily announcements",
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 810,
+            "layer": 1,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "playlistId": "de300005-0000-4000-8000-000000000001"
+          },
+          {
+            "id": "de390000-0000-4000-8000-000000000071",
+            "type": "primitive",
+            "name": "Sidebar",
+            "x": 1440,
+            "y": 0,
+            "width": 480,
+            "height": 1080,
+            "layer": 2,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "primitive": {
+              "kind": "rectangle",
+              "fillColor": "#6B1D33"
+            }
+          },
+          {
+            "id": "de390000-0000-4000-8000-000000000072",
+            "type": "asset",
+            "name": "Mascot photo",
+            "x": 1440,
+            "y": 520,
+            "width": 480,
+            "height": 560,
+            "layer": 3,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "assetId": "de30000a-0000-4000-8000-000000000112",
+            "playback": {
+              "fit": "cover"
+            }
+          },
+          {
+            "id": "de390000-0000-4000-8000-000000000073",
+            "type": "primitive",
+            "name": "Ninety Six",
+            "x": 1440,
+            "y": 70,
+            "width": 480,
+            "height": 260,
+            "layer": 4,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "primitive": {
+              "kind": "text",
+              "text": "96",
+              "fontFamily": "Inter",
+              "fontId": "de390000-0000-4000-8000-000000000057",
+              "fontSize": 240,
+              "fontWeight": 700,
+              "textAlign": "center",
+              "verticalAlign": "center",
+              "color": "#E3B448"
+            }
+          },
+          {
+            "id": "de390000-0000-4000-8000-000000000074",
+            "type": "primitive",
+            "name": "Wildcat pride",
+            "x": 1440,
+            "y": 340,
+            "width": 480,
+            "height": 120,
+            "layer": 5,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "primitive": {
+              "kind": "text",
+              "text": "WILDCAT PRIDE",
+              "fontFamily": "Inter",
+              "fontId": "de390000-0000-4000-8000-000000000057",
+              "fontSize": 54,
+              "fontWeight": 600,
+              "textAlign": "center",
+              "verticalAlign": "center",
+              "color": "#F7F0E3",
+              "letterSpacing": 4
+            }
+          },
+          {
+            "id": "de390000-0000-4000-8000-000000000075",
+            "type": "primitive",
+            "name": "Footer",
+            "x": 0,
+            "y": 810,
+            "width": 1440,
+            "height": 270,
+            "layer": 6,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "primitive": {
+              "kind": "rectangle",
+              "fillColor": "#E3B448"
+            }
+          },
+          {
+            "id": "de390000-0000-4000-8000-000000000076",
+            "type": "primitive",
+            "name": "Footer headline",
+            "x": 80,
+            "y": 840,
+            "width": 1280,
+            "height": 110,
+            "layer": 7,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "primitive": {
+              "kind": "text",
+              "text": "Pep rally Friday at 2:30 in the main gym",
+              "fontFamily": "Inter",
+              "fontSize": 58,
+              "fontWeight": 700,
+              "verticalAlign": "center",
+              "color": "#2A0A14"
+            }
+          },
+          {
+            "id": "de390000-0000-4000-8000-000000000077",
+            "type": "primitive",
+            "name": "Footer detail",
+            "x": 80,
+            "y": 950,
+            "width": 1280,
+            "height": 80,
+            "layer": 8,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "primitive": {
+              "kind": "text",
+              "text": "Wear maroon and gold. Bring your loudest voice.",
+              "fontFamily": "Inter",
+              "fontSize": 36,
+              "fontWeight": 500,
+              "verticalAlign": "center",
+              "color": "#3D0D1C"
+            }
+          }
+        ]
+      },
+      "draftRevision": 2,
+      "publishedRevisionId": "de390000-0000-4000-8000-000000000078",
+      "publishedRevision": 1,
+      "publishedAt": "2024-01-01T00:00:00.000Z",
+      "hasUnpublishedChanges": false,
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "dependencies": [
+        {
+          "type": "asset",
+          "id": "de30000a-0000-4000-8000-000000000112"
+        },
+        {
+          "type": "playlist",
+          "id": "de300005-0000-4000-8000-000000000001"
+        }
+      ],
+      "usage": {
+        "screens": [
+          {
+            "id": "de300003-0000-4000-8000-000000000003",
+            "name": "High School — Main Hallway"
+          }
+        ],
+        "schedules": [],
+        "campaigns": []
+      }
+    }
+  ],
+  "schedules": [
+    {
+      "id": "de390000-0000-4000-8000-000000000016",
+      "playlistId": "de300005-0000-4000-8000-000000000105",
+      "type": "weekly",
+      "timezone": "America/New_York",
+      "priority": 35,
+      "specificity": 0,
+      "enabled": true,
+      "startDate": "2023-12-28",
+      "endDate": "2024-01-19",
+      "dailyStart": "13:15",
+      "dailyEnd": "16:00",
+      "daysOfWeek": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "name": "Toy drive reminders",
+      "description": "The Toys for Tots collection drive in the cafeterias and the front office.",
+      "playlistName": "Around Campus",
+      "presentationType": "playlist",
+      "targets": [
+        {
+          "type": "group",
+          "id": "de300004-0000-4000-8000-000000000001",
+          "name": "Cafeterias"
+        },
+        {
+          "type": "screen",
+          "id": "de300003-0000-4000-8000-000000000005",
+          "name": "High School — Front Office"
+        }
+      ],
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "de300007-0000-4000-8000-000000000102",
+      "playlistId": "de300005-0000-4000-8000-000000000106",
+      "type": "weekly",
+      "timezone": "America/New_York",
+      "priority": 70,
+      "specificity": 0,
+      "enabled": true,
+      "startDate": "2024-01-09",
+      "endDate": "2024-01-13",
+      "dailyStart": "07:00",
+      "dailyEnd": "17:00",
+      "daysOfWeek": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "name": "Homecoming Week",
+      "description": "Spirit week takes over the hallways and athletics screens.",
+      "playlistName": "Homecoming",
+      "presentationType": "playlist",
+      "targets": [
+        {
+          "type": "group",
+          "id": "de300004-0000-4000-8000-000000000004",
+          "name": "Athletics"
+        },
+        {
+          "type": "screen",
+          "id": "de300003-0000-4000-8000-000000000003",
+          "name": "High School — Main Hallway"
+        },
+        {
+          "type": "screen",
+          "id": "de300003-0000-4000-8000-000000000009",
+          "name": "Middle School — Main Hallway"
+        }
+      ],
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "de300007-0000-4000-8000-000000000103",
+      "playlistId": "de300005-0000-4000-8000-000000000105",
+      "type": "weekly",
+      "timezone": "America/New_York",
+      "priority": 30,
+      "specificity": 0,
+      "enabled": true,
+      "dailyStart": "16:00",
+      "dailyEnd": "21:00",
+      "daysOfWeek": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "name": "Evening Community Events",
+      "description": "Community events after the school day.",
+      "playlistName": "Around Campus",
+      "presentationType": "playlist",
+      "targets": [
+        {
+          "type": "screen",
+          "id": "de300003-0000-4000-8000-000000000005",
+          "name": "High School — Front Office"
+        },
+        {
+          "type": "screen",
+          "id": "de300003-0000-4000-8000-000000000004",
+          "name": "High School — Library"
+        }
+      ],
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "de300007-0000-4000-8000-000000000002",
+      "playlistId": "de300005-0000-4000-8000-000000000003",
+      "type": "weekly",
+      "timezone": "America/New_York",
+      "priority": 60,
+      "specificity": 0,
+      "enabled": true,
+      "dailyStart": "14:30",
+      "dailyEnd": "22:30",
+      "daysOfWeek": [
+        5
+      ],
+      "name": "Friday Night Lights",
+      "description": "Game-day promotion from the final bell to the end of the game.",
+      "playlistName": "Wildcat Athletics",
+      "presentationType": "playlist",
+      "targets": [
+        {
+          "type": "group",
+          "id": "de300004-0000-4000-8000-000000000004",
+          "name": "Athletics"
+        },
+        {
+          "type": "screen",
+          "id": "de300003-0000-4000-8000-000000000003",
+          "name": "High School — Main Hallway"
+        }
+      ],
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "de300007-0000-4000-8000-000000000001",
+      "playlistId": "de300005-0000-4000-8000-000000000101",
+      "type": "weekly",
+      "timezone": "America/New_York",
+      "priority": 50,
+      "specificity": 0,
+      "enabled": true,
+      "dailyStart": "10:45",
+      "dailyEnd": "13:15",
+      "daysOfWeek": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "name": "Lunch Service",
+      "description": "Menu boards through every lunch period.",
+      "playlistName": "Cafeteria Menu",
+      "presentationType": "playlist",
+      "targets": [
+        {
+          "type": "group",
+          "id": "de300004-0000-4000-8000-000000000001",
+          "name": "Cafeterias"
+        }
+      ],
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "de300007-0000-4000-8000-000000000003",
+      "playlistId": "de300005-0000-4000-8000-000000000001",
+      "type": "weekly",
+      "timezone": "America/New_York",
+      "priority": 40,
+      "specificity": 0,
+      "enabled": true,
+      "dailyStart": "07:00",
+      "dailyEnd": "08:15",
+      "daysOfWeek": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "name": "Morning Announcements",
+      "description": "Wildcat Daily before first period.",
+      "playlistName": "Wildcat Daily",
+      "presentationType": "playlist",
+      "targets": [
+        {
+          "type": "screen",
+          "id": "de300003-0000-4000-8000-000000000005",
+          "name": "High School — Front Office"
+        },
+        {
+          "type": "screen",
+          "id": "de300003-0000-4000-8000-000000000004",
+          "name": "High School — Library"
+        },
+        {
+          "type": "screen",
+          "id": "de300003-0000-4000-8000-000000000003",
+          "name": "High School — Main Hallway"
+        }
+      ],
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    }
+  ],
+  "fonts": [
+    {
+      "id": "de390000-0000-4000-8000-000000000065",
+      "family": "Fraunces",
+      "source": "upload",
+      "sourceId": "",
+      "sourceVersion": "",
+      "category": "",
+      "license": "",
+      "subsets": [],
+      "faces": [
+        {
+          "id": "de390000-0000-4000-8000-000000000079",
+          "assetId": "de390000-0000-4000-8000-000000000080",
+          "variantId": "de390000-0000-4000-8000-000000000081",
+          "style": "normal",
+          "weightMin": 100,
+          "weightMax": 900,
+          "subset": "",
+          "unicodeRange": "",
+          "mimeType": "font/ttf",
+          "fileSize": 360440,
+          "fileUrl": "/api/v1/fonts/de390000-0000-4000-8000-000000000065/faces/de390000-0000-4000-8000-000000000079/file"
+        }
+      ],
+      "totalBytes": 360440,
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "de390000-0000-4000-8000-000000000057",
+      "family": "Oswald",
+      "source": "upload",
+      "sourceId": "",
+      "sourceVersion": "",
+      "category": "",
+      "license": "",
+      "subsets": [],
+      "faces": [
+        {
+          "id": "de390000-0000-4000-8000-000000000082",
+          "assetId": "de390000-0000-4000-8000-000000000083",
+          "variantId": "de390000-0000-4000-8000-000000000084",
+          "style": "normal",
+          "weightMin": 200,
+          "weightMax": 700,
+          "subset": "",
+          "unicodeRange": "",
+          "mimeType": "font/ttf",
+          "fileSize": 172088,
+          "fileUrl": "/api/v1/fonts/de390000-0000-4000-8000-000000000057/faces/de390000-0000-4000-8000-000000000082/file"
+        }
+      ],
+      "totalBytes": 172088,
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    }
+  ],
+  "assets": [
+    {
+      "id": "de30000a-0000-4000-8000-000000000117",
+      "name": "Colored Pencils",
+      "description": "Photo: Artsy Crafty, CC0.",
+      "type": "image",
+      "originalFilename": "photo-colored-pencils.jpg",
+      "declaredMimeType": "image/jpeg",
+      "detectedMimeType": "image/jpeg",
+      "sha256": "72fb54070da3ccd5e3789d96711da7a1bd1b2d2166f1ecac6b3a1e6b19e0916b",
+      "originalSize": 220953,
+      "width": 1920,
+      "height": 1280,
+      "metadata": {
+        "animated": false,
+        "frameCount": 1
+      },
+      "processingStatus": "ready",
+      "processingProgress": 1,
+      "creator": {
+        "id": "de300001-0000-4000-8000-000000000001",
+        "name": "Dana Whitfield"
+      },
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "variants": [],
+      "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000117/thumbnail",
+      "playlistUsage": 0,
+      "layoutUsage": [],
+      "tags": [
+        {
+          "id": "de300009-0000-4000-8000-000000000104",
+          "name": "Photography",
+          "color": "#5F6B7A"
+        },
+        {
+          "id": "de300009-0000-4000-8000-000000000102",
+          "name": "Student Life",
+          "color": "#C2412B"
+        }
+      ],
+      "collectionIds": []
+    },
+    {
+      "id": "de30000a-0000-4000-8000-000000000116",
+      "name": "Birria Tacos",
+      "description": "Photo: City Foodsters, CC BY 2.0.",
+      "type": "image",
+      "originalFilename": "photo-birria-tacos.jpg",
+      "declaredMimeType": "image/jpeg",
+      "detectedMimeType": "image/jpeg",
+      "sha256": "64c5ad0b55426869c3d9817ac66491f3b7b72f2851bb0ef2adcfedffea00e854",
+      "originalSize": 282627,
+      "width": 1920,
+      "height": 1280,
+      "metadata": {
+        "animated": false,
+        "frameCount": 1
+      },
+      "processingStatus": "ready",
+      "processingProgress": 1,
+      "creator": {
+        "id": "de300001-0000-4000-8000-000000000101",
+        "name": "Rosa Jimenez"
+      },
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "variants": [],
+      "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000116/thumbnail",
+      "playlistUsage": 0,
+      "layoutUsage": [],
+      "tags": [
+        {
+          "id": "de300009-0000-4000-8000-000000000101",
+          "name": "Cafeteria",
+          "color": "#1F4A3C"
+        },
+        {
+          "id": "de300009-0000-4000-8000-000000000104",
+          "name": "Photography",
+          "color": "#5F6B7A"
+        }
+      ],
+      "collectionIds": []
+    },
+    {
+      "id": "de30000a-0000-4000-8000-000000000115",
+      "name": "Pumpkin Patch",
+      "description": "Photo: Bonnie Kittle, CC0.",
+      "type": "image",
+      "originalFilename": "photo-pumpkin-patch.jpg",
+      "declaredMimeType": "image/jpeg",
+      "detectedMimeType": "image/jpeg",
+      "sha256": "4e9f9bb8d8eeca22709fa436ba04b209ffbb1be17d3acdaa28eb7f1a3bf36920",
+      "originalSize": 465476,
+      "width": 1920,
+      "height": 1280,
+      "metadata": {
+        "animated": false,
+        "frameCount": 1
+      },
+      "processingStatus": "ready",
+      "processingProgress": 1,
+      "creator": {
+        "id": "de300001-0000-4000-8000-000000000001",
+        "name": "Dana Whitfield"
+      },
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "variants": [],
+      "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000115/thumbnail",
+      "playlistUsage": 0,
+      "layoutUsage": [],
+      "tags": [
+        {
+          "id": "de300009-0000-4000-8000-000000000103",
+          "name": "Community",
+          "color": "#E0672F"
+        },
+        {
+          "id": "de300009-0000-4000-8000-000000000104",
+          "name": "Photography",
+          "color": "#5F6B7A"
+        }
+      ],
+      "collectionIds": []
+    },
+    {
+      "id": "de30000a-0000-4000-8000-000000000114",
+      "name": "Basketball Net",
+      "description": "Photo: Håkan Dahlström, CC BY 2.0.",
+      "type": "image",
+      "originalFilename": "photo-basketball-net.jpg",
+      "declaredMimeType": "image/jpeg",
+      "detectedMimeType": "image/jpeg",
+      "sha256": "aa26d90f548f8f5039a1e9b6c06a9c3d42985afa505f92add49292d6e60538e1",
+      "originalSize": 192434,
+      "width": 1920,
+      "height": 1280,
+      "metadata": {
+        "animated": false,
+        "frameCount": 1
+      },
+      "processingStatus": "ready",
+      "processingProgress": 1,
+      "creator": {
+        "id": "de300001-0000-4000-8000-000000000103",
+        "name": "Andre Coleman"
+      },
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "variants": [],
+      "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000114/thumbnail",
+      "playlistUsage": 0,
+      "layoutUsage": [],
+      "tags": [
+        {
+          "id": "de300009-0000-4000-8000-000000000002",
+          "name": "Athletics",
+          "color": "#B8860B"
+        },
+        {
+          "id": "de300009-0000-4000-8000-000000000104",
+          "name": "Photography",
+          "color": "#5F6B7A"
+        }
+      ],
+      "collectionIds": []
+    },
+    {
+      "id": "de30000a-0000-4000-8000-000000000113",
+      "name": "Stadium Under the Lights",
+      "description": "Photo: JonRidinger, CC BY 3.0.",
+      "type": "image",
+      "originalFilename": "photo-stadium-night.jpg",
+      "declaredMimeType": "image/jpeg",
+      "detectedMimeType": "image/jpeg",
+      "sha256": "5697fc3c40cf36a177770b9ff94edadac3ea8c1fa67dc1f1d514fe270f21a38f",
+      "originalSize": 214398,
+      "width": 1920,
+      "height": 1280,
+      "metadata": {
+        "animated": false,
+        "frameCount": 1
+      },
+      "processingStatus": "ready",
+      "processingProgress": 1,
+      "creator": {
+        "id": "de300001-0000-4000-8000-000000000103",
+        "name": "Andre Coleman"
+      },
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "variants": [],
+      "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000113/thumbnail",
+      "playlistUsage": 0,
+      "layoutUsage": [
+        {
+          "id": "de300006-0000-4000-8000-000000000102",
+          "name": "Game Night",
+          "published": true,
+          "plays": true
+        }
+      ],
+      "tags": [
+        {
+          "id": "de300009-0000-4000-8000-000000000002",
+          "name": "Athletics",
+          "color": "#B8860B"
+        },
+        {
+          "id": "de300009-0000-4000-8000-000000000104",
+          "name": "Photography",
+          "color": "#5F6B7A"
+        }
+      ],
+      "collectionIds": []
+    },
+    {
+      "id": "de30000a-0000-4000-8000-000000000112",
+      "name": "Bobcat",
+      "description": "Photo: National Park Service, public domain.",
+      "type": "image",
+      "originalFilename": "photo-bobcat.jpg",
+      "declaredMimeType": "image/jpeg",
+      "detectedMimeType": "image/jpeg",
+      "sha256": "b83e30206d09cdb7746d78fca014bde4e55a4fa9ab6ab4d68b6e0c8a6acf63bb",
+      "originalSize": 419764,
+      "width": 1920,
+      "height": 1280,
+      "metadata": {
+        "animated": false,
+        "frameCount": 1
+      },
+      "processingStatus": "ready",
+      "processingProgress": 1,
+      "creator": {
+        "id": "de300001-0000-4000-8000-000000000001",
+        "name": "Dana Whitfield"
+      },
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "variants": [],
+      "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000112/thumbnail",
+      "playlistUsage": 0,
+      "layoutUsage": [
+        {
+          "id": "de300006-0000-4000-8000-000000000001",
+          "name": "Wildcat Hallway",
+          "published": true,
+          "plays": true
+        }
+      ],
+      "tags": [
+        {
+          "id": "de300009-0000-4000-8000-000000000104",
+          "name": "Photography",
+          "color": "#5F6B7A"
+        }
+      ],
+      "collectionIds": []
+    },
+    {
+      "id": "de30000a-0000-4000-8000-000000000111",
+      "name": "Welcome, Visitors (Portrait)",
+      "description": "Front office check-in steps. Photo: National Park Service, public domain.",
+      "type": "image",
+      "originalFilename": "welcome-visitors.jpg",
+      "declaredMimeType": "image/jpeg",
+      "detectedMimeType": "image/jpeg",
+      "sha256": "d89ced34fe70444a8a9738a63b0bc6f139b1f8d4e097db83b080e655369cea51",
+      "originalSize": 253309,
+      "width": 1080,
+      "height": 1920,
+      "metadata": {
+        "animated": false,
+        "frameCount": 1
+      },
+      "processingStatus": "ready",
+      "processingProgress": 1,
+      "creator": {
+        "id": "de300001-0000-4000-8000-000000000001",
+        "name": "Dana Whitfield"
+      },
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "variants": [],
+      "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000111/thumbnail",
+      "playlistUsage": 0,
+      "layoutUsage": [
+        {
+          "id": "de300006-0000-4000-8000-000000000101",
+          "name": "Front Office Welcome",
+          "published": true,
+          "plays": true
+        }
+      ],
+      "tags": [
+        {
+          "id": "de300009-0000-4000-8000-000000000001",
+          "name": "Announcements",
+          "color": "#6B1D33"
+        }
+      ],
+      "collectionIds": []
+    },
+    {
+      "id": "de30000a-0000-4000-8000-000000000110",
+      "name": "Toys for Tots Drive",
+      "description": "Collection drive scoreboard.",
+      "type": "image",
+      "originalFilename": "toys-for-tots.jpg",
+      "declaredMimeType": "image/jpeg",
+      "detectedMimeType": "image/jpeg",
+      "sha256": "848c0056a0b7f9738a7d69c65511dfd26e7b695582acfda99eb2f5839df70e2f",
+      "originalSize": 118620,
+      "width": 1920,
+      "height": 1080,
+      "metadata": {
+        "animated": false,
+        "frameCount": 1
+      },
+      "processingStatus": "ready",
+      "processingProgress": 1,
+      "creator": {
+        "id": "de300001-0000-4000-8000-000000000001",
+        "name": "Dana Whitfield"
+      },
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "variants": [],
+      "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000110/thumbnail",
+      "playlistUsage": 4,
+      "layoutUsage": [],
+      "tags": [
+        {
+          "id": "de300009-0000-4000-8000-000000000001",
+          "name": "Announcements",
+          "color": "#6B1D33"
+        },
+        {
+          "id": "de300009-0000-4000-8000-000000000103",
+          "name": "Community",
+          "color": "#E0672F"
+        }
+      ],
+      "collectionIds": []
+    },
+    {
+      "id": "de30000a-0000-4000-8000-00000000010f",
+      "name": "Harvest Family Night",
+      "description": "Community event. Photo: Bonnie Kittle, CC0.",
+      "type": "image",
+      "originalFilename": "community-night.jpg",
+      "declaredMimeType": "image/jpeg",
+      "detectedMimeType": "image/jpeg",
+      "sha256": "3fc195b36f6419ddf185700ee6284e83ad1cccef45dbf3b48583978c99465812",
+      "originalSize": 308955,
+      "width": 1920,
+      "height": 1080,
+      "metadata": {
+        "animated": false,
+        "frameCount": 1
+      },
+      "processingStatus": "ready",
+      "processingProgress": 1,
+      "creator": {
+        "id": "de300001-0000-4000-8000-000000000001",
+        "name": "Dana Whitfield"
+      },
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "variants": [],
+      "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-00000000010f/thumbnail",
+      "playlistUsage": 3,
+      "layoutUsage": [],
+      "tags": [
+        {
+          "id": "de300009-0000-4000-8000-000000000103",
+          "name": "Community",
+          "color": "#E0672F"
+        }
+      ],
+      "collectionIds": []
+    },
+    {
+      "id": "de30000a-0000-4000-8000-00000000010e",
+      "name": "Middle School Science Night",
+      "description": "Family science night at the middle school.",
+      "type": "image",
+      "originalFilename": "science-night.jpg",
+      "declaredMimeType": "image/jpeg",
+      "detectedMimeType": "image/jpeg",
+      "sha256": "2e51d4bd43a0482690b75e30c344c83d51f21aa347cbdd3c5dd5da24d5a52f24",
+      "originalSize": 104936,
+      "width": 1920,
+      "height": 1080,
+      "metadata": {
+        "animated": false,
+        "frameCount": 1
+      },
+      "processingStatus": "ready",
+      "processingProgress": 1,
+      "creator": {
+        "id": "de300001-0000-4000-8000-000000000001",
+        "name": "Dana Whitfield"
+      },
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "variants": [],
+      "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-00000000010e/thumbnail",
+      "playlistUsage": 1,
+      "layoutUsage": [],
+      "tags": [
+        {
+          "id": "de300009-0000-4000-8000-000000000102",
+          "name": "Student Life",
+          "color": "#C2412B"
+        }
+      ],
+      "collectionIds": []
+    },
+    {
+      "id": "de30000a-0000-4000-8000-00000000010d",
+      "name": "Find Your People",
+      "description": "Club meeting times. Photo: Artsy Crafty, CC0.",
+      "type": "image",
+      "originalFilename": "get-involved.jpg",
+      "declaredMimeType": "image/jpeg",
+      "detectedMimeType": "image/jpeg",
+      "sha256": "a58a27b081c11787e279957ee480b3e7f941230facae676ad9e641e1b4f4c056",
+      "originalSize": 162396,
+      "width": 1920,
+      "height": 1080,
+      "metadata": {
+        "animated": false,
+        "frameCount": 1
+      },
+      "processingStatus": "ready",
+      "processingProgress": 1,
+      "creator": {
+        "id": "de300001-0000-4000-8000-000000000001",
+        "name": "Dana Whitfield"
+      },
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "variants": [],
+      "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-00000000010d/thumbnail",
+      "playlistUsage": 4,
+      "layoutUsage": [],
+      "tags": [
+        {
+          "id": "de300009-0000-4000-8000-000000000102",
+          "name": "Student Life",
+          "color": "#C2412B"
+        }
+      ],
+      "collectionIds": []
+    },
+    {
+      "id": "de30000a-0000-4000-8000-00000000010c",
+      "name": "Winter Concert",
+      "description": "Band and chorus concert. Photo: Eusebius, CC BY 3.0.",
+      "type": "image",
+      "originalFilename": "band-concert.jpg",
+      "declaredMimeType": "image/jpeg",
+      "detectedMimeType": "image/jpeg",
+      "sha256": "824357ca4b2eb11a50a1fc88d8511a9f72f4d7f7e83a5ace4c31ee248f6a5478",
+      "originalSize": 106807,
+      "width": 1920,
+      "height": 1080,
+      "metadata": {
+        "animated": false,
+        "frameCount": 1
+      },
+      "processingStatus": "ready",
+      "processingProgress": 1,
+      "creator": {
+        "id": "de300001-0000-4000-8000-000000000001",
+        "name": "Dana Whitfield"
+      },
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "variants": [],
+      "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-00000000010c/thumbnail",
+      "playlistUsage": 4,
+      "layoutUsage": [],
+      "tags": [
+        {
+          "id": "de300009-0000-4000-8000-000000000102",
+          "name": "Student Life",
+          "color": "#C2412B"
+        }
+      ],
+      "collectionIds": []
+    },
+    {
+      "id": "de30000a-0000-4000-8000-00000000010b",
+      "name": "Media Center (Portrait)",
+      "description": "Portrait version for tall displays. Photo: CCAC North Library, CC BY 2.0.",
+      "type": "image",
+      "originalFilename": "library-portrait.jpg",
+      "declaredMimeType": "image/jpeg",
+      "detectedMimeType": "image/jpeg",
+      "sha256": "868fac34af5a7391d9451edaa7bd94808172f15ee3d7ce5bbfd2e76f40c1f843",
+      "originalSize": 122482,
+      "width": 1080,
+      "height": 1920,
+      "metadata": {
+        "animated": false,
+        "frameCount": 1
+      },
+      "processingStatus": "ready",
+      "processingProgress": 1,
+      "creator": {
+        "id": "de300001-0000-4000-8000-000000000102",
+        "name": "Lauren Mills"
+      },
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "variants": [],
+      "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-00000000010b/thumbnail",
+      "playlistUsage": 0,
+      "layoutUsage": [],
+      "tags": [
+        {
+          "id": "de300009-0000-4000-8000-000000000004",
+          "name": "Library",
+          "color": "#1D2B40"
+        }
+      ],
+      "collectionIds": []
+    },
+    {
+      "id": "de30000a-0000-4000-8000-00000000010a",
+      "name": "Find Your Next Great Read",
+      "description": "Media center hours and new arrivals. Photo: CCAC North Library, CC BY 2.0.",
+      "type": "image",
+      "originalFilename": "library-reads.jpg",
+      "declaredMimeType": "image/jpeg",
+      "detectedMimeType": "image/jpeg",
+      "sha256": "0394eec05abd8bb8e2da6606680b12f4e0afaf2b60d2c25989b1f8b5049665ec",
+      "originalSize": 148690,
+      "width": 1920,
+      "height": 1080,
+      "metadata": {
+        "animated": false,
+        "frameCount": 1
+      },
+      "processingStatus": "ready",
+      "processingProgress": 1,
+      "creator": {
+        "id": "de300001-0000-4000-8000-000000000102",
+        "name": "Lauren Mills"
+      },
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "variants": [],
+      "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-00000000010a/thumbnail",
+      "playlistUsage": 1,
+      "layoutUsage": [],
+      "tags": [
+        {
+          "id": "de300009-0000-4000-8000-000000000004",
+          "name": "Library",
+          "color": "#1D2B40"
+        }
+      ],
+      "collectionIds": []
+    },
+    {
+      "id": "de30000a-0000-4000-8000-000000000109",
+      "name": "Fresh Picks",
+      "description": "Fruit bar reminder. Photo: George Chernilevsky, public domain.",
+      "type": "image",
+      "originalFilename": "fresh-picks.jpg",
+      "declaredMimeType": "image/jpeg",
+      "detectedMimeType": "image/jpeg",
+      "sha256": "a6c1c9378a51ceac30b87aa0f0692f8861de334bacd1d5f2de2bc95221322780",
+      "originalSize": 367059,
+      "width": 1920,
+      "height": 1080,
+      "metadata": {
+        "animated": false,
+        "frameCount": 1
+      },
+      "processingStatus": "ready",
+      "processingProgress": 1,
+      "creator": {
+        "id": "de300001-0000-4000-8000-000000000101",
+        "name": "Rosa Jimenez"
+      },
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "variants": [],
+      "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000109/thumbnail",
+      "playlistUsage": 2,
+      "layoutUsage": [],
+      "tags": [
+        {
+          "id": "de300009-0000-4000-8000-000000000101",
+          "name": "Cafeteria",
+          "color": "#1F4A3C"
+        }
+      ],
+      "collectionIds": []
+    },
+    {
+      "id": "de30000a-0000-4000-8000-000000000108",
+      "name": "Pizza Friday",
+      "description": "Weekly menu feature. Photo: Renee Comet, public domain.",
+      "type": "image",
+      "originalFilename": "pizza-friday.jpg",
+      "declaredMimeType": "image/jpeg",
+      "detectedMimeType": "image/jpeg",
+      "sha256": "dcff53aa18e52ed08247bd26909438cc8cdae918f1ab90fdc68f190e0e2a4556",
+      "originalSize": 131182,
+      "width": 1920,
+      "height": 1080,
+      "metadata": {
+        "animated": false,
+        "frameCount": 1
+      },
+      "processingStatus": "ready",
+      "processingProgress": 1,
+      "creator": {
+        "id": "de300001-0000-4000-8000-000000000101",
+        "name": "Rosa Jimenez"
+      },
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "variants": [],
+      "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000108/thumbnail",
+      "playlistUsage": 1,
+      "layoutUsage": [],
+      "tags": [
+        {
+          "id": "de300009-0000-4000-8000-000000000101",
+          "name": "Cafeteria",
+          "color": "#1F4A3C"
+        }
+      ],
+      "collectionIds": []
+    },
+    {
+      "id": "de30000a-0000-4000-8000-000000000107",
+      "name": "Taco Tuesday",
+      "description": "Weekly menu feature. Photo: City Foodsters, CC BY 2.0.",
+      "type": "image",
+      "originalFilename": "taco-tuesday.jpg",
+      "declaredMimeType": "image/jpeg",
+      "detectedMimeType": "image/jpeg",
+      "sha256": "5d268af60e179249042356c89877979670c21aba92404bf0f8188d7335fae679",
+      "originalSize": 242741,
+      "width": 1920,
+      "height": 1080,
+      "metadata": {
+        "animated": false,
+        "frameCount": 1
+      },
+      "processingStatus": "ready",
+      "processingProgress": 1,
+      "creator": {
+        "id": "de300001-0000-4000-8000-000000000101",
+        "name": "Rosa Jimenez"
+      },
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "variants": [],
+      "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000107/thumbnail",
+      "playlistUsage": 1,
+      "layoutUsage": [],
+      "tags": [
+        {
+          "id": "de300009-0000-4000-8000-000000000101",
+          "name": "Cafeteria",
+          "color": "#1F4A3C"
+        }
+      ],
+      "collectionIds": []
+    },
+    {
+      "id": "de30000a-0000-4000-8000-000000000106",
+      "name": "Today's Lunch",
+      "description": "Daily menu board. Photo: U.S. Department of Agriculture, public domain.",
+      "type": "image",
+      "originalFilename": "lunch-today.jpg",
+      "declaredMimeType": "image/jpeg",
+      "detectedMimeType": "image/jpeg",
+      "sha256": "73b1975d1a6d101079375457c5aba930208847461c51736ed92b85791006719b",
+      "originalSize": 153389,
+      "width": 1920,
+      "height": 1080,
+      "metadata": {
+        "animated": false,
+        "frameCount": 1
+      },
+      "processingStatus": "ready",
+      "processingProgress": 1,
+      "creator": {
+        "id": "de300001-0000-4000-8000-000000000101",
+        "name": "Rosa Jimenez"
+      },
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "variants": [],
+      "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000106/thumbnail",
+      "playlistUsage": 1,
+      "layoutUsage": [],
+      "tags": [
+        {
+          "id": "de300009-0000-4000-8000-000000000101",
+          "name": "Cafeteria",
+          "color": "#1F4A3C"
+        }
+      ],
+      "collectionIds": []
+    },
+    {
+      "id": "de30000a-0000-4000-8000-000000000105",
+      "name": "Basketball Home Opener",
+      "description": "Basketball season tip-off. Photo: Håkan Dahlström, CC BY 2.0.",
+      "type": "image",
+      "originalFilename": "tip-off.jpg",
+      "declaredMimeType": "image/jpeg",
+      "detectedMimeType": "image/jpeg",
+      "sha256": "a1785a96b40df92892f0447da0e9091dbc23ceaa2629309469587ec464bc9f61",
+      "originalSize": 195324,
+      "width": 1920,
+      "height": 1080,
+      "metadata": {
+        "animated": false,
+        "frameCount": 1
+      },
+      "processingStatus": "ready",
+      "processingProgress": 1,
+      "creator": {
+        "id": "de300001-0000-4000-8000-000000000103",
+        "name": "Andre Coleman"
+      },
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "variants": [],
+      "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000105/thumbnail",
+      "playlistUsage": 3,
+      "layoutUsage": [],
+      "tags": [
+        {
+          "id": "de300009-0000-4000-8000-000000000002",
+          "name": "Athletics",
+          "color": "#B8860B"
+        }
+      ],
+      "collectionIds": []
+    },
+    {
+      "id": "de30000a-0000-4000-8000-000000000104",
+      "name": "Friday Night Lights",
+      "description": "Home football promotion. Photo: JonRidinger, CC BY 3.0.",
+      "type": "image",
+      "originalFilename": "friday-night-lights.jpg",
+      "declaredMimeType": "image/jpeg",
+      "detectedMimeType": "image/jpeg",
+      "sha256": "ceb01307219b0d6d665e6e835fd88b0c0f4785b9eaa732fbcbf4f2bb40b85be7",
+      "originalSize": 173025,
+      "width": 1920,
+      "height": 1080,
+      "metadata": {
+        "animated": false,
+        "frameCount": 1
+      },
+      "processingStatus": "ready",
+      "processingProgress": 1,
+      "creator": {
+        "id": "de300001-0000-4000-8000-000000000103",
+        "name": "Andre Coleman"
+      },
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "variants": [],
+      "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000104/thumbnail",
+      "playlistUsage": 0,
+      "layoutUsage": [],
+      "tags": [
+        {
+          "id": "de300009-0000-4000-8000-000000000002",
+          "name": "Athletics",
+          "color": "#B8860B"
+        }
+      ],
+      "collectionIds": []
+    },
+    {
+      "id": "de30000a-0000-4000-8000-000000000103",
+      "name": "Homecoming Spirit Week",
+      "description": "Daily dress-up themes for homecoming week.",
+      "type": "image",
+      "originalFilename": "spirit-week.jpg",
+      "declaredMimeType": "image/jpeg",
+      "detectedMimeType": "image/jpeg",
+      "sha256": "bf0db6ca2bb368e081459c2c53da677f1f6d0bfb9f617031d30a6b7fcf6a8d63",
+      "originalSize": 120158,
+      "width": 1920,
+      "height": 1080,
+      "metadata": {
+        "animated": false,
+        "frameCount": 1
+      },
+      "processingStatus": "ready",
+      "processingProgress": 1,
+      "creator": {
+        "id": "de300001-0000-4000-8000-000000000001",
+        "name": "Dana Whitfield"
+      },
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "variants": [],
+      "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000103/thumbnail",
+      "playlistUsage": 3,
+      "layoutUsage": [],
+      "tags": [
+        {
+          "id": "de300009-0000-4000-8000-000000000001",
+          "name": "Announcements",
+          "color": "#6B1D33"
+        },
+        {
+          "id": "de300009-0000-4000-8000-000000000102",
+          "name": "Student Life",
+          "color": "#C2412B"
+        }
+      ],
+      "collectionIds": []
+    },
+    {
+      "id": "de30000a-0000-4000-8000-000000000102",
+      "name": "This Week at Ninety Six",
+      "description": "Campus events for the week.",
+      "type": "image",
+      "originalFilename": "this-week.jpg",
+      "declaredMimeType": "image/jpeg",
+      "detectedMimeType": "image/jpeg",
+      "sha256": "343e8311a776dcd53dbe34c6b12190b179e7d8f908eafbb63248a598385eb04b",
+      "originalSize": 107792,
+      "width": 1920,
+      "height": 1080,
+      "metadata": {
+        "animated": false,
+        "frameCount": 1
+      },
+      "processingStatus": "ready",
+      "processingProgress": 1,
+      "creator": {
+        "id": "de300001-0000-4000-8000-000000000001",
+        "name": "Dana Whitfield"
+      },
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "variants": [],
+      "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000102/thumbnail",
+      "playlistUsage": 6,
+      "layoutUsage": [],
+      "tags": [
+        {
+          "id": "de300009-0000-4000-8000-000000000001",
+          "name": "Announcements",
+          "color": "#6B1D33"
+        }
+      ],
+      "collectionIds": []
+    },
+    {
+      "id": "de30000a-0000-4000-8000-000000000101",
+      "name": "Wildcat Daily",
+      "description": "Morning announcements for the high school. Photo: National Park Service, public domain.",
+      "type": "image",
+      "originalFilename": "wildcat-daily.jpg",
+      "declaredMimeType": "image/jpeg",
+      "detectedMimeType": "image/jpeg",
+      "sha256": "01820a6f13d090a9722ab419cb5a29f690fd3fce2ba1e7d2ffcacfd12bb80e3b",
+      "originalSize": 268915,
+      "width": 1920,
+      "height": 1080,
+      "metadata": {
+        "animated": false,
+        "frameCount": 1
+      },
+      "processingStatus": "ready",
+      "processingProgress": 1,
+      "creator": {
+        "id": "de300001-0000-4000-8000-000000000001",
+        "name": "Dana Whitfield"
+      },
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "variants": [],
+      "thumbnailUrl": "/api/v1/assets/de30000a-0000-4000-8000-000000000101/thumbnail",
+      "playlistUsage": 1,
+      "layoutUsage": [],
+      "tags": [
+        {
+          "id": "de300009-0000-4000-8000-000000000001",
+          "name": "Announcements",
+          "color": "#6B1D33"
+        }
+      ],
+      "collectionIds": []
+    }
+  ],
+  "tags": [
+    {
+      "id": "de300009-0000-4000-8000-000000000001",
+      "name": "Announcements",
+      "color": "#6B1D33",
+      "assetCount": 5,
+      "assignable": true
+    },
+    {
+      "id": "de300009-0000-4000-8000-000000000002",
+      "name": "Athletics",
+      "color": "#B8860B",
+      "assetCount": 4,
+      "assignable": true
+    },
+    {
+      "id": "de300009-0000-4000-8000-000000000101",
+      "name": "Cafeteria",
+      "color": "#1F4A3C",
+      "assetCount": 5,
+      "assignable": true
+    },
+    {
+      "id": "de300009-0000-4000-8000-000000000103",
+      "name": "Community",
+      "color": "#E0672F",
+      "assetCount": 3,
+      "assignable": true
+    },
+    {
+      "id": "de300009-0000-4000-8000-000000000004",
+      "name": "Library",
+      "color": "#1D2B40",
+      "assetCount": 2,
+      "assignable": true
+    },
+    {
+      "id": "de300009-0000-4000-8000-000000000104",
+      "name": "Photography",
+      "color": "#5F6B7A",
+      "assetCount": 6,
+      "assignable": true
+    },
+    {
+      "id": "de300009-0000-4000-8000-000000000102",
+      "name": "Student Life",
+      "color": "#C2412B",
+      "assetCount": 5,
+      "assignable": true
+    }
+  ],
+  "collections": [],
+  "folders": [],
+  "definitions": {
+    "revision": "398df78439f7d4e9",
+    "compilerVersion": "definition-compiler-v2",
+    "widgets": [
+      {
+        "id": "clock",
+        "version": 1,
+        "apiVersion": 1,
+        "source": {
+          "kind": "core"
+        },
+        "name": "Clock",
+        "description": "Show the live time, today's date, or the time in several zones.",
+        "category": "Essentials",
+        "icon": "clock",
+        "keywords": [
+          "time",
+          "date",
+          "world clock",
+          "time zones"
+        ],
+        "availability": {},
+        "runtime": "native",
+        "configurationSchema": {
+          "fields": [
+            {
+              "key": "mode",
+              "label": "Show",
+              "description": "Time shows the local time. Date shows today's date. World clocks shows the time in several zones.",
+              "control": "select",
+              "default": "time",
+              "options": [
+                {
+                  "value": "time",
+                  "label": "Time"
+                },
+                {
+                  "value": "date",
+                  "label": "Date"
+                },
+                {
+                  "value": "world",
+                  "label": "World clocks"
+                }
+              ],
+              "ui": {
+                "order": 1,
+                "section": "content",
+                "styleCard": true
+              }
+            },
+            {
+              "key": "timezone",
+              "label": "Timezone",
+              "description": "Leave blank to use the organization timezone, or enter any valid IANA timezone ID.",
+              "control": "timezone",
+              "default": "",
+              "ui": {
+                "order": 2,
+                "section": "content",
+                "visibleWhen": {
+                  "key": "mode",
+                  "notEquals": "world"
+                }
+              }
+            },
+            {
+              "key": "zones",
+              "label": "Zones",
+              "description": "Up to eight zones. Leave a label blank to show the city name.",
+              "control": "repeating_group",
+              "default": [],
+              "maximumItems": 8,
+              "itemFields": [
+                {
+                  "key": "label",
+                  "label": "Label",
+                  "control": "text",
+                  "default": "",
+                  "maxLength": 80
+                },
+                {
+                  "key": "timezone",
+                  "label": "Timezone",
+                  "control": "timezone",
+                  "default": ""
+                }
+              ],
+              "ui": {
+                "order": 3,
+                "section": "content",
+                "visibleWhen": {
+                  "equals": "world",
+                  "key": "mode"
+                }
+              }
+            },
+            {
+              "key": "dateFormat",
+              "label": "Date format",
+              "control": "select",
+              "default": "locale",
+              "options": [
+                {
+                  "value": "locale",
+                  "label": "Weekday and date"
+                },
+                {
+                  "value": "long",
+                  "label": "Date"
+                },
+                {
+                  "value": "medium",
+                  "label": "Short date"
+                },
+                {
+                  "value": "short",
+                  "label": "Numeric date"
+                }
+              ],
+              "ui": {
+                "order": 4,
+                "section": "content",
+                "visibleWhen": {
+                  "equals": "date",
+                  "key": "mode"
+                }
+              }
+            },
+            {
+              "key": "format",
+              "label": "Time format",
+              "description": "Use the organization setting, or force a 12- or 24-hour clock.",
+              "control": "select",
+              "default": "locale",
+              "options": [
+                {
+                  "value": "locale",
+                  "label": "Use organization setting"
+                },
+                {
+                  "value": "12",
+                  "label": "12-hour"
+                },
+                {
+                  "value": "24",
+                  "label": "24-hour"
+                }
+              ],
+              "ui": {
+                "order": 5,
+                "section": "content",
+                "visibleWhen": {
+                  "key": "mode",
+                  "notEquals": "date"
+                }
+              }
+            },
+            {
+              "key": "showSeconds",
+              "label": "Show seconds",
+              "control": "boolean",
+              "default": false,
+              "ui": {
+                "order": 6,
+                "section": "content",
+                "visibleWhen": {
+                  "key": "mode",
+                  "notEquals": "date"
+                }
+              }
+            },
+            {
+              "key": "style",
+              "label": "Style",
+              "description": "Standard shows the time with an optional date. Minimal shows the time alone, as large as possible. Analog shows a dial with the digital time beside it. Screens whose Player predates these styles show the time alone.",
+              "control": "select",
+              "default": "standard",
+              "options": [
+                {
+                  "value": "standard",
+                  "label": "Standard"
+                },
+                {
+                  "value": "minimal",
+                  "label": "Minimal"
+                },
+                {
+                  "value": "analog",
+                  "label": "Analog"
+                }
+              ],
+              "ui": {
+                "order": 1,
+                "section": "appearance",
+                "styleCard": true,
+                "visibleWhen": {
+                  "equals": "time",
+                  "key": "mode"
+                }
+              }
+            },
+            {
+              "key": "showDate",
+              "label": "Show date",
+              "description": "Minimal style always shows the time alone.",
+              "control": "boolean",
+              "default": false,
+              "ui": {
+                "order": 2,
+                "section": "appearance",
+                "visibleWhen": [
+                  {
+                    "key": "mode",
+                    "notEquals": "date"
+                  },
+                  {
+                    "key": "style",
+                    "notEquals": "minimal"
+                  }
+                ]
+              }
+            },
+            {
+              "key": "backgroundColor",
+              "label": "Background color",
+              "control": "color",
+              "default": "#0E141B",
+              "ui": {
+                "order": 3,
+                "section": "appearance"
+              }
+            },
+            {
+              "key": "foregroundColor",
+              "label": "Text and accent color",
+              "control": "color",
+              "default": "#F5F7FA",
+              "ui": {
+                "order": 4,
+                "section": "appearance"
+              }
+            },
+            {
+              "key": "textScale",
+              "label": "Text scale",
+              "control": "integer",
+              "minimum": 25,
+              "maximum": 500,
+              "ui": {
+                "hidden": true
+              }
+            },
+            {
+              "key": "contentPadding",
+              "label": "Content padding",
+              "control": "integer",
+              "minimum": 0,
+              "maximum": 40,
+              "ui": {
+                "hidden": true
+              }
+            }
+          ]
+        },
+        "defaultConfiguration": {
+          "backgroundColor": "#0E141B",
+          "dateFormat": "locale",
+          "foregroundColor": "#F5F7FA",
+          "format": "locale",
+          "mode": "time",
+          "showDate": false,
+          "showSeconds": false,
+          "style": "standard",
+          "timezone": "",
+          "zones": []
+        },
+        "presentationSchemaVersion": 1,
+        "requiredCapabilities": {
+          "binding.core": 1,
+          "content.text": 1,
+          "layout.surface": 1
+        },
+        "emptyStateBehavior": "text",
+        "legacyEditor": true,
+        "setup": {},
+        "deprecation": {
+          "deprecated": false
+        },
+        "authoring": {
+          "preview": {
+            "time": true
+          }
+        },
+        "component": {
+          "type": "tilecast.clock",
+          "version": 2,
+          "tagName": "tc-widget-clock",
+          "entrypoint": "./runtime/index.ts",
+          "configTemplate": {
+            "mode": {
+              "$config": "mode",
+              "default": "time"
+            },
+            "timeZone": {
+              "$config": "timezone",
+              "default": ""
+            },
+            "format": {
+              "$config": "format",
+              "default": "locale"
+            },
+            "showSeconds": {
+              "$config": "showSeconds",
+              "default": false
+            },
+            "style": {
+              "$config": "style",
+              "default": "standard"
+            },
+            "showDate": {
+              "$config": "showDate",
+              "default": false
+            },
+            "dateFormat": {
+              "$config": "dateFormat",
+              "default": "locale"
+            },
+            "zones": {
+              "$config": "zones",
+              "default": []
+            },
+            "background": {
+              "$config": "backgroundColor",
+              "default": ""
+            },
+            "foreground": {
+              "$config": "foregroundColor",
+              "default": ""
+            }
+          },
+          "empty": "render"
+        },
+        "compatibility": {
+          "fallback": "legacy"
+        }
+      },
+      {
+        "id": "text",
+        "version": 1,
+        "apiVersion": 1,
+        "source": {
+          "kind": "core"
+        },
+        "name": "Text",
+        "description": "Show a message, with an optional heading, sized to fill its space.",
+        "category": "Essentials",
+        "icon": "text",
+        "keywords": [
+          "notice",
+          "announcement",
+          "message",
+          "headline"
+        ],
+        "availability": {},
+        "runtime": "native",
+        "configurationSchema": {
+          "fields": [
+            {
+              "key": "heading",
+              "label": "Heading",
+              "description": "Optional. A short line above the message.",
+              "control": "text",
+              "default": "",
+              "maxLength": 120,
+              "ui": {
+                "order": 1,
+                "section": "content"
+              }
+            },
+            {
+              "key": "body",
+              "label": "Message",
+              "description": "Line breaks are kept. The text size follows the space it has.",
+              "control": "multiline_text",
+              "required": true,
+              "default": "Write your announcement here.",
+              "minLength": 1,
+              "maxLength": 1000,
+              "ui": {
+                "order": 2,
+                "section": "content"
+              }
+            },
+            {
+              "key": "style",
+              "label": "Style",
+              "description": "Standard sets a heading over the message. Headline makes a short message the focal point. Callout marks the message with an accent rule.",
+              "control": "select",
+              "default": "standard",
+              "options": [
+                {
+                  "value": "standard",
+                  "label": "Standard"
+                },
+                {
+                  "value": "headline",
+                  "label": "Headline"
+                },
+                {
+                  "value": "callout",
+                  "label": "Callout"
+                }
+              ],
+              "ui": {
+                "order": 1,
+                "section": "appearance",
+                "styleCard": true
+              }
+            },
+            {
+              "key": "align",
+              "label": "Alignment",
+              "control": "select",
+              "default": "center",
+              "options": [
+                {
+                  "value": "left",
+                  "label": "Left"
+                },
+                {
+                  "value": "center",
+                  "label": "Center"
+                }
+              ],
+              "ui": {
+                "order": 2,
+                "section": "appearance"
+              }
+            },
+            {
+              "key": "backgroundColor",
+              "label": "Background color",
+              "control": "color",
+              "default": "#0e141b",
+              "ui": {
+                "order": 3,
+                "section": "appearance"
+              }
+            },
+            {
+              "key": "foregroundColor",
+              "label": "Text color",
+              "control": "color",
+              "default": "#f5f7fa",
+              "ui": {
+                "order": 4,
+                "section": "appearance"
+              }
+            }
+          ]
+        },
+        "defaultConfiguration": {
+          "align": "center",
+          "backgroundColor": "#0e141b",
+          "body": "Write your announcement here.",
+          "foregroundColor": "#f5f7fa",
+          "heading": "",
+          "style": "standard"
+        },
+        "presentationSchemaVersion": 1,
+        "presentationTemplate": {
+          "type": "surface",
+          "props": {
+            "backgroundColor": {
+              "$config": "backgroundColor"
+            },
+            "padding": 16
+          },
+          "children": [
+            {
+              "type": "column",
+              "props": {
+                "align": {
+                  "$config": "align"
+                },
+                "gap": 12
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "props": {
+                    "role": "title",
+                    "color": {
+                      "$config": "foregroundColor"
+                    },
+                    "align": {
+                      "$config": "align"
+                    }
+                  },
+                  "binding": {
+                    "source": "literal",
+                    "value": {
+                      "$config": "heading"
+                    }
+                  }
+                },
+                {
+                  "type": "text",
+                  "props": {
+                    "role": "body",
+                    "color": {
+                      "$config": "foregroundColor"
+                    },
+                    "align": {
+                      "$config": "align"
+                    },
+                    "maxLines": 8
+                  },
+                  "binding": {
+                    "source": "literal",
+                    "value": {
+                      "$config": "body"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "requiredCapabilities": {
+          "binding.core": 2,
+          "content.text": 1,
+          "layout.column": 1,
+          "layout.surface": 1
+        },
+        "emptyStateBehavior": "text",
+        "requiresManifestV13": true,
+        "setup": {
+          "eyebrow": "No Data Source needed",
+          "tip": "Use a Layout to place the message beside a clock or an image.",
+          "steps": [
+            "Write the message you want on screen.",
+            "Optionally add a heading and choose a style.",
+            "Save and add it to a playlist, a Layout, or a screen."
+          ]
+        },
+        "deprecation": {
+          "deprecated": false
+        },
+        "component": {
+          "type": "tilecast.text",
+          "version": 1,
+          "tagName": "tc-widget-text",
+          "entrypoint": "./runtime/index.ts",
+          "configTemplate": {
+            "heading": {
+              "$config": "heading",
+              "default": ""
+            },
+            "body": {
+              "$config": "body",
+              "default": ""
+            },
+            "style": {
+              "$config": "style",
+              "default": "standard"
+            },
+            "align": {
+              "$config": "align",
+              "default": "center"
+            },
+            "background": {
+              "$config": "backgroundColor",
+              "default": ""
+            },
+            "foreground": {
+              "$config": "foregroundColor",
+              "default": ""
+            }
+          },
+          "empty": "render"
+        },
+        "compatibility": {
+          "fallback": "template"
+        }
+      }
+    ],
+    "dataSources": [
+      {
+        "id": "events",
+        "version": 1,
+        "source": {
+          "kind": "core"
+        },
+        "name": "Events",
+        "description": "Maintain a short list of upcoming events without a calendar feed.",
+        "category": "Structured",
+        "icon": "calendar",
+        "configurationSchema": {
+          "fields": [
+            {
+              "key": "records",
+              "label": "Events",
+              "control": "repeating_group",
+              "maximumItems": 60,
+              "itemFields": [
+                {
+                  "key": "title",
+                  "label": "Event",
+                  "control": "text",
+                  "required": true,
+                  "default": "Event",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                {
+                  "key": "start",
+                  "label": "Starts",
+                  "control": "datetime"
+                },
+                {
+                  "key": "location",
+                  "label": "Location",
+                  "control": "text",
+                  "default": "",
+                  "maxLength": 120
+                },
+                {
+                  "key": "description",
+                  "label": "Details",
+                  "control": "multiline_text",
+                  "default": "",
+                  "maxLength": 600
+                },
+                {
+                  "key": "expiresAt",
+                  "label": "Remove after",
+                  "control": "datetime"
+                }
+              ]
+            }
+          ]
+        },
+        "defaultConfiguration": {
+          "records": []
+        },
+        "outputSchema": {
+          "kind": "records",
+          "fields": [
+            {
+              "key": "title",
+              "label": "Event",
+              "type": "text",
+              "required": true
+            },
+            {
+              "key": "start",
+              "label": "Starts",
+              "type": "datetime"
+            },
+            {
+              "key": "location",
+              "label": "Location",
+              "type": "text"
+            },
+            {
+              "key": "description",
+              "label": "Details",
+              "type": "text"
+            },
+            {
+              "key": "expiresAt",
+              "label": "Remove after",
+              "type": "datetime"
+            }
+          ]
+        },
+        "adapterId": "manual_records",
+        "refreshBehavior": "manual",
+        "requiresManifestV13": true,
+        "setup": {
+          "eyebrow": "Maintained in Studio",
+          "tip": "Events sort by start time, so a Now and Next Widget features the next one automatically.",
+          "steps": [
+            "Add a row for each event with its start time.",
+            "Set Remove after so it clears itself once it is over.",
+            "Select it from an Agenda, Now and Next, or Cards Widget."
+          ]
+        },
+        "deprecation": {
+          "deprecated": false
+        }
+      },
+      {
+        "id": "closures",
+        "version": 1,
+        "source": {
+          "kind": "core"
+        },
+        "name": "Closures and Delays",
+        "description": "Publish closures, delays, and cancellations for a set window.",
+        "category": "Structured",
+        "icon": "alert",
+        "configurationSchema": {
+          "fields": [
+            {
+              "key": "records",
+              "label": "Closures",
+              "control": "repeating_group",
+              "maximumItems": 60,
+              "itemFields": [
+                {
+                  "key": "title",
+                  "label": "What is affected",
+                  "control": "text",
+                  "required": true,
+                  "default": "Closure",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                {
+                  "key": "status",
+                  "label": "Status",
+                  "control": "select",
+                  "required": true,
+                  "default": "closed",
+                  "options": [
+                    {
+                      "value": "closed",
+                      "label": "Closed"
+                    },
+                    {
+                      "value": "delayed",
+                      "label": "Delayed"
+                    },
+                    {
+                      "value": "cancelled",
+                      "label": "Cancelled"
+                    },
+                    {
+                      "value": "relocated",
+                      "label": "Relocated"
+                    }
+                  ]
+                },
+                {
+                  "key": "body",
+                  "label": "Details",
+                  "control": "multiline_text",
+                  "default": "",
+                  "maxLength": 600
+                },
+                {
+                  "key": "priority",
+                  "label": "Priority",
+                  "control": "integer",
+                  "required": true,
+                  "default": 0,
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "key": "publishAt",
+                  "label": "Publish at",
+                  "control": "datetime"
+                },
+                {
+                  "key": "expiresAt",
+                  "label": "Expires at",
+                  "control": "datetime"
+                }
+              ]
+            }
+          ]
+        },
+        "defaultConfiguration": {
+          "records": []
+        },
+        "outputSchema": {
+          "kind": "records",
+          "fields": [
+            {
+              "key": "title",
+              "label": "What is affected",
+              "type": "text",
+              "required": true
+            },
+            {
+              "key": "status",
+              "label": "Status",
+              "type": "text",
+              "required": true
+            },
+            {
+              "key": "body",
+              "label": "Details",
+              "type": "text"
+            },
+            {
+              "key": "priority",
+              "label": "Priority",
+              "type": "integer"
+            },
+            {
+              "key": "publishAt",
+              "label": "Publish at",
+              "type": "datetime"
+            },
+            {
+              "key": "expiresAt",
+              "label": "Expires at",
+              "type": "datetime"
+            }
+          ]
+        },
+        "adapterId": "manual_records",
+        "refreshBehavior": "manual",
+        "requiresManifestV13": true,
+        "setup": {
+          "eyebrow": "Maintained in Studio",
+          "tip": "Enter tomorrow's closures the night before with a publish time. They appear on their own in the morning.",
+          "steps": [
+            "Add a row for each closure, delay, or cancellation.",
+            "Set the window it should be visible for.",
+            "Select it from a List, Table, or Ticker Widget."
+          ]
+        },
+        "deprecation": {
+          "deprecated": false
+        }
+      },
+      {
+        "id": "directory-entries",
+        "version": 1,
+        "source": {
+          "kind": "core"
+        },
+        "name": "Directory",
+        "description": "Maintain a directory of people, rooms, or departments.",
+        "category": "Structured",
+        "icon": "table",
+        "configurationSchema": {
+          "fields": [
+            {
+              "key": "records",
+              "label": "Entries",
+              "control": "repeating_group",
+              "maximumItems": 100,
+              "itemFields": [
+                {
+                  "key": "title",
+                  "label": "Name",
+                  "control": "text",
+                  "required": true,
+                  "default": "Name",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                {
+                  "key": "detail",
+                  "label": "Role or department",
+                  "control": "text",
+                  "default": "",
+                  "maxLength": 160
+                },
+                {
+                  "key": "location",
+                  "label": "Room or location",
+                  "control": "text",
+                  "default": "",
+                  "maxLength": 120
+                },
+                {
+                  "key": "contact",
+                  "label": "Contact",
+                  "control": "text",
+                  "default": "",
+                  "maxLength": 160
+                },
+                {
+                  "key": "priority",
+                  "label": "Sort priority",
+                  "control": "integer",
+                  "required": true,
+                  "default": 0,
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              ]
+            }
+          ]
+        },
+        "defaultConfiguration": {
+          "records": []
+        },
+        "outputSchema": {
+          "kind": "records",
+          "fields": [
+            {
+              "key": "title",
+              "label": "Name",
+              "type": "text",
+              "required": true
+            },
+            {
+              "key": "detail",
+              "label": "Role or department",
+              "type": "text"
+            },
+            {
+              "key": "location",
+              "label": "Room or location",
+              "type": "text"
+            },
+            {
+              "key": "contact",
+              "label": "Contact",
+              "type": "text"
+            },
+            {
+              "key": "priority",
+              "label": "Sort priority",
+              "type": "integer"
+            }
+          ]
+        },
+        "adapterId": "manual_records",
+        "refreshBehavior": "manual",
+        "requiresManifestV13": true,
+        "setup": {
+          "eyebrow": "Maintained in Studio",
+          "tip": "Priority sorts the list, so pin reception or the main office above everything else.",
+          "steps": [
+            "Add a row for each person, room, or department.",
+            "Give the entries you want at the top a higher priority.",
+            "Select it from a Table, List, or Cards Widget."
+          ]
+        },
+        "deprecation": {
+          "deprecated": false
+        }
+      },
+      {
+        "id": "menu-items",
+        "version": 2,
+        "source": {
+          "kind": "core"
+        },
+        "name": "Menu Items",
+        "description": "Maintain menu or price-board rows with optional daily windows.",
+        "category": "Structured",
+        "icon": "menu",
+        "configurationSchema": {
+          "fields": [
+            {
+              "key": "priceCurrency",
+              "label": "Price currency",
+              "description": "ISO 4217 code for every price, such as EUR, GBP, or JPY.",
+              "control": "currency_code",
+              "default": "",
+              "maxLength": 3
+            },
+            {
+              "key": "records",
+              "label": "Items",
+              "control": "repeating_group",
+              "maximumItems": 100,
+              "itemFields": [
+                {
+                  "key": "title",
+                  "label": "Item",
+                  "control": "text",
+                  "required": true,
+                  "default": "Item",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                {
+                  "key": "detail",
+                  "label": "Description",
+                  "control": "text",
+                  "default": "",
+                  "maxLength": 240
+                },
+                {
+                  "key": "price",
+                  "label": "Price",
+                  "control": "number",
+                  "required": true,
+                  "default": 0,
+                  "minimum": 0,
+                  "maximum": 100000
+                },
+                {
+                  "key": "category",
+                  "label": "Section",
+                  "control": "text",
+                  "default": "",
+                  "maxLength": 60
+                },
+                {
+                  "key": "priority",
+                  "label": "Sort priority",
+                  "control": "integer",
+                  "required": true,
+                  "default": 0,
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "key": "publishAt",
+                  "label": "Available from",
+                  "control": "datetime"
+                },
+                {
+                  "key": "expiresAt",
+                  "label": "Available until",
+                  "control": "datetime"
+                }
+              ]
+            }
+          ]
+        },
+        "defaultConfiguration": {
+          "priceCurrency": "",
+          "records": []
+        },
+        "outputSchema": {
+          "kind": "records",
+          "fields": [
+            {
+              "key": "title",
+              "label": "Item",
+              "type": "text",
+              "required": true
+            },
+            {
+              "key": "detail",
+              "label": "Description",
+              "type": "text"
+            },
+            {
+              "key": "price",
+              "label": "Price",
+              "type": "currency",
+              "currencyConfigKey": "priceCurrency",
+              "required": true
+            },
+            {
+              "key": "category",
+              "label": "Section",
+              "type": "text"
+            },
+            {
+              "key": "priority",
+              "label": "Sort priority",
+              "type": "integer"
+            },
+            {
+              "key": "publishAt",
+              "label": "Available from",
+              "type": "datetime"
+            },
+            {
+              "key": "expiresAt",
+              "label": "Available until",
+              "type": "datetime"
+            }
+          ]
+        },
+        "adapterId": "manual_records",
+        "refreshBehavior": "manual",
+        "requiresManifestV13": true,
+        "setup": {
+          "eyebrow": "Maintained in Studio",
+          "tip": "Price is typed as currency, so a Menu or Table Widget formats it without extra configuration.",
+          "steps": [
+            "Add a row for each item and its price.",
+            "Use the availability window for specials that should come and go on their own.",
+            "Select it from a Menu, Table, or Cards Widget."
+          ]
+        },
+        "deprecation": {
+          "deprecated": false
+        }
+      },
+      {
+        "id": "shout-outs",
+        "version": 1,
+        "source": {
+          "kind": "core"
+        },
+        "name": "Shout-outs",
+        "description": "Maintain recognition entries that retire themselves after a while.",
+        "category": "Structured",
+        "icon": "award",
+        "configurationSchema": {
+          "fields": [
+            {
+              "key": "records",
+              "label": "Entries",
+              "control": "repeating_group",
+              "maximumItems": 60,
+              "itemFields": [
+                {
+                  "key": "title",
+                  "label": "Name",
+                  "control": "text",
+                  "required": true,
+                  "default": "Name",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                {
+                  "key": "description",
+                  "label": "Note",
+                  "control": "multiline_text",
+                  "default": "",
+                  "maxLength": 600
+                },
+                {
+                  "key": "category",
+                  "label": "Group or team",
+                  "control": "text",
+                  "default": "",
+                  "maxLength": 80
+                },
+                {
+                  "key": "priority",
+                  "label": "Sort priority",
+                  "control": "integer",
+                  "required": true,
+                  "default": 0,
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "key": "publishAt",
+                  "label": "Publish at",
+                  "control": "datetime"
+                },
+                {
+                  "key": "expiresAt",
+                  "label": "Retire after",
+                  "control": "datetime"
+                }
+              ]
+            }
+          ]
+        },
+        "defaultConfiguration": {
+          "records": []
+        },
+        "outputSchema": {
+          "kind": "records",
+          "fields": [
+            {
+              "key": "title",
+              "label": "Name",
+              "type": "text",
+              "required": true
+            },
+            {
+              "key": "description",
+              "label": "Note",
+              "type": "text"
+            },
+            {
+              "key": "category",
+              "label": "Group or team",
+              "type": "text"
+            },
+            {
+              "key": "priority",
+              "label": "Sort priority",
+              "type": "integer"
+            },
+            {
+              "key": "publishAt",
+              "label": "Publish at",
+              "type": "datetime"
+            },
+            {
+              "key": "expiresAt",
+              "label": "Retire after",
+              "type": "datetime"
+            }
+          ]
+        },
+        "adapterId": "manual_records",
+        "refreshBehavior": "manual",
+        "requiresManifestV13": true,
+        "setup": {
+          "eyebrow": "Maintained in Studio",
+          "tip": "Give every entry a retire-after date so the board stays current without anyone pruning it.",
+          "steps": [
+            "Add a row for each person or team you want to recognize.",
+            "Set a retire-after date a few weeks out.",
+            "Select it from a Recognition Board or Cards Widget."
+          ]
+        },
+        "deprecation": {
+          "deprecated": false
+        }
+      },
+      {
+        "id": "announcements",
+        "version": 1,
+        "source": {
+          "kind": "core"
+        },
+        "name": "Announcements",
+        "description": "Maintain a list of announcements that publish and expire on their own.",
+        "category": "Structured",
+        "icon": "megaphone",
+        "configurationSchema": {
+          "fields": [
+            {
+              "key": "records",
+              "label": "Announcements",
+              "description": "Rows appear only inside their publish window. Higher priority sorts first.",
+              "control": "repeating_group",
+              "maximumItems": 60,
+              "itemFields": [
+                {
+                  "key": "title",
+                  "label": "Title",
+                  "control": "text",
+                  "required": true,
+                  "default": "Announcement",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                {
+                  "key": "body",
+                  "label": "Details",
+                  "control": "multiline_text",
+                  "default": "",
+                  "maxLength": 1000
+                },
+                {
+                  "key": "category",
+                  "label": "Category",
+                  "control": "text",
+                  "default": "",
+                  "maxLength": 60
+                },
+                {
+                  "key": "priority",
+                  "label": "Priority",
+                  "control": "integer",
+                  "required": true,
+                  "default": 0,
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "key": "publishAt",
+                  "label": "Publish at",
+                  "control": "datetime"
+                },
+                {
+                  "key": "expiresAt",
+                  "label": "Expires at",
+                  "control": "datetime"
+                }
+              ]
+            }
+          ]
+        },
+        "defaultConfiguration": {
+          "records": []
+        },
+        "outputSchema": {
+          "kind": "records",
+          "fields": [
+            {
+              "key": "title",
+              "label": "Title",
+              "type": "text",
+              "required": true
+            },
+            {
+              "key": "body",
+              "label": "Details",
+              "type": "text"
+            },
+            {
+              "key": "category",
+              "label": "Category",
+              "type": "text"
+            },
+            {
+              "key": "priority",
+              "label": "Priority",
+              "type": "integer"
+            },
+            {
+              "key": "publishAt",
+              "label": "Publish at",
+              "type": "datetime"
+            },
+            {
+              "key": "expiresAt",
+              "label": "Expires at",
+              "type": "datetime"
+            }
+          ]
+        },
+        "adapterId": "manual_records",
+        "refreshBehavior": "manual",
+        "requiresManifestV13": true,
+        "setup": {
+          "eyebrow": "Maintained in Studio",
+          "tip": "Set an expiry when you add the row. Expired announcements disappear from every screen on their own, with no cleanup pass.",
+          "steps": [
+            "Add a row for each announcement.",
+            "Set a publish time for anything that should wait, and an expiry for anything time-limited.",
+            "Select it from a List, Ticker, Cards, or Now and Next Widget."
+          ]
+        },
+        "deprecation": {
+          "deprecated": false
+        }
+      }
+    ],
+    "fingerprint": "398df78439f7d4e978eae2d87bdbae4c12d76e2e78d851a3178195a25f5d47cf"
+  },
+  "catalog": {
+    "providers": [
+      {
+        "id": "clock",
+        "role": "widget",
+        "label": "Clock",
+        "group": "Essentials",
+        "description": "Show live local time in a configured timezone.",
+        "presentationKind": "native",
+        "capabilities": {
+          "dateSelection": false,
+          "numeric": false,
+          "recordBased": false,
+          "temporal": false,
+          "weather": false
+        },
+        "requiredCapabilities": {
+          "binding.core": 2,
+          "presentation.schema": 1
+        },
+        "uiHints": {
+          "editor": "clock",
+          "preview": "compiled"
+        }
+      },
+      {
+        "id": "manual",
+        "role": "data_source",
+        "label": "Manual Table",
+        "group": "Structured",
+        "description": "Maintain a bounded typed table in Studio.",
+        "capabilities": {
+          "dateSelection": true,
+          "numeric": true,
+          "recordBased": true,
+          "temporal": true,
+          "weather": false
+        },
+        "uiHints": {
+          "editor": "manual",
+          "preview": "records"
+        }
+      }
+    ],
+    "revision": 1
+  },
+  "epoch": "2024-01-01T00:00:00.000Z"
+}
