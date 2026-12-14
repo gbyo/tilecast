@@ -22016,6 +22016,10 @@ components:
       additionalProperties: false
       required: [source, contentType, contentId, reason]
       properties:
+        playbackAnchor:
+          type: string
+          format: date-time
+          description: Original start of the winning schedule occurrence, Quick Present or takeover. A direct assignment uses the Display Group playback epoch.
         source:
           {
             type: string,

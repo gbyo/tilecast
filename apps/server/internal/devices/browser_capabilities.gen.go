@@ -25,7 +25,7 @@ var browserCapabilities = []BrowserCapability{
 	{ID: "activity.proof_of_play", Label: "Activity and proof of play", Status: "supported", Note: "The Browser Player reports the same Activity events as other Players. It keeps them in a durable local queue until the server accepts them."},
 	{ID: "commands.operator", Label: "Identify, retry, skip, sync and reload", Status: "supported", Note: "The Browser Player runs the commands listed under Commands."},
 	{ID: "install.pwa", Label: "Installed app", Status: "supported", Note: "Chrome and Microsoft Edge can install each Browser Player as its own app."},
-	{ID: "playback.synchronized", Label: "Synchronized playback", Status: "unsupported", Note: "The Browser Player does not produce shared timeline anchors."},
+	{ID: "playback.synchronized", Label: "Synchronized playback", Status: "conditional", Note: "Display Groups require a foreground tab and a valid Server playback time. Span video requires prepared panels."},
 	{ID: "capture.watch_live", Label: "Watch Live and screenshots", Status: "unsupported", Note: "A browser cannot capture its own display without a user prompt."},
 	{ID: "website.privileged", Label: "Websites and YouTube", Status: "unsupported", Note: "Browser Player v1 has no isolated Website surface. The browser frame boundary is not weakened."},
 	{ID: "display.cec_ddc", Label: "Display control (CEC and DDC)", Status: "unsupported", Note: "A web page cannot control the display."},

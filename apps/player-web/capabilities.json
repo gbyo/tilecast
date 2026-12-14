@@ -83,8 +83,8 @@
     {
       "id": "playback.synchronized",
       "label": "Synchronized playback",
-      "status": "unsupported",
-      "note": "The Browser Player does not produce shared timeline anchors."
+      "status": "conditional",
+      "note": "Display Groups require a foreground tab and a valid Server playback time. Span video requires prepared panels."
     },
     {
       "id": "capture.watch_live",
@@ -148,7 +148,7 @@
       {
         "type": "skip_current_item",
         "label": "Skip current item",
-        "note": "Asks the shared Runtime to advance to the next item."
+        "note": "Advances to the next item only during independent playback."
       }
     ]
   }

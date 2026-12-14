@@ -36,6 +36,7 @@ export interface ServerSelection {
   screenId?: string;
   current?: {
     selected?: PresentationSelection;
+    candidates?: { id?: string; schedule?: { start?: string } }[];
     nextEvaluationAt?: string;
     upcoming?: Upcoming[];
     synchronization?: { manifestVersion: number };
@@ -137,7 +138,20 @@ export async function reconcileSelection(
       manifest.manifestVersion
       ? selection.current?.upcoming
       : undefined;
-  const selected = selection.current?.selected ?? null;
+  const winner = selection.current?.selected ?? null;
+  // Older Servers include the start in the selected schedule's explanation.
+  const selected =
+    winner?.source === "schedule" &&
+    !winner.playbackAnchor &&
+    manifest.syncGroup
+      ? {
+          ...winner,
+          playbackAnchor: selection.current?.candidates?.find(
+            (candidate) =>
+              candidate.id === winner.selectionId && candidate.schedule,
+          )?.schedule?.start,
+        }
+      : winner;
   const next = selection.current?.nextEvaluationAt;
   const plan = planPresentation({
     manifest,
@@ -151,6 +165,9 @@ export async function reconcileSelection(
   const key = JSON.stringify([
     manifest.manifestVersion,
     config.configRevision,
+    manifest.syncGroup,
+    manifest.viewport,
+    manifest.canvas,
     selected,
     plan.requirements.map((requirement) => requirement.digest),
     plan.frameRequirements.map((requirement) => requirement.frameDigest),
@@ -249,7 +266,9 @@ export async function reconcileSelection(
       ? loaded
       : undefined;
   const plugins =
-    active && memory.plan
+    active &&
+    memory.plan &&
+    !(dependencies.reanchor && active.presentation.timing)
       ? pluginOnlyMessage(
           memory.plan,
           memory.configRevision,
@@ -375,7 +394,10 @@ export function pluginOnlyMessage(
     } = message.projection ??
     ({} as NonNullable<PresentationMessage["projection"]>);
     void [_manifest, _offset];
-    return [message.presentation, message.activation, message.timing, rest];
+    // The timeline advances monotonically after activation. A new network
+    // sample alone must not restart it on a plugin-only revision.
+    const timing = message.timing && { ...message.timing, clockOffsetMs: 0 };
+    return [message.presentation, message.activation, timing, rest];
   };
   if (!same(comparable(realized.presentation), comparable(active.presentation)))
     return null;

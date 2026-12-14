@@ -114,9 +114,22 @@ Hidden, frozen, unreconciled, or revoked instances cannot report meaningful play
 A wall-clock or monotonic-clock discontinuity requires reconciliation and a new timing anchor.
 After a clock change or resume, the Host samples Server time on the manifest
 request. It updates active hours, Activity, Widgets and Plugins even when
-the selection and manifest revision stay the same. The Runtime keeps the
-playing video and its media grants when only the offset changes.
+the selection and manifest revision stay the same. For a single Screen,
+the Runtime keeps the video and its grants when only the offset changes.
 Timer delay alone does not establish a clock discontinuity.
+
+### Display Groups
+
+The Runtime uses the group epoch for direct assignments. For a schedule,
+takeover or Quick Present, it uses the start time of the selected occurrence.
+The Host supplies the corrected clock offset. After a clock change or
+resume, it sends the timeline again. A Plugin revision alone keeps the
+timeline and media grants. An invalid anchor gives an unavailable state.
+Span uses the manifest viewport, canvas and Server video variants.
+
+For qualification, measure video frame times on both panels after a late
+start. The proposed limit for the 95th percentile is 100 ms. Measure
+physical display skew separately on each supported device combination.
 
 ### Startup and offline cold start
 
@@ -289,7 +302,7 @@ The unmanaged `/player/` route keeps its own manifest and identity.
 | Activity and proof of play                | Supported         | The Browser Player reports the same Activity events as other Players. It keeps them in a durable local queue until the server accepts them.                           |
 | Identify, retry, skip, sync and reload    | Supported         | The Browser Player runs the commands listed under Commands.                                                                                                           |
 | Installed app                             | Supported         | Chrome and Microsoft Edge can install each Browser Player as its own app.                                                                                             |
-| Synchronized playback                     | Not supported     | The Browser Player does not produce shared timeline anchors.                                                                                                          |
+| Synchronized playback                     | Conditional       | Display Groups require a foreground tab and a valid Server playback time. Span video requires prepared panels.                                                        |
 | Watch Live and screenshots                | Not supported     | A browser cannot capture its own display without a user prompt.                                                                                                       |
 | Websites and YouTube                      | Not supported     | Browser Player v1 has no isolated Website surface. The browser frame boundary is not weakened.                                                                        |
 | Display control (CEC and DDC)             | Not supported     | A web page cannot control the display.                                                                                                                                |
@@ -313,7 +326,7 @@ Studio offers only these command types for a Browser Screen.
 | `reload_playback` (Reload playback)       | Activates the current content again from the start.                 |
 | `identify_screen` (Identify screen)       | Shows the Screen name through the shared Runtime.                   |
 | `retry_current_item` (Retry current item) | Asks the shared Runtime to restart the item on screen.              |
-| `skip_current_item` (Skip current item)   | Asks the shared Runtime to advance to the next item.                |
+| `skip_current_item` (Skip current item)   | Advances to the next item only during independent playback.         |
 
 <!-- browser-commands:end -->
 

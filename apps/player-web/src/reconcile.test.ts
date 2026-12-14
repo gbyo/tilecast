@@ -588,6 +588,36 @@ describe("plugin-only refresh", () => {
     ...extra,
   });
 
+  it("keeps the group timeline on plugin-only changes but reanchors after sleep", async () => {
+    const h = await setup(PLAYLIST_A);
+    const syncGroup = {
+      id: id(770),
+      playbackEpoch: new Date(clock.ms - 32000).toISOString(),
+    };
+    const updated = withPlugins(2, [externalPlugin({ count: 2 })], {
+      syncGroup,
+      serverTime: new Date(clock.ms + 35).toISOString(),
+    });
+    h.remote.manifestSequence([
+      withPlugins(1, [externalPlugin({ count: 1 })], { syncGroup }),
+      updated,
+      updated,
+    ]);
+    const initial = await h.reconcile();
+    const revision = await h.reconcile();
+    if (!initial.changed || !revision.changed)
+      throw new Error("missing group playback");
+    expect(initial.activation.presentation.timing?.groupId).toBe(syncGroup.id);
+    expect(revision.pluginOnly).toBe(true);
+    expect(revision.activation.activationId).toBe(
+      initial.activation.activationId,
+    );
+    expect(revision.activation.presentation.timing?.clockOffsetMs).toBe(35);
+    const resumed = await h.reconcile(true);
+    expect(resumed.changed && resumed.pluginOnly).toBeFalsy();
+    expect(h.memoryState.generation).toBe(2);
+  });
+
   it("keeps the activation and its grants when only plugin state changes", async () => {
     const h = await setup(PLAYLIST_A);
     h.remote.manifestSequence([

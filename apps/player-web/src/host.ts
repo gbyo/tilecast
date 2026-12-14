@@ -33,9 +33,7 @@ export function runtimeHost(callbacks: {
     info: callbacks.info,
     capabilities: {
       remoteWeb: callbacks.remoteWeb ? "host-view" : null,
-      // Browser Player does not produce the shared timeline anchors, so it
-      // does not claim synchronized playback.
-      synchronizedPlayback: false,
+      synchronizedPlayback: true,
       setup: false,
       discovery: false,
       // The frame route is served by the controlling service worker,

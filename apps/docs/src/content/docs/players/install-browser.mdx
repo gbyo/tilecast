@@ -44,6 +44,10 @@ Use a normal browser profile for a permanent display. Browser Player keeps its d
 
 Only one tab can actively own a Browser Player slot. If the same Screen is opened twice in the same browser profile, the second tab does not become another Player for that Screen. Recovering the Screen from another browser installation replaces the active binding, so the older installation must recover again before it can report as that Screen.
 
+## Display Groups
+
+Keep the Player in the foreground on every Screen. A Browser Player joins the current position in a Display Group when it starts or resumes. For a Span video wall, wait for the Server to prepare the video for each panel. Check the timing on your displays before you use a wall in production.
+
 ## What a Browser Player can't do
 
 A web page can't control the computer or the TV, so these are unavailable:
@@ -52,12 +56,11 @@ A web page can't control the computer or the TV, so these are unavailable:
 - Display control (CEC and DDC)
 - Restart the device
 - Websites and YouTube
-- Synchronized playback across Screens
 - Player updates. Tilecast Server supplies the Player, so a Browser Screen isn't part of Player update targeting.
 
 The optional [Browser Companion](../browser-companion/) extension is the future path for capabilities a tab cannot reach alone. It currently contributes no capabilities, so a Browser Player stays limited to the list above.
 
-A Browser Player runs these commands: **Sync now**, **Reload playback**, **Identify screen**, **Retry current item**, and **Skip current item**. Studio doesn't offer any other command for a Browser Screen.
+A Browser Player runs **Sync now**, **Reload playback**, **Identify screen**, and **Retry current item**. **Skip current item** works only when the Screen plays independently. A synchronized Screen follows the Display Group timeline.
 
 The Screen's detail page shows a **Browser Player monitoring** card with what the browser reports about itself, such as wake lock, fullscreen, storage, and offline content, and suggests changes that make the display more reliable.
 

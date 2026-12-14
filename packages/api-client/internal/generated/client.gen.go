@@ -13435,8 +13435,11 @@ type PlaybackPlanSelection struct {
 	ContentType PlaybackPlanSelectionContentType `json:"contentType"`
 
 	// Name Current selected content name; absent for a missing resource.
-	Name   *string                     `json:"name,omitempty"`
-	Reason PlaybackPlanSelectionReason `json:"reason"`
+	Name *string `json:"name,omitempty"`
+
+	// PlaybackAnchor Original start of the winning schedule occurrence, Quick Present or takeover. A direct assignment uses the Display Group playback epoch.
+	PlaybackAnchor *time.Time                  `json:"playbackAnchor,omitempty"`
+	Reason         PlaybackPlanSelectionReason `json:"reason"`
 
 	// Revision Current playlist or published Layout revision; absent for assets, missing resources, and unpublished Layouts.
 	Revision *int64 `json:"revision,omitempty"`

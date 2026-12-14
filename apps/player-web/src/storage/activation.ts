@@ -389,6 +389,17 @@ export async function commitPluginRefresh(
     const published: PreparedActivation = {
       ...active,
       agenda: undefined,
+      ...(policy && active.presentation.timing
+        ? {
+            presentation: {
+              ...active.presentation,
+              timing: {
+                ...active.presentation.timing,
+                clockOffsetMs: policy.clockOffsetMs,
+              },
+            },
+          }
+        : {}),
       ...(policy ? { policy } : {}),
       pluginFrames,
       plugins: plugins(bindings),
