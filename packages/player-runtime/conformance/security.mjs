@@ -153,6 +153,7 @@ const fixture = {
     },
   },
   security: {
+    canaryPort: canary.address().port,
     observationMs: vectors.observationSeconds * 1000,
     frameSandbox,
     canary: {

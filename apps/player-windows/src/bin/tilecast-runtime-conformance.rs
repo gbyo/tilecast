@@ -434,6 +434,10 @@ async fn run_fixture(options: &Options) -> Result<i32, (i32, String)> {
             width: options.width,
             height: options.height,
             control_frame_policies: grants.control_policies,
+            canary_port: fixture
+                .pointer("/security/canaryPort")
+                .and_then(serde_json::Value::as_u64)
+                .and_then(|port| u16::try_from(port).ok()),
         }),
         main_window: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)),
     };

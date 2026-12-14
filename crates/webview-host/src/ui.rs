@@ -89,6 +89,14 @@ pub struct ConformanceUi {
     /// the production policy. Every other frame keeps the production
     /// policy. A product window never has a `ConformanceUi`.
     pub control_frame_policies: std::collections::HashMap<String, String>,
+    /// Only the security corpus supplies a loopback observation port.
+    pub canary_port: Option<u16>,
+}
+
+impl ConformanceUi {
+    pub fn is_canary(port: u16, uri: &str) -> bool {
+        port != 0 && uri.starts_with(&format!("http://127.0.0.1:{port}/phase/"))
+    }
 }
 
 #[derive(Debug, Clone, thiserror::Error, PartialEq, Eq)]
@@ -234,6 +242,19 @@ pub const WINDOW_CLOSED: &str = "the window closed";
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_corpus_listener_receives_canary_requests() {
+        assert!(ConformanceUi::is_canary(4123, "http://127.0.0.1:4123/phase/widget/tc-canary/img"));
+        for rejected in [
+            "http://127.0.0.1:41230/phase/widget/",
+            "http://127.0.0.1:4123@example.org/phase/widget/",
+            "http://127.0.0.1:4123/api/v1/player/",
+            "https://example.org/phase/widget/",
+        ] {
+            assert!(!ConformanceUi::is_canary(4123, rejected));
+        }
+    }
 
     #[test]
     fn bootstrap_exposes_exactly_the_contract_global() {
