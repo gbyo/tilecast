@@ -15,9 +15,7 @@ describe("slotShell", () => {
       `<link href="/player/${SLOT}/manifest.webmanifest">`,
     );
     expect(response.status).toBe(200);
-    expect(response.headers.get("Content-Type")).toBe(
-      "text/html; charset=utf-8",
-    );
+    expect(response.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
   });
 
   it("drops headers that describe the original bytes", async () => {

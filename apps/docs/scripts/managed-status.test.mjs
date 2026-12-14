@@ -98,7 +98,11 @@ test("approved availability does not grant qualification", () => {
     status.platforms.filter((p) => p.supported).map((p) => p.id),
     launch.platforms,
   );
-  const script = renderManagedBootstrap({ ...model, stage: "enabled", launch: approved });
+  const script = renderManagedBootstrap({
+    ...model,
+    stage: "enabled",
+    launch: approved,
+  });
   assert.match(script, /supports: Debian 12 \(amd64\)/);
   assert.match(script, /sha256sum --check --status/);
 });

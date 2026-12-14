@@ -153,6 +153,15 @@ jobs:
       - run: npm run build --workspace @tilecast/player-runtime
       - name: Install Chromium
         run: npx playwright install chromium
+      - name: Install FFmpeg for video fixtures
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Verify FFmpeg is available
+        run: ffmpeg -version
       - run: cargo build --locked -p tilecast-windows --bin tilecast-runtime-conformance
       - name: Record the WebView2 engine version
         run: |
