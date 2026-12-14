@@ -231,6 +231,13 @@ const rules = [
     /^(packages\/player-contracts\/fixtures\/extension-security\/|apps\/server\/internal\/extensions\/sandbox\/|packages\/widget-sdk\/src\/(sandboxed-executor|sandbox-bridge)\.ts$)/,
     ["browser_player", "widgets", "protocol", "player_core"],
   ],
+  // The Studio preview adapter of the same corpus runs in the Browser Player
+  // lane under the Server preview frame policy, the Studio policy, and
+  // Studio's preview media reader.
+  [
+    /^(apps\/server\/internal\/httpapi\/(preview_frame|middleware)\.go|apps\/dashboard\/src\/content\/(previewMedia|WidgetPreviewHost)\.tsx?)$/,
+    ["browser_player"],
+  ],
   // The versioned Player Capability registry is replayed by the server
   // drift test, imported by the Browser Player providers, and mirrored
   // in player-types.

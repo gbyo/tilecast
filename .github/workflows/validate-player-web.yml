@@ -92,8 +92,8 @@ jobs:
         with:
           name: browser-extension-security-evidence
           path: |
-            apps/player-web/e2e/frames/test-results/extension-security-browser.json
-            apps/player-web/e2e/frames/test-results/extension-security-browser.png
+            apps/player-web/e2e/frames/test-results/extension-security-*.json
+            apps/player-web/e2e/frames/test-results/extension-security-*.png
           if-no-files-found: ignore
           retention-days: 90
       - uses: actions/upload-artifact@v7
