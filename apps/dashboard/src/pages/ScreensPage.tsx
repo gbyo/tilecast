@@ -152,6 +152,7 @@ import {
   ScreenActivityPanel,
   ScreenActivitySummary,
 } from "../components/ScreenActivityPanel";
+import { SimulatedPreview } from "../public-demo/SimulatedPreview";
 import { LivePreviewPanel } from "../components/LivePreviewPanel";
 import { SnapshotHistoryPanel } from "../components/SnapshotHistoryPanel";
 import { AspectRatio } from "../components/ui/aspect-ratio";
@@ -285,11 +286,9 @@ type ScreenCommandAction =
       createPayload: (value: string | number) => Record<string, unknown>;
     };
 
-const screenDetailTabs: readonly ScreenDetailTab[] = [
-  "overview",
-  "activity",
-  "settings",
-];
+const screenDetailTabs: readonly ScreenDetailTab[] = __PUBLIC_DEMO__
+  ? ["overview", "activity"]
+  : ["overview", "activity", "settings"];
 
 type ScreenDetailTabLabelKey =
   "detail.tabOverview" | "detail.tabActivity" | "detail.tabSettings";
@@ -343,6 +342,8 @@ export function normalizeScreenDetailTab(
     requestedTab === "content"
   )
     return "overview";
+  if (__PUBLIC_DEMO__)
+    return requestedTab === "activity" ? "activity" : "overview";
   if (requestedTab === "manage")
     return requestedSection === "settings" ? "settings" : "overview";
   if (requestedTab === "player-settings") return "settings";
@@ -2567,6 +2568,7 @@ export function ScreenGridCard({
     return () => observer.disconnect();
   }, []);
   const canRequestPreview =
+    !__PUBLIC_DEMO__ &&
     visible &&
     Boolean(csrfToken) &&
     screen.status !== "offline" &&
@@ -3237,7 +3239,7 @@ export function ScreenDetailPage() {
                 <Play aria-hidden="true" /> {t("detail.present")}
               </Button>
             )}
-            {canManageScreens(auth.status) && (
+            {!__PUBLIC_DEMO__ && canManageScreens(auth.status) && (
               <Button
                 variant="outline"
                 size="sm"
@@ -3266,7 +3268,8 @@ export function ScreenDetailPage() {
                           },
                         ]
                       : []),
-                    ...(canAssignScreens(auth.status) &&
+                    ...(!__PUBLIC_DEMO__ &&
+                    canAssignScreens(auth.status) &&
                     screen.platform.toLowerCase() === "linux"
                       ? [
                           {
@@ -3502,7 +3505,9 @@ export function ScreenDetailPage() {
                 )}
 
               <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(18rem,0.75fr)]">
-                {screen.platform === "browser" ? (
+                {__PUBLIC_DEMO__ ? (
+                  <SimulatedPreview item={plan.data?.current?.selected} />
+                ) : screen.platform === "browser" ? (
                   <Card size="sm">
                     <CardHeader>
                       <CardTitle>{t("browser.monitorTitle")}</CardTitle>
@@ -3574,21 +3579,23 @@ export function ScreenDetailPage() {
                           ) ?? t("shared.notReported")
                         }
                       />
-                      <OverviewFact
-                        label={t("detail.factPlayerSettings")}
-                        value={
-                          <Link
-                            to="?tab=settings"
-                            className="underline underline-offset-4"
-                          >
-                            {t("detail.policyOverrides", {
-                              count: Object.keys(
-                                screenPolicy.data?.values ?? {},
-                              ).length,
-                            })}
-                          </Link>
-                        }
-                      />
+                      {!__PUBLIC_DEMO__ && (
+                        <OverviewFact
+                          label={t("detail.factPlayerSettings")}
+                          value={
+                            <Link
+                              to="?tab=settings"
+                              className="underline underline-offset-4"
+                            >
+                              {t("detail.policyOverrides", {
+                                count: Object.keys(
+                                  screenPolicy.data?.values ?? {},
+                                ).length,
+                              })}
+                            </Link>
+                          }
+                        />
+                      )}
                     </dl>
                   </CardContent>
                 </Card>

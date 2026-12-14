@@ -27,6 +27,7 @@ const dashboardSourceMap =
 const devServer = process.env.TILECAST_DEV_SERVER ?? "http://localhost:8080";
 
 export default defineConfig({
+  define: { __PUBLIC_DEMO__: "false" },
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: [

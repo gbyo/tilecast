@@ -1,3 +1,4 @@
+import { PublicBanner } from "../public-demo/PublicBanner";
 import { FlaskConical } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -8,6 +9,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
  */
 export function DemoModeBanner() {
   const { t } = useTranslation();
+  if (__PUBLIC_DEMO__) return <PublicBanner />;
   return (
     <Alert
       role="status"

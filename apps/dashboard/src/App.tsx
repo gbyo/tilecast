@@ -193,7 +193,7 @@ const presentationRoutes: RouteObject[] = [
   },
 ];
 
-export const studioRoutes: RouteObject[] = [
+const applicationRoutes: RouteObject[] = [
   {
     path: PRESENTATION_ROOT,
     element: <NativePresentationHost routes={presentationRoutes} />,
@@ -885,6 +885,49 @@ export const studioRoutes: RouteObject[] = [
   ...pluginStandaloneRouteObjects({ topLevel: true }),
   { path: "*", element: <Navigate to="/" replace /> },
 ];
+
+// Only these Studio workflows can open on the public site, including via pasted hashes.
+export const studioRoutes: RouteObject[] = __PUBLIC_DEMO__
+  ? [
+      ...applicationRoutes.filter((route) =>
+        route.path?.endsWith("/:id/preview"),
+      ),
+      {
+        path: "/",
+        element: <DashboardShell />,
+        children: [
+          { index: true, element: <Navigate to="/playlists" replace /> },
+          ...applicationRoutes
+            .find((route) => route.path === "/")!
+            .children!.filter((route) =>
+              [
+                "screens",
+                "groups",
+                "assets",
+                "playlists",
+                "layouts",
+                "schedules",
+                "widgets",
+                "data-sources",
+              ].includes(route.path ?? ""),
+            )
+            .map((route): RouteObject =>
+              route.path === "screens"
+                ? {
+                    path: "screens",
+                    handle: route.handle,
+                    children: [
+                      { index: true, element: <ScreensPage /> },
+                      { path: ":id", element: <ScreenDetailWithPreviewPage /> },
+                    ],
+                  }
+                : route,
+            ),
+        ],
+      },
+      { path: "*", element: <Navigate to="/playlists" replace /> },
+    ]
+  : applicationRoutes;
 
 // A plugin must never shadow a core Studio route. The check runs on the
 // composed tree, so it covers standalone and management routes wherever
