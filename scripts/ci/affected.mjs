@@ -224,6 +224,13 @@ const rules = [
     /^packages\/player-contracts\/fixtures\/widget-package\//,
     ["widgets", "protocol", "player_core"],
   ],
+  // The shared external extension security corpus runs on every host
+  // adapter. The sandbox frame templates and the executor are what those
+  // adapters deliver, so they select the same lanes.
+  [
+    /^(packages\/player-contracts\/fixtures\/extension-security\/|apps\/server\/internal\/extensions\/sandbox\/|packages\/widget-sdk\/src\/(sandboxed-executor|sandbox-bridge)\.ts$)/,
+    ["browser_player", "widgets", "protocol", "player_core"],
+  ],
   // The versioned Player Capability registry is replayed by the server
   // drift test, imported by the Browser Player providers, and mirrored
   // in player-types.

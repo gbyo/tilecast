@@ -5,7 +5,7 @@
  * through the same WidgetMount, the runtime (not the Widget) turns the
  * Widget's state into evidence, and nothing is left behind on disposal.
  */
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { announceError, widgetInputRevision } from "@tilecast/widget-sdk";
 import type {
   RuntimeItem,
@@ -57,7 +57,10 @@ const payload = (
 });
 
 function environment(
-  options: { externalFrameSandbox?: "attribute" | "response" } = {},
+  options: {
+    externalFrameSandbox?: "attribute" | "response";
+    externalFrameMedia?: "uri" | "blob";
+  } = {},
 ) {
   const clock = new ManualClock({ wallMs: WALL });
   const widgets = new host.RuntimeWidgetHost({
@@ -65,6 +68,7 @@ function environment(
     animationScale: 0,
     reducedMotion: () => true,
     externalFrameSandbox: options.externalFrameSandbox,
+    externalFrameMedia: options.externalFrameMedia,
   });
   widgets.setClockOffset(90_000);
   const log: string[] = [];
@@ -481,5 +485,51 @@ describe("Executor selection", () => {
     );
     execution.dispose();
     container.remove();
+  });
+
+  it("reads granted media in this document when the host asks for bytes", async () => {
+    const fetched: string[] = [];
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (input) => {
+        fetched.push(String(input));
+        return new Response(new Blob(["png"], { type: "image/png" }));
+      });
+    for (const externalFrameMedia of ["blob", undefined] as const) {
+      fetched.length = 0;
+      const { widgets } = environment({
+        externalFrameSandbox: "response",
+        externalFrameMedia,
+      });
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const execution = widgets.mount(
+        container,
+        {
+          ...payload({ title: "Friday" }),
+          component: {
+            type: "acme.athletics.scoreboard",
+            version: 2,
+            config: { title: "Friday" },
+            dataSources: [],
+            media: [{ assetId: "hero", variantId: "full" }],
+            empty: "render",
+          },
+          media: { "hero/full": "/player/media/1/hero" },
+          execution: {
+            kind: "sandboxed",
+            frameUrl: "/player/widget-frame/1/capability",
+          },
+        },
+        () => undefined,
+      );
+      await Promise.resolve();
+      expect(fetched).toEqual(
+        externalFrameMedia === "blob" ? ["/player/media/1/hero"] : [],
+      );
+      execution.dispose();
+      container.remove();
+    }
+    fetchSpy.mockRestore();
   });
 });

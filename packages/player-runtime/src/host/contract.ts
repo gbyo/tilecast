@@ -94,6 +94,14 @@ export interface RuntimeCapabilitiesV1 {
    */
   readonly externalFrameSandbox?: "attribute" | "response";
   /**
+   * How a served frame receives its granted media. `blob`: the Runtime
+   * reads each granted URI in its own document and the frame mints an
+   * object URL for the bytes, for hosts whose media route an opaque frame
+   * cannot reach (a browser service worker never controls a sandboxed
+   * document). Absent means `uri`: the frame loads the granted URI.
+   */
+  readonly externalFrameMedia?: "uri" | "blob";
+  /**
    * The animated logo for the "Bouncing logo" display. Absent, or any value
    * the runtime does not know, means `"cast"`.
    */

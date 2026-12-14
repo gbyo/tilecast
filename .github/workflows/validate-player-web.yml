@@ -81,6 +81,21 @@ jobs:
         run: npx playwright test -c apps/player-web/e2e/playwright.config.ts
         env:
           TEST_DATABASE_URL: postgres://tilecast:tilecast_test_password@localhost:5432/tilecast_test?sslmode=disable
+      - name: Shared external extension security corpus
+        run: node --test packages/player-contracts/fixtures/extension-security/frames.test.mjs
+      # Production service worker, sandbox executor and shell policy in real
+      # Chromium; writes the corpus evidence for this engine.
+      - name: Browser Player sandbox frames and extension security
+        run: npx playwright test -c apps/player-web/e2e/frames/playwright.config.ts
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: browser-extension-security-evidence
+          path: |
+            apps/player-web/e2e/frames/test-results/extension-security-browser.json
+            apps/player-web/e2e/frames/test-results/extension-security-browser.png
+          if-no-files-found: ignore
+          retention-days: 90
       - uses: actions/upload-artifact@v7
         if: ${{ failure() }}
         with:

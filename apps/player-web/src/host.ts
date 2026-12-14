@@ -53,6 +53,11 @@ export function runtimeHost(callbacks: {
       // response carries the sandbox directive instead. See
       // docs/records/widget-sandbox-spike.md.
       externalFrameSandbox: "response",
+      // The worker never controls a sandboxed frame, so the frame's own
+      // media requests would bypass it. The Runtime reads each grant
+      // through the worker instead and the frame loads the bytes from an
+      // object URL of its own document.
+      externalFrameMedia: "blob",
       // The resolver forwards every manifest plugin entry, including Plugin
       // API v2 plugin_state, and grants the media those entries declare.
       pluginState: true,
