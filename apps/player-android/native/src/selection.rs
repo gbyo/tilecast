@@ -61,16 +61,9 @@ impl ManifestError {
 /// with every native host).
 pub use player_core::ManifestIncompatibility as Incompatibility;
 
-/// A synchronized group's timeline for one presentation (the reference
-/// player's `enrichSynchronizedPresentation`): every member places the
-/// same items on the same anchor with the same effective durations.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct GroupTiming {
-    pub group_id: String,
-    /// Corrected Unix milliseconds.
-    pub anchor_ms: i64,
-    pub durations_ms: Vec<u64>,
-}
+/// A synchronized group's timeline for one presentation (shared with every
+/// native host).
+pub use player_core::GroupTiming;
 
 /// What the renderer shows and why.
 #[derive(Debug, Clone)]
@@ -124,53 +117,14 @@ const MAX_PROJECTION_BYTES: usize = 3 * 1024 * 1024;
 
 const LAYOUT_ITEM_PREFIX: &str = "layout-";
 
-fn availability_window(value: &Value) -> Result<(Option<i64>, Option<i64>), ManifestError> {
-    let parse = |key: &str| -> Result<Option<i64>, ManifestError> {
-        match value.get(key) {
-            None | Some(Value::Null) => Ok(None),
-            Some(Value::String(text)) => player_types::Timestamp::parse(text)
-                .map(|value| Some(value.unix_millis()))
-                .map_err(|_| ManifestError::Structure),
-            _ => Err(ManifestError::Structure),
-        }
-    };
-    let from = parse("availableFrom")?;
-    let until = parse("expiresAt")?;
-    if from.zip(until).is_some_and(|(from, until)| from >= until) {
-        return Err(ManifestError::Structure);
-    }
-    Ok((from, until))
-}
-
-fn available_at(value: &Value, now_ms: i64) -> Result<bool, ManifestError> {
-    let (from, until) = availability_window(value)?;
-    Ok(from.is_none_or(|from| now_ms >= from) && until.is_none_or(|until| now_ms < until))
-}
-
 use player_core::manifest_playlists as playlists_of;
 
+fn available_at(value: &Value, now_ms: i64) -> Result<bool, ManifestError> {
+    player_core::available_at(value, now_ms).map_err(|_| ManifestError::Structure)
+}
+
 fn next_availability_transition(document: &Value, now_ms: i64) -> Result<Option<i64>, ManifestError> {
-    let mut next = None;
-    let mut observe = |value: &Value| -> Result<(), ManifestError> {
-        let (from, until) = availability_window(value)?;
-        for boundary in [from, until].into_iter().flatten().filter(|at| *at > now_ms) {
-            next = Some(next.map_or(boundary, |current: i64| current.min(boundary)));
-        }
-        Ok(())
-    };
-    if let Some(assets) = document.get("assets").and_then(Value::as_array) {
-        for asset in assets {
-            observe(asset)?;
-        }
-    }
-    for playlist in playlists_of(document) {
-        if let Some(items) = playlist.get("items").and_then(Value::as_array) {
-            for item in items {
-                observe(item)?;
-            }
-        }
-    }
-    Ok(next)
+    player_core::next_availability_transition(document, now_ms).map_err(|_| ManifestError::Structure)
 }
 
 fn is_remote_url(url: &str) -> bool {
@@ -681,64 +635,35 @@ fn group_timing(
     items: &[Value],
     source: &[Value],
 ) -> Option<GroupTiming> {
-    let group = candidate.document.get("syncGroup").filter(|group| !group.is_null())?;
-    let group_id = group.get("id")?.as_str()?.to_owned();
-    let epoch = player_types::Timestamp::parse(group.get("playbackEpoch")?.as_str()?).ok()?.unix_millis();
-    if items.is_empty() {
-        return None;
-    }
-    let anchor_ms = match selection.source {
-        Source::Takeover | Source::QuickPresent | Source::Schedule => selection.playback_anchor_ms.unwrap_or(epoch),
-        Source::Direct | Source::None => epoch,
-    };
-    let durations_ms = items
-        .iter()
-        .map(|built| {
-            let item = source
-                .iter()
-                .find(|item| item.get("id").and_then(Value::as_str) == built.get("id").and_then(Value::as_str));
-            effective_duration_ms(candidate, built, item)
-        })
-        .collect();
-    Some(GroupTiming { group_id, anchor_ms, durations_ms })
+    player_core::group_timing(&candidate.document, selection, || {
+        items
+            .iter()
+            .map(|built| {
+                let item = source
+                    .iter()
+                    .find(|item| item.get("id").and_then(Value::as_str) == built.get("id").and_then(Value::as_str));
+                effective_duration_ms(candidate, built, item)
+            })
+            .collect()
+    })
 }
 
 /// The reference player's `effectiveDurationMs`: only the manifest
 /// carries an authored duration; a video otherwise runs its trimmed
 /// length, other interactive kinds 30 s, anything else 10 s.
+/// The reference player's effective duration, from the shared rule.
 fn effective_duration_ms(candidate: &NativeManifest, built: &Value, item: Option<&Value>) -> u64 {
-    let kind = built.get("kind").and_then(Value::as_str).unwrap_or("");
-    let authored = item.and_then(|item| item.get("durationMs")).and_then(Value::as_u64).filter(|ms| *ms > 0);
-    let explicit =
-        if kind == "video" { authored } else { authored.or(built.get("durationMs").and_then(Value::as_u64)) };
-    if let Some(ms) = explicit.filter(|ms| *ms > 0) {
-        return ms;
-    }
-    match kind {
-        "website" | "widget" | "layout" | "youtube" => 30_000,
-        "video" => {
-            let offset = |key: &str| item.and_then(|item| item.get(key)).and_then(Value::as_u64);
-            let start =
-                offset("videoStartOffsetMs").or(built.get("videoStartOffsetMs").and_then(Value::as_u64)).unwrap_or(0);
-            let asset_seconds = item
-                .and_then(|item| {
-                    let asset = find_asset(
-                        &candidate.assets,
-                        item.get("assetId")?.as_str()?,
-                        item.get("variantId")?.as_str()?,
-                    )?;
-                    asset_value(&candidate.document, asset)?.get("durationSeconds")?.as_f64()
-                })
-                .filter(|seconds| seconds.is_finite() && *seconds > 0.0)
-                .map(|seconds| (seconds * 1_000.0).round() as u64);
-            match offset("videoEndOffsetMs").or(built.get("videoEndOffsetMs").and_then(Value::as_u64)).or(asset_seconds)
-            {
-                Some(end) => end.saturating_sub(start).max(1),
-                None => 10_000,
-            }
-        }
-        _ => 10_000,
-    }
+    let asset_seconds = item.and_then(|item| {
+        let asset = find_asset(&candidate.assets, item.get("assetId")?.as_str()?, item.get("variantId")?.as_str()?)?;
+        asset_value(&candidate.document, asset)?.get("durationSeconds")?.as_f64()
+    });
+    let timing = player_core::ProjectedItemTiming {
+        kind: built.get("kind").and_then(Value::as_str).unwrap_or(""),
+        duration_ms: built.get("durationMs").and_then(Value::as_u64),
+        video_start_offset_ms: built.get("videoStartOffsetMs").and_then(Value::as_u64),
+        video_end_offset_ms: built.get("videoEndOffsetMs").and_then(Value::as_u64),
+    };
+    player_core::effective_duration_ms(timing, item, asset_seconds)
 }
 
 /// The manifest subset the trusted runtime's `renderWidget` and

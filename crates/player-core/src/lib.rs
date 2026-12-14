@@ -11,6 +11,7 @@ mod manifest_compatibility;
 mod manifest_content;
 mod manifest_report;
 mod manifest_resources;
+mod manifest_timing;
 mod manifest_worker;
 mod manifests;
 mod native_configuration;
@@ -73,6 +74,10 @@ pub use manifest_report::ManifestReport;
 pub use manifest_resources::{
     AssetPolicy, ManifestAsset, ManifestBundle, ManifestFrame, NATIVE_MANIFEST_SCHEMAS, NativeManifest,
     NativeManifestError, StreamClaim, StreamReason, is_external_runtime_plugin,
+};
+pub use manifest_timing::{
+    DEFAULT_MEDIA_ITEM_MS, DEFAULT_REFERENCE_ITEM_MS, GroupTiming, InvalidAvailability, ProjectedItemTiming, SyncGroup,
+    availability_window, available_at, effective_duration_ms, group_timing, next_availability_transition, sync_group,
 };
 pub use manifest_worker::{
     ManifestFailureKind, ManifestPreparationCoordinator, ManifestPreparationStatus, ManifestWorkerFailure,

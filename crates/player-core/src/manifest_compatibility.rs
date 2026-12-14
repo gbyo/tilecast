@@ -162,14 +162,6 @@ pub fn widget_capability_requirement(name: &str, version: &Value) -> Option<Rend
     })
 }
 
-fn is_valid_sync_group(group: &Value) -> bool {
-    group.get("id").and_then(Value::as_str).is_some_and(|id| !id.is_empty() && id.len() <= 64)
-        && group
-            .get("playbackEpoch")
-            .and_then(Value::as_str)
-            .is_some_and(|epoch| epoch.parse::<jiff::Timestamp>().is_ok())
-}
-
 /// Everything in `document` that this renderer cannot safely provide. An
 /// empty list means compatible. Each reason appears once, in manifest
 /// order.
@@ -247,8 +239,8 @@ pub fn manifest_incompatibilities(
             // presentation stays.
         }
     }
-    if document.get("syncGroup").is_some_and(|group| !group.is_null() && !is_valid_sync_group(group)) {
-        push(ManifestIncompatibility::SynchronizedPlayback);
+    if let Err(reason) = crate::manifest_timing::sync_group(document) {
+        push(reason);
     }
     if span_viewport(document).is_err() {
         push(ManifestIncompatibility::SpanViewport);
