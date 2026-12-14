@@ -89,7 +89,8 @@ test("Browser Host imports only the shared resolver surface from the projection 
 
 test("Browser Host never claims a native or privileged capability", () => {
   const bridge = text("apps/player-web/src/host.ts");
-  assert.match(bridge, /synchronizedPlayback:\s*false/);
+  // Synchronized playback follows the shared Runtime timeline and Server
+  // anchors; it is not a native capability, so the Browser Host may claim it.
   assert.match(bridge, /setup:\s*false/);
   assert.match(bridge, /discovery:\s*false/);
   for (const path of hostCode)
