@@ -14,7 +14,6 @@
 //! like any other Widget.
 
 use player_core::{ManifestAsset, NativeManifest, Selection, Source, VerifiedContentRef, VerifiedFrameRef};
-use player_types::Timestamp;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -45,6 +44,10 @@ pub enum ProjectionError {
     Reference,
     #[error("manifest schedule is invalid")]
     Schedule,
+    #[error("manifest exceeds the supported projection bound")]
+    Bound,
+    #[error("manifest contains an invalid frame claim")]
+    Frame,
     #[error("presentation is incompatible with this renderer: {0}")]
     Incompatible(Incompatibility),
 }
@@ -55,6 +58,8 @@ impl ProjectionError {
             Self::Structure => "manifest_structure_invalid",
             Self::Reference => "manifest_reference_invalid",
             Self::Schedule => "manifest_schedule_invalid",
+            Self::Bound => "manifest_bound_exceeded",
+            Self::Frame => "manifest_frame_invalid",
             Self::Incompatible(reason) => reason.code(),
         }
     }
@@ -64,16 +69,9 @@ impl ProjectionError {
 /// with every native host; see `player_core::manifest_incompatibilities`).
 pub use player_core::ManifestIncompatibility as Incompatibility;
 
-/// A synchronized group's timeline for one presentation (the reference
-/// player's `enrichSynchronizedPresentation`): every member places the same
-/// items on the same anchor with the same effective durations.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct GroupTiming {
-    pub group_id: String,
-    /// Corrected Unix milliseconds.
-    pub anchor_ms: i64,
-    pub durations_ms: Vec<u64>,
-}
+/// A synchronized group's timeline for one presentation (shared with every
+/// native host).
+pub use player_core::GroupTiming;
 
 /// One media alias: manifest asset/variant identity to a content URI the
 /// port substitutes a grant for.
@@ -104,53 +102,14 @@ pub struct ResolvedPresentation {
     pub next_transition_ms: Option<i64>,
 }
 
-fn availability_window(value: &Value) -> Result<(Option<i64>, Option<i64>), ProjectionError> {
-    let parse = |key: &str| -> Result<Option<i64>, ProjectionError> {
-        match value.get(key) {
-            None | Some(Value::Null) => Ok(None),
-            Some(Value::String(text)) => {
-                Timestamp::parse(text).map(|value| Some(value.unix_millis())).map_err(|_| ProjectionError::Structure)
-            }
-            _ => Err(ProjectionError::Structure),
-        }
-    };
-    let from = parse("availableFrom")?;
-    let until = parse("expiresAt")?;
-    if from.zip(until).is_some_and(|(from, until)| from >= until) {
-        return Err(ProjectionError::Structure);
-    }
-    Ok((from, until))
-}
-
-fn available_at(value: &Value, now_ms: i64) -> Result<bool, ProjectionError> {
-    let (from, until) = availability_window(value)?;
-    Ok(from.is_none_or(|from| now_ms >= from) && until.is_none_or(|until| now_ms < until))
-}
-
 use player_core::manifest_playlists as playlists_of;
 
+fn available_at(value: &Value, now_ms: i64) -> Result<bool, ProjectionError> {
+    player_core::available_at(value, now_ms).map_err(|_| ProjectionError::Structure)
+}
+
 fn next_availability_transition(document: &Value, now_ms: i64) -> Result<Option<i64>, ProjectionError> {
-    let mut next = None;
-    let mut observe = |value: &Value| -> Result<(), ProjectionError> {
-        let (from, until) = availability_window(value)?;
-        for boundary in [from, until].into_iter().flatten().filter(|at| *at > now_ms) {
-            next = Some(next.map_or(boundary, |current: i64| current.min(boundary)));
-        }
-        Ok(())
-    };
-    if let Some(assets) = document.get("assets").and_then(Value::as_array) {
-        for asset in assets {
-            observe(asset)?;
-        }
-    }
-    for playlist in playlists_of(document) {
-        if let Some(items) = playlist.get("items").and_then(Value::as_array) {
-            for item in items {
-                observe(item)?;
-            }
-        }
-    }
-    Ok(next)
+    player_core::next_availability_transition(document, now_ms).map_err(|_| ProjectionError::Structure)
 }
 
 /// This screen's panel of a Span canvas, or `None` for a Mirror screen.
@@ -165,6 +124,16 @@ pub fn incompatibilities(document: &Value, assets: &[ManifestAsset]) -> Vec<Inco
         assets,
         player_core::CompatibilityProfiles::Packaged(&crate::renderer_adapter::packaged_profile()),
     )
+}
+
+/// The timing fields of a projected Runtime item.
+fn projected_timing(built: &Value) -> player_core::ProjectedItemTiming<'_> {
+    player_core::ProjectedItemTiming {
+        kind: built.get("kind").and_then(Value::as_str).unwrap_or(""),
+        duration_ms: built.get("durationMs").and_then(Value::as_u64),
+        video_start_offset_ms: built.get("videoStartOffsetMs").and_then(Value::as_u64),
+        video_end_offset_ms: built.get("videoEndOffsetMs").and_then(Value::as_u64),
+    }
 }
 
 pub struct Projector<'a> {
@@ -226,7 +195,7 @@ impl<'a> Projector<'a> {
             frames.push(VerifiedFrameRef {
                 kind: claim.kind,
                 package_id: player_types::bounded::SafeText::new(claim.package_id.clone())
-                    .map_err(|_| ProjectionError::Structure)?,
+                    .map_err(|_| ProjectionError::Frame)?,
                 package_digest: claim.package_digest,
                 sha256: claim.digest,
                 size_bytes: claim.size_bytes,
@@ -420,7 +389,7 @@ impl<'a> Projector<'a> {
         }
         let manifest = Value::Object(manifest);
         if serde_json::to_vec(&manifest).map_or(true, |bytes| bytes.len() > MAX_PROJECTION_BYTES) {
-            return Err(ProjectionError::Structure);
+            return Err(ProjectionError::Bound);
         }
         let mut context = serde_json::json!({"schema": 1, "clockOffsetMs": 0, "manifest": manifest, "media": media});
         if !config.runtime.playback.context.is_empty() {
@@ -490,63 +459,26 @@ impl<'a> Projector<'a> {
     /// anchor is the takeover's, the Quick Present's or the active schedule
     /// window's start, and otherwise the group's playback epoch.
     fn group_timing(&self, selection: &Selection, items: &[Value], source: &[Value]) -> Option<GroupTiming> {
-        let group = self.document().get("syncGroup").filter(|group| !group.is_null())?;
-        let group_id = group.get("id")?.as_str()?.to_owned();
-        let epoch = group.get("playbackEpoch")?.as_str()?.parse::<jiff::Timestamp>().ok()?.as_millisecond();
-        if items.is_empty() {
-            return None;
-        }
-        let anchor_ms = match selection.source {
-            Source::Takeover | Source::QuickPresent | Source::Schedule => selection.playback_anchor_ms.unwrap_or(epoch),
-            Source::Direct | Source::None => epoch,
-        };
-        let durations_ms = items
-            .iter()
-            .map(|built| {
-                let item = source
-                    .iter()
-                    .find(|item| item.get("id").and_then(Value::as_str) == built.get("id").and_then(Value::as_str));
-                self.effective_duration_ms(built, item)
-            })
-            .collect();
-        Some(GroupTiming { group_id, anchor_ms, durations_ms })
+        player_core::group_timing(self.document(), selection, || {
+            items
+                .iter()
+                .map(|built| {
+                    let item = source
+                        .iter()
+                        .find(|item| item.get("id").and_then(Value::as_str) == built.get("id").and_then(Value::as_str));
+                    self.effective_duration_ms(built, item)
+                })
+                .collect()
+        })
     }
 
-    /// The reference player's `effectiveDurationMs`, shared with Android: only
-    /// the manifest carries an authored duration; a video otherwise runs its
-    /// trimmed length, other interactive kinds 30 s, anything else 10 s.
+    /// The reference player's effective duration, from the shared rule.
     fn effective_duration_ms(&self, built: &Value, item: Option<&Value>) -> u64 {
-        let authored = item.and_then(|item| item.get("durationMs")).and_then(Value::as_u64).filter(|ms| *ms > 0);
-        let kind = built.get("kind").and_then(Value::as_str).unwrap_or("");
-        let built_duration = built.get("durationMs").and_then(Value::as_u64);
-        let explicit = if kind == "video" { authored } else { authored.or(built_duration) };
-        if let Some(ms) = explicit.filter(|ms| *ms > 0) {
-            return ms;
-        }
-        match kind {
-            "website" | "widget" | "layout" | "youtube" => 30_000,
-            "video" => {
-                let offset = |key: &str| item.and_then(|item| item.get(key)).and_then(Value::as_u64);
-                let start = offset("videoStartOffsetMs")
-                    .or_else(|| built.get("videoStartOffsetMs").and_then(Value::as_u64))
-                    .unwrap_or(0);
-                let asset_seconds = item
-                    .and_then(|item| {
-                        let asset = self.asset(item.get("assetId")?.as_str()?, item.get("variantId")?.as_str()?)?;
-                        self.asset_value(asset)?.get("durationSeconds")?.as_f64()
-                    })
-                    .filter(|seconds| seconds.is_finite() && *seconds > 0.0)
-                    .map(|seconds| (seconds * 1_000.0).round() as u64);
-                match offset("videoEndOffsetMs")
-                    .or_else(|| built.get("videoEndOffsetMs").and_then(Value::as_u64))
-                    .or(asset_seconds)
-                {
-                    Some(end) => end.saturating_sub(start).max(1),
-                    None => 10_000,
-                }
-            }
-            _ => 10_000,
-        }
+        let asset_seconds = item.and_then(|item| {
+            let asset = self.asset(item.get("assetId")?.as_str()?, item.get("variantId")?.as_str()?)?;
+            self.asset_value(asset)?.get("durationSeconds")?.as_f64()
+        });
+        player_core::effective_duration_ms(projected_timing(built), item, asset_seconds)
     }
 
     /// Resolves the server-compiled manifest at one corrected server instant
@@ -881,5 +813,27 @@ mod tests {
                 case["expect"].as_array().expect("expect").iter().filter_map(|pair| pair[0].as_str()).collect();
             assert_eq!(codes, expected, "{}", case["name"]);
         }
+    }
+
+    /// Bound and frame failures report the same reason codes as Edge and
+    /// Android.
+    #[test]
+    fn projection_bound_and_frame_failures_use_the_shared_reason_codes() {
+        let mut native = website_native();
+        native.document["widgets"] = serde_json::json!([{"name": "x".repeat(MAX_PROJECTION_BYTES)}]);
+        let bound = Projector::new(&native).projection(&PlayerConfig::default()).expect_err("over the bound");
+        assert_eq!(bound.reason_code(), "manifest_bound_exceeded");
+
+        let mut native = website_native();
+        native.required_frames.push(player_core::ManifestFrame {
+            kind: player_types::frames::FrameKind::Widget,
+            package_id: "p".repeat(129),
+            package_digest: player_types::Sha256Digest::from_bytes([1; 32]),
+            digest: player_types::Sha256Digest::from_bytes([2; 32]),
+            size_bytes: 1,
+            download_path: "/frames/widget".to_owned(),
+        });
+        let frame = Projector::new(&native).frame_refs().expect_err("invalid package id");
+        assert_eq!(frame.reason_code(), "manifest_frame_invalid");
     }
 }
