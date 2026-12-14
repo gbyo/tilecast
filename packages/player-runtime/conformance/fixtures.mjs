@@ -7,6 +7,11 @@
  * and remote web content are never pixel-compared.
  */
 
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { compileComponentConfig } from "@tilecast/widget-sdk/manifest";
+import { FIXTURE_NOW } from "@tilecast/widget-sdk/testing";
 import eventScrollerFixture from "../../../widgets/event-scroller/fixtures/default.json" with { type: "json" };
 
 const WALL = "2026-09-01T16:00:00.000Z";
@@ -206,6 +211,84 @@ const eventScrollerComponent = (
   media: {},
   regional: { locale: "en-US", timeZone: "America/New_York", hourCycle: "h12" },
 });
+
+/**
+ * Every bundled Widget, discovered from its manifest the way widgetctl
+ * discovers it, with its own `default` fixture. A new Widget joins the
+ * catalog fixture, and so every engine's conformance run, without a change
+ * here or in any host.
+ */
+function catalogWidgets() {
+  const root = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../../..",
+  );
+  const directories = [
+    ...fs
+      .readdirSync(path.join(root, "widgets"))
+      .map((name) => path.join(root, "widgets", name)),
+    ...fs.readdirSync(path.join(root, "plugins")).flatMap((plugin) => {
+      const widgets = path.join(root, "plugins", plugin, "widgets");
+      return fs.existsSync(widgets)
+        ? fs.readdirSync(widgets).map((name) => path.join(widgets, name))
+        : [];
+    }),
+  ];
+  return directories
+    .filter((directory) =>
+      fs.existsSync(path.join(directory, "tilecast.widget.json")),
+    )
+    .map((directory) => {
+      const read = (file) =>
+        JSON.parse(fs.readFileSync(path.join(directory, file), "utf8"));
+      const { component } = read("tilecast.widget.json");
+      const fixture = read("fixtures/default.json");
+      if (fixture.expect !== "ready") {
+        throw new Error(`${directory}: the default fixture must render`);
+      }
+      return { component, fixture };
+    })
+    .sort((a, b) => (a.component.type < b.component.type ? -1 : 1));
+}
+
+/**
+ * One bundled Widget as the Runtime receives a schema 3 component: the
+ * fixture's authoring configuration compiled through the manifest's
+ * configTemplate, as the Server and widget-sdk's renderFixture compile it,
+ * in the fixture's own regional context.
+ */
+const catalogComponent = ({ component, fixture }) => {
+  const documents = fixture.documents ?? {};
+  const media = fixture.media ?? {};
+  const context = fixture.context ?? {};
+  return {
+    component: {
+      type: component.type,
+      version: component.version,
+      config: compileComponentConfig(
+        component.configTemplate,
+        fixture.configuration,
+      ),
+      dataSources: Object.keys(documents),
+      media: Object.keys(media).map((key) => {
+        const [assetId, variantId] = key.split("/");
+        return { assetId, variantId };
+      }),
+      empty: component.empty ?? "render",
+    },
+    documents,
+    media,
+    regional: {
+      locale: context.locale ?? "en-US",
+      timeZone: context.timeZone ?? "America/Chicago",
+      hourCycle: context.hourCycle ?? "locale",
+    },
+  };
+};
+
+/** The wall time a Widget fixture is written for, as renderFixture reads it. */
+const fixtureNow = ({ fixture }) =>
+  fixture.context?.now ? Date.parse(fixture.context.now) : FIXTURE_NOW;
 
 const scrollerBoundaryDocuments = {
   [eventScrollerFixture.configuration.dataSourceId]: {
@@ -1305,6 +1388,38 @@ export const fixtures = [
         ],
       },
     ],
+  },
+  {
+    name: "widget-catalog",
+    legacy: false,
+    description:
+      "Every bundled Widget renders its default fixture fullscreen as a schema 3 component under the unmodified runtime CSP.",
+    steps: catalogWidgets().flatMap((widget, index, widgets) => {
+      const id = `catalog-${widget.component.type.replaceAll(".", "-")}`;
+      // Each fixture's data is dated for its own "now": move the wall clock
+      // there, so the Widget judges freshness as its own tests do.
+      const wall =
+        index === 0 ? Date.parse(WALL) : fixtureNow(widgets[index - 1]);
+      const step = fixtureNow(widget) - wall;
+      return [
+        ...(step === 0 ? [] : [{ stepWall: step }]),
+        {
+          present: {
+            presentation: playing([
+              item(id, {
+                kind: "widget",
+                durationMs: null,
+                widget: catalogComponent(widget),
+              }),
+            ]),
+            activation: activation(index + 1),
+          },
+        },
+        { waitForEvidence: { kind: "widget-shown", itemId: id } },
+        { checkpoint: id, visual: true },
+        { assertWidgets: [{ type: widget.component.type }] },
+      ];
+    }),
   },
   {
     name: "data-expiry",
