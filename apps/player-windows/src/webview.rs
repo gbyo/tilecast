@@ -847,12 +847,13 @@ fn wire_host(
     let resource_handler = WebResourceRequestedEventHandler::create(Box::new(
         move |_: Option<ICoreWebView2>, args: Option<ICoreWebView2WebResourceRequestedEventArgs>| {
             let Some(args) = args else { return Ok(()) };
-            // The corpus must observe attempts from both test and control
-            // frames. Only its loopback listener may bypass interception.
+            // WebView2 can issue a document request before navigation
+            // cancellation takes effect. Keep the production filter on
+            // every probe. Only weakened controls may reach the listener.
             if let Some(port) = canary {
                 let mut uri = PWSTR::null();
                 unsafe { args.Request()?.Uri(&mut uri)? };
-                if crate::ui::ConformanceUi::is_canary(port, &pwstr_to_string(uri)) {
+                if crate::ui::ConformanceUi::is_control_canary(port, &pwstr_to_string(uri)) {
                     return Ok(());
                 }
             }

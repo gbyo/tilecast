@@ -94,8 +94,11 @@ pub struct ConformanceUi {
 }
 
 impl ConformanceUi {
-    pub fn is_canary(port: u16, uri: &str) -> bool {
-        port != 0 && uri.starts_with(&format!("http://127.0.0.1:{port}/phase/"))
+    pub fn is_control_canary(port: u16, uri: &str) -> bool {
+        port != 0
+            && ["widget-control", "plugin-control"]
+                .iter()
+                .any(|phase| uri.starts_with(&format!("http://127.0.0.1:{port}/phase/{phase}/tc-canary/")))
     }
 }
 
@@ -244,15 +247,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_the_corpus_listener_receives_canary_requests() {
-        assert!(ConformanceUi::is_canary(4123, "http://127.0.0.1:4123/phase/widget/tc-canary/img"));
+    fn only_weakened_controls_bypass_the_production_request_filter() {
+        for phase in ["widget-control", "plugin-control"] {
+            let url = format!("http://127.0.0.1:4123/phase/{phase}/tc-canary/img");
+            assert!(ConformanceUi::is_control_canary(4123, &url));
+            assert!(!ConformanceUi::is_control_canary(4124, &url));
+        }
         for rejected in [
-            "http://127.0.0.1:41230/phase/widget/",
+            "http://127.0.0.1:4123/phase/widget/tc-canary/self-navigation",
+            "http://127.0.0.1:4123/phase/plugin/tc-canary/meta-refresh",
+            "http://127.0.0.1:41230/phase/widget-control/tc-canary/font",
             "http://127.0.0.1:4123@example.org/phase/widget/",
             "http://127.0.0.1:4123/api/v1/player/",
             "https://example.org/phase/widget/",
         ] {
-            assert!(!ConformanceUi::is_canary(4123, rejected));
+            assert!(!ConformanceUi::is_control_canary(4123, rejected));
         }
     }
 

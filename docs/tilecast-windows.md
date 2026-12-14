@@ -69,7 +69,9 @@ before navigation and removes WebView2 messaging from child documents.
 Only the top-level Runtime has a native message listener. The view serves only
 packaged Runtime files and authorized media or frame grants. Other requests
 receive a refusal. A child frame may make one initial navigation to a live
-frame grant. Later navigation is refused before a request is sent.
+frame grant. The navigation guard cancels later navigation. The request
+filter also refuses network requests that start before cancellation.
+Only the weakened controls in the security test can reach its listener.
 The host bootstrap runs only in the exact top-level Runtime document.
 Frame code receives no Runtime or native bridge.
 

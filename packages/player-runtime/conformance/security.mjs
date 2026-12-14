@@ -12,6 +12,8 @@
  * dist/conformance/security-host.js into the production Runtime document.
  * The two control frames are minted like any other frame, and only the
  * runner serves them with the weakened test policy from vectors.json.
+ * Only the control URLs bypass the native network filter. A protected
+ * document uses both the production request filter and navigation guard.
  *
  * Each phase has its own canary base, so every request maps to the phase
  * that made it. The driver grades the run with the shared evaluator and
