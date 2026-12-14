@@ -178,6 +178,11 @@ Trust has four levels:
 
 Metadata without bytes, or with a different size, invalidates the object.
 Bytes without metadata are removed during reconciliation.
+The periodic check includes media, Widget frames and Plugin frames.
+A missing or resized object invalidates all grants for that activation.
+The Host must prepare a full activation before it can report playback again.
+A Plugin update checks the retained resources and the cache limit before
+it commits the new snapshot and clock offset.
 
 ## Sandbox frames
 

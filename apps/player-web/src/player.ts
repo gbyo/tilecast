@@ -63,7 +63,7 @@ import {
 import { installMediaAuthorization } from "./media-authorization";
 import { decideRest } from "./policy";
 import { reconcileSelection, type ReconcileMemory } from "./reconcile";
-import { restoreLocalActivation } from "./restore";
+import { checkActiveResources, restoreLocalActivation } from "./restore";
 import { loadRuntime, registerShell } from "./runtime-boot";
 import {
   discardActivation,
@@ -481,6 +481,7 @@ export class BrowserPlayer {
   private canPlay(): boolean {
     return (
       this.active !== undefined &&
+      this.state.localActivationAuthorized &&
       this.state.runtimeActivationAccepted &&
       !this.state.resting &&
       this.active.presentation.presentation.state === "playing"
@@ -681,10 +682,7 @@ export class BrowserPlayer {
         Date.now,
         { session: this.session },
       );
-      for (const resource of active.resources) {
-        if (!(await store.trusted(resource))) return false;
-      }
-      return true;
+      return checkActiveResources(this.database, store, active);
     });
     if (!intact) {
       this.state.localActivationAuthorized = false;

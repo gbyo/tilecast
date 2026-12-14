@@ -193,13 +193,35 @@ export async function reconcileSelection(
     return store;
   };
 
+  const claims = [
+    ...plan.requirements.map((requirement) => ({
+      digest: requirement.digest,
+      size: requirement.size,
+      mimeType: requirement.mimeType,
+    })),
+    ...plan.frameRequirements.map((requirement) => ({
+      digest: requirement.frameDigest,
+      size: requirement.size,
+      mimeType: "text/html",
+    })),
+    ...pluginFrameClaims,
+  ];
+  const policy = policyFromConfig(
+    config,
+    plan.selection,
+    manifest.manifestVersion,
+    clockOffsetMs,
+  );
+
   // A revision that changed only the plugin snapshot keeps the presentation
   // activation (docs/player-core.md, plugin-only refresh): the video and
   // the synchronized timeline do not restart, and mounted plugin frames
   // receive the new state without a new fetch.
-  const loaded = memory.plan
-    ? await loadActivation(dependencies.database, binding.slotId)
-    : undefined;
+  // An empty key requires full activation after eviction or loss of authority.
+  const loaded =
+    memory.key && memory.plan
+      ? await loadActivation(dependencies.database, binding.slotId)
+      : undefined;
   const active =
     loaded?.bindingId === binding.bindingId &&
     loaded.serverInstallationId === binding.serverInstallationId
@@ -217,7 +239,9 @@ export async function reconcileSelection(
       : null;
   if (active && plugins) {
     const refreshed = await dependencies.exclusively(async () => {
-      const release = await prepare(await openStore(), pluginFrameClaims);
+      // Recheck retained objects under the same lock. Storage can be evicted
+      // between the periodic integrity check and this revision.
+      const release = await prepare(await openStore(), claims);
       try {
         return await commitPluginRefresh(
           dependencies.database,
@@ -227,6 +251,7 @@ export async function reconcileSelection(
             ...plugins,
             ...(bindings.length ? { pluginFrames: bindings } : {}),
           }),
+          policy,
         );
       } finally {
         await release();
@@ -235,19 +260,6 @@ export async function reconcileSelection(
     remember();
     return { changed: true, plan, activation: refreshed, pluginOnly: true };
   }
-  const claims = [
-    ...plan.requirements.map((requirement) => ({
-      digest: requirement.digest,
-      size: requirement.size,
-      mimeType: requirement.mimeType,
-    })),
-    ...plan.frameRequirements.map((requirement) => ({
-      digest: requirement.frameDigest,
-      size: requirement.size,
-      mimeType: "text/html",
-    })),
-    ...pluginFrameClaims,
-  ];
   const result = await dependencies.exclusively(async () => {
     const release = await prepare(await openStore(), claims);
     try {
@@ -261,12 +273,7 @@ export async function reconcileSelection(
           generation,
           // The accepted rest policy and the server's selection commit with
           // the activation, so a restart without the server reads both.
-          policy: policyFromConfig(
-            config,
-            plan.selection,
-            manifest.manifestVersion,
-            clockOffsetMs,
-          ),
+          policy,
           resources: plan.requirements.map((requirement) => ({
             assetId: requirement.assetId,
             variantId: requirement.variantId,

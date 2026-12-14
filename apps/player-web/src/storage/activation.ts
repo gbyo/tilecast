@@ -312,6 +312,7 @@ export async function commitPluginRefresh(
   >,
   pluginFrames: ActivationFrameResource[],
   plugins: (frames: PluginFrameBindingV1[]) => PluginsMessage,
+  policy?: ActivationPolicy,
 ): Promise<PreparedActivation> {
   const transaction = database.transaction(
     ["objects", "activations", "grants"],
@@ -381,6 +382,7 @@ export async function commitPluginRefresh(
     }
     const published: PreparedActivation = {
       ...active,
+      ...(policy ? { policy } : {}),
       pluginFrames,
       plugins: plugins(bindings),
     };
