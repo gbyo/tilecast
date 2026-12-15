@@ -173,7 +173,7 @@ function pageDriver(
       frame.removeEventListener("load", listener);
       setTimeout(onLoad, LOAD_SETTLE_MS);
     });
-    frame.src = plan.src;
+    frame.src = new URL(plan.src, win.location.origin).toString();
   };
 
   const first = create();
