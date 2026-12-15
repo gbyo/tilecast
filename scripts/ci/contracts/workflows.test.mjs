@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { parse } from "yaml";
 
@@ -324,7 +324,7 @@ test("nightly validation covers every current Player family without duplicating 
   for (const lane of [extended, edge, windows]) {
     assert.ok(Object.hasOwn(lane.on, "workflow_dispatch"));
     assert.ok(
-      lane.on.schedule.some(({ cron }) => /^\\d+ \\d+ \\* \\* \\*$/.test(cron)),
+      lane.on.schedule.some(({ cron }) => /^\d+ \d+ \* \* \*$/.test(cron)),
       "expected a daily schedule",
     );
   }
@@ -390,6 +390,7 @@ test("Extended validation runs on a schedule and on demand, and never gates", ()
       "./.github/workflows/ci-android.yml",
       "./.github/workflows/ci-ios.yml",
       "./.github/workflows/validate-browser.yml",
+      "./.github/workflows/validate-player-web.yml",
     ],
   );
   assert.deepEqual(extended.jobs.android_emulator.with, {
@@ -417,19 +418,31 @@ test("extended Android validation exercises Core on the installed APK", () => {
   const root =
     "apps/player-android/app/src/androidTest/java/org/tilecast/player/core";
   const suite = readFileSync(`${root}/CoreHostQualification.kt`, "utf8");
-  const classes = [...suite.matchAll(/(\w+DeviceTest)::class/g)].map(
+  const classes = [...suite.matchAll(/(\w+(?:DeviceTest|Test))::class/g)].map(
     (m) => m[1],
   );
   // The executable Widget test needs a separately qualified frame ABI.
   const { externalWidgetRuntime } = JSON.parse(
     readFileSync("apps/player-android/renderer-profile.json", "utf8"),
   );
+  // Every Core device test is in the suite.
   const expected = readdirSync(root).filter(
     (name) =>
       name.endsWith("DeviceTest.kt") &&
       (externalWidgetRuntime.qualified || name !== "WidgetFrameDeviceTest.kt"),
   );
-  assert.deepEqual(classes.map((name) => name + ".kt").sort(), expected.sort());
+  const inCore = classes.filter((name) => existsSync(`${root}/${name}.kt`));
+  assert.deepEqual(inCore.map((name) => name + ".kt").sort(), expected.sort());
+  // A suite entry from another package names a test that exists.
+  const tests =
+    "apps/player-android/app/src/androidTest/java/org/tilecast/player";
+  for (const name of classes.filter((name) => !inCore.includes(name)))
+    assert.ok(
+      readdirSync(tests, { recursive: true }).some((file) =>
+        String(file).endsWith(`/${name}.kt`),
+      ),
+      `${name} is in the suite but has no source file`,
+    );
 });
 
 test("the visual suite skips itself inside a seeded schedule window", () => {

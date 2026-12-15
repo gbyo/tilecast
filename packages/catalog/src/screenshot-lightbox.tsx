@@ -1,4 +1,9 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Button } from "@tilecast/ui/button";
@@ -17,8 +22,10 @@ type Direction = "previous" | "next";
  * One screenshot at full size, with the rest a step away. Previous and Next
  * and the arrow keys move through the listing without closing the dialog,
  * and stop at the ends, as the carousel does. The arrow keys follow the
- * reading direction. Escape and the close button leave through the Dialog,
- * which hands focus back to the slide that opened it.
+ * reading direction. They work wherever the engine leaves focus while the
+ * dialog is open, as Escape does: mobile WebKit can open the dialog without
+ * moving focus into it. Escape and the close button leave through the
+ * Dialog, which hands focus back to the slide that opened it.
  */
 export function ScreenshotLightbox({
   screenshots,
@@ -33,6 +40,7 @@ export function ScreenshotLightbox({
   onClose: () => void;
 }) {
   const { t } = useTranslation("plugins");
+  const contentRef = useRef<HTMLDivElement>(null);
   const previousRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const [last, setLast] = useState<Direction | null>(null);
@@ -57,14 +65,48 @@ export function ScreenshotLightbox({
     onIndexChange(target);
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (!many || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
-    const backKey = rtl ? "ArrowRight" : "ArrowLeft";
-    event.preventDefault();
+  /** Moves for an arrow key; returns whether the key was one. */
+  const arrow = (event: {
+    key: string;
+    altKey: boolean;
+    ctrlKey: boolean;
+    metaKey: boolean;
+  }) => {
+    if (!many || event.altKey || event.ctrlKey || event.metaKey) return false;
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return false;
+    const direction = getComputedStyle(
+      contentRef.current ?? document.documentElement,
+    ).direction;
+    const backKey = direction === "rtl" ? "ArrowRight" : "ArrowLeft";
     step(event.key === backKey ? "previous" : "next");
+    return true;
   };
+
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (arrow(event)) event.preventDefault();
+  };
+
+  // Keys whose target is outside the dialog: the engine left focus behind.
+  const arrowRef = useRef(arrow);
+  arrowRef.current = arrow;
+  const open = index !== null;
+  useEffect(() => {
+    if (!open) return;
+    const onDocumentKeyDown = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (target instanceof Node && contentRef.current?.contains(target))
+        return;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName))
+      )
+        return;
+      if (arrowRef.current(event)) event.preventDefault();
+    };
+    document.addEventListener("keydown", onDocumentKeyDown);
+    return () => document.removeEventListener("keydown", onDocumentKeyDown);
+  }, [open]);
 
   return (
     <Dialog
@@ -76,7 +118,11 @@ export function ScreenshotLightbox({
         }
       }}
     >
-      <DialogContent className="gap-3 p-3 sm:max-w-5xl" onKeyDown={onKeyDown}>
+      <DialogContent
+        ref={contentRef}
+        className="gap-3 p-3 sm:max-w-5xl"
+        onKeyDown={onKeyDown}
+      >
         <DialogHeader className="px-1 pr-8">
           <DialogTitle className="sr-only">
             {t("storeDetail.screenshots.lightboxTitle", {

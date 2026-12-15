@@ -17,7 +17,6 @@ import {
 import { WidgetSnapshotQueue } from "./WidgetSnapshotQueue";
 
 const preview = vi.hoisted(() => ({ settles: true }));
-const realSetTimeout = globalThis.setTimeout;
 
 vi.mock("@/auth/AuthProvider", () => ({
   useAuth: () => ({ status: { csrfToken: "csrf" } }),
@@ -181,13 +180,18 @@ describe("the Widget snapshot host", () => {
     mount();
     const slow = job("w1", "t1");
     act(() => enqueueWidgetSnapshot(slow));
-    // Animation frames run on real time; wait for the upload to begin.
+    // jsdom schedules animation frames with setTimeout, so they follow the
+    // fake clock. Step frame by frame until the upload begins.
+    let elapsed = 0;
     await act(async () => {
-      for (let tries = 0; tries < 50 && !signal; tries += 1)
-        await new Promise((resolve) => realSetTimeout(resolve, 10));
+      for (let tries = 0; tries < 50 && !signal; tries += 1) {
+        await vi.advanceTimersByTimeAsync(16);
+        elapsed += 16;
+      }
     });
     expect(signal).toBeDefined();
-    await act(() => vi.advanceTimersByTimeAsync(30_500));
+    expect(slow.onFailed).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(30_500 - elapsed));
     expect(slow.onFailed).toHaveBeenCalledTimes(1);
     expect(widgetSnapshotJobs()).toEqual([]);
     expect(signal!.aborted).toBe(true);
