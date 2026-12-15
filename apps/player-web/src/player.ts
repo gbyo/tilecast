@@ -32,6 +32,8 @@ import {
 } from "./capability-providers";
 import { CompanionBridge } from "./companion-bridge";
 import { CaptureGate } from "./capture/gate";
+import { LiveCoordinator } from "./capture/live";
+import { PlayerSocket } from "./capture/player-socket";
 import { PreviewCoordinator } from "./capture/preview";
 import { TabCaptureSource } from "./capture/tab-source";
 import {
@@ -472,8 +474,35 @@ export class BrowserPlayer {
       wallNow: () => this.correctedNow(),
     });
     this.preview = preview;
+    // The socket is open only while capture is on: it carries Watch Live
+    // frames, and the server's nudges shorten the waits.
+    const socket = new PlayerSocket({
+      url: () => {
+        const url = new URL("/api/v1/player/socket", location.origin);
+        url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+        if (this.api.slotId)
+          url.searchParams.set("browserSlot", this.api.slotId);
+        return url.href;
+      },
+      playerVersion: __HOST_VERSION__,
+      nudge: (kind) => {
+        if (kind === "preview") preview.wake();
+        else if (kind === "live") live.wake();
+        else this.wake.dispatchEvent(new Event("wake"));
+      },
+    });
+    const live = new LiveCoordinator({
+      request: (path) => this.api.request(path),
+      socket,
+      source,
+      gate: this.captureGate,
+      wallNow: () => this.correctedNow(),
+    });
     const detach = source.attach();
-    const unwatch = source.onChange(() => preview.invalidate());
+    const unwatch = source.onChange(() => {
+      preview.invalidate();
+      live.wake();
+    });
     this.abort.signal.addEventListener(
       "abort",
       () => {
@@ -483,6 +512,7 @@ export class BrowserPlayer {
       { once: true },
     );
     void preview.run(this.abort.signal);
+    void live.run(this.abort.signal);
   }
 
   // --------------------------------------------------------------- operations

@@ -90,7 +90,7 @@
       "id": "capture.watch_live",
       "label": "Watch Live and screenshots",
       "status": "conditional",
-      "note": "Previews and snapshots need the Tilecast Browser Companion, with capture turned on at the player each time the page loads. Watch Live is not supported yet."
+      "note": "Needs the Tilecast Browser Companion, with capture turned on at the player each time the page loads. Watch Live uses H.264 at up to 960x540, or 1280x720 with a qualifying hardware encoder, otherwise MJPEG."
     },
     {
       "id": "website.privileged",
