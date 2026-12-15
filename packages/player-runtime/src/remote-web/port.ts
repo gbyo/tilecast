@@ -22,6 +22,8 @@ export interface HostSurfaceState {
   surfaceId: string;
   target: RemoteWebRenderTargetV1 | null;
   loaded: boolean;
+  /** The last load was a frame load the host could not verify. */
+  unverifiable: boolean;
   streamReady: boolean;
   failed: string | null;
 }
@@ -70,7 +72,10 @@ export class RemoteWebPort {
     }
     const state = this.states.get(event.surfaceId);
     if (!state) return;
-    if (event.kind === "loaded") state.loaded = true;
+    if (event.kind === "loaded") {
+      state.loaded = true;
+      state.unverifiable = event.presentation === "unverifiable";
+    }
     if (event.kind === "stream-ready") state.streamReady = true;
     if (
       event.kind === "failed" ||
@@ -109,6 +114,7 @@ export class RemoteWebPort {
       surfaceId,
       target: null,
       loaded: false,
+      unverifiable: false,
       streamReady: false,
       failed: null,
     };

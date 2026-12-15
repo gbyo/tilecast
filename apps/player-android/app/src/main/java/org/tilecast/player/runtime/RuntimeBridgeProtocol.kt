@@ -65,7 +65,7 @@ object RuntimeBridgeProtocol {
         "widget-shown", "widget-alive", "widget-empty",
         "layout-shown", "layout-alive", "layout-zone-rendered",
         "layout-zone-declared", "layout-zone-rotating",
-        "website-loaded", "website-alive", "surface-shown",
+        "website-loaded", "website-unverifiable", "website-alive", "surface-shown",
     )
 
     sealed interface RuntimeReport {

@@ -29,6 +29,11 @@ export interface MediaSurface {
 export interface SurfaceReadiness {
   /** The fullscreen Widget rendered its declared empty state. */
   empty?: boolean;
+  /**
+   * A website loaded as far as the host can tell, but the host saw only a
+   * frame load, not the navigation's outcome.
+   */
+  unverifiable?: boolean;
 }
 
 /** Surfaces that loop in place (a single-video playlist). */
@@ -52,7 +57,8 @@ export interface SurfaceSink {
   resumed(): void;
   evidence(kind: EvidenceKind, zoneId?: string): void;
   websiteFailed(reason: string, fallback: boolean): void;
-  websiteRecovered(): void;
+  /** A later load of the same page; `unverifiable` as in SurfaceReadiness. */
+  websiteRecovered(unverifiable?: boolean): void;
   fallbackShown(): void;
   /**
    * Content inside one Layout zone failed. The Layout keeps playing; the

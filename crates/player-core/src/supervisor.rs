@@ -19,6 +19,9 @@ pub enum ProgressEvidence {
     /// The Runtime declares a Layout zone that owes first and continuing renders.
     LayoutZoneRotating,
     WebsiteLoaded,
+    /// A website was attempted but the host saw only a frame load, which also
+    /// fires for an error page or a refused frame. Never progress.
+    WebsiteUnverifiable,
     WebsiteAlive,
     SurfaceShown,
     FrameChanged,
@@ -171,10 +174,12 @@ pub(crate) fn is_meaningful(kind: ProgressEvidence, expectation: Expectation) ->
         ProgressEvidence::WidgetAlive | ProgressEvidence::LayoutAlive | ProgressEvidence::WebsiteAlive => {
             expectation == Expectation::Indefinite
         }
-        // Declarations describe what a Layout owes; they are not progress.
-        ProgressEvidence::WidgetEmpty | ProgressEvidence::LayoutZoneDeclared | ProgressEvidence::LayoutZoneRotating => {
-            false
-        }
+        // Declarations describe what a Layout owes; they are not progress,
+        // and neither is a website nobody could verify.
+        ProgressEvidence::WidgetEmpty
+        | ProgressEvidence::LayoutZoneDeclared
+        | ProgressEvidence::LayoutZoneRotating
+        | ProgressEvidence::WebsiteUnverifiable => false,
     }
 }
 
@@ -255,6 +260,7 @@ mod tests {
                 ProgressEvidence::WidgetAlive,
                 ProgressEvidence::LayoutAlive,
                 ProgressEvidence::WebsiteAlive,
+                ProgressEvidence::WebsiteUnverifiable,
                 ProgressEvidence::WidgetEmpty,
                 ProgressEvidence::SurfaceShown,
                 ProgressEvidence::LayoutZoneDeclared,
@@ -297,6 +303,7 @@ mod tests {
             "layout-zone-declared" => ProgressEvidence::LayoutZoneDeclared,
             "layout-zone-rotating" => ProgressEvidence::LayoutZoneRotating,
             "website-loaded" => ProgressEvidence::WebsiteLoaded,
+            "website-unverifiable" => ProgressEvidence::WebsiteUnverifiable,
             "website-alive" => ProgressEvidence::WebsiteAlive,
             "surface-shown" => ProgressEvidence::SurfaceShown,
             "frame-changed" => ProgressEvidence::FrameChanged,

@@ -144,6 +144,7 @@ Both players emit the version 2 name. The version 1 column is what the server st
 - Use idempotent event IDs and a sequence persisted across restarts.
 - Keep unsent events buffered through short outages and retry them.
 - Report measurements, not conclusions, to the telemetry endpoint. A player says "round-trip was 2400ms". The server decides whether that is an incident.
+- When the Player could not verify content it attempted (it saw only a frame load), end the content session with `metadata.presentationEvidence: "unverifiable"`. Send nothing for verified content: the absence is the verified case, so older Players stay correct. The server stores no other value.
 - Send progress signals only for rendered content, not renderer liveness probes. See [meaningful render progress](activity.md#meaningful-render-progress).
 
 During the transition, the server accepts an end event without a matching start event and uses the reported duration to create a session. Players must send the start event to record the actual start time.

@@ -1,5 +1,5 @@
 {
-  "$comment": "Which Runtime evidence is meaningful playback progress, by what the item on screen owes. Player Core (crates/player-core supervisor.rs) and the Browser Player (apps/player-web/src/progress.ts) run this file in tests. A heartbeat, an open socket, a timer or a successful request is never evidence. An item that is not in the presented activation owes the indefinite expectation. Item kinds are a closed set; the Runtime refuses any other.",
+  "$comment": "Which Runtime evidence is meaningful playback progress, by what the item on screen owes. Player Core (crates/player-core supervisor.rs) and the Browser Player (apps/player-web/src/progress.ts) run this file in tests. A heartbeat, an open socket, a timer or a successful request is never evidence, and neither is a website the host could not verify (website-unverifiable: a frame load event, which also fires for an error page or a refused frame). An item that is not in the presented activation owes the indefinite expectation. Item kinds are a closed set; the Runtime refuses any other.",
   "itemExpectations": {
     "image": "still",
     "video": "video",
@@ -23,6 +23,7 @@
     "layout-zone-declared",
     "layout-zone-rotating",
     "website-loaded",
+    "website-unverifiable",
     "website-alive",
     "surface-shown",
     "frame-changed"

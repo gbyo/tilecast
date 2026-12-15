@@ -15035,6 +15035,14 @@ components:
         snapshotHash: { type: string }
         sessionType: { $ref: "#/components/schemas/ProofSessionType" }
         terminalReason: { $ref: "#/components/schemas/ProofTerminalReason" }
+        presentationEvidence:
+          type: string
+          enum: [unverifiable]
+          description: >-
+            Present when the Player attempted the content but could not verify it rendered: it saw only a
+            frame load, which also fires for an error page or a page that refused to be framed. Absent for
+            verified presentation and for Players that predate the field. A known failure is a failed result,
+            never this.
         details:
           additionalProperties: true
           type: object

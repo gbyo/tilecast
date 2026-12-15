@@ -281,6 +281,7 @@ export class Stage {
             type: "SURFACE_READY",
             mount: entry.mount,
             ...(readiness?.empty === true ? { empty: true } : {}),
+            ...(readiness?.unverifiable === true ? { unverifiable: true } : {}),
           });
         }
       },
@@ -434,7 +435,12 @@ export class Stage {
       evidence,
       websiteFailed: (reason, fallback) =>
         send({ type: "WEBSITE_FAILED", mount, reason, fallback }),
-      websiteRecovered: () => send({ type: "WEBSITE_RECOVERED", mount }),
+      websiteRecovered: (unverifiable) =>
+        send({
+          type: "WEBSITE_RECOVERED",
+          mount,
+          ...(unverifiable === true ? { unverifiable: true } : {}),
+        }),
       fallbackShown: () => send({ type: "FALLBACK_SHOWN", mount }),
       zoneFailed: (zoneId, message) =>
         send({ type: "ZONE_FAILED", mount, zoneId, message }),

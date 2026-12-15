@@ -49,6 +49,34 @@ function tracker() {
 }
 
 describe("playback session tracking", () => {
+  it("marks content it could only attempt, never content that was verified", () => {
+    const { events, subject } = tracker();
+    const items = [
+      { id: "site", kind: "website" },
+      { id: "board", kind: "website" },
+    ];
+    subject.startPresentation({
+      key: "p",
+      presentationType: "playlist",
+      presentationId: "p",
+    });
+    applyRendererEvent(subject, "item-started", "site", items);
+    applyRendererEvent(subject, "website-unverifiable", "site", items);
+    applyRendererEvent(subject, "item-transition", "site", items);
+    applyRendererEvent(subject, "item-started", "board", items);
+    applyRendererEvent(subject, "website-unverifiable", "board", items);
+    applyRendererEvent(subject, "website-loaded", "board", items);
+    applyRendererEvent(subject, "website-unverifiable", "board", items);
+    applyRendererEvent(subject, "item-transition", "board", items);
+    const ended = events.filter(
+      (event) => event.eventType === "content.completed",
+    );
+    expect(ended.map((event) => [event.contentId, event.metadata])).toEqual([
+      ["site", { presentationEvidence: "unverifiable" }],
+      ["board", undefined],
+    ]);
+  });
+
   it("opens a root session and a child session inside it", () => {
     const { events, subject, advance } = tracker();
 

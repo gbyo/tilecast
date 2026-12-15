@@ -5541,6 +5541,21 @@ func (e PresentationOverrideInputTargetType) Valid() bool {
 	}
 }
 
+// Defines values for ProofOfPlayRecordPresentationEvidence.
+const (
+	Unverifiable ProofOfPlayRecordPresentationEvidence = "unverifiable"
+)
+
+// Valid indicates whether the value is a known member of the ProofOfPlayRecordPresentationEvidence enum.
+func (e ProofOfPlayRecordPresentationEvidence) Valid() bool {
+	switch e {
+	case Unverifiable:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProofResult.
 const (
 	ProofResultCompleted ProofResult = "completed"
@@ -15121,36 +15136,42 @@ type ProofOfPlayRecord struct {
 	ContentType      *string `json:"contentType,omitempty"`
 
 	// Details Allowlisted event metadata, filtered for the caller's role. Sensitive values stay server-side.
-	Details              map[string]interface{} `json:"details"`
-	EndedAt              *time.Time             `json:"endedAt,omitempty"`
-	ExpectedDurationMs   *int64                 `json:"expectedDurationMs,omitempty"`
-	FailureCode          *string                `json:"failureCode,omitempty"`
-	GroupId              *openapi_types.UUID    `json:"groupId,omitempty"`
-	GroupName            *string                `json:"groupName,omitempty"`
-	Id                   openapi_types.UUID     `json:"id"`
-	LayoutPlacementId    *string                `json:"layoutPlacementId,omitempty"`
-	ManifestVersion      *int64                 `json:"manifestVersion,omitempty"`
-	PlaylistItemId       *string                `json:"playlistItemId,omitempty"`
-	PresentationId       *string                `json:"presentationId,omitempty"`
-	PresentationName     *string                `json:"presentationName,omitempty"`
-	PresentationRevision *string                `json:"presentationRevision,omitempty"`
-	PresentationType     *string                `json:"presentationType,omitempty"`
-	Result               ProofResult            `json:"result"`
-	ScheduleId           *string                `json:"scheduleId,omitempty"`
-	ScreenId             openapi_types.UUID     `json:"screenId"`
-	ScreenName           string                 `json:"screenName"`
-	SelectedRecordId     *string                `json:"selectedRecordId,omitempty"`
-	SelectionDate        *time.Time             `json:"selectionDate,omitempty"`
-	SessionType          ProofSessionType       `json:"sessionType"`
-	SnapshotHash         *string                `json:"snapshotHash,omitempty"`
-	SourceCachedAt       *time.Time             `json:"sourceCachedAt,omitempty"`
-	SourceId             *string                `json:"sourceId,omitempty"`
-	SourceRevision       *string                `json:"sourceRevision,omitempty"`
-	StartedAt            time.Time              `json:"startedAt"`
-	TakeoverId           *string                `json:"takeoverId,omitempty"`
-	TerminalReason       *ProofTerminalReason   `json:"terminalReason,omitempty"`
-	Trigger              *string                `json:"trigger,omitempty"`
+	Details            map[string]interface{} `json:"details"`
+	EndedAt            *time.Time             `json:"endedAt,omitempty"`
+	ExpectedDurationMs *int64                 `json:"expectedDurationMs,omitempty"`
+	FailureCode        *string                `json:"failureCode,omitempty"`
+	GroupId            *openapi_types.UUID    `json:"groupId,omitempty"`
+	GroupName          *string                `json:"groupName,omitempty"`
+	Id                 openapi_types.UUID     `json:"id"`
+	LayoutPlacementId  *string                `json:"layoutPlacementId,omitempty"`
+	ManifestVersion    *int64                 `json:"manifestVersion,omitempty"`
+	PlaylistItemId     *string                `json:"playlistItemId,omitempty"`
+
+	// PresentationEvidence Present when the Player attempted the content but could not verify it rendered: it saw only a frame load, which also fires for an error page or a page that refused to be framed. Absent for verified presentation and for Players that predate the field. A known failure is a failed result, never this.
+	PresentationEvidence *ProofOfPlayRecordPresentationEvidence `json:"presentationEvidence,omitempty"`
+	PresentationId       *string                                `json:"presentationId,omitempty"`
+	PresentationName     *string                                `json:"presentationName,omitempty"`
+	PresentationRevision *string                                `json:"presentationRevision,omitempty"`
+	PresentationType     *string                                `json:"presentationType,omitempty"`
+	Result               ProofResult                            `json:"result"`
+	ScheduleId           *string                                `json:"scheduleId,omitempty"`
+	ScreenId             openapi_types.UUID                     `json:"screenId"`
+	ScreenName           string                                 `json:"screenName"`
+	SelectedRecordId     *string                                `json:"selectedRecordId,omitempty"`
+	SelectionDate        *time.Time                             `json:"selectionDate,omitempty"`
+	SessionType          ProofSessionType                       `json:"sessionType"`
+	SnapshotHash         *string                                `json:"snapshotHash,omitempty"`
+	SourceCachedAt       *time.Time                             `json:"sourceCachedAt,omitempty"`
+	SourceId             *string                                `json:"sourceId,omitempty"`
+	SourceRevision       *string                                `json:"sourceRevision,omitempty"`
+	StartedAt            time.Time                              `json:"startedAt"`
+	TakeoverId           *string                                `json:"takeoverId,omitempty"`
+	TerminalReason       *ProofTerminalReason                   `json:"terminalReason,omitempty"`
+	Trigger              *string                                `json:"trigger,omitempty"`
 }
+
+// ProofOfPlayRecordPresentationEvidence Present when the Player attempted the content but could not verify it rendered: it saw only a frame load, which also fires for an error page or a page that refused to be framed. Absent for verified presentation and for Players that predate the field. A known failure is a failed result, never this.
+type ProofOfPlayRecordPresentationEvidence string
 
 // ProofResult defines model for ProofResult.
 type ProofResult string

@@ -451,17 +451,37 @@ test("a page that refuses framing cannot be told apart from one that loaded", as
   page: target,
 }) => {
   // Characterizes the documented limit: the engine commits its own error
-  // document and fires load, and no API tells the embedder.
+  // document and fires load, and no API tells the embedder. So the Browser
+  // Player never calls either page verified: both are attempts.
   await routeRemote(target);
   await openProbe(target);
   await mountAll(target, {
     a: pageSpec("https://board.tilecast.test/refuses-framing", {
       cookiePolicy: "first_and_third_party",
     }),
+    b: pageSpec("https://board.tilecast.test/green", {
+      cookiePolicy: "first_and_third_party",
+    }),
   });
-  await expect
-    .poll(async () => (await stateOf(target, "a")).state)
-    .toBe("ready");
+  for (const id of ["a", "b"]) {
+    await expect
+      .poll(async () => (await stateOf(target, id)).state)
+      .toBe("ready");
+    expect((await stateOf(target, id)).events).toContain(
+      "readiness:unverifiable",
+    );
+  }
+  const loads = await target.evaluate(() =>
+    (
+      globalThis as unknown as {
+        TilecastRemoteWeb: {
+          delivered: Array<{ kind: string; presentation?: string }>;
+        };
+      }
+    ).TilecastRemoteWeb.delivered.filter((e) => e.kind === "loaded"),
+  );
+  expect(loads.length).toBeGreaterThanOrEqual(2);
+  expect(loads.every((e) => e.presentation === "unverifiable")).toBe(true);
 });
 
 test("YouTube plays through the IFrame API protocol and reports completion", async ({
@@ -498,6 +518,10 @@ test("YouTube plays through the IFrame API protocol and reports completion", asy
     .poll(async () => (await stateOf(target, "a")).events)
     .toContain("ended:ended");
   expect(await pixel(target, 240, 175)).toBe("f0f");
+  // The player's own onReady is evidence: YouTube is verified.
+  expect((await stateOf(target, "a")).events).not.toContain(
+    "readiness:unverifiable",
+  );
 });
 
 // Network-dependent: the real embed at youtube-nocookie.com. Opt in with

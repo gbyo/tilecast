@@ -23,8 +23,14 @@ function harness(plan: FramePlan) {
   const stop = startContainer(plan, win, document);
   const events = () =>
     posted.map((data) => {
-      const value = data as { type: string; kind: string; code?: string };
+      const value = data as {
+        type: string;
+        kind: string;
+        code?: string;
+        presentation?: string;
+      };
       expect(value.type).toBe(EVENT_TYPE);
+      if (value.presentation) return `${value.kind}(${value.presentation})`;
       return value.code ? `${value.kind}:${value.code}` : value.kind;
     });
   const command = (
@@ -90,7 +96,7 @@ describe("page container", () => {
     expect(frame!.style.transform).toBe("scale(0.5)");
     expect(frame!.style.width).toBe("200%");
     load(frame);
-    expect(h.events()).toEqual(["stream-ready", "loaded"]);
+    expect(h.events()).toEqual(["stream-ready", "loaded(unverifiable)"]);
   });
 
   it("reports a navigation its own policy refused, never a load", () => {
@@ -107,7 +113,7 @@ describe("page container", () => {
     violation();
     expect(h.events()).toEqual([
       "stream-ready",
-      "loaded",
+      "loaded(unverifiable)",
       "navigation-blocked:blocked_navigation",
     ]);
   });
@@ -122,7 +128,11 @@ describe("page container", () => {
     load(next);
     expect(frames()).toEqual([next]);
     expect(next!.style.visibility).toBe("");
-    expect(h.events()).toEqual(["stream-ready", "loaded", "loaded"]);
+    expect(h.events()).toEqual([
+      "stream-ready",
+      "loaded(unverifiable)",
+      "loaded(unverifiable)",
+    ]);
 
     h.command("reload");
     violation();
