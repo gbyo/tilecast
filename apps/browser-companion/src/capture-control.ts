@@ -236,6 +236,38 @@ export class CaptureController {
     }
   }
 
+  async readyFor(
+    tabId: number,
+    documentId: string,
+    connectionId: string,
+    url: string,
+  ): Promise<boolean> {
+    return this.serial(async () => {
+      try {
+        const grant = await this.grant();
+        if (
+          !grant ||
+          grant.binding.tabId !== tabId ||
+          grant.binding.documentId !== documentId ||
+          grant.binding.connectionId !== connectionId ||
+          grant.url !== url
+        ) {
+          return false;
+        }
+        if (
+          !(await this.current(grant, false)) ||
+          !isReady(await this.send("status", grant))
+        ) {
+          await this.close();
+          return false;
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    });
+  }
+
   /** One bounded frame for the exact locally armed document. No credentials,
    * arbitrary URLs or stream handles are accepted from the Player page. */
   snapshot(

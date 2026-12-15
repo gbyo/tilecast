@@ -16,7 +16,7 @@
       #status {
         margin: 0 0 12px;
       }
-      #action {
+      #action, #capture-action {
         font: inherit;
         padding: 6px 12px;
       }
@@ -25,6 +25,14 @@
   <body>
     <p id="status">Loading.</p>
     <button id="action" type="button" hidden>Connect</button>
+    <section id="capture-section" hidden>
+      <hr />
+      <p id="capture-status" role="status">Checking screenshot access…</p>
+      <p>Allow your Tilecast Server to request still images of this Player tab.
+        Chrome keeps a video-only capture source open until you disable it or
+        leave this page. No audio or live video is sent.</p>
+      <button id="capture-action" type="button" disabled>Enable screenshots</button>
+    </section>
     <script type="module" src="popup.js"></script>
   </body>
 </html>

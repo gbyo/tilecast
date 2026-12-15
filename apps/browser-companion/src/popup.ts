@@ -93,11 +93,8 @@ async function disconnect(origin: string): Promise<void> {
   }
 }
 
-/**
- * The screenshot flow remains gated until the authenticated preview path is
- * integrated. This is the local opt-in handler used by that next slice.
- */
-export async function requestScreenshotAccess(tabId: number): Promise<boolean> {
+/** Local opt-in, never called by a Player page or remote command. */
+async function requestScreenshotAccess(tabId: number): Promise<boolean> {
   try {
     if (!(await chrome.permissions.request({ permissions: CAPTURE_PERMISSIONS }))) {
       return false;
@@ -111,6 +108,44 @@ export async function requestScreenshotAccess(tabId: number): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+async function captureAction(tabId: number, kind: "status" | "stop"): Promise<boolean> {
+  try {
+    const result = await chrome.runtime.sendMessage({
+      target: "tilecast-screenshot-worker",
+      kind,
+      tabId,
+    });
+    return (result as { ready?: unknown } | null)?.ready === true;
+  } catch {
+    return false;
+  }
+}
+
+async function showCaptureControl(tabId: number): Promise<void> {
+  const section = document.getElementById("capture-section")!;
+  const status = document.getElementById("capture-status")!;
+  const button = document.getElementById("capture-action") as HTMLButtonElement;
+  section.hidden = false;
+  const show = (ready: boolean, message?: string) => {
+    status.textContent = message ?? (ready
+      ? "Screenshots enabled for this tab."
+      : "Screenshots are off.");
+    button.textContent = ready ? "Disable screenshots" : "Enable screenshots";
+    button.disabled = false;
+    button.onclick = async () => {
+      button.disabled = true;
+      if (ready) {
+        await captureAction(tabId, "stop");
+        show(false);
+      } else {
+        const enabled = await requestScreenshotAccess(tabId);
+        show(enabled, enabled ? undefined : "Could not enable screenshots. Open the connected Player tab, reload it if needed, and try again.");
+      }
+    };
+  };
+  show(await captureAction(tabId, "status"));
 }
 
 function render(status: string, action: string | null): void {
@@ -137,9 +172,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const origin = new URL(tab.url).origin;
     if (await isConnected(origin)) {
       render(`Connected to ${origin}.`, "Disconnect");
+      void showCaptureControl(tab.id);
       (document.getElementById("action") as HTMLButtonElement).onclick =
         async () => {
+          await captureAction(tab.id, "stop");
           await disconnect(origin);
+          document.getElementById("capture-section")!.hidden = true;
           render(`Disconnected from ${origin}.`, null);
         };
       return;

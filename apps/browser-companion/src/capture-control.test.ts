@@ -76,6 +76,15 @@ describe("screenshot authorization controller", () => {
     expect(stream).not.toHaveBeenCalled();
   });
 
+  it("reports readiness only to the exact authorized document", async () => {
+    await controller.popup(start);
+    expect(await controller.readyFor(7, "doc", "conn", url)).toBe(true);
+    expect(await controller.readyFor(7, "other", "conn", url)).toBe(false);
+    permission = false;
+    expect(await controller.readyFor(7, "doc", "conn", url)).toBe(false);
+    expect(stored).toEqual({});
+  });
+
   it("closes the source on navigation and stops reporting readiness", async () => {
     await controller.popup(start);
     await controller.invalidate(7);

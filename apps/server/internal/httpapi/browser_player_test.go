@@ -88,7 +88,7 @@ func TestBrowserSessionsCannotEnterPlatformOrAdminRoutes(t *testing.T) {
 			t.Fatalf("browser cookie permitted privileged route %s", path)
 		}
 	}
-	for _, path := range []string{"/api/v1/player/manifest", "/api/v1/player/activity-events", "/api/v1/player/assets/a/variants/v"} {
+	for _, path := range []string{"/api/v1/player/preview-session", "/api/v1/player/preview", "/api/v1/player/manifest", "/api/v1/player/activity-events", "/api/v1/player/assets/a/variants/v"} {
 		if !browserPlayerRoute(path) {
 			t.Fatalf("browser cookie rejected shared route %s", path)
 		}

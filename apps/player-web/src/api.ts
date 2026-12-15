@@ -101,6 +101,22 @@ export class PlayerAPI {
     body.set("width", String(screenshot.width));
     body.set("height", String(screenshot.height));
     body.set("preview", new Blob([bytes], { type: "image/jpeg" }), "preview.jpg");
+    await this.sendPreview(body, signal);
+  }
+
+  async reportPreviewFailure(
+    failure: "sensitive_protected_state" | "renderer_unavailable",
+    playerVersion: string,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    if (!this.slotId) throw new PlayerAPIError(0, "invalid_preview");
+    const body = new FormData();
+    body.set("playerVersion", playerVersion);
+    body.set("failureStatus", failure);
+    await this.sendPreview(body, signal);
+  }
+
+  private async sendPreview(body: FormData, signal?: AbortSignal): Promise<void> {
     const response = await this.transport("/api/v1/player/preview", {
       method: "POST",
       credentials: "same-origin",
@@ -108,7 +124,7 @@ export class PlayerAPI {
       redirect: "error",
       referrerPolicy: "no-referrer",
       signal,
-      headers: { "X-Tilecast-Player-Slot": this.slotId },
+      headers: { "X-Tilecast-Player-Slot": this.slotId ?? "" },
       body,
     });
     if (response.status !== 204) {

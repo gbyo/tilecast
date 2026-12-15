@@ -31,6 +31,7 @@ import {
   encodeCapabilitySet,
 } from "./capability-providers";
 import { CompanionBridge } from "./companion-bridge";
+import { fulfillPreviewRequest } from "./preview";
 import {
   browserStatus,
   controllingShellVersion,
@@ -132,6 +133,9 @@ export class BrowserPlayer {
   private readonly capabilityProviders = new CapabilityProviderRegistry();
   private companion: CompanionBridge | undefined;
   private reportedCapabilities: string | undefined;
+  private previewWasReady = false;
+  private presentationEpoch = 0;
+  private identifyUntil = 0;
   private link:
     { server: { installationId: string }; bound: BrowserSession } | undefined;
   private registration: ServiceWorkerRegistration | undefined;
@@ -191,6 +195,8 @@ export class BrowserPlayer {
 
   /** The Player stops: its page is going away or the host is shutting down. */
   stop(): void {
+    this.presentationEpoch += 1;
+    this.companion?.disconnect();
     this.abort.abort();
   }
 
@@ -241,6 +247,7 @@ export class BrowserPlayer {
    * and layout belong to the shared resolver.
    */
   private surface(kind: StatusKind, title?: string, message?: string): void {
+    this.presentationEpoch += 1;
     this.bridge.send({
       type: "presentation",
       presentation: statusSurface(kind, undefined, {
@@ -258,6 +265,7 @@ export class BrowserPlayer {
 
   /** Sends an activation to the Runtime and tells the proof what it presents. */
   private publish(next: PreparedActivation, restart?: "recovery_action"): void {
+    this.presentationEpoch += 1;
     this.state.runtimeActivationAccepted = false;
     // The Runtime reports its first evidence while it handles the
     // presentation, so the proof must know what is presented before it is sent.
@@ -290,6 +298,7 @@ export class BrowserPlayer {
     const was = this.state.resting;
     this.state.resting = decision.resting;
     if (decision.resting && !was) {
+      this.presentationEpoch += 1;
       // Nothing plays while the screen rests: end what was counted, show the
       // configured surface, and let the display sleep.
       const stop = stopForState("sleep");
@@ -470,6 +479,8 @@ export class BrowserPlayer {
 
   private identify(durationSeconds: number): boolean {
     if (!this.ready) return false;
+    this.presentationEpoch += 1;
+    this.identifyUntil = performance.now() + durationSeconds * 1000;
     this.bridge.send({
       type: "identify",
       name: this.screenName(),
@@ -608,6 +619,7 @@ export class BrowserPlayer {
     // Commands and Activity follow the heartbeat, so an operator sees the
     // Player's current state before its answer.
     await this.commands?.poll();
+    await this.servicePreview();
     await this.activity?.flush(
       this.api,
       () =>
@@ -709,6 +721,39 @@ export class BrowserPlayer {
     if (!force && Date.now() - this.storageReadAt < STORAGE_REFRESH_MS) return;
     this.storageReadAt = Date.now();
     this.storage = await storageFacts(navigator.storage, force);
+  }
+
+  private async servicePreview(): Promise<void> {
+    const companion = this.companion;
+    const armed = companion?.screenshotReady === true;
+    if (!armed && !this.previewWasReady) return;
+    this.previewWasReady = armed;
+    const binding = this.link?.bound.bindingId;
+    const active = this.active;
+    const epoch = this.presentationEpoch;
+    const current = () =>
+      !this.abort.signal.aborted &&
+      binding !== undefined &&
+      this.link?.bound.bindingId === binding &&
+      active !== undefined &&
+      this.active === active &&
+      this.presentationEpoch === epoch &&
+      meaningfulEvidence(this.state) &&
+      this.canPlay() &&
+      !document.hidden &&
+      performance.now() >= this.identifyUntil;
+    try {
+      await fulfillPreviewRequest({
+        session: () => this.api.request("/api/v1/player/preview-session"),
+        ready: () => companion?.screenshotReady === true,
+        current,
+        capture: () => companion?.captureScreenshot() ?? Promise.resolve(null),
+        upload: (image) => this.api.uploadPreview(image, __HOST_VERSION__, this.abort.signal),
+        failure: (code) => this.api.reportPreviewFailure(code, __HOST_VERSION__, this.abort.signal),
+      });
+    } catch {
+      // Preview failures are not playback failures. Never interrupt signage.
+    }
   }
 
   private async heartbeat(): Promise<void> {

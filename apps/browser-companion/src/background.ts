@@ -358,6 +358,25 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       message as BridgeRequest,
       sender.documentId,
     );
+    // Capture is report-only: it does not become a generic package operation.
+    const described = parseCompanionMessage(answer?.message);
+    if (
+      described?.kind === "companion-described" &&
+      sender.url &&
+      sender.tab?.id !== undefined &&
+      sender.documentId &&
+      await capture.readyFor(
+        sender.tab.id,
+        sender.documentId,
+        described.connectionId,
+        sender.url,
+      )
+    ) {
+      described.capabilities["capture.screenshot"] = {
+        version: 1,
+        provider: "browser_companion",
+      };
+    }
     sendResponse(answer ?? null);
   })();
   return true;

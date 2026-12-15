@@ -74,6 +74,11 @@ export class CompanionBridge {
     };
   }
 
+  get screenshotReady(): boolean {
+    return this.described["capture.screenshot"]?.version === 1 &&
+      this.described["capture.screenshot"]?.provider === "browser_companion";
+  }
+
   get connected(): boolean {
     return this.connection !== undefined;
   }
@@ -222,7 +227,7 @@ export class CompanionBridge {
   /** Separate, bounded JPEG data path. The caller must hold a valid preview
    * lease and recheck the actual presentation before uploading the result. */
   captureScreenshot(): Promise<ScreenshotPayload | null> {
-    if (!this.connection || this.pendingScreenshot) return Promise.resolve(null);
+    if (!this.connection || !this.screenshotReady || this.pendingScreenshot) return Promise.resolve(null);
     const id = this.nextId();
     const connectionId = this.connection;
     return new Promise((resolve) => {
