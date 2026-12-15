@@ -205,7 +205,7 @@ See the [package execution contract](https://github.com/gbyo/tilecast/blob/main/
 
 ## Publish an external Player surface
 
-An external Player plugin contribution uses a fixed `runtime/index.js` bundle. Tilecast assembles and verifies a sandboxed frame around it. It runs only on Players that report `plugin.external-runtime@1`, which today is Tilecast Edge. Windows and Android have the code but don't report it until their own qualification passes, and the Browser Player has no external Plugin surface. For a presentation every Player can show, use a managed presentation instead.
+An external Player plugin contribution uses a fixed `runtime/index.js` bundle. Tilecast assembles and verifies a sandboxed frame around it. It runs only on Players that report `plugin.external-runtime@1`: Tilecast Edge, Windows, Android, and the Browser Player while a service worker controls it. For a presentation that also works on older Players, use a managed presentation instead.
 
 Request `plugin-runtime.state@1` to save operator configuration and publish expiring state, and `targets.resolve@2` for screen, group, location, or explicit-all selection. The frame gets a corrected clock, motion and presentation hints, and its surface grants. It gets no Player credentials, network, parent DOM, or native bridge. Follow the [external Player plugin contract](https://github.com/gbyo/tilecast/blob/main/docs/external-player-plugins.md).
 
