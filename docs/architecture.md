@@ -14,7 +14,7 @@ apps/dashboard/              React/TypeScript Tilecast Studio and plugin host
 apps/docs/                   public Astro/Starlight documentation site
 apps/ios/                    SwiftUI iOS/iPadOS Studio host and native bridge
 apps/player-android/         Android TV/Google TV/Fire TV Compose host + native Player Core adapter
-apps/player-web/             experimental Browser Player
+apps/player-web/             Browser Player
 apps/browser-companion/      optional Chromium Browser Player capability extension
 apps/player-windows/         Windows native Player host (Rust + WebView2)
 apps/player-macos/           macOS native Player host in development (Rust + objc2)
@@ -132,7 +132,7 @@ Core also owns renderer recovery decisions and meaningful-evidence rules.
 Each native host executes renderer actions through its RendererPort adapter
 and keeps its current process and security boundaries.
 
-The Android Player uses Kotlin/Compose for platform UI and lifecycle, a native Rust Player Core host for pairing, connection, manifests, offline state, and recovery, and the shared Player Runtime in its trusted WebView. Android Keystore protects the device credential. Room is not a production state store; migration tests use the legacy database format. Linux Edge and Windows likewise host shared native Player Core and Player Runtime through platform-specific renderers. The experimental Browser Player shares the presentation model and runtime but has a distinct browser-host authentication and offline model. See [Android development](android-development.md), [Native Player Core](player-core.md), and [Browser Player](browser-player.md).
+The Android Player uses Kotlin/Compose for platform UI and lifecycle, a native Rust Player Core host for pairing, connection, manifests, offline state, and recovery, and the shared Player Runtime in its trusted WebView. Android Keystore protects the device credential. Room is not a production state store; migration tests use the legacy database format. Linux Edge and Windows likewise host shared native Player Core and Player Runtime through platform-specific renderers. The Browser Player shares the presentation model and runtime but has a distinct browser-host authentication and offline model. See [Android development](android-development.md), [Native Player Core](player-core.md), and [Browser Player](browser-player.md).
 
 The `devices` server package owns installation identity, pairing sessions, enrollment, credential replacement, screen administration, and status calculation. Pairing codes, poll secrets, enrollment tokens, and device credentials have distinct purposes. A stable player installation ID maps recovery requests back to the original screen; explicit repair approval is stored on the session, while previous credentials are revoked only in the successful enrollment transaction. Active WebSocket membership is kept in a process-local presence hub and is the strongest online signal; PostgreSQL timestamps provide recent, stale, and offline status after a restart.
 

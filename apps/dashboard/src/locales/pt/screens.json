@@ -50,7 +50,6 @@
   "browser": {
     "add": "Adicionar navegador Player",
     "createBody": "Conecte uma tela de navegador a este servidor Tilecast.",
-    "experimentalNote": "O navegador Player é experimental. Foi testado com Chromium, ainda não com Chrome e Edge. Mantenha os displays de produção em um Player nativo.",
     "readyTitle": "Navegador Player pronto para conectar",
     "readyBody": "Abra este link no display:",
     "open": "Jogador aberto",
@@ -1762,7 +1761,6 @@
         "description": "Crie um link de inicialização privado. Sem instalar o player."
       }
     },
-    "experimental": "Experimental",
     "install": {
       "edge": {
         "title": "Configurar Tilecast Edge",
