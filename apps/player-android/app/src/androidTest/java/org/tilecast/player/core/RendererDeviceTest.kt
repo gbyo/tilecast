@@ -28,6 +28,7 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.tilecast.player.runtime.WidgetComponentCapabilities
 import org.tilecast.player.security.KeystoreCredentialStore
 
 /**
@@ -509,12 +510,13 @@ class RendererDeviceTest {
             val firstGeneration = connected.getLong("generation")
             assertTrue(firstGeneration > 0)
             // The first ready precedes the component probe; the probe
-            // passing re-reports readiness with schema 2 unlocked.
+            // passing re-reports readiness with the component schemas unlocked.
             awaitReports(reports) {
                 if (it.optString("type") != "ready") return@awaitReports false
                 val schemas = it.getJSONObject("report").getJSONObject("support")
                     .getJSONArray("presentationSchemas")
-                (0 until schemas.length()).map { index -> schemas.getInt(index) }.contains(2)
+                (0 until schemas.length()).map { index -> schemas.getInt(index) }
+                    .containsAll(WidgetComponentCapabilities.COMPONENT_PRESENTATION_SCHEMAS)
             }
             awaitRendererStatus(host) { it.connected && it.ready }
 
@@ -588,7 +590,7 @@ class RendererDeviceTest {
             }
             val secondGeneration = reconnected.getLong("generation")
             assertTrue(secondGeneration > firstGeneration)
-            // The probe re-reports readiness with schema 2 unlocked;
+            // The probe re-reports readiness with the component schemas unlocked;
             // only then can the re-pushed activation dispatch.
             awaitReports(reports) {
                 if (it.optString("type") != "ready" || it.optLong("generation") != secondGeneration) {
@@ -596,7 +598,8 @@ class RendererDeviceTest {
                 }
                 val schemas = it.getJSONObject("report").getJSONObject("support")
                     .getJSONArray("presentationSchemas")
-                (0 until schemas.length()).map { index -> schemas.getInt(index) }.contains(2)
+                (0 until schemas.length()).map { index -> schemas.getInt(index) }
+                    .containsAll(WidgetComponentCapabilities.COMPONENT_PRESENTATION_SCHEMAS)
             }
             awaitReports(reports) {
                 it.optString("type") == "accepted" &&

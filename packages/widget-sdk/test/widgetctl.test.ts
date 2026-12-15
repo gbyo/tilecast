@@ -340,7 +340,10 @@ describe("Android Widget capabilities", () => {
     const android = files.get(ANDROID_CAPABILITIES) ?? "";
     expect(android).toContain("package org.tilecast.player.runtime");
     expect(android).toContain("object WidgetComponentCapabilities");
-    expect(android).toContain("COMPONENT_PRESENTATION_SCHEMA_VERSION = 2");
+    expect(android).toContain("COMPONENT_PRESENTATION_SCHEMA_VERSION = 3");
+    expect(android).toContain(
+      "COMPONENT_PRESENTATION_SCHEMAS: List<Int> = listOf(2, 3)",
+    );
     expect(android).toContain('"widget.tilecast.clock" to 2');
     expect(stale(repo, files)).toEqual([]);
   });

@@ -31,6 +31,26 @@ Studio does not instantiate the complete Player Runtime for ordinary Widget auth
 
 The architectural invariant is: **one Widget component renders fullscreen, Layout zones, Studio, and Storybook.**
 
+### Version terms
+
+These numbers change independently. A Player or package that supports one
+does not support another by implication.
+
+| Term                          | Where it lives                                   | Current                                                                                    |
+| ----------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Widgets V2                    | The first-class component model in this document | One Web Component per Widget                                                               |
+| Component presentation schema | `presentation.schemaVersion` of a component      | 2 (components) and 3 (declared `empty` policy), from `widgetctl`                           |
+| Player manifest version       | `schemaVersion` of the Player manifest           | v16 adds components, v17 schema 3, v18 package bundles, v19 frames, v20 Plugin frames, v21 |
+| Widget manifest API           | `apiVersion` of `tilecast.widget.json`           | 1                                                                                          |
+| Plugin Manifest API           | `apiVersion` of `tilecast.plugin.json`           | 3 ([Plugin Manifest API 3](plugin-api-v3.md)); 2 is still read                             |
+| External Widget execution ABI | `widget.external-runtime` capability             | 2 (sandboxed frames); each host has its own qualification gate                             |
+| External Plugin execution ABI | `plugin.external-runtime` capability             | 1; see [external Player plugins](external-player-plugins.md)                               |
+
+A Player that reports component schema 3 renders the empty policy of
+built-in and bundled-plugin Widgets. Executing a third-party package
+Widget needs `widget.external-runtime@2` as well; Android reports schema 3
+without it (see [§12](#12-android)).
+
 ## 1. Compatibility baseline
 
 - Component presentations use schema 2 or 3. Schema 3 carries the required
@@ -417,9 +437,16 @@ Layout remains active, and the error does not count as another render.
 
 No V2 Widget has Kotlin or Compose rendering code. Android packages the same
 Player Runtime in a trusted local WebView and reports generated component
-capabilities from the same Widget manifests as the other native hosts.
-Android-specific code owns the WebView host, lifecycle, storage, and platform
-integration; Widget rendering stays in the shared component.
+capabilities and component presentation schemas (2 and 3) from the same
+Widget manifests as the other native hosts. The empty policy, skipping, and
+`widget-empty` evidence are the Runtime's. Android-specific code owns the
+WebView host, lifecycle, storage, and platform integration; Widget rendering
+stays in the shared component.
+
+Android does not report `widget.external-runtime@2`. Schema 3 delivers its
+built-in and bundled-plugin Widgets; executable external Widgets wait for the
+Android WebView qualification in the
+[Widget sandbox threat model](widget-sandbox-threat-model.md).
 
 The Android conformance suite loads the packaged Runtime assets. Adding a
 Widget must not add a Kotlin renderer or a hand-maintained Android capability
