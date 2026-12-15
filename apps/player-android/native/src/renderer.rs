@@ -649,6 +649,14 @@ impl AndroidRendererPort {
         Self { platform, cas, grants: Arc::new(Mutex::new(None)), pending_plugin_frames: Arc::new(Mutex::new(None)) }
     }
 
+    /// One Watch Live encoder control (`start`, `keyframe`, `stop`) for
+    /// the Kotlin encoder. Carries sizes, rates and a codec name only.
+    pub fn live_encoder_request(&self, control: &serde_json::Value) -> Result<(), RendererPortError> {
+        let mut envelope = control.clone();
+        envelope["op"] = serde_json::json!("live_encoder");
+        self.platform.request(&envelope.to_string())
+    }
+
     /// Authorizes verified CAS objects for a generation. Every digest
     /// must resolve to a verified path; the first failure refuses the
     /// activation and leaves the previous grants untouched.
