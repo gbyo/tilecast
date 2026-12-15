@@ -519,6 +519,7 @@ export async function storage(page: Page) {
       slotId: string;
       generation: number;
       activationId: string;
+      policy?: { clockOffsetMs: number };
       resources: { digest: string; assetId: string }[];
       plugins: { media?: { assetId: string; uri: string }[] };
     }[];

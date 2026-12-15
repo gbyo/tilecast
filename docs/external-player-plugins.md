@@ -298,8 +298,12 @@ refresh, the removal of a surface, and the refusal of a refresh when the
 active activation changed. The Browser Player is experimental. The `Browser
 Player` CI lane runs the adapter in Playwright Chromium, Google Chrome stable,
 and Microsoft Edge stable on Linux, and writes one evidence file for each. Google
-Chrome 158 on macOS also passed locally. A real installed package and a video
-playlist through a plugin-only refresh are not yet qualified. The Browser Player does not support synchronized playback, so
+Chrome 158 on macOS also passed locally. The Browser Player continuity test
+installs a bundled overlay through the Server, changes its message, and
+removes it while a video plays. It checks the video element, playback time,
+media grant, and activation across each revision and a clock change.
+An installed external package still needs this playback check.
+The Browser Player does not support synchronized playback, so
 the synchronized playlist check does not apply to it.
 
 ### Windows and Android qualification

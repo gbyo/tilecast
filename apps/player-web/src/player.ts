@@ -150,9 +150,9 @@ export class BrowserPlayer {
   private lastHealthyAtMs: number | undefined;
   private lastSyncAtMs: number | undefined;
   private storage: StorageFacts | undefined;
-  private storageReadAt = 0;
+  private storageReadAt = -Infinity;
   private shellVersion: string | undefined;
-  private integrityCheckedAt = 0;
+  private integrityCheckedAt = -Infinity;
   private preparing = false;
   private activeHoursState: "active" | "off_hours" = "active";
 
@@ -640,6 +640,7 @@ export class BrowserPlayer {
           support: () => this.ready?.support,
           signal: this.abort.signal,
           storeOptions: { session: this.session },
+          reanchor: !this.state.clockAnchored,
           exclusively: (run) => this.exclusively(run),
         },
         this.memory,
@@ -671,9 +672,12 @@ export class BrowserPlayer {
    */
   private async verifyActivation(): Promise<void> {
     const active = this.active;
-    if (!active || Date.now() - this.integrityCheckedAt < INTEGRITY_CHECK_MS)
+    if (
+      !active ||
+      performance.now() - this.integrityCheckedAt < INTEGRITY_CHECK_MS
+    )
       return;
-    this.integrityCheckedAt = Date.now();
+    this.integrityCheckedAt = performance.now();
     const intact = await this.exclusively(async () => {
       const store = new VerifiedStore(
         this.index,
@@ -710,8 +714,9 @@ export class BrowserPlayer {
   }
 
   private async refreshStorage(force = false): Promise<void> {
-    if (!force && Date.now() - this.storageReadAt < STORAGE_REFRESH_MS) return;
-    this.storageReadAt = Date.now();
+    if (!force && performance.now() - this.storageReadAt < STORAGE_REFRESH_MS)
+      return;
+    this.storageReadAt = performance.now();
     this.storage = await storageFacts(navigator.storage, force);
   }
 
