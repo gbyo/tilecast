@@ -229,7 +229,13 @@ const rules = [
   // adapters deliver, so they select the same lanes.
   [
     /^(packages\/player-contracts\/fixtures\/extension-security\/|apps\/server\/internal\/extensions\/sandbox\/|packages\/widget-sdk\/src\/(sandboxed-executor|sandbox-bridge)\.ts$)/,
-    ["browser_player", "widgets", "protocol", "player_core"],
+    ["browser_player", "widgets", "protocol", "player_core", "windows"],
+  ],
+  // The native security adapters inject the shared security host into the
+  // production Runtime. WebView2 runs it in the Windows lane.
+  [
+    /^packages\/player-runtime\/(conformance\/security|vite\.security\.config\.ts$)/,
+    ["windows"],
   ],
   // The Studio preview adapter of the same corpus runs in the Browser Player
   // lane under the Server preview frame policy, the Studio policy, and
@@ -503,7 +509,9 @@ function browserImageInput(path) {
     /\.(?:test|spec)\.[^/]+$|\/(?:__tests__|test-support|tests?|e2e|conformance)\//.test(
       path,
     ) ||
-    /\/(?:vitest\.config|vite\.conformance\.config)\.[^/]+$/.test(path)
+    /\/(?:vitest\.config|vite\.(?:conformance|security)\.config)\.[^/]+$/.test(
+      path,
+    )
   )
     return false;
   return /^(apps\/player-web|packages\/(player-runtime|player-activity|player-active-hours|companion-protocol))\//.test(

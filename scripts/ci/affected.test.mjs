@@ -1012,3 +1012,15 @@ test("the Studio preview security adapter selects the Browser Player lane", () =
     ),
   );
 });
+
+test("the shared security host and corpus select the Windows lane", () => {
+  for (const path of [
+    "packages/player-contracts/fixtures/extension-security/probe.js",
+    "packages/player-runtime/conformance/security/security-host.ts",
+    "packages/player-runtime/conformance/security.mjs",
+    "packages/player-runtime/vite.security.config.ts",
+    "packages/player-runtime/src/plugins/external.ts",
+    "packages/player-runtime/src/widgets/host.ts",
+  ])
+    assert.ok(selected([path]).includes("windows"), path);
+});

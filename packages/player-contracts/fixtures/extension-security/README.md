@@ -58,9 +58,22 @@ cannot make a Plugin frame leak.
 | -------------- | --------------------------------------------------- | --------------------------------------------------------------- |
 | Browser Player | `apps/player-web/e2e/frames/security.spec.ts`       | Production service worker, executor, surface host, shell policy |
 | Studio preview | `apps/player-web/e2e/frames/studio-preview.spec.ts` | Server preview frame policy, Studio policy, Studio media reader |
+| Windows        | `packages/player-runtime/conformance/security.mjs`  | WebView2 `tcwidget` handler, frame grants, navigation guard     |
 
 Add a host here only together with an adapter that runs its production
 frame delivery, a reachable canary, and the weakened-policy control.
+
+Native hosts share one in-page host,
+`packages/player-runtime/conformance/security/security-host.ts`. The engine
+runner imports the frames through the host's verified store, mints the
+host's own frame and media grants, and injects the script into the
+production Runtime document. The script mounts the Widget through the
+production sandbox executor and the Plugin through the production surface
+host, and reports what it observed. `security.mjs` runs the canary with a
+separate base for each phase and grades the run. The runner serves only the
+two control frames with the weakened policy, and only in a conformance
+window. To add a native host, give its conformance runner these frames and
+the control policies, then add it to `security.mjs`.
 
 ## Residual risks
 
