@@ -32,6 +32,9 @@ import {
   encodeCapabilitySet,
 } from "./capability-providers";
 import { CompanionBridge } from "./companion-bridge";
+import { CaptureGate } from "./capture/gate";
+import { PreviewCoordinator } from "./capture/preview";
+import { TabCaptureSource } from "./capture/tab-source";
 import {
   browserStatus,
   controllingShellVersion,
@@ -133,6 +136,9 @@ export class BrowserPlayer {
   private commands: CommandRunner | undefined;
   private readonly capabilityProviders = new CapabilityProviderRegistry();
   private companion: CompanionBridge | undefined;
+  private readonly captureGate = new CaptureGate();
+  private tabCapture: TabCaptureSource | undefined;
+  private preview: PreviewCoordinator | undefined;
   private reportedCapabilities: string | undefined;
   private link:
     { server: { installationId: string }; bound: BrowserSession } | undefined;
@@ -176,7 +182,7 @@ export class BrowserPlayer {
           workerRegistration(),
         )
       : null;
-    this.bridge = runtimeHost({
+    const runtime = runtimeHost({
       ...(this.remoteWeb ? { remoteWeb: this.remoteWeb.members() } : {}),
       info: {
         host: "browser",
@@ -192,6 +198,15 @@ export class BrowserPlayer {
       evidence: (value) => this.onEvidence(value),
       error: (value) => this.onPlaybackError(value),
     });
+    // Capture policy sees everything the Runtime is asked to show,
+    // including the pairing code, before the Runtime shows it.
+    this.bridge = {
+      host: runtime.host,
+      send: (message: Parameters<typeof runtime.send>[0]) => {
+        this.captureGate.observe(message);
+        runtime.send(message);
+      },
+    };
     // The optional Companion contributes providers when it is installed
     // and granted; without it the bridge stays silent.
     this.companion = new CompanionBridge(
@@ -199,6 +214,7 @@ export class BrowserPlayer {
       __HOST_VERSION__,
     );
     this.companion.attach();
+    this.tabCapture = new TabCaptureSource(this.companion);
   }
 
   /** The Player stops: its page is going away or the host is shutting down. */
@@ -452,6 +468,38 @@ export class BrowserPlayer {
     );
   }
 
+  // ------------------------------------------------------------------ capture
+
+  /**
+   * Previews start with the first Server link. Without a Companion grant
+   * they report that capture is off; with one they upload the tab's
+   * presented pixels. Both stop with the page.
+   */
+  private startCapture(): void {
+    if (this.preview || !this.tabCapture) return;
+    const source = this.tabCapture;
+    const preview = new PreviewCoordinator({
+      request: (path) => this.api.request(path),
+      upload: (path, form) => this.api.upload(path, form),
+      source,
+      gate: this.captureGate,
+      playerVersion: __HOST_VERSION__,
+      wallNow: () => this.correctedNow(),
+    });
+    this.preview = preview;
+    const detach = source.attach();
+    const unwatch = source.onChange(() => preview.invalidate());
+    this.abort.signal.addEventListener(
+      "abort",
+      () => {
+        unwatch();
+        detach();
+      },
+      { once: true },
+    );
+    void preview.run(this.abort.signal);
+  }
+
   // --------------------------------------------------------------- operations
 
   private async syncNow(): Promise<void> {
@@ -616,6 +664,7 @@ export class BrowserPlayer {
     }
     this.state.serverBindingConfirmed = true;
     this.link = { server, bound };
+    this.startCapture();
     if (foregroundEligible(this.state)) {
       await this.reconcile(server, bound);
     }

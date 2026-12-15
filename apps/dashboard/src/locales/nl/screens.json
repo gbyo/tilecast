@@ -77,8 +77,6 @@
     "recoveryDisabled": "Beheerd herstel is uitgeschakeld.",
     "lastRecovered": "Laatste herstel: {{time}}",
     "recoveryFailed": "Kan beheerd herstel niet laden of bijwerken. Controleer uw verbinding en probeer het opnieuw.",
-    "monitorTitle": "Browser Player-bewaking",
-    "captureUnsupported": "Bekijk live en screenshots zijn niet beschikbaar in browser Player. Afspeelstatus en Activiteit blijven beschikbaar.",
     "serverUpdates": "Beheerd door server",
     "diagnostics": {
       "title": "Browser Player",
@@ -214,7 +212,7 @@
         },
         "watchLive": {
           "title": "Live kijken is niet beschikbaar",
-          "body": "Een browser kan zijn eigen weergave niet vastleggen. Afspeelstatus en Activiteit blijven beschikbaar."
+          "body": "Browser Player streamt Bekijk live nog niet. Voorbeelden en momentopnamen werken wanneer vastleggen aanstaat in Tilecast Browser Companion op de computer van de player."
         }
       }
     },
@@ -1606,14 +1604,16 @@
     },
     "unavailable": {
       "protected": "Het voorbeeld wordt gepauzeerd terwijl een beveiligd spelersscherm geopend is.",
-      "notYet": "Er is nog geen preview beschikbaar van deze speler."
+      "notYet": "Er is nog geen preview beschikbaar van deze speler.",
+      "captureOff": "Vastleggen staat uit op deze Browser Player."
     },
     "age": {
       "seconds": "{{value}}s geleden",
       "minutes": "{{value}}m geleden",
       "hours": "{{value}}h geleden",
       "days": "{{value}}d geleden"
-    }
+    },
+    "captureOff": "Zet vastleggen aan in Tilecast Browser Companion op de computer van de player. Vastleggen stopt wanneer de playerpagina opnieuw laadt of de browser opnieuw start."
   },
   "snapshots": {
     "label": "Geschiedenis van momentopnamen",

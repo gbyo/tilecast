@@ -51,7 +51,11 @@ const preview = {
   fileSize: 1024,
 };
 
-function renderPanel(onOpenHistory?: () => void, health?: PlayerHealth) {
+function renderPanel(
+  onOpenHistory?: () => void,
+  health?: PlayerHealth,
+  watchLive?: boolean,
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -61,6 +65,7 @@ function renderPanel(onOpenHistory?: () => void, health?: PlayerHealth) {
         screenId="screen-1"
         onOpenHistory={onOpenHistory}
         health={health}
+        watchLive={watchLive}
       />
     </QueryClientProvider>,
   );
@@ -105,6 +110,28 @@ describe("LivePreviewPanel", () => {
       await screen.findByRole("button", { name: "Snapshot history" }),
     );
     expect(onOpenHistory).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells the operator to turn capture on at a Browser Player, without Watch Live", async () => {
+    metadataMock.mockResolvedValue({
+      ...preview,
+      status: "capture_error",
+      imageAvailable: false,
+      captureFailureStatus: "capture_not_authorized",
+    });
+    renderPanel(undefined, undefined, false);
+    expect(
+      await screen.findByText("Capture is off on this Browser Player."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Turn on capture in the Tilecast Browser Companion/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Watch live" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByAltText("Current Tilecast output for Lobby"),
+    ).not.toBeInTheDocument();
   });
 
   it("explains why an online player cannot capture a DRM display", async () => {

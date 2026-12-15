@@ -6,7 +6,22 @@ import {
   parseCompanionMessage,
   type CompanionCapabilities,
 } from "@tilecast/companion-protocol";
-import { shippedProviders, type CompanionProvider } from "./providers";
+import {
+  CAPTURE_CONTROL,
+  parseRecords,
+  type CaptureStatus,
+  STORE_ENDED,
+  STORE_GRANTS,
+  validStreamId,
+  withGrant,
+  withoutGrant,
+  type CaptureRecords,
+} from "./capture";
+import {
+  shippedProviders,
+  type CompanionProvider,
+  type ProviderContext,
+} from "./providers";
 
 /**
  * MV3 service worker. Ephemeral by design: connection and origin
@@ -16,7 +31,9 @@ import { shippedProviders, type CompanionProvider } from "./providers";
  * content bridge relays: granted origin, /player/* path, live
  * connection, message shape, operation membership, and payload bounds.
  * There is deliberately no generic chrome.*, tabs, fetch, or script
- * RPC here — only describe and capability-scoped invoke.
+ * RPC here — only describe and capability-scoped invoke, plus the
+ * popup's capture controls, which only the extension's own popup can
+ * send.
  */
 
 const STORE_ORIGINS = "grantedOrigins";
@@ -33,6 +50,14 @@ export interface WorkerState {
   origins: string[];
   connections: StoredConnection[];
   providers: CompanionProvider[];
+  capture: CaptureRecords;
+}
+
+async function saveCapture(records: CaptureRecords): Promise<void> {
+  await chrome.storage.session.set({
+    [STORE_GRANTS]: records.grants,
+    [STORE_ENDED]: records.ended,
+  });
 }
 
 export async function loadState(): Promise<WorkerState> {
@@ -40,6 +65,9 @@ export async function loadState(): Promise<WorkerState> {
     STORE_ORIGINS,
     STORE_CONNECTIONS,
   ]);
+  const capture = parseRecords(
+    await chrome.storage.session.get([STORE_GRANTS, STORE_ENDED]),
+  );
   const origins = Array.isArray(stored[STORE_ORIGINS])
     ? (stored[STORE_ORIGINS] as unknown[]).filter(
         (entry): entry is string => typeof entry === "string",
@@ -53,7 +81,17 @@ export async function loadState(): Promise<WorkerState> {
           typeof entry?.tabId === "number",
       )
     : [];
-  return { origins, connections, providers: shippedProviders() };
+  const state: WorkerState = {
+    origins,
+    connections,
+    providers: [],
+    capture,
+  };
+  state.providers = shippedProviders(capture, async (records) => {
+    state.capture = records;
+    await saveCapture(records);
+  });
+  return state;
 }
 
 async function saveConnections(connections: StoredConnection[]): Promise<void> {
@@ -82,12 +120,13 @@ export async function revokeOrigin(origin: string): Promise<void> {
 
 function providerCapabilities(
   providers: CompanionProvider[],
+  context: ProviderContext,
 ): CompanionCapabilities {
   const merged: CompanionCapabilities = {};
   for (const provider of providers) {
     let reported: CompanionCapabilities;
     try {
-      reported = provider.describe();
+      reported = provider.describe(context);
     } catch {
       continue;
     }
@@ -116,6 +155,37 @@ export interface BridgeAnswer {
   message: unknown;
 }
 
+function described(
+  connectionId: string,
+  id: string,
+  capabilities: CompanionCapabilities,
+) {
+  return {
+    source: COMPANION_SOURCE,
+    kind: "companion-described",
+    protocol: COMPANION_PROTOCOL,
+    connectionId,
+    id,
+    capabilities,
+  };
+}
+
+/** Bounded copy of provider result data; anything malformed is dropped. */
+function boundedData(value: unknown): Record<string, string> | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return undefined;
+  }
+  const entries = Object.entries(value).filter(
+    (entry): entry is [string, string] =>
+      /^[a-z][A-Za-z0-9]{0,31}$/.test(entry[0]) &&
+      typeof entry[1] === "string" &&
+      entry[1].length <= 512,
+  );
+  return entries.length > 0 && entries.length <= 8
+    ? Object.fromEntries(entries)
+    : undefined;
+}
+
 /**
  * Handles one content-bridge relay. Pure over the loaded state except
  * for connection persistence and provider invocation. Answers undefined
@@ -142,8 +212,12 @@ export async function handleBridgeMessage(
   if (parsed.kind === "companion-handshake") {
     if (parsed.player !== "tilecast-browser-player") return undefined;
     if (senderTabId === undefined) return undefined;
+    // A new document in the tab is a new connection. The grant belonged to
+    // the old document, so capture needs the user again.
     const connections = state.connections.filter(
-      (entry) => entry.connectionId !== request.connectionId,
+      (entry) =>
+        entry.connectionId !== request.connectionId &&
+        entry.tabId !== senderTabId,
     );
     connections.push({
       connectionId: request.connectionId,
@@ -153,49 +227,77 @@ export async function handleBridgeMessage(
     });
     await saveConnections(connections);
     state.connections = connections;
+    if (
+      state.capture.grants.some(
+        (grant) =>
+          grant.tabId === senderTabId &&
+          grant.connectionId !== request.connectionId,
+      )
+    ) {
+      state.capture = withoutGrant(
+        state.capture,
+        (grant) => grant.tabId === senderTabId,
+        "page_reloaded",
+        Date.now(),
+      );
+      await saveCapture(state.capture);
+      state.providers = shippedProviders(state.capture, async (records) => {
+        state.capture = records;
+        await saveCapture(records);
+      });
+    }
     return {
-      message: {
-        source: COMPANION_SOURCE,
-        kind: "companion-described",
-        protocol: COMPANION_PROTOCOL,
-        connectionId: request.connectionId,
-        id: "handshake",
-        capabilities: providerCapabilities(state.providers),
-      },
+      message: described(
+        request.connectionId,
+        "handshake",
+        providerCapabilities(state.providers, {
+          connectionId: request.connectionId,
+          tabId: senderTabId,
+          origin,
+        }),
+      ),
     };
   }
   if (!live) return undefined;
   if (senderTabId !== undefined && senderTabId !== live.tabId) return undefined;
+  const context: ProviderContext = {
+    connectionId: live.connectionId,
+    tabId: live.tabId,
+    origin,
+  };
   switch (parsed.kind) {
     case "companion-describe":
       return {
-        message: {
-          source: COMPANION_SOURCE,
-          kind: "companion-described",
-          protocol: COMPANION_PROTOCOL,
-          connectionId: request.connectionId,
-          id: parsed.id,
-          capabilities: providerCapabilities(state.providers),
-        },
+        message: described(
+          request.connectionId,
+          parsed.id,
+          providerCapabilities(state.providers, context),
+        ),
       };
     case "companion-invoke": {
       if (JSON.stringify(parsed.input).length > MAX_INPUT_BYTES) {
         return undefined;
       }
-      const described = providerCapabilities(state.providers);
+      const capabilities = providerCapabilities(state.providers, context);
       // The operation names its capability: only a described capability
       // is invokable. The merged set gates membership; the owning
       // provider runs it.
       const owner = state.providers.find((provider) => {
         try {
-          return provider.describe()[parsed.operation] !== undefined;
+          return provider.describe(context)[parsed.operation] !== undefined;
         } catch {
           return false;
         }
       });
-      if (!owner || described[parsed.operation] === undefined) return undefined;
+      if (!owner || capabilities[parsed.operation] === undefined) {
+        return undefined;
+      }
       try {
-        const result = await owner.invoke(parsed.operation, parsed.input);
+        const result = await owner.invoke(
+          parsed.operation,
+          parsed.input,
+          context,
+        );
         if (
           !result ||
           typeof result.success !== "boolean" ||
@@ -203,6 +305,7 @@ export async function handleBridgeMessage(
         ) {
           return undefined;
         }
+        const data = boundedData(result.data);
         return {
           message: {
             source: COMPANION_SOURCE,
@@ -216,6 +319,7 @@ export async function handleBridgeMessage(
               ...(typeof result.message === "string" && result.message !== ""
                 ? { message: result.message.slice(0, 240) }
                 : {}),
+              ...(data ? { data } : {}),
             },
           },
         };
@@ -242,6 +346,13 @@ export async function handleBridgeMessage(
       );
       await saveConnections(connections);
       state.connections = connections;
+      state.capture = withoutGrant(
+        state.capture,
+        (grant) => grant.connectionId === request.connectionId,
+        "disconnected",
+        Date.now(),
+      );
+      await saveCapture(state.capture);
       return undefined;
     }
     default:
@@ -249,11 +360,174 @@ export async function handleBridgeMessage(
   }
 }
 
+// ------------------------------------------------------------ capture control
+
+type CaptureControl =
+  | { type: typeof CAPTURE_CONTROL; action: "status"; tabId: number }
+  | {
+      type: typeof CAPTURE_CONTROL;
+      action: "grant";
+      tabId: number;
+      streamId: string;
+    }
+  | { type: typeof CAPTURE_CONTROL; action: "revoke"; tabId: number };
+
+function parseCaptureControl(value: unknown): CaptureControl | undefined {
+  const message = value as Record<string, unknown> | null;
+  if (!message || message.type !== CAPTURE_CONTROL) return undefined;
+  if (!Number.isInteger(message.tabId)) return undefined;
+  if (message.action === "status" || message.action === "revoke") {
+    return message as CaptureControl;
+  }
+  if (message.action === "grant" && validStreamId(message.streamId)) {
+    return message as CaptureControl;
+  }
+  return undefined;
+}
+
+/** Only the extension's own popup page may send capture controls. */
+export function fromPopup(
+  sender: chrome.runtime.MessageSender,
+  extensionId: string,
+  popupUrl: string,
+): boolean {
+  return (
+    sender.id === extensionId &&
+    sender.tab === undefined &&
+    sender.url === popupUrl
+  );
+}
+
+function liveConnection(
+  state: WorkerState,
+  tabId: number,
+): StoredConnection | undefined {
+  return state.connections
+    .filter(
+      (entry) => entry.tabId === tabId && state.origins.includes(entry.origin),
+    )
+    .sort((a, b) => b.connectedAt - a.connectedAt)[0];
+}
+
+function captureStatus(state: WorkerState, tabId: number): CaptureStatus {
+  const live = liveConnection(state, tabId);
+  const grant = state.capture.grants.find(
+    (entry) =>
+      entry.tabId === tabId && entry.connectionId === live?.connectionId,
+  );
+  const ended = state.capture.ended.find((entry) => entry.tabId === tabId);
+  return {
+    connected: live !== undefined,
+    stage: grant?.stage ?? "off",
+    ...(grant === undefined && ended ? { ended: ended.reason } : {}),
+  };
+}
+
+/** Tells the Player tab its capability set changed. */
+export type CapabilityPush = (
+  tabId: number,
+  connectionId: string,
+  message: unknown,
+) => Promise<void>;
+
+async function pushCapabilities(
+  state: WorkerState,
+  connection: StoredConnection,
+  push: CapabilityPush,
+): Promise<void> {
+  try {
+    await push(
+      connection.tabId,
+      connection.connectionId,
+      described(
+        connection.connectionId,
+        "push",
+        providerCapabilities(state.providers, {
+          connectionId: connection.connectionId,
+          tabId: connection.tabId,
+          origin: connection.origin,
+        }),
+      ),
+    );
+  } catch {
+    // The page is gone or not listening; its next describe answers.
+  }
+}
+
+/**
+ * Handles one popup capture control. A grant needs a live connection for
+ * the tab: the stream ID is useless to any other document, and recording
+ * it against the wrong connection would let a later page claim it.
+ */
+export async function handleCaptureControl(
+  state: WorkerState,
+  value: unknown,
+  push: CapabilityPush,
+  now: number = Date.now(),
+): Promise<CaptureStatus | undefined> {
+  const control = parseCaptureControl(value);
+  if (!control) return undefined;
+  const live = liveConnection(state, control.tabId);
+  if (control.action === "grant") {
+    if (!live) return captureStatus(state, control.tabId);
+    state.capture = withGrant(state.capture, {
+      tabId: control.tabId,
+      connectionId: live.connectionId,
+      stage: "granted",
+      streamId: control.streamId,
+      issuedAt: now,
+    });
+  } else if (control.action === "revoke") {
+    state.capture = withoutGrant(
+      state.capture,
+      (grant) => grant.tabId === control.tabId,
+      "turned_off",
+      now,
+    );
+  } else {
+    return captureStatus(state, control.tabId);
+  }
+  await saveCapture(state.capture);
+  state.providers = shippedProviders(state.capture, async (records) => {
+    state.capture = records;
+    await saveCapture(records);
+  });
+  if (live) await pushCapabilities(state, live, push);
+  return captureStatus(state, control.tabId);
+}
+
+/** A closed tab takes its connection and any capture grant with it. */
+export async function forgetTab(tabId: number): Promise<void> {
+  const state = await loadState();
+  await saveConnections(
+    state.connections.filter((entry) => entry.tabId !== tabId),
+  );
+  await saveCapture(
+    withoutGrant(state.capture, (grant) => grant.tabId === tabId, undefined, 0),
+  );
+}
+
+const sendToTab: CapabilityPush = async (tabId, connectionId, message) => {
+  await chrome.tabs.sendMessage(tabId, { connectionId, message });
+};
+
 // Synchronous listener registration: the worker may wake for a message
 // with no other module state alive.
+chrome.tabs.onRemoved.addListener((tabId) => {
+  void forgetTab(tabId);
+});
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   void (async () => {
     const state = await loadState();
+    if (
+      fromPopup(sender, chrome.runtime.id, chrome.runtime.getURL("popup.html"))
+    ) {
+      sendResponse(
+        (await handleCaptureControl(state, message, sendToTab)) ?? null,
+      );
+      return;
+    }
     const answer = await handleBridgeMessage(
       state,
       sender.url,

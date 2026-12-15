@@ -64,15 +64,16 @@ A Browser Player can't tell when a site refuses to be embedded. The page area sh
 
 A web page can't control the computer or the TV, so these are unavailable:
 
-- Watch Live and screenshots
+- Watch live
+- Screenshots and previews, unless the Browser Companion is connected with capture turned on
 - Display control (CEC and DDC)
 - Restart the device
 - Player updates. Tilecast Server supplies the Player, so a Browser Screen isn't part of Player update targeting.
 
-The optional [Browser Companion](../browser-companion/) extension is the future path for capabilities a tab cannot reach alone. It currently contributes no capabilities, so a Browser Player stays limited to the list above.
+The optional [Browser Companion](../browser-companion/) extension adds what a tab can't reach alone. Today that is previews and snapshots of the player tab, after someone at the display turns on capture.
 
 A Browser Player runs **Sync now**, **Reload playback**, **Identify screen**, and **Retry current item**. **Skip current item** works only when the Screen plays independently. A synchronized Screen follows the Display Group timeline.
 
-The Screen's detail page shows a **Browser Player monitoring** card with what the browser reports about itself, such as wake lock, fullscreen, storage, and offline content, and suggests changes that make the display more reliable.
+The Screen's detail page shows a **Browser Player** card with what the browser reports about itself, such as wake lock, fullscreen, storage, and offline content, and suggests changes that make the display more reliable.
 
 The [Browser Player architecture](https://github.com/gbyo/tilecast/blob/main/docs/browser-player.md) lists the exact capability matrix and what is qualified.

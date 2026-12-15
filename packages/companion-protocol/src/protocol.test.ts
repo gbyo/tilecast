@@ -62,6 +62,19 @@ describe("companion protocol", () => {
         result: { success: true, code: "ok" },
       }),
     ).toMatchObject({ kind: "companion-result" });
+    expect(
+      parseCompanionMessage({
+        ...base,
+        kind: "companion-result",
+        id: "r1",
+        result: {
+          success: true,
+          code: "granted",
+          message: "Granted.",
+          data: { streamId: "a".repeat(512) },
+        },
+      }),
+    ).toMatchObject({ result: { data: { streamId: "a".repeat(512) } } });
   });
 
   it("rejects forgeries and malformed shapes", () => {
@@ -113,6 +126,48 @@ describe("companion protocol", () => {
         kind: "companion-result",
         id: "r1",
         result: { success: true, code: "x".repeat(200) },
+      },
+      {
+        ...base,
+        kind: "companion-result",
+        id: "r1",
+        result: { success: true, code: "ok", extra: "x" },
+      },
+      {
+        ...base,
+        kind: "companion-result",
+        id: "r1",
+        result: { success: true, code: "ok", data: {} },
+      },
+      {
+        ...base,
+        kind: "companion-result",
+        id: "r1",
+        result: { success: true, code: "ok", data: { streamId: 7 } },
+      },
+      {
+        ...base,
+        kind: "companion-result",
+        id: "r1",
+        result: { success: true, code: "ok", data: { "bad-key": "x" } },
+      },
+      {
+        ...base,
+        kind: "companion-result",
+        id: "r1",
+        result: { success: true, code: "ok", data: { id: "x".repeat(513) } },
+      },
+      {
+        ...base,
+        kind: "companion-result",
+        id: "r1",
+        result: {
+          success: true,
+          code: "ok",
+          data: Object.fromEntries(
+            Array.from({ length: 9 }, (_, index) => [`k${index}`, "v"]),
+          ),
+        },
       },
     ];
     for (const value of bad) {

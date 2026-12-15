@@ -16,15 +16,34 @@
       #status {
         margin: 0 0 12px;
       }
-      #action {
+      button {
         font: inherit;
         padding: 6px 12px;
+      }
+      #capture {
+        border-top: 1px solid #ddd;
+        margin-top: 12px;
+        padding-top: 12px;
+      }
+      #capture-note {
+        color: #555;
+        font-size: 12px;
+        margin: 8px 0 0;
       }
     </style>
   </head>
   <body>
     <p id="status">Loading.</p>
     <button id="action" type="button" hidden>Connect</button>
+    <section id="capture" hidden>
+      <p id="capture-status"></p>
+      <button id="capture-action" type="button" hidden></button>
+      <p id="capture-note">
+        Capture shows this tab, and nothing else, to Tilecast Studio for
+        previews and snapshots. It stops when the page reloads or the browser
+        restarts, and you must turn it on again here.
+      </p>
+    </section>
     <script type="module" src="popup.js"></script>
   </body>
 </html>

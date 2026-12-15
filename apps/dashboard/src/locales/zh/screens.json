@@ -77,8 +77,6 @@
     "recoveryDisabled": "托管恢复已禁用。",
     "lastRecovered": "最后恢复：{{time}}",
     "recoveryFailed": "无法加载或更新托管恢复。检查您的连接并重试。",
-    "monitorTitle": "浏览器Player监控",
-    "captureUnsupported": "在浏览器 Player 中无法观看直播和截图。播放状态和活动仍然可用。",
     "serverUpdates": "由服务器管理",
     "diagnostics": {
       "title": "浏览器Player",
@@ -214,7 +212,7 @@
         },
         "watchLive": {
           "title": "无法观看直播",
-          "body": "浏览器无法捕获自己的显示。播放状态和活动仍然可用。"
+          "body": "Browser Player 尚不支持观看直播。在播放器电脑上的 Tilecast Browser Companion 中打开捕获后，预览和快照可以使用。"
         }
       }
     },
@@ -1569,14 +1567,16 @@
     },
     "unavailable": {
       "protected": "当受保护的播放器屏幕打开时，预览会暂停。",
-      "notYet": "该播放器尚无法提供预览。"
+      "notYet": "该播放器尚无法提供预览。",
+      "captureOff": "此 Browser Player 的捕获已关闭。"
     },
     "age": {
       "seconds": "{{value}} 年前",
       "minutes": "{{value}}分钟前",
       "hours": "{{value}}h 前",
       "days": "{{value}}d 前"
-    }
+    },
+    "captureOff": "请在播放器电脑上的 Tilecast Browser Companion 中打开捕获。播放器页面重新加载或浏览器重启后，捕获会停止。"
   },
   "snapshots": {
     "label": "快照历史记录",

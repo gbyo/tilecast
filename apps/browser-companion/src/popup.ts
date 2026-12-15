@@ -1,5 +1,6 @@
 import { isPlayerUrl, originPattern } from "@tilecast/companion-protocol";
 import { syncBridgeRegistration } from "./bridge-registration";
+import { CAPTURE_CONTROL, type CaptureStatus } from "./capture";
 
 /**
  * Action popup: the setup UX. The user opens the Browser Player, invokes
@@ -64,7 +65,109 @@ async function connect(
   return "connected";
 }
 
-async function disconnect(origin: string): Promise<void> {
+async function captureControl(
+  action: "status" | "revoke",
+  tabId: number,
+): Promise<CaptureStatus | null>;
+async function captureControl(
+  action: "grant",
+  tabId: number,
+  streamId: string,
+): Promise<CaptureStatus | null>;
+async function captureControl(
+  action: "status" | "grant" | "revoke",
+  tabId: number,
+  streamId?: string,
+): Promise<CaptureStatus | null> {
+  try {
+    return (await chrome.runtime.sendMessage({
+      type: CAPTURE_CONTROL,
+      action,
+      tabId,
+      ...(streamId === undefined ? {} : { streamId }),
+    })) as CaptureStatus | null;
+  } catch {
+    return null;
+  }
+}
+
+const ENDED: Record<string, string> = {
+  page_reloaded: "Capture stopped because the player page reloaded.",
+  turned_off: "Capture was turned off.",
+  disconnected: "Capture stopped because the player disconnected.",
+  expired: "The player did not start capture in time. Try again.",
+  track_ended: "The browser stopped the capture.",
+  capture_failed: "The player could not open the capture. Try again.",
+  companion_disconnected: "Capture stopped because the Companion disconnected.",
+};
+
+/**
+ * The capture section. Opening this popup is the user invocation Chrome
+ * requires before it gives out a tab stream ID, so the ID is requested
+ * here, for this tab only, as both the captured tab and the consumer.
+ */
+async function renderCapture(tabId: number): Promise<void> {
+  const section = document.getElementById("capture") as HTMLElement;
+  const text = document.getElementById("capture-status") as HTMLElement;
+  const button = document.getElementById("capture-action") as HTMLButtonElement;
+  const status = await captureControl("status", tabId);
+  section.hidden = false;
+  if (!status || !status.connected) {
+    text.textContent =
+      "Reload the player page so it can connect, then open this popup again.";
+    button.hidden = true;
+    return;
+  }
+  if (status.stage === "off") {
+    text.textContent = status.ended
+      ? `${ENDED[status.ended] ?? "Capture stopped."} Capture is off.`
+      : "Capture is off.";
+    button.hidden = false;
+    button.textContent = "Turn on capture";
+    button.onclick = async () => {
+      button.disabled = true;
+      let streamId: string;
+      try {
+        streamId = await chrome.tabCapture.getMediaStreamId({
+          targetTabId: tabId,
+          consumerTabId: tabId,
+        });
+      } catch {
+        text.textContent = "The browser refused to capture this tab.";
+        button.disabled = false;
+        return;
+      }
+      await captureControl("grant", tabId, streamId);
+      button.disabled = false;
+      await waitForCapture(tabId);
+    };
+    return;
+  }
+  text.textContent =
+    status.stage === "capturing"
+      ? "Capture is on for this player tab."
+      : "Starting capture.";
+  button.hidden = false;
+  button.textContent = "Turn off capture";
+  button.onclick = async () => {
+    await captureControl("revoke", tabId);
+    await renderCapture(tabId);
+  };
+}
+
+/** The page claims the grant within seconds; show the result. */
+async function waitForCapture(tabId: number): Promise<void> {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const status = await captureControl("status", tabId);
+    if (status?.stage !== "granted") break;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  await renderCapture(tabId);
+}
+
+async function disconnect(origin: string, tabId: number): Promise<void> {
+  // The page stops capturing when its capability disappears.
+  await captureControl("revoke", tabId);
   const pattern = originPattern(origin);
   const stored = await chrome.storage.local.get(["connections"]);
   const remaining = (await grantedOrigins()).filter(
@@ -116,10 +219,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const origin = new URL(tab.url).origin;
     if (await isConnected(origin)) {
       render(`Connected to ${origin}.`, "Disconnect");
+      await renderCapture(tab.id);
       (document.getElementById("action") as HTMLButtonElement).onclick =
         async () => {
-          await disconnect(origin);
+          await disconnect(origin, tab.id);
           render(`Disconnected from ${origin}.`, null);
+          (document.getElementById("capture") as HTMLElement).hidden = true;
         };
       return;
     }
@@ -134,7 +239,7 @@ document.addEventListener("DOMContentLoaded", () => {
           );
           (document.getElementById("action") as HTMLButtonElement).onclick =
             async () => {
-              await disconnect(origin);
+              await disconnect(origin, tab.id);
               render(`Disconnected from ${origin}.`, null);
             };
         } else if (outcome === "declined") {
