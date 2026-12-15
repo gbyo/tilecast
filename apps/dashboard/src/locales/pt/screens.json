@@ -211,8 +211,8 @@
           "body": "Esta é a configuração recomendada para uma exibição autônoma."
         },
         "watchLive": {
-          "title": "Assistir ao vivo não está disponível",
-          "body": "O Browser Player ainda não transmite Assistir ao vivo. As pré-visualizações e os instantâneos funcionam quando a captura está ligada no Tilecast Browser Companion no computador do player."
+          "title": "Assistir ao vivo e as pré-visualizações precisam da captura",
+          "body": "Ligue a captura no Tilecast Browser Companion no computador do player. Enquanto a captura está ligada, a tela aparece online e Assistir ao vivo fica disponível."
         }
       }
     },

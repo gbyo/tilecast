@@ -214,28 +214,28 @@ The unmanaged `/player/` route keeps its own manifest and identity.
 
 <!-- browser-capabilities:start -->
 
-| Capability                                | Browser Player v1 | Detail                                                                                                                                                                |
-| ----------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Image and video playback                  | Supported         | The shared Player Runtime plays them.                                                                                                                                 |
-| Playlists and transitions                 | Supported         | The shared Player Runtime advances items and runs transitions.                                                                                                        |
-| Layouts                                   | Supported         | Layout zones render in the shared Player Runtime.                                                                                                                     |
-| Widgets                                   | Supported         | Widgets and Widget components render in the shared Player Runtime.                                                                                                    |
-| Content schedules chosen by the server    | Supported         | The server selects the content. The Browser Player does not rank schedules.                                                                                           |
-| Takeovers                                 | Supported         | The server selects a Takeover like any other content.                                                                                                                 |
-| Active hours and rest                     | Supported         | The shared active-hours policy runs in the browser, including while the server is unreachable. The browser shows the rest surface. It does not power off the display. |
-| Last verified content offline             | Supported         | The last completely prepared activation continues while the server is unreachable.                                                                                    |
-| Choosing future content schedules offline | Not supported     | The server chooses content. The Browser Player waits for the server to choose again.                                                                                  |
-| Persistent media cache                    | Conditional       | Supported when the browser grants persistent storage. Otherwise the browser can remove downloaded content.                                                            |
-| Activity and proof of play                | Supported         | The Browser Player reports the same Activity events as other Players. It keeps them in a durable local queue until the server accepts them.                           |
-| Identify, retry, skip, sync and reload    | Supported         | The Browser Player runs the commands listed under Commands.                                                                                                           |
-| Installed app                             | Supported         | Chrome and Microsoft Edge can install each Browser Player as its own app.                                                                                             |
-| Synchronized playback                     | Not supported     | The Browser Player does not produce shared timeline anchors.                                                                                                          |
-| Watch Live and screenshots                | Conditional       | Previews and snapshots need the Tilecast Browser Companion, with capture turned on at the player each time the page loads. Watch Live is not supported yet.           |
-| Websites and YouTube                      | Not supported     | Browser Player v1 has no isolated Website surface. The browser frame boundary is not weakened.                                                                        |
-| Display control (CEC and DDC)             | Not supported     | A web page cannot control the display.                                                                                                                                |
-| Device restart                            | Not supported     | A web page cannot restart the device.                                                                                                                                 |
-| Player updates                            | Not applicable    | The server supplies the Browser Player. Update targeting excludes it.                                                                                                 |
-| Operating system network setup            | Not supported     | A web page cannot change the network.                                                                                                                                 |
+| Capability                                | Browser Player v1 | Detail                                                                                                                                                                                                        |
+| ----------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Image and video playback                  | Supported         | The shared Player Runtime plays them.                                                                                                                                                                         |
+| Playlists and transitions                 | Supported         | The shared Player Runtime advances items and runs transitions.                                                                                                                                                |
+| Layouts                                   | Supported         | Layout zones render in the shared Player Runtime.                                                                                                                                                             |
+| Widgets                                   | Supported         | Widgets and Widget components render in the shared Player Runtime.                                                                                                                                            |
+| Content schedules chosen by the server    | Supported         | The server selects the content. The Browser Player does not rank schedules.                                                                                                                                   |
+| Takeovers                                 | Supported         | The server selects a Takeover like any other content.                                                                                                                                                         |
+| Active hours and rest                     | Supported         | The shared active-hours policy runs in the browser, including while the server is unreachable. The browser shows the rest surface. It does not power off the display.                                         |
+| Last verified content offline             | Supported         | The last completely prepared activation continues while the server is unreachable.                                                                                                                            |
+| Choosing future content schedules offline | Not supported     | The server chooses content. The Browser Player waits for the server to choose again.                                                                                                                          |
+| Persistent media cache                    | Conditional       | Supported when the browser grants persistent storage. Otherwise the browser can remove downloaded content.                                                                                                    |
+| Activity and proof of play                | Supported         | The Browser Player reports the same Activity events as other Players. It keeps them in a durable local queue until the server accepts them.                                                                   |
+| Identify, retry, skip, sync and reload    | Supported         | The Browser Player runs the commands listed under Commands.                                                                                                                                                   |
+| Installed app                             | Supported         | Chrome and Microsoft Edge can install each Browser Player as its own app.                                                                                                                                     |
+| Synchronized playback                     | Not supported     | The Browser Player does not produce shared timeline anchors.                                                                                                                                                  |
+| Watch Live and screenshots                | Conditional       | Needs the Tilecast Browser Companion, with capture turned on at the player each time the page loads. Watch Live uses H.264 at up to 960x540, or 1280x720 with a qualifying hardware encoder, otherwise MJPEG. |
+| Websites and YouTube                      | Not supported     | Browser Player v1 has no isolated Website surface. The browser frame boundary is not weakened.                                                                                                                |
+| Display control (CEC and DDC)             | Not supported     | A web page cannot control the display.                                                                                                                                                                        |
+| Device restart                            | Not supported     | A web page cannot restart the device.                                                                                                                                                                         |
+| Player updates                            | Not applicable    | The server supplies the Browser Player. Update targeting excludes it.                                                                                                                                         |
+| Operating system network setup            | Not supported     | A web page cannot change the network.                                                                                                                                                                         |
 
 <!-- browser-capabilities:end -->
 
@@ -281,7 +281,7 @@ Future runtime extensions need isolated execution or a separate origin.
 The Player aggregates a small capability-provider registry: each provider describes its current capability set and invokes typed operations, the heartbeat repeats the merged set, and persistent commands outside the static matrix route through the registry when a provider covers them.
 The optional Tilecast Browser Companion extension contributes additional providers after an explicit per-origin grant.
 Runtime behavior must not depend on a platform name or extension presence flag.
-The Browser Player must report Watch Live as unsupported. It captures previews only through the Companion, as [Capture](#capture) tells.
+The Browser Player captures previews and Watch Live only through the Companion, as [Capture](#capture) tells.
 See [Browser Companion architecture](browser-companion.md) and [Player capabilities](player-capabilities.md).
 
 ## Capture
@@ -291,7 +291,7 @@ Without the Companion, or with capture off, the Player sends the failure status 
 
 The Player polls `GET /api/v1/player/preview-session` every 15 seconds. While Studio holds a preview lease, it captures every 20 seconds, or at once when the lease asks for a capture.
 It uploads to `POST /api/v1/player/preview` through its Browser session, with the same fields and limits as other Players ([Live previews](live-previews.md)).
-The Server accepts a Browser session on these two preview routes. It does not accept a Browser session on `/api/v1/player/live-stream-session`.
+The Server accepts a Browser session on these two preview routes and on `/api/v1/player/live-stream-session`.
 A still is at most 960 × 540 pixels and 500 KiB. The Player does not enlarge a smaller tab. It tries JPEG at lower quality, then at a smaller size, before it reports `capture_out_of_bounds`.
 
 The Player decides what it may capture from the messages it sends to the Runtime, before the Runtime shows them:
@@ -304,6 +304,9 @@ The Player decides what it may capture from the messages it sends to the Runtime
 The Player checks this before and after it encodes a still.
 The still is the presented pixels of the tab. The Player does not draw an approximation of the page.
 When the Companion withdraws `capture.tab`, the Player stops the tracks at once.
+
+While capture is on, the Player also opens the Player socket at `/api/v1/player/socket?browserSlot=<slot>` and streams Watch Live on it ([Browser encoder](live-streaming.md#browser-encoder)).
+A WebSocket cannot send headers, so the slot is in the query. The slot ID is not a credential: the cookie authenticates the socket.
 
 ## Implementation status
 

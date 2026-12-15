@@ -245,12 +245,47 @@ viewer.
 
 ## Platforms
 
-| Player                | Watch Live                                                                                                                                               |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tilecast Edge         | H.264 when its encoder probe finds a working encoder (up to `h264-720p30` for a hardware encoder, `h264-540p15` for software); otherwise `mjpeg-540p10`. |
-| Windows native Player | H.264 when its Media Foundation probe passes (up to `h264-720p15` for hardware and `h264-540p15` for software); otherwise `mjpeg-360p8`.                 |
-| Android Player        | `mjpeg-360p8`. H.264 through MediaCodec is a separate change.                                                                                            |
-| Linux Legacy          | `mjpeg-360p8`, unchanged. Linux Legacy (Electron) does not get H.264.                                                                                    |
+| Player                | Watch Live                                                                                                                                                                             |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tilecast Edge         | H.264 when its encoder probe finds a working encoder (up to `h264-720p30` for a hardware encoder, `h264-540p15` for software); otherwise `mjpeg-540p10`.                               |
+| Windows native Player | H.264 when its Media Foundation probe passes (up to `h264-720p15` for hardware and `h264-540p15` for software); otherwise `mjpeg-360p8`.                                               |
+| Android Player        | `mjpeg-360p8`. H.264 through MediaCodec is a separate change.                                                                                                                          |
+| Linux Legacy          | `mjpeg-360p8`, unchanged. Linux Legacy (Electron) does not get H.264.                                                                                                                  |
+| Browser Player        | Only while capture is on in the Browser Companion. H.264 through WebCodecs when its probe passes (`h264-720p15` for hardware, `h264-540p15` for any encoder); otherwise `mjpeg-360p8`. |
+
+### Browser encoder
+
+The Browser Player streams its own tab, which the Browser Companion gives it
+after a person turns capture on ([Browser Companion
+architecture](browser-companion.md#tab-capture)). It opens the Player socket
+only while capture is on, so the Screen is `online` only then. It polls
+`/api/v1/player/live-stream-session` every 15 seconds, or every 5 seconds
+while a session is active, and wakes at once on a session-change nudge.
+
+The browser chooses the WebCodecs encoder. A hardware encoder can emit plain
+Baseline although `avc1.42e01f` asks for Constrained Baseline. So the probe
+encodes one frame at each profile size with `prefer-hardware`, then with
+`prefer-software`, and offers a profile only when the keyframe has SPS, PPS,
+and an IDR, and the SPS says Constrained Baseline at level 3.1 or lower.
+`h264-720p15` needs a hardware encoder, because a software encoder at 720p
+takes CPU from playback. The Browser Player never offers `h264-720p30` or
+`mjpeg-540p10`.
+
+Each frame slot draws the tab to a canvas at the session size, with even
+sides for H.264, and encodes it in real time with an IDR about once a second.
+The Player checks the capture gate for each frame. A protected state closes
+the encoder, and the first frame after it is a keyframe from a new encoder.
+The Player drops a frame before encoding when the encoder holds more than two
+frames. Each access unit takes a sequence number and passes the same Annex B
+checks as on the server before it is sent. The socket refuses a frame when
+it already holds 2 MiB. After a refused unit, deltas wait for the next
+keyframe and the Player asks the encoder for one. An encoder that fails to
+open, reports an error, or emits a unit that fails the checks degrades the
+session at once with the next poll.
+
+The Browser Player does not run Core's output-rate windows, so it does not
+degrade for a low frame rate. A background tab gets fewer timer callbacks
+from the browser, which lowers the frame rate.
 
 ### Edge encoder
 

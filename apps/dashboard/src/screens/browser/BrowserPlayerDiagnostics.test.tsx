@@ -97,7 +97,9 @@ describe("Browser Player diagnostics card", () => {
 
   it("explains the display's absent features instead of hiding them", async () => {
     renderCard();
-    expect(await screen.findByText("Watch Live is not available")).toBeTruthy();
+    expect(
+      await screen.findByText("Watch Live and previews need capture"),
+    ).toBeTruthy();
   });
 });
 
