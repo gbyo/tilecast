@@ -12,10 +12,13 @@ declare namespace chrome {
       remove(keys: string[]): Promise<void>;
     }
     const local: Local;
+    /** Cleared when the browser restarts; survives worker suspension. */
+    const session: Local;
   }
 
   namespace runtime {
     interface MessageSender {
+      id?: string;
       tab?: tabs.Tab;
       url?: string;
       origin?: string;
@@ -29,6 +32,8 @@ declare namespace chrome {
     const lastError: { message?: string } | undefined;
     function sendMessage(message: unknown): Promise<unknown>;
     function getManifest(): { version: string };
+    function getURL(path: string): string;
+    const id: string;
   }
 
   namespace tabs {
@@ -41,6 +46,18 @@ declare namespace chrome {
       active?: boolean;
       currentWindow?: boolean;
     }): Promise<Tab[]>;
+    function sendMessage(tabId: number, message: unknown): Promise<unknown>;
+    const onRemoved: {
+      addListener(listener: (tabId: number) => void): void;
+    };
+  }
+
+  namespace tabCapture {
+    /** Needs a user invocation of the extension on the target tab. */
+    function getMediaStreamId(options: {
+      targetTabId: number;
+      consumerTabId: number;
+    }): Promise<string>;
   }
 
   namespace permissions {
