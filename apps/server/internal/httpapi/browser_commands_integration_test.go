@@ -90,7 +90,7 @@ func TestBrowserScreensAcceptOnlyTheirMatrixCommands(t *testing.T) {
 			}
 		}
 	}
-	for _, refused := range []string{"display_power_off", "clear_media_cache", "clear_website_data", "install_player_update", "restart_player_process", "run_player_self_test", "install_autostart"} {
+	for _, refused := range []string{"display_power_off", "clear_website_data", "install_player_update", "recreate_renderer", "exit_safe_mode", "install_autostart"} {
 		if _, _, err := s.queueCommand(ctx, browser, user, refused, []byte(`{}`), uuid.New()); !errors.Is(err, errCommandUnsupported) {
 			t.Fatalf("%s was queued for a Browser Player: %v", refused, err)
 		}

@@ -218,20 +218,26 @@
     },
     "commands": {
       "title": "Player commands",
-      "body": "A Browser Player runs these commands. Commands for other kinds of Player, such as restart, display control, or clearing the cache, do not apply.",
+      "body": "A Browser Player runs these commands. Commands that need the device or the display, such as restarting the device, display control, or clearing website data, do not apply.",
       "labels": {
         "sync_now": "Sync now",
         "reload_playback": "Reload playback",
         "identify_screen": "Identify screen",
         "retry_current_item": "Retry current item",
-        "skip_current_item": "Skip current item"
+        "skip_current_item": "Skip current item",
+        "clear_media_cache": "Clear media cache",
+        "run_player_self_test": "Run self-test",
+        "restart_player_process": "Restart Player"
       },
       "details": {
         "sync_now": "Refreshes the manifest, configuration, and content the server selected.",
         "reload_playback": "Starts the current content again.",
         "identify_screen": "Shows the Screen name on the display for 30 seconds.",
         "retry_current_item": "Restarts the item on screen.",
-        "skip_current_item": "Moves to the next item."
+        "skip_current_item": "Moves to the next item.",
+        "clear_media_cache": "Removes cached media that the current content and its prepared schedule do not need.",
+        "run_player_self_test": "Checks storage, the media cache, the display, the Server connection, and the configuration.",
+        "restart_player_process": "Loads the Player page again."
       }
     }
   },

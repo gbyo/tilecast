@@ -320,15 +320,24 @@ Studio offers only these command types for a Browser Screen.
 
 <!-- browser-commands:start -->
 
-| Command                                   | Detail                                                              |
-| ----------------------------------------- | ------------------------------------------------------------------- |
-| `sync_now` (Sync now)                     | Refreshes the manifest, the configuration and the server selection. |
-| `reload_playback` (Reload playback)       | Activates the current content again from the start.                 |
-| `identify_screen` (Identify screen)       | Shows the Screen name through the shared Runtime.                   |
-| `retry_current_item` (Retry current item) | Asks the shared Runtime to restart the item on screen.              |
-| `skip_current_item` (Skip current item)   | Advances to the next item only during independent playback.         |
+| Command                                   | Detail                                                                                           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `sync_now` (Sync now)                     | Refreshes the manifest, the configuration and the server selection.                              |
+| `reload_playback` (Reload playback)       | Activates the current content again from the start.                                              |
+| `identify_screen` (Identify screen)       | Shows the Screen name through the shared Runtime.                                                |
+| `retry_current_item` (Retry current item) | Asks the shared Runtime to restart the item on screen.                                           |
+| `skip_current_item` (Skip current item)   | Advances to the next item only during independent playback.                                      |
+| `clear_media_cache` (Clear media cache)   | Removes cached media that the current content and its prepared schedule do not need.             |
+| `run_player_self_test` (Run self-test)    | Checks local storage, the media cache, the Runtime, the Server connection and the configuration. |
+| `restart_player_process` (Restart Player) | Reports the result, then loads the Player page again.                                            |
 
 <!-- browser-commands:end -->
+
+`restart_player_process` stores its result and reports it before the page loads again.
+If the report fails, the page loads again and reports the stored result after the reload.
+`clear_media_cache` removes only objects that no activation and no preparation pins.
+The current activation and its prepared agenda pin their objects.
+`run_player_self_test` reports the same parts and states as the native self-test: `state`, `cache`, `renderer`, `server` and `config`.
 
 ## Validation
 

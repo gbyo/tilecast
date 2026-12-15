@@ -35,11 +35,14 @@ var browserCapabilities = []BrowserCapability{
 }
 
 var browserCommands = map[string]bool{
-	"sync_now":           true,
-	"reload_playback":    true,
-	"identify_screen":    true,
-	"retry_current_item": true,
-	"skip_current_item":  true,
+	"sync_now":               true,
+	"reload_playback":        true,
+	"identify_screen":        true,
+	"retry_current_item":     true,
+	"skip_current_item":      true,
+	"clear_media_cache":      true,
+	"run_player_self_test":   true,
+	"restart_player_process": true,
 }
 
 // BrowserCapabilities returns a copy of the Browser Player capability matrix.
@@ -59,5 +62,8 @@ func BrowserSupportedCommands() []string {
 		"identify_screen",
 		"retry_current_item",
 		"skip_current_item",
+		"clear_media_cache",
+		"run_player_self_test",
+		"restart_player_process",
 	}
 }

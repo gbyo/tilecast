@@ -130,6 +130,24 @@ describe("verified browser content store", () => {
     expect(h.bytes.size).toBe(2);
   });
 
+  it("clears only unpinned objects on request", async () => {
+    const h = harness(100);
+    const active = claim("aaaa"),
+      preparing = claim("bbbb"),
+      idle = claim("cccccc");
+    await h.store.prepare(active, async () => new Response("aaaa"));
+    await h.store.prepare(preparing, async () => new Response("bbbb"));
+    await h.store.prepare(idle, async () => new Response("cccccc"));
+    h.metadata.get(active.digest)!.pins = ["active"];
+    h.metadata.get(preparing.digest)!.pins = ["preparing:this-page"];
+    expect(await h.store.evictUnpinned()).toBe(6);
+    expect([...h.bytes.keys()].sort()).toEqual(
+      [active.digest, preparing.digest].sort(),
+    );
+    expect(h.metadata.has(idle.digest)).toBe(false);
+    expect(await h.store.evictUnpinned()).toBe(0);
+  });
+
   it("releases preparation pins left by an ended page so the cache can evict", async () => {
     const h = harness(10);
     const abandoned = claim("aaaa"),
