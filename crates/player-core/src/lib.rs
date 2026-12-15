@@ -155,7 +155,7 @@ use supervisor::{SupervisorState, is_meaningful};
 pub use telemetry::{TELEMETRY_INTERVAL, TelemetryGauges, TelemetryHost, TelemetryTick};
 pub use watch_live::{
     DowngradeMonitor, EncodedChunkSink, EncodedVideoChunk, EncoderConfig, EncoderSample, LiveEncoder,
-    fit_encoder_dimensions,
+    ensure_parameter_sets, fit_encoder_dimensions, is_baseline_keyframe,
 };
 
 use player_state::StateDb;
