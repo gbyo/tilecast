@@ -37,6 +37,7 @@ import {
   TilecastWidgetElement,
   emptyState,
   toFiniteNumber,
+  cssProps,
 } from "@tilecast/widget-kit";
 import {
   barRects,
@@ -452,7 +453,7 @@ export class TilecastChartWidget extends TilecastWidgetElement<
                   html`<span
                     ><span
                       class="chart-swatch"
-                      style="background:${entry.color}"
+                      style=${cssProps({ background: entry.color })}
                     ></span
                     >${entry.label}</span
                   >`,

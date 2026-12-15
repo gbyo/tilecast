@@ -360,12 +360,12 @@ The fullscreen `ComponentWidgetSurface` resolves `prepare()` when the mount is `
 
 - Elements use Shadow DOM and Lit static `styles`. Lit adopts them as constructed stylesheets (`adoptedStyleSheets`).
 - The runtime CSP stays `style-src 'self'` with no `unsafe-inline`. The runtime refuses to mount a V2 Widget when the engine does not support adopted stylesheets, and reports `widget_styles_unsupported`. It does not fall back to `<style>` elements.
-- Dynamic values use typed properties and CSS custom properties set through the CSSOM (`style.setProperty`). No code passes an input string to `unsafeCSS` or to a `style` attribute.
+- Dynamic values use typed properties and CSS custom properties set through the CSSOM (`style.setProperty`). No code passes an input string to `unsafeCSS` or to a `style` attribute. In a template, bind `style=${cssProps({ ... })}` from `@tilecast/widget-kit`. Lit's `styleMap` is not a substitute: its first render writes the attribute string, which the CSP refuses, so the value never applies on a Player even though jsdom, Storybook and Studio show it. `widgetctl check` rejects any other `style` binding in `runtime/`.
 - Layout uses CSS container queries on the Widget's own box (`container-type: size`) and container units. `ResizeObserver` is only for SVG scale and text-fit measurement.
 - `WidgetTheme` is a bounded set of validated colors plus a scheme (`TILECAST_DISPLAY_THEME` in `@tilecast/widget-sdk`). `@tilecast/widget-kit` derives surfaces, muted text, separators and status colors from it in code, so every engine computes the same values. A Widget may apply an author color only when its authoring schema declares that color. An author background that changes the scheme also changes the default accent.
 - The display type scale, spacing, radii and motion durations are container-relative tokens in `@tilecast/widget-kit` (`--tc-type-display` to `--tc-type-caption`). Widgets use the bundled Geist face ("Tilecast UI" in the runtime).
 
-The conformance fixture `widget-component` fails when the element has no shadow root, when its styles are not adopted, when a container query does not apply, or when the document records a CSP violation. It runs on Electron and WPE.
+The conformance fixture `widget-component` fails when the element has no shadow root, when its styles are not adopted, when a container query does not apply, or when the document records a CSP violation. The `widget-catalog` fixture renders every bundled Widget's `default` fixture, discovered from the manifests, under the same checks: the configuration is compiled through the manifest's `configTemplate` and the wall clock and regional context follow the fixture. Both run on the Chromium reference engine, WPE, WebView2 and the Android emulator.
 
 ## 10. Studio preview and authoring
 

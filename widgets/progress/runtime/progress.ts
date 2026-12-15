@@ -39,6 +39,7 @@ import {
   emptyState,
   toFiniteNumber,
   type NumericDisplayStyle,
+  cssProps,
 } from "@tilecast/widget-kit";
 
 export const PROGRESS_STYLES = ["bar", "ring", "thermometer"] as const;
@@ -449,7 +450,7 @@ export class TilecastProgressWidget extends TilecastWidgetElement<
         role="img"
         aria-label=${`${view.valueText}, ${view.percentText}`}
       >
-        <div class="bar-fill" style="width:${fill}%"></div>
+        <div class="bar-fill" style=${cssProps({ width: `${fill}%` })}></div>
       </div>`;
   }
 
@@ -518,7 +519,10 @@ export class TilecastProgressWidget extends TilecastWidgetElement<
       }
       <div class="thermo-wrap">
         <div class="thermo-tube" role="img" aria-label=${label}>
-          <div class="thermo-fill" style="height:${fill}%"></div>
+          <div
+            class="thermo-fill"
+            style=${cssProps({ height: `${fill}%` })}
+          ></div>
         </div>
         <div class="thermo-side">
           <div class="progress-main">${view.valueText}</div>
