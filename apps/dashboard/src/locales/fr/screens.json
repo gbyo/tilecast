@@ -77,8 +77,6 @@
     "recoveryDisabled": "La récupération gérée est désactivée.",
     "lastRecovered": "Dernière récupération : {{time}}",
     "recoveryFailed": "Impossible de charger ou de mettre à jour la récupération gérée. Vérifiez votre connexion et réessayez.",
-    "monitorTitle": "Surveillance du navigateur Player",
-    "captureUnsupported": "Regarder en direct et les captures d'écran ne sont pas disponibles dans le navigateur Player. L'état de lecture et l'activité restent disponibles.",
     "serverUpdates": "Géré par serveur",
     "diagnostics": {
       "title": "Navigateur Player",
@@ -214,7 +212,7 @@
         },
         "watchLive": {
           "title": "Regarder en direct n'est pas disponible",
-          "body": "Un navigateur ne peut pas capturer son propre affichage. L'état de lecture et l'activité restent disponibles."
+          "body": "Browser Player ne diffuse pas encore Regarder en direct. Les aperçus et les instantanés fonctionnent quand la capture est activée dans Tilecast Browser Companion sur l'ordinateur du lecteur."
         }
       }
     },
@@ -1641,14 +1639,16 @@
     },
     "unavailable": {
       "protected": "L'aperçu est mis en pause lorsqu'un écran de lecteur protégé est ouvert.",
-      "notYet": "Un aperçu n'est pas encore disponible sur ce lecteur."
+      "notYet": "Un aperçu n'est pas encore disponible sur ce lecteur.",
+      "captureOff": "La capture est désactivée sur ce Browser Player."
     },
     "age": {
       "seconds": "Il y a {{value}}",
       "minutes": "Il y a {{value}}m",
       "hours": "Il y a {{value}}h",
       "days": "Il y a {{value}}d"
-    }
+    },
+    "captureOff": "Activez la capture dans Tilecast Browser Companion sur l'ordinateur du lecteur. La capture s'arrête quand la page du lecteur se recharge ou que le navigateur redémarre."
   },
   "snapshots": {
     "label": "Historique des instantanés",

@@ -77,8 +77,6 @@
     "recoveryDisabled": "A recuperação gerenciada está desativada.",
     "lastRecovered": "Última recuperação: {{time}}",
     "recoveryFailed": "Não foi possível carregar ou atualizar a recuperação gerenciada. Verifique sua conexão e tente novamente.",
-    "monitorTitle": "Monitoramento do navegador Player",
-    "captureUnsupported": "Assista ao vivo e as capturas de tela não estão disponíveis no navegador Player. O status de reprodução e a atividade permanecem disponíveis.",
     "serverUpdates": "Gerenciado por servidor",
     "diagnostics": {
       "title": "Navegador Player",
@@ -214,7 +212,7 @@
         },
         "watchLive": {
           "title": "Assistir ao vivo não está disponível",
-          "body": "Um navegador não pode capturar sua própria exibição. O status de reprodução e a atividade permanecem disponíveis."
+          "body": "O Browser Player ainda não transmite Assistir ao vivo. As pré-visualizações e os instantâneos funcionam quando a captura está ligada no Tilecast Browser Companion no computador do player."
         }
       }
     },
@@ -1641,14 +1639,16 @@
     },
     "unavailable": {
       "protected": "A visualização é pausada enquanto a tela protegida do player está aberta.",
-      "notYet": "Uma prévia ainda não está disponível neste player."
+      "notYet": "Uma prévia ainda não está disponível neste player.",
+      "captureOff": "A captura está desligada neste Browser Player."
     },
     "age": {
       "seconds": "{{value}}s atrás",
       "minutes": "{{value}}m atrás",
       "hours": "{{value}}h atrás",
       "days": "{{value}}d atrás"
-    }
+    },
+    "captureOff": "Ligue a captura no Tilecast Browser Companion no computador do player. A captura para quando a página do player é recarregada ou o navegador reinicia."
   },
   "snapshots": {
     "label": "Histórico de instantâneos",

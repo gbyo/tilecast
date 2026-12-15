@@ -230,7 +230,7 @@ The unmanaged `/player/` route keeps its own manifest and identity.
 | Identify, retry, skip, sync and reload    | Supported         | The Browser Player runs the commands listed under Commands.                                                                                                           |
 | Installed app                             | Supported         | Chrome and Microsoft Edge can install each Browser Player as its own app.                                                                                             |
 | Synchronized playback                     | Not supported     | The Browser Player does not produce shared timeline anchors.                                                                                                          |
-| Watch Live and screenshots                | Not supported     | A browser cannot capture its own display without a user prompt.                                                                                                       |
+| Watch Live and screenshots                | Conditional       | Previews and snapshots need the Tilecast Browser Companion, with capture turned on at the player each time the page loads. Watch Live is not supported yet.           |
 | Websites and YouTube                      | Not supported     | Browser Player v1 has no isolated Website surface. The browser frame boundary is not weakened.                                                                        |
 | Display control (CEC and DDC)             | Not supported     | A web page cannot control the display.                                                                                                                                |
 | Device restart                            | Not supported     | A web page cannot restart the device.                                                                                                                                 |
@@ -281,8 +281,29 @@ Future runtime extensions need isolated execution or a separate origin.
 The Player aggregates a small capability-provider registry: each provider describes its current capability set and invokes typed operations, the heartbeat repeats the merged set, and persistent commands outside the static matrix route through the registry when a provider covers them.
 The optional Tilecast Browser Companion extension contributes additional providers after an explicit per-origin grant.
 Runtime behavior must not depend on a platform name or extension presence flag.
-Browser Player v1 must report capture and Watch Live as unsupported.
+The Browser Player must report Watch Live as unsupported. It captures previews only through the Companion, as [Capture](#capture) tells.
 See [Browser Companion architecture](browser-companion.md) and [Player capabilities](player-capabilities.md).
+
+## Capture
+
+The Browser Player captures previews only from its own tab, and only after a person turns capture on in the Tilecast Browser Companion at the player.
+Without the Companion, or with capture off, the Player sends the failure status `capture_not_authorized` and no image. Studio tells the operator to turn capture on at the player.
+
+The Player polls `GET /api/v1/player/preview-session` every 15 seconds. While Studio holds a preview lease, it captures every 20 seconds, or at once when the lease asks for a capture.
+It uploads to `POST /api/v1/player/preview` through its Browser session, with the same fields and limits as other Players ([Live previews](live-previews.md)).
+The Server accepts a Browser session on these two preview routes. It does not accept a Browser session on `/api/v1/player/live-stream-session`.
+A still is at most 960 × 540 pixels and 500 KiB. The Player does not enlarge a smaller tab. It tries JPEG at lower quality, then at a smaller size, before it reports `capture_out_of_bounds`.
+
+The Player decides what it may capture from the messages it sends to the Runtime, before the Runtime shows them:
+
+- Setup, pairing, safe mode, and external presentation send `protected_state` and no image.
+- The identify overlay sends `protected_state` for its duration.
+- After a protected state ends, the Player waits 1 second before it captures again.
+- Before the Player shows a first state, it sends `nothing_shown`.
+
+The Player checks this before and after it encodes a still.
+The still is the presented pixels of the tab. The Player does not draw an approximation of the page.
+When the Companion withdraws `capture.tab`, the Player stops the tracks at once.
 
 ## Implementation status
 

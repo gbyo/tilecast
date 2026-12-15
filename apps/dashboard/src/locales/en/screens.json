@@ -77,8 +77,6 @@
     "recoveryDisabled": "Managed recovery is disabled.",
     "lastRecovered": "Last recovery: {{time}}",
     "recoveryFailed": "Could not load or update managed recovery. Check your connection and try again.",
-    "monitorTitle": "Browser Player monitoring",
-    "captureUnsupported": "Watch Live and screenshots are unavailable in Browser Player. Playback status and Activity remain available.",
     "serverUpdates": "Managed by server",
     "diagnostics": {
       "title": "Browser Player",
@@ -214,7 +212,7 @@
         },
         "watchLive": {
           "title": "Watch Live is not available",
-          "body": "A browser cannot capture its own display. Playback status and Activity remain available."
+          "body": "Browser Player does not stream Watch Live yet. Previews and snapshots work when capture is on in the Tilecast Browser Companion on the player's computer."
         }
       }
     },
@@ -1604,14 +1602,16 @@
     },
     "unavailable": {
       "protected": "Preview is paused while a protected player screen is open.",
-      "notYet": "A preview is not available from this player yet."
+      "notYet": "A preview is not available from this player yet.",
+      "captureOff": "Capture is off on this Browser Player."
     },
     "age": {
       "seconds": "{{value}}s ago",
       "minutes": "{{value}}m ago",
       "hours": "{{value}}h ago",
       "days": "{{value}}d ago"
-    }
+    },
+    "captureOff": "Turn on capture in the Tilecast Browser Companion on the player's computer. Capture stops when the player page reloads or the browser restarts."
   },
   "snapshots": {
     "label": "Snapshot history",

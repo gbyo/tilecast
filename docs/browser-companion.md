@@ -56,10 +56,20 @@ protocol version, the connection identity, the message shape, and the
 payload bounds: 32 KiB per message, 4 KiB per invoke input, 128
 characters per identifier. Anything unexpected is dropped silently.
 
+A result can carry `data`: at most 8 string entries, each key 1 to 32
+letters or digits that starts with a lowercase letter, each value at
+most 512 characters.
+
 The content script runs isolated, top-frame only, on a granted origin
-under `/player/*`. It relays validated page messages to the service
+under `/player/*`. It runs at `document_start`, before the Player page
+listens, so it sends hello every 250 ms until the page answers, for at
+most 20 seconds. The page answers only the first hello of a connection.
+The content script relays validated page messages to the service
 worker over `chrome.runtime` messaging and posts validated answers
-back. It touches no tabs, no fetch, and no script execution.
+back. The worker can also push a `described` message when its
+capability set changes. The content script accepts a push only from
+its own extension, not from a tab, and only for its current
+connection. It touches no tabs, no fetch, and no script execution.
 
 The service worker answers describe from its provider table and
 invokes only described capabilities. It validates the granted origin,
@@ -75,11 +85,54 @@ every wake. Nothing depends on a global variable surviving.
 
 ## Providers
 
-The provider table is empty in this foundation: the first real
-Companion capability ships with an actual product need. Providers
-describe versioned Player capabilities and invoke typed operations;
-they never see extension APIs. Tests register fakes to prove the
-bridge on both sides.
+Providers describe versioned Player capabilities and invoke typed
+operations. They never see extension APIs. The worker gives each call
+the connection, the tab, and the origin. The Companion ships one
+provider, tab capture.
+
+## Tab capture
+
+The tab capture provider lets the Browser Player capture its own tab
+for Studio previews and snapshots. The extension requests the
+`tabCapture` permission. It does not request `<all_urls>`,
+`desktopCapture`, or Native Messaging.
+
+Chrome gives a tab stream ID only after the user invokes the extension.
+The user opens the popup on the player tab and selects "Turn on
+capture". The popup requests a stream ID for that tab, with that tab
+as the consumer, and gives it to the worker. A remote command cannot
+start capture. The page cannot start capture without the popup.
+
+The worker keeps one grant for each tab, in session storage, bound to
+the live connection of that tab. It then pushes a `described` message
+with `capture.tab` version 1 (provider `tab_capture`) to that
+connection only. The page invokes `capture.tab`:
+
+| Action   | Result                                                                                                                                                                |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `claim`  | The stream ID in `data.streamId`, one time only. A second claim gets `capture_grant_used`. A claim more than 10 seconds after the grant gets `capture_grant_expired`. |
+| `active` | The worker records that capture runs.                                                                                                                                 |
+| `ended`  | The worker removes the grant and records the reason.                                                                                                                  |
+
+With no grant the result is `capture_not_granted`. The page opens the
+stream with `getUserMedia` and the tab media source. The stream shows
+only the presented pixels of that tab, including cross-origin frames.
+Frames never go through the Companion protocol. The page encodes stills
+and uploads them through its own Browser session
+([Browser Player capture](browser-player.md#capture)).
+
+The worker withdraws `capture.tab` and removes the grant when:
+
+- the user selects "Turn off capture" or disconnects the origin;
+- the page reloads or navigates, because the new connection replaces the old one;
+- the page says goodbye or ends the capture;
+- the tab closes;
+- the browser restarts, because session storage does not persist.
+
+A withdrawn capability makes the page stop its tracks at once. The
+popup shows the reason. The worker keeps at most 32 ended records.
+The capability does not go into the heartbeat capability report: the
+Browser Player uses it for its own previews.
 
 If native functionality ever needs a daemon, the path stays ordinary:
 Browser Player to Companion provider to extension service worker to

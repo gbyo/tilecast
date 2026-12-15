@@ -91,9 +91,10 @@ No generic `chrome.*`, tabs, fetch, or script RPC exists.
 
 The service worker is ephemeral. Origin and connection configuration
 persist in extension storage, listeners register synchronously, and
-state rebuilds from storage on every wake. The provider table is empty
-in this foundation: the first real Companion capability ships with an
-actual product need.
+state rebuilds from storage on every wake. The Companion's one provider,
+tab capture, serves the Browser Player itself: the Player keeps
+`capture.tab` out of its capability report and uses it for previews.
+See [Browser Companion architecture](browser-companion.md#tab-capture).
 
 If native functionality ever needs a daemon, the path stays ordinary:
 Browser Player to Companion provider to extension service worker to

@@ -6,6 +6,7 @@ import {
   previewAge,
   previewRailPhase,
   previewRailState,
+  previewUnavailableMessage,
   rendererStartupFailure,
 } from "./livePreviewState";
 
@@ -56,6 +57,20 @@ describe("livePreviewState", () => {
         imageAvailable: false,
       }),
     ).toBe("capture-error");
+  });
+
+  it("shows a Browser Player with capture off as unavailable, not failed", () => {
+    expect(
+      livePreviewState(screen, {
+        ...preview,
+        status: "capture_error",
+        imageAvailable: false,
+        captureFailureStatus: "capture_not_authorized",
+      }),
+    ).toBe("unavailable");
+    expect(previewUnavailableMessage("capture_not_authorized")).toBe(
+      "Capture is off on this Browser Player.",
+    );
   });
 });
 

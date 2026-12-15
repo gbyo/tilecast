@@ -3507,20 +3507,12 @@ export function ScreenDetailPage() {
               <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(18rem,0.75fr)]">
                 {__PUBLIC_DEMO__ ? (
                   <SimulatedPreview item={plan.data?.current?.selected} />
-                ) : screen.platform === "browser" ? (
-                  <Card size="sm">
-                    <CardHeader>
-                      <CardTitle>{t("browser.monitorTitle")}</CardTitle>
-                    </CardHeader>
-                    <CardContent className="text-sm text-muted-foreground">
-                      {t("browser.captureUnsupported")}
-                    </CardContent>
-                  </Card>
                 ) : (
                   <LivePreviewPanel
                     screenId={id}
                     health={reliability.data?.playerHealth}
                     onOpenHistory={() => setDetailPanel("snapshots", true)}
+                    watchLive={screen.platform !== "browser"}
                   />
                 )}
                 <Card size="sm" className="min-w-0">
