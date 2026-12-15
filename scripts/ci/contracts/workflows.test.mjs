@@ -368,6 +368,35 @@ test("Extended validation runs on a schedule and on demand, and never gates", ()
   });
 });
 
+test("extended Android validation exercises Core on the installed APK", () => {
+  const job = workflow("ci-android.yml").jobs["core-host-boot"];
+  const run = job.steps.find((step) =>
+    step.with?.script?.includes("connectedDebugAndroidTest"),
+  );
+  assert.match(
+    run.with.script,
+    /class=org\.tilecast\.player\.core\.CoreHostQualification"/,
+  );
+  assert.match(run.with.script, /dumpsys webviewupdate/);
+  assert.match(job.steps.at(-1).with.path, /android-core-engine\.txt/);
+  const root =
+    "apps/player-android/app/src/androidTest/java/org/tilecast/player/core";
+  const suite = readFileSync(`${root}/CoreHostQualification.kt`, "utf8");
+  const classes = [...suite.matchAll(/(\w+DeviceTest)::class/g)].map(
+    (m) => m[1],
+  );
+  // The executable Widget test needs a separately qualified frame ABI.
+  const { externalWidgetRuntime } = JSON.parse(
+    readFileSync("apps/player-android/renderer-profile.json", "utf8"),
+  );
+  const expected = readdirSync(root).filter(
+    (name) =>
+      name.endsWith("DeviceTest.kt") &&
+      (externalWidgetRuntime.qualified || name !== "WidgetFrameDeviceTest.kt"),
+  );
+  assert.deepEqual(classes.map((name) => name + ".kt").sort(), expected.sort());
+});
+
 test("the visual suite skips itself inside a seeded schedule window", () => {
   const browser = workflow("validate-browser.yml");
   const steps = browser.jobs.validate.steps;

@@ -130,6 +130,32 @@ const widgetManifest = (): Record<string, unknown> => {
   };
 };
 
+const PLUGIN_FRAME_BODY = "<!doctype html><html><body>badge</body></html>";
+const PLUGIN_FRAME_DIGEST = createHash("sha256")
+  .update(PLUGIN_FRAME_BODY)
+  .digest("hex");
+const PLUGIN_FRAME_PATH =
+  "/api/v1/player/packages/acme.presence/plugins/badge/frame";
+const externalPlugin = (state: Record<string, unknown>) => ({
+  id: "acme.presence.badge",
+  type: "external_plugin",
+  version: 1,
+  definitionVersion: 1,
+  package: {
+    packageId: "acme.presence",
+    packageDigest: `sha256:${"f".repeat(64)}`,
+    contributionId: "acme.presence.badge",
+    frame: {
+      sha256: PLUGIN_FRAME_DIGEST,
+      fileSize: PLUGIN_FRAME_BODY.length,
+      downloadPath: PLUGIN_FRAME_PATH,
+    },
+  },
+  runtime: { tier: "live", surfaces: ["strip.bottom"] },
+  state,
+  validUntil: new Date(clock.ms + 120_000).toISOString(),
+});
+
 function server(
   selectedPlaylist: string | null,
   windows: Windows = {},
@@ -179,6 +205,8 @@ function server(
     if (failing && path.includes(failing))
       return new Response("nope", { status: 500 });
     if (path === FRAME_PATH) return new Response(FRAME_BODY, { status: 200 });
+    if (path === PLUGIN_FRAME_PATH)
+      return new Response(PLUGIN_FRAME_BODY, { status: 200 });
     const n = [1, 2, 3, 4, 5, 6, 7, 8].find((value) =>
       path.includes(id(value)),
     )!;
@@ -407,5 +435,133 @@ describe("activation stability", () => {
     expect(first.plan.validUntil?.toISOString()).toBe(opens);
     clock.ms += 120_000;
     expect((await h.reconcile()).changed).toBe(true);
+  });
+});
+
+describe("plugin-only refresh", () => {
+  const withPlugins = (
+    version: number,
+    plugins: unknown[],
+    extra: Record<string, unknown> = {},
+  ) => ({
+    ...manifest(version),
+    generatedAt: `2026-10-01T00:00:0${version}Z`,
+    plugins,
+    ...extra,
+  });
+
+  it("keeps the activation and its grants when only plugin state changes", async () => {
+    const h = await setup(PLAYLIST_A);
+    h.remote.manifestSequence([
+      withPlugins(1, [externalPlugin({ count: 1 })]),
+      withPlugins(2, [externalPlugin({ count: 2 })]),
+    ]);
+    const first = await h.reconcile();
+    expect(first.changed && first.pluginOnly).toBeFalsy();
+    expect(h.remote.downloads).toContain(PLUGIN_FRAME_PATH);
+    const before = await loadActivation(h.database, "slot");
+    const frameUri = before!.plugins.pluginFrames![0]!.uri;
+    expect(frameUri).toMatch(/^\/player\/plugin-frame\/1\//);
+    expect(await activeGrant(h.database, frameUri)).toMatchObject({
+      kind: "plugin-frame",
+      digest: PLUGIN_FRAME_DIGEST,
+    });
+    h.remote.downloads.length = 0;
+
+    const second = await h.reconcile();
+    expect(second.changed && second.pluginOnly).toBe(true);
+    // The frame is verified on disk; nothing is downloaded again.
+    expect(h.remote.downloads).toEqual([]);
+    const after = await loadActivation(h.database, "slot");
+    expect(after!.activationId).toBe(before!.activationId);
+    expect(after!.generation).toBe(before!.generation);
+    expect(after!.presentation).toEqual(before!.presentation);
+    expect(after!.plugins.pluginFrames![0]!.uri).toBe(frameUri);
+    expect((after!.plugins.plugins[0] as { state: unknown }).state).toEqual({
+      count: 2,
+    });
+    expect(after!.policy?.manifestVersion).toBe(2);
+    expect(h.memoryState.manifestVersion).toBe(2);
+    expect(h.memoryState.generation).toBe(1);
+    for (const binding of before!.presentation.projection!.media)
+      expect(await activeGrant(h.database, binding.uri)).toMatchObject({
+        kind: "media",
+      });
+  });
+
+  it("repairs evicted media before committing a plugin-only revision", async () => {
+    const h = await setup(PLAYLIST_A);
+    const update = withPlugins(2, [externalPlugin({ count: 2 })]);
+    h.remote.manifestSequence([
+      withPlugins(1, [externalPlugin({ count: 1 })]),
+      update,
+      update,
+    ]);
+    await h.reconcile();
+    const before = await loadActivation(h.database, "slot");
+    h.memory.bytes.delete(digestOf(1));
+    h.remote.fail(id(1));
+    await expect(h.reconcile()).rejects.toThrow();
+    expect(await loadActivation(h.database, "slot")).toEqual(before);
+    expect(h.memoryState.manifestVersion).toBe(1);
+    h.remote.fail(undefined);
+    h.remote.downloads.length = 0;
+    const repaired = await h.reconcile();
+    expect(repaired.changed && repaired.pluginOnly).toBe(true);
+    expect(h.remote.downloads).toEqual([asset(1).downloadPath]);
+    expect(h.memory.bytes.has(digestOf(1))).toBe(true);
+    expect(repaired.changed && repaired.activation.presentation).toEqual(
+      before!.presentation,
+    );
+  });
+
+  it("never uses a plugin refresh to reauthorize an invalidated activation", async () => {
+    const h = await setup(PLAYLIST_A);
+    await h.reconcile();
+    const before = await loadActivation(h.database, "slot");
+    h.memoryState.key = "";
+    const next = await h.reconcile();
+    expect(next.changed).toBe(true);
+    expect(next.changed && next.pluginOnly).toBeFalsy();
+    expect(next.changed && next.activation.activationId).not.toBe(
+      before!.activationId,
+    );
+  });
+
+  it("removes a surface without a new activation and revokes its frame grant", async () => {
+    const h = await setup(PLAYLIST_A);
+    h.remote.manifestSequence([
+      withPlugins(1, [externalPlugin({ count: 1 })]),
+      withPlugins(2, []),
+    ]);
+    await h.reconcile();
+    const before = await loadActivation(h.database, "slot");
+    const frameUri = before!.plugins.pluginFrames![0]!.uri;
+    const second = await h.reconcile();
+    expect(second.changed && second.pluginOnly).toBe(true);
+    const after = await loadActivation(h.database, "slot");
+    expect(after!.activationId).toBe(before!.activationId);
+    expect(after!.plugins.pluginFrames).toBeUndefined();
+    expect(await activeGrant(h.database, frameUri)).toBeUndefined();
+  });
+
+  it("activates again when anything but the plugin snapshot changes", async () => {
+    const h = await setup(PLAYLIST_A);
+    const changed = manifest(2);
+    changed.playlists[0] = { ...changed.playlists[0]!, name: "Renamed" };
+    h.remote.manifestSequence([
+      withPlugins(1, [externalPlugin({ count: 1 })]),
+      {
+        ...changed,
+        plugins: [externalPlugin({ count: 2 })],
+      },
+    ]);
+    await h.reconcile();
+    const before = await loadActivation(h.database, "slot");
+    const second = await h.reconcile();
+    expect(second.changed).toBe(true);
+    expect(second.changed && second.pluginOnly).toBeFalsy();
+    const after = await loadActivation(h.database, "slot");
+    expect(after!.generation).toBe(before!.generation + 1);
   });
 });

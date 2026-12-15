@@ -5,7 +5,7 @@
  */
 import { LitElement, html, nothing, type PropertyValues } from "lit";
 import { classMap } from "lit/directives/class-map.js";
-import { cssProps } from "./css-props";
+import { cssProps } from "@tilecast/widget-kit";
 import { pairingQrDataUri } from "./pairing-qr";
 import type {
   DiscoveredServerV1,

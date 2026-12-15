@@ -323,7 +323,7 @@ func (s *Service) Heartbeat(ctx context.Context, principal DevicePrincipal, hear
 	if len(heartbeat.CommissioningState) > 40 || len(heartbeat.CommissioningStep) > 80 || len(heartbeat.UpdateReadiness) > 40 || len(heartbeat.SelfTestResult) > 120 || heartbeat.BootAttemptCount != nil && (*heartbeat.BootAttemptCount < 0 || *heartbeat.BootAttemptCount > 1000) {
 		return errors.New("heartbeat reliability metadata is invalid")
 	}
-	if len(heartbeat.PresentationSchemaVersions) > 8 || len(heartbeat.NativePresentationCapabilities) > maxPresentationCapabilities || heartbeat.WebRuntimeVersion < 0 || heartbeat.WebBundleLimitBytes < 0 {
+	if len(heartbeat.PresentationSchemaVersions) > 8 || len(heartbeat.NativePresentationCapabilities) > maxPresentationCapabilities || (heartbeat.WebRuntimeVersion != nil && *heartbeat.WebRuntimeVersion < 0) || heartbeat.WebBundleLimitBytes < 0 {
 		return errors.New("heartbeat presentation capabilities are invalid")
 	}
 	for capability, version := range heartbeat.NativePresentationCapabilities {
@@ -372,12 +372,9 @@ func (s *Service) Heartbeat(ctx context.Context, principal DevicePrincipal, hear
 	}
 	// A reduced socket status or a legacy Player may omit this entire block.
 	// Do not erase its last full report or send SQL NULL to non-null columns.
-	if heartbeat.PresentationSchemaVersions != nil || heartbeat.NativePresentationCapabilities != nil || heartbeat.WebRuntimeVersion != 0 || heartbeat.WebBundleLimitBytes != 0 {
-		var capabilities any
-		if heartbeat.NativePresentationCapabilities != nil {
-			capabilities = heartbeat.NativePresentationCapabilities
-		}
-		_, _ = s.db.Exec(ctx, `UPDATE screen_player_status SET presentation_schema_versions=COALESCE($2,presentation_schema_versions),native_presentation_capabilities=COALESCE($3::jsonb,native_presentation_capabilities),web_runtime_version=$4,web_bundle_limit_bytes=$5 WHERE screen_id=$1`, principal.ScreenID, heartbeat.PresentationSchemaVersions, capabilities, heartbeat.WebRuntimeVersion, heartbeat.WebBundleLimitBytes)
+	if heartbeat.PresentationSchemaVersions != nil || heartbeat.WebRuntimeVersion != nil || heartbeat.WebBundleLimitBytes != 0 {
+		schemas, capabilities, webRuntime := presentationReport(heartbeat)
+		_, _ = s.db.Exec(ctx, `UPDATE screen_player_status SET presentation_schema_versions=COALESCE($2,presentation_schema_versions),native_presentation_capabilities=COALESCE($3::jsonb,native_presentation_capabilities),web_runtime_version=COALESCE($4,web_runtime_version),web_bundle_limit_bytes=$5,presentation_reported_at=CASE WHEN $2::integer[] IS NULL THEN presentation_reported_at ELSE now() END WHERE screen_id=$1`, principal.ScreenID, schemas, capabilities, webRuntime, heartbeat.WebBundleLimitBytes)
 	}
 	// AirPlay capability and external-presentation status are optional Linux
 	// fields. The helper is best effort so older/non-Linux players continue to
@@ -535,4 +532,31 @@ func checkReplacementDisplayControl(ctx context.Context, tx pgx.Tx, screenID uui
 		return fmt.Errorf("display-control schedules target this screen and are supported only on Linux Players; remove them before replacing the hardware: %w", ErrConflict)
 	}
 	return nil
+}
+
+// webRemoteCapability is the remote web capability. Native Players report its
+// version as webRuntimeVersion; the Browser Player reports it in its table.
+const webRemoteCapability = "web.remote"
+
+// presentationReport returns the parts of a heartbeat's presentation report
+// to store; nil keeps the stored value. Schema versions mark a full report:
+// it replaces the schemas, the capability table and the web runtime version
+// together, so no part of an older report outlives it, and an empty list is
+// stored as an explicit report of no support. A heartbeat without schema
+// versions keeps the stored schemas and table. The Browser Player sends an
+// empty table before its Runtime is ready; that must not erase the report.
+func presentationReport(heartbeat Heartbeat) ([]int, any, *int) {
+	if heartbeat.PresentationSchemaVersions == nil {
+		return nil, nil, heartbeat.WebRuntimeVersion
+	}
+	capabilities := heartbeat.NativePresentationCapabilities
+	if capabilities == nil {
+		capabilities = map[string]int{}
+	}
+	webRuntime := heartbeat.WebRuntimeVersion
+	if webRuntime == nil {
+		version := capabilities[webRemoteCapability]
+		webRuntime = &version
+	}
+	return heartbeat.PresentationSchemaVersions, capabilities, webRuntime
 }

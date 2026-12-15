@@ -391,6 +391,23 @@ test("the native registry and the event fixture reach their consumers", () => {
   for (const area of ["player_core", "plugins", "runtime", "windows"])
     assert.equal(events[area], true, area);
 });
+test("the support snapshot reaches every native host and the matrix", () => {
+  for (const path of [
+    "packages/player-contracts/fixtures/packaged-renderer-profiles.json",
+    "scripts/generate-player-support-matrix.mjs",
+  ]) {
+    const result = affected([path]);
+    for (const area of [
+      "player_core",
+      "edge_rust",
+      "windows",
+      "android",
+      "docs",
+      "ci",
+    ])
+      assert.equal(result[area], true, `${path}: ${area}`);
+  }
+});
 test("the shared ABI constant and WPE bridge select the Runtime lane", () => {
   for (const path of [
     "crates/player-types/src/frames.rs",
@@ -917,4 +934,31 @@ test("the docs build consumes the server installer and canonical Compose file", 
     assert.equal(result.docs, true, path);
     assert.equal(result.container, true, path);
   }
+});
+
+test("the Studio preview security adapter selects the Browser Player lane", () => {
+  for (const path of [
+    "apps/server/internal/httpapi/preview_frame.go",
+    "apps/server/internal/httpapi/middleware.go",
+    "apps/dashboard/src/content/previewMedia.ts",
+    "apps/dashboard/src/content/WidgetPreviewHost.tsx",
+  ])
+    assert.ok(selected([path]).includes("browser_player"), path);
+  assert.ok(
+    !selected(["apps/server/internal/httpapi/media.go"]).includes(
+      "browser_player",
+    ),
+  );
+});
+
+test("the shared security host and corpus select the Windows lane", () => {
+  for (const path of [
+    "packages/player-contracts/fixtures/extension-security/probe.js",
+    "packages/player-runtime/conformance/security/security-host.ts",
+    "packages/player-runtime/conformance/security.mjs",
+    "packages/player-runtime/vite.security.config.ts",
+    "packages/player-runtime/src/plugins/external.ts",
+    "packages/player-runtime/src/widgets/host.ts",
+  ])
+    assert.ok(selected([path]).includes("windows"), path);
 });

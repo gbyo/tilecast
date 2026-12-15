@@ -4,7 +4,7 @@
  */
 import { LitElement, html, nothing } from "lit";
 import { classMap } from "lit/directives/class-map.js";
-import { cssProps } from "./css-props";
+import { cssProps } from "@tilecast/widget-kit";
 import type { OutsideHoursLogoV1, RuntimePresentation } from "../host/contract";
 
 type Sleep = Extract<RuntimePresentation, { state: "sleep" }>;

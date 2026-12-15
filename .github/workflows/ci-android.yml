@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       # Unit tests, lint, and the assembled APK gate pull requests. The two
-      # emulator runs each take about nine minutes and need KVM, so they run
+      # emulator runs need KVM and run
       # in Extended validation.
       validate:
         type: boolean
@@ -89,7 +89,7 @@ jobs:
         run: python3 apps/player-android/ci/check-native-alignment.py apps/player-android/app/build/outputs/apk/debug/app-debug.apk
       - name: Test Reporter
         if: ${{ !cancelled() }}
-        uses: dorny/test-reporter@v3.2.0
+        uses: dorny/test-reporter@v3.3.1
         with:
           name: Android tests
           path: apps/player-android/app/build/test-results/testDebugUnitTest/*.xml
@@ -224,7 +224,8 @@ jobs:
           if-no-files-found: ignore
 
   core-host-boot:
-    name: Android Core host boot
+    name: Android Core host qualification
+    timeout-minutes: 60
     if: ${{ inputs.host_boot }}
     runs-on: ubuntu-latest
     permissions:
@@ -296,10 +297,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: false
           script: echo "Generated Android Core host AVD snapshot."
-      # Proves the APK containing the native host boots on an emulator and
-      # the host opens Core state on-device. The device test drives the
-      # host directly.
-      - name: Core host device test on emulator
+      - name: Core host device tests on emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -315,15 +313,16 @@ jobs:
             adb shell getprop sys.boot_completed | grep -q 1
             # One line: the runner executes each script line in its own
             # shell, so a bare cd does not persist to the next line.
-            # One boot smoke, not the whole package: the qualification
-            # suite is long and runs before merge, not on every push.
-            cd apps/player-android && ./gradlew :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=org.tilecast.player.core.PlayerCoreHostDeviceTest" || { adb logcat -d -s TestRunner AndroidRuntime; exit 1; }
+            adb shell getprop ro.build.fingerprint > "$RUNNER_TEMP/android-core-engine.txt"
+            adb shell dumpsys webviewupdate | grep 'Current WebView package' >> "$RUNNER_TEMP/android-core-engine.txt"
+            cd apps/player-android && ./gradlew :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=org.tilecast.player.core.CoreHostQualification" || { adb logcat -d -s TestRunner AndroidRuntime; exit 1; }
       - name: Keep Core host device test reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: android-core-host-boot
           path: |
+            ${{ runner.temp }}/android-core-engine.txt
             apps/player-android/app/build/outputs/androidTest-results/connected
             apps/player-android/app/build/reports/androidTests/connected
-          if-no-files-found: ignore
+          if-no-files-found: error

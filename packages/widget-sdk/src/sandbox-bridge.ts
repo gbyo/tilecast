@@ -66,6 +66,13 @@ export interface SandboxMediaGrant {
   readonly assetId: string;
   readonly variantId: string;
   readonly uri: string;
+  /**
+   * The granted bytes, for hosts whose media route an opaque frame cannot
+   * reach (the Browser Player's service worker never controls a sandboxed
+   * document). The frame mints its own object URL for it, so no network
+   * source is needed. Absent means the frame loads `uri`.
+   */
+  readonly blob?: Blob;
 }
 
 /** The Widget contract, frozen for one frame lifetime or one update. */

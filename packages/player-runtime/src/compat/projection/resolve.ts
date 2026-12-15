@@ -40,6 +40,7 @@ import {
   type AvailabilityWindow,
 } from "./content-availability";
 import { projectManifestItems } from "./items";
+import { parseExternalEntry } from "../../plugins/external-entry";
 import type {
   Manifest,
   ManifestAsset,
@@ -130,6 +131,12 @@ export interface PresentationPlan {
   readonly requirements: MediaRequirement[];
   /** Exactly the verified sandbox frames this presentation can execute. */
   readonly frameRequirements: FrameRequirement[];
+  /**
+   * The verified external Plugin surface frames of the plugin snapshot,
+   * independent of the presentation's frames. Only entries the Runtime
+   * would accept at the plan instant are listed.
+   */
+  readonly pluginFrameRequirements: FrameRequirement[];
   readonly compatibility: {
     /** Component Widget types and versions the presentation uses. */
     required: Record<string, number>;
@@ -746,6 +753,8 @@ export function planPresentation(input: ResolveInput): PresentationPlan {
         a.frameDigest.localeCompare(b.frameDigest),
     );
 
+  const pluginFrameRequirements = externalPluginFrames(manifest, at);
+
   const required = Object.fromEntries(components);
   const failures: CompatibilityFailure[] = [];
   if (input.support) {
@@ -814,9 +823,51 @@ export function planPresentation(input: ResolveInput): PresentationPlan {
     selection: built.facts,
     requirements,
     frameRequirements,
+    pluginFrameRequirements,
     compatibility: { required, failures },
     validUntil,
   };
+}
+
+/**
+ * The frames of the manifest's external Plugin entries
+ * (docs/external-player-plugins.md). The download path must be the
+ * device-authenticated frame route of the entry's own package and
+ * contribution; an entry with any other path is not prepared, so the
+ * Runtime finds no grant for it and reports it.
+ */
+function externalPluginFrames(
+  manifest: Manifest,
+  at: Date,
+): FrameRequirement[] {
+  const byIdentity = new Map<string, FrameRequirement>();
+  for (const value of manifest.plugins ?? []) {
+    const entry = parseExternalEntry(value, at.getTime());
+    if (!entry) continue;
+    const { packageId, packageDigest, contributionId, frame } = entry.package;
+    const nested = contributionId.slice(packageId.length + 1);
+    if (
+      frame.downloadPath !==
+      `/api/v1/player/packages/${packageId}/plugins/${nested}/frame`
+    )
+      continue;
+    const requirement: FrameRequirement = {
+      packageId,
+      packageDigest,
+      frameDigest: frame.sha256,
+      size: frame.fileSize,
+      downloadPath: frame.downloadPath,
+    };
+    byIdentity.set(
+      JSON.stringify([packageId, packageDigest, frame.sha256]),
+      requirement,
+    );
+  }
+  return [...byIdentity.values()].sort(
+    (a, b) =>
+      a.packageId.localeCompare(b.packageId) ||
+      a.frameDigest.localeCompare(b.frameDigest),
+  );
 }
 
 /**

@@ -339,14 +339,16 @@
       "no_widget_presentation_requirements": "This selection has no Widget presentation requirements.",
       "manifest_v13_capabilities_not_reported": "This content requires manifest v13 support, but the Player has not reported capabilities.",
       "data_expiry_unsupported": "This content uses data that expires. Update the Player to a version that can remove expired data while it is offline.",
-      "widget_requirements_unsupported": "At least one Widget requirement cannot use this Player's reported profile."
+      "widget_requirements_unsupported": "At least one Widget requirement cannot use this Player's reported profile.",
+      "layout_playlist_widgets_unsupported": "This content shows Widgets in a Layout playlist zone. Update the Player to a version that supports Widgets in playlist zones."
     },
     "widgetReasons": {
       "player_capabilities_not_reported": "The Player has not reported its presentation capabilities.",
       "component_capabilities_not_reported": "This component-only Widget needs a reported Player profile.",
       "no_presentation_requirements": "This Widget has no presentation requirements.",
       "presentation_requirements_unsupported": "The selected renderer's requirements are not supported by the reported profile.",
-      "reported_requirements_supported": "The reported profile supports this Widget's selected renderer."
+      "reported_requirements_supported": "The reported profile supports this Widget's selected renderer.",
+      "layout_playlist_widgets_unsupported": "This Widget is in a Layout playlist zone, and this Player cannot show Widgets there."
     }
   },
   "playback": {
