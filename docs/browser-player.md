@@ -352,6 +352,43 @@ The Runtime reports its first evidence while it handles a presentation.
 The Host must tell the proof tracker what it presents before it sends the presentation to the Runtime.
 If the order is reversed, the tracker drops the first `item-started` report and the first item has no recorded play.
 
+## Player socket
+
+The Host opens one Player socket for its binding after the Server accepts its session.
+The socket does not depend on the Browser Companion or on capture.
+While the socket is open, the Screen status is `online`.
+Watch Live sends its frames on this socket, but it does not open or close the socket.
+The Host polls the Server every 10 seconds, with or without the socket.
+A Server nudge makes the Host poll sooner.
+
+When the socket closes, the Host connects again after 1, 2, 5, 15, then 30 seconds.
+Each delay changes by up to 20 percent at random, so Players do not all connect at the same time after a Server restart.
+A browser cannot read why a WebSocket upgrade failed.
+Thus, after three attempts that do not open, or a close with code 1008, the socket waits.
+It tries again only after the Server accepts an HTTP request from the Host.
+When the Server refuses the session, the Host closes the socket and does not connect again.
+A new binding gets a new socket.
+When the page resumes or the browser comes online again, the Host connects at once.
+The socket closes on `pagehide`.
+
+## Progress and telemetry
+
+The Host uses the progress rule of Player Core, `packages/player-contracts/fixtures/progress-evidence.json`.
+Player Core and the Browser Player run this file in their tests.
+Only evidence for the presented activation counts.
+Liveness reports count only for content that has no better signal.
+An empty Widget and a Layout zone declaration never count.
+A heartbeat, an open socket, a timer, or a successful request is not progress.
+The Host counts evidence only while the page is visible, not frozen, authorized, and anchored to the Server clock.
+A new activation starts with no progress.
+
+Each minute, the Host puts one sample for `POST /api/v1/player/telemetry` in a queue.
+The sample has `lastMeaningfulProgressAt`, the renderer state, the current item, storage values, and the time with and without the socket.
+Playback in a hidden or frozen page counts as stalled time.
+The queue keeps the 15 newest samples while the Server is not available.
+A sample that the Server refuses as not valid is discarded.
+A new binding discards the queue.
+
 ## Origin and extensions
 
 Only trusted bundled first-party runtime plugins may execute in the Player origin.
@@ -360,7 +397,7 @@ Future runtime extensions need isolated execution or a separate origin.
 The Player aggregates a small capability-provider registry: each provider describes its current capability set and invokes typed operations, the heartbeat repeats the merged set, and persistent commands outside the static matrix route through the registry when a provider covers them.
 The optional Tilecast Browser Companion extension contributes additional providers after an explicit per-origin grant.
 Runtime behavior must not depend on a platform name or extension presence flag.
-Browser Player v1 must report capture and Watch Live as unsupported.
+Capture and Watch Live need the Browser Companion and a capture grant that a person gives at the player.
 See [Browser Companion architecture](browser-companion.md) and [Player capabilities](player-capabilities.md).
 
 ## Implementation status
@@ -373,6 +410,9 @@ Implemented. Unit tests cover each item. Chromium end-to-end tests cover authent
 - Activity and proof of play, with a durable outbox and the shared session tracker.
 - Active hours and rest, with the policy saved with each activation.
 - Lifecycle facts, the capability matrix, and Studio diagnostics.
+- One Player socket for each binding, independent of the Companion and of capture.
+- Telemetry samples with `lastMeaningfulProgressAt` and the renderer state.
+- Websites and YouTube.
 
 Not qualified:
 
@@ -380,12 +420,6 @@ Not qualified:
 - Lifecycle and reliability behavior in a real browser: a hidden page, a frozen page, wake lock, fullscreen, storage eviction, and a clock change.
 - Command end-to-end cases: duplicate delivery, a lost result, a replaced binding, and an offline Player.
 - Active hours, staged service worker updates, and long video playback.
-
-Not implemented:
-
-- A WebSocket push channel. The Host polls.
-- The `lastMeaningfulProgressAt` telemetry gauge.
-- Websites and YouTube.
 
 Studio labels Browser Player as experimental when an operator creates a Browser Screen.
 Do not remove the label until the qualification items above pass on recorded Chrome and Edge versions.

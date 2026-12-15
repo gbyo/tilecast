@@ -34,7 +34,6 @@ import {
 import { CompanionBridge } from "./companion-bridge";
 import { CaptureGate } from "./capture/gate";
 import { LiveCoordinator } from "./capture/live";
-import { PlayerSocket } from "./capture/player-socket";
 import { PreviewCoordinator } from "./capture/preview";
 import { TabCaptureSource } from "./capture/tab-source";
 import {
@@ -68,6 +67,8 @@ import {
 } from "./lifecycle";
 import { installMediaAuthorization } from "./media-authorization";
 import { decideRest } from "./policy";
+import { PlayerSocket } from "./player-socket";
+import { ProgressTracker } from "./progress";
 import { reconcileSelection, type ReconcileMemory } from "./reconcile";
 import { checkActiveResources, restoreLocalActivation } from "./restore";
 import { loadRuntime, registerShell } from "./runtime-boot";
@@ -85,6 +86,12 @@ import {
 import { VerifiedStore } from "./storage/verified-store";
 import { ShellUpdate } from "./shell-update";
 import { BrowserRemoteWeb, workerRegistration } from "./remote-web/host";
+import {
+  TELEMETRY_INTERVAL_MS,
+  TelemetryAccumulator,
+  TelemetryQueue,
+  telemetrySample,
+} from "./telemetry";
 
 declare const __HOST_VERSION__: string;
 
@@ -141,6 +148,16 @@ export class BrowserPlayer {
   private readonly captureGate = new CaptureGate();
   private tabCapture: TabCaptureSource | undefined;
   private preview: PreviewCoordinator | undefined;
+  private live: LiveCoordinator | undefined;
+  /**
+   * The one Player socket for this page's binding. It is independent of
+   * the Companion and of capture: turning capture off never takes the
+   * Screen offline.
+   */
+  private readonly socket: PlayerSocket;
+  private readonly progress = new ProgressTracker();
+  private readonly telemetry = new TelemetryAccumulator();
+  private readonly telemetryQueue = new TelemetryQueue();
   private reportedCapabilities: string | undefined;
   private link:
     { server: { installationId: string }; bound: BrowserSession } | undefined;
@@ -156,6 +173,7 @@ export class BrowserPlayer {
   );
 
   private currentItemId: string | undefined;
+  private currentItemStartedAtMs: number | undefined;
   private lastPlaybackError: string | undefined;
   private lastHealthyAtMs: number | undefined;
   private lastSyncAtMs: number | undefined;
@@ -217,6 +235,31 @@ export class BrowserPlayer {
     );
     this.companion.attach();
     this.tabCapture = new TabCaptureSource(this.companion);
+    this.socket = new PlayerSocket({
+      url: () => {
+        const url = new URL("/api/v1/player/socket", location.origin);
+        url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+        if (this.api.slotId)
+          url.searchParams.set("browserSlot", this.api.slotId);
+        return url.href;
+      },
+      playerVersion: __HOST_VERSION__,
+      nudge: (kind) => {
+        if (kind === "preview") this.preview?.wake();
+        else if (kind === "live") this.live?.wake();
+        else this.wake.dispatchEvent(new Event("wake"));
+      },
+      // A lost socket may mean a revoked session or a Server restart. Poll
+      // now: the HTTP answer says which, and polling covers the gap.
+      connectivity: (connected) => {
+        if (!connected) this.wake.dispatchEvent(new Event("wake"));
+      },
+    });
+    this.abort.signal.addEventListener(
+      "abort",
+      () => this.socket.stop("player stopped"),
+      { once: true },
+    );
   }
 
   /** The Player stops: its page is going away or the host is shutting down. */
@@ -244,9 +287,14 @@ export class BrowserPlayer {
       this.currentItemId = value.itemId.startsWith("layout-")
         ? value.itemId.slice("layout-".length)
         : value.itemId;
+      this.currentItemStartedAtMs = this.correctedNow();
     }
+    // A hidden, frozen, unauthorized or unanchored page proves nothing, and
+    // only evidence the item owes is progress (the rule Player Core uses).
     if (!meaningfulEvidence(this.state)) return;
-    this.lastHealthyAtMs = this.correctedNow();
+    const now = this.correctedNow();
+    if (this.progress.observe(value.kind, value.itemId ?? undefined, now))
+      this.lastHealthyAtMs = now;
   }
 
   private onPlaybackError(value: PlaybackErrorReportV1): void {
@@ -299,6 +347,7 @@ export class BrowserPlayer {
         kind: item.kind,
         durationMs: item.durationMs,
       }));
+      this.progress.activate(items);
       this.activity?.proof.activate({
         selection: next.policy?.selection ?? null,
         manifestVersion: next.policy?.manifestVersion,
@@ -306,6 +355,7 @@ export class BrowserPlayer {
       });
       if (restart) this.activity?.proof.restart(restart);
     } else {
+      this.progress.clear();
       const stop = stopForState(presentation.state);
       this.activity?.proof.deactivate(stop.reason, stop.result);
     }
@@ -325,6 +375,7 @@ export class BrowserPlayer {
       // configured surface, and let the display sleep.
       const stop = stopForState("sleep");
       this.activity?.proof.deactivate(stop.reason, stop.result);
+      this.progress.clear();
       this.bridge.send({
         type: "presentation",
         presentation: decision.presentation,
@@ -389,6 +440,7 @@ export class BrowserPlayer {
       if (this.active && !this.state.resting) this.publish(this.active);
       void this.refreshStorage(true);
       this.listenForWakes();
+      this.sampleTelemetry();
       await this.loop();
     } catch {
       this.recovery = null;
@@ -489,30 +541,15 @@ export class BrowserPlayer {
       wallNow: () => this.correctedNow(),
     });
     this.preview = preview;
-    // The socket is open only while capture is on: it carries Watch Live
-    // frames, and the server's nudges shorten the waits.
-    const socket = new PlayerSocket({
-      url: () => {
-        const url = new URL("/api/v1/player/socket", location.origin);
-        url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
-        if (this.api.slotId)
-          url.searchParams.set("browserSlot", this.api.slotId);
-        return url.href;
-      },
-      playerVersion: __HOST_VERSION__,
-      nudge: (kind) => {
-        if (kind === "preview") preview.wake();
-        else if (kind === "live") live.wake();
-        else this.wake.dispatchEvent(new Event("wake"));
-      },
-    });
+    // Watch Live sends on the Host's socket; it never opens or closes it.
     const live = new LiveCoordinator({
       request: (path) => this.api.request(path),
-      socket,
+      socket: this.socket,
       source,
       gate: this.captureGate,
       wallNow: () => this.correctedNow(),
     });
+    this.live = live;
     const detach = source.attach();
     const unwatch = source.onChange(() => {
       preview.invalidate();
@@ -596,7 +633,14 @@ export class BrowserPlayer {
       // slows it down, and reconcile as soon as it is visible again.
       wakeNow();
     };
-    addEventListener("online", wakeNow, { signal });
+    addEventListener(
+      "online",
+      () => {
+        this.socket.resume();
+        wakeNow();
+      },
+      { signal },
+    );
     document.addEventListener("visibilitychange", visibility, { signal });
     document.addEventListener(
       "freeze",
@@ -615,6 +659,7 @@ export class BrowserPlayer {
         // its last timer can be trusted until it is re-anchored.
         markClockDiscontinuity(this.state);
         this.activity?.proof.sync();
+        this.socket.resume();
         wakeNow();
       },
       { signal },
@@ -693,7 +738,20 @@ export class BrowserPlayer {
       this.surface("connecting");
     }
     this.state.serverBindingConfirmed = true;
+    const replaced =
+      this.link !== undefined &&
+      (this.link.bound.bindingId !== bound.bindingId ||
+        this.link.bound.slotId !== bound.slotId ||
+        this.link.server.installationId !== server.installationId);
     this.link = { server, bound };
+    // The session is confirmed: connect, or end the socket's wait after
+    // refused upgrades. A new binding never keeps the old socket.
+    if (replaced) {
+      this.telemetryQueue.clear();
+      this.socket.restart();
+    } else {
+      this.socket.start();
+    }
     this.startCapture();
     if (foregroundEligible(this.state)) {
       await this.reconcile(server, bound);
@@ -701,6 +759,7 @@ export class BrowserPlayer {
     await this.refreshStorage();
     await this.refreshShellVersion();
     await this.heartbeat();
+    await this.flushTelemetry();
     // Commands and Activity follow the heartbeat, so an operator sees the
     // Player's current state before its answer.
     await this.commands?.poll();
@@ -974,6 +1033,106 @@ export class BrowserPlayer {
   }
 
   /**
+   * Observes the page once a second and queues one telemetry sample a
+   * minute, as native Player Core does. Time is measured, not ticks
+   * counted, because a hidden page's timers are throttled.
+   */
+  private sampleTelemetry(): void {
+    let last = performance.now();
+    let sampledAt = last;
+    const observe = () => {
+      const now = performance.now();
+      const playing =
+        this.active?.presentation.presentation.state === "playing" &&
+        this.state.localActivationAuthorized &&
+        !this.state.resting;
+      this.telemetry.observe(
+        {
+          bound: this.link !== undefined,
+          connected: this.socket.ready,
+          playing,
+          // Hidden or frozen playback is on no one's screen: not healthy.
+          healthy:
+            playing &&
+            foregroundEligible(this.state) &&
+            this.progress.lastProgressAtMs !== undefined,
+        },
+        now - last,
+      );
+      last = now;
+      if (now - sampledAt < TELEMETRY_INTERVAL_MS) return;
+      sampledAt = now;
+      const interval = this.telemetry.take();
+      // An unbound page has no Server to report to.
+      if (!this.link) return;
+      const iso = (ms: number | undefined) =>
+        ms === undefined ? undefined : new Date(ms).toISOString();
+      this.telemetryQueue.push(
+        telemetrySample(
+          this.correctedNow(),
+          {
+            playerFamily: "browser",
+            playerVersion: __HOST_VERSION__,
+            ...(this.currentItemId
+              ? { currentItemId: this.currentItemId }
+              : {}),
+            ...(iso(this.currentItemStartedAtMs)
+              ? { itemStartedAt: iso(this.currentItemStartedAtMs) }
+              : {}),
+            ...(iso(this.progress.lastProgressAtMs)
+              ? {
+                  lastMeaningfulProgressAt: iso(this.progress.lastProgressAtMs),
+                }
+              : {}),
+            rendererState: this.progress.state(
+              this.ready !== undefined,
+              (this.memory.plan?.compatibility.failures.length ?? 0) > 0,
+            ),
+            ...(this.storage?.usageBytes !== undefined
+              ? { cacheUsedBytes: this.storage.usageBytes }
+              : {}),
+            ...(this.storage?.quotaBytes !== undefined
+              ? { cacheLimitBytes: this.storage.quotaBytes }
+              : {}),
+            ...(this.storage?.availableBytes !== undefined
+              ? { freeStorageBytes: this.storage.availableBytes }
+              : {}),
+            processUptimeSeconds: now / 1000,
+            clockOffsetSeconds: this.memory.clockOffsetMs / 1000,
+          },
+          interval,
+        ),
+      );
+    };
+    observe();
+    const timer = setInterval(observe, 1_000);
+    this.abort.signal.addEventListener("abort", () => clearInterval(timer), {
+      once: true,
+    });
+  }
+
+  /**
+   * Sends queued samples. A refused session stops the cycle as usual; any
+   * other failure keeps the samples for the next pass and never delays
+   * commands or Activity.
+   */
+  private async flushTelemetry(): Promise<void> {
+    try {
+      await this.telemetryQueue.flush(
+        async (sample) => {
+          await this.api.request("/api/v1/player/telemetry", sample);
+        },
+        (error) =>
+          error instanceof PlayerAPIError &&
+          [400, 413, 422].includes(error.status),
+      );
+    } catch (error) {
+      if (error instanceof PlayerAPIError && [401, 403].includes(error.status))
+        throw error;
+    }
+  }
+
+  /**
    * A waiting Host update is taken only while the screen rests outside active
    * hours, never during playback. It then reloads, so the new Host and the
    * Runtime it names start together. A page that missed the takeover because
@@ -1024,8 +1183,12 @@ export class BrowserPlayer {
       (error instanceof PlayerAPIError && [401, 403].includes(error.status))
     ) {
       // The server said this binding is revoked, replaced, disabled or is a
-      // different installation. Local content is no longer trusted.
+      // different installation. Local content is no longer trusted, and the
+      // socket stops instead of retrying a session that is refused.
       revokeLocalAuthority(this.state);
+      this.socket.stop("session refused");
+      this.telemetryQueue.clear();
+      this.progress.clear();
       const disabled = error instanceof PlayerAPIError && error.status === 403;
       if (!disabled && this.active) {
         await discardActivation(this.database, this.active.slotId);
@@ -1045,6 +1208,7 @@ export class BrowserPlayer {
       return disabled ? MAX_BACKOFF_MS : "end";
     }
     if (error instanceof PairingEnded) {
+      this.socket.stop("pairing ended");
       this.surface("unavailable", "Pairing ended", error.message);
       return "end";
     }
