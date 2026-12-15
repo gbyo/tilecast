@@ -211,8 +211,8 @@
           "body": "Il s'agit de la configuration recommandée pour un affichage sans surveillance."
         },
         "watchLive": {
-          "title": "Regarder en direct n'est pas disponible",
-          "body": "Browser Player ne diffuse pas encore Regarder en direct. Les aperçus et les instantanés fonctionnent quand la capture est activée dans Tilecast Browser Companion sur l'ordinateur du lecteur."
+          "title": "Regarder en direct et les aperçus nécessitent la capture",
+          "body": "Activez la capture dans Tilecast Browser Companion sur l'ordinateur du lecteur. Tant que la capture est activée, l'écran apparaît en ligne et Regarder en direct est disponible."
         }
       }
     },

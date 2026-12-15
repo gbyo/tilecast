@@ -1,11 +1,11 @@
 ---
 title: Connect the Browser Companion
-description: Turn on previews for a Browser Player with the optional Tilecast Browser Companion extension.
+description: Turn on previews and Watch live for a Browser Player with the optional Tilecast Browser Companion extension.
 ---
 
 import { Steps } from "@astrojs/starlight/components";
 
-The Tilecast Browser Companion is an optional Chrome extension for displays that run Browser Player. It lets the player tab send Studio previews and snapshots of what it shows.
+The Tilecast Browser Companion is an optional Chrome extension for displays that run Browser Player. It lets the player tab send Studio previews, snapshots, and Watch live of what it shows.
 
 The Companion is optional. A Browser Player works fully without it, and removing the Companion never breaks playback.
 
@@ -30,7 +30,7 @@ The grant covers only your Tilecast address. The Companion never asks for access
 
 ## Turn on capture
 
-Capture sends Studio a still image of the player tab for **Live preview** and **Snapshot history**. Someone at the display has to turn it on, because the browser allows tab capture only after a person selects the extension. Studio can't turn it on remotely.
+Capture sends Studio a still image of the player tab for **Live preview** and **Snapshot history**, and a live stream for **Watch live**. Someone at the display has to turn it on, because the browser allows tab capture only after a person selects the extension. Studio can't turn it on remotely.
 
 <Steps>
 
@@ -41,7 +41,7 @@ Capture sends Studio a still image of the player tab for **Live preview** and **
 
 The popup shows **Capture is on for this player tab.** The next preview in Studio shows the screen.
 
-Capture shows only the player tab: never the browser's own controls, other tabs, or other windows. The Player sends no image while it shows setup, a pairing code, safe mode, or the identify overlay.
+Capture shows only the player tab: never the browser's own controls, other tabs, or other windows. The Player sends no image or stream frames while it shows setup, a pairing code, safe mode, or the identify overlay.
 
 Capture stops when:
 
@@ -51,7 +51,7 @@ Capture stops when:
 
 Turn it on again from the popup after any of these. While capture is off, Studio's **Live preview** says that capture is off on the Browser Player.
 
-**Watch live** isn't available for Browser Player yet.
+While capture is on, the Screen shows as online and **Watch live** is available. Watch live uses H.264 when the display's browser has a suitable encoder, and MJPEG otherwise. A Browser Player streams at up to 960 × 540, or 1280 × 720 with a hardware encoder. Capture uses some of the display computer's processor while Watch live is open.
 
 ## Check the connection
 

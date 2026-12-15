@@ -211,8 +211,8 @@
           "body": "Es la configuración recomendada para una pantalla desatendida."
         },
         "watchLive": {
-          "title": "Ver en directo no está disponible",
-          "body": "Browser Player todavía no transmite la vista en directo. Las vistas previas y las instantáneas funcionan cuando la captura está activada en Tilecast Browser Companion en el ordenador del reproductor."
+          "title": "La vista en directo y las vistas previas necesitan la captura",
+          "body": "Activa la captura en Tilecast Browser Companion en el ordenador del reproductor. Mientras la captura está activada, la pantalla aparece en línea y la vista en directo está disponible."
         }
       }
     },

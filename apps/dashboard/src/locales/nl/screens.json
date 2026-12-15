@@ -211,8 +211,8 @@
           "body": "Dit is de aanbevolen opstelling voor een beeldscherm zonder toezicht."
         },
         "watchLive": {
-          "title": "Live kijken is niet beschikbaar",
-          "body": "Browser Player streamt Bekijk live nog niet. Voorbeelden en momentopnamen werken wanneer vastleggen aanstaat in Tilecast Browser Companion op de computer van de player."
+          "title": "Bekijk live en voorbeelden hebben vastleggen nodig",
+          "body": "Zet vastleggen aan in Tilecast Browser Companion op de computer van de player. Zolang vastleggen aanstaat, is het scherm online en is Bekijk live beschikbaar."
         }
       }
     },

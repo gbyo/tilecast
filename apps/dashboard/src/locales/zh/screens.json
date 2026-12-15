@@ -211,8 +211,8 @@
           "body": "这是无人值守显示器的推荐设置。"
         },
         "watchLive": {
-          "title": "无法观看直播",
-          "body": "Browser Player 尚不支持观看直播。在播放器电脑上的 Tilecast Browser Companion 中打开捕获后，预览和快照可以使用。"
+          "title": "观看直播和预览需要捕获",
+          "body": "请在播放器电脑上的 Tilecast Browser Companion 中打开捕获。捕获打开时，屏幕显示为在线，并可观看直播。"
         }
       }
     },

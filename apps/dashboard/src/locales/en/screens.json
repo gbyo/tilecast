@@ -211,8 +211,8 @@
           "body": "This is the recommended setup for an unattended display."
         },
         "watchLive": {
-          "title": "Watch Live is not available",
-          "body": "Browser Player does not stream Watch Live yet. Previews and snapshots work when capture is on in the Tilecast Browser Companion on the player's computer."
+          "title": "Watch Live and previews need capture",
+          "body": "Turn on capture in the Tilecast Browser Companion on the player's computer. While capture is on, the Screen shows as online and Watch Live is available."
         }
       }
     },

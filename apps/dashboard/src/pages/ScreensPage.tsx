@@ -3515,7 +3515,6 @@ export function ScreenDetailPage() {
                     screenId={id}
                     health={reliability.data?.playerHealth}
                     onOpenHistory={() => setDetailPanel("snapshots", true)}
-                    watchLive={screen.platform !== "browser"}
                   />
                 )}
                 <Card size="sm" className="min-w-0">

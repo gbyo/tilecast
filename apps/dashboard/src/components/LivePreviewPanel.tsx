@@ -60,13 +60,10 @@ export function LivePreviewPanel({
   screenId,
   health,
   onOpenHistory,
-  watchLive: offerWatchLive = true,
 }: {
   screenId: string;
   health?: PlayerHealth;
   onOpenHistory?: () => void;
-  /** False for a Player that cannot stream at all. */
-  watchLive?: boolean;
 }) {
   const auth = useAuth();
   const { t } = useTranslation(["screens", "common", "alerts"]);
@@ -179,16 +176,14 @@ export function LivePreviewPanel({
               ? t("common:actions.refreshing")
               : t("common:actions.refresh")}
           </Button>
-          {offerWatchLive && (
-            <Button
-              size="sm"
-              onClick={() => void watchLive()}
-              disabled={screen.data?.status !== "online" || !csrfToken}
-            >
-              <Video aria-hidden="true" />
-              {t("livePreview.watchLive")}
-            </Button>
-          )}
+          <Button
+            size="sm"
+            onClick={() => void watchLive()}
+            disabled={screen.data?.status !== "online" || !csrfToken}
+          >
+            <Video aria-hidden="true" />
+            {t("livePreview.watchLive")}
+          </Button>
         </CardAction>
       </CardHeader>
 

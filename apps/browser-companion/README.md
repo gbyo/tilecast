@@ -51,7 +51,10 @@ Server, through the player's existing session, when the Server asks for
 one: while a Studio user has the Screen's preview open, or for scheduled
 snapshots when snapshot history is on. Stills go nowhere else. The player
 sends no image while it shows setup, a pairing code, safe mode, or the
-identify overlay. Image frames never pass through the extension.
+identify overlay. While someone in Studio has Watch Live open, the player also streams
+the tab to your Tilecast Server over the player's own connection, at up
+to 1280 × 720. The Server relays the stream to that viewer and does not
+store it. Image frames never pass through the extension.
 
 ## Layout
 

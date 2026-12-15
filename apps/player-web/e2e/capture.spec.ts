@@ -310,8 +310,9 @@ test("captures only after capture is turned on, and stops when it is turned off"
     expect(center.width).toBeLessThanOrEqual(960);
     expect(center.height).toBeLessThanOrEqual(540);
     expect(center.width / center.height).toBeCloseTo(1280 / 720, 1);
-    // The presented pixels: the red image the Runtime shows.
-    expect(near(center.rgb, [255, 0, 0]), String(center.rgb)).toBe(true);
+    // The presented pixels: the red image the Runtime shows, after video
+    // encoding and JPEG compression, which move a channel by a few dozen.
+    expect(near(center.rgb, [255, 0, 0], 48), String(center.rgb)).toBe(true);
 
     // The identify overlay is protected: no pixels leave while it shows.
     await studio.command(slot.screenId, "identify_screen", {
@@ -342,6 +343,85 @@ test("captures only after capture is turned on, and stops when it is turned off"
         { timeout: 60_000, intervals: [5_000] },
       )
       .toBe("capture_not_authorized");
+  } finally {
+    await dispose(setup);
+  }
+});
+
+interface LiveSession {
+  id: string;
+  profile?: string;
+  transport: string;
+  frameSequence: number;
+}
+
+test("streams Watch Live as H.264 from the captured tab, and holds it while protected", async () => {
+  const setup = await rig(true);
+  try {
+    const slot = await connectedPlayer(setup);
+    const status = async () =>
+      (
+        await studio.call<{ status: string }>(
+          "get",
+          `/api/v1/screens/${slot.screenId}`,
+        )
+      ).status;
+    expect(await status()).not.toBe("online");
+
+    const control = await popup(setup);
+    await control.click("#capture-action");
+    await expectCapture(setup, "Capture is on for this player tab.");
+    // The Player socket opens only while capture is on.
+    await expect.poll(status, { timeout: 30_000 }).toBe("online");
+
+    const started = await studio.call<LiveSession>(
+      "post",
+      `/api/v1/screens/${slot.screenId}/live-stream`,
+      {
+        acceptProfiles: [
+          "h264-720p30",
+          "h264-720p15",
+          "h264-540p15",
+          "h264-540p10",
+          "mjpeg-540p10",
+          "mjpeg-360p8",
+        ],
+      },
+    );
+    const renew = () =>
+      studio.call<LiveSession>(
+        "post",
+        `/api/v1/screens/${slot.screenId}/live-stream/${started.id}/renew`,
+      );
+    // The server counts only units its Annex B scan accepted.
+    await expect
+      .poll(async () => (await renew()).frameSequence, { timeout: 45_000 })
+      .toBeGreaterThan(15);
+    const live = await renew();
+    expect(live.transport).toBe("h264");
+    // Never 720p30; 720p15 only from a qualifying hardware encoder.
+    expect(live.profile).toMatch(/^h264-(720p15|540p15|540p10)$/);
+
+    // No frame leaves while the identify overlay shows.
+    await studio.command(slot.screenId, "identify_screen", {
+      durationSeconds: 15,
+    });
+    await setup.player.waitForTimeout(3_000);
+    const held = (await renew()).frameSequence;
+    await setup.player.waitForTimeout(4_000);
+    expect((await renew()).frameSequence).toBe(held);
+    // It resumes on a keyframe after the overlay ends.
+    await expect
+      .poll(async () => (await renew()).frameSequence, { timeout: 30_000 })
+      .toBeGreaterThan(held);
+
+    // Turning capture off ends the stream and closes the socket.
+    const off = await popup(setup);
+    await off.click("#capture-action");
+    await expect.poll(status, { timeout: 30_000 }).not.toBe("online");
+    const stopped = (await renew()).frameSequence;
+    await setup.player.waitForTimeout(3_000);
+    expect((await renew()).frameSequence).toBe(stopped);
   } finally {
     await dispose(setup);
   }
