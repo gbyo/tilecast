@@ -421,15 +421,9 @@ test("extended Android validation exercises Core on the installed APK", () => {
   const classes = [...suite.matchAll(/(\w+(?:DeviceTest|Test))::class/g)].map(
     (m) => m[1],
   );
-  // The executable Widget test needs a separately qualified frame ABI.
-  const { externalWidgetRuntime } = JSON.parse(
-    readFileSync("apps/player-android/renderer-profile.json", "utf8"),
-  );
   // Every Core device test is in the suite.
-  const expected = readdirSync(root).filter(
-    (name) =>
-      name.endsWith("DeviceTest.kt") &&
-      (externalWidgetRuntime.qualified || name !== "WidgetFrameDeviceTest.kt"),
+  const expected = readdirSync(root).filter((name) =>
+    name.endsWith("DeviceTest.kt"),
   );
   const inCore = classes.filter((name) => existsSync(`${root}/${name}.kt`));
   assert.deepEqual(inCore.map((name) => name + ".kt").sort(), expected.sort());
@@ -443,6 +437,23 @@ test("extended Android validation exercises Core on the installed APK", () => {
       ),
       `${name} is in the suite but has no source file`,
     );
+});
+
+test("extended Android validation runs the extension security corpus on a phone and a TV", () => {
+  const job = workflow("ci-android.yml").jobs["extension-security"];
+  assert.equal(job.if, "${{ inputs.conformance }}");
+  assert.deepEqual(
+    job.strategy.matrix.include.map((entry) => [entry.device, entry.target]),
+    [
+      ["phone", "google_apis"],
+      ["tv", "android-tv"],
+    ],
+  );
+  const run = job.steps.find((step) =>
+    step.with?.script?.includes("security.mjs"),
+  );
+  assert.match(run.with.script, /--engine android/);
+  assert.match(job.steps.at(-1).with.path, /extension-security-\*\.json/);
 });
 
 test("the visual suite skips itself inside a seeded schedule window", () => {

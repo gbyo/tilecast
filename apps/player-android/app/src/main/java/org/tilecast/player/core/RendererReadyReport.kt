@@ -16,9 +16,9 @@ import org.tilecast.player.runtime.WidgetComponentCapabilities
  *
  * The shared Runtime reports its own support with `ready`, and that report is
  * the authority on what it can render. This host adds only what it proved
- * itself: the installed WebView runs the trusted Runtime, the Widget component
- * probe passed, and the external Widget runtime is qualified. Those facts set a
- * ceiling, built from generated definitions only. Features, schemas, and the
+ * itself: the installed WebView runs the trusted Runtime and the Widget
+ * component probe passed. Those facts set a ceiling, built from generated
+ * definitions only. Features, schemas, and the
  * host-provided capabilities come from `apps/player-android/renderer-profile.json`;
  * the declarative table from the shared presentation capability contract; the
  * Widget components and component schemas from the Widget contract. The report
@@ -78,6 +78,9 @@ object RendererReadyReport {
         val entries = LinkedHashMap<String, Int>()
         entries.putAll(PresentationCapabilities.SHARED_RUNTIME_DECLARATIVE_PRESENTATION_CAPABILITIES)
         entries[RendererProfile.WEB_REMOTE_CAPABILITY] = RendererProfile.WEB_REMOTE_VERSION
+        // The install script sets externalPluginFrames, so the shared
+        // Runtime announces external Plugin surfaces on a trusted WebView.
+        entries[RendererProfile.EXTERNAL_PLUGIN_RUNTIME_CAPABILITY] = RendererProfile.EXTERNAL_PLUGIN_RUNTIME_VERSION
         // Plugin API v2: the same shared Runtime hosts it on this WebView,
         // with the services the generated contract names. A host-assisted
         // service such as player.events is not in that list.
@@ -90,11 +93,9 @@ object RendererReadyReport {
         if (!support.componentRuntimeSupported) return emptyMap()
         val entries = LinkedHashMap<String, Int>(WidgetComponentCapabilities.WIDGET_COMPONENT_CAPABILITIES)
         // The frame execution ABI is one capability for every downloaded
-        // Widget, not a discovered component. It has its own
-        // qualification gate: component schemas never imply it.
-        if (RendererProfile.EXTERNAL_WIDGET_RUNTIME_QUALIFIED) {
-            entries[RendererProfile.EXTERNAL_WIDGET_RUNTIME_CAPABILITY] = RendererProfile.EXTERNAL_WIDGET_RUNTIME_VERSION
-        }
+        // Widget, not a discovered component: component schemas never
+        // imply it.
+        entries[RendererProfile.EXTERNAL_WIDGET_RUNTIME_CAPABILITY] = RendererProfile.EXTERNAL_WIDGET_RUNTIME_VERSION
         return entries
     }
 }

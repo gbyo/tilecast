@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decideRest, policyFromConfig } from "./policy";
+import { decideRest, disabledPresentation, policyFromConfig } from "./policy";
 import type { SelectionFacts } from "@tilecast/player-runtime/projection";
 
 const weekdays = {
@@ -121,5 +121,35 @@ describe("rest policy without the server", () => {
       resting: false,
       state: "active",
     });
+  });
+
+  it("shows the shared disabled surface unless a Takeover or Quick Present plays", () => {
+    const disabled = policyFromConfig(
+      {
+        configRevision: 4,
+        branding: {
+          disabledTitle: "Closed for maintenance",
+          backgroundColor: "#000000",
+          logo: "x",
+        },
+      },
+      selection("schedule"),
+      7,
+      0,
+    );
+    expect(disabledPresentation(disabled, false)).toBeUndefined();
+    expect(disabledPresentation(disabled, true)).toMatchObject({
+      state: "disabled",
+      title: "Closed for maintenance",
+      backgroundColor: "#000000",
+      status: "disabled",
+    });
+    expect(disabledPresentation(undefined, true)).toMatchObject({
+      state: "disabled",
+      title: "Screen disabled",
+    });
+    for (const source of ["takeover", "quick_present"])
+      expect(disabledPresentation(policy(source), true)).toBeUndefined();
+    expect(disabledPresentation(policy("direct"), true)).toBeDefined();
   });
 });

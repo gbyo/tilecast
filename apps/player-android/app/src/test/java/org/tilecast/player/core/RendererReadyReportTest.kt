@@ -5,7 +5,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -100,20 +99,20 @@ class RendererReadyReportTest {
         )
         assertEquals(listOf(1, 2, 3), support["presentationSchemas"]!!.jsonArray.map { it.jsonPrimitive.int })
 
-        val webRemote = contract["webRemote"]!!.jsonObject
+        fun capability(key: String): Pair<String, Int> {
+            val entry = contract[key]!!.jsonObject
+            // The profile names an ABI and its version; nothing gates it.
+            assertEquals(setOf("name", "version"), entry.keys)
+            return entry["name"]!!.jsonPrimitive.content to entry["version"]!!.jsonPrimitive.int
+        }
+
         val declarative = PresentationCapabilities.SHARED_RUNTIME_DECLARATIVE_PRESENTATION_CAPABILITIES +
-            (webRemote["name"]!!.jsonPrimitive.content to webRemote["version"]!!.jsonPrimitive.int) +
-            expectedPluginCapabilities()
+            capability("webRemote") +
+            expectedPluginCapabilities() +
+            capability("externalPluginRuntime")
         assertEquals(declarative, table(support["declarativeCapabilities"]!!.jsonObject))
 
-        val external = contract["externalWidgetRuntime"]!!.jsonObject
-        val qualified = external["qualified"]!!.jsonPrimitive.boolean
-        val widgets = WidgetComponentCapabilities.WIDGET_COMPONENT_CAPABILITIES +
-            if (qualified) {
-                mapOf(external["name"]!!.jsonPrimitive.content to external["version"]!!.jsonPrimitive.int)
-            } else {
-                emptyMap()
-            }
+        val widgets = WidgetComponentCapabilities.WIDGET_COMPONENT_CAPABILITIES + capability("externalWidgetRuntime")
         assertEquals(widgets, table(support["widgetComponents"]!!.jsonObject))
     }
 
@@ -158,13 +157,26 @@ class RendererReadyReportTest {
         )
     }
 
-    @Test fun schemaThreeNeverOffersExternalExecutionOnItsOwn() {
-        val support = report(full)["support"]!!.jsonObject
-        assertTrue(3 in support["presentationSchemas"]!!.jsonArray.map { it.jsonPrimitive.int })
+    @Test fun externalExecutionIsOfferedOnlyWhereTheComponentRuntimeIsTrusted() {
+        val full = report(full)["support"]!!.jsonObject
+        assertTrue(3 in full["presentationSchemas"]!!.jsonArray.map { it.jsonPrimitive.int })
         assertEquals(
-            RendererProfile.EXTERNAL_WIDGET_RUNTIME_QUALIFIED,
-            RendererProfile.EXTERNAL_WIDGET_RUNTIME_CAPABILITY in support["widgetComponents"]!!.jsonObject,
+            RendererProfile.EXTERNAL_WIDGET_RUNTIME_VERSION,
+            full["widgetComponents"]!!.jsonObject[RendererProfile.EXTERNAL_WIDGET_RUNTIME_CAPABILITY]!!.jsonPrimitive.int,
         )
+        // Without a proven component runtime no Widget component is offered,
+        // so the frame ABI is not either.
+        val compat = report(compatOnly)["support"]!!.jsonObject
+        assertTrue(RendererProfile.EXTERNAL_WIDGET_RUNTIME_CAPABILITY !in compat["widgetComponents"]!!.jsonObject)
+        for (support in listOf(full, compat)) {
+            assertEquals(
+                RendererProfile.EXTERNAL_PLUGIN_RUNTIME_VERSION,
+                support["declarativeCapabilities"]!!.jsonObject[RendererProfile.EXTERNAL_PLUGIN_RUNTIME_CAPABILITY]!!
+                    .jsonPrimitive.int,
+            )
+        }
+        val untrusted = report(untrusted)["support"]!!.jsonObject
+        assertTrue(RendererProfile.EXTERNAL_PLUGIN_RUNTIME_CAPABILITY !in untrusted["declarativeCapabilities"]!!.jsonObject)
     }
 
     @Test fun pluginApiTwoIsAdvertisedOnlyWhereTheTrustedRuntimeRuns() {
@@ -231,14 +243,6 @@ class RendererReadyReportTest {
         assertTrue(none["presentationSchemas"]!!.jsonArray.isEmpty())
         assertTrue(none["declarativeCapabilities"]!!.jsonObject.isEmpty())
         assertTrue(none["widgetComponents"]!!.jsonObject.isEmpty())
-        if (!RendererProfile.EXTERNAL_WIDGET_RUNTIME_QUALIFIED) {
-            val claimed = everything.copy(
-                widgetComponents = everything.widgetComponents +
-                    (RendererProfile.EXTERNAL_WIDGET_RUNTIME_CAPABILITY to RendererProfile.EXTERNAL_WIDGET_RUNTIME_VERSION.toLong()),
-            )
-            val widgets = report(full, claimed)["support"]!!.jsonObject["widgetComponents"]!!.jsonObject
-            assertFalse(RendererProfile.EXTERNAL_WIDGET_RUNTIME_CAPABILITY in widgets)
-        }
     }
 
     @Test fun theGeneratedProfileIsTheContractFile() {

@@ -66,7 +66,11 @@ import {
   type HostState,
 } from "./lifecycle";
 import { installMediaAuthorization } from "./media-authorization";
-import { decideRest } from "./policy";
+import { decideRest, disabledPresentation } from "./policy";
+import {
+  loadPlaybackDisabled,
+  savePlaybackDisabled,
+} from "./storage/playback-flag";
 import { PlayerSocket } from "./player-socket";
 import { ProgressTracker } from "./progress";
 import { reconcileSelection, type ReconcileMemory } from "./reconcile";
@@ -184,6 +188,10 @@ export class BrowserPlayer {
   private integrityCheckedAt = -Infinity;
   private preparing = false;
   private activeHoursState: "active" | "off_hours" = "active";
+  /** An operator disabled playback on this binding (`disable_playback`). */
+  private playbackDisabled = false;
+  /** Why nothing plays while `state.resting` holds the screen. */
+  private heldBy: "rest" | "disabled" | undefined;
   private readonly remoteWeb: BrowserRemoteWeb | null;
 
   constructor(environment: PlayerEnvironment) {
@@ -373,21 +381,35 @@ export class BrowserPlayer {
     if (this.restTimer) clearTimeout(this.restTimer);
     const decision = decideRest(this.active?.policy, Date.now());
     this.activeHoursState = decision.state;
+    // Rest outranks a disabled Screen, as in Player Core's activation gate.
+    const disabled = decision.resting
+      ? undefined
+      : disabledPresentation(this.active?.policy, this.playbackDisabled);
+    const heldBy = decision.resting
+      ? "rest"
+      : disabled
+        ? "disabled"
+        : undefined;
     const was = this.state.resting;
-    this.state.resting = decision.resting;
-    if (decision.resting && !was) {
-      // Nothing plays while the screen rests: end what was counted, show the
-      // configured surface, and let the display sleep.
-      const stop = stopForState("sleep");
-      this.activity?.proof.deactivate(stop.reason, stop.result);
-      this.progress.clear();
+    const wasHeldBy = this.heldBy;
+    this.heldBy = heldBy;
+    this.state.resting = heldBy !== undefined;
+    if (heldBy && heldBy !== wasHeldBy) {
+      // Nothing plays while the screen is held: end what was counted and
+      // show the surface. A resting display may sleep; a disabled one says
+      // so on screen, as a native Player does.
+      if (!was) {
+        const stop = stopForState(heldBy === "rest" ? "sleep" : "disabled");
+        this.activity?.proof.deactivate(stop.reason, stop.result);
+        this.progress.clear();
+      }
       this.bridge.send({
         type: "presentation",
-        presentation: decision.presentation,
+        presentation: heldBy === "rest" ? decision.presentation : disabled!,
       });
-      void this.display.setAwakeWanted(false);
+      void this.display.setAwakeWanted(heldBy !== "rest");
       this.shellUpdate.settle();
-    } else if (!decision.resting && was) {
+    } else if (!heldBy && was) {
       void this.display.setAwakeWanted(true);
       if (this.active) this.publish(this.active);
       else this.surface("connecting");
@@ -440,7 +462,13 @@ export class BrowserPlayer {
       this.memory.clockOffsetMs = this.active?.policy?.clockOffsetMs ?? 0;
       // A restart can cross an already prepared schedule boundary.
       await this.advanceOffline();
-      // A restored activation is shown only if the policy allows it now.
+      // A restored activation is shown only if the policy allows it now,
+      // and not while an operator has disabled playback.
+      if (this.active)
+        await this.restorePlaybackDisabled(
+          this.active.slotId,
+          this.active.bindingId,
+        );
       this.applyRest();
       if (this.active && !this.state.resting) this.publish(this.active);
       void this.refreshStorage(true);
@@ -525,6 +553,7 @@ export class BrowserPlayer {
         clearMediaCache: () => this.clearMediaCache(),
         selfTest: () => this.selfTest(),
         restart: () => location.reload(),
+        setPlaybackDisabled: (disabled) => this.setPlaybackDisabled(disabled),
       }),
       this.capabilityProviders,
     );
@@ -580,6 +609,40 @@ export class BrowserPlayer {
   private async syncNow(): Promise<void> {
     if (!this.link) throw new Error("This Browser Player is not connected.");
     await this.reconcile(this.link.server, this.link.bound);
+  }
+
+  /** Kept for the binding that received the command, then applied. */
+  private async setPlaybackDisabled(disabled: boolean): Promise<boolean> {
+    const bound = this.link?.bound;
+    if (!bound) return false;
+    await savePlaybackDisabled(
+      this.database,
+      bound.slotId,
+      bound.bindingId,
+      disabled,
+    );
+    this.playbackDisabled = disabled;
+    this.applyRest();
+    return true;
+  }
+
+  /** Reads the operator's disable for a binding. A failed read changes nothing. */
+  private async restorePlaybackDisabled(
+    slotId: string,
+    bindingId: string,
+  ): Promise<boolean> {
+    try {
+      const disabled = await loadPlaybackDisabled(
+        this.database,
+        slotId,
+        bindingId,
+      );
+      const changed = disabled !== this.playbackDisabled;
+      this.playbackDisabled = disabled;
+      return changed;
+    } catch {
+      return false;
+    }
   }
 
   private reloadPlayback(): boolean {
@@ -786,6 +849,8 @@ export class BrowserPlayer {
         this.link.bound.slotId !== bound.slotId ||
         this.link.server.installationId !== server.installationId);
     this.link = { server, bound };
+    if (await this.restorePlaybackDisabled(bound.slotId, bound.bindingId))
+      this.applyRest();
     // The session is confirmed: connect, or end the socket's wait after
     // refused upgrades. A new binding never keeps the old socket.
     if (replaced) {
@@ -1029,7 +1094,8 @@ export class BrowserPlayer {
         uptimeSeconds: performance.now() / 1000,
         ...(this.currentItemId ? { currentItemId: this.currentItemId } : {}),
         playing,
-        resting: this.state.resting,
+        resting: this.heldBy === "rest",
+        playbackDisabled: this.playbackDisabled,
         support: this.ready?.support,
         selection: plan?.selection,
         manifestVersion: this.memory.manifestVersion,

@@ -34,6 +34,7 @@
       "player.presentation.observe": 1,
       "player.presentation.provide": 1,
       "player.surface": 1,
+      "plugin.external-runtime": 1,
       "plugin.host": 2,
       "selection.relative_date": 1,
       "selection.temporal": 1,
@@ -55,6 +56,7 @@
     ],
     "presentationSchemas": [1, 2, 3],
     "widgetComponents": {
+      "widget.external-runtime": 2,
       "widget.menuboard.menu": 1,
       "widget.roomsign.room-sign": 1,
       "widget.tilecast.agenda": 1,
@@ -198,6 +200,7 @@
       "player.presentation.observe": 1,
       "player.presentation.provide": 1,
       "player.surface": 1,
+      "plugin.external-runtime": 1,
       "plugin.host": 2,
       "selection.relative_date": 1,
       "selection.temporal": 1,

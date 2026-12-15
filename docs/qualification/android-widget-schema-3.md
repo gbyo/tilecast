@@ -98,3 +98,13 @@ on the Android System WebView. Until the run passes, these rules apply:
 
 External Plugin frames (`plugin.external-runtime@1`) have their own
 qualification and do not change here.
+
+## Update for Tilecast 1.7
+
+Tilecast 1.7 removes `externalWidgetRuntime.qualified`. The Android Player
+reports `widget.external-runtime@2` where its WebView proves the component
+runtime, and `plugin.external-runtime@1` where the trusted Runtime runs. The
+shared extension security corpus runs on Android WebView in Extended
+validation, on an API 34 phone emulator and an API 34 Android TV emulator. See
+[external Player plugins](../external-player-plugins.md#windows-and-android-enablement)
+for the hardware runs that remain.

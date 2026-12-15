@@ -58,6 +58,12 @@ pub(crate) fn packaged_profile() -> player_core::PackagedRendererProfile {
                 .iter()
                 .map(|(name, version)| (token(*name), *version))
                 .chain(std::iter::once((token("web.remote"), profile::WEB_RUNTIME_VERSION)))
+                // The host script sets externalPluginFrames, so the Runtime
+                // announces external Plugin surfaces.
+                .chain(std::iter::once((
+                    token(player_types::frames::EXTERNAL_PLUGIN_RUNTIME_CAPABILITY),
+                    player_types::frames::EXTERNAL_PLUGIN_RUNTIME_VERSION,
+                )))
                 // The host script sets pluginState, so the Runtime hosts
                 // Plugin API v2 contributions with its own services.
                 .chain(player_core::shared_runtime_plugin_capabilities().map(|(name, version)| (token(name), version)))
@@ -647,6 +653,21 @@ mod tests {
         // The projector's join key survives the round trip.
         let parsed = crate::schemes::parse_widget_url(uri).expect("parses");
         assert_eq!(parsed.capability, "c".repeat(64));
+    }
+
+    #[test]
+    fn packaged_profile_offers_external_plugin_surfaces_at_one() {
+        let name = || {
+            player_types::bounded::ShortToken::new(player_types::frames::EXTERNAL_PLUGIN_RUNTIME_CAPABILITY)
+                .expect("test fixture")
+        };
+        let required = |version| player_core::RendererRequirement::Declarative { name: name(), version };
+        packaged_profile()
+            .check(&required(player_types::frames::EXTERNAL_PLUGIN_RUNTIME_VERSION))
+            .expect("plugin.external-runtime @1");
+        assert!(
+            packaged_profile().check(&required(player_types::frames::EXTERNAL_PLUGIN_RUNTIME_VERSION + 1)).is_err()
+        );
     }
 
     #[test]

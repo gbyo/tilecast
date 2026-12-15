@@ -1198,6 +1198,9 @@ fn host_capabilities() -> Value {
         "phoneSetup": true,
         "discovery": true,
         "externalFrames": true,
+        // Plugin surfaces are verified frames with their own grant set, served
+        // by the same scheme handler and navigation guard.
+        "externalPluginFrames": true,
         // Plugin API v2: plugin_state rides the plugins message, its media
         // is registered per generation, and tcmedia://variant/ loads are
         // authorized against it.
@@ -1623,6 +1626,7 @@ mod tests {
     fn host_grants_verified_frames_to_the_runtime() {
         let capabilities = host_capabilities();
         assert_eq!(capabilities["externalFrames"], serde_json::json!(true));
+        assert_eq!(capabilities["externalPluginFrames"], serde_json::json!(true));
         assert_eq!(capabilities["pluginState"], serde_json::json!(true));
         assert_eq!(capabilities["variantMedia"], serde_json::json!(true));
         assert!(capabilities.get("pluginEvents").is_none(), "no event transport is wired on this host");

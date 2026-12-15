@@ -221,7 +221,10 @@
       "body": "A Browser Player runs these commands. Commands that need the device or the display, such as restarting the device, display control, or clearing website data, do not apply.",
       "labels": {
         "sync_now": "Sync now",
+        "resynchronize_player": "Resynchronize",
         "reload_playback": "Reload playback",
+        "disable_playback": "Disable playback",
+        "enable_playback": "Enable playback",
         "identify_screen": "Identify screen",
         "retry_current_item": "Retry current item",
         "skip_current_item": "Skip current item",
@@ -231,7 +234,10 @@
       },
       "details": {
         "sync_now": "Refreshes the manifest, configuration, and content the server selected.",
+        "resynchronize_player": "Refreshes the manifest, configuration, and content the server selected, as Sync now does.",
         "reload_playback": "Starts the current content again.",
+        "disable_playback": "Shows the disabled screen instead of scheduled content until playback is enabled, even after a reload.",
+        "enable_playback": "Plays the selected content again.",
         "identify_screen": "Shows the Screen name on the display for 30 seconds.",
         "retry_current_item": "Restarts the item on screen.",
         "skip_current_item": "Moves to the next item.",

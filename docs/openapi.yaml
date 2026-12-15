@@ -22002,8 +22002,8 @@ components:
       properties:
         upcoming:
           type: array
-          description: Browser selection only. Contiguous Server-selected intervals from nextEvaluationAt through at most 30 minutes after evaluation, for the same manifest version.
-          maxItems: 16
+          description: Browser selection only. Contiguous Server-selected intervals from nextEvaluationAt through at most 24 hours after evaluation, for the same manifest version. A schedule with more boundaries than the Server evaluates on one request gets a shorter forecast that ends at the last evaluated boundary.
+          maxItems: 64
           items: { $ref: "#/components/schemas/PlaybackAgendaSegment" }
         selected: { $ref: "#/components/schemas/PlaybackPlanSelection" }
         candidates:
