@@ -369,9 +369,7 @@ test("streams Watch Live as H.264 from the captured tab, and holds it while prot
 
     const control = await popup(setup);
     await control.click("#capture-action");
-    await expect(control.locator("#capture-status")).toHaveText(
-      "Capture is on for this player tab.",
-    );
+    await expectCapture(setup, "Capture is on for this player tab.");
     // The Player socket opens only while capture is on.
     await expect.poll(status, { timeout: 30_000 }).toBe("online");
 
