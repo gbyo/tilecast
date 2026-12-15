@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LOAD_SETTLE_MS, startContainer } from "./frame";
+import { LOAD_SETTLE_MS, frameAddress, startContainer } from "./frame";
 import { COMMAND_TYPE, EVENT_TYPE } from "./messages";
 import type { FramePlan } from "./plan";
 
@@ -271,5 +271,36 @@ describe("load settling", () => {
     violation();
     vi.advanceTimersByTime(LOAD_SETTLE_MS);
     expect(h.events()).toEqual(["navigation-blocked:blocked_navigation"]);
+  });
+});
+
+describe("frame address", () => {
+  it("loads only absolute http(s) pages and the privacy-enhanced YouTube embed", () => {
+    expect(frameAddress(pagePlan)).toBe(pagePlan.src);
+    for (const src of [
+      "javascript:alert(1)",
+      "data:text/html,x",
+      "/player/remote-web/" + "0".repeat(32),
+      "https:/missing-slash",
+    ])
+      expect(frameAddress({ ...pagePlan, src })).toBeNull();
+    const youtube = {
+      kind: "youtube",
+      token: "1".repeat(32),
+      src: "https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?enablejsapi=1",
+      origin: "https://player.example",
+      muted: true,
+      volume: 0,
+    } as const;
+    expect(frameAddress(youtube)).toBe(youtube.src);
+    expect(
+      frameAddress({ ...youtube, src: "https://evil.example/embed/x" }),
+    ).toBeNull();
+  });
+
+  it("reports bad content instead of loading a refused address", () => {
+    const h = harness({ ...pagePlan, src: "javascript:alert(1)" });
+    expect(frames()).toEqual([]);
+    expect(h.events()).toEqual(["failed:bad_content"]);
   });
 });

@@ -25,11 +25,47 @@ const LISTEN_INTERVAL_MS = 250;
  */
 export const LOAD_SETTLE_MS = 300;
 
+/**
+ * The address a frame may load. The worker validated the plan before it
+ * served this document, and this document's policy refuses script URLs;
+ * the container still refuses anything but an absolute http(s) address
+ * (and, for YouTube, the privacy-enhanced embed) on its own.
+ */
+export function frameAddress(plan: FramePlan): string | null {
+  const src = typeof plan?.src === "string" ? plan.src : "";
+  const pattern =
+    plan?.kind === "youtube"
+      ? /^https:\/\/www\.youtube-nocookie\.com\/embed[/?]/
+      : /^https?:\/\/[^/?#\s]+/i;
+  if (!pattern.test(src)) return null;
+  try {
+    const url = new URL(src);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    return src;
+  } catch {
+    return null;
+  }
+}
+
 export function startContainer(
   plan: FramePlan,
   win: Window = window,
   doc: Document = document,
 ): () => void {
+  const address = frameAddress(plan);
+  if (address === null) {
+    win.parent.postMessage(
+      {
+        type: EVENT_TYPE,
+        token: plan?.token,
+        kind: "failed",
+        code: "bad_content",
+      },
+      win.location.origin,
+    );
+    return () => undefined;
+  }
+  plan = { ...plan, src: address };
   const root = doc.documentElement;
   for (const element of [root, doc.body]) {
     element.style.margin = "0";
