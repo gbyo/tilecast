@@ -8833,6 +8833,11 @@ export interface components {
       snapshotHash?: string;
       sessionType: components["schemas"]["ProofSessionType"];
       terminalReason?: components["schemas"]["ProofTerminalReason"];
+      /**
+       * @description Present when the Player attempted the content but could not verify it rendered: it saw only a frame load, which also fires for an error page or a page that refused to be framed. Absent for verified presentation and for Players that predate the field. A known failure is a failed result, never this.
+       * @enum {string}
+       */
+      presentationEvidence?: "unverifiable";
       /** @description Allowlisted event metadata, filtered for the caller's role. Sensitive values stay server-side. */
       details: {
         [key: string]: unknown;

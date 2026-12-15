@@ -49,6 +49,8 @@ Sessions carry a `session_type`: `presentation` for the root interval, and `cont
 
 The proof-of-play summary's **session completion rate** is the share of sessions that completed or ran partially. Compliance uses recorded expected windows to compare confirmed and expected playback.
 
+A content session the Player attempted but could not verify carries `presentationEvidence: "unverifiable"`. It still counts as a play and toward content exposure, because the Player did present it as far as it can tell, and Studio shows it as **Unverified** beside its result. It is never a failure: a known failure ends the session with `result: failed`.
+
 Every ended session records a `terminal_reason` (see [the event contract](activity-event-contract.md)). **Interrupted plays** counts sessions with unexpected terminal reasons, excluding schedule transitions, Takeovers, normal item boundaries, and `unknown` reasons (including older records).
 
 ### Minimum play
@@ -161,9 +163,11 @@ Expectations are content-aware, because silence means different things:
 | ----------- | --------------------------------------- | --------------------------------------------- |
 | Still image | Displayed successfully                  | Correct, until it outstays its duration       |
 | Video       | The position advancing                  | A stall within about twenty seconds           |
-| Website     | A first meaningful render               | Correct once rendered; frame changes optional |
+| Website     | A first verified render                 | Correct once rendered; frame changes optional |
 | Layout      | Each zone rendering                     | A stall once a zone stays silent              |
 | Indefinite  | A periodic renderer health confirmation | A stall once the probe lapses                 |
+
+A website the host could not verify (`website-unverifiable`, the Browser Player's frame load) is never progress. Its play is still recorded, marked as unverifiable rather than failed. See [website outcomes](website-content.md#reliability-and-offline-behavior).
 
 Layouts are evaluated per zone. A whole-layout signal can hide a failed zone
 when other zones continue to render. Every zone must produce a first render. A

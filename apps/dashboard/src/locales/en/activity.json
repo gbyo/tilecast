@@ -443,6 +443,8 @@
     },
     "openDetails": "Open details",
     "inProgress": "In progress",
+    "unverified": "Unverified",
+    "unverifiedDescription": "The Player attempted this content but could not confirm it was shown.",
     "openRecordDetails": "Open details for {{screen}} playback",
     "emptyFilteredTitle": "No playback matches the current filters",
     "emptyNoneTitle": "No confirmed playback found",

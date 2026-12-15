@@ -1909,6 +1909,7 @@ pub fn evidence_kind(kind: &str) -> Option<ProgressEvidence> {
         "layout-zone-declared" => Some(ProgressEvidence::LayoutZoneDeclared),
         "layout-zone-rotating" => Some(ProgressEvidence::LayoutZoneRotating),
         "website-loaded" => Some(ProgressEvidence::WebsiteLoaded),
+        "website-unverifiable" => Some(ProgressEvidence::WebsiteUnverifiable),
         "website-alive" => Some(ProgressEvidence::WebsiteAlive),
         "surface-shown" => Some(ProgressEvidence::SurfaceShown),
         _ => None,

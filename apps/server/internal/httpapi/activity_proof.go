@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"encoding/csv"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -90,8 +91,25 @@ func proofRecord(session activityreport.ProofSession, visibility activityVisibil
 		SelectedRecordID: session.SelectedRecordID, SelectionDate: session.SelectionDate,
 		SourceCachedAt: session.SourceCachedAt, SourceRevision: session.SourceRevision, SnapshotHash: session.SnapshotHash,
 		SessionType: session.SessionType, TerminalReason: session.TerminalReason,
-		Details: activityMetadata(session.Metadata, session.Result == "failed", visibility),
+		PresentationEvidence: proofPresentationEvidence(session.Metadata),
+		Details:              activityMetadata(session.Metadata, session.Result == "failed", visibility),
 	}
+}
+
+// proofPresentationEvidence reads the closed presentation qualifier from the
+// stored metadata, before any redaction: it describes the evidence, not the
+// content.
+func proofPresentationEvidence(raw []byte) string {
+	var metadata struct {
+		PresentationEvidence string `json:"presentationEvidence"`
+	}
+	if len(raw) == 0 || json.Unmarshal(raw, &metadata) != nil {
+		return ""
+	}
+	if metadata.PresentationEvidence == "unverifiable" {
+		return "unverifiable"
+	}
+	return ""
 }
 
 // proofFilterOf reads the proof filters of the Studio routes and narrows

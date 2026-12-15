@@ -460,6 +460,8 @@
     },
     "openDetails": "Abrir detalles",
     "inProgress": "En curso",
+    "unverified": "Sin verificar",
+    "unverifiedDescription": "El reproductor intentó mostrar este contenido, pero no pudo confirmar que se mostrara.",
     "openRecordDetails": "Abrir detalles de la reproducción de {{screen}}",
     "emptyFilteredTitle": "Ninguna reproducción coincide con los filtros actuales",
     "emptyNoneTitle": "No se encontró reproducción confirmada",

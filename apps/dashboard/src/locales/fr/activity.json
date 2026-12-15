@@ -458,6 +458,8 @@
     },
     "openDetails": "Ouvrir les détails",
     "inProgress": "En cours",
+    "unverified": "Non vérifié",
+    "unverifiedDescription": "Le lecteur a tenté d’afficher ce contenu, sans pouvoir confirmer qu’il s’est affiché.",
     "openRecordDetails": "Ouvrir les détails de la lecture de {{screen}}",
     "emptyFilteredTitle": "Aucune lecture ne correspond aux filtres actuels",
     "emptyNoneTitle": "Aucune lecture confirmée trouvée",
