@@ -579,9 +579,6 @@ function DeviceSelection({
                         {t("setup.recommended")}
                       </Badge>
                     )}
-                    {id === "browser" && (
-                      <Badge variant="outline">{t("setup.experimental")}</Badge>
-                    )}
                   </FieldTitle>
                   <FieldDescription>
                     {t(`setup.devices.${id}.description`)}

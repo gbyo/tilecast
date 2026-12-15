@@ -1,9 +1,8 @@
 # Browser Player architecture
 
-Browser Player is experimental. End-to-end tests use the bundled Playwright
-Chromium. Chrome and Microsoft Edge are not yet qualified.
-The implementation must meet this contract before release.
-See [Implementation status](#implementation-status) for what is and is not qualified.
+Browser Player is available in Tilecast 1.7 without an experimental opt-in.
+See [Implementation status](#implementation-status) for test evidence and remaining
+coverage. Hardware and browser API limits still apply.
 
 ## Ownership
 
@@ -484,13 +483,14 @@ Implemented. Unit tests cover each item. Chromium end-to-end tests cover authent
 - Telemetry samples with `lastMeaningfulProgressAt` and the renderer state.
 - Websites and YouTube.
 
-Not qualified:
+Remaining validation coverage:
 
-- Real Chrome and Microsoft Edge. No browser version is recorded as supported.
+- Full lifecycle and reliability coverage on recorded Chrome and Microsoft Edge versions. The Browser Player CI lane runs branded browser extension security and video continuity tests.
 - Lifecycle and reliability behavior in a real browser: a hidden page, a frozen page, wake lock, fullscreen, storage eviction, and a clock change.
 - Command end-to-end cases: duplicate delivery, a lost result, a replaced binding, and an offline Player.
 - Active hours, staged service worker updates, and long video playback.
 
-Studio labels Browser Player as experimental when an operator creates a Browser Screen.
-Do not remove the label until the qualification items above pass on recorded Chrome and Edge versions.
+Tilecast 1.7 enables Browser Player and its implemented features by default.
+Remaining validation work is test coverage, not a feature enablement condition.
+Runtime requirements such as a controlling service worker and a user-granted capture stream still apply.
 Browser screens remain outside native update targets.

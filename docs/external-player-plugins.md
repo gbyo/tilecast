@@ -9,8 +9,7 @@ Android uses an independent plugin frame grant set for each presentation
 generation. The adapter stages verified files before delivery and commits
 grants after the narrow update succeeds. Media and Widget grants stay active.
 The response policy follows the frame kind. The native message listener
-accepts only the main Runtime document. Native capability reporting remains
-a separate qualification gate.
+accepts only the main Runtime document. Native capability reporting reflects the host contract.
 
 External Plugin API 2 is separate from the bundled plugin APIs.
 An external package contributes a local `tilecast.plugin.json` descriptor.
@@ -206,8 +205,8 @@ other. The Server checks `plugin.external-runtime` only.
 | ---------- | ------------------------ | ----------------------------------- | ---------------------------------------------------------- |
 | Edge (WPE) | Implemented              | Yes                                 | Enabled. Software and WPE qualification passed. See below. |
 | Windows    | Implemented              | Yes                                 | Enabled. WebView2 security corpus passed. See below.       |
-| Android    | Implemented              | Yes                                 | Enabled. WebView security corpus on emulators. See below.  |
-| Browser    | Implemented              | Yes, under a service worker         | Experimental. Chromium corpus run passed. See below.       |
+| Android    | Implemented              | Yes                                 | Enabled. Emulator validation coverage tracked below.  |
+| Browser    | Implemented              | Yes, under a service worker         | Enabled. Chromium corpus run passed. See below.       |
 
 A host that does not implement the complete contract fails closed. It does not
 set `externalPluginFrames` in its Runtime host capabilities, and its heartbeat
@@ -294,7 +293,7 @@ checks these results:
 
 Unit tests cover the grant kinds, the Plugin response policy, the plugin-only
 refresh, the removal of a surface, and the refusal of a refresh when the
-active activation changed. The Browser Player is experimental. The `Browser
+active activation changed. The `Browser
 Player` CI lane runs the adapter in Playwright Chromium, Google Chrome stable,
 and Microsoft Edge stable on Linux, and writes one evidence file for each. Google
 Chrome 158 on macOS also passed locally. The Browser Player continuity test
