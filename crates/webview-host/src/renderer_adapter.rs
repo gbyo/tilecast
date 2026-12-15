@@ -518,6 +518,25 @@ pub fn content_refs(content: &[VerifiedContentRef]) -> Vec<VerifiedContentRef> {
 mod tests {
     use super::*;
 
+    /// Item kinds owe what the shared progress corpus says.
+    #[test]
+    fn item_expectations_match_the_shared_progress_corpus() {
+        let corpus: serde_json::Value =
+            serde_json::from_str(include_str!("../../../packages/player-contracts/fixtures/progress-evidence.json"))
+                .expect("progress corpus JSON");
+        let expectations = corpus["itemExpectations"].as_object().expect("itemExpectations object");
+        for (kind, owed) in expectations {
+            let expected = match owed.as_str().expect("expectation name") {
+                "still" => Expectation::Still,
+                "video" => Expectation::Video,
+                "website" => Expectation::Website,
+                "layout" => Expectation::Layout,
+                other => panic!("unexpected expectation {other}"),
+            };
+            assert_eq!(expectation_for(kind), expected, "{kind}");
+        }
+    }
+
     /// The generated platform support matrix reads this snapshot. Set
     /// TILECAST_UPDATE_PLAYER_SUPPORT=1 to record a deliberate change, then
     /// run `npm run player-contracts:generate`.

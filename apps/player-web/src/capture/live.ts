@@ -1,7 +1,9 @@
 /**
  * Watch Live from the captured tab (docs/live-streaming.md). The Player
  * polls its live session only while capture is on, offers the profiles its
- * encoders can produce now, and sends TCLS frames on the Player socket.
+ * encoders can produce now, and sends TCLS frames on the Player socket. The
+ * Host owns that socket; Watch Live only sends on it, so capture never
+ * decides whether the Screen is online.
  * Frames are dropped, never queued: a refused H.264 unit makes the stream
  * wait for the next keyframe. The capture gate is checked for every frame,
  * and a protected state stops the encoder. An encoder that fails reports
@@ -63,8 +65,6 @@ export interface FrameCanvas {
 }
 
 export interface LiveSocket {
-  start(): void;
-  stop(): void;
   send(frame: Uint8Array<ArrayBuffer>): boolean;
 }
 
@@ -166,7 +166,6 @@ export class LiveCoordinator {
       this.halt();
       return IDLE_POLL_MS;
     }
-    this.deps.socket.start();
     this.encoders ??= await (
       this.deps.probe ?? (() => probeH264(LIVE_PROFILES))
     )();
@@ -212,10 +211,9 @@ export class LiveCoordinator {
     this.stream = undefined;
   }
 
-  /** Capture ended: no stream, no socket, and a fresh probe next time. */
+  /** Capture ended: no stream, and a fresh probe next time. */
   private halt(): void {
     this.stopStream();
-    this.deps.socket.stop();
     this.encoders = undefined;
   }
 

@@ -366,13 +366,12 @@ test("streams Watch Live as H.264 from the captured tab, and holds it while prot
           `/api/v1/screens/${slot.screenId}`,
         )
       ).status;
-    expect(await status()).not.toBe("online");
+    // The Host owns the Player socket: the Screen is online before capture.
+    await expect.poll(status, { timeout: 30_000 }).toBe("online");
 
     const control = await popup(setup);
     await control.click("#capture-action");
     await expectCapture(setup, "Capture is on for this player tab.");
-    // The Player socket opens only while capture is on.
-    await expect.poll(status, { timeout: 30_000 }).toBe("online");
 
     const started = await studio.call<LiveSession>(
       "post",
@@ -415,13 +414,15 @@ test("streams Watch Live as H.264 from the captured tab, and holds it while prot
       .poll(async () => (await renew()).frameSequence, { timeout: 30_000 })
       .toBeGreaterThan(held);
 
-    // Turning capture off ends the stream and closes the socket.
+    // Turning capture off ends the stream; the Screen stays online.
     const off = await popup(setup);
     await off.click("#capture-action");
-    await expect.poll(status, { timeout: 30_000 }).not.toBe("online");
+    await expectCapture(setup, "Capture is off.");
+    await setup.player.waitForTimeout(3_000);
     const stopped = (await renew()).frameSequence;
     await setup.player.waitForTimeout(3_000);
     expect((await renew()).frameSequence).toBe(stopped);
+    expect(await status()).toBe("online");
   } finally {
     await dispose(setup);
   }
