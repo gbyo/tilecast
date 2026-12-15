@@ -18,11 +18,6 @@ concurrency:
 permissions:
   contents: read
 
-# The root workspace still contains the Legacy host, but no Edge CI job
-# launches Electron. Avoid fetching its binary for every npm ci.
-env:
-  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
-
 jobs:
   changes:
     name: Detect changed areas

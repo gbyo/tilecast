@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "license": "AGPL-3.0-only",
-  "description": "The shared Tilecast Player Runtime: the trusted display DOM that the Electron and WPE hosts load from tilecast://runtime/.",
+  "description": "The shared Tilecast Player Runtime: the trusted display DOM that the native hosts load from tilecast://runtime/.",
   "exports": {
     "./zone-playback": {
       "types": "./dist/node/engine/zone-playback.d.ts",

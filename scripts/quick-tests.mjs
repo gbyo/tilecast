@@ -52,17 +52,6 @@ if (
   ]);
 }
 
-if (paths.some((file) => file.startsWith("apps/player-linux/"))) {
-  addTask("Linux Player tests affected by changes", "npm", [
-    "run",
-    "test",
-    "--workspace",
-    "@gibsonmb71/tilecast-player-linux",
-    "--",
-    `--changed=${base}`,
-  ]);
-}
-
 if (paths.some((file) => file.startsWith("packages/player-runtime/"))) {
   addTask("Player Runtime tests affected by changes", "npm", [
     "run",
@@ -181,7 +170,6 @@ if (paths.includes("Makefile")) {
     "dev-server-watch",
     "quick",
     "watch-dashboard",
-    "watch-linux",
   ]);
 }
 for (const file of ["scripts/dev.mjs", "scripts/quick-tests.mjs"]) {
@@ -205,7 +193,6 @@ if (documentationChanged) {
 
 const handledPrefixes = [
   "apps/dashboard/",
-  "apps/player-linux/",
   "packages/player-runtime/",
   "apps/server/",
   "apps/cli/",

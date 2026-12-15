@@ -1,4 +1,4 @@
-.PHONY: record-product-tour android-build android-check bootstrap build check data-sources-check doctor generate generated-check gofmt-check plugins-check plugins-generate widgets-check demo demo-down demo-logs demo-reset dev dev-dashboard dev-down dev-server dev-server-watch docs-check e2e edge-check edge-e2e edge-linux edge-test player-check player-test windows-check windows-test macos-check macos-test format helper-check quick test watch-dashboard watch-linux
+.PHONY: record-product-tour android-build android-check bootstrap build check data-sources-check doctor generate generated-check gofmt-check plugins-check plugins-generate widgets-check demo demo-down demo-logs demo-reset dev dev-dashboard dev-down dev-server dev-server-watch docs-check e2e edge-check edge-e2e edge-linux edge-test player-check player-test windows-check windows-test macos-check macos-test format helper-check quick test watch-dashboard
 
 bootstrap:
 	npm install
@@ -155,9 +155,6 @@ dev-down:
 watch-dashboard:
 	npm run test:watch --workspace @tilecast/dashboard
 
-watch-linux:
-	npm run test:watch --workspace @gibsonmb71/tilecast-player-linux
-
 quick:
 	node scripts/quick-tests.mjs
 
@@ -172,7 +169,6 @@ test:
 	npm test --workspace @tilecast/widget-kit
 	npm test --workspace @tilecast/data-source-sdk
 	npm test --workspace @tilecast/player-runtime
-	npm test --workspace @gibsonmb71/tilecast-player-linux
 	cd apps/server && go test ./... $(PLUGIN_GO_PACKAGES)
 	cd apps/cli && go test ./...
 	python3 -m unittest discover -s apps/server/tests
