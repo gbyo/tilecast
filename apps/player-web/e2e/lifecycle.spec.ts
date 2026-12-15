@@ -75,8 +75,10 @@ test("prepares exactly the selected closure and serves it only through activatio
   const later = await playlistOf("later", "00FF00");
   await launch(page, slot);
   await studio.assign(slot.screenId, { playlistId: selected.playlist });
-  // A future schedule puts the other playlist's media in the manifest.
-  await schedule(later.playlist, slot.screenId, 3_600_000);
+  // A future schedule puts the other playlist's media in the manifest. It
+  // starts after the Server's 24-hour Browser forecast, so the Host must not
+  // prepare it yet.
+  await schedule(later.playlist, slot.screenId, 26 * 3_600_000);
   await expectPixel(page, CENTER, RED);
 
   const manifest = await page.evaluate(
