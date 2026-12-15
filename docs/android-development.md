@@ -124,14 +124,17 @@ tests:
 bash scripts/ci/cargo-player-android.sh test
 ```
 
-The device test `PlayerCoreHostDeviceTest` starts the host on an emulator
-and checks the status snapshot. Extended validation runs it in the Core host
-boot job every night. PR validation does not run it, so run it yourself before
-you merge a change to the Core host:
+Extended validation runs `CoreHostQualification` on an API 34 emulator.
+The suite starts the native host and tests enrollment, reconnect, commands,
+storage, offline activation, renderer recovery, Activity, preview and Watch Live.
+The artifact includes the OS fingerprint and WebView version.
+`WidgetFrameDeviceTest` needs a build with external Widget execution.
+Run that test separately for frame qualification. Use a disposable emulator
+for the Core suite because the tests clear local Player state.
 
 ```sh
 cd apps/player-android
-./gradlew :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=org.tilecast.player.core.PlayerCoreHostDeviceTest"
+./gradlew :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=org.tilecast.player.core.CoreHostQualification"
 ```
 
 Every bundled native library must keep 16 KB page-size compatibility. CI
