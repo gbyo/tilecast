@@ -151,4 +151,56 @@ describe("tab capture source", () => {
     expect(track.stopped).toBe(true);
     expect(source.state).toBe("off");
   });
+
+  it("knows how fresh its frame is, from the capture time when it can", async () => {
+    let deliver!: (now: number, metadata: { captureTime?: number }) => void;
+    const video = () =>
+      ({
+        videoWidth: 1280,
+        videoHeight: 720,
+        play: async () => undefined,
+        requestVideoFrameCallback: (
+          callback: (now: number, metadata: { captureTime?: number }) => void,
+        ) => {
+          deliver = callback;
+          return 1;
+        },
+      }) as unknown as HTMLVideoElement;
+    const source = new TabCaptureSource(
+      new FakeChannel(),
+      async () => fakeStream().stream,
+      video,
+    );
+    source.attach();
+    await settle();
+    // Nothing protected was shown: any frame will do.
+    expect(source.freshSince(-Infinity)).toBe(true);
+    // No frame seen yet proves nothing.
+    expect(source.freshSince(1_000)).toBe(false);
+    deliver(1_500, { captureTime: 1_200 });
+    expect(source.freshSince(1_000)).toBe(true);
+    expect(source.freshSince(1_200)).toBe(false);
+    // Arrival alone needs a margin: the frame may have been taken earlier.
+    deliver(1_900, {});
+    expect(source.freshSince(1_000)).toBe(false);
+    deliver(2_100, {});
+    expect(source.freshSince(1_000)).toBe(true);
+  });
+
+  it("revokes for the page's own reason and moves its generation", async () => {
+    const channel = new FakeChannel();
+    const { stream, track } = fakeStream();
+    const source = new TabCaptureSource(channel, async () => stream, fakeVideo);
+    source.attach();
+    await settle();
+    const generation = source.generation;
+    source.revoke("binding_replaced");
+    expect(source.state).toBe("off");
+    expect(track.stopped).toBe(true);
+    expect(source.generation).toBeGreaterThan(generation);
+    expect(channel.calls.at(-1)).toEqual({
+      action: "ended",
+      reason: "binding_replaced",
+    });
+  });
 });

@@ -507,6 +507,29 @@ export async function forgetTab(tabId: number): Promise<void> {
   );
 }
 
+/**
+ * A document that starts loading in the tab ends its capture grant. Chrome
+ * can keep a tab capture across navigations, so the grant must not wait for
+ * the next document's handshake, which a page without the Player never
+ * sends. Without the `tabs` permission the event carries no URL, so a
+ * reload and a navigation look the same.
+ */
+export async function forgetGrantOnNavigation(
+  tabId: number,
+  now: number = Date.now(),
+): Promise<void> {
+  const state = await loadState();
+  if (!state.capture.grants.some((grant) => grant.tabId === tabId)) return;
+  await saveCapture(
+    withoutGrant(
+      state.capture,
+      (grant) => grant.tabId === tabId,
+      "page_changed",
+      now,
+    ),
+  );
+}
+
 const sendToTab: CapabilityPush = async (tabId, connectionId, message) => {
   await chrome.tabs.sendMessage(tabId, { connectionId, message });
 };
@@ -515,6 +538,10 @@ const sendToTab: CapabilityPush = async (tabId, connectionId, message) => {
 // with no other module state alive.
 chrome.tabs.onRemoved.addListener((tabId) => {
   void forgetTab(tabId);
+});
+
+chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
+  if (changeInfo.status === "loading") void forgetGrantOnNavigation(tabId);
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {

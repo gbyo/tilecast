@@ -124,7 +124,13 @@ and uploads them through its own Browser session
 The worker withdraws `capture.tab` and removes the grant when:
 
 - the user selects "Turn off capture" or disconnects the origin;
+- a document starts to load in the tab, which includes a reload and a
+  navigation. Chrome can keep a tab capture across a navigation, and a page
+  that is not the Player never makes a new connection. The popup reports
+  `page_changed`;
 - the page reloads or navigates, because the new connection replaces the old one;
+- the page ends the capture because its binding changed (`binding_replaced`)
+  or the Server ended its session (`session_ended`);
 - the page says goodbye or ends the capture;
 - the tab closes;
 - the browser restarts, because session storage does not persist.

@@ -5,12 +5,19 @@
  * Host owns that socket; Watch Live only sends on it, so capture never
  * decides whether the Screen is online.
  * Frames are dropped, never queued: a refused H.264 unit makes the stream
- * wait for the next keyframe. The capture gate is checked for every frame,
- * and a protected state stops the encoder. An encoder that fails reports
- * the profile as degraded on the next poll.
+ * wait for the next keyframe, and the socket may hold at most about one
+ * frame, so little can still leave after capture is withdrawn. The capture
+ * gate is checked for every frame, a protected state stops the encoder, and
+ * a frame older than the last protected surface is never read. Each encoded
+ * unit carries the authority of the frame it came from and is dropped if
+ * that authority changed before the WebCodecs output callback ran.
+ *
+ * An encoder that fails, or a profile the downgrade monitor finds
+ * unsustainable (the policy of Player Core), reports the profile as
+ * degraded on the next poll, and the Server selects a lower one.
  */
 import { PlayerAPIError } from "../api";
-import type { CaptureBlock } from "./gate";
+import { DowngradeMonitor } from "./downgrade";
 import { constrainedBaseline, validAccessUnit } from "./h264";
 import {
   openWebCodecsEncoder,
@@ -20,8 +27,14 @@ import {
   type H264Encoder,
   type OpenEncoder,
 } from "./encoder";
+import {
+  stampOf,
+  stillAuthorized,
+  type CaptureAuthority,
+  type CaptureFrames,
+  type CaptureStamp,
+} from "./preview";
 import { fitWithin } from "./still";
-import type { CaptureSourceState } from "./tab-source";
 import {
   H264_CODEC,
   LIVE_PROFILES,
@@ -53,11 +66,6 @@ export interface LiveSession {
   maxFrameBytes: number;
 }
 
-export interface FrameSource {
-  readonly state: CaptureSourceState;
-  frame(): HTMLVideoElement | undefined;
-}
-
 export interface FrameCanvas {
   draw(source: CanvasImageSource): void;
   jpeg(quality: number): Promise<Blob>;
@@ -65,14 +73,15 @@ export interface FrameCanvas {
 }
 
 export interface LiveSocket {
-  send(frame: Uint8Array<ArrayBuffer>): boolean;
+  /** Refuses the frame when more than `maxQueuedBytes` already wait. */
+  send(frame: Uint8Array<ArrayBuffer>, maxQueuedBytes?: number): boolean;
 }
 
 export interface LiveDependencies {
   request: <T>(path: string) => Promise<T>;
   socket: LiveSocket;
-  source: FrameSource;
-  gate: { block(): CaptureBlock | undefined };
+  source: CaptureFrames;
+  gate: CaptureAuthority;
   probe?: () => Promise<Map<string, Acceleration>>;
   openEncoder?: OpenEncoder;
   canvas?: (width: number, height: number) => FrameCanvas;
@@ -246,6 +255,10 @@ export class LiveStream {
   private needKey = true;
   private waitingForKey = true;
   private lastKeyAt = -Infinity;
+  /** The authority of each frame given to the encoder, by timestamp. */
+  private readonly stamps = new Map<number, CaptureStamp & { at: number }>();
+  private readonly monitor: DowngradeMonitor | undefined;
+  private lastSlotAt: number | undefined;
   private readonly startedAt: number;
   private readonly setTimer: (run: () => void, delay: number) => unknown;
   private readonly clearTimer: (timer: unknown) => void;
@@ -258,6 +271,10 @@ export class LiveStream {
     private readonly failed: () => void,
   ) {
     this.startedAt = this.monotonic();
+    this.monitor =
+      profile.transport === "h264"
+        ? new DowngradeMonitor(profile.id, profile.fps)
+        : undefined;
     this.setTimer = deps.setTimer ?? ((run, delay) => setTimeout(run, delay));
     this.clearTimer =
       deps.clearTimer ??
@@ -295,7 +312,14 @@ export class LiveStream {
 
   /** One frame slot. */
   async tick(): Promise<void> {
-    if (!this.running || this.busy) return;
+    if (!this.running) return;
+    const slotAt = this.monotonic();
+    const late = this.judgeSlot(slotAt);
+    if (!this.running) return;
+    if (this.busy) {
+      this.sampleSlot(0, true);
+      return;
+    }
     if (this.deps.gate.block()) {
       // Nothing protected reaches the encoder. The next frame after the
       // state ends is a keyframe from a new encoder.
@@ -304,6 +328,8 @@ export class LiveStream {
     }
     const video = this.deps.source.frame();
     if (!video) return;
+    // A frame presented before the protected surface left is never read.
+    if (!this.deps.source.freshSince(this.deps.gate.clearSince())) return;
     const even = this.profile.transport === "h264";
     const size = liveSize(
       video.videoWidth,
@@ -313,16 +339,45 @@ export class LiveStream {
     );
     if (!size) return;
     const canvas = this.canvasFor(size);
+    const stamp = stampOf(this.deps.gate, this.deps.source);
     if (this.profile.transport === "mjpeg") {
       this.busy = true;
       try {
-        await this.sendJpeg(canvas, video, size);
+        await this.sendJpeg(canvas, video, size, stamp);
       } finally {
         this.busy = false;
       }
       return;
     }
-    this.encodeFrame(canvas, video, size);
+    const before = this.monotonic();
+    const queued = this.encodeFrame(canvas, video, size, stamp);
+    if (queued !== undefined)
+      this.sampleSlot(this.monotonic() - before, late, queued);
+  }
+
+  /**
+   * Advances the downgrade monitor to this slot. Returns whether the slot
+   * came more than one frame interval late (a throttled or busy page).
+   */
+  private judgeSlot(now: number): boolean {
+    const previous = this.lastSlotAt;
+    this.lastSlotAt = now;
+    if (!this.monitor || previous === undefined) return false;
+    const delta = Math.max(0, now - previous);
+    const verdict = this.monitor.tick(delta);
+    if (verdict.kind === "degrade") {
+      this.fail();
+      return false;
+    }
+    return delta > 2 * this.session.frameIntervalMillis;
+  }
+
+  private sampleSlot(captureMs: number, missed: boolean, backlog = 0): void {
+    this.monitor?.sample({
+      captureMs,
+      missedDeadline: missed,
+      backlog,
+    });
   }
 
   private canvasFor(size: { width: number; height: number }): FrameCanvas {
@@ -341,14 +396,16 @@ export class LiveStream {
     canvas: FrameCanvas,
     video: HTMLVideoElement,
     size: { width: number; height: number },
+    stamp: CaptureStamp,
   ): Promise<void> {
     canvas.draw(video);
     const capturedAt = this.wall();
     for (const quality of JPEG_QUALITIES) {
       const blob = await canvas.jpeg(quality);
       if (blob.size > this.session.maxFrameBytes) continue;
-      if (!this.running || this.deps.gate.block()) return;
       const jpeg = new Uint8Array(await blob.arrayBuffer());
+      // The last point before the pixels leave the page.
+      if (!this.running || !this.authorized(stamp)) return;
       this.deps.socket.send(
         tclsV1({
           sessionId: this.session.id,
@@ -357,16 +414,26 @@ export class LiveStream {
           height: size.height,
           jpeg,
         }),
+        this.session.maxFrameBytes,
       );
       return;
     }
   }
 
+  private authorized(stamp: CaptureStamp): boolean {
+    return stillAuthorized(this.deps.gate, this.deps.source, stamp);
+  }
+
+  /**
+   * Gives one frame to the encoder. Returns the encoder backlog when the
+   * slot was measured, or undefined while no encoder is open.
+   */
   private encodeFrame(
     canvas: FrameCanvas,
     video: HTMLVideoElement,
     size: { width: number; height: number },
-  ): void {
+    stamp: CaptureStamp,
+  ): number | undefined {
     const key = `${size.width}x${size.height}`;
     if (this.encoderSize !== key) {
       // A delta cannot change the dimensions.
@@ -375,25 +442,41 @@ export class LiveStream {
     }
     if (!this.encoder) {
       if (!this.opening) void this.openEncoder(size);
-      return;
+      return undefined;
     }
-    if (this.encoder.queued > MAX_ENCODER_QUEUE) return;
+    const backlog = this.encoder.queued;
+    if (backlog > MAX_ENCODER_QUEUE) {
+      // Encoder pressure: the slot is missed, not queued.
+      this.sampleSlot(0, true, backlog);
+      return undefined;
+    }
     const now = this.monotonic();
     const keyFrame =
       this.needKey || now - this.lastKeyAt >= KEYFRAME_INTERVAL_MS;
     canvas.draw(video);
-    const frame = canvas.videoFrame(Math.round((now - this.startedAt) * 1000));
+    const timestamp = Math.round((now - this.startedAt) * 1000);
+    const frame = canvas.videoFrame(timestamp);
+    this.remember(timestamp, stamp, now);
     try {
       this.encoder.encode(frame, keyFrame);
     } catch {
       this.fail();
-      return;
+      return undefined;
     } finally {
       frame.close();
     }
     if (keyFrame) {
       this.needKey = false;
       this.lastKeyAt = now;
+    }
+    return backlog;
+  }
+
+  private remember(timestamp: number, stamp: CaptureStamp, at: number): void {
+    this.stamps.set(timestamp, { ...stamp, at });
+    // Units the encoder dropped never come back; keep the map bounded.
+    while (this.stamps.size > 2 * (MAX_ENCODER_QUEUE + 2)) {
+      this.stamps.delete(this.stamps.keys().next().value!);
     }
   }
 
@@ -435,7 +518,10 @@ export class LiveStream {
     }
     const sequence = this.sequence;
     this.sequence += 1n;
-    if (this.deps.gate.block()) {
+    const stamp = this.stamps.get(Math.round(unit.timestampMicros));
+    this.stamps.delete(Math.round(unit.timestampMicros));
+    // The frame's authority may have ended while it was encoded.
+    if (!stamp || !this.authorized(stamp)) {
       this.needKey = true;
       this.waitingForKey = true;
       return;
@@ -452,11 +538,14 @@ export class LiveStream {
         keyframe: unit.keyframe,
         payload: unit.payload,
       }),
+      this.session.maxFrameBytes,
     );
     if (sent) {
+      this.monitor?.chunk();
       if (unit.keyframe) this.waitingForKey = false;
     } else {
       // The server would see a gap: every delta waits for the next keyframe.
+      this.monitor?.resync();
       this.needKey = true;
       this.waitingForKey = true;
     }
@@ -471,6 +560,7 @@ export class LiveStream {
   private closeEncoder(): void {
     this.encoder?.close();
     this.encoder = undefined;
+    this.stamps.clear();
     this.needKey = true;
     this.waitingForKey = true;
   }

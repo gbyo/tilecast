@@ -50,6 +50,12 @@ declare namespace chrome {
     const onRemoved: {
       addListener(listener: (tabId: number) => void): void;
     };
+    /** Fires without the `tabs` permission; `url` is then absent. */
+    const onUpdated: {
+      addListener(
+        listener: (tabId: number, changeInfo: { status?: string }) => void,
+      ): void;
+    };
   }
 
   namespace tabCapture {

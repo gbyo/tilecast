@@ -116,11 +116,18 @@ export class PlayerSocket {
 
   /**
    * Sends one binary frame, or refuses it when the socket is not open or is
-   * already holding too much. A refused frame is the caller's to drop.
+   * already holding too much. `maxQueuedBytes` lowers the limit for frames
+   * that must not outlive their capture authority in the browser's buffer.
+   * A refused frame is the caller's to drop.
    */
-  send(frame: Uint8Array<ArrayBuffer>): boolean {
+  send(
+    frame: Uint8Array<ArrayBuffer>,
+    maxQueuedBytes: number = MAX_BUFFERED_BYTES,
+  ): boolean {
     const socket = this.socket;
     if (socket?.readyState !== WebSocket.OPEN) return false;
+    if (socket.bufferedAmount > Math.min(maxQueuedBytes, MAX_BUFFERED_BYTES))
+      return false;
     if (socket.bufferedAmount + frame.byteLength > MAX_BUFFERED_BYTES) {
       return false;
     }

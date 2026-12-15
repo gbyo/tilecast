@@ -438,7 +438,7 @@ test("a reload ends capture, and capture needs the user again", async () => {
     await reloadConnected(setup);
     const after = await popup(setup);
     await expect(after.locator("#capture-status")).toHaveText(
-      "Capture stopped because the player page reloaded. Capture is off.",
+      "Capture stopped because the player page reloaded or navigated. Capture is off.",
     );
     await requestCapture(slot.screenId);
     await expect
