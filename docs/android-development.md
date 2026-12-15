@@ -375,9 +375,14 @@ emulator. The TV image is 32-bit x86, so that run adds the x86 Player Core with
 `-PtilecastEmulatorAbis=x86`. Release builds never set that property.
 
 The native crate prepares manifests against `profile::packaged()`. The live
-renderer advertises `RendererReadyReport` after its WebView proves support.
-Both are built from the definitions above, so a manifest that preparation
-accepts is a manifest the live renderer advertises. Two tests enforce this:
+renderer sends `RendererReadyReport` after its WebView proves support. That
+report is the shared Runtime's own support report, kept inside a host ceiling:
+the Runtime decides what it can render, and the host removes what its WebView
+did not prove (the trusted Runtime, the Widget component probe, and the
+external Widget runtime qualification). The ceiling and the packaged profile
+are built from the definitions above, so the live renderer never advertises
+more than preparation accepts. A Runtime that sends no support report gets
+the ceiling itself. Two tests enforce this:
 `packaged_profile_equals_the_live_report_contract` in `manifest_host.rs` and
 `RendererReadyReportTest`. Both rebuild the expected report from
 `renderer-profile.json`. Change a capability in the definitions, then run
