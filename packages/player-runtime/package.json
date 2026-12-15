@@ -47,7 +47,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm test --workspace @tilecast/presentation-model && vitest run",
     "conformance": "node conformance/run.mjs",
-    "build:conformance": "vite build --config vite.conformance.config.ts"
+    "build:conformance": "vite build --config vite.conformance.config.ts && vite build --config vite.security.config.ts"
   },
   "dependencies": {
     "xstate": "^5.33.5",
