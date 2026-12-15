@@ -6,6 +6,35 @@ import {
 } from "./storage/activation";
 import type { VerifiedStore } from "./storage/verified-store";
 
+/** The complete set of verified objects a live or restored activation needs. */
+function activationResources(active: PreparedActivation) {
+  return [
+    ...active.resources,
+    ...(active.frames ?? []),
+    ...(active.pluginFrames ?? []),
+  ];
+}
+
+/** The caller holds the profile CAS lock. Revoke the entire set on eviction. */
+export async function checkActiveResources(
+  database: IDBDatabase,
+  store: VerifiedStore,
+  active: PreparedActivation,
+): Promise<boolean> {
+  for (const claim of activationResources(active)) {
+    if (!(await store.trusted(claim))) {
+      await setActivationTrust(
+        database,
+        active.slotId,
+        active.activationId,
+        false,
+      );
+      return false;
+    }
+  }
+  return true;
+}
+
 /** Who the saved identity says this installation is bound to. */
 export interface LocalBinding {
   serverInstallationId?: string;
@@ -44,7 +73,7 @@ export async function restoreLocalActivation(
   }
   // Nothing the page has not itself verified may be served.
   await setActivationTrust(database, slotId, saved.activationId, false);
-  for (const resource of [...saved.resources, ...(saved.frames ?? [])]) {
+  for (const resource of activationResources(saved)) {
     if (!(await store.verified(resource))) {
       await discardActivation(database, slotId);
       return undefined;

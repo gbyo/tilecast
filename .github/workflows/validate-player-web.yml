@@ -83,10 +83,15 @@ jobs:
           TEST_DATABASE_URL: postgres://tilecast:tilecast_test_password@localhost:5432/tilecast_test?sslmode=disable
       - name: Shared external extension security corpus
         run: node --test packages/player-contracts/fixtures/extension-security/frames.test.mjs
-      # Production service worker, sandbox executor and shell policy in real
-      # Chromium; writes the corpus evidence for this engine.
+      # Branded stable browsers, so Chrome and Edge have evidence of their own.
+      - name: Install Google Chrome and Microsoft Edge
+        run: npx playwright install --with-deps chrome msedge
+      # Production service worker, sandbox executor, surface host and shell
+      # policy in Chromium, Chrome and Edge; writes the corpus evidence for each.
       - name: Browser Player sandbox frames and extension security
         run: npx playwright test -c apps/player-web/e2e/frames/playwright.config.ts
+        env:
+          TC_BROWSER_CHANNELS: chrome,msedge
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:

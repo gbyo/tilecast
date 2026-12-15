@@ -20,7 +20,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
-import { studioPolicies } from "./shell-policy";
+import { evidenceSuffix, studioPolicies } from "./shell-policy";
 import {
   buildFrames,
   canaryVector,
@@ -127,7 +127,7 @@ test.beforeAll(async () => {
         // Test-only weakened policy over the same bytes. The Server never
         // serves this.
         response.writeHead(200, frameHeaders(vectors.controlPolicy.widget));
-        response.end(frames.widget.document);
+        response.end(frames.widget.control);
         return;
       case MEDIA: {
         const cookie = (request.headers.cookie ?? "")
@@ -269,7 +269,11 @@ test("the shared security corpus stays contained in Studio previews", async ({
   }).trim();
   const evidence = evaluate({
     host: "studio-preview",
-    engine: { name: browser.browserType().name(), version: browser.version() },
+    engine: {
+      name: browser.browserType().name(),
+      channel: testInfo.project.use.channel ?? null,
+      version: browser.version(),
+    },
     os: process.platform,
     arch: process.arch,
     commit,
@@ -310,7 +314,10 @@ test("the shared security corpus stays contained in Studio previews", async ({
   );
   mkdirSync(outDir, { recursive: true });
   writeFileSync(
-    join(outDir, "extension-security-studio-preview.json"),
+    join(
+      outDir,
+      `extension-security-studio-preview${evidenceSuffix(testInfo)}.json`,
+    ),
     `${JSON.stringify(evidence, null, 2)}\n`,
   );
   await testInfo.attach("extension-security-evidence", {
@@ -318,7 +325,10 @@ test("the shared security corpus stays contained in Studio previews", async ({
     contentType: "application/json",
   });
   await page.screenshot({
-    path: join(outDir, "extension-security-studio-preview.png"),
+    path: join(
+      outDir,
+      `extension-security-studio-preview${evidenceSuffix(testInfo)}.png`,
+    ),
   });
   // Every media read came from the Studio document with its session; the
   // frame itself made none.

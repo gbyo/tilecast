@@ -1,3 +1,4 @@
+import { EXTERNAL_PLUGIN_FRAME_POLICY } from "@tilecast/package-sdk/player-frame";
 import type { MediaGrant } from "./storage/activation";
 import { mediaResponse } from "./storage/range";
 
@@ -22,7 +23,8 @@ const notFound = () =>
 /**
  * Serves one activation-bound media request. The object was hashed when it
  * was committed or restored; a request authorized against a current grant
- * reads only the bytes it asks for. Frame grants never serve media.
+ * reads only the bytes it asks for. Frame grants of either kind never serve
+ * media.
  */
 export async function serveLocalMedia(
   request: Request,
@@ -31,12 +33,12 @@ export async function serveLocalMedia(
   const uri = new URL(request.url).pathname;
   if (!(await dependencies.authorized(request))) return notFound();
   const grant = await dependencies.grant(uri);
-  if (!grant || grant.kind === "frame") return notFound();
+  if (!grant || (grant.kind ?? "media") !== "media") return notFound();
   const file = await dependencies.read(grant);
   if (!file) return notFound();
   // Activation replacement and revocation can race with the read.
   const again = await dependencies.grant(uri);
-  if (!again || again.kind === "frame") return notFound();
+  if (!again || (again.kind ?? "media") !== "media") return notFound();
   return mediaResponse(request, file, grant.mimeType);
 }
 
@@ -72,26 +74,37 @@ export function frameResponsePolicy(): string {
  * HTML MIME, media grants never serve this route, and any Range answers
  * 416: a partial frame can never execute, so frames serve whole
  * documents only, on every host.
+ *
+ * The path names the frame kind and the grant must have the same kind:
+ * a Widget frame grant never serves the Plugin route and a Plugin frame
+ * grant never serves the Widget route. Plugin frames get the stricter
+ * external Plugin policy, which denies every image, media, and font
+ * source (docs/external-player-plugins.md).
  */
 export async function serveLocalFrame(
   request: Request,
   dependencies: MediaServiceDependencies,
 ): Promise<Response> {
   const uri = new URL(request.url).pathname;
+  const kind = frameRouteKind(uri);
+  if (!kind) return notFound();
   if (!(await dependencies.authorized(request))) return notFound();
   const grant = await dependencies.grant(uri);
-  if (!grant || grant.kind !== "frame") return notFound();
+  if (!grant || grant.kind !== kind) return notFound();
   const file = await dependencies.read(grant);
   if (!file) return notFound();
   // Activation replacement and revocation can race with the read.
   const again = await dependencies.grant(uri);
-  if (!again || again.kind !== "frame") return notFound();
+  if (!again || again.kind !== kind) return notFound();
   const headers = new Headers({
     "Accept-Ranges": "none",
     "Content-Type": "text/html",
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
-    "Content-Security-Policy": frameResponsePolicy(),
+    "Content-Security-Policy":
+      kind === "plugin-frame"
+        ? EXTERNAL_PLUGIN_FRAME_POLICY
+        : frameResponsePolicy(),
     "X-Frame-Options": "SAMEORIGIN",
   });
   if (request.method !== "GET" && request.method !== "HEAD") {
@@ -110,6 +123,13 @@ export async function serveLocalFrame(
   });
 }
 
-/** The activation-bound sandbox-frame route, shared with the worker. */
+/** The activation-bound sandbox-frame routes, shared with the worker. */
 export const FRAME_ROUTE_PATTERN =
-  /^\/player\/widget-frame\/\d+\/[a-f0-9-]{36}$/;
+  /^\/player\/(widget|plugin)-frame\/\d+\/[a-f0-9-]{36}$/;
+
+/** The grant kind a frame route serves, or null for any other path. */
+export function frameRouteKind(path: string): "frame" | "plugin-frame" | null {
+  const match = FRAME_ROUTE_PATTERN.exec(path);
+  if (!match) return null;
+  return match[1] === "plugin" ? "plugin-frame" : "frame";
+}

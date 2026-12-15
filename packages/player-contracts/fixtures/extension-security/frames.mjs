@@ -77,9 +77,30 @@ export function buildFrames() {
       document,
       sha256: createHash("sha256").update(document).digest("hex"),
       size: document.length,
+      control: controlDocument(kind, document),
     };
   }
   return result;
+}
+
+/**
+ * The test-only weakened document for the positive control: the same bytes
+ * with the frame's own meta policy replaced by `controlPolicy[kind]`. The
+ * Plugin template's meta policy already denies image, media, and font
+ * sources, and policies intersect, so a weakened response header alone
+ * cannot make a Plugin frame leak. Hosts serve this only to the control
+ * frame, with the same weakened header, and never in production.
+ */
+function controlDocument(kind, document) {
+  const text = document.toString("utf8");
+  const meta =
+    /(<meta http-equiv="Content-Security-Policy" content=")([^"]*)(")/;
+  if (!meta.test(text))
+    throw new Error(`${kind} template has no meta policy to weaken`);
+  return Buffer.from(
+    text.replace(meta, `$1${vectors.controlPolicy[kind]}$3`),
+    "utf8",
+  );
 }
 
 /** The canary vector id of one request path, or null for any other path. */

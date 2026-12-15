@@ -39,7 +39,10 @@
       last.bridge.claim(null);
       return;
     }
-    last.bridge.claim({ slot: last.state.slot || "strip.bottom", priority: 0 });
+    var slot = last.state.slot || "strip.bottom";
+    var value = { slot: slot, priority: 0 };
+    if (slot.indexOf("strip.") === 0) value.heightPx = 48;
+    last.bridge.claim(value);
   }
 
   globalThis.__tilecastExternalPlugin = {

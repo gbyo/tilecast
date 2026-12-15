@@ -8,5 +8,16 @@ export default defineConfig({
   expect: { timeout: 20000 },
   outputDir: "test-results",
   reporter: "list",
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  // TC_BROWSER_CHANNELS=chrome,msedge also runs the installed branded
+  // browsers, so their evidence is separate from Playwright's Chromium.
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    ...(process.env.TC_BROWSER_CHANNELS ?? "")
+      .split(",")
+      .filter(Boolean)
+      .map((channel) => ({
+        name: channel,
+        use: { ...devices["Desktop Chrome"], channel },
+      })),
+  ],
 });

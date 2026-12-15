@@ -65,6 +65,15 @@ test("frames are assembled from the Server templates with one bundle each", () =
   // Deterministic bytes: every host runs the same digests.
   assert.equal(buildFrames().widget.sha256, frames.widget.sha256);
   assert.equal(buildFrames().plugin.sha256, frames.plugin.sha256);
+  // The control documents differ only in their meta policy, which is the
+  // weakened control policy for that kind.
+  for (const kind of ["widget", "plugin"]) {
+    const control = frames[kind].control.toString("utf8");
+    assert.ok(control.includes(`content="${vectors.controlPolicy[kind]}"`));
+    const strip = (text) =>
+      text.replace(/http-equiv="Content-Security-Policy" content="[^"]*"/, "");
+    assert.equal(strip(control), strip(frames[kind].document.toString("utf8")));
+  }
 });
 
 test("the canary maps a request path to its vector", () => {

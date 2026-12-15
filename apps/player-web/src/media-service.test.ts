@@ -1,7 +1,12 @@
 import { createHash } from "node:crypto";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { describe, expect, it } from "vitest";
-import { serveLocalFrame, serveLocalMedia } from "./media-service";
+import { EXTERNAL_PLUGIN_FRAME_POLICY } from "@tilecast/package-sdk/player-frame";
+import {
+  frameRouteKind,
+  serveLocalFrame,
+  serveLocalMedia,
+} from "./media-service";
 import type { MediaGrant } from "./storage/activation";
 import { VerifiedStore } from "./storage/verified-store";
 import { memoryStore } from "./test-support/memory-store";
@@ -232,6 +237,75 @@ describe("activation-bound sandbox frames", () => {
     expect((await serveLocalMedia(request(), mediaDependencies)).status).toBe(
       200,
     );
+  });
+
+  it("serves Plugin surface frames only from Plugin grants, with the Plugin policy", async () => {
+    const h = await frameHarness();
+    const pluginUri =
+      "/player/plugin-frame/1/33333333-3333-4333-8333-333333333333";
+    const pluginRequest = new Request(
+      `https://signage.example.org${pluginUri}`,
+    );
+    const pluginGrant: MediaGrant = { ...frameGrant, kind: "plugin-frame" };
+    const read = (value: MediaGrant) => h.store.trusted(value);
+    const served = await serveLocalFrame(pluginRequest, {
+      authorized: async () => true,
+      grant: async () => pluginGrant,
+      read,
+    });
+    expect(served.status).toBe(200);
+    // The stricter external Plugin policy: no image, media, or font source.
+    expect(served.headers.get("Content-Security-Policy")).toBe(
+      EXTERNAL_PLUGIN_FRAME_POLICY,
+    );
+    for (const directive of ["img-src", "media-src", "font-src"])
+      expect(EXTERNAL_PLUGIN_FRAME_POLICY).toContain(`${directive} 'none'`);
+    expect(await served.text()).toBe(frameHtml);
+    // A Widget frame grant never serves the Plugin route and a Plugin frame
+    // grant never serves the Widget route or media.
+    expect(
+      (
+        await serveLocalFrame(pluginRequest, {
+          authorized: async () => true,
+          grant: async () => frameGrant,
+          read,
+        })
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await serveLocalFrame(frameRequest(), {
+          authorized: async () => true,
+          grant: async () => pluginGrant,
+          read,
+        })
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await serveLocalMedia(request(), {
+          authorized: async () => true,
+          grant: async () => pluginGrant,
+          read,
+        })
+      ).status,
+    ).toBe(404);
+  });
+
+  it("names the frame kind only for the exact grant routes", () => {
+    expect(frameRouteKind(frameUri)).toBe("frame");
+    expect(
+      frameRouteKind(
+        "/player/plugin-frame/2/33333333-3333-4333-8333-333333333333",
+      ),
+    ).toBe("plugin-frame");
+    for (const path of [
+      "/player/media/1/33333333-3333-4333-8333-333333333333",
+      "/player/plugin-frame/x/33333333-3333-4333-8333-333333333333",
+      "/player/plugin-frame/1/33333333-3333-4333-8333-333333333333/x",
+      "/player/other-frame/1/33333333-3333-4333-8333-333333333333",
+    ])
+      expect(frameRouteKind(path)).toBeNull();
   });
 
   it("refuses every range with 416 and advertises no ranges", async () => {

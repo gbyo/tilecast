@@ -46,11 +46,17 @@ observed run. The evaluator fails a frame that did not run, a hit at the
 canary, an unreachable canary, and a weakened-policy control that does not
 leak every vector in `controlMustLeak`.
 
+`buildFrames()` also returns `control`, the test-only document for each kind:
+the same bytes with the meta policy replaced by `controlPolicy[kind]`. Serve it
+with the same weakened header. The Plugin meta policy already denies image,
+media, and font sources, and policies intersect, so a weakened header alone
+cannot make a Plugin frame leak.
+
 ## Host adapters
 
 | Host           | Adapter                                             | Delivery path under test                                        |
 | -------------- | --------------------------------------------------- | --------------------------------------------------------------- |
-| Browser Player | `apps/player-web/e2e/frames/security.spec.ts`       | Production service worker, sandbox executor, shell policy       |
+| Browser Player | `apps/player-web/e2e/frames/security.spec.ts`       | Production service worker, executor, surface host, shell policy |
 | Studio preview | `apps/player-web/e2e/frames/studio-preview.spec.ts` | Server preview frame policy, Studio policy, Studio media reader |
 
 Add a host here only together with an adapter that runs its production
