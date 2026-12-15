@@ -5,7 +5,7 @@
 
 use player_core::{
     Expectation, RendererActivation, RendererCaptureRequest, RendererMetadata, RendererPort, RendererPortError,
-    RendererRequirement, RuntimePayload, SemanticRendererCommand, VerifiedContentRef, VerifiedFrameRef,
+    RuntimePayload, SemanticRendererCommand, VerifiedContentRef, VerifiedFrameRef,
 };
 use player_types::bounded::{SafeText, ShortToken};
 use serde_json::Value;
@@ -162,68 +162,10 @@ pub(crate) fn metadata(
     projection: Option<&Value>,
     safe_mode: bool,
 ) -> Result<RendererMetadata, &'static str> {
-    let mut requirements: Vec<RendererRequirement> = Vec::new();
-    if document.get("viewport").is_some()
-        || document
-            .get("items")
-            .and_then(Value::as_array)
-            .is_some_and(|items| items.iter().any(|item| item.get("viewport").is_some()))
-    {
-        requirements.push(RendererRequirement::Feature(
-            ShortToken::new("span-viewport-v1").map_err(|_| "presentation_requirements_invalid")?,
-        ));
-    }
-    // Host projection metadata, not interpretation inside Core. The
-    // contract's separate declarative and component namespaces stay separate.
-    if let Some(projection) = projection {
-        let widgets = projection
-            .get("manifest")
-            .and_then(|manifest| manifest.get("widgets"))
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(|widget| widget.get("presentation").filter(|value| !value.is_null()));
-        let layouts = projection
-            .get("manifest")
-            .and_then(|manifest| manifest.get("layouts"))
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(|layout| layout.get("document"));
-        for presentation in widgets.chain(layouts) {
-            let version = presentation
-                .get("schemaVersion")
-                .and_then(Value::as_u64)
-                .and_then(|version| u32::try_from(version).ok())
-                .filter(|version| *version > 0)
-                .ok_or("presentation_requirements_invalid")?;
-            let schema = RendererRequirement::PresentationSchema(version);
-            if !requirements.contains(&schema) {
-                requirements.push(schema);
-            }
-            if let Some(required) = presentation.get("requiredCapabilities") {
-                for (name, version) in required.as_object().ok_or("presentation_requirements_invalid")? {
-                    let name = ShortToken::new(name).map_err(|_| "presentation_requirements_invalid")?;
-                    let version = version
-                        .as_u64()
-                        .and_then(|version| u32::try_from(version).ok())
-                        .filter(|version| *version > 0)
-                        .ok_or("presentation_requirements_invalid")?;
-                    let requirement = if name.as_str().starts_with("widget.") {
-                        RendererRequirement::WidgetComponent { name, version }
-                    } else {
-                        RendererRequirement::Declarative { name, version }
-                    };
-                    if !requirements.contains(&requirement) {
-                        requirements.push(requirement);
-                    }
-                    if requirements.len() > player_core::MAX_RENDERER_REQUIREMENTS {
-                        return Err("presentation_requirements_invalid");
-                    }
-                }
-            }
-        }
-    }
+    // The same requirement rules as every native host.
+    let requirements =
+        player_core::presentation_requirements(document, projection.and_then(|projection| projection.get("manifest")))
+            .map_err(|_| "presentation_requirements_invalid")?;
     let state = document.get("state").and_then(Value::as_str).unwrap_or("");
     let expectations = match document.get("items").and_then(Value::as_array) {
         Some(items) if state == "playing" => items

@@ -1,4 +1,5 @@
 //! Shared native Player behavior. Hosts supply services and platform handlers.
+mod activation_requirements;
 mod activity;
 mod activity_driver;
 mod capture;
@@ -41,6 +42,7 @@ mod supervisor;
 mod telemetry;
 pub mod watch_live;
 
+pub use activation_requirements::{InvalidRendererRequirements, presentation_requirements};
 pub use activity::{
     Clocks as ActivityClocks, Event as ActivityEvent, ItemInfo as ActivityItem, Persisted as PersistedActivity,
     PresentationContext as ActivityPresentationContext, Presented as ActivityPresented,
@@ -144,7 +146,7 @@ pub use renderer_port::{
 };
 pub use renderer_profile::{
     ConnectedRendererProfile, PackagedRendererProfile, RendererProfileError, RendererProfileMismatch,
-    RendererRequirement, RendererSupport,
+    RendererRequirement, RendererSupport, WEB_REMOTE_CAPABILITY,
 };
 pub use renderer_resources::{ObjectBinding, ResourceError, RuntimePayload};
 pub use renderer_tracking::{RendererProgressDecision, RendererTracker, SemanticRendererProgress};

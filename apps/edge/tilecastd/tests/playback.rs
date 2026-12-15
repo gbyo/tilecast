@@ -1560,21 +1560,28 @@ async fn assignment_prepares_activates_and_promotes_only_after_evidence() {
     assert_eq!(heartbeat["currentPlaylistId"], harness.fake.manifest.lock().unwrap()["playlist"]["id"]);
     assert!(heartbeat.get("lastMeaningfulProgressAt").is_none(), "a telemetry field, not a heartbeat one");
     assert!(heartbeat["lastHealthyPlaybackAt"].is_string());
+    // Capabilities are what the ready Runtime proved, inside the installed
+    // release: `web.remote` travels as `webRuntimeVersion` (zero here,
+    // because the renderer reported no remote web helper), and the
+    // release's other capabilities are not announced until a Runtime
+    // proves them.
     assert_eq!(heartbeat["webRuntimeVersion"], 0);
-    assert!(heartbeat["nativePresentationCapabilities"].is_object());
-    // The two external ABIs are separate capabilities with separate versions.
-    assert_eq!(heartbeat["nativePresentationCapabilities"]["plugin.external-runtime"], 1);
-    assert_eq!(heartbeat["nativePresentationCapabilities"]["plugin.host"], 2);
-    assert_eq!(heartbeat["nativePresentationCapabilities"]["player.surface"], 1);
-    assert_eq!(heartbeat["nativePresentationCapabilities"]["player.presentation.provide"], 1);
-    // Events need a transport and no native service exists, so neither is reported.
-    assert!(heartbeat["nativePresentationCapabilities"].get("player.events").is_none());
-    assert!(heartbeat["nativePresentationCapabilities"].get("player.reference.signal").is_none());
-    assert_eq!(
-        heartbeat["nativePresentationCapabilities"]["widget.external-runtime"],
-        edge_protocol::frames::EXTERNAL_RUNTIME_FRAME_VERSION
-    );
+    assert_eq!(heartbeat["presentationSchemaVersions"], json!([1, 2]));
+    let native = heartbeat["nativePresentationCapabilities"].as_object().expect("capability table");
+    assert_eq!(native["content.text"], 1);
+    assert_eq!(native["widget.tilecast.clock"], 2);
+    // Stream-backed video is the daemon's own facility.
+    assert_eq!(native["media-streaming"], 1);
+    for unproven in ["web.remote", "plugin.external-runtime", "plugin.host", "widget.external-runtime", "player.events"]
+    {
+        assert!(native.get(unproven).is_none(), "{unproven}");
+    }
+    // A renderer restart is routine recovery: the advertisement stays.
     renderer.stop();
+    settle().await;
+    let recovering = self::heartbeat(&player.context).await;
+    assert_eq!(recovering["presentationSchemaVersions"], heartbeat["presentationSchemaVersions"]);
+    assert_eq!(recovering["nativePresentationCapabilities"], heartbeat["nativePresentationCapabilities"]);
     player.stop().await;
 }
 

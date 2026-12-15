@@ -57,27 +57,31 @@ The activation requirements come from three more files:
 ## Activation requirements
 
 `RendererMetadata.requirements` decides whether a connected renderer can take
-an activation.
+an activation. Before 1.7 each host derived the requirements itself. Now each
+host calls `player_core::presentation_requirements` with the document the
+Runtime receives and the projection manifest.
 
-| Requirement                                                                                | Edge                    | Android                 | Host layer              | Owner after 1.7       |
-| ------------------------------------------------------------------------------------------ | ----------------------- | ----------------------- | ----------------------- | --------------------- |
-| `status-surfaces-v1`                                                                       | Yes                     | Yes                     | No                      | Player Core (planned) |
-| Item kind features (`image`, `video`, `website`, `render-tree-v1`, `layout-v1`, `youtube`) | Yes                     | Yes                     | No                      | Player Core (planned) |
-| `synchronized-playback-v1`                                                                 | Yes                     | Yes                     | No                      | Player Core (planned) |
-| `span-viewport-v1`                                                                         | Yes                     | Yes                     | Yes                     | Player Core (planned) |
-| Presentation schemas and Widget capabilities of the projection                             | All Widgets and Layouts | All Widgets and Layouts | All Widgets and Layouts | Player Core (planned) |
+| Requirement                                                                                | Before 1.7                                                              | Owner       |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- | ----------- |
+| `status-surfaces-v1`                                                                       | Edge and Android. The host layer did not require it.                    | Player Core |
+| Item kind features (`image`, `video`, `website`, `render-tree-v1`, `layout-v1`, `youtube`) | Edge and Android. The host layer did not require them.                  | Player Core |
+| Remote web features of a web or YouTube Widget that an item shows                          | Edge (in the document `requires` list) and Android. Not the host layer. | Player Core |
+| `synchronized-playback-v1`                                                                 | Edge and Android. The host layer did not require it.                    | Player Core |
+| `span-viewport-v1`                                                                         | Edge and the host layer. Android did not require it.                    | Player Core |
+| Presentation schemas and Widget capabilities of the projection                             | All hosts, from all Widgets and Layouts                                 | Player Core |
 
 ## Capability advertisement
 
-| Stage                             | Finding                                                                                                                                                              | Category |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| Windows connected profile         | Uses the packaged feature list in place of Runtime features                                                                                                          | Drifted  |
-| Android ready report              | Built in Kotlin; the Runtime's own support report is not used                                                                                                        | Drifted  |
-| Edge and Windows heartbeat        | Built from packaged constants, not from the connected profile (Edge also adds `media-streaming@1`)                                                                   | Drifted  |
-| Android heartbeat during recovery | Falls back to a fresh profile with schema 1 only, so advertised capabilities change on each recovery                                                                 | Drifted  |
-| `widget.external-runtime@2`       | Windows and Android offer it with no qualification gate (#2412 adds the Android gate)                                                                                | Drifted  |
-| Browser `web.remote`              | The server reads `web.remote` only from `web_runtime_version`, which the Browser never sends                                                                         | Drifted  |
-| Server capability storage         | An absent block keeps the last report and an explicit empty report clears it, but the stored row cannot show whether a Player sent an empty report or never reported | Drifted  |
+| Stage                             | Finding                                                                                                                                                                             | Category                |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| Windows connected profile         | Uses the packaged feature list. The host layer is the renderer host, so the features are host facts. #1942 removes remote web features on a host without remote web.                | Open in #1942           |
+| Android ready report              | Built in Kotlin; the Runtime's own support report is not used                                                                                                                       | Drifted                 |
+| Edge heartbeat                    | Now the last ready report inside the installed release (`ConnectedRendererProfile::within`). The daemon adds `media-streaming@1`, because stream-backed video is a daemon facility. | Resolved                |
+| Windows heartbeat                 | Built from packaged constants. #1942 changes it to the ready report inside the installed release, the same rule.                                                                    | Open in #1942           |
+| Android heartbeat during recovery | Now keeps the last ready report while a WebView restarts or reconnects. `webRuntimeVersion` follows the report, not the live connection.                                            | Resolved                |
+| `widget.external-runtime@2`       | Windows and Android offer it with no qualification gate. #1942 offers it only on a host that confines frames, and #2412 adds the Android gate.                                      | Open in #1942 and #2412 |
+| Browser `web.remote`              | The server reads `web.remote` only from `web_runtime_version`, which the Browser never sends                                                                                        | Drifted                 |
+| Server capability storage         | An absent block keeps the last report and an explicit empty report clears it, but the stored row cannot show whether a Player sent an empty report or never reported                | Drifted                 |
 
 ## Evidence
 
