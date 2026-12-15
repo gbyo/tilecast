@@ -333,16 +333,19 @@ Studio offers only these command types for a Browser Screen.
 
 <!-- browser-commands:start -->
 
-| Command                                   | Detail                                                                                           |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `sync_now` (Sync now)                     | Refreshes the manifest, the configuration and the server selection.                              |
-| `reload_playback` (Reload playback)       | Activates the current content again from the start.                                              |
-| `identify_screen` (Identify screen)       | Shows the Screen name through the shared Runtime.                                                |
-| `retry_current_item` (Retry current item) | Asks the shared Runtime to restart the item on screen.                                           |
-| `skip_current_item` (Skip current item)   | Advances to the next item only during independent playback.                                      |
-| `clear_media_cache` (Clear media cache)   | Removes cached media that the current content and its prepared schedule do not need.             |
-| `run_player_self_test` (Run self-test)    | Checks local storage, the media cache, the Runtime, the Server connection and the configuration. |
-| `restart_player_process` (Restart Player) | Reports the result, then loads the Player page again.                                            |
+| Command                                       | Detail                                                                                                                                      |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sync_now` (Sync now)                         | Refreshes the manifest, the configuration and the server selection.                                                                         |
+| `resynchronize_player` (Resynchronize Player) | Refreshes the manifest, the configuration and the server selection, as Sync now does.                                                       |
+| `reload_playback` (Reload playback)           | Activates the current content again from the start.                                                                                         |
+| `disable_playback` (Disable playback)         | Shows the disabled surface instead of content until playback is enabled again, after a reload too. A Takeover or Quick Present still shows. |
+| `enable_playback` (Enable playback)           | Plays the selected content again after playback was disabled.                                                                               |
+| `identify_screen` (Identify screen)           | Shows the Screen name through the shared Runtime.                                                                                           |
+| `retry_current_item` (Retry current item)     | Asks the shared Runtime to restart the item on screen.                                                                                      |
+| `skip_current_item` (Skip current item)       | Advances to the next item only during independent playback.                                                                                 |
+| `clear_media_cache` (Clear media cache)       | Removes cached media that the current content and its prepared schedule do not need.                                                        |
+| `run_player_self_test` (Run self-test)        | Checks local storage, the media cache, the Runtime, the Server connection and the configuration.                                            |
+| `restart_player_process` (Restart Player)     | Reports the result, then loads the Player page again.                                                                                       |
 
 <!-- browser-commands:end -->
 
@@ -351,6 +354,18 @@ If the report fails, the page loads again and reports the stored result after th
 `clear_media_cache` removes only objects that no activation and no preparation pins.
 The current activation and its prepared agenda pin their objects.
 `run_player_self_test` reports the same parts and states as the native self-test: `state`, `cache`, `renderer`, `server` and `config`.
+`disable_playback` stores the disable for the binding that received it, durably, before it reports `playback_disabled`.
+The page then shows the shared disabled surface, and so does every later load of the page, until `enable_playback`.
+As in Player Core's activation gate, rest outside active hours outranks the disable, and a Takeover or Quick Present still plays.
+The heartbeat reports `playbackDisabled`, and the playback state `disabled` while the surface shows.
+A different binding starts enabled.
+
+A Browser Player refuses the remaining native commands with `unsupported_command`, for these reasons:
+
+- `clear_website_data`: Website frames are other origins, and a page cannot clear another origin's storage.
+- `recreate_renderer`, `recreate_playback_session` and `restart_activity`: the Runtime runs in the Player page itself, so only a page load recreates it, which is `restart_player_process`.
+- `retry_player_recovery` and `exit_safe_mode`: the Browser Player has no native recovery ladder or safe mode to retry or leave.
+- `install_player_update`: the service worker updates the page; there is no native package to install.
 
 ## Validation
 

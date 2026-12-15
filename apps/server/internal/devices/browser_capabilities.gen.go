@@ -36,7 +36,10 @@ var browserCapabilities = []BrowserCapability{
 
 var browserCommands = map[string]bool{
 	"sync_now":               true,
+	"resynchronize_player":   true,
 	"reload_playback":        true,
+	"disable_playback":       true,
+	"enable_playback":        true,
 	"identify_screen":        true,
 	"retry_current_item":     true,
 	"skip_current_item":      true,
@@ -58,7 +61,10 @@ func BrowserSupportsCommand(commandType string) bool { return browserCommands[co
 func BrowserSupportedCommands() []string {
 	return []string{
 		"sync_now",
+		"resynchronize_player",
 		"reload_playback",
+		"disable_playback",
+		"enable_playback",
 		"identify_screen",
 		"retry_current_item",
 		"skip_current_item",

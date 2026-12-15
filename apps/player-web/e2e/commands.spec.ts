@@ -101,3 +101,35 @@ test("runs the self-test, clears unpinned media and restarts the page", async ({
   await page.waitForTimeout(5_000);
   expect(loads).toHaveLength(1);
 });
+
+test("keeps an operator's disable across a reload until playback is enabled", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  const slot = await studio.createSlot();
+  const { playlist } = await imagePlaylist(studio, "disable", ["FF0000"], 30);
+  await launch(page, slot);
+  await studio.assign(slot.screenId, { playlistId: playlist });
+  await expectPixel(page, CENTER, RED, { timeout: 40_000 });
+
+  const disable = await studio.command(slot.screenId, "disable_playback");
+  expect(await settled(page, slot.screenId, disable.id)).toMatchObject({
+    state: "succeeded",
+    resultCode: "playback_disabled",
+  });
+  // The shared disabled surface replaces the content, with its default
+  // background, and stays after the page loads again.
+  const DISABLED = hex("0E141B");
+  await expectPixel(page, [8, 8], DISABLED, { timeout: 20_000 });
+  await page.reload();
+  await expectPixel(page, [8, 8], DISABLED, { timeout: 40_000 });
+  await page.waitForTimeout(3_000);
+  await expectPixel(page, [8, 8], DISABLED);
+
+  const enable = await studio.command(slot.screenId, "enable_playback");
+  expect(await settled(page, slot.screenId, enable.id)).toMatchObject({
+    state: "succeeded",
+    resultCode: "playback_enabled",
+  });
+  await expectPixel(page, CENTER, RED, { timeout: 40_000 });
+});

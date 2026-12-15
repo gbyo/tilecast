@@ -131,9 +131,24 @@
         "note": "Refreshes the manifest, the configuration and the server selection."
       },
       {
+        "type": "resynchronize_player",
+        "label": "Resynchronize Player",
+        "note": "Refreshes the manifest, the configuration and the server selection, as Sync now does."
+      },
+      {
         "type": "reload_playback",
         "label": "Reload playback",
         "note": "Activates the current content again from the start."
+      },
+      {
+        "type": "disable_playback",
+        "label": "Disable playback",
+        "note": "Shows the disabled surface instead of content until playback is enabled again, after a reload too. A Takeover or Quick Present still shows."
+      },
+      {
+        "type": "enable_playback",
+        "label": "Enable playback",
+        "note": "Plays the selected content again after playback was disabled."
       },
       {
         "type": "identify_screen",

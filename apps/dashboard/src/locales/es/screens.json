@@ -221,7 +221,10 @@
       "body": "Browser Player ejecuta estos comandos. Los comandos que necesitan el dispositivo o la pantalla, como reiniciar el dispositivo, controlar la pantalla o borrar los datos de sitios web, no se aplican.",
       "labels": {
         "sync_now": "Sincronizar ahora",
+        "resynchronize_player": "Resincronizar",
         "reload_playback": "Recargar reproducción",
+        "disable_playback": "Deshabilitar reproducción",
+        "enable_playback": "Habilitar reproducción",
         "identify_screen": "Identificar pantalla",
         "retry_current_item": "Reintentar elemento actual",
         "skip_current_item": "Omitir elemento actual",
@@ -231,7 +234,10 @@
       },
       "details": {
         "sync_now": "Actualiza el manifiesto, la configuración y el contenido que seleccionó el servidor.",
+        "resynchronize_player": "Actualiza el manifiesto, la configuración y el contenido que seleccionó el servidor, como Sincronizar ahora.",
         "reload_playback": "Inicia de nuevo el contenido actual.",
+        "disable_playback": "Muestra la pantalla deshabilitada en lugar del contenido programado hasta que se habilite la reproducción, incluso después de recargar.",
+        "enable_playback": "Vuelve a reproducir el contenido seleccionado.",
         "identify_screen": "Muestra el nombre de la pantalla durante 30 segundos.",
         "retry_current_item": "Reinicia el elemento en pantalla.",
         "skip_current_item": "Pasa al siguiente elemento.",

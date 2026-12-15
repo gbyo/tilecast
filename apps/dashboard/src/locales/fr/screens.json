@@ -221,7 +221,10 @@
       "body": "Browser Player exécute ces commandes. Les commandes qui nécessitent l’appareil ou l’écran, comme le redémarrage de l’appareil, le contrôle de l’écran ou l’effacement des données de sites web, ne s’appliquent pas.",
       "labels": {
         "sync_now": "Synchronisez maintenant",
+        "resynchronize_player": "Resynchroniser",
         "reload_playback": "Recharger la lecture",
+        "disable_playback": "Désactiver la lecture",
+        "enable_playback": "Activer la lecture",
         "identify_screen": "Écran d'identification",
         "retry_current_item": "Réessayer l'élément actuel",
         "skip_current_item": "Passer l'élément actuel",
@@ -231,7 +234,10 @@
       },
       "details": {
         "sync_now": "Actualise le manifeste, la configuration et le contenu sélectionné par le serveur.",
+        "resynchronize_player": "Actualise le manifeste, la configuration et le contenu sélectionné par le serveur, comme Synchronisez maintenant.",
         "reload_playback": "Redémarre le contenu actuel.",
+        "disable_playback": "Affiche l'écran désactivé à la place du contenu programmé jusqu'à ce que la lecture soit réactivée, même après un rechargement.",
+        "enable_playback": "Lit de nouveau le contenu sélectionné.",
         "identify_screen": "Affiche le nom de l'écran sur l'écran pendant 30 secondes.",
         "retry_current_item": "Redémarre l'élément à l'écran.",
         "skip_current_item": "Passe à l'élément suivant.",

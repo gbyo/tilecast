@@ -221,7 +221,10 @@
       "body": "Een Browser Player voert deze opdrachten uit. Opdrachten die het apparaat of het scherm nodig hebben, zoals het apparaat herstarten, schermbediening of websitegegevens wissen, zijn niet van toepassing.",
       "labels": {
         "sync_now": "Synchroniseer nu",
+        "resynchronize_player": "Opnieuw synchroniseren",
         "reload_playback": "Afspelen opnieuw laden",
+        "disable_playback": "Schakel afspelen uit",
+        "enable_playback": "Schakel afspelen in",
         "identify_screen": "Identificeer het scherm",
         "retry_current_item": "Probeer het huidige item opnieuw",
         "skip_current_item": "Huidig item overslaan",
@@ -231,7 +234,10 @@
       },
       "details": {
         "sync_now": "Vernieuwt het manifest, de configuratie en de inhoud die de server heeft geselecteerd.",
+        "resynchronize_player": "Vernieuwt het manifest, de configuratie en de inhoud die de server heeft gekozen, zoals Nu synchroniseren.",
         "reload_playback": "Start de huidige inhoud opnieuw.",
+        "disable_playback": "Toont het uitgeschakelde scherm in plaats van geplande inhoud totdat afspelen weer is ingeschakeld, ook na opnieuw laden.",
+        "enable_playback": "Speelt de gekozen inhoud weer af.",
         "identify_screen": "Toont de schermnaam gedurende 30 seconden op het display.",
         "retry_current_item": "Start het item opnieuw op het scherm.",
         "skip_current_item": "Gaat naar het volgende item.",

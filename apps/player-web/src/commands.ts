@@ -275,6 +275,11 @@ export interface CommandControls {
   selfTest(): Promise<string[]>;
   /** Loads the Player page again. */
   restart(): void;
+  /**
+   * Stores whether an operator disabled playback, then applies it. False
+   * when this page has no binding to keep it for.
+   */
+  setPlaybackDisabled(disabled: boolean): Promise<boolean>;
 }
 
 const notReady = () =>
@@ -290,6 +295,35 @@ export function browserCommandHandlers(
         await controls.syncNow();
         return commandResult(true, "synchronized");
       },
+    ],
+    [
+      "resynchronize_player",
+      async () => {
+        await controls.syncNow();
+        return commandResult(true, "synchronized");
+      },
+    ],
+    [
+      "disable_playback",
+      async () =>
+        (await controls.setPlaybackDisabled(true))
+          ? commandResult(true, "playback_disabled")
+          : commandResult(
+              false,
+              "state_unavailable",
+              "The Player is not paired.",
+            ),
+    ],
+    [
+      "enable_playback",
+      async () =>
+        (await controls.setPlaybackDisabled(false))
+          ? commandResult(true, "playback_enabled")
+          : commandResult(
+              false,
+              "state_unavailable",
+              "The Player is not paired.",
+            ),
     ],
     [
       "reload_playback",

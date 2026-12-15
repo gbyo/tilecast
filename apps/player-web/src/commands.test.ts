@@ -73,6 +73,10 @@ function controls(): CommandControls & { calls: string[] } {
       ["state:ok", "cache:ok", "renderer:ready", "server:connected"]
     ),
     restart: () => void calls.push("restart"),
+    setPlaybackDisabled: async (disabled) => (
+      calls.push(disabled ? "disable" : "enable"),
+      true
+    ),
   };
 }
 
@@ -97,7 +101,10 @@ describe("Browser Player commands", () => {
     expect(handlerGaps(browserCommandHandlers(controls()))).toEqual([]);
     expect(BROWSER_COMMANDS.map((entry) => entry.type)).toEqual([
       "sync_now",
+      "resynchronize_player",
       "reload_playback",
+      "disable_playback",
+      "enable_playback",
       "identify_screen",
       "retry_current_item",
       "skip_current_item",
@@ -182,6 +189,36 @@ describe("Browser Player commands", () => {
         success: false,
         code: "self_test_failed",
         message: "state:ok cache:failed server:retrying",
+      },
+    ]);
+  });
+
+  it("disables and enables playback with the result codes the Server records", async () => {
+    const h = await setup(() => [
+      command("disable_playback", "k1"),
+      command("enable_playback", "k2"),
+      command("resynchronize_player", "k3"),
+    ]);
+    await h.runner.poll();
+    expect(h.handlers.calls).toEqual(["disable", "enable", "sync"]);
+    expect(h.remote.results).toEqual([
+      { success: true, code: "playback_disabled", message: "" },
+      { success: true, code: "playback_enabled", message: "" },
+      { success: true, code: "synchronized", message: "" },
+    ]);
+    const unpaired = controls();
+    unpaired.setPlaybackDisabled = async () => false;
+    const refused = await setup(
+      () => [command("disable_playback", "k4")],
+      {},
+      unpaired,
+    );
+    await refused.runner.poll();
+    expect(refused.remote.results).toEqual([
+      {
+        success: false,
+        code: "state_unavailable",
+        message: "The Player is not paired.",
       },
     ]);
   });
