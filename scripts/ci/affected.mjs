@@ -319,6 +319,12 @@ const rules = [
     /^(packages\/manifest-schema\/presentation-capabilities\.json|packages\/player-contracts\/fixtures\/server-url-policy\.json|scripts\/generate-player-contracts\.mjs|packages\/player-runtime\/src\/compat\/projection\/presentation-capabilities\.gen\.ts|apps\/player-android\/app\/src\/main\/java\/org\/tilecast\/player\/network\/PresentationCapabilities\.gen\.kt|apps\/edge\/tilecastd\/src\/presentation_capabilities\.rs|apps\/server\/internal\/presentationcaps\/capabilities\.gen\.go)$/,
     ["protocol", "ci"],
   ],
+  // The Server forecast, native selection and the Browser Host check the
+  // same 24-hour timelines.
+  [
+    /^packages\/manifest-schema\/schedule-forecast-fixtures\.json$/,
+    ["protocol", "player_core", "browser_player"],
+  ],
   // These packages contain transport JSON, not shared application code.
   // README/metadata edits do not change the player wire contract.
   [

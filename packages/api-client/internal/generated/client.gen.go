@@ -13386,7 +13386,7 @@ type PlaybackPlanCurrent struct {
 	// Synchronization Latest reported manifest synchronization; not content readiness or proof of playback.
 	Synchronization PlaybackPlanSynchronization `json:"synchronization"`
 
-	// Upcoming Browser selection only. Contiguous Server-selected intervals from nextEvaluationAt through at most 30 minutes after evaluation, for the same manifest version.
+	// Upcoming Browser selection only. Contiguous Server-selected intervals from nextEvaluationAt through at most 24 hours after evaluation, for the same manifest version. A schedule with more boundaries than the Server evaluates on one request gets a shorter forecast that ends at the last evaluated boundary.
 	Upcoming *[]PlaybackAgendaSegment `json:"upcoming,omitempty"`
 }
 

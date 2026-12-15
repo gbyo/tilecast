@@ -173,12 +173,25 @@ If no valid activation exists, the Host shows the connection surface.
 
 ### Prepared Server decisions
 
-The Server can include upcoming selections in the next 30 minutes. It uses
+The Server can include upcoming selections in the next 24 hours. It uses
 the current selection snapshot and the same schedule, override and takeover
-rules. It omits the forecast if more than 16 evaluations are necessary.
+rules. It evaluates at most 64 boundaries for one request. A denser
+schedule gets a shorter forecast that ends at the last boundary it
+evaluated, never an estimate past it. Native Players walk the same
+schedules offline, and `packages/manifest-schema/schedule-forecast-fixtures.json`
+holds timelines that the Server forecast, Player Core and the Browser Host
+must all reproduce or accept.
 The Host checks the manifest version, interval order and time limits.
 It uses the Runtime planner to split intervals at availability changes,
-with a maximum of 32 prepared intervals.
+with a maximum of 128 prepared intervals. Content validity and the end of
+the forecast are never extended.
+
+Preparation is incremental. The Host first works out the longest run of
+intervals whose objects fit in the cache beside the active content, and
+then prepares them in order. A download that fails, or a poll that runs out
+of time, keeps the intervals already prepared. The next poll after the
+connection returns resumes from the first unprepared interval and does not
+fetch a verified object again.
 
 The Host pins the required objects after it verifies them. It grants access
 only when the selected interval starts. The active and future objects must

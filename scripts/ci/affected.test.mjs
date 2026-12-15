@@ -629,6 +629,14 @@ test("the widget-frames fixture selects the protocol lane and the shared crates"
   assert.equal(result.ios, false);
   assert.equal(result.docs, false);
 });
+test("the shared forecast timelines run every walker that reads them", () => {
+  const result = affected([
+    "packages/manifest-schema/schedule-forecast-fixtures.json",
+  ]);
+  for (const area of ["server", "player_core", "browser_player", "android"])
+    assert.equal(result[area], true, area);
+  assert.equal(result.dashboard, false);
+});
 test("shared schema contracts distinguish players from ordinary API consumers", () => {
   for (const path of [
     "packages/manifest-schema/schema-v16.json",
