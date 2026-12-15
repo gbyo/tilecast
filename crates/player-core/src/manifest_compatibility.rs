@@ -99,7 +99,7 @@ impl CompatibilityProfiles<'_> {
 /// entries and play on, so a stale cached manifest never blocks
 /// activation. Unknown kinds still reject.
 pub fn is_retired_plugin(kind: &str) -> bool {
-    matches!(kind, "noise_meter")
+    matches!(kind, "noise_meter" | "brand_bug")
 }
 
 /// Every playlist a manifest carries: the assigned playlist, the direct

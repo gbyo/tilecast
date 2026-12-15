@@ -55,8 +55,9 @@ generator, the Widget components and component presentation schemas
 (2 and 3) from `widgetctl`, baseline schema 1, and the packaged
 feature set. Unknown capabilities, executable external Widgets (see
 [Capability definitions](#capability-definitions)), bundled web
-widgets, the brand bug plugin, and malformed sync or span geometry
-are incompatible.
+widgets, and malformed sync or span geometry are incompatible. Player
+Core skips retired plugins in cached manifests and rejects unknown
+plugin kinds.
 
 Schema 3 needs nothing from the Android host beyond advertising it.
 The verified manifest reaches the Runtime projector unchanged, so the

@@ -25,7 +25,6 @@ pub mod profile {
         "layout-v1",
         "synchronized-playback-v1",
         "span-viewport-v1",
-        "plugin.brand_bug",
         "plugin.countdown_bar",
         "plugin.alert_ticker",
         "remote-web-v1",

@@ -438,7 +438,7 @@ pub fn presentation_with(
         (Some(value), None) | (None, Some(value)) => Some(value),
         (None, None) => None,
     };
-    let (plugins, plugin_aliases, plugin_content) = plugins(candidate, now_ms)?;
+    let (plugins, plugin_aliases, plugin_content) = plugins(candidate)?;
     let frames = frame_refs(candidate)?;
     let finish =
         |document: Value, mut content: Vec<ActivationContent>, projection: Option<Value>, selection: Selection| {
@@ -716,10 +716,7 @@ fn projection(
 
 /// Supported built-in plugins, their media aliases and content.
 #[allow(clippy::type_complexity)]
-fn plugins(
-    candidate: &NativeManifest,
-    now_ms: i64,
-) -> Result<(Vec<Value>, Vec<Value>, Vec<ActivationContent>), ManifestError> {
+fn plugins(candidate: &NativeManifest) -> Result<(Vec<Value>, Vec<Value>, Vec<ActivationContent>), ManifestError> {
     let mut plugins = Vec::new();
     let mut aliases = Vec::new();
     let mut content = Vec::new();
@@ -745,20 +742,6 @@ fn plugins(
         }
         if !crate::manifest_host::profile::FEATURES.contains(&format!("plugin.{kind}").as_str()) {
             return Err(ManifestError::Incompatible(Incompatibility::Plugin(kind.chars().take(32).collect())));
-        }
-        if kind == "brand_bug"
-            && let Some(config) = plugin.get("config")
-            && let (Some(asset_id), Some(variant_id)) = (
-                config.get("imageAssetId").and_then(Value::as_str),
-                config.get("imageVariantId").and_then(Value::as_str),
-            )
-        {
-            let asset = find_asset(&candidate.assets, asset_id, variant_id).ok_or(ManifestError::Reference)?;
-            aliases.push(media_alias(asset));
-            let _ = now_ms;
-            if !content.iter().any(|existing: &ActivationContent| existing.digest == asset.digest) {
-                content.push(content_ref(asset)?);
-            }
         }
         plugins.push(plugin.clone());
     }
@@ -1211,7 +1194,7 @@ mod tests {
         value["schemaVersion"] = serde_json::json!(20);
         value["plugins"] = serde_json::json!([entry.clone()]);
         let candidate = parse(value).expect("external member");
-        let (forwarded, aliases, content) = plugins(&candidate, 1_000).expect("external channel");
+        let (forwarded, aliases, content) = plugins(&candidate).expect("external channel");
         assert_eq!(forwarded, vec![entry]);
         assert_eq!(candidate.required_frames.len(), 1);
         assert_eq!(candidate.required_frames[0].kind, player_types::frames::FrameKind::ExternalPlugin);
@@ -1229,7 +1212,7 @@ mod tests {
         value["schemaVersion"] = serde_json::json!(21);
         value["plugins"] = serde_json::json!([entry.clone()]);
         let candidate = parse(value).expect("v2 state member");
-        let (forwarded, aliases, content) = plugins(&candidate, 1_000).expect("state channel");
+        let (forwarded, aliases, content) = plugins(&candidate).expect("state channel");
         assert_eq!(forwarded, vec![entry]);
         assert!(aliases.is_empty() && content.is_empty());
         let connected = player_core::ConnectedRendererProfile(crate::manifest_host::profile::packaged().0);
@@ -1249,7 +1232,7 @@ mod tests {
         value["schemaVersion"] = serde_json::json!(21);
         value["plugins"] = serde_json::json!([entry.clone()]);
         let candidate = parse(value.clone()).expect("v2 state member");
-        let (forwarded, aliases, content) = plugins(&candidate, 1_000).expect("state channel");
+        let (forwarded, aliases, content) = plugins(&candidate).expect("state channel");
         assert_eq!(forwarded, vec![entry.clone()]);
         assert_eq!(aliases.len(), 1);
         assert_eq!(aliases[0]["assetId"], ASSET);
@@ -1306,18 +1289,22 @@ mod tests {
     }
 
     #[test]
-    fn brand_bug_is_rejected_without_a_surface() {
+    fn unknown_plugin_is_rejected_without_a_surface() {
         let mut value = manifest();
-        value["plugins"] = serde_json::json!([{"id": ITEM, "type": "brand_bug", "version": 1, "config": {}}]);
+        value["plugins"] = serde_json::json!([{"id": ITEM, "type": "unknown_plugin", "version": 1, "config": {}}]);
         let candidate = parse(value).expect("fixture parses");
         assert_eq!(
             presentation_with(&candidate, 1_000, &AndroidPlayerConfig::default()).expect_err("plugin"),
-            ManifestError::Incompatible(Incompatibility::Plugin("brand_bug".to_owned()))
+            ManifestError::Incompatible(Incompatibility::Plugin("unknown_plugin".to_owned()))
         );
         // The countdown bar the Android runtime implements passes through.
         let mut value = manifest();
-        value["plugins"] = serde_json::json!([{"id": ITEM, "type": "countdown_bar", "version": 1, "config": {}}]);
+        value["plugins"] = serde_json::json!([
+            {"id": "old", "type": "brand_bug", "version": 1, "config": {}},
+            {"id": ITEM, "type": "countdown_bar", "version": 1, "config": {}}
+        ]);
         let resolved = project(value, 1_000).expect("playing");
+        assert_eq!(resolved.plugins[0]["type"], "countdown_bar");
         assert_eq!(resolved.plugins.len(), 1);
     }
 

@@ -2089,7 +2089,7 @@ async fn layouts_widgets_and_plugins_reach_the_renderer_as_projection_inputs() {
     let widget = uuid::Uuid::new_v4().to_string();
     let item = uuid::Uuid::new_v4().to_string();
     harness.fake.set_manifest(with(manifest(harness.screen, 3, &[&background, &logo]), |m| {
-        m["schemaVersion"] = json!(13);
+        m["schemaVersion"] = json!(21);
         m["layouts"] = json!([{"id": layout, "document": {"schemaVersion": 2,
             "canvas": {"width": 1920, "height": 1080, "backgroundAssetId": background.asset_id.to_string(),
                 "backgroundVariantId": background.variant_id.to_string()},
@@ -2100,9 +2100,11 @@ async fn layouts_widgets_and_plugins_reach_the_renderer_as_projection_inputs() {
         m["playlist"]["items"] = json!([{"id": item, "assetId": layout, "layoutId": layout, "assetType": "layout",
             "deliveryPolicy": "stream", "durationMs": 5000, "fitMode": "contain", "transition": "none",
             "audioEnabled": false, "volume": 0}]);
-        m["plugins"] = json!([{"id": uuid::Uuid::new_v4().to_string(), "type": "brand_bug", "version": 1,
-            "config": {"corner": "top-right", "imageAssetId": logo.asset_id.to_string(),
-                "imageVariantId": logo.variant_id.to_string()}}]);
+        let mut state: Value =
+            serde_json::from_str(include_str!("../../../../packages/manifest-schema/plugin-state-entry-fixture.json"))
+                .unwrap();
+        state["media"] = json!([{"assetId": logo.asset_id, "variantId": logo.variant_id}]);
+        m["plugins"] = json!([{"type": "brand_bug", "version": 1, "config": {}}, state]);
     }));
     let player = harness.start().await;
     let renderer = FakeRenderer::connect(&player.socket, Evidence::Auto).await;
@@ -2126,7 +2128,8 @@ async fn layouts_widgets_and_plugins_reach_the_renderer_as_projection_inputs() {
         renderer.log.lock().unwrap().plugins.iter().rev().find(|p| !p.plugins.is_empty()).cloned()
     })
     .await;
-    assert_eq!(plugins.plugins[0]["type"], "brand_bug");
+    assert_eq!(plugins.plugins.len(), 1);
+    assert_eq!(plugins.plugins[0]["type"], "plugin_state");
     assert_eq!(plugins.aliases.len(), 1);
     assert_eq!(plugins.aliases[0].asset_id, logo.asset_id);
     assert!(plugins.content.iter().any(|c| c.uri.as_str() == plugins.aliases[0].uri.as_str()));

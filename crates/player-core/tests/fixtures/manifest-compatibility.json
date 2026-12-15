@@ -340,13 +340,13 @@
         "plugins": [
           { "type": "countdown_bar", "version": 1, "config": {} },
           { "type": "noise_meter", "version": 1, "config": {} },
-          { "type": "brand_bug", "version": 1, "config": {} },
-          { "type": "brand_bug", "version": 1, "config": {} },
+          { "type": "unknown_plugin", "version": 1, "config": {} },
+          { "type": "unknown_plugin", "version": 1, "config": {} },
           { "version": 1 }
         ]
       },
       "expect": [
-        ["presentation_incompatible_plugin", "brand_bug"],
+        ["presentation_incompatible_plugin", "unknown_plugin"],
         ["presentation_incompatible_plugin", "unknown"]
       ]
     },
@@ -484,6 +484,7 @@
         "document": {
           "plugins": [
             { "type": "noise_meter", "version": 1, "config": {} },
+            { "type": "brand_bug", "version": 1, "config": {} },
             { "type": "countdown_bar", "version": 1, "config": {} }
           ]
         }

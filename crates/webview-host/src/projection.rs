@@ -433,23 +433,6 @@ impl<'a> Projector<'a> {
             if !crate::renderer_adapter::profile::FEATURES.contains(&format!("plugin.{kind}").as_str()) {
                 return Err(ProjectionError::Incompatible(Incompatibility::Plugin(kind.chars().take(32).collect())));
             }
-            if kind == "brand_bug"
-                && let Some(config) = plugin.get("config")
-                && let (Some(asset_id), Some(variant_id)) = (
-                    config.get("imageAssetId").and_then(Value::as_str),
-                    config.get("imageVariantId").and_then(Value::as_str),
-                )
-            {
-                let asset = self.asset(asset_id, variant_id).ok_or(ProjectionError::Reference)?;
-                aliases.push(MediaAlias {
-                    asset_id: asset.asset_id,
-                    variant_id: asset.variant_id,
-                    uri: content_uri(&asset.digest),
-                });
-                if !content.iter().any(|existing: &VerifiedContentRef| existing.sha256 == asset.digest) {
-                    content.push(Self::content_ref(asset)?);
-                }
-            }
             plugins.push(plugin.clone());
         }
         Ok((plugins, aliases, content))
@@ -708,6 +691,23 @@ mod tests {
             required_bundles: Vec::new(),
             required_frames: Vec::new(),
         }
+    }
+
+    #[test]
+    fn retired_plugin_does_not_hide_supported_siblings() {
+        assert!(!crate::renderer_adapter::profile::FEATURES.contains(&"plugin.brand_bug"));
+        let screen = player_types::ScreenId::from_uuid(uuid::Uuid::from_u128(3));
+        let value = serde_json::json!({"schemaVersion": 13, "manifestVersion": 1, "screenId": screen.to_string(),
+            "mode": "presentation", "assets": [], "playlists": [], "widgets": [], "plugins": [
+            {"type": "brand_bug", "version": 1, "config": {}},
+            {"type": "countdown_bar", "version": 1, "config": {}}
+        ]});
+        let native = NativeManifest::parse(value, screen, player_types::Sha256Digest::from_bytes([7; 32]))
+            .expect("cached manifest");
+        let (entries, aliases, content) = Projector::new(&native).plugins().expect("supported siblings");
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0]["type"], "countdown_bar");
+        assert!(aliases.is_empty() && content.is_empty());
     }
 
     #[test]
