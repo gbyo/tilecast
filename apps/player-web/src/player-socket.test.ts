@@ -108,6 +108,16 @@ describe("PlayerSocket", () => {
     expect(sockets[0]!.sent).toHaveLength(2);
   });
 
+  it("keeps at most one frame waiting when the caller asks", () => {
+    const player = socket();
+    player.start();
+    sockets[0]!.accept();
+    sockets[0]!.bufferedAmount = 1_000;
+    expect(player.send(new Uint8Array(4), 999)).toBe(false);
+    expect(player.send(new Uint8Array(4), 1_000)).toBe(true);
+    expect(player.send(new Uint8Array(4))).toBe(true);
+  });
+
   it("reconnects with backoff while wanted, and not after stop", () => {
     const player = socket();
     player.start();

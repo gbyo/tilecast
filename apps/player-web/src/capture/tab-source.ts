@@ -37,6 +37,25 @@ export const openTabStream: OpenStream = (streamId) =>
 
 export type CaptureSourceState = "off" | "starting" | "on";
 
+/** How a source knows when the frame it holds was captured. */
+interface FrameTime {
+  at: number;
+  /** `at` is the capture time the browser reported, not arrival. */
+  captured: boolean;
+}
+
+/** The settle delay applied when only the arrival time is known. */
+export const ARRIVAL_MARGIN_MS = 1_000;
+
+type FrameCallbackVideo = HTMLVideoElement & {
+  requestVideoFrameCallback?: (
+    callback: (
+      now: number,
+      metadata: { captureTime?: number; presentedFrames?: number },
+    ) => void,
+  ) => number;
+};
+
 /**
  * The presented pixels of this Player tab, while the operator allows it.
  *
@@ -52,6 +71,7 @@ export class TabCaptureSource {
   private stream: MediaStream | undefined;
   private video: HTMLVideoElement | undefined;
   private attempt = 0;
+  private latest: FrameTime | undefined;
   private readonly listeners = new Set<() => void>();
 
   constructor(
@@ -63,6 +83,40 @@ export class TabCaptureSource {
 
   get state(): CaptureSourceState {
     return this.current;
+  }
+
+  /**
+   * Changes whenever the stream starts or stops. A capture that began with
+   * one stream never uploads after another replaced it.
+   */
+  get generation(): number {
+    return this.attempt;
+  }
+
+  /**
+   * Whether the frame this source holds was captured after `since`, the
+   * moment a protected surface or the identify overlay left the screen.
+   * The browser's capture time is evidence; when only the arrival time is
+   * known, the frame must also be at least `ARRIVAL_MARGIN_MS` newer.
+   * Before the source has seen a frame it proves nothing.
+   */
+  freshSince(since: number): boolean {
+    if (since === -Infinity) return true;
+    const latest = this.latest;
+    if (!latest) return false;
+    return latest.captured
+      ? latest.at > since
+      : latest.at > since + ARRIVAL_MARGIN_MS;
+  }
+
+  /**
+   * Ends capture for a reason the page knows and the Companion does not:
+   * the binding changed, so the grant must not carry over to it. A new
+   * grant needs the user again.
+   */
+  revoke(reason: string): void {
+    if (this.current === "off" && !this.channel.has(TAB_CAPTURE)) return;
+    this.end(reason);
   }
 
   /** Follows the Companion's capability set. Call once. */
@@ -131,6 +185,7 @@ export class TabCaptureSource {
     video.srcObject = stream;
     this.stream = stream;
     this.video = video;
+    this.watchFrames(video);
     try {
       await video.play();
     } catch {
@@ -140,6 +195,25 @@ export class TabCaptureSource {
     if (attempt !== this.attempt) return;
     this.set("on");
     void this.channel.invoke(TAB_CAPTURE, { action: "active" });
+  }
+
+  /**
+   * Records when each frame of the captured stream was taken. Chrome
+   * reports `captureTime` for tab capture; arrival time is the fallback.
+   */
+  private watchFrames(video: FrameCallbackVideo): void {
+    if (typeof video.requestVideoFrameCallback !== "function") return;
+    const next = () =>
+      video.requestVideoFrameCallback!((now, metadata) => {
+        if (this.video !== video) return;
+        this.latest =
+          typeof metadata.captureTime === "number" &&
+          Number.isFinite(metadata.captureTime)
+            ? { at: metadata.captureTime, captured: true }
+            : { at: now, captured: false };
+        next();
+      });
+    next();
   }
 
   /** Stops capture and tells the Companion why, while it still listens. */
@@ -156,6 +230,7 @@ export class TabCaptureSource {
     if (this.video) this.video.srcObject = null;
     this.stream = undefined;
     this.video = undefined;
+    this.latest = undefined;
     this.set("off");
   }
 

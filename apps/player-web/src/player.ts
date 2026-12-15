@@ -257,7 +257,11 @@ export class BrowserPlayer {
     });
     this.abort.signal.addEventListener(
       "abort",
-      () => this.socket.stop("player stopped"),
+      () => {
+        // Nothing this page started capturing may leave after it stops.
+        this.captureGate.revoke();
+        this.socket.stop("player stopped");
+      },
       { once: true },
     );
   }
@@ -748,6 +752,9 @@ export class BrowserPlayer {
     // refused upgrades. A new binding never keeps the old socket.
     if (replaced) {
       this.telemetryQueue.clear();
+      // A capture grant belongs to the binding the person saw: a new
+      // binding needs the person again.
+      this.tabCapture?.revoke("binding_replaced");
       this.socket.restart();
     } else {
       this.socket.start();
@@ -1186,6 +1193,7 @@ export class BrowserPlayer {
       // different installation. Local content is no longer trusted, and the
       // socket stops instead of retrying a session that is refused.
       revokeLocalAuthority(this.state);
+      this.tabCapture?.revoke("session_ended");
       this.socket.stop("session refused");
       this.telemetryQueue.clear();
       this.progress.clear();
