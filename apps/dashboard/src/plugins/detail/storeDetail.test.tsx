@@ -6,6 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import {
   act,
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -2403,6 +2404,17 @@ describe("Screenshot lightbox", () => {
     await user.keyboard("{ArrowLeft}{ArrowLeft}");
     expect(within(dialog).getByText("1 of 3")).toBeVisible();
     expect(within(dialog).getByRole("img", { name: "Forecast" })).toBeVisible();
+  });
+
+  it("moves with the arrow keys while focus is outside the dialog", async () => {
+    const user = userEvent.setup();
+    const { dialog } = await openShot(user, "Forecast");
+    // Mobile WebKit can open the dialog without moving focus into it.
+    (document.activeElement as HTMLElement | null)?.blur();
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    expect(within(dialog).getByText("2 of 3")).toBeVisible();
+    fireEvent.keyDown(document.body, { key: "ArrowLeft" });
+    expect(within(dialog).getByText("1 of 3")).toBeVisible();
   });
 
   it("closes with Escape from a later screenshot and returns focus to its slide", async () => {
