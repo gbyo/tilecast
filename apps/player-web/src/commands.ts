@@ -249,7 +249,7 @@ export interface CommandControls {
   /** Asks the shared Runtime to restart the item on screen. */
   retryItem(): boolean;
   /** Asks the shared Runtime to advance. */
-  skipItem(): boolean;
+  skipItem(): "skipped" | "synchronized" | "not_ready";
   /** Shows the Screen name through the shared Runtime. */
   identify(durationSeconds: number): boolean;
 }
@@ -299,8 +299,18 @@ export function browserCommandHandlers(
     ],
     [
       "skip_current_item",
-      async () =>
-        controls.skipItem() ? commandResult(true, "skipped") : notReady(),
+      async () => {
+        const outcome = controls.skipItem();
+        if (outcome === "synchronized")
+          return commandResult(
+            false,
+            "unsupported_command",
+            "A Screen cannot skip independently during synchronized playback.",
+          );
+        return outcome === "skipped"
+          ? commandResult(true, "skipped")
+          : notReady();
+      },
     ],
   ]);
 }

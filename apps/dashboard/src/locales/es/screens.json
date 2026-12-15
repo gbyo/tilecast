@@ -337,14 +337,16 @@
       "no_widget_presentation_requirements": "Esta selección no tiene requisitos de presentación de Widgets.",
       "manifest_v13_capabilities_not_reported": "Este contenido requiere compatibilidad con el manifiesto v13, pero el Player no ha informado sus capacidades.",
       "data_expiry_unsupported": "Este contenido usa datos que caducan. Actualiza el Player a una versión que pueda eliminar los datos caducados sin conexión.",
-      "widget_requirements_unsupported": "Al menos un requisito de Widget no puede usar el perfil informado de este Player."
+      "widget_requirements_unsupported": "Al menos un requisito de Widget no puede usar el perfil informado de este Player.",
+      "layout_playlist_widgets_unsupported": "Este contenido muestra Widgets en una zona de lista de reproducción de un Layout. Actualiza el Player a una versión que admita Widgets en zonas de lista de reproducción."
     },
     "widgetReasons": {
       "player_capabilities_not_reported": "El Player no ha informado sus capacidades de presentación.",
       "component_capabilities_not_reported": "Este Widget solo de componente necesita un perfil informado del Player.",
       "no_presentation_requirements": "Este Widget no tiene requisitos de presentación.",
       "presentation_requirements_unsupported": "El perfil informado no admite los requisitos del representador seleccionado.",
-      "reported_requirements_supported": "El perfil informado admite el representador seleccionado de este Widget."
+      "reported_requirements_supported": "El perfil informado admite el representador seleccionado de este Widget.",
+      "layout_playlist_widgets_unsupported": "Este Widget está en una zona de lista de reproducción de un Layout, y este Player no puede mostrar Widgets allí."
     }
   },
   "playback": {

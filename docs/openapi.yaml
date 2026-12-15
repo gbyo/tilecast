@@ -4508,7 +4508,7 @@ paths:
     get:
       operationId: getBrowserPlayerSelection
       security: [{ browserPlayerSession: [] }]
-      description: Read the Server's current playback selection for this session's own Screen. No future offline schedule evaluation is delegated to the browser.
+      description: Read the current selection and optional upcoming Server decisions for this session's own Screen.
       responses:
         "200":
           description: Current Server selection
@@ -6495,7 +6495,7 @@ paths:
       operationId: previewPackageWidgetFrame
       security: [{ sessionCookie: [] }, { userBearer: [] }]
       description: >-
-        Sandboxed frame document for one installed Widget contribution: the generated bootstrap with the verified bundle interpolated. Studio loads it in an opaque-origin allow-scripts iframe to preview external Widgets. The response carries a sandbox Content-Security-Policy, so the document cannot access credentials even when opened top-level. Readable by any signed-in account. Unknown packages and missing bundles share one package_widget_unavailable 404.
+        Sandboxed frame document for one installed Widget contribution: the generated bootstrap with the verified bundle interpolated. Studio loads it in an opaque-origin allow-scripts iframe to preview external Widgets. The response carries a sandbox Content-Security-Policy, so the document cannot access credentials even when opened top-level. The policy allows only data: and blob: image, media, and font sources: Studio sends granted media as bytes, so the frame makes no request. Needs widgets.read, playlists.read, or layouts.read. Unknown packages and missing bundles share one package_widget_unavailable 404.
       responses:
         "200":
           description: Sandboxed Widget frame document
@@ -21995,6 +21995,11 @@ components:
       additionalProperties: false
       required: [candidates, synchronization, capabilities]
       properties:
+        upcoming:
+          type: array
+          description: Browser selection only. Contiguous Server-selected intervals from nextEvaluationAt through at most 30 minutes after evaluation, for the same manifest version.
+          maxItems: 16
+          items: { $ref: "#/components/schemas/PlaybackAgendaSegment" }
         selected: { $ref: "#/components/schemas/PlaybackPlanSelection" }
         candidates:
           type: array
@@ -22011,6 +22016,10 @@ components:
       additionalProperties: false
       required: [source, contentType, contentId, reason]
       properties:
+        playbackAnchor:
+          type: string
+          format: date-time
+          description: Original start of the winning schedule occurrence, Quick Present or takeover. A direct assignment uses the Display Group playback epoch.
         source:
           {
             type: string,

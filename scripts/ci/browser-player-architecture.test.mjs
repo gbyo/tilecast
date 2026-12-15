@@ -89,7 +89,8 @@ test("Browser Host imports only the shared resolver surface from the projection 
 
 test("Browser Host never claims a native or privileged capability", () => {
   const bridge = text("apps/player-web/src/host.ts");
-  assert.match(bridge, /synchronizedPlayback:\s*false/);
+  // Synchronized playback follows the shared Runtime timeline and Server
+  // anchors; it is not a native capability, so the Browser Host may claim it.
   assert.match(bridge, /setup:\s*false/);
   assert.match(bridge, /discovery:\s*false/);
   for (const path of hostCode)
@@ -129,9 +130,13 @@ test("Browser Host never selects behavior by browser or platform name", () => {
     ),
   );
   assert.ok(behavior.length >= 8);
+  // A Website's configured user agent is content, not the browser's: the
+  // remote web planner reads that one field only to refuse it.
+  const withoutWebsiteField = (path) =>
+    text(path).replaceAll("content.userAgent", "");
   for (const path of behavior)
     assert.doesNotMatch(
-      text(path),
+      withoutWebsiteField(path),
       /browserName|userAgent|navigator\.platform|\bplatform\s*[=!]==?|["']browser["']\s*[=!]==?|[=!]==?\s*["']browser["']/,
       `${path}: behavior follows capabilities, never a browser or platform name`,
     );
@@ -139,7 +144,7 @@ test("Browser Host never selects behavior by browser or platform name", () => {
     (value) => !/\/(?:diagnostics|player)\.ts$/.test(value),
   ))
     assert.doesNotMatch(
-      text(path),
+      withoutWebsiteField(path),
       /\buserAgent\b|userAgentData/,
       `${path}: only diagnostics reads the user agent`,
     );

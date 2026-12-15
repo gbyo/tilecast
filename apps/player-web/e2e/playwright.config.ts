@@ -1,4 +1,5 @@
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig } from "@playwright/test";
+import { browsers } from "./browsers";
 export default defineConfig({
   testDir: ".",
   testMatch: "*.spec.ts",
@@ -18,7 +19,7 @@ export default defineConfig({
     // Chromium's service-worker fetch needs process-level fixture trust.
     launchOptions: { args: ["--ignore-certificate-errors"] },
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: browsers,
   webServer: {
     command: "node apps/player-web/e2e/server.mjs",
     cwd: "../../..",

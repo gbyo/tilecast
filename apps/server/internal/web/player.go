@@ -50,16 +50,45 @@ func ShellForSlot(shell []byte, slot string) []byte {
 	return bytes.Replace(shell, []byte(playerGenericManifestLink), []byte(`href="/player/`+slot+`/manifest.webmanifest"`), 1)
 }
 
-// frame-src allows the Runtime's sandbox frame navigations: grants are
-// same-origin service worker URLs on any scheme (LAN installs serve
-// plain HTTP), and the served frame response carries the sandbox
-// directive.
-const playerCSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src https: 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'; object-src 'none'"
+// playerPolicyBase is the Browser Player shell policy without frame-src.
+const playerPolicyBase = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'; object-src 'none'"
+
+// playerFrameHost accepts a DNS name, an IPv4 address, or a bracketed IPv6
+// address, each with an optional port: nothing that could end a CSP source.
+var playerFrameHost = regexp.MustCompile(`^(?:[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?|\[[0-9A-Fa-f:.]{2,45}\])(?::[0-9]{1,5})?$`)
+
+// playerFramePaths are the service worker's frame routes: the sandbox
+// frame grants for Widget frames and external Plugin surface frames, and
+// the single-use remote web containers that hold Websites and YouTube. A
+// container is served only to a token the Player page registered, with its
+// own policy naming the page's exact hosts; this server never serves the
+// path, so a frame that navigates there finds nothing.
+var playerFramePaths = []string{"/player/widget-frame/", "/player/plugin-frame/", "/player/remote-web/"}
+
+// playerPolicy builds the shell policy for one request. The shell frames
+// only the Runtime's sandbox frame grants, which the service worker serves
+// below playerFramePaths on this origin. CSP fetch directives do not
+// govern navigation, so a sandbox frame's own navigation (location, meta
+// refresh) is checked only against this frame-src. Path-scoped sources
+// keep it on the grant routes: a frame cannot navigate itself to another
+// origin or to any other path here. The host-source has no scheme, so it
+// matches the document's own scheme (LAN installs serve plain HTTP). An
+// unusable Host header frames nothing.
+func playerPolicy(host string) string {
+	frames := "frame-src 'none'"
+	if playerFrameHost.MatchString(host) {
+		frames = "frame-src"
+		for _, path := range playerFramePaths {
+			frames += " " + host + path
+		}
+	}
+	return playerPolicyBase + "; " + frames
+}
 
 func PlayerHandler() http.Handler {
 	static, _ := fs.Sub(playerFiles, "player-static")
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Security-Policy", playerCSP)
+		w.Header().Set("Content-Security-Policy", playerPolicy(r.Host))
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Permissions-Policy", "camera=(), microphone=(), display-capture=(), geolocation=(), fullscreen=(self), screen-wake-lock=(self), autoplay=(self)")
@@ -91,7 +120,7 @@ func PlayerHandler() http.Handler {
 		}
 		if r.URL.Path == "/player" || r.URL.Path == "/player/" || slot != "" {
 			name = "index.html"
-		} else if !strings.HasPrefix(r.URL.Path, "/player/") || strings.HasPrefix(name, "media/") || strings.HasPrefix(name, "widget-frame/") {
+		} else if !strings.HasPrefix(r.URL.Path, "/player/") || strings.HasPrefix(name, "media/") || strings.HasPrefix(name, "widget-frame/") || strings.HasPrefix(name, "plugin-frame/") || strings.HasPrefix(name, "remote-web/") {
 			http.NotFound(w, r)
 			return
 		}

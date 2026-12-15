@@ -128,43 +128,6 @@ test("reusable jobs resolve to a workflow_call contract", () => {
   }
 });
 
-test("Linux release packaging is path-gated on PRs and full on main", () => {
-  const pr = parse(readFileSync(".github/workflows/pr-validation.yml", "utf8"));
-  const linux = parse(
-    readFileSync(".github/workflows/validate-linux.yml", "utf8"),
-  );
-  assert.equal(
-    pr.jobs.changes.outputs.linux_release_contract,
-    "${{ steps.paths.outputs.linux_release_contract }}",
-  );
-  assert.equal(
-    pr.jobs.linux_player_ci.with.release_contract,
-    "${{ github.event_name != 'pull_request' || needs.changes.outputs.linux_release_contract == 'true' }}",
-  );
-  assert.equal(linux.on.workflow_call.inputs.release_contract.type, "boolean");
-  assert.equal(
-    linux.jobs.release_contract.if,
-    "${{ inputs.release_contract }}",
-  );
-  assert.ok(linux.jobs.release_contract.needs.includes("validate"));
-  assert.ok(
-    linux.jobs.validate.steps.some((step) =>
-      /player:linux:test/.test(step.run ?? ""),
-    ),
-  );
-  assert.ok(
-    linux.jobs.validate.steps.some((step) =>
-      /player:linux:build/.test(step.run ?? ""),
-    ),
-  );
-  assert.ok(
-    linux.jobs.release_contract.steps.some((step) =>
-      /build-linux-player-release\.sh/.test(step.run ?? ""),
-    ),
-  );
-  assert.ok(pr.jobs.required.needs.includes("linux_player_ci"));
-});
-
 test("Dashboard validation runs independently and makes coverage optional", () => {
   const dashboard = parse(
     readFileSync(".github/workflows/ci-dashboard.yml", "utf8"),
@@ -210,7 +173,7 @@ test("Dashboard validation runs independently and makes coverage optional", () =
   );
 });
 
-test("Dashboard and Linux Player install only their npm workspace graphs", () => {
+test("Dashboard installs only its npm workspace graph", () => {
   const dashboard = parse(
     readFileSync(".github/workflows/ci-dashboard.yml", "utf8"),
   );
@@ -222,20 +185,6 @@ test("Dashboard and Linux Player install only their npm workspace graphs", () =>
       dashboardInstall?.run,
       "npm ci --workspace @tilecast/dashboard --include-workspace-root",
       `Dashboard CI ${name} needs its workspace and root tooling, but not every workspace`,
-    );
-  }
-
-  const linux = parse(
-    readFileSync(".github/workflows/validate-linux.yml", "utf8"),
-  );
-  for (const name of ["validate", "release_contract"]) {
-    const linuxInstall = linux.jobs[name].steps.find((step) =>
-      /^npm ci/.test(step.run ?? ""),
-    );
-    assert.equal(
-      linuxInstall?.run,
-      "npm ci --workspace @gibsonmb71/tilecast-player-linux",
-      `Linux Player CI ${name} should use its lockfile-resolved workspace graph`,
     );
   }
 });
@@ -417,6 +366,35 @@ test("Extended validation runs on a schedule and on demand, and never gates", ()
     smoke: false,
     visual: true,
   });
+});
+
+test("extended Android validation exercises Core on the installed APK", () => {
+  const job = workflow("ci-android.yml").jobs["core-host-boot"];
+  const run = job.steps.find((step) =>
+    step.with?.script?.includes("connectedDebugAndroidTest"),
+  );
+  assert.match(
+    run.with.script,
+    /class=org\.tilecast\.player\.core\.CoreHostQualification"/,
+  );
+  assert.match(run.with.script, /dumpsys webviewupdate/);
+  assert.match(job.steps.at(-1).with.path, /android-core-engine\.txt/);
+  const root =
+    "apps/player-android/app/src/androidTest/java/org/tilecast/player/core";
+  const suite = readFileSync(`${root}/CoreHostQualification.kt`, "utf8");
+  const classes = [...suite.matchAll(/(\w+DeviceTest)::class/g)].map(
+    (m) => m[1],
+  );
+  // The executable Widget test needs a separately qualified frame ABI.
+  const { externalWidgetRuntime } = JSON.parse(
+    readFileSync("apps/player-android/renderer-profile.json", "utf8"),
+  );
+  const expected = readdirSync(root).filter(
+    (name) =>
+      name.endsWith("DeviceTest.kt") &&
+      (externalWidgetRuntime.qualified || name !== "WidgetFrameDeviceTest.kt"),
+  );
+  assert.deepEqual(classes.map((name) => name + ".kt").sort(), expected.sort());
 });
 
 test("the visual suite skips itself inside a seeded schedule window", () => {

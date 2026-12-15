@@ -120,25 +120,52 @@ func TestCompletePairingCredentialAndRevocationFlow(t *testing.T) {
 			t.Fatalf("presentation versions=%v runtime=%d capabilities=%d bundle=%d err=%v", versions, runtime, capabilityCount, bundleBytes, err)
 		}
 	}
+	assertReported := func(want bool) {
+		t.Helper()
+		var reported bool
+		if err := pool.QueryRow(ctx, `SELECT presentation_reported_at IS NOT NULL FROM screen_player_status WHERE screen_id=$1`, screen.ID).Scan(&reported); err != nil || reported != want {
+			t.Fatalf("presentation reported=%v want %v err=%v", reported, want, err)
+		}
+	}
+	webRuntime := func(version int) *int { return &version }
 	assertPresentationCapabilities(0, 0, 0, 0)
+	assertReported(false)
 	for _, heartbeat := range []Heartbeat{
-		{PresentationSchemaVersions: []int{1}, NativePresentationCapabilities: map[string]int{"layout": 1}, WebRuntimeVersion: 2, WebBundleLimitBytes: 4096},
+		{PresentationSchemaVersions: []int{1}, NativePresentationCapabilities: map[string]int{"layout": 1}, WebRuntimeVersion: webRuntime(2), WebBundleLimitBytes: 4096},
 		{}, // Omission keeps the full report.
-		{WebRuntimeVersion: 3, WebBundleLimitBytes: 8192}, // Partial reports still update.
+		// A table without schema versions is not a full report: the Browser
+		// Player sends one before its Runtime is ready.
+		{NativePresentationCapabilities: map[string]int{}},
+		{WebRuntimeVersion: webRuntime(3), WebBundleLimitBytes: 8192}, // Partial reports still update.
 	} {
 		if err := service.Heartbeat(ctx, principal, heartbeat, "192.168.1.42:1234"); err != nil {
 			t.Fatal(err)
 		}
-		if heartbeat.WebRuntimeVersion == 3 {
+		if heartbeat.WebRuntimeVersion != nil && *heartbeat.WebRuntimeVersion == 3 {
 			assertPresentationCapabilities(1, 3, 1, 8192)
 		} else {
 			assertPresentationCapabilities(1, 2, 1, 4096)
 		}
+		assertReported(true)
 	}
+	// A full report without webRuntimeVersion takes web.remote from its table,
+	// which is how the Browser Player reports it.
+	if err := service.Heartbeat(ctx, principal, Heartbeat{PresentationSchemaVersions: []int{1}, NativePresentationCapabilities: map[string]int{"layout": 1, "web.remote": 3}}, "192.168.1.42:1234"); err != nil {
+		t.Fatal(err)
+	}
+	assertPresentationCapabilities(1, 3, 2, 0)
+	// A full report replaces every part of the last one, so a version that
+	// the new report leaves out does not outlive it.
+	if err := service.Heartbeat(ctx, principal, Heartbeat{PresentationSchemaVersions: []int{1}, NativePresentationCapabilities: map[string]int{"layout": 1}}, "192.168.1.42:1234"); err != nil {
+		t.Fatal(err)
+	}
+	assertPresentationCapabilities(1, 0, 1, 0)
 	if err := service.Heartbeat(ctx, principal, Heartbeat{PresentationSchemaVersions: []int{}, NativePresentationCapabilities: map[string]int{}}, "192.168.1.42:1234"); err != nil {
 		t.Fatal(err)
 	}
 	assertPresentationCapabilities(0, 0, 0, 0)
+	// An explicit empty report is still a report: of no support.
+	assertReported(true)
 	safeMode := true
 	maintenance := time.Now().Add(15 * time.Minute).UTC()
 	pinChanged := time.Now().UTC()

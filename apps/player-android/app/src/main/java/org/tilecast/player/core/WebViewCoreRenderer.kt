@@ -84,6 +84,8 @@ class WebViewCoreRenderer(
      */
     awaitCoreReady: suspend () -> Unit = {},
     private val log: RendererLog = AndroidRendererLog,
+    /** The Watch Live H.264 encoder, or null where this Player has none. */
+    private val liveEncoders: org.tilecast.player.live.LiveEncoderManager? = null,
 ) : CoreRendererAdapter {
     data class CapturedImage(val bytes: ByteArray, val width: Int, val height: Int)
 
@@ -275,6 +277,7 @@ class WebViewCoreRenderer(
             "clear" -> handleClear()
             "command" -> handleCommand(root)
             "capture" -> handleCapture(root)
+            "live_encoder" -> handleLiveEncoder(root)
             "restart" -> handleRestart()
             "show_safe_mode" -> handleShowSafeMode(root)
             "show_unavailable" -> handleShowUnavailable()
@@ -535,6 +538,45 @@ class WebViewCoreRenderer(
             }
         }
         return CoreRendererRequestCode.QUEUED
+    }
+
+    /**
+     * Watch Live encoder controls from Core. Only sizes, rates and a codec
+     * name cross; the frames never leave this process except as access
+     * units that Core validates.
+     */
+    private fun handleLiveEncoder(root: JsonObject): Int {
+        val encoders = liveEncoders ?: return CoreRendererRequestCode.RESOURCE_UNAVAILABLE
+        val encoderId = root["encoderId"]?.jsonPrimitive?.longOrNull
+            ?.takeIf { it > 0 } ?: return CoreRendererRequestCode.INVALID_ACTIVATION
+        return when (root.stringOrNull("action")) {
+            "start" -> {
+                synchronized(lock) {
+                    session ?: return CoreRendererRequestCode.NOT_READY
+                }
+                val codec = root.stringOrNull("codec")?.takeIf { LIVE_CODEC_NAME.matches(it) }
+                val maxWidth = root["maxWidth"]?.jsonPrimitive?.intOrNull?.takeIf { it in 16..1920 }
+                val maxHeight = root["maxHeight"]?.jsonPrimitive?.intOrNull?.takeIf { it in 16..1920 }
+                val fps = root["fps"]?.jsonPrimitive?.intOrNull?.takeIf { it in 1..60 }
+                val bitrate = root["bitrate"]?.jsonPrimitive?.intOrNull?.takeIf { it in 10_000..20_000_000 }
+                if (codec == null || maxWidth == null || maxHeight == null || fps == null || bitrate == null) {
+                    return CoreRendererRequestCode.INVALID_ACTIVATION
+                }
+                encoders.start(
+                    org.tilecast.player.live.LiveEncoderRequest(encoderId, codec, maxWidth, maxHeight, fps, bitrate),
+                )
+                CoreRendererRequestCode.QUEUED
+            }
+            "keyframe" -> {
+                encoders.requestKeyframe(encoderId)
+                CoreRendererRequestCode.QUEUED
+            }
+            "stop" -> {
+                encoders.stop(encoderId)
+                CoreRendererRequestCode.QUEUED
+            }
+            else -> CoreRendererRequestCode.INVALID_ACTIVATION
+        }
     }
 
     private fun unavailableCapture(requestId: String, code: String): String =
@@ -798,6 +840,7 @@ class WebViewCoreRenderer(
     }
 
     companion object {
+        private val LIVE_CODEC_NAME = Regex("^[A-Za-z0-9._-]{1,128}$")
         const val MAX_ENVELOPE_CHARS = 8 * 1024 * 1024
     }
 }

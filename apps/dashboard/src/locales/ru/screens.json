@@ -337,14 +337,16 @@
       "no_widget_presentation_requirements": "У этого выбора нет требований к презентациям виджетов.",
       "manifest_v13_capabilities_not_reported": "Этот контент требует поддержки манифеста v13, но Player не сообщил свои возможности.",
       "data_expiry_unsupported": "Этот контент использует данные с ограниченным сроком действия. Обновите Player до версии, которая может удалять устаревшие данные без подключения к сети.",
-      "widget_requirements_unsupported": "Как минимум одно требование виджета не поддерживается сообщённым профилем этого Player."
+      "widget_requirements_unsupported": "Как минимум одно требование виджета не поддерживается сообщённым профилем этого Player.",
+      "layout_playlist_widgets_unsupported": "Этот контент показывает виджеты в зоне плейлиста Layout. Обновите Player до версии, которая поддерживает виджеты в зонах плейлиста."
     },
     "widgetReasons": {
       "player_capabilities_not_reported": "Player не сообщил свои возможности презентации.",
       "component_capabilities_not_reported": "Этому виджету только с компонентом нужен сообщённый профиль Player.",
       "no_presentation_requirements": "У этого виджета нет требований к презентации.",
       "presentation_requirements_unsupported": "Сообщённый профиль не поддерживает требования выбранного рендерера.",
-      "reported_requirements_supported": "Сообщённый профиль поддерживает выбранный рендерер этого виджета."
+      "reported_requirements_supported": "Сообщённый профиль поддерживает выбранный рендерер этого виджета.",
+      "layout_playlist_widgets_unsupported": "Этот виджет находится в зоне плейлиста Layout, а этот Player не может показывать там виджеты."
     }
   },
   "playback": {

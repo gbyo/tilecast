@@ -304,16 +304,15 @@ func (s *server) setBrowserRecovery(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"data": launch})
 }
 
-// Player reads only its own current Server selection. There is no browser
-// schedule evaluator and no administrator inspection parameter.
+// Only the bound screen can read its Server-selected playback intervals.
 func (s *server) browserSelection(w http.ResponseWriter, r *http.Request) {
 	principal := r.Context().Value(deviceContextKey).(devices.DevicePrincipal)
-	inspection, err := s.playbackPlan.Inspect(r.Context(), principal.ScreenID, nil)
+	selection, err := s.playbackAgenda.BrowserSelection(r.Context(), principal.ScreenID)
 	if err != nil {
 		s.internalError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"data": inspection.Response()})
+	writeJSON(w, http.StatusOK, map[string]any{"data": selection})
 }
 
 // Keep the browser-specific registrations together; ordinary Player routes

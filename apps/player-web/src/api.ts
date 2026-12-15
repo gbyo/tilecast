@@ -13,7 +13,11 @@ export class PlayerAPIError extends Error {
    * so it never counts as unreachable.
    */
   get unreachable(): boolean {
-    return this.status === 0 || this.code === SERVER_UNREACHABLE;
+    return (
+      this.status !== 401 &&
+      this.status !== 403 &&
+      (this.status === 0 || this.code === SERVER_UNREACHABLE)
+    );
   }
 }
 
@@ -122,7 +126,7 @@ export class PlayerAPI {
     });
   }
 
-  media(path: string, signal?: AbortSignal): Promise<Response> {
+  async media(path: string, signal?: AbortSignal): Promise<Response> {
     const url = new URL(path, location.origin);
     if (
       url.origin !== location.origin ||
@@ -130,7 +134,7 @@ export class PlayerAPI {
     ) {
       throw new Error("Media download is outside the Player API");
     }
-    return this.transport(url, {
+    const response = await this.transport(url, {
       credentials: "same-origin",
       cache: "no-store",
       redirect: "error",
@@ -138,5 +142,8 @@ export class PlayerAPI {
       signal,
       headers: { "X-Tilecast-Player-Slot": this.slotId ?? "" },
     });
+    if (response.status === 401 || response.status === 403)
+      throw new PlayerAPIError(response.status, "media_unauthorized");
+    return response;
   }
 }

@@ -87,6 +87,20 @@ export interface RuntimeWidgetHostOptions {
    * navigation). Absent means `attribute`.
    */
   externalFrameSandbox?: "attribute" | "response";
+  /**
+   * How a served frame receives its granted media. `blob` resolves each
+   * granted URI in this document and hands the frame the bytes, for hosts
+   * whose media route an opaque frame cannot reach. Absent means `uri`.
+   */
+  externalFrameMedia?: "uri" | "blob";
+}
+
+/** Reads one granted media URI in the trusted document. */
+function grantedMediaBlob(uri: string): Promise<Blob | null> {
+  return fetch(uri).then(
+    (response) => (response.ok ? response.blob() : null),
+    () => null,
+  );
 }
 
 export class RuntimeWidgetHost {
@@ -189,6 +203,9 @@ export class RuntimeWidgetHost {
         embedding: "hosted",
         frameUrl: payload.execution.frameUrl,
         frameSandbox: this.options.externalFrameSandbox ?? "attribute",
+        ...(this.options.externalFrameMedia === "blob"
+          ? { mediaBlob: grantedMediaBlob }
+          : {}),
       });
     }
     return new TrustedWidgetExecutor({

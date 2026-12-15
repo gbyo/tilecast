@@ -4,9 +4,25 @@ The bootstrap identity endpoint is public and returns only the product identifie
 
 ## Presentation capability reports
 
-A heartbeat that omits all presentation capability fields keeps the last report.
-An explicit empty schema list or capability map clears that part of the report.
+A heartbeat with `presentationSchemaVersions` is a full report.
+It replaces the stored schemas, capability table, and `webRuntimeVersion` together, so no part of an older report stays.
+An empty schema list is an explicit report of no support.
+The server then blocks Widget content for that Player, and it does not treat the Player as a Player that has not reported.
+When a full report has no `webRuntimeVersion`, the server takes `web.remote` from `nativePresentationCapabilities`.
+The Browser Player reports `web.remote` in both fields.
+A heartbeat without `presentationSchemaVersions` keeps the stored schemas and capability table.
+A capability table without schema versions is not a report, so it does not clear the stored table.
+A heartbeat that sends only `webRuntimeVersion` or `webBundleLimitBytes` changes only those fields.
 A reduced WebSocket status must not clear the stored presentation capabilities.
+
+Edge and Android report the support of their last Runtime ready report, inside
+the installed release. A capability that the release does not ship is not
+reported, and a version above the release's version is lowered to it. A
+renderer restart or a WebView reconnect does not change the report, because
+renderer health is reported separately. `web.remote` is reported as
+`webRuntimeVersion`, never in `nativePresentationCapabilities`. Before a
+Runtime is ready for the first time, Edge reports its installed release and
+Android reports schema 1 with its earlier capability table.
 
 ## Website URL variables (`web.remote` 3)
 
@@ -77,8 +93,14 @@ It never returns a permanent bearer credential to JavaScript.
 A single-use P-256 device-key challenge can restore a lost session cookie.
 Managed recovery advances the binding epoch and invalidates older bindings.
 Browser cookie requests require the same HTTPS origin.
+The Browser selection response can include up to 30 minutes of Server decisions.
+The Host must match the manifest version before it prepares a decision.
+An older Server can omit these intervals. An older Player can ignore them.
 They reach the shared Player handlers only through an explicit route allowlist.
 They cannot authorize Studio, native updates, capture, or platform provisioning.
+For Display Groups, Browser Player uses the group epoch for assignments.
+The Server supplies `playbackAnchor` for schedules, takeovers and Quick
+Present. It identifies the start of the selection, even after a restart.
 See [Browser Player architecture](browser-player.md).
 
 Player endpoints accept `Authorization: Bearer <device-credential>`. Dashboard cookies are never accepted. `/api/v1/player/socket` uses protocol version 1 and supports `player.hello`, `player.status`, `server.ping`, and `player.pong`. The `server.ping` `timestamp` is RFC 3339 with sub-second precision (servers before this change sent whole seconds), so a player can sample its clock offset from it. `/api/v1/player/heartbeat` is the lower-frequency fallback.
