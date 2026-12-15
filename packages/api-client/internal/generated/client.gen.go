@@ -13370,6 +13370,9 @@ type PlaybackPlanCurrent struct {
 
 	// Synchronization Latest reported manifest synchronization; not content readiness or proof of playback.
 	Synchronization PlaybackPlanSynchronization `json:"synchronization"`
+
+	// Upcoming Browser selection only. Contiguous Server-selected intervals from nextEvaluationAt through at most 30 minutes after evaluation, for the same manifest version.
+	Upcoming *[]PlaybackAgendaSegment `json:"upcoming,omitempty"`
 }
 
 // PlaybackPlanError defines model for PlaybackPlanError.
@@ -23068,7 +23071,7 @@ type ClientInterface interface {
 
 	// GetBrowserPlayerSelection performs a GET /api/v1/player/browser/selection (the `GetBrowserPlayerSelection` operationId) request.
 	//
-	// Read the Server's current playback selection for this session's own Screen. No future offline schedule evaluation is delegated to the browser.
+	// Read the current selection and optional upcoming Server decisions for this session's own Screen.
 	GetBrowserPlayerSelection(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetBrowserPlayerSession performs a GET /api/v1/player/browser/session (the `GetBrowserPlayerSession` operationId) request.
@@ -30680,7 +30683,7 @@ func (c *Client) RenewBrowserPlayerSession(ctx context.Context, body RenewBrowse
 
 // GetBrowserPlayerSelection performs a GET /api/v1/player/browser/selection (the `GetBrowserPlayerSelection` operationId) request.
 //
-// Read the Server's current playback selection for this session's own Screen. No future offline schedule evaluation is delegated to the browser.
+// Read the current selection and optional upcoming Server decisions for this session's own Screen.
 func (c *Client) GetBrowserPlayerSelection(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetBrowserPlayerSelectionRequest(c.Server)
 	if err != nil {
@@ -65629,7 +65632,7 @@ type ClientWithResponsesInterface interface {
 
 	// GetBrowserPlayerSelectionWithResponse performs a GET /api/v1/player/browser/selection (the `GetBrowserPlayerSelection` operationId) request.
 	//
-	// Read the Server's current playback selection for this session's own Screen. No future offline schedule evaluation is delegated to the browser.
+	// Read the current selection and optional upcoming Server decisions for this session's own Screen.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetBrowserPlayerSelectionWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetBrowserPlayerSelectionResponse, error)
@@ -96718,7 +96721,7 @@ func (c *ClientWithResponses) RenewBrowserPlayerSessionWithResponse(ctx context.
 
 // GetBrowserPlayerSelectionWithResponse performs a GET /api/v1/player/browser/selection (the `GetBrowserPlayerSelection` operationId) request.
 //
-// Read the Server's current playback selection for this session's own Screen. No future offline schedule evaluation is delegated to the browser.
+// Read the current selection and optional upcoming Server decisions for this session's own Screen.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) GetBrowserPlayerSelectionWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetBrowserPlayerSelectionResponse, error) {

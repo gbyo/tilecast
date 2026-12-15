@@ -10,6 +10,7 @@ import {
   type StatusKind,
 } from "@tilecast/player-runtime/projection";
 import { stopForState } from "@tilecast/player-activity";
+import { advanceAgenda, prepareAgenda } from "./agenda";
 import { ActivityEngine } from "./activity/engine";
 import { PlayerAPI, PlayerAPIError, serverUnreachable } from "./api";
 import {
@@ -351,6 +352,8 @@ export class BrowserPlayer {
       await this.readiness;
       this.memory.generation = this.active?.generation ?? 0;
       this.memory.clockOffsetMs = this.active?.policy?.clockOffsetMs ?? 0;
+      // A restart can cross an already prepared schedule boundary.
+      await this.advanceOffline();
       // A restored activation is shown only if the policy allows it now.
       this.applyRest();
       if (this.active && !this.state.resting) this.publish(this.active);
@@ -660,6 +663,46 @@ export class BrowserPlayer {
       this.lastSyncAtMs = this.correctedNow();
       // A fresh policy may move the rest boundary: evaluate it now.
       this.applyRest();
+      const active = this.active;
+      if (
+        result.upcoming?.length &&
+        active &&
+        this.state.localActivationAuthorized
+      ) {
+        try {
+          const agenda = await this.exclusively(async () => {
+            const store = new VerifiedStore(
+              this.index,
+              this.files,
+              Number(result.config.cache?.["maximumBytes"] ?? 2 * 1024 ** 3),
+              Date.now,
+              { session: this.session },
+            );
+            // A speculative transfer must not stall heartbeats or commands.
+            const signal = AbortSignal.any([
+              this.abort.signal,
+              AbortSignal.timeout(POLL_MS),
+            ]);
+            return prepareAgenda(
+              this.database,
+              this.index,
+              store,
+              active,
+              result,
+              (path) => this.api.media(path, signal),
+            );
+          });
+          if (agenda) active.agenda = agenda;
+        } catch (error) {
+          if (
+            error instanceof PlayerAPIError &&
+            [401, 403].includes(error.status)
+          )
+            throw error;
+          // A future download or quota failure cannot interrupt the current
+          // selection. The next successful poll retries preparation.
+        }
+      }
     } finally {
       this.preparing = false;
     }
@@ -692,6 +735,45 @@ export class BrowserPlayer {
       this.state.localActivationAuthorized = false;
       this.memory.key = "";
       this.activity?.proof.sync();
+    }
+  }
+
+  private async advanceOffline(): Promise<boolean> {
+    const active = this.active;
+    const first = active?.agenda?.intervals[0];
+    if (
+      !first ||
+      !active ||
+      !this.state.localActivationAuthorized ||
+      !this.state.clockAnchored ||
+      !foregroundEligible(this.state) ||
+      this.correctedNow() < Date.parse(first.start)
+    )
+      return false;
+    try {
+      const next = await this.exclusively(() =>
+        advanceAgenda(
+          this.database,
+          new VerifiedStore(
+            this.index,
+            this.files,
+            Number.MAX_SAFE_INTEGER,
+            Date.now,
+            { session: this.session },
+          ),
+          active,
+          this.correctedNow(),
+          this.ready?.support,
+        ),
+      );
+      if (!next) return false;
+      this.active = next;
+      this.memory.key = "";
+      this.memory.generation = next.generation;
+      return true;
+    } catch {
+      // Retain the last verified activation if the browser evicted a future object.
+      return false;
     }
   }
 
@@ -825,13 +907,22 @@ export class BrowserPlayer {
     // it is, nothing counts as confirmed against the server.
     requireReconfirmation(this.state);
     if (serverUnreachable(error)) {
+      if (await this.advanceOffline()) {
+        const wasResting = this.state.resting;
+        this.applyRest();
+        if (this.active && !wasResting && !this.state.resting)
+          this.publish(this.active);
+      }
       if (!this.active)
         this.surface(
           "connecting",
           "Waiting for the Tilecast server",
           "This Browser Player will connect when the server is available.",
         );
+      const next = this.active?.agenda?.intervals[0];
+      const delay = next ? Date.parse(next.start) - this.correctedNow() : 0;
       return Math.min(
+        delay > 0 ? delay : MAX_BACKOFF_MS,
         MAX_BACKOFF_MS,
         backoff === POLL_MS ? UNREACHABLE_FIRST_MS : backoff * 2,
       );

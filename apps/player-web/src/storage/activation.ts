@@ -3,6 +3,7 @@ import type {
   PresentationMessage,
   PluginsMessage,
 } from "@tilecast/player-runtime/host-contract";
+import type { OfflineAgenda } from "../agenda";
 import type { SelectionFacts } from "@tilecast/player-runtime/projection";
 import { completed, read, result } from "./database";
 import type { ResourceClaim, VerifiedObject } from "./verified-store";
@@ -59,6 +60,8 @@ export interface PreparedActivation {
   plugins: PluginsMessage;
   /** Absent only on an activation committed before the policy existed. */
   policy?: ActivationPolicy;
+  /** Pinned for future selections, without a live grant. */
+  agenda?: OfflineAgenda;
 }
 
 /**
@@ -142,9 +145,12 @@ export async function commitActivation(
     requireFrames(byDigest, [...frames, ...pluginFrames]);
     const pin = `active:${activation.slotId}`;
     const required = new Set(
-      [...activation.resources, ...frames, ...pluginFrames].map(
-        (resource) => resource.digest,
-      ),
+      [
+        ...activation.resources,
+        ...frames,
+        ...pluginFrames,
+        ...(activation.agenda?.claims ?? []),
+      ].map((resource) => resource.digest),
     );
     for (const object of stored) {
       const pins = object.pins.filter((owner) => owner !== pin);
@@ -382,6 +388,7 @@ export async function commitPluginRefresh(
     }
     const published: PreparedActivation = {
       ...active,
+      agenda: undefined,
       ...(policy ? { policy } : {}),
       pluginFrames,
       plugins: plugins(bindings),
@@ -489,4 +496,63 @@ export function loadActivation(
   slotId: string,
 ): Promise<PreparedActivation | undefined> {
   return read(database, "activations", slotId);
+}
+
+/** Attach verified future objects without granting them to the current presentation. */
+export async function saveAgenda(
+  database: IDBDatabase,
+  expected: PreparedActivation,
+  agenda: OfflineAgenda | undefined,
+) {
+  const transaction = database.transaction(
+    ["objects", "activations"],
+    "readwrite",
+    { durability: "strict" },
+  );
+  const done = completed(transaction);
+  try {
+    const activations = transaction.objectStore("activations");
+    const active: PreparedActivation | undefined = await result(
+      activations.get(expected.slotId),
+    );
+    if (
+      !active ||
+      active.activationId !== expected.activationId ||
+      active.bindingId !== expected.bindingId ||
+      active.serverInstallationId !== expected.serverInstallationId ||
+      active.policy?.manifestVersion !== expected.policy?.manifestVersion ||
+      active.policy?.configRevision !== expected.policy?.configRevision ||
+      (agenda &&
+        (active.policy?.manifestVersion !== agenda.manifest.manifestVersion ||
+          active.policy?.configRevision !== agenda.config.configRevision))
+    )
+      throw new Error("Playback changed during schedule preparation");
+    const objects = transaction.objectStore("objects");
+    const pin = `active:${active.slotId}`;
+    const required = new Set(
+      [
+        ...active.resources,
+        ...(active.frames ?? []),
+        ...(active.pluginFrames ?? []),
+        ...(agenda?.claims ?? []),
+      ].map((item) => item.digest),
+    );
+    const stored: VerifiedObject[] = await result(objects.getAll());
+    for (const object of stored) {
+      const pins = object.pins.filter((owner) => owner !== pin);
+      if (required.delete(object.digest)) pins.push(pin);
+      objects.put({ ...object, pins }, object.digest);
+    }
+    if (agenda && required.size) throw new Error("Missing scheduled content");
+    activations.put({ ...active, agenda }, active.slotId);
+    await done;
+  } catch (error) {
+    try {
+      transaction.abort();
+    } catch {
+      /* already aborted */
+    }
+    await done.catch(() => undefined);
+    throw error;
+  }
 }

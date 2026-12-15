@@ -2,12 +2,14 @@ import { createHash } from "node:crypto";
 import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RuntimeSupportV1 } from "@tilecast/player-runtime/host-contract";
-import { PlayerAPI } from "./api";
+import { PlayerAPI, serverUnreachable } from "./api";
 import { reconcileSelection, type ReconcileMemory } from "./reconcile";
 import { openDatabase } from "./storage/database";
 import { IndexedObjects } from "./storage/index";
 import { activeGrant, loadActivation } from "./storage/activation";
 import { memoryStore } from "./test-support/memory-store";
+import { advanceAgenda, prepareAgenda, validateIntervals } from "./agenda";
+import { VerifiedStore } from "./storage/verified-store";
 
 const id = (n: number) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -272,6 +274,112 @@ beforeEach(() => {
 });
 
 describe("exact-closure reconciliation", () => {
+  it.each([401, 403])(
+    "never treats %i as an outage, including a media denial or non-JSON response",
+    async (status) => {
+      const api = new PlayerAPI(async () => new Response("denied", { status }));
+      for (const request of [
+        api.request("/api/v1/player/manifest"),
+        api.media("/api/v1/player/assets/a"),
+      ]) {
+        const error = await request.catch((error) => error);
+        expect(error).toMatchObject({ status });
+        expect(serverUnreachable(error)).toBe(false);
+      }
+    },
+  );
+  it("pins only upcoming winners and grants them only at the Server boundary", async () => {
+    const h = await setup(PLAYLIST_A);
+    const result = await h.reconcile();
+    if (!result.changed) throw new Error("Initial activation missing");
+    const start = clock.ms + 60_000;
+    const end = start + 120_000;
+    const interval = {
+      start: new Date(start).toISOString(),
+      end: new Date(end).toISOString(),
+      selected: {
+        source: "schedule",
+        contentType: "playlist",
+        contentId: PLAYLIST_B,
+        selectionId: id(711),
+      },
+    };
+    result.plan.input.nextEvaluationAt = new Date(start);
+    result.upcoming = [interval];
+    const index = new IndexedObjects(h.database);
+    const store = new VerifiedStore(index, h.memory.files, 1024);
+    const prepare = (limit: number) =>
+      prepareAgenda(
+        h.database,
+        index,
+        new VerifiedStore(index, h.memory.files, limit),
+        result.activation,
+        result,
+        (path) => h.remote.api.media(path, new AbortController().signal),
+      );
+    await expect(prepare(26)).rejects.toThrow(/cache limit/);
+    expect(h.remote.downloads).toHaveLength(2);
+    h.remote.fail(id(4));
+    await expect(prepare(1024)).rejects.toThrow();
+    expect((await loadActivation(h.database, "slot"))?.agenda).toBeUndefined();
+    expect((await loadActivation(h.database, "slot"))?.activationId).toBe(
+      result.activation.activationId,
+    );
+    h.remote.fail(undefined);
+    await prepare(1024);
+    const active = (await loadActivation(h.database, "slot"))!;
+    expect((await index.get(digestOf(3)))?.pins).toEqual(["active:slot"]);
+    expect(await index.get(digestOf(5))).toBeUndefined();
+    expect(
+      active.presentation.projection?.media.some((m) => m.assetId === id(3)),
+    ).toBe(false);
+    const advance = (at: number) =>
+      advanceAgenda(h.database, store, active, at);
+    expect(await advance(start - 1)).toBeUndefined();
+    expect(await advance(end)).toBeUndefined();
+    const promoted = await advance(start);
+    expect(await advance(start)).toBeUndefined();
+    expect(promoted?.policy?.selection?.scheduleId).toBe(id(711));
+    expect(promoted?.resources.map((r) => r.assetId)).toEqual([id(3), id(4)]);
+    expect(promoted?.generation).toBe(active.generation + 1);
+    for (const binding of active.presentation.projection!.media)
+      expect(await activeGrant(h.database, binding.uri)).toBeUndefined();
+  });
+
+  it("refuses gaps, overlapping intervals, invalid selections and excessive lookahead", () => {
+    const at = Date.parse("2026-11-01T05:50:00Z");
+    const iso = (minutes: number) =>
+      new Date(at + minutes * 60_000).toISOString();
+    const first = { start: iso(1), end: iso(10) };
+    const valid = (start: number, end: number) =>
+      validateIntervals(
+        [first, { start: iso(start), end: iso(end) }],
+        Date.parse(first.start),
+        at,
+      );
+    expect(valid(10, 30)).toBe(true);
+    expect(valid(9, 30)).toBe(false);
+    expect(valid(11, 30)).toBe(false);
+    expect(valid(10, 31)).toBe(false);
+    expect(valid(10, 10)).toBe(false);
+    expect(
+      validateIntervals(
+        [
+          {
+            ...first,
+            selected: {
+              source: "unknown",
+              contentType: "playlist",
+              contentId: PLAYLIST_B,
+            },
+          },
+        ],
+        Date.parse(first.start),
+        at,
+      ),
+    ).toBe(false);
+  });
+
   it("reanchors unchanged playback after a clock step without rotating grants", async () => {
     const h = await setup(PLAYLIST_A);
     await h.reconcile();

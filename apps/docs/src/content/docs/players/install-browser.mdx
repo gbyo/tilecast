@@ -11,7 +11,7 @@ Browser Player is experimental. It has been tested with Chromium, not yet with s
 
 Browser Player runs Tilecast Player inside a browser tab. You open a private launch link on the display, and the browser shows the Screen's content. Nothing is installed beyond the browser, and the browser can install the page as its own app.
 
-A Browser Player plays images, videos, playlists, Layouts, Widgets, takeovers, and the schedules Tilecast Server chooses. It keeps playing the last verified content when the server is unreachable.
+A Browser Player plays images, videos, playlists, Layouts, Widgets, takeovers, and the schedules Tilecast Server chooses. If the connection drops, it can follow up to 30 minutes of schedule changes that the server sent before the outage. The browser needs enough space to download and verify that content in advance. If it has no prepared change, it keeps playing the last verified content.
 
 ## Before you start
 

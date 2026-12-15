@@ -12,11 +12,13 @@ import type {
   RuntimeSupportV1,
 } from "@tilecast/player-runtime/host-contract";
 import type { PlayerAPI } from "./api";
+import type { OfflineAgenda, Upcoming } from "./agenda";
 import { policyFromConfig } from "./policy";
 import {
   commitActivation,
   commitPluginRefresh,
   loadActivation,
+  saveAgenda,
   type ActivationFrameResource,
   type PreparedActivation,
 } from "./storage/activation";
@@ -31,9 +33,11 @@ import {
 /** The server's answer to what this Screen shows now. It is never evaluated here. */
 export interface ServerSelection {
   at: string;
+  screenId?: string;
   current?: {
     selected?: PresentationSelection;
     nextEvaluationAt?: string;
+    upcoming?: Upcoming[];
     synchronization?: { manifestVersion: number };
   };
 }
@@ -65,7 +69,10 @@ export interface ReconcileDependencies {
   now?(): number;
 }
 
-export type ReconcileResult =
+export type ReconcileResult = {
+  upcoming?: Upcoming[];
+  config: PlayerConfig;
+} & (
   | { changed: false; plan: PresentationPlan }
   | {
       changed: true;
@@ -77,7 +84,8 @@ export type ReconcileResult =
        * The host sends only the plugins message.
        */
       pluginOnly?: true;
-    };
+    }
+);
 
 /**
  * Fetches the server's current manifest, configuration and selection, plans
@@ -123,6 +131,12 @@ export async function reconcileSelection(
       throw new Error("Manifest changed during selection");
   }
   const { manifest, config, selection, clockOffsetMs } = inputs;
+  const upcoming =
+    selection.screenId === manifest.screenId &&
+    selection.current?.synchronization?.manifestVersion ===
+      manifest.manifestVersion
+      ? selection.current?.upcoming
+      : undefined;
   const selected = selection.current?.selected ?? null;
   const next = selection.current?.nextEvaluationAt;
   const plan = planPresentation({
@@ -148,7 +162,7 @@ export async function reconcileSelection(
     key === memory.key &&
     (memory.validUntilMs === null || correctedNow < memory.validUntilMs)
   ) {
-    return { changed: false, plan };
+    return { changed: false, plan, upcoming, config };
   }
   const limit = Number(config.cache?.["maximumBytes"] ?? 2 * 1024 ** 3);
   const paths = new Map([
@@ -160,15 +174,7 @@ export async function reconcileSelection(
         [requirement.frameDigest, requirement.downloadPath] as const,
     ),
   ]);
-  const pluginFrames: ActivationFrameResource[] =
-    plan.pluginFrameRequirements.map((requirement) => ({
-      packageId: requirement.packageId,
-      packageDigest: requirement.packageDigest,
-      frameDigest: requirement.frameDigest,
-      digest: requirement.frameDigest,
-      size: requirement.size,
-      mimeType: "text/html",
-    }));
+  const pluginFrames = frameResources(plan.pluginFrameRequirements);
   const pluginFrameClaims = pluginFrames.map(({ digest, size, mimeType }) => ({
     digest,
     size,
@@ -187,6 +193,16 @@ export async function reconcileSelection(
       api.media(paths.get(claim.digest)!, dependencies.signal),
     );
   const openStore = async () => {
+    // An obsolete forecast must never crowd out current playback. Drop
+    // only its future pins, retaining the active grants through replacement.
+    const saved = await loadActivation(dependencies.database, binding.slotId);
+    if (
+      saved?.agenda &&
+      saved.bindingId === binding.bindingId &&
+      saved.serverInstallationId === binding.serverInstallationId
+    ) {
+      await saveAgenda(dependencies.database, saved, undefined);
+    }
     const store = new VerifiedStore(
       dependencies.index,
       dependencies.files,
@@ -263,52 +279,25 @@ export async function reconcileSelection(
       }
     });
     remember();
-    return { changed: true, plan, activation: refreshed, pluginOnly: true };
+    return {
+      changed: true,
+      plan,
+      upcoming,
+      config,
+      activation: refreshed,
+      pluginOnly: true,
+    };
   }
   const result = await dependencies.exclusively(async () => {
     const release = await prepare(await openStore(), claims);
     try {
       const generation = memory.generation + 1;
-      const activationId = crypto.randomUUID();
-      const activation = await commitActivation(
+      const activation = await commitPlan(
         dependencies.database,
-        {
-          ...binding,
-          activationId,
-          generation,
-          // The accepted rest policy and the server's selection commit with
-          // the activation, so a restart without the server reads both.
-          policy,
-          resources: plan.requirements.map((requirement) => ({
-            assetId: requirement.assetId,
-            variantId: requirement.variantId,
-            digest: requirement.digest,
-            size: requirement.size,
-            mimeType: requirement.mimeType,
-          })),
-          frames: plan.frameRequirements.map((requirement) => ({
-            packageId: requirement.packageId,
-            packageDigest: requirement.packageDigest,
-            frameDigest: requirement.frameDigest,
-            digest: requirement.frameDigest,
-            size: requirement.size,
-            mimeType: "text/html",
-          })),
-          pluginFrames,
-        },
-        (media, frames, bindings) => {
-          const realized = realizePresentation(plan, media, frames, {
-            activationId,
-            generation,
-          });
-          return {
-            presentation: realized.presentation,
-            plugins: {
-              ...realized.plugins,
-              ...(bindings.length ? { pluginFrames: bindings } : {}),
-            },
-          };
-        },
+        binding,
+        plan,
+        policy,
+        generation,
       );
       memory.generation = generation;
       return { activation };
@@ -317,7 +306,7 @@ export async function reconcileSelection(
     }
   });
   remember();
-  return { changed: true, plan, ...result };
+  return { changed: true, plan, upcoming, config, ...result };
 }
 
 /** The manifest fields a plugin-only revision may change. */
@@ -391,4 +380,65 @@ export function pluginOnlyMessage(
   if (!same(comparable(realized.presentation), comparable(active.presentation)))
     return null;
   return realized.plugins;
+}
+
+function frameResources(
+  requirements: PresentationPlan["frameRequirements"],
+): ActivationFrameResource[] {
+  return requirements.map(
+    ({ packageId, packageDigest, frameDigest, size }) => ({
+      packageId,
+      packageDigest,
+      frameDigest,
+      digest: frameDigest,
+      size,
+      mimeType: "text/html",
+    }),
+  );
+}
+
+/** Online and prepared offline selections use identical grants and Runtime projection. */
+export async function commitPlan(
+  database: IDBDatabase,
+  binding: ReconcileDependencies["binding"],
+  plan: PresentationPlan,
+  policy: ReturnType<typeof policyFromConfig>,
+  generation: number,
+  agenda?: OfflineAgenda,
+) {
+  const activationId = crypto.randomUUID();
+  return commitActivation(
+    database,
+    {
+      ...binding,
+      activationId,
+      generation,
+      // The accepted rest policy and the server's selection commit with
+      // the activation, so a restart without the server reads both.
+      policy,
+      resources: plan.requirements.map((requirement) => ({
+        assetId: requirement.assetId,
+        variantId: requirement.variantId,
+        digest: requirement.digest,
+        size: requirement.size,
+        mimeType: requirement.mimeType,
+      })),
+      frames: frameResources(plan.frameRequirements),
+      pluginFrames: frameResources(plan.pluginFrameRequirements),
+      agenda,
+    },
+    (media, frames, bindings) => {
+      const realized = realizePresentation(plan, media, frames, {
+        activationId,
+        generation,
+      });
+      return {
+        presentation: realized.presentation,
+        plugins: {
+          ...realized.plugins,
+          ...(bindings.length ? { pluginFrames: bindings } : {}),
+        },
+      };
+    },
+  );
 }

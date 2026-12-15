@@ -2611,7 +2611,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description Read the Server's current playback selection for this session's own Screen. No future offline schedule evaluation is delegated to the browser. */
+    /** @description Read the current selection and optional upcoming Server decisions for this session's own Screen. */
     get: operations["getBrowserPlayerSelection"];
     put?: never;
     post?: never;
@@ -12979,6 +12979,8 @@ export interface components {
       historical?: components["schemas"]["PlaybackPlanHistorical"];
     };
     PlaybackPlanCurrent: {
+      /** @description Browser selection only. Contiguous Server-selected intervals from nextEvaluationAt through at most 30 minutes after evaluation, for the same manifest version. */
+      upcoming?: components["schemas"]["PlaybackAgendaSegment"][];
       selected?: components["schemas"]["PlaybackPlanSelection"];
       candidates: components["schemas"]["PlaybackPlanCandidate"][];
       /**

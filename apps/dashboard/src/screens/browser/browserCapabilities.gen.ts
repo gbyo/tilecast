@@ -24,7 +24,7 @@ export const BROWSER_CAPABILITIES: readonly BrowserCapability[] = [
   { id: "scheduling.takeovers", status: "supported" },
   { id: "power.active_hours", status: "supported" },
   { id: "offline.last_verified_activation", status: "supported" },
-  { id: "offline.future_schedule_evaluation", status: "unsupported" },
+  { id: "offline.future_schedule_evaluation", status: "conditional" },
   { id: "offline.persistent_media_cache", status: "conditional" },
   { id: "activity.proof_of_play", status: "supported" },
   { id: "commands.operator", status: "supported" },
