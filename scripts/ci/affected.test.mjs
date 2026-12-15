@@ -978,3 +978,13 @@ test("the Watch Live degradation ladder selects Player Core and the Browser Play
   for (const lane of ["player_core", "browser_player"])
     assert.ok(lanes.includes(lane), lane);
 });
+
+test("the shared security host and corpus select the Android lane", () => {
+  for (const path of [
+    "packages/player-contracts/fixtures/extension-security/probe.js",
+    "packages/player-runtime/conformance/security/security-host.ts",
+    "packages/player-runtime/conformance/security.mjs",
+    "apps/player-android/conformance/run-security.sh",
+  ])
+    assert.ok(selected([path]).includes("android"), path);
+});

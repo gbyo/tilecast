@@ -229,13 +229,21 @@ const rules = [
   // adapters deliver, so they select the same lanes.
   [
     /^(packages\/player-contracts\/fixtures\/extension-security\/|apps\/server\/internal\/extensions\/sandbox\/|packages\/widget-sdk\/src\/(sandboxed-executor|sandbox-bridge)\.ts$)/,
-    ["browser_player", "widgets", "protocol", "player_core", "windows"],
+    [
+      "browser_player",
+      "widgets",
+      "protocol",
+      "player_core",
+      "windows",
+      "android",
+    ],
   ],
   // The native security adapters inject the shared security host into the
-  // production Runtime. WebView2 runs it in the Windows lane.
+  // production Runtime. WebView2 runs it in the Windows lane and the
+  // Android WebView in the Android lane.
   [
     /^packages\/player-runtime\/(conformance\/security|vite\.security\.config\.ts$)/,
-    ["windows"],
+    ["windows", "android"],
   ],
   // The Studio preview adapter of the same corpus runs in the Browser Player
   // lane under the Server preview frame policy, the Studio policy, and
