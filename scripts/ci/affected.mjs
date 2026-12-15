@@ -123,6 +123,12 @@ const rules = [
     /^(apps\/player-web\/capabilities\.json|scripts\/generate-browser-capabilities\.mjs)$/,
     ["browser_player", "server", "dashboard", "docs", "ci"],
   ],
+  // Each native host test compares its packaged renderer profile with the
+  // support snapshot, and `player-contracts:check` renders the matrix from it.
+  [
+    /^(packages\/player-contracts\/fixtures\/packaged-renderer-profiles\.json|scripts\/generate-player-support-matrix\.mjs)$/,
+    ["player_core", "edge_rust", "windows", "android", "docs", "ci"],
+  ],
   // Pure Player policy shared by the TypeScript Players. The Activity package
   // also shares the Activity contract verified by the real-server Edge test. The
   // active-hours cases are pinned against Player Core as well.

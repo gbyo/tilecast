@@ -519,6 +519,29 @@ pub fn content_refs(content: &[VerifiedContentRef]) -> Vec<VerifiedContentRef> {
 mod tests {
     use super::*;
 
+    /// The generated platform support matrix reads this snapshot. Set
+    /// TILECAST_UPDATE_PLAYER_SUPPORT=1 to record a deliberate change, then
+    /// run `npm run player-contracts:generate`.
+    #[test]
+    fn packaged_profile_matches_the_support_matrix_snapshot() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../packages/player-contracts/fixtures/packaged-renderer-profiles.json");
+        let mut snapshot: serde_json::Map<String, serde_json::Value> =
+            serde_json::from_str(&std::fs::read_to_string(&path).expect("support snapshot")).expect("snapshot JSON");
+        let described = packaged_profile().describe();
+        if std::env::var_os("TILECAST_UPDATE_PLAYER_SUPPORT").is_some() {
+            snapshot.insert("windows".to_owned(), described);
+            let text = serde_json::to_string_pretty(&snapshot).expect("snapshot JSON");
+            std::fs::write(&path, text + "\n").expect("write support snapshot");
+            return;
+        }
+        assert_eq!(
+            snapshot.get("windows"),
+            Some(&described),
+            "the packaged profile changed: rerun with TILECAST_UPDATE_PLAYER_SUPPORT=1"
+        );
+    }
+
     #[test]
     fn presentation_schemas_follow_the_bundled_runtime() {
         // Baseline schema 1, then every component schema the bundled
