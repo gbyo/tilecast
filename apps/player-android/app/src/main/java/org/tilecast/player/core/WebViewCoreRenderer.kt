@@ -141,6 +141,14 @@ class WebViewCoreRenderer(
 
     private var evidenceLogged: Pair<String, Long>? = null
 
+    /**
+     * The support the Runtime page of one generation reported with `ready`.
+     * A report from another generation never builds this generation's
+     * `ready`, and a new WebView starts with none.
+     */
+    @Volatile
+    private var runtimeSupport: Pair<Long, RuntimeBridgeProtocol.ReportedSupport?>? = null
+
     /** The live WebView for the UI host to attach, if the renderer started. */
     val view: WebView?
         get() = synchronized(lock) { webView }
@@ -725,7 +733,10 @@ class WebViewCoreRenderer(
     private suspend fun forwardToCore(payload: String, generation: Long) {
         if (generation != liveGeneration) return
         when (val parsed = RuntimeBridgeProtocol.parseRuntimeReport(payload)) {
-            is RuntimeBridgeProtocol.RuntimeReport.Ready -> handshake.runtimeReady(generation)
+            is RuntimeBridgeProtocol.RuntimeReport.Ready -> {
+                runtimeSupport = generation to parsed.support
+                handshake.runtimeReady(generation)
+            }
             is RuntimeBridgeProtocol.RuntimeReport.PresentationResult -> {
                 val ref = activationRefOf(payload) ?: return
                 log.event(
@@ -817,6 +828,7 @@ class WebViewCoreRenderer(
         RendererReadyReport.build(
             generation,
             RuntimeSupportAssessment.assess(componentProbePassed = RuntimeComponentProbe.passed),
+            runtimeSupport?.takeIf { it.first == generation }?.second,
         )
 
     private fun rereportReady() {

@@ -191,7 +191,9 @@ object HostChannel {
             return function(){listeners.delete(listener);};
           },
           ready:function(ready){
-            postToNative({type:"ready",contractVersion:1,runtimeVersion:String((ready&&ready.runtimeVersion)||"unknown").slice(0,64)});
+            // The Runtime's own support report crosses unchanged; native code
+            // validates it and keeps it inside what this host proved.
+            postToNative({type:"ready",contractVersion:1,runtimeVersion:String((ready&&ready.runtimeVersion)||"unknown").slice(0,64),support:(ready&&ready.support&&typeof ready.support==="object")?ready.support:null});
             postToNative({type:"host-state",wantGeneration:-1});
             armEvents();
           },
