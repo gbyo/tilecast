@@ -4,8 +4,15 @@ The bootstrap identity endpoint is public and returns only the product identifie
 
 ## Presentation capability reports
 
-A heartbeat that omits all presentation capability fields keeps the last report.
-An explicit empty schema list or capability map clears that part of the report.
+A heartbeat with `presentationSchemaVersions` is a full report.
+It replaces the stored schemas, capability table, and `webRuntimeVersion` together, so no part of an older report stays.
+An empty schema list is an explicit report of no support.
+The server then blocks Widget content for that Player, and it does not treat the Player as a Player that has not reported.
+When a full report has no `webRuntimeVersion`, the server takes `web.remote` from `nativePresentationCapabilities`.
+The Browser Player reports `web.remote` in both fields.
+A heartbeat without `presentationSchemaVersions` keeps the stored schemas and capability table.
+A capability table without schema versions is not a report, so it does not clear the stored table.
+A heartbeat that sends only `webRuntimeVersion` or `webBundleLimitBytes` changes only those fields.
 A reduced WebSocket status must not clear the stored presentation capabilities.
 
 Edge and Android report the support of their last Runtime ready report, inside

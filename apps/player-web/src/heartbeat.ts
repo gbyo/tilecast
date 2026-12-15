@@ -71,13 +71,7 @@ export function heartbeatPayload(input: HeartbeatInputs) {
       ? { currentItemId: input.currentItemId }
       : {}),
     playbackState: input.resting ? "sleep" : input.playing ? "playing" : "idle",
-    presentationSchemaVersions: input.support?.presentationSchemas,
-    // Both namespaces already use the contract's capability names, for example
-    // `content.text` and `widget.tilecast.clock`. They are reported as given.
-    nativePresentationCapabilities: {
-      ...input.support?.declarativeCapabilities,
-      ...input.support?.widgetComponents,
-    },
+    ...(input.support ? presentationReport(input.support) : {}),
     uptimeSeconds: Math.floor(input.uptimeSeconds),
     ...(input.manifestVersion !== undefined
       ? { activeManifestVersion: input.manifestVersion }
@@ -103,6 +97,26 @@ export function heartbeatPayload(input: HeartbeatInputs) {
     ...(input.capabilities !== undefined
       ? { playerCapabilities: input.capabilities }
       : {}),
+  };
+}
+
+/**
+ * The presentation report from the Runtime's ready report. Before the Runtime
+ * is ready the heartbeat omits all of it, so the server keeps the last report
+ * and does not store an empty one. The schema versions mark a full report, and
+ * `web.remote` is also sent as `webRuntimeVersion`, the field the server reads
+ * for remote web content.
+ */
+function presentationReport(support: NonNullable<HeartbeatInputs["support"]>) {
+  return {
+    presentationSchemaVersions: support.presentationSchemas,
+    // Both namespaces already use the contract's capability names, for example
+    // `content.text` and `widget.tilecast.clock`. They are reported as given.
+    nativePresentationCapabilities: {
+      ...support.declarativeCapabilities,
+      ...support.widgetComponents,
+    },
+    webRuntimeVersion: support.declarativeCapabilities["web.remote"] ?? 0,
   };
 }
 
