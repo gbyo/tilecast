@@ -218,20 +218,26 @@
     },
     "commands": {
       "title": "Comandos Player",
-      "body": "Um navegador Player executa esses comandos. Comandos para outros tipos de Player, como reinicialização, controle de exibição ou limpeza de cache, não se aplicam.",
+      "body": "O Browser Player executa estes comandos. Comandos que precisam do dispositivo ou da tela, como reiniciar o dispositivo, controlar a tela ou limpar dados de sites, não se aplicam.",
       "labels": {
         "sync_now": "Sincronize agora",
         "reload_playback": "Recarregar a reprodução",
         "identify_screen": "Tela de identificação",
         "retry_current_item": "Tentar novamente o item atual",
-        "skip_current_item": "Pular item atual"
+        "skip_current_item": "Pular item atual",
+        "clear_media_cache": "Limpar cache de mídia",
+        "run_player_self_test": "Executar autoteste",
+        "restart_player_process": "Reiniciar player"
       },
       "details": {
         "sync_now": "Atualiza o manifesto, a configuração e o conteúdo selecionado pelo servidor.",
         "reload_playback": "Inicia o conteúdo atual novamente.",
         "identify_screen": "Mostra o nome da tela no display por 30 segundos.",
         "retry_current_item": "Reinicia o item na tela.",
-        "skip_current_item": "Passa para o próximo item."
+        "skip_current_item": "Passa para o próximo item.",
+        "clear_media_cache": "Remove as mídias em cache de que o conteúdo atual e sua programação preparada não precisam.",
+        "run_player_self_test": "Verifica o armazenamento, o cache de mídia, a exibição, a conexão com o servidor e a configuração.",
+        "restart_player_process": "Carrega a página do player novamente."
       }
     }
   },

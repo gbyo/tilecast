@@ -20,8 +20,12 @@ export interface Mounted {
 }
 
 const clock = browserClock();
-const events: Array<{ surfaceId: string | null; kind: string; code?: string }> =
-  [];
+const events: Array<{
+  surfaceId: string | null;
+  kind: string;
+  code?: string;
+  presentation?: string;
+}> = [];
 let port: RemoteWebPort;
 const remote = new BrowserRemoteWeb((event) => {
   events.push(event);
@@ -63,7 +67,8 @@ export function mount(
   let state = "pending";
   // As the stage does: a surface is shown once it is ready.
   surface.prepare().then(
-    () => {
+    (readiness) => {
+      if (readiness?.unverifiable) log.push("readiness:unverifiable");
       state = "ready";
       void surface.activate();
     },

@@ -218,20 +218,26 @@
     },
     "commands": {
       "title": "Player-opdrachten",
-      "body": "Een browser Player voert deze opdrachten uit. Commando's voor andere soorten Player, zoals opnieuw opstarten, weergavebeheer of het wissen van de cache, zijn niet van toepassing.",
+      "body": "Een Browser Player voert deze opdrachten uit. Opdrachten die het apparaat of het scherm nodig hebben, zoals het apparaat herstarten, schermbediening of websitegegevens wissen, zijn niet van toepassing.",
       "labels": {
         "sync_now": "Synchroniseer nu",
         "reload_playback": "Afspelen opnieuw laden",
         "identify_screen": "Identificeer het scherm",
         "retry_current_item": "Probeer het huidige item opnieuw",
-        "skip_current_item": "Huidig item overslaan"
+        "skip_current_item": "Huidig item overslaan",
+        "clear_media_cache": "Mediacache wissen",
+        "run_player_self_test": "Zelftest uitvoeren",
+        "restart_player_process": "Player herstarten"
       },
       "details": {
         "sync_now": "Vernieuwt het manifest, de configuratie en de inhoud die de server heeft geselecteerd.",
         "reload_playback": "Start de huidige inhoud opnieuw.",
         "identify_screen": "Toont de schermnaam gedurende 30 seconden op het display.",
         "retry_current_item": "Start het item opnieuw op het scherm.",
-        "skip_current_item": "Gaat naar het volgende item."
+        "skip_current_item": "Gaat naar het volgende item.",
+        "clear_media_cache": "Verwijdert media in de cache die de huidige inhoud en de voorbereide planning niet nodig hebben.",
+        "run_player_self_test": "Controleert de opslag, de mediacache, de weergave, de serververbinding en de configuratie.",
+        "restart_player_process": "Laadt de Player-pagina opnieuw."
       }
     }
   },

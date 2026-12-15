@@ -213,6 +213,7 @@ pub fn evidence(kind: &str) -> Option<player_core::ProgressEvidence> {
         "layout-zone-declared" => Semantic::LayoutZoneDeclared,
         "layout-zone-rotating" => Semantic::LayoutZoneRotating,
         "website-loaded" => Semantic::WebsiteLoaded,
+        "website-unverifiable" => Semantic::WebsiteUnverifiable,
         "website-alive" => Semantic::WebsiteAlive,
         "surface-shown" => Semantic::SurfaceShown,
         _ => return None,

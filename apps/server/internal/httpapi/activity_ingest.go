@@ -204,6 +204,11 @@ func normalizePlayerActivity(event *playerActivityEventInput, now time.Time) err
 		return errors.New("priority must be between 0 and 9")
 	}
 	event.Metadata = sanitizeActivityMap(event.Metadata, true)
+	// A Player that saw only a frame load marks the content it attempted.
+	// The value is closed: anything else is dropped rather than stored.
+	if evidence, present := event.Metadata["presentationEvidence"]; present && evidence != "unverifiable" {
+		delete(event.Metadata, "presentationEvidence")
+	}
 	family, _ := event.Metadata["observedPlayerFamily"].(string)
 	version, _ := event.Metadata["observedPlayerVersion"].(string)
 	if family, version, ok := mosaic.PlaybackRelease(family, version); ok {

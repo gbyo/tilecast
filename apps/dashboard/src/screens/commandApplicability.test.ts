@@ -28,14 +28,12 @@ describe("command applicability", () => {
     for (const command of BROWSER_COMMANDS)
       expect(screenSupportsCommand(browser, command.type)).toBe(true);
     for (const type of [
-      "restart_player_process",
-      "clear_media_cache",
       "clear_website_data",
       "display_power_off",
       "install_player_update",
       "install_autostart",
       "recreate_renderer",
-      "run_player_self_test",
+      "exit_safe_mode",
       "power_assist_sleep",
     ])
       expect(screenSupportsCommand(browser, type), type).toBe(false);

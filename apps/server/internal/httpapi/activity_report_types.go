@@ -66,9 +66,13 @@ type proofOfPlayRecord struct {
 	SnapshotHash         string     `json:"snapshotHash,omitempty"`
 	// Whether this row is the screen's root presentation interval or the
 	// content shown inside it. Only root rows are screen wall-clock time.
-	SessionType    string         `json:"sessionType"`
-	TerminalReason string         `json:"terminalReason,omitempty"`
-	Details        map[string]any `json:"details"`
+	SessionType    string `json:"sessionType"`
+	TerminalReason string `json:"terminalReason,omitempty"`
+	// "unverifiable" when the Player could not tell a rendered page from an
+	// error page or a refused frame: attempted, not proven. Omitted for
+	// verified presentation and for Players that predate the field.
+	PresentationEvidence string         `json:"presentationEvidence,omitempty"`
+	Details              map[string]any `json:"details"`
 }
 
 type proofOfPlayPage struct {

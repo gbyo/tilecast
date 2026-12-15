@@ -218,20 +218,26 @@
     },
     "commands": {
       "title": "Player命令",
-      "body": "浏览器 Player 运行这些命令。其他类型 Player 的命令，例如重新启动、显示控制或清除缓存，不适用。",
+      "body": "Browser Player 运行这些命令。需要设备或显示器的命令（例如重启设备、显示器控制或清除网站数据）不适用。",
       "labels": {
         "sync_now": "立即同步",
         "reload_playback": "重新加载播放",
         "identify_screen": "识别屏",
         "retry_current_item": "重试当前项目",
-        "skip_current_item": "跳过当前项目"
+        "skip_current_item": "跳过当前项目",
+        "clear_media_cache": "清除媒体缓存",
+        "run_player_self_test": "运行自检",
+        "restart_player_process": "重启播放器"
       },
       "details": {
         "sync_now": "刷新服务器选择的清单、配置和内容。",
         "reload_playback": "再次开始当前内容。",
         "identify_screen": "在显示屏上显示屏幕名称 30 秒。",
         "retry_current_item": "重新启动屏幕上的项目。",
-        "skip_current_item": "移至下一个项目。"
+        "skip_current_item": "移至下一个项目。",
+        "clear_media_cache": "删除当前内容及其已准备的排程不需要的缓存媒体。",
+        "run_player_self_test": "检查存储、媒体缓存、显示、服务器连接和配置。",
+        "restart_player_process": "重新加载播放器页面。"
       }
     }
   },

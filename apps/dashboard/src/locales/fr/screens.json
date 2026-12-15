@@ -218,20 +218,26 @@
     },
     "commands": {
       "title": "Commandes Player",
-      "body": "Un navigateur Player exécute ces commandes. Les commandes pour d'autres types de Player, telles que le redémarrage, le contrôle de l'affichage ou la suppression du cache, ne s'appliquent pas.",
+      "body": "Browser Player exécute ces commandes. Les commandes qui nécessitent l’appareil ou l’écran, comme le redémarrage de l’appareil, le contrôle de l’écran ou l’effacement des données de sites web, ne s’appliquent pas.",
       "labels": {
         "sync_now": "Synchronisez maintenant",
         "reload_playback": "Recharger la lecture",
         "identify_screen": "Écran d'identification",
         "retry_current_item": "Réessayer l'élément actuel",
-        "skip_current_item": "Passer l'élément actuel"
+        "skip_current_item": "Passer l'élément actuel",
+        "clear_media_cache": "Vider le cache multimédia",
+        "run_player_self_test": "Lancer l’autotest",
+        "restart_player_process": "Redémarrer le lecteur"
       },
       "details": {
         "sync_now": "Actualise le manifeste, la configuration et le contenu sélectionné par le serveur.",
         "reload_playback": "Redémarre le contenu actuel.",
         "identify_screen": "Affiche le nom de l'écran sur l'écran pendant 30 secondes.",
         "retry_current_item": "Redémarre l'élément à l'écran.",
-        "skip_current_item": "Passe à l'élément suivant."
+        "skip_current_item": "Passe à l'élément suivant.",
+        "clear_media_cache": "Supprime les médias en cache dont le contenu actuel et sa programmation préparée n’ont pas besoin.",
+        "run_player_self_test": "Vérifie le stockage, le cache multimédia, l’affichage, la connexion au serveur et la configuration.",
+        "restart_player_process": "Recharge la page du lecteur."
       }
     }
   },

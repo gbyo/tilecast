@@ -27,7 +27,11 @@ import type {
 import { TimerGroup } from "../clock/scheduler";
 import type { RemoteWebPort } from "../remote-web/port";
 import { YOUTUBE_MIN_EDGE, normalizeFailureBehavior } from "../remote-web/spec";
-import type { MediaSurface, SurfaceEnvironment } from "./surface";
+import type {
+  MediaSurface,
+  SurfaceEnvironment,
+  SurfaceReadiness,
+} from "./surface";
 import { showFallbackImage, showWebsitePlaceholder } from "./website-failure";
 
 /** A media-URI stream that shows no frame this long has stalled. The host
@@ -65,13 +69,15 @@ export class HostRemoteWebSurface implements MediaSurface {
   private lastViewport = "";
   private lastFrameAt = 0;
   private loaded = false;
+  /** The host saw only a frame load for the page now shown. */
+  private unverifiable = false;
   private streamReady = false;
   /** At least one usable frame reached this element (or the host layer shows the page). */
   private hasVisibleContent = false;
   private shown = false;
   private failed = false;
   private disposed = false;
-  private resolveReady: (() => void) | null = null;
+  private resolveReady: ((readiness?: SurfaceReadiness) => void) | null = null;
   private rejectReady: ((reason: Error) => void) | null = null;
 
   constructor(options: RemoteWebSurfaceOptions) {
@@ -95,8 +101,8 @@ export class HostRemoteWebSurface implements MediaSurface {
     this.element = container;
   }
 
-  prepare(): Promise<void> {
-    const ready = new Promise<void>((resolve, reject) => {
+  prepare(): Promise<void | SurfaceReadiness> {
+    const ready = new Promise<void | SurfaceReadiness>((resolve, reject) => {
       this.resolveReady = resolve;
       this.rejectReady = reject;
     });
@@ -109,14 +115,14 @@ export class HostRemoteWebSurface implements MediaSurface {
   }
 
   /** Settle a still-pending prepare: content shows, or it never can. */
-  private settleReady(error: Error | null): void {
+  private settleReady(error: Error | null, readiness?: SurfaceReadiness): void {
     const resolve = this.resolveReady;
     const reject = this.rejectReady;
     this.resolveReady = null;
     this.rejectReady = null;
     if (!resolve || !reject) return;
     if (error) reject(error);
-    else resolve();
+    else resolve(readiness);
   }
 
   activate(): Promise<void> {
@@ -169,6 +175,7 @@ export class HostRemoteWebSurface implements MediaSurface {
     return {
       surfaceId: this.surfaceId,
       loaded: this.loaded,
+      unverifiable: this.unverifiable,
       streamReady: this.streamReady,
       failed: this.failed,
     };
@@ -200,6 +207,7 @@ export class HostRemoteWebSurface implements MediaSurface {
     if (adopted) {
       this.surfaceId = adopted.surfaceId;
       this.loaded = adopted.loaded;
+      this.unverifiable = adopted.unverifiable;
       this.port.updateViewport(adopted.surfaceId, this.viewport());
       this.sourceReady = adopted.streamReady;
       if (adopted.target) this.setTarget(adopted.target);
@@ -233,6 +241,7 @@ export class HostRemoteWebSurface implements MediaSurface {
     this.sourceReady = this.sourceReady || state.streamReady;
     this.setTarget(result.target);
     // Events that arrived before the create reply resolved.
+    if (state.loaded && !this.loaded) this.unverifiable = state.unverifiable;
     this.loaded = this.loaded || state.loaded;
     if (state.failed) this.fail(state.failed);
     this.maybeReady();
@@ -369,10 +378,11 @@ export class HostRemoteWebSurface implements MediaSurface {
     if (this.disposed) return;
     switch (event.kind) {
       case "loaded":
+        this.unverifiable = event.presentation === "unverifiable";
         if (this.loaded && this.shown && !this.failed) {
           // A later load of the same surface (an interval reload): the
           // reference player reports it as a website recovery.
-          this.env.sink.websiteRecovered();
+          this.env.sink.websiteRecovered(this.unverifiable);
           return;
         }
         this.loaded = true;
@@ -415,9 +425,10 @@ export class HostRemoteWebSurface implements MediaSurface {
       return;
     if (!this.resolveReady) return;
     this.loadTimer.cancelAll();
-    if (this.port.takeRecovery()) this.env.sink.websiteRecovered();
+    if (this.port.takeRecovery())
+      this.env.sink.websiteRecovered(this.unverifiable);
     this.scheduleReload();
-    this.settleReady(null);
+    this.settleReady(null, this.unverifiable ? { unverifiable: true } : {});
   }
 
   private scheduleReload(): void {
