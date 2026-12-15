@@ -104,7 +104,13 @@ describe("Browser Player diagnostics card", () => {
 describe("Browser Player command panel", () => {
   it("offers exactly the commands in the capability matrix", () => {
     const onCommand = vi.fn();
-    render(<BrowserCommandPanel pending={false} onCommand={onCommand} />);
+    render(
+      <BrowserCommandPanel
+        screen={{ platform: "browser" }}
+        pending={false}
+        onCommand={onCommand}
+      />,
+    );
     const buttons = screen.getAllByRole("button");
     expect(buttons).toHaveLength(BROWSER_COMMANDS.length);
     for (const name of [
@@ -128,8 +134,30 @@ describe("Browser Player command panel", () => {
     expect(onCommand).toHaveBeenLastCalledWith("skip_current_item", {});
   });
 
+  it("omits local skip when the group controls the timeline", () => {
+    render(
+      <BrowserCommandPanel
+        screen={{ platform: "browser", syncGroupId: "wall" }}
+        pending={false}
+        onCommand={vi.fn()}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Skip current item" }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Retry current item" }),
+    ).toBeTruthy();
+  });
+
   it("disables every command while one is being sent", () => {
-    render(<BrowserCommandPanel pending onCommand={vi.fn()} />);
+    render(
+      <BrowserCommandPanel
+        screen={{ platform: "browser" }}
+        pending
+        onCommand={vi.fn()}
+      />,
+    );
     for (const button of screen.getAllByRole("button"))
       expect((button as HTMLButtonElement).disabled).toBe(true);
   });

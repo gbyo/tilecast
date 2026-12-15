@@ -12,6 +12,7 @@ import {
   launch,
   nudge,
   pixel,
+  spanVideo,
   storage,
   Studio,
   type RGB,
@@ -259,6 +260,97 @@ test(
     await nudge(page);
     await expect(page.getByText(message, { exact: true })).toHaveCount(0);
     await expectContinuity();
+  },
+);
+
+test(
+  "a late panel joins the Server-prepared Span video at group time",
+  { tag: "@continuity" },
+  async ({ page, browser }) => {
+    test.setTimeout(180_000);
+    const second = await browser.newPage({
+      baseURL: "https://localhost:18981",
+      ignoreHTTPSErrors: true,
+    });
+    try {
+      const left = await screen(page);
+      const right = await screen(second);
+      const screenIds = [left.screenId, right.screenId];
+      const group = await studio.call<{ id: string }>(
+        "post",
+        "/api/v1/screen-groups",
+        { name: "Browser video wall", screenIds },
+      );
+      const path = `/api/v1/screen-groups/${group.id}`;
+      await studio.call("put", path + "/span", {
+        displayMode: "span",
+        canvas: { width: 640, height: 360 },
+        panels: screenIds.map((screenId, order) => ({
+          screenId,
+          order,
+          x: order * 320,
+          y: 0,
+          width: 320,
+          height: 360,
+          rotation: 0,
+        })),
+      });
+      const assetId = await studio.uploadAsset(spanVideo(), "video/mp4");
+      const playlistId = await studio.playlist("Two panels", [
+        { assetId, durationMs: 30_000 },
+      ]);
+      await studio.call("put", path + "/playlist-assignment", { playlistId });
+      await nudge(page);
+      await expectPixel(page, CENTER, RED, { tolerance: 40, timeout: 80_000 });
+      // A restarted panel must seek to the current group phase, even if
+      // its local copy finished preparation later than its neighbor.
+      await second.goto("about:blank");
+      await page.waitForTimeout(2500);
+      await second.goto(`/player/${right.id}`);
+      await expectPixel(second, CENTER, BLUE, {
+        tolerance: 40,
+        timeout: 60_000,
+      });
+      await expectPixel(page, CENTER, RED, { tolerance: 40 });
+      const frame = (target: Page) =>
+        target
+          .locator("video")
+          .first()
+          .evaluate(
+            (video: HTMLVideoElement) =>
+              new Promise<number>((resolve) =>
+                video.requestVideoFrameCallback((_time, metadata) =>
+                  resolve(metadata.mediaTime * 1000),
+                ),
+              ),
+          );
+      const skew = async () => {
+        const [a, b] = await Promise.all([frame(page), frame(second)]);
+        const delta = Math.abs(a - b);
+        return Math.min(delta, Math.abs(30_000 - delta));
+      };
+      await expect.poll(skew, { timeout: 10_000 }).toBeLessThanOrEqual(250);
+      const samples = [];
+      for (let i = 0; i < 24; i++) samples.push(await skew());
+      samples.sort((a, b) => a - b);
+      console.log("Span video frame skew (ms)", {
+        p95: samples[22],
+        maximum: samples[23],
+      });
+      expect(samples[22]).toBeLessThanOrEqual(100);
+      const skip = await studio.command(left.screenId, "skip_current_item");
+      await expect
+        .poll(async () => {
+          await nudge(page);
+          return (await studio.commands(left.screenId)).items.find(
+            (item) => item.id === skip.id,
+          );
+        })
+        .toMatchObject({ state: "failed", resultCode: "unsupported_command" });
+      await expectPixel(page, CENTER, RED, { tolerance: 40 });
+    } finally {
+      await second.close();
+    }
   },
 );
 

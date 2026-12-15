@@ -98,6 +98,9 @@ The Host must match the manifest version before it prepares a decision.
 An older Server can omit these intervals. An older Player can ignore them.
 They reach the shared Player handlers only through an explicit route allowlist.
 They cannot authorize Studio, native updates, capture, or platform provisioning.
+For Display Groups, Browser Player uses the group epoch for assignments.
+The Server supplies `playbackAnchor` for schedules, takeovers and Quick
+Present. It identifies the start of the selection, even after a restart.
 See [Browser Player architecture](browser-player.md).
 
 Player endpoints accept `Authorization: Bearer <device-credential>`. Dashboard cookies are never accepted. `/api/v1/player/socket` uses protocol version 1 and supports `player.hello`, `player.status`, `server.ping`, and `player.pong`. The `server.ping` `timestamp` is RFC 3339 with sub-second precision (servers before this change sent whole seconds), so a player can sample its clock offset from it. `/api/v1/player/heartbeat` is the lower-frequency fallback.

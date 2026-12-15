@@ -64,7 +64,11 @@ export function validateIntervals(
       return false;
     if (
       selected &&
-      (!["playlist", "layout"].includes(selected.contentType) ||
+      (!(
+        ["playlist", "layout"].includes(selected.contentType) ||
+        (selected.source === "quick_present" &&
+          selected.contentType === "asset")
+      ) ||
         !["takeover", "quick_present", "schedule", "assignment"].includes(
           selected.source,
         ) ||

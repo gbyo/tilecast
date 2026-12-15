@@ -12992,6 +12992,11 @@ export interface components {
       capabilities: components["schemas"]["PlaybackPlanCapabilities"];
     };
     PlaybackPlanSelection: {
+      /**
+       * Format: date-time
+       * @description Original start of the winning schedule occurrence, Quick Present or takeover. A direct assignment uses the Display Group playback epoch.
+       */
+      playbackAnchor?: string;
       /** @enum {string} */
       source: "takeover" | "quick_present" | "schedule" | "assignment";
       /** @enum {string} */

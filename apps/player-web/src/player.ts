@@ -464,11 +464,12 @@ export class BrowserPlayer {
     return true;
   }
 
-  private skipItem(): boolean {
-    if (!this.canPlay()) return false;
+  private skipItem(): "skipped" | "synchronized" | "not_ready" {
+    if (!this.canPlay()) return "not_ready";
+    if (this.active?.presentation.timing) return "synchronized";
     this.activity?.proof.skipRequested();
     this.bridge.send({ type: "command", command: "skip-item" });
-    return true;
+    return "skipped";
   }
 
   private identify(durationSeconds: number): boolean {

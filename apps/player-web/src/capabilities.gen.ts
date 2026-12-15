@@ -29,7 +29,7 @@ export const BROWSER_CAPABILITIES: readonly BrowserCapability[] = [
   { id: "activity.proof_of_play", status: "supported" },
   { id: "commands.operator", status: "supported" },
   { id: "install.pwa", status: "supported" },
-  { id: "playback.synchronized", status: "unsupported" },
+  { id: "playback.synchronized", status: "conditional" },
   { id: "capture.watch_live", status: "unsupported" },
   { id: "website.privileged", status: "unsupported" },
   { id: "display.cec_ddc", status: "unsupported" },

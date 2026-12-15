@@ -302,9 +302,8 @@ Chrome 158 on macOS also passed locally. The Browser Player continuity test
 installs a bundled overlay through the Server, changes its message, and
 removes it while a video plays. It checks the video element, playback time,
 media grant, and activation across each revision and a clock change.
-An installed external package still needs this playback check.
-The Browser Player does not support synchronized playback, so
-the synchronized playlist check does not apply to it.
+An installed external package still needs this playback check with
+an ordinary playlist and a synchronized group playlist.
 
 ### Windows and Android qualification
 

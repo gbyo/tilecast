@@ -50,6 +50,8 @@ Shared Player endpoints accept this cookie only for the Browser Player route all
 `GET /api/v1/player/browser/selection` can return `current.upcoming` for the
 bound Screen. Each interval contains the Server decision for its start time.
 The synchronization record identifies the manifest version for all intervals.
+The optional `playbackAnchor` is the original start of the selected
+schedule occurrence, takeover or Quick Present session.
 Native platform administration and update endpoints do not accept it.
 See [Browser Player architecture](browser-player.md) and the OpenAPI contract.
 
